@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { useAppStore } from '../../store/appStore';
+import { usePipeSolverMockSession } from '../../calc-extended/store/usePipeSolverMockSession.js';
 import { BenchmarkFixturePanel } from '../../benchmarking/BenchmarkFixturePanel';
 import RackInputsDock from './RackInputsDock';
 import RackVisualizer from './RackVisualizer';
@@ -16,7 +17,8 @@ const styles = {
 export default function PipeRackTab() {
   const [expanded, setExpanded] = useState(true);
   const mock = useAppStore(state => state.currentBenchmarkMock);
-  if (mock?.launchMode === 'rack') return <BenchmarkFixturePanel mock={mock} />;
+  const workflowMock = usePipeSolverMockSession(state => state.subtab === 'piperack');
+  if (!workflowMock && mock?.launchMode === 'rack') return <BenchmarkFixturePanel mock={mock} />;
 
   return (
     <div style={styles.container}>

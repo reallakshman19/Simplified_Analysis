@@ -1,19 +1,27 @@
 import { normalizeInput } from './normalizeInput.js';
 import {
+  UNIT_SYSTEM_2D,
   calcCantileverEndLoad,
   calcSimpleSpanDistributedLoad,
   calcGuidedCantileverThermal,
-  calcSimpleSpanConcentratedLoad,
   calcSimpleSpanPointLoad
 } from './math2d.js';
+import { getFormula } from '../../engineering-methods/formulaTrace.js';
 
+const RESULT_UNITS = Object.freeze({
+  moment: UNIT_SYSTEM_2D.moment,
+  stress: UNIT_SYSTEM_2D.stress,
+  delta: UNIT_SYSTEM_2D.length,
+  force: UNIT_SYSTEM_2D.force,
+});
+const isBlocking = ({ severity }) => severity === 'ERROR' || severity === 'FATAL';
+
+/** Run one span check on declared imperial geometry and return unit-tagged results and diagnostics. */
 export function run2DSolver(payload) {
-  const { geometry, calculationType = "CANTILEVER_END_LOAD", inputs = {} } = payload;
+  const { geometry, calculationType = "CANTILEVER_END_LOAD", inputs } = payload ?? {};
 
   const { normalizedGeometry, diagnostics, warnings } = normalizeInput(geometry);
 
-  const results = {};
-  const formulas = [];
   const assumptions = [
     "2D module is a Screening-level calculation only. Not for final code compliance.",
     "Formulas use basic deterministic cantilever and simple span equations."
@@ -23,24 +31,12 @@ export function run2DSolver(payload) {
     diagnostics.push({ severity: "WARNING", code: "SCREENING_ONLY_MULTI_SEGMENT", message: "Multiple segments detected; 2D direct solver is screening-only for this geometry." });
   }
 
-  if (diagnostics.some(d => d.severity === "ERROR" || d.severity === "FATAL")) {
-    return {
-      moduleId: "2d-simplified-stress-check",
-      engineeringLevel: "SCREENING",
-      inputs: payload,
-      formulas: [],
-      assumptions,
-      results: {},
-      warnings,
-      diagnostics
-    };
-  }
-
-  let calcRes = {};
+  let calcRes;
   const segment = normalizedGeometry.segments[0];
-  if (!segment) {
+  if (!segment && !diagnostics.some(isBlocking)) {
     diagnostics.push({ severity: "ERROR", message: "No valid segment found for calculation." });
-  } else {
+  }
+  if (segment && !diagnostics.some(isBlocking)) {
     const { length, od, I, Z, E } = segment;
 
     // Screening Limits
@@ -50,39 +46,38 @@ export function run2DSolver(payload) {
 
     switch (calculationType) {
       case "CANTILEVER_END_LOAD":
-        calcRes = calcCantileverEndLoad({ P: inputs.P || 0, L: length, E, I, Z });
+        calcRes = calcCantileverEndLoad({ P: inputs?.P, L: length, E, I, Z });
         break;
       case "SIMPLE_SPAN_DISTRIBUTED":
-        calcRes = calcSimpleSpanDistributedLoad({ w: inputs.w || 0, L: length, E, I, Z });
+        calcRes = calcSimpleSpanDistributedLoad({ w: inputs?.w, L: length, E, I, Z });
         break;
       case "GUIDED_CANTILEVER_THERMAL":
-        calcRes = calcGuidedCantileverThermal({ deltaX: inputs.deltaX || 0, L: length, E, I, OD: od });
+        calcRes = calcGuidedCantileverThermal({ deltaX: inputs?.deltaX, L: length, E, I, OD: od });
         break;
       case "SIMPLE_SPAN_CONCENTRATED":
-        calcRes = calcSimpleSpanPointLoad({ P: inputs.P || 0, L: length, a: inputs.a || (length / 2), E, I, Z });
+        calcRes = calcSimpleSpanPointLoad({ P: inputs?.P, L: length, a: inputs?.a === undefined ? length / 2 : inputs.a, E, I, Z });
         break;
       default:
         diagnostics.push({ severity: "ERROR", message: `Unknown calculation type: ${calculationType}` });
     }
 
-    if (calcRes.error) {
-      diagnostics.push({ severity: "ERROR", message: calcRes.error });
-    } else if (calcRes.formulas) {
-      formulas.push(...calcRes.formulas);
-      // Construct result with units
-      results.moment = { value: calcRes.moment, unit: "in-lbf" };
-      results.stress = { value: calcRes.stress, unit: "psi" };
-      if (calcRes.delta !== undefined) results.delta = { value: calcRes.delta, unit: "in" };
-      if (calcRes.force !== undefined) results.force = { value: calcRes.force, unit: "lbf" };
-    }
+    if (calcRes) diagnostics.push(...calcRes.diagnostics);
   }
+
+  const formulaIds = calcRes?.formulaIds || [];
+  const formulas = calcRes?.status === 'PASSED' ? formulaIds.map((id) => getFormula(id)?.expression).filter(Boolean) : [];
+  const results = Object.fromEntries(Object.entries(calcRes?.outputs || {}).map(([key, value]) => [key, { value, unit: RESULT_UNITS[key] }]));
+  const screeningOnly = diagnostics.some(({ code }) => code === 'SCREENING_ONLY_MULTI_SEGMENT');
+  let status = 'PASSED';
+  if (diagnostics.some(isBlocking)) status = 'FAILED';
+  else if (screeningOnly) status = 'SCREENING_ONLY';
 
   return {
     moduleId: "2d-simplified-stress-check",
-    methodId: calcRes.methodId || calculationType,
-    formulaIds: calcRes.formulaIds || [],
-    unitSystem: calcRes.unitSystem || { length: "in", force: "lbf", stress: "psi", moment: "in-lbf" },
-    status: diagnostics.some(d => d.severity === "WARNING" && d.code === "SCREENING_ONLY_MULTI_SEGMENT") ? "SCREENING_ONLY" : (diagnostics.some(d => d.severity === "ERROR" || d.severity === "FATAL") ? "FAILED" : "PASSED"),
+    methodId: calcRes?.methodId || calculationType,
+    formulaIds,
+    unitSystem: UNIT_SYSTEM_2D,
+    status,
     engineeringLevel: "SCREENING",
     inputs: payload,
     formulas,

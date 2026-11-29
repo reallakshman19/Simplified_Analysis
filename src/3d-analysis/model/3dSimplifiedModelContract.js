@@ -3,8 +3,7 @@ import { readFiniteNumber } from '../../core/solvers/readFiniteNumber.js';
 export const MODEL_3D_SIMPLIFIED_SCHEMA_VERSION = '3d-simplified-model-v1';
 
 function finite(value, fallback = null) {
-  const parsed = Number(value);
-  return Number.isFinite(parsed) ? parsed : fallback;
+  return readFiniteNumber(value) ?? fallback;
 }
 
 function text(value, fallback = '') {
@@ -319,7 +318,7 @@ export function validate3DSimplifiedModelContract(model = {}) {
       diagnostics.push({
         severity: 'warn',
         code: 'MODEL_SEGMENT_MATERIAL_DENSITY_MISSING',
-        message: `Segment ${segment.id} has no assigned material density. Support-load solver will use fallback density if executed.`,
+        message: `Segment ${segment.id} requires a positive material density to calculate pipe metal mass.`,
         data: { segmentId: segment.id },
       });
     }
@@ -333,7 +332,8 @@ export function validate3DSimplifiedModelContract(model = {}) {
       });
     }
 
-    if (!(segment.contents?.fluidDensity_kg_m3 >= 0)) {
+    const fluidDensity = segment.contents?.fluidDensity_kg_m3;
+    if (!Number.isFinite(fluidDensity) || fluidDensity < 0) {
       diagnostics.push({
         severity: 'warn',
         code: 'MODEL_SEGMENT_FLUID_DENSITY_MISSING',

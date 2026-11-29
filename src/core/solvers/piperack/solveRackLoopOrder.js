@@ -1,4 +1,5 @@
 import { getRackMaterialProps, getRackPipeProps, numeric } from './dbUtils.js';
+import { readFiniteNumber } from '../readFiniteNumber.js';
 
 const METHOD_ID = 'PIPERACK_LOOP_ORDER';
 const FORMULA_ID = 'PIPERACK_LOOP_REQUIRED_LEG';
@@ -43,30 +44,42 @@ function resolvePipe(line, strictData) {
   });
 }
 
+/** Size loops only with finite input settings. Defaults apply to omitted values. */
 export function solveRackLoopOrder(lines = [], globalSettings = {}, methodology = 'FLUOR', globalInputs = {}) {
-  const anchorDistanceFt = numeric(globalSettings.anchorDistanceFt, 200);
-  const expansionLengthFt = numeric(globalSettings.expansionLengthFt, anchorDistanceFt / 2);
-  const allowableStressPsi = Math.max(numeric(globalSettings.allowableStressPsi, 20000), 1);
-  const frictionFactor = Math.max(numeric(globalInputs.frictionFactor ?? globalSettings.frictionFactor, 0.3), 0);
+  const { anchorDistanceFt: span = 200, expansionLengthFt: expansionLength, allowableStressPsi: stressLimit = 20000, frictionFactor: defaultFriction = 0.3 } = globalSettings;
+  const { frictionFactor: friction = defaultFriction } = globalInputs;
+  const anchorDistanceFt = readFiniteNumber(span);
+  const expansionLengthFt = readFiniteNumber(expansionLength === undefined && anchorDistanceFt !== null ? anchorDistanceFt / 2 : expansionLength);
+  const allowableStressPsi = readFiniteNumber(stressLimit);
+  const frictionFactor = readFiniteNumber(friction);
+  const loopLengthMultiplier = methodology === '2D_BUNDLE' && frictionFactor > 0 ? 1 + frictionFactor : 1;
   const constantsSource = getConstantsSource(globalSettings, globalInputs);
   const strictData = globalSettings.strictData !== false;
   const diagnostics = [];
   const warnings = [];
   const lineStatuses = [];
 
-  if (!Array.isArray(lines) || lines.length === 0) {
+  if (!(anchorDistanceFt > 0)) diagnostics.push({ severity: 'ERROR', code: 'RACK_ANCHOR_DISTANCE_INVALID', message: 'Anchor distance must be finite and greater than zero.' });
+  if (!(expansionLengthFt > 0)) diagnostics.push({ severity: 'ERROR', code: 'RACK_EXPANSION_LENGTH_INVALID', message: 'Expansion length must be finite and greater than zero.' });
+  if (!(allowableStressPsi > 0)) diagnostics.push({ severity: 'ERROR', code: 'RACK_ALLOWABLE_STRESS_INVALID', message: 'Allowable stress must be finite and greater than zero.' });
+  if (frictionFactor === null || frictionFactor < 0) diagnostics.push({ severity: 'ERROR', code: 'RACK_FRICTION_FACTOR_INVALID', message: 'Friction factor must be finite and non-negative.' });
+  const invalidSettings = diagnostics.length > 0;
+  const noLines = !Array.isArray(lines) || lines.length === 0;
+  if (noLines) {
     diagnostics.push({ severity: 'ERROR', code: 'NO_RACK_LINES', message: 'No pipe rack lines supplied.' });
+  }
+  if (invalidSettings || noLines) {
     return {
       methodId: METHOD_ID,
       formulaIds: [FORMULA_ID],
-      status: RESULT_STATUSES.MISSING_DATA,
+      status: invalidSettings ? RESULT_STATUSES.NOT_QUALIFIED : RESULT_STATUSES.MISSING_DATA,
       isQualified: false,
       sortedLineIds: [],
       lineResults: [],
       lines: [],
       warnings,
       diagnostics,
-      summary: { lineCount: 0, anchorDistanceFt, expansionLengthFt, methodology, fallbackCount: 0 }
+      summary: { lineCount: 0, anchorDistanceFt, expansionLengthFt, allowableStressPsi, methodology, fallbackCount: 0 }
     };
   }
 
@@ -87,7 +100,7 @@ export function solveRackLoopOrder(lines = [], globalSettings = {}, methodology 
     const deltaIn = expansionLengthFt * numeric(material.expansionInPerFt, 0);
     const loopOrder = numeric(pipe.I, 0) * deltaIn;
     const L_req_base_ft = Math.sqrt(Math.max((3 * numeric(material.modulusPsi, 0) * numeric(pipe.OD, 0) * deltaIn) / (144 * allowableStressPsi), 0));
-    const L_req_ft = (methodology === '2D_BUNDLE' && frictionFactor > 0) ? L_req_base_ft * (1 + frictionFactor) : L_req_base_ft;
+    const L_req_ft = L_req_base_ft * loopLengthMultiplier;
 
     return {
       ...line,
@@ -146,7 +159,9 @@ export function solveRackLoopOrder(lines = [], globalSettings = {}, methodology 
       lineCount: processedLines.length,
       anchorDistanceFt,
       expansionLengthFt,
+      allowableStressPsi,
       methodology,
+      loopLengthMultiplier,
       constantsSource,
       fallbackCount: diagnostics.filter((d) => String(d.code || '').includes('FALLBACK')).length,
       maxL_req_ft: Math.max(...processedLines.map((line) => numeric(line.L_req_ft, 0)))

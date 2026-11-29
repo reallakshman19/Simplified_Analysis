@@ -16,6 +16,14 @@ function cloneJson(value) {
   return JSON.parse(JSON.stringify(value ?? null));
 }
 
+function sketchSettings({ workingPlane, workingElevation, designTemperature }) {
+  return { workingPlane, workingElevation, designTemperature };
+}
+
+function sketchGraph({ nodes, segments }) {
+  return { nodes, segments };
+}
+
 function finiteOrNull(value) {
   const parsed = Number(value);
   return Number.isFinite(parsed) ? parsed : null;
@@ -125,10 +133,7 @@ function buildComponentSegmentProperties(pipeProperties = {}, masterProps = {}, 
 export const useSketchStore = create((set, get) => ({
   history: { past: [], future: [] },
   saveSnapshot: () => set((state) => {
-      const snapshot = {
-          nodes: JSON.parse(JSON.stringify(state.nodes)),
-          segments: JSON.parse(JSON.stringify(state.segments))
-      };
+      const snapshot = cloneJson(sketchGraph(state));
       return {
           history: {
               past: [...state.history.past, snapshot],
@@ -141,10 +146,13 @@ export const useSketchStore = create((set, get) => ({
       if (state.history.past.length === 0) return state;
       const past = [...state.history.past];
       const previousState = past.pop();
-      const currentSnapshot = { nodes: state.nodes, segments: state.segments };
+      const currentSnapshot = {
+          ...sketchGraph(state),
+          ...(previousState.sketchSettings && { sketchSettings: sketchSettings(state) }),
+      };
       return {
-          nodes: previousState.nodes,
-          segments: previousState.segments,
+          ...sketchGraph(previousState),
+          ...previousState.sketchSettings,
           history: { past, future: [...state.history.future, currentSnapshot] }
       };
   }),
@@ -153,10 +161,13 @@ export const useSketchStore = create((set, get) => ({
       if (state.history.future.length === 0) return state;
       const future = [...state.history.future];
       const nextState = future.pop();
-      const currentSnapshot = { nodes: state.nodes, segments: state.segments };
+      const currentSnapshot = {
+          ...sketchGraph(state),
+          ...(nextState.sketchSettings && { sketchSettings: sketchSettings(state) }),
+      };
       return {
-          nodes: nextState.nodes,
-          segments: nextState.segments,
+          ...sketchGraph(nextState),
+          ...nextState.sketchSettings,
           history: { past: [...state.history.past, currentSnapshot], future }
       };
   }),
@@ -792,32 +803,60 @@ export const useSketchStore = create((set, get) => ({
   lastPCFXRoundtrip: null,
 
   exportToPCFXObject: () => {
-    const { nodes, segments } = get();
-    return exportSketchGraphToPCFX({ nodes, segments, project: { id: 'SIMPLIFIED_ANALYSIS_SKETCH', name: 'Simplified Analysis Sketch' }, units: { length: 'mm' } });
+    const state = get();
+    return exportSketchGraphToPCFX({ nodes: state.nodes, segments: state.segments, sketchSettings: sketchSettings(state) });
   },
 
   exportToPCFXFile: () => {
     const pcfx = get().exportToPCFXObject();
     const text = serializePCFX(pcfx);
     downloadTextFile(makePCFXFilename('simplified-analysis-sketch'), text, 'application/json');
-    set({ lastPCFXRoundtrip: pcfx, showTopologyDiagnostics: true, lastDraftingCommand: 'EXPORT_PCFX', topologyDiagnostics: pcfx.diagnostics || [] });
+    set({ lastPCFXRoundtrip: pcfx, showTopologyDiagnostics: true, lastDraftingCommand: 'EXPORT_PCFX', topologyDiagnostics: pcfx.diagnostics, topologyValidationSummary: null });
   },
 
+  // Replace the graph and edit history only after the complete file has validated.
   importFromPCFXText: (text) => {
     const parsed = parsePCFXText(text);
-    if (!parsed.ok) {
-      set({ topologyDiagnostics: [{ severity: 'error', code: parsed.diagnostic?.code || 'PCFX_PARSE_FAILED', message: parsed.diagnostic?.message || 'Failed to parse PCFX.' }], showTopologyDiagnostics: true, lastDraftingCommand: 'IMPORT_PCFX_FAILED' });
-      return;
+    const result = parsed.ok ? importPCFXToSketchGraph(parsed.pcfx) : { ok: false, diagnostics: [{ severity: 'error', ...parsed.diagnostic }] };
+    const diagnosticState = {
+      lastImportDiagnostics: result.diagnostics,
+      topologyDiagnostics: result.diagnostics,
+      topologyValidationSummary: null,
+      showTopologyDiagnostics: true,
+    };
+    if (!result.ok) {
+      set({ ...diagnosticState, lastDraftingCommand: 'IMPORT_PCFX_FAILED' });
+      return result;
     }
-    const result = importPCFXToSketchGraph(parsed.pcfx);
-    set({ nodes: result.nodes, segments: result.segments, topologyDiagnostics: result.diagnostics || [], showTopologyDiagnostics: true, lastDraftingCommand: 'IMPORT_PCFX' });
+    set((state) => ({
+      ...diagnosticState,
+      ...result.sketchSettings,
+      nodes: result.nodes,
+      segments: result.segments,
+      history: { past: [...state.history.past, cloneJson({ ...sketchGraph(state), sketchSettings: sketchSettings(state) })], future: [] },
+      selectedNodeId: null,
+      selectedSegmentId: null,
+      selectedItems: { nodes: [], segments: [] },
+      snapNodeId: null,
+      draftingState: { isDrawing: false, startNodeId: null, currentPos: null },
+      autoCenterTrigger: state.autoCenterTrigger + 1,
+      importWarnings: [],
+      lastImportLossContract: result.lossContract,
+      lastPCFXRoundtrip: null,
+      lastDraftingCommand: 'IMPORT_PCFX',
+    }));
+    return result;
   },
 
   runPCFXRoundtripCheck: () => {
+    const state = get();
     const pcfx = get().exportToPCFXObject();
-    const imported = importPCFXToSketchGraph(pcfx);
-    const validation = validatePCFXRoundtrip({ nodes: pcfx.nodes, segments: pcfx.segments }, imported);
-    set({ lastPCFXRoundtrip: { pcfx, imported, validation }, topologyDiagnostics: [...(pcfx.diagnostics || []), ...(validation.errors || [])], showTopologyDiagnostics: true, lastDraftingCommand: 'ROUNDTRIP_PCFX' });
+    const parsed = parsePCFXText(serializePCFX(pcfx));
+    const imported = parsed.ok ? importPCFXToSketchGraph(parsed.pcfx) : { ok: false, diagnostics: [{ severity: 'error', ...parsed.diagnostic }] };
+    const original = { nodes: state.nodes, segments: state.segments, sketchSettings: sketchSettings(state) };
+    const validation = validatePCFXRoundtrip(original, imported);
+    const diagnostics = imported.ok ? [...imported.diagnostics, ...validation.errors] : validation.errors;
+    set({ lastPCFXRoundtrip: { pcfx, imported, validation }, topologyDiagnostics: diagnostics, topologyValidationSummary: null, showTopologyDiagnostics: true, lastDraftingCommand: 'ROUNDTRIP_PCFX' });
   },
 
   // Centralized interaction handler for the canvas

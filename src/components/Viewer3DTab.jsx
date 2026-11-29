@@ -11,6 +11,18 @@ import { useSketchStore } from '../sketcher/SketcherStore';
 import { canonicalGeometryToSketcher } from '../core/geometry/adapters/sketcherToCanonicalGeometry.js';
 import { setClippingBounds } from '../utils/viewer3d';
 
+/** Read the canonical model behind the visible Viewer or its current selection. */
+function getViewerHandoffGeometry() {
+  const app = useAppStore.getState();
+  const geometry = app.selectedIds.size ? app.getSelectedCanonicalGeometry() : app.canonicalGeometry;
+  if (!geometry?.segments?.length || geometry.valid === false) {
+    const error = geometry?.diagnostics?.find(({ severity }) => severity === 'error');
+    alert(error?.message || 'No valid canonical pipe geometry in the selected model.');
+    return null;
+  }
+  return geometry;
+}
+
 export const Viewer3DTab = () => {
   const components = useAppStore(state => state.components);
   const setComponents = useAppStore(state => state.setComponents);
@@ -20,7 +32,7 @@ export const Viewer3DTab = () => {
   const selectedIds = useAppStore(state => state.selectedIds);
   const setProcessingStage = useAppStore(state => state.setProcessingStage);
   const canonicalGeometry = useAppStore(state => state.canonicalGeometry);
-  const geometryDiagnostics = useAppStore(state => state.geometryDiagnostics);
+  const geometryDiagnostics = canonicalGeometry?.diagnostics;
 
   const containerRef = useRef(null);
   const viewerRef = useRef(null);
@@ -269,19 +281,15 @@ export const Viewer3DTab = () => {
 
             <button
               onClick={() => {
-                const targetComps = selectedIds.size > 0 
-                  ? components.filter(c => selectedIds.has(c.id))
-                  : components;
-                const app = useAppStore.getState();
-                // Viewer-generated PCF proxies are for display; retain the authoritative sketch model for calculation.
-                if (app.activeCanonicalGeometry?.source === 'sketcher') {
-                  const canonical = selectedIds.size ? app.getSelectedCanonicalGeometry() : app.activeCanonicalGeometry;
-                  if (!canonical?.segments?.length || canonical.valid === false) { alert('Select actual pipe segments from the sketch model, not display-only fittings.'); return; }
+                const canonical = getViewerHandoffGeometry();
+                if (!canonical) return;
+                const analysis = useAnalysisStore.getState();
+                if (canonical.source === 'sketcher') {
                   const sketch = canonicalGeometryToSketcher(canonical);
-                  useAnalysisStore.getState().importFromSketcher(sketch.nodes, sketch.segments, { designTemperature: canonical.summary?.designTemperature_F });
-                } else {
-                  if (!targetComps.length) { alert('No valid components selected.'); return; }
-                  useAnalysisStore.getState().importFromViewer(targetComps);
+                  analysis.importFromSketcher(sketch.nodes, sketch.segments, { designTemperature: canonical.summary?.designTemperature_F });
+                } else if (!analysis.importFromCanonicalGeometry(canonical)) {
+                  alert('3D Calc could not import the selected Viewer geometry.');
+                  return;
                 }
                 useAppStore.getState().setActiveTab('3d-analysis');
               }}
@@ -297,15 +305,9 @@ export const Viewer3DTab = () => {
                 const appState = useAppStore.getState();
                 
                 const proceed = () => {
-                    const canonical = appState.selectedIds.size > 0
-                        ? appState.getSelectedCanonicalGeometry()
-                        : (appState.activeCanonicalGeometry || appState.canonicalGeometry);
-                    if (canonical?.segments?.length && canonical.valid !== false) {
-                        sketchStore.importFromCanonicalGeometry(canonical);
-                    } else {
-                        alert('No valid canonical pipe geometry in the selected model.');
-                        return;
-                    }
+                    const canonical = getViewerHandoffGeometry();
+                    if (!canonical) return;
+                    sketchStore.importFromCanonicalGeometry(canonical);
                     sketchStore.triggerAutoCenter();
                     appState.setActiveTab('sketcher');
                 };

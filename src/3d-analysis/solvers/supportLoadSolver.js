@@ -1,18 +1,17 @@
+import { connectedNodesById } from '../../core/geometry/segmentConnectivity.js';
+import { readFiniteNumber } from '../../core/solvers/readFiniteNumber.js';
+
 const GRAVITY_M_S2 = 9.80665;
-const DEFAULT_STEEL_DENSITY_KG_M3 = 7850;
 
-function finite(value, fallback = 0) {
-  const parsed = Number(value);
-  return Number.isFinite(parsed) ? parsed : fallback;
-}
-
-function round(value, digits = 3) {
+function round(value, digits) {
+  if (!Number.isFinite(value)) return null;
   const factor = 10 ** digits;
-  return Math.round((Number(value) + Number.EPSILON) * factor) / factor;
+  return Math.round((value + Number.EPSILON) * factor) / factor;
 }
 
 function mmToM(value) {
-  return finite(value) / 1000;
+  const mm = readFiniteNumber(value);
+  return mm === null ? null : mm / 1000;
 }
 
 function segmentLengthM(segment) {
@@ -23,11 +22,11 @@ function pipeMetalMassKg(segment) {
   const od_m = mmToM(segment.pipe?.od_mm);
   const wall_m = mmToM(segment.pipe?.wall_mm);
   const length_m = segmentLengthM(segment);
-  const density = finite(segment.pipe?.materialDensity_kg_m3, DEFAULT_STEEL_DENSITY_KG_M3);
+  const density = readFiniteNumber(segment.pipe?.materialDensity_kg_m3);
 
-  if (!(od_m > 0) || !(wall_m > 0) || !(length_m > 0)) return 0;
+  if (!(wall_m > 0 && od_m > 2 * wall_m && length_m > 0 && density > 0)) return null;
 
-  const id_m = Math.max(od_m - 2 * wall_m, 0);
+  const id_m = od_m - 2 * wall_m;
   const metalArea_m2 = (Math.PI / 4) * ((od_m ** 2) - (id_m ** 2));
 
   return metalArea_m2 * length_m * density;
@@ -37,11 +36,12 @@ function fluidMassKg(segment) {
   const od_m = mmToM(segment.pipe?.od_mm);
   const wall_m = mmToM(segment.pipe?.wall_mm);
   const length_m = segmentLengthM(segment);
-  const density = finite(segment.contents?.fluidDensity_kg_m3, 0);
+  const density = readFiniteNumber(segment.contents?.fluidDensity_kg_m3);
 
-  if (!(od_m > 0) || !(wall_m > 0) || !(length_m > 0) || density < 0) return 0;
+  if (density === 0) return 0;
+  if (!(wall_m > 0 && od_m > 2 * wall_m && length_m > 0 && density > 0)) return null;
 
-  const id_m = Math.max(od_m - 2 * wall_m, 0);
+  const id_m = od_m - 2 * wall_m;
   const fluidArea_m2 = (Math.PI / 4) * (id_m ** 2);
 
   return fluidArea_m2 * length_m * density;
@@ -51,9 +51,10 @@ function insulationMassKg(segment) {
   const od_m = mmToM(segment.pipe?.od_mm);
   const thickness_m = mmToM(segment.insulation?.thickness_mm);
   const length_m = segmentLengthM(segment);
-  const density = finite(segment.insulation?.density_kg_m3, 0);
+  const density = readFiniteNumber(segment.insulation?.density_kg_m3);
 
-  if (!(od_m > 0) || !(thickness_m > 0) || !(length_m > 0) || density < 0) return 0;
+  if (thickness_m === 0) return 0;
+  if (!(od_m > 0 && thickness_m > 0 && length_m > 0 && density > 0)) return null;
 
   const insulationOuterDiameter_m = od_m + 2 * thickness_m;
   const insulationArea_m2 =
@@ -63,7 +64,10 @@ function insulationMassKg(segment) {
 }
 
 function componentMassKg(segment) {
-  return finite(segment.component?.componentWeight_kg, 0);
+  const value = segment.component?.componentWeight_kg;
+  if (value == null && segment.type === 'PIPE') return 0;
+  const mass = readFiniteNumber(value);
+  return mass !== null && mass >= 0 ? mass : null;
 }
 
 function buildSupportMap(model) {
@@ -76,7 +80,8 @@ function buildSupportMap(model) {
       type: support.type,
       restraint: support.restraint,
       frictionFactor: support.frictionFactor,
-      reaction_N: 0,
+      knownReaction_N: 0,
+      incomplete: false,
       assignedSegments: [],
     });
   }
@@ -84,71 +89,97 @@ function buildSupportMap(model) {
   return map;
 }
 
-function getSegmentSupportNodes(segment, supportMap) {
-  const nodes = [];
-
-  if (supportMap.has(segment.startNode)) nodes.push(segment.startNode);
-  if (supportMap.has(segment.endNode)) nodes.push(segment.endNode);
-
-  if (nodes.length > 0) {
-    return [...new Set(nodes)];
+function groupSupportsByConnectedNodes(supportMap, connectedNodes) {
+  const supportsByComponent = new Map();
+  for (const nodeId of supportMap.keys()) {
+    const component = connectedNodes.get(nodeId);
+    if (!component) continue;
+    if (!supportsByComponent.has(component)) supportsByComponent.set(component, []);
+    supportsByComponent.get(component).push(nodeId);
   }
-
-  return [...supportMap.keys()];
+  return supportsByComponent;
 }
 
+/**
+ * Estimate vertical reaction by equal shares at supported ends or reachable supports.
+ * Missing mass terms leave final weights unresolved while known contributions remain visible.
+ * Weight stays unallocated when a segment has no support within its connected component.
+ */
 export function solve3DSimplifiedSupportLoads(model = {}) {
+  const segments = model.segments || [];
   const supportMap = buildSupportMap(model);
+  const connectedNodes = connectedNodesById(segments);
+  const supportsByComponent = groupSupportsByConnectedNodes(supportMap, connectedNodes);
   const segmentLoads = [];
   const diagnostics = [];
 
-  for (const segment of model.segments || []) {
-    const metalMass_kg = pipeMetalMassKg(segment);
-    const fluidMass_kg = fluidMassKg(segment);
-    const insulationMass_kg = insulationMassKg(segment);
-    const componentMass_kg = componentMassKg(segment);
+  for (const segment of segments) {
+    const masses = {
+      metalMass_kg: pipeMetalMassKg(segment),
+      fluidMass_kg: fluidMassKg(segment),
+      insulationMass_kg: insulationMassKg(segment),
+      componentMass_kg: componentMassKg(segment),
+    };
+    const missingMassTerms = Object.keys(masses).filter((term) => !Number.isFinite(masses[term]));
+    const incomplete = missingMassTerms.length > 0;
+    const knownMass_kg = Object.values(masses).reduce((sum, mass) => Number.isFinite(mass) ? sum + mass : sum, 0);
+    const knownWeight_N = knownMass_kg * GRAVITY_M_S2;
+    const endSupports = [...new Set([segment.startNode, segment.endNode].filter((nodeId) => supportMap.has(nodeId)))];
+    const connectedSupports = supportsByComponent.get(connectedNodes.get(segment.startNode)) || [];
+    const supportNodeIds = endSupports.length ? endSupports : [...connectedSupports];
 
-    const totalMass_kg =
-      metalMass_kg +
-      fluidMass_kg +
-      insulationMass_kg +
-      componentMass_kg;
-
-    const totalWeight_N = totalMass_kg * GRAVITY_M_S2;
-    const supportNodeIds = getSegmentSupportNodes(segment, supportMap);
+    if (incomplete) {
+      diagnostics.push({
+        severity: 'warn',
+        code: 'SUPPORT_LOAD_MASS_UNRESOLVED',
+        message: `Segment ${segment.id} has unresolved mass terms. Review its dimensions, densities and component weight.`,
+        data: { segmentId: segment.id, missingMassTerms },
+      });
+    }
 
     if (supportNodeIds.length === 0) {
       diagnostics.push({
         severity: 'warn',
         code: 'SUPPORT_LOAD_SEGMENT_HAS_NO_SUPPORT_NODE',
-        message: `Segment ${segment.id} is not connected directly to a support node. Its weight is distributed across all available supports by simplified fallback.`,
+        message: `Segment ${segment.id} has no reachable support. Its weight is unallocated.`,
         data: { segmentId: segment.id },
+      });
+    } else if (endSupports.length === 0) {
+      diagnostics.push({
+        severity: 'warn',
+        code: 'SUPPORT_LOAD_CONNECTED_SHARE',
+        message: `Segment ${segment.id} has no supported end. The simplified estimate shares its weight among supports in the connected piping component.`,
+        data: { segmentId: segment.id, supportNodeIds },
       });
     }
 
-    const reactionShare_N =
-      supportNodeIds.length > 0 ? totalWeight_N / supportNodeIds.length : 0;
+    const knownReactionShare_N = supportNodeIds.length ? knownWeight_N / supportNodeIds.length : null;
 
     for (const nodeId of supportNodeIds) {
       const support = supportMap.get(nodeId);
-      support.reaction_N += reactionShare_N;
+      support.knownReaction_N += knownReactionShare_N;
+      support.incomplete ||= incomplete;
       support.assignedSegments.push(segment.id);
     }
 
     segmentLoads.push({
       segmentId: segment.id,
       type: segment.type,
-      length_mm: round(segment.length_mm, 3),
+      length_mm: round(readFiniteNumber(segment.length_mm), 3),
 
-      metalMass_kg: round(metalMass_kg, 6),
-      fluidMass_kg: round(fluidMass_kg, 6),
-      insulationMass_kg: round(insulationMass_kg, 6),
-      componentMass_kg: round(componentMass_kg, 6),
-      totalMass_kg: round(totalMass_kg, 6),
-      totalWeight_N: round(totalWeight_N, 3),
+      metalMass_kg: round(masses.metalMass_kg, 6),
+      fluidMass_kg: round(masses.fluidMass_kg, 6),
+      insulationMass_kg: round(masses.insulationMass_kg, 6),
+      componentMass_kg: round(masses.componentMass_kg, 6),
+      totalMass_kg: incomplete ? null : round(knownMass_kg, 6),
+      totalWeight_N: incomplete ? null : round(knownWeight_N, 3),
+      knownMass_kg: round(knownMass_kg, 6),
+      knownWeight_N: round(knownWeight_N, 3),
+      missingMassTerms,
 
       supportNodeIds,
-      reactionShare_N: round(reactionShare_N, 3),
+      reactionShare_N: incomplete ? null : round(knownReactionShare_N, 3),
+      knownReactionShare_N: round(knownReactionShare_N, 3),
       formulaIds: [
         'SL-E-001-PIPE-METAL-MASS',
         'SL-E-002-FLUID-MASS',
@@ -159,24 +190,24 @@ export function solve3DSimplifiedSupportLoads(model = {}) {
     });
   }
 
-  const supportReactions = [...supportMap.values()].map((support) => ({
+  const supportReactions = [...supportMap.values()].map(({ incomplete, ...support }) => ({
     ...support,
-    reaction_N: round(support.reaction_N, 3),
-    reaction_kgf: round(support.reaction_N / GRAVITY_M_S2, 6),
+    knownReaction_N: round(support.knownReaction_N, 3),
+    knownReaction_kgf: round(support.knownReaction_N / GRAVITY_M_S2, 6),
+    reaction_N: incomplete ? null : round(support.knownReaction_N, 3),
+    reaction_kgf: incomplete ? null : round(support.knownReaction_N / GRAVITY_M_S2, 6),
   }));
 
-  const totalSegmentWeight_N = segmentLoads.reduce(
-    (sum, item) => sum + item.totalWeight_N,
-    0
-  );
-  const totalReaction_N = supportReactions.reduce(
-    (sum, item) => sum + item.reaction_N,
-    0
-  );
+  const knownSegmentWeight_N = segmentLoads.reduce((sum, item) => sum + item.knownWeight_N, 0);
+  const knownReaction_N = supportReactions.reduce((sum, item) => sum + item.knownReaction_N, 0);
+  const unresolvedSegmentCount = segmentLoads.filter((item) => item.totalWeight_N === null).length;
+  const unallocatedSegments = segmentLoads.filter((item) => !item.supportNodeIds.length);
+  const unallocatedKnownWeight_N = unallocatedSegments.reduce((sum, item) => sum + item.knownWeight_N, 0);
+  const totalSegmentWeight_N = unresolvedSegmentCount ? null : knownSegmentWeight_N;
+  const totalReaction_N = supportReactions.some((item) => item.reaction_N === null) ? null : knownReaction_N;
+  const imbalance_N = totalSegmentWeight_N === null || totalReaction_N === null ? null : totalSegmentWeight_N - totalReaction_N;
 
-  const imbalance_N = totalSegmentWeight_N - totalReaction_N;
-
-  if (Math.abs(imbalance_N) > 0.01) {
+  if (imbalance_N !== null && Math.abs(imbalance_N) > 0.01) {
     diagnostics.push({
       severity: 'warn',
       code: 'SUPPORT_LOAD_REACTION_IMBALANCE',
@@ -194,7 +225,8 @@ export function solve3DSimplifiedSupportLoads(model = {}) {
     methodId: 'SL-E-SIMPLE-END-SUPPORT-WEIGHT-SHARE',
     assumptions: [
       'Vertical support load only.',
-      'Each segment weight is shared equally by supported end nodes.',
+      'Each segment weight is shared equally by supported end nodes or by supports in the same connected piping component when neither end is supported.',
+      'A segment without reachable supports retains its unallocated weight.',
       'No span continuity, stiffness distribution, spring support, friction redistribution, seismic, wind, slug, or dynamic effect is included.',
       'Pipe metal mass uses thin/actual annulus from OD and wall thickness.',
       'Fluid mass uses internal bore derived from OD minus two wall thicknesses.',
@@ -220,7 +252,7 @@ export function solve3DSimplifiedSupportLoads(model = {}) {
       },
       {
         id: 'SL-E-005-SIMPLE-END-SUPPORT-REACTION',
-        expression: 'R_support = W_segment / supported_end_count',
+        expression: 'R_support = W_segment / participating_support_count',
       },
     ],
     summary: {
@@ -229,6 +261,11 @@ export function solve3DSimplifiedSupportLoads(model = {}) {
       totalSegmentWeight_N: round(totalSegmentWeight_N, 3),
       totalReaction_N: round(totalReaction_N, 3),
       imbalance_N: round(imbalance_N, 3),
+      knownSegmentWeight_N: round(knownSegmentWeight_N, 3),
+      knownReaction_N: round(knownReaction_N, 3),
+      unallocatedKnownWeight_N: round(unallocatedKnownWeight_N, 3),
+      unallocatedSegmentCount: unallocatedSegments.length,
+      unresolvedSegmentCount,
     },
     segmentLoads,
     supportReactions,

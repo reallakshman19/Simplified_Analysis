@@ -90,15 +90,16 @@ test('Clean SCREENING_ISSUE: canIssue true, blockers.length 0', () => {
   const result = evaluateReportIssueEligibility({
     activeReportContext: {
       title: 'Test',
-      methodId: 'M1',
+      methodId: 'GC_ANCHOR_GUIDE_3EI',
       result: {
-        formulaIds: ['F1'],
+        formulaIds: ['GUIDED_CANTILEVER_F_3EID_OVER_L3'],
         status: 'PASSED',
         dataStatus: 'PASSED',
         engineeringLevel: 'BENCHMARKED_SCREENING',
       },
     },
     reportPayload: { status: 'PASSED' },
+    resultsStale: false,
     targetStatus: REPORT_ISSUE_STATUS.ISSUED,
     issueType: REPORT_ISSUE_TYPE.SCREENING_ISSUE,
     reviewerChecker: { preparedBy: 'A', checkedBy: 'B', approvedBy: 'C' },

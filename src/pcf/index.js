@@ -14,7 +14,7 @@ export const importPcf = (rawText) => {
 
   const validation = validateCanonicalGeometry(geometry);
   geometry.diagnostics = [...(geometry.diagnostics || []), ...validation.diagnostics];
-  geometry.valid = validation.ok && !parseDiagnostics.some(({ severity }) => severity === 'error');
+  geometry.valid = geometry.valid && validation.ok && !parseDiagnostics.some(({ severity }) => severity === 'error');
 
   const lossReport = [];
   const unsupportedComponents = components.filter(c => !c.points?.length && !c.centrePoint && !c.coOrds);

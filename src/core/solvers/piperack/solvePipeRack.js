@@ -58,7 +58,7 @@ export function solvePipeRack(lines = [], globalSettings = {}, methodology = 'FL
   const sorted = loopOrderResult.lines;
   diagnostics.push(...(loopOrderResult.diagnostics || []));
   const spacingStatus = spacingSource === 'hardcoded-default' ? 'SCREENING_ONLY' : 'PASSED';
-  if (!geometryBlocked && spacingSource === 'hardcoded-default') {
+  if (sorted.length > 0 && spacingSource === 'hardcoded-default') {
     diagnostics.push({ severity: 'WARNING', code: 'RACK_SPACING_HARDCODED', message: 'Pipe rack defaultSpacingFt used hardcoded fallback value 2.5 ft; supply settings/defaults or benchmark fixture input for qualified status.' });
   }
 
@@ -107,6 +107,11 @@ export function solvePipeRack(lines = [], globalSettings = {}, methodology = 'FL
     methodId: METHOD_ID,
     formulaIds: [FORMULA_ID],
     status: overallStatus,
+    unitSystem: { loopDimensions: 'ft', expansion: 'in', stress: 'psi', nozzleForce: 'N', nozzleMoment: 'N-mm' },
+    engineeringDataSource: {
+      lines: rackResults.map(({ id, props }) => ({ lineId: id, material: props.materialDataSource, pipeSection: props.pipeDataSource })),
+      defaultSpacing: spacingSource,
+    },
     isQualified: overallStatus === 'PASSED',
     sortedLineIds: loopOrderResult.sortedLineIds,
     lineResults: rackResults.map((line) => ({
@@ -124,8 +129,13 @@ export function solvePipeRack(lines = [], globalSettings = {}, methodology = 'FL
       status: line.status
     })),
     lines: rackResults,
-    formulaTrace: geometryBlocked ? [] : [
-      { id: FORMULA_ID, name: 'Required loop leg', expression: 'L_req_ft = sqrt(3 * E * OD * delta / (144 * S_allow))', values: { lines: loopOrderResult.lineResults } }
+    formulaTrace: sorted.length === 0 ? [] : [
+      {
+        id: FORMULA_ID,
+        name: 'Required loop leg',
+        expression: 'L_req_ft = sqrt(3 * E * OD * delta / (144 * S_allow)) * loopLengthMultiplier',
+        values: { loopLengthMultiplier: loopOrderResult.summary.loopLengthMultiplier, lines: loopOrderResult.lineResults },
+      }
     ],
     warnings: [...(loopOrderResult.warnings || [])],
     diagnostics,
@@ -137,7 +147,7 @@ export function solvePipeRack(lines = [], globalSettings = {}, methodology = 'FL
     meta: {
       methodology,
       anchorDistanceFt,
-      allowableStressPsi: Number(globalSettings.allowableStressPsi ?? 20000),
+      allowableStressPsi: loopOrderResult.summary?.allowableStressPsi ?? null,
       defaultSpacingFt,
       defaultSpacingSource: spacingSource,
       governingDeltaX: governingLine ? governingLine.delta : 0,

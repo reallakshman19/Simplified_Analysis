@@ -1,5 +1,9 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
+import { FlaskConical } from 'lucide-react';
 import { useExtendedStore } from '../store/useExtendedStore';
+import { usePipeSolverMockSession } from '../store/usePipeSolverMockSession.js';
+import { PIPE_SOLVER_MOCKS, PIPE_SOLVER_DEBUG_MOCKS, PIPE_SOLVER_REGRESSION_MOCKS } from '../mocks/pipeSolverMocks.js';
+import { usePipeRackStore } from '../../piperack/store/usePipeRackStore.js';
 import { useAppStore } from '../../store/appStore';
 import DashboardView from './DashboardView';
 import PipeRackTab from '../../piperack/components/PipeRackTab';
@@ -61,33 +65,65 @@ export function CalcExtendedTab() {
   const { activeSubTab, setActiveSubTab, methodology, setMethodology, importFromCanonicalGeometry } = useExtendedStore();
   const currentBenchmarkMock = useAppStore(state => state.currentBenchmarkMock);
   const activeCanonicalGeometry = useAppStore(state => state.activeCanonicalGeometry);
+  const { fixture, subtab: mockSubTab, load, restore } = usePipeSolverMockSession();
+  const [showMocks, setShowMocks] = useState(false);
+  const mockChoices = activeSubTab === 'debug' ? PIPE_SOLVER_DEBUG_MOCKS : [
+    ...(PIPE_SOLVER_MOCKS[activeSubTab] ?? []),
+    ...PIPE_SOLVER_REGRESSION_MOCKS.filter(item => item.id.startsWith(activeSubTab === 'piperack' ? 'rack-' : `${activeSubTab}-`) && item.id !== '2d-sketcher-l'),
+  ];
+
+  function selectSubTab(subtab) {
+    if (fixture && subtab !== mockSubTab && subtab !== 'debug') restore();
+    setShowMocks(false);
+    setActiveSubTab(subtab);
+  }
+
+  function changeMethodology(event) {
+    if (event.target.value === methodology) return;
+    setMethodology(event.target.value);
+    usePipeRackStore.setState({ results: null });
+  }
 
   // Auto-import geometry from the Phase 2/3 canonical geometry store.
   // Calc Extended no longer reads non-existent appStore.nodes/appStore.segments.
   useEffect(() => {
-    if (!currentBenchmarkMock && activeCanonicalGeometry !== useExtendedStore.getState().importedCanonicalGeometry) {
+    if (!fixture && !currentBenchmarkMock && activeCanonicalGeometry !== useExtendedStore.getState().importedCanonicalGeometry) {
       importFromCanonicalGeometry(activeCanonicalGeometry, 'calc-extended-active-canonical');
     }
-  }, [importFromCanonicalGeometry, activeCanonicalGeometry, currentBenchmarkMock]);
+  }, [importFromCanonicalGeometry, activeCanonicalGeometry, currentBenchmarkMock, fixture]);
 
 
   return (
     <div style={styles.container}>
       <div style={styles.subNav}>
-        <div style={styles.subTab(activeSubTab === 'workspace')} onClick={() => setActiveSubTab('workspace')}>Workspace</div>
-        <div data-testid="pipe-solver-subtab-2d" style={styles.subTab(activeSubTab === '2d')} onClick={() => setActiveSubTab('2d')}>2D Solver</div>
-        <div style={styles.subTab(activeSubTab === '3d')} onClick={() => setActiveSubTab('3d')}>3D Solver</div>
-        <div data-testid="pipe-solver-subtab-piperack" style={styles.subTab(activeSubTab === 'piperack')} onClick={() => setActiveSubTab('piperack')}>Pipe Rack Calc</div>
-        <div style={styles.subTab(activeSubTab === 'config')} onClick={() => setActiveSubTab('config')}>Config & DB</div>
-        <div style={styles.subTab(activeSubTab === 'debug')} onClick={() => setActiveSubTab('debug')}>Debug Steps</div>
+        {[['workspace', 'Workspace'], ['2d', '2D Solver'], ['3d', '3D Solver'], ['piperack', 'Pipe Rack Calc'], ['config', 'Config & DB'], ['debug', 'Debug Steps']].map(([id, label]) => (
+          <button key={id} type="button" data-testid={`pipe-solver-subtab-${id}`} aria-pressed={activeSubTab === id}
+            style={{ ...styles.subTab(activeSubTab === id), background: 'transparent', borderTop: 0, borderLeft: 0, borderRight: 0, whiteSpace: 'nowrap' }}
+            onClick={() => selectSubTab(id)}>{label}</button>
+        ))}
 
         <div style={styles.toggleWrapper}>
-          Methodology:
-          <select style={styles.select} value={methodology} onChange={e => setMethodology(e.target.value)}>
+          <label htmlFor="pipe-solver-methodology">Methodology</label>
+          <select id="pipe-solver-methodology" data-testid="pipe-solver-methodology" style={styles.select} value={methodology} onChange={changeMethodology}>
             <option value="FLUOR">Fluor (Guided Cantilever + MIST)</option>
             <option value="2D_BUNDLE">Simp. 2D Bundle Equations</option>
           </select>
         </div>
+      </div>
+
+      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center', padding: '8px 16px', background: '#0f172a', color: '#e2e8f0' }}>
+        <button type="button" data-testid="pipe-solver-load-mock" aria-expanded={showMocks}
+          onClick={() => setShowMocks(value => !value)} style={{ ...styles.select, display: 'inline-flex', gap: 6, alignItems: 'center' }}>
+          <FlaskConical size={15} aria-hidden="true" /> Load mock
+        </button>
+        {fixture && <>
+          <span data-testid="pipe-solver-active-mock" role="status">{fixture.label} · [SIMULATED]</span>
+          <button type="button" data-testid="pipe-solver-return" style={styles.select} onClick={() => { restore(); setShowMocks(false); }}>Return to project</button>
+        </>}
+        {showMocks && mockChoices.map(mock => (
+          <button key={mock.id} type="button" data-testid={`pipe-solver-mock-${mock.id}`} style={styles.select}
+            onClick={() => { load(activeSubTab, mock); setShowMocks(false); }}>{mock.label}</button>
+        ))}
       </div>
 
       <div style={{ flex: 1, display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>

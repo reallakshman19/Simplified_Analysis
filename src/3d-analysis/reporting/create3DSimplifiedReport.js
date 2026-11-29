@@ -71,9 +71,9 @@ function collectInputSummary(model = {}, propertySummary = {}, supportLoads = {}
     materials: propertySummary.materials || [],
     schedules: propertySummary.schedules || [],
     ratings: propertySummary.ratings || [],
-    totalWeight_N: supportLoads.summary?.totalSegmentWeight_N ?? 0,
-    totalReaction_N: supportLoads.summary?.totalReaction_N ?? 0,
-    imbalance_N: supportLoads.summary?.imbalance_N ?? 0,
+    totalWeight_N: supportLoads.summary?.totalSegmentWeight_N ?? null,
+    totalReaction_N: supportLoads.summary?.totalReaction_N ?? null,
+    imbalance_N: supportLoads.summary?.imbalance_N ?? null,
   };
 }
 
@@ -173,6 +173,8 @@ export function create3DSimplifiedReport({
       frictionFactor: support.frictionFactor ?? null,
       reaction_N: support.reaction_N,
       reaction_kgf: support.reaction_kgf,
+      knownReaction_N: support.knownReaction_N,
+      knownReaction_kgf: support.knownReaction_kgf,
       assignedSegments: support.assignedSegments || [],
     })),
 
@@ -186,6 +188,8 @@ export function create3DSimplifiedReport({
       componentMass_kg: segment.componentMass_kg,
       totalMass_kg: segment.totalMass_kg,
       totalWeight_N: segment.totalWeight_N,
+      knownWeight_N: segment.knownWeight_N,
+      missingMassTerms: segment.missingMassTerms,
       supportNodeIds: segment.supportNodeIds || [],
       formulaIds: segment.formulaIds || [],
     })),
@@ -226,9 +230,16 @@ export function create3DSimplifiedReportMarkdown(report = {}) {
 
   lines.push('## Support Load Summary');
   lines.push('');
-  lines.push(`Total Weight N: ${report.supportLoadSummary?.totalSegmentWeight_N ?? 0}`);
-  lines.push(`Total Reaction N: ${report.supportLoadSummary?.totalReaction_N ?? 0}`);
-  lines.push(`Imbalance N: ${report.supportLoadSummary?.imbalance_N ?? 0}`);
+  const loadSummary = report.supportLoadSummary || {};
+  lines.push(`Total Weight N: ${loadSummary.totalSegmentWeight_N ?? 'Unresolved'}`);
+  lines.push(`Total Reaction N: ${loadSummary.totalReaction_N ?? 'Unresolved'}`);
+  lines.push(`Imbalance N: ${loadSummary.imbalance_N ?? 'Unresolved'}`);
+  if (loadSummary.unresolvedSegmentCount > 0) {
+    lines.push(`Known weight ${loadSummary.knownSegmentWeight_N} N, known reaction ${loadSummary.knownReaction_N} N.`);
+  }
+  if (loadSummary.unallocatedSegmentCount > 0) {
+    lines.push(`Unallocated known weight ${loadSummary.unallocatedKnownWeight_N} N across ${loadSummary.unallocatedSegmentCount} segments.`);
+  }
   lines.push('');
 
   lines.push('## Support Load Table');
@@ -242,7 +253,7 @@ export function create3DSimplifiedReportMarkdown(report = {}) {
       .join(' ') || 'none';
 
     lines.push(
-      `| ${support.supportId} | ${support.nodeId} | ${support.type} | ${support.frictionFactor ?? ''} | ${restraintText} | ${support.reaction_N} | ${support.reaction_kgf} | ${(support.assignedSegments || []).join(', ')} |`
+      `| ${support.supportId} | ${support.nodeId} | ${support.type} | ${support.frictionFactor ?? ''} | ${restraintText} | ${support.reaction_N ?? 'Unresolved'} | ${support.reaction_kgf ?? 'Unresolved'} | ${(support.assignedSegments || []).join(', ')} |`
     );
   }
   lines.push('');
@@ -272,7 +283,7 @@ export function create3DSimplifiedReportMarkdown(report = {}) {
   lines.push('|---|---|---:|---:|---:|---:|---:|');
   for (const segment of report.segmentLoadTable || []) {
     lines.push(
-      `| ${segment.segmentId} | ${segment.type} | ${segment.metalMass_kg} | ${segment.fluidMass_kg} | ${segment.insulationMass_kg} | ${segment.componentMass_kg} | ${segment.totalWeight_N} |`
+      `| ${segment.segmentId} | ${segment.type} | ${segment.metalMass_kg ?? 'Unresolved'} | ${segment.fluidMass_kg ?? 'Unresolved'} | ${segment.insulationMass_kg ?? 'Unresolved'} | ${segment.componentMass_kg ?? 'Unresolved'} | ${segment.totalWeight_N ?? 'Unresolved'} |`
     );
   }
   lines.push('');

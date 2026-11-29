@@ -3,6 +3,8 @@ import { useAppStore } from '../../store/appStore';
 import { run2DSolver } from '../../solvers/2d';
 import { calcCantileverEndLoad, calcGuidedCantileverThermal, calcSimpleSpanPointLoad, calcSimpleSpanDistributedLoad } from '../../solvers/2d/math2d';
 import { useExtendedStore } from '../store/useExtendedStore';
+import { pipeSolverReportInput, usePipeSolverMockSession, usePipeSolverSettings } from '../store/usePipeSolverMockSession.js';
+import { buildManual2DProfile } from '../solver/buildManual2DProfile.js';
 import { runExtendedSolver } from '../solver/ExtendedSolver'; // Reuse the pure function by mocking an equivalent 3D payload
 import { getUnitLabel, formatUnit, MetricToImperial, ImperialToMetric, projectDisplayUnit } from '../utils/units';
 import { prepareImported2D, importedAnchorsReady } from '../solver/imported2DWorkflow.js';
@@ -182,9 +184,10 @@ const Schematic2D = ({ shape, inputs, onUpdate }) => {
 };
 
 export default function Bundle2DSolverView() {
-  const analysisPayload = useAppStore((state) => state.analysisPayload);
-  const currentBenchmarkMock = useAppStore((state) => state.currentBenchmarkMock);
-  const engineeringDefaults = useAppStore((state) => state.engineeringDefaults);
+  const fixture = usePipeSolverMockSession(state => state.subtab === '2d' ? state.fixture : null);
+  const analysisPayload = useAppStore(state => fixture ? null : state.analysisPayload);
+  const currentBenchmarkMock = useAppStore(state => fixture ? null : state.currentBenchmarkMock);
+  const engineeringDefaults = usePipeSolverSettings();
   const setActiveReportContext = useAppStore((state) => state.setActiveReportContext);
   const markResultsStale = useAppStore((state) => state.markResultsStale);
   const [benchmarkResult, setBenchmarkResult] = useState(null);
@@ -256,7 +259,7 @@ export default function Bundle2DSolverView() {
     publishLoaded2DReportContext('benchmark-auto-direct-2d');
   }, [publishLoaded2DReportContext]);
 
-  const { methodology, inputs: globalInputs } = useExtendedStore();
+  const { methodology, inputs: globalInputs, manual2DProfile, update2DShape, update2DDimension } = useExtendedStore();
   const unitSystem = projectDisplayUnit(engineeringDefaults.projectUnitSystem);
   const imported = analysisPayload?.schemaVersion === 'simplified-2d-v1' && !currentBenchmarkMock;
   const importedRoute = useMemo(() => imported ? prepareImported2D(analysisPayload.sourceGeometry || analysisPayload.canonicalGeometry, analysisPayload.plane) : null, [imported, analysisPayload]);
@@ -264,14 +267,17 @@ export default function Bundle2DSolverView() {
   const [specConfirmed, setSpecConfirmed] = useState(false);
   const [error, setError] = useState('');
   useEffect(() => { setAnchors(importedRoute?.anchors || {}); setSpecConfirmed(false); setError(''); setResults(null); }, [importedRoute]);
-  const [shape, setShape] = useState('L-Shape');
-  // Store geometry in feet regardless of display units.
-  const [geom, setGeom] = useState({ Vx: 25, Vy: 16.5, Vx1: 15, Vx2: 10, L: 100, W: 10, H: 10 });
+  const { shape, geometry: geom } = manual2DProfile;
   const [results, setResults] = useState(null);
 
   const displayGeom = Object.fromEntries(Object.entries(geom).map(([k,v]) => [k, unitSystem === 'Metric' ? ImperialToMetric.ft_to_m(v) : v]));
-  useEffect(() => { setResults(null); setSpecConfirmed(false); }, [globalInputs, methodology, engineeringDefaults]);
-  const updateGeom = (k, v) => { setGeom(s => ({...s, [k]: unitSystem === 'Metric' ? MetricToImperial.m_to_ft(Number(v)) : Number(v)})); setResults(null); markResultsStale(); };
+  useEffect(() => { setResults(null); setSpecConfirmed(false); setError(''); }, [globalInputs, methodology, engineeringDefaults, fixture]);
+  const updateGeom = (k, v) => {
+    update2DDimension(k, unitSystem === 'Metric' ? MetricToImperial.m_to_ft(Number(v)) : Number(v));
+    setError('');
+    setResults(null);
+    markResultsStale();
+  };
   const isBenchmark = isDirect2DBenchmarkPayload(analysisPayload, currentBenchmarkMock);
 
   const handleRun = () => {
@@ -280,65 +286,18 @@ export default function Bundle2DSolverView() {
     }
 
     setError('');
-    if (!imported && Object.values(geom).some(value => !Number.isFinite(value) || value <= 0)) { setError('Enter positive profile dimensions.'); return; }
     if (imported && (!importedAnchorsReady(importedRoute, anchors) || !specConfirmed)) {
       setError(importedRoute?.reason || 'Select both endpoint anchors and confirm the uniform piping specification.');
       return;
     }
-    const engineGeom = { ...geom };
-
-    // Translate the 2D geometric inputs into the standard nodes/segments payload for ExtendedSolver
-    let nodes = [];
-    let segments = [];
-    let selectedAnchors = { anchor1: 'n1' };
-
-    if (imported) {
-      nodes = importedRoute.nodes;
-      segments = importedRoute.segments;
-      selectedAnchors = anchors;
-    } else if (shape === 'L-Shape') {
-      nodes = [
-        { id: 'n1', x: 0, y: 0, z: 0 },
-        { id: 'n2', x: engineGeom.Vx, y: 0, z: 0 },
-        { id: 'n3', x: engineGeom.Vx, y: engineGeom.Vy, z: 0 }
-      ];
-      segments = [
-        { id: 's1', startNodeId: 'n1', endNodeId: 'n2' },
-        { id: 's2', startNodeId: 'n2', endNodeId: 'n3' }
-      ];
-      selectedAnchors.anchor2 = 'n3';
-    } else if (shape === 'Z-Shape') {
-      nodes = [
-        { id: 'n1', x: 0, y: 0, z: 0 },
-        { id: 'n2', x: engineGeom.Vx1, y: 0, z: 0 },
-        { id: 'n3', x: engineGeom.Vx1, y: engineGeom.Vy, z: 0 },
-        { id: 'n4', x: engineGeom.Vx1 + engineGeom.Vx2, y: engineGeom.Vy, z: 0 }
-      ];
-      segments = [
-        { id: 's1', startNodeId: 'n1', endNodeId: 'n2' },
-        { id: 's2', startNodeId: 'n2', endNodeId: 'n3' },
-        { id: 's3', startNodeId: 'n3', endNodeId: 'n4' }
-      ];
-      selectedAnchors.anchor2 = 'n4';
-    } else if (shape === 'U-Loop') {
-      if (engineGeom.W >= engineGeom.L) return setError('Loop width must be smaller than the anchor distance.');
-      const straightLeg = (engineGeom.L - engineGeom.W) / 2; // Split the remaining span in feet evenly.
-      nodes = [
-        { id: 'n1', x: 0, y: 0, z: 0 },
-        { id: 'n2', x: straightLeg, y: 0, z: 0 },
-        { id: 'n3', x: straightLeg, y: engineGeom.H, z: 0 },
-        { id: 'n4', x: straightLeg + engineGeom.W, y: engineGeom.H, z: 0 },
-        { id: 'n5', x: straightLeg + engineGeom.W, y: 0, z: 0 },
-        { id: 'n6', x: engineGeom.L, y: 0, z: 0 }
-      ];
-      segments = [
-        { id: 's1', startNodeId: 'n1', endNodeId: 'n2' },
-        { id: 's2', startNodeId: 'n2', endNodeId: 'n3' },
-        { id: 's3', startNodeId: 'n3', endNodeId: 'n4' },
-        { id: 's4', startNodeId: 'n4', endNodeId: 'n5' },
-        { id: 's5', startNodeId: 'n5', endNodeId: 'n6' }
-      ];
-      selectedAnchors.anchor2 = 'n6';
+    let route;
+    try {
+      route = imported
+        ? { nodes: importedRoute.nodes, segments: importedRoute.segments, anchors }
+        : buildManual2DProfile(shape, geom);
+    } catch (error) {
+      setError(error.message);
+      return;
     }
 
     const engineInputs = { ...globalInputs, frictionFactor: engineeringDefaults.rackFrictionFactor };
@@ -346,7 +305,7 @@ export default function Bundle2DSolverView() {
 
     // Mock an empty vessel so it skips MIST. Pass down methodology to trigger friction logic.
     const payload = {
-      nodes, segments, anchors: selectedAnchors, inputs: engineInputs, boundaryMovement: {x:0, y:0, z:0},
+      ...route, inputs: engineInputs, boundaryMovement: {x:0, y:0, z:0},
       constraints: { maxStress: 20000 }, vessel: { vesselOD: 0, vesselThk: 0, nozzleRad: 0, designPress: 0, flangeClass: 150, momentArm: 0 },
       methodology, shortDropLimit_ft: engineeringDefaults.shortDropLimit_ft
     };
@@ -358,14 +317,15 @@ export default function Bundle2DSolverView() {
     // Tag the result with the active methodology so the UI can reflect the user's choice
     res.meta.methodologyUsed = methodology === '2D_BUNDLE' ? 'SIMPLIFIED_2D_METHOD' : 'FLUOR_GUIDED_CANTILEVER';
 
-    const missingFlexibility = Object.entries(res.axes).filter(([, row]) => row.netDiff > 1e-9 && row.bendingLeg <= 1e-9);
-    missingFlexibility.forEach(([axis,row]) => {
-      row.status = 'NOT_QUALIFIED';
-      res.warnings.push(axis + '-axis has no effective flexibility leg; zero calculated stress is not a pass.');
-    });
-    const result = { ...res, methodId: 'GC_ANCHOR_GUIDE_3EI', formulaIds: ['GUIDED_CANTILEVER_F_3EID_OVER_L3', 'CANTILEVER_STRESS_M_OVER_Z'], status: missingFlexibility.length ? 'NOT_QUALIFIED' : Object.values(res.axes).some(row => row.status === 'FAIL') ? 'FAILED' : 'SCREENING_ONLY' };
+    const axisStatuses = Object.values(res.axes).map(({ status }) => status);
+    const status = axisStatuses.includes('FAIL') ? 'FAILED' : axisStatuses.includes('NOT_QUALIFIED') ? 'NOT_QUALIFIED' : 'SCREENING_ONLY';
+    const result = { ...res, methodId: 'GC_ANCHOR_GUIDE_3EI', formulaIds: ['GUIDED_CANTILEVER_F_3EID_OVER_L3', 'CANTILEVER_STRESS_M_OVER_Z'], status };
     setResults(result);
-    publishActiveReportContext({ moduleId: '2d-simplified-stress-check', title: '2D Simplified Calculation', input: payload, result, settings: engineeringDefaults });
+    publishActiveReportContext({
+      moduleId: '2d-simplified-stress-check', title: '2D Simplified Calculation',
+      input: pipeSolverReportInput({ ...payload, profileShape: imported ? 'Imported route' : shape }, fixture),
+      result, settings: engineeringDefaults, benchmarkStatus: fixture ? 'MOCK_LOADED' : 'NOT_RUN',
+    });
   };
 
   return (
@@ -383,7 +343,7 @@ export default function Bundle2DSolverView() {
               </div> : <>
               <div style={styles.row}>
                 <span>Profile Shape:</span>
-                <select style={{...styles.input, width: '120px'}} value={shape} onChange={e => {setShape(e.target.value); setResults(null); markResultsStale();}}>
+                  <select aria-label="Profile Shape" data-testid="pipe-solver-profile-shape" style={{...styles.input, width: '120px'}} value={shape} onChange={e => {update2DShape(e.target.value); setError(''); setResults(null); markResultsStale();}}>
                   <option>L-Shape</option>
                   <option>Z-Shape</option>
                   <option>U-Loop</option>
@@ -394,22 +354,22 @@ export default function Bundle2DSolverView() {
                 <div style={{ fontSize: '12px', color: '#38bdf8', marginBottom: '8px', fontWeight: 'bold' }}>Geometry ({getUnitLabel(unitSystem, 'length')})</div>
                 {shape === 'L-Shape' && (
                   <>
-                    <div style={styles.row}><span>Leg X (Vx):</span> <input type="number" style={styles.input} value={displayGeom.Vx} onChange={e => updateGeom('Vx', e.target.value)} /></div>
-                    <div style={styles.row}><span>Leg Y (Vy):</span> <input type="number" style={styles.input} value={displayGeom.Vy} onChange={e => updateGeom('Vy', e.target.value)} /></div>
+                    <div style={styles.row}><span>Leg X (Vx):</span> <input data-testid="pipe-solver-profile-Vx" type="number" style={styles.input} value={displayGeom.Vx} onChange={e => updateGeom('Vx', e.target.value)} /></div>
+                    <div style={styles.row}><span>Leg Y (Vy):</span> <input data-testid="pipe-solver-profile-Vy" type="number" style={styles.input} value={displayGeom.Vy} onChange={e => updateGeom('Vy', e.target.value)} /></div>
                   </>
                 )}
                 {shape === 'Z-Shape' && (
                   <>
-                    <div style={styles.row}><span>Leg X1 (Vx1):</span> <input type="number" style={styles.input} value={displayGeom.Vx1} onChange={e => updateGeom('Vx1', e.target.value)} /></div>
-                    <div style={styles.row}><span>Leg X2 (Vx2):</span> <input type="number" style={styles.input} value={displayGeom.Vx2} onChange={e => updateGeom('Vx2', e.target.value)} /></div>
-                    <div style={styles.row}><span>Offset Leg (Vy):</span> <input type="number" style={styles.input} value={displayGeom.Vy} onChange={e => updateGeom('Vy', e.target.value)} /></div>
+                    <div style={styles.row}><span>Leg X1 (Vx1):</span> <input data-testid="pipe-solver-profile-Vx1" type="number" style={styles.input} value={displayGeom.Vx1} onChange={e => updateGeom('Vx1', e.target.value)} /></div>
+                    <div style={styles.row}><span>Leg X2 (Vx2):</span> <input data-testid="pipe-solver-profile-Vx2" type="number" style={styles.input} value={displayGeom.Vx2} onChange={e => updateGeom('Vx2', e.target.value)} /></div>
+                    <div style={styles.row}><span>Offset Leg (Vy):</span> <input data-testid="pipe-solver-profile-Vy" type="number" style={styles.input} value={displayGeom.Vy} onChange={e => updateGeom('Vy', e.target.value)} /></div>
                   </>
                 )}
                 {shape === 'U-Loop' && (
                   <>
-                    <div style={styles.row}><span>Anchor Dist (L):</span> <input type="number" style={styles.input} value={displayGeom.L} onChange={e => updateGeom('L', e.target.value)} /></div>
-                    <div style={styles.row}><span>Loop Height (H):</span> <input type="number" style={styles.input} value={displayGeom.H} onChange={e => updateGeom('H', e.target.value)} /></div>
-                    <div style={styles.row}><span>Loop Width (W):</span> <input type="number" style={styles.input} value={displayGeom.W} onChange={e => updateGeom('W', e.target.value)} /></div>
+                    <div style={styles.row}><span>Anchor Dist (L):</span> <input data-testid="pipe-solver-profile-L" type="number" style={styles.input} value={displayGeom.L} onChange={e => updateGeom('L', e.target.value)} /></div>
+                    <div style={styles.row}><span>Loop Height (H):</span> <input data-testid="pipe-solver-profile-H" type="number" style={styles.input} value={displayGeom.H} onChange={e => updateGeom('H', e.target.value)} /></div>
+                    <div style={styles.row}><span>Loop Width (W):</span> <input data-testid="pipe-solver-profile-W" type="number" style={styles.input} value={displayGeom.W} onChange={e => updateGeom('W', e.target.value)} /></div>
                   </>
                 )}
               </div>
@@ -479,7 +439,7 @@ export default function Bundle2DSolverView() {
                     <tbody>
                       {['X', 'Y', 'Z'].map(axis => {
                         const row = results.axes[axis];
-                        if (!row || row.netDiff === 0) return null;
+                        if (!row || (row.netDiff === 0 && row.delta === 0 && row.status === 'PASS')) return null;
                         return (
                           <tr key={axis}>
                             <td style={{ padding: '12px', borderBottom: '1px solid #1e293b', fontSize: '14px', color: '#38bdf8' }}>{axis}-Ax</td>
@@ -489,7 +449,7 @@ export default function Bundle2DSolverView() {
                             <td style={{ padding: '12px', borderBottom: '1px solid #1e293b', fontSize: '14px' }}>{formatUnit(unitSystem, 'pressure', row.stress, 0)}</td>
                             <td style={{ padding: '12px', borderBottom: '1px solid #1e293b', fontSize: '14px' }}>
                               <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                                <RatioBar ratio={row.maxStress > 0 ? row.stress / row.maxStress : 0} />
+                                {row.stress !== null && row.maxStress > 0 && <RatioBar ratio={Math.abs(row.stress) / row.maxStress} />}
                                 <span style={styles.statusBadge(row.status === 'PASS')}>{row.status}</span>
                               </div>
                             </td>
@@ -498,6 +458,7 @@ export default function Bundle2DSolverView() {
                       })}
                     </tbody>
                   </table>
+                  {results.diagnostics.map(({ code, message }, index) => <p key={`${code}-${index}`} role="alert" style={{ color: '#fca5a5' }}>{message}</p>)}
                   {results.warnings?.map((warning, i) => <p key={i} style={{color:'#fbbf24'}}>{String(warning)}</p>)}
                   <FormulaTracePanel formulaTrace={results.formulaTrace} />
                 </div>

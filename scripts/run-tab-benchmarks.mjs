@@ -19,6 +19,7 @@ import { pcfToCanonicalGeometry } from '../src/core/geometry/adapters/pcfToCanon
 import { convertUnit } from '../src/core/units/unitContract.js';
 import { DEFAULT_ENGINEERING_SETTINGS } from '../src/data/engineeringDefaults/defaults.js';
 import { snapshotSessionLog } from '../src/utils/logger.js';
+import { evaluatePipeSolverAnalytical, runPipeSolverValidation } from './run-pipe-solver-validation.mjs';
 import { SIMPLIFIED_APP_ID, SIMPLIFIED_TAB_IDS } from '../src/config/uiTabs.js';
 import { TAB_BENCHMARK_CATALOG } from '../src/benchmarking/tabBenchmarkCatalog.js';
 import {
@@ -48,7 +49,7 @@ const evaluators = Object.freeze({
   'GC3D-ANALYTICAL-SUITE-001': evaluateGc3d,
   'GC3D-BROWSER-WORKFLOW-001': evaluateBrowserWorkflow,
   'PIPE-SOLVER-ANALYTICAL-SUITE-001': evaluatePipeSolver,
-  'PIPE-SOLVER-BROWSER-WORKFLOW-001': evaluateBrowserWorkflow,
+  'PIPE-SOLVER-CONFIGURATION-BROWSER-001': evaluatePipeSolverBrowserWorkflow,
   'REPORT-DETERMINISM-001': evaluateReports,
   'REPORTS-BROWSER-WORKFLOW-001': evaluateBrowserWorkflow,
   'SETTINGS-PROFILE-UNITS-001': evaluateSettingsUnits,
@@ -276,7 +277,24 @@ function evaluateGc3d() {
 }
 
 function evaluatePipeSolver() {
-  return engineeringAggregate(['2d-math', 'calc-extended', 'engineering-data', 'piperack-expansion-loop'], 22);
+  const legacy = engineeringAggregate(['2d-math', 'calc-extended', 'engineering-data', 'piperack-expansion-loop'], 22);
+  const analytical = evaluatePipeSolverAnalytical();
+  return evidence(
+    { ...legacy.input, configurations: analytical.map(({ fixtureId, methodology, fixtureHash }) => ({ fixtureId, methodology, fixtureHash })) },
+    { ...legacy.expected, analyticalCases: 18, analyticalPassed: 18 },
+    { ...legacy.actual, analyticalCases: analytical.length, analyticalPassed: analytical.filter(({ outcome }) => outcome === 'PASS').length },
+    null,
+  );
+}
+
+function evaluatePipeSolverBrowserWorkflow() {
+  const { summary, outcome } = runPipeSolverValidation();
+  return evidence(
+    { report: 'reports/pipe-solver-validation.json', testFileSemanticHash: semanticHash(readText('e2e/pipe-solver-validation.spec.js').replaceAll('\r\n', '\n')) },
+    { outcome: 'PASS', primary: 24, regressions: 12, browserPassed: 36, browserExitCode: 0 },
+    { outcome, primary: summary.primary, regressions: summary.regressions, browserPassed: summary.browserPassed, browserExitCode: summary.browserExitCode },
+    null,
+  );
 }
 
 function evaluateReports() {

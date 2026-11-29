@@ -55,6 +55,11 @@ const initialState = {
     maxStress: 20000,
   },
 
+  manual2DProfile: {
+    shape: 'L-Shape',
+    geometry: { Vx: 25, Vy: 16.5, Vx1: 15, Vx2: 10, L: 100, W: 10, H: 10 },
+  },
+
   // Calculation Results
   results: null,
   importDiagnostics: [],
@@ -70,6 +75,10 @@ export const useExtendedStore = create((set) => ({
   toggleUnitSystem: (unit) => useAppStore.getState().setEngineeringDefault('projectUnitSystem', String(unit).toLowerCase()),
   setActiveView: (view) => set({ activeView: view }),
   setHeatmapMode: (mode) => set({ heatmapMode: mode }),
+  update2DShape: (shape) => set(state => ({ manual2DProfile: { ...state.manual2DProfile, shape } })),
+  update2DDimension: (key, value) => set(state => ({
+    manual2DProfile: { ...state.manual2DProfile, geometry: { ...state.manual2DProfile.geometry, [key]: value } },
+  })),
 
   updateInput: (key, value) => set((state) => ({
     inputs: { ...state.inputs, [key]: value }

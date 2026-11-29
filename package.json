@@ -20,6 +20,7 @@
     "check:syntax": "node scripts/syntax-check.mjs",
     "check:benchmarks": "node scripts/run-engineering-benchmarks.mjs",
     "check:tabs": "node scripts/validate-tab-benchmark-registry.mjs",
+    "benchmark:pipe-solver": "node scripts/run-pipe-solver-validation.mjs",
     "benchmark:tabs": "node scripts/run-engineering-benchmarks.mjs && node scripts/run-tab-benchmarks.mjs && node scripts/validate-tab-benchmark-registry.mjs",
     "benchmark:simplified": "npm run benchmark:tabs",
     "check:u0": "node scripts/u0-certification-check.mjs",

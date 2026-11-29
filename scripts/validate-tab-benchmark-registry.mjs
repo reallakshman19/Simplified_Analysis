@@ -12,7 +12,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { uiTabs, SIMPLIFIED_TAB_IDS } from '../src/config/uiTabs.js';
 import { TAB_BENCHMARK_CATALOG } from '../src/benchmarking/tabBenchmarkCatalog.js';
-import { createTabBenchmarkSuite } from '../src/benchmarking/tabBenchmarkContracts.js';
+import { createTabBenchmarkSuite, semanticHash } from '../src/benchmarking/tabBenchmarkContracts.js';
 
 const ROOT = process.cwd();
 const EXPECTED_TAB_IDS = Object.freeze([
@@ -74,6 +74,7 @@ if (suite) {
     suite.results.map((result) => result.caseId),
     TAB_BENCHMARK_CATALOG.map((item) => item.caseId),
   );
+  checkPipeSolverRecord(suite);
 }
 
 if (errors.length > 0) {
@@ -100,6 +101,24 @@ function compareSet(label, actual, expected) {
 
 function ensureUnique(label, values) {
   if (new Set(values).size !== values.length) errors.push(`${label} contain duplicates.`);
+}
+
+/** Check that a passing Pipe Solver snapshot points to the recorded browser matrix. */
+function checkPipeSolverRecord(suite) {
+  const browserCase = suite.results.find(({ caseId }) => caseId === 'PIPE-SOLVER-CONFIGURATION-BROWSER-001');
+  if (browserCase?.status !== 'PASSED') return;
+  const report = 'reports/pipe-solver-validation.json';
+  try {
+    const record = JSON.parse(read(report));
+    const testFileSemanticHash = semanticHash(read('e2e/pipe-solver-validation.spec.js').replaceAll('\r\n', '\n'));
+    const sameSpec = browserCase.inputSemanticHash === semanticHash({ report, testFileSemanticHash });
+    if (!sameSpec || record.schema !== 'pipe-solver-validation/v1' || record.outcome !== 'PASS' || record.summary?.browserPassed !== 36
+      || record.cases?.length !== 36 || !record.cases.every(({ outcome }) => outcome === 'PASS')) {
+      errors.push('Pipe Solver browser evidence is missing, incomplete, or stale. Run npm run benchmark:tabs.');
+    }
+  } catch (error) {
+    errors.push(`Cannot read Pipe Solver browser evidence. ${error.message} Run npm run benchmark:tabs.`);
+  }
 }
 
 function read(relativePath) {

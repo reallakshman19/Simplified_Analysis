@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { usePipeRackStore } from '../store/usePipeRackStore';
-import { useAppStore } from '../../store/appStore';
+import { usePipeSolverSettings } from '../../calc-extended/store/usePipeSolverMockSession.js';
 import { generateSectionLayout } from '../solver/AdvancedLayoutSolver';
 import { formatUnit } from '../../calc-extended/utils/units';
 import SectionCanvas from './SectionCanvas';
@@ -20,8 +20,9 @@ const styles = {
 
 export default function SectionCreatorTab() {
     const { isSectionCreatorOpen, toggleSectionCreator, lines, globalSettings, structuralSettings, setSectionLayout, movePipeTier, addTier, logStream } = usePipeRackStore();
-    const unitSystem = useAppStore(s => s.engineeringDefaults.projectUnitSystem === 'metric' ? 'Metric' : 'Imperial');
-    const clearanceMm = readFiniteNumber(useAppStore(s => s.engineeringDefaults.rackSpacingMargin));
+    const engineeringDefaults = usePipeSolverSettings();
+    const unitSystem = engineeringDefaults.projectUnitSystem === 'metric' ? 'Metric' : 'Imperial';
+    const clearanceMm = readFiniteNumber(engineeringDefaults.rackSpacingMargin);
     const [terminalOpen, setTerminalOpen] = useState(true);
     const [summaryOpen, setSummaryOpen] = useState(true);
     const [spacingOpen, setSpacingOpen] = useState(true);
@@ -262,6 +263,12 @@ export default function SectionCreatorTab() {
                         <div style={{ padding: '12px 24px', color: '#38bdf8', fontSize: '14px', fontWeight: 'bold', fontFamily: 'monospace' }}>
                             Section View (Y-Z Plane)
                         </div>
+                        {sectionLayout.status === 'NOT_QUALIFIED' && (
+                            <div role="alert" style={{ padding: '0 24px 12px', color: '#fca5a5' }}>
+                                <strong>Rack section spacing requires correction</strong>
+                                <ul>{sectionLayout.diagnostics.map(({ message }) => <li key={message}>{message}</li>)}</ul>
+                            </div>
+                        )}
                         <div style={{ flex: 1, position: 'relative' }}>
                             <div style={{ position: 'absolute', top: '16px', right: '16px', zIndex: 10, display: 'flex', gap: '8px' }}>
                                 <button

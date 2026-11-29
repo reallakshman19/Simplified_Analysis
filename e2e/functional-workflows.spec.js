@@ -78,6 +78,60 @@ test('a rejected PCF replacement clears the previous Viewer model [SIMULATED]', 
   await expect(page.getByRole('button', { name: /Send to GC 3D/i })).toBeDisabled();
 });
 
+test('Viewer sends its own selected pipe and guide after an independent Sketcher push [SIMULATED]', async ({ page }) => {
+  const pipe = readFileSync('benchmarks/fixtures/pcf/test1.pcf', 'utf8');
+  const guide = readFileSync('benchmarks/fixtures/pcf/test3.pcf', 'utf8');
+  await page.goto('/Simplified_Analysis/');
+  await page.locator('textarea').first().fill(`${pipe}\n${guide}`);
+  await page.getByRole('button', { name: /Generate 3D/ }).click();
+  await expect(page.getByText(/2 components rendered/i)).toBeVisible();
+
+  await page.getByTestId('nav-tab-sketcher').click();
+  const pcfxInput = page.getByTestId('sketcher-import-pcfx-input');
+  await pcfxInput.setInputFiles('benchmarks/fixtures/pcfx-roundtrip/bend.pcfx.json');
+  await expect(page.getByTestId('topology-diagnostics-summary')).toContainText('IMPORT_PCFX —');
+  await pcfxInput.setInputFiles({ name: 'unrelated.json', mimeType: 'application/json', buffer: Buffer.from('{"other":1}') });
+  await expect(page.getByTestId('topology-diagnostics-summary')).toContainText('IMPORT_PCFX_FAILED');
+  await page.getByTestId('sketcher-push-to-3d-simplified').click();
+  const summary = page.getByTestId('3d-simplified-imported-model-summary');
+  await expect(summary).toContainText('Segments: 2');
+
+  await page.getByTestId('nav-tab-home').click();
+  await page.evaluate(() => {
+    const viewer = window.useAppStore.getState();
+    viewer.toggleSelection(viewer.components.find(component => component.type === 'PIPE').id);
+  });
+  await page.getByRole('button', { name: 'Send to GC 3D' }).click();
+  await expect(summary).toContainText('Segments: 1');
+  await expect(summary).toContainText('Supports: 1');
+  const supports = await page.evaluate(() => window.useAppStore.getState().activeReportContext.input.model.supports);
+  expect(supports.map(support => support.type.toLowerCase())).toEqual(['guide']);
+});
+
+test('PCF table keeps the previous value on a blank edit and shows committed coordinates in Stage 1 [SIMULATED]', async ({ page }) => {
+  await page.goto('/Simplified_Analysis/');
+  await page.locator('input[type=file]').setInputFiles('benchmarks/fixtures/pcf/test1.pcf');
+  await page.getByRole('button', { name: /Generate 3D/ }).click();
+  await page.evaluate(() => {
+    const viewer = window.useAppStore.getState();
+    viewer.toggleSelection(viewer.components[0].id);
+  });
+  await page.getByTestId('nav-tab-pcf').click();
+  const x = page.getByRole('spinbutton', { name: /P2 X$/ });
+  const y = page.getByRole('spinbutton', { name: /P2 Y$/ });
+  await x.clear();
+  await x.press('Tab');
+  await expect(x).toHaveValue('100');
+  await expect(page.getByRole('status').filter({ hasText: 'The previous value was kept.' })).toBeVisible();
+
+  await y.fill('20');
+  await y.press('Enter');
+  await x.fill('0');
+  await x.press('Enter');
+  await page.getByRole('button', { name: /Stage 1/ }).click();
+  await expect(page.getByRole('row').nth(1)).toContainText('"x":0,"y":20,"z":0');
+});
+
 test('the GC3D workspace and Reports show the same qualification verdict', async ({ page }) => {
   const pcf = readFileSync('benchmarks/fixtures/pcf/test2.pcf', 'utf8');
   await page.goto('/Simplified_Analysis/');
@@ -189,7 +243,8 @@ test('Extended 3D publishes a failed flange screening when nozzle loads are abse
   await page.goto('/Simplified_Analysis/');
   await page.getByTestId('nav-tab-simpAnalysis').click();
   await page.getByText('3D Solver', { exact: true }).click();
-  await page.getByRole('button', { name: /Load Golden Master Mock/i }).click();
+  await page.getByTestId('pipe-solver-load-mock').click();
+  await page.getByTestId('pipe-solver-mock-3d-l').click();
   const calculate = page.getByRole('button', { name: /Run Calculation/i });
   await expect(calculate).toBeEnabled();
   await page.getByText(/^Design Prs \(/).locator('..').locator('input').fill('100000');

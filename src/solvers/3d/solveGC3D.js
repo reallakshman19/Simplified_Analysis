@@ -1,5 +1,7 @@
 import { sectionProperties, thermalDisplacement, gcBasic, gcWithFlexibility, combineStressAtNode, allowableStress, stressCheck } from '../../core/solvers/gc3d/GC3DCalcEngine.js';
 import { materialPropertyTable, resolveMaterial } from '../../data/materialProperties.js';
+import { readFiniteNumber } from '../../core/solvers/readFiniteNumber.js';
+import { connectedNodesById } from '../../core/geometry/segmentConnectivity.js';
 
 const UNIT_SYSTEM_GC3D = Object.freeze({ length: 'in', force: 'lbf', stress: 'psi', moment: 'in-lbf', temperature: 'F' });
 
@@ -23,8 +25,8 @@ function gc3dContract({ inputs, results, status = 'PASSED', diagnostics = [], wa
 
 function isUnsupportedBranchGeometry(nodes, segments) {
   const nodeValues = nodes ? Object.values(nodes) : [];
-  return nodeValues.some((node) => ['tee', 'branch', 'olet'].includes(String(node.type || '').toLowerCase())) ||
-    (Array.isArray(segments) && segments.some((seg) => ['TEE', 'BRANCH', 'OLET'].includes(String(seg?.compType || '').toUpperCase())));
+  return nodeValues.some((node) => ['tee', 'branch', 'olet'].includes(String(node?.type || '').toLowerCase())) ||
+    (Array.isArray(segments) && segments.some((seg) => ['TEE', 'BRANCH', 'OLET'].includes(String(seg?.compType || seg?.type || '').toUpperCase())));
 }
 
 /** Resolve an inch-based hollow pipe section, or return null for invalid dimensions. */
@@ -100,26 +102,43 @@ export function solveGC3D(payload) {
     });
   }
 
-  const E = Number.parseFloat(params?.E_psi);
-  const alpha = Number.parseFloat(params?.alpha_in_in_F);
-  const deltaT = Number.parseFloat(params?.deltaT_F);
-  const fFactor = Number.parseFloat(params?.f);
-  const Sc = Number.parseFloat(params?.Sc_psi);
-  const Sh = Number.parseFloat(params?.Sh_psi);
+  const invalidLeg = segments.findIndex((segment) => !segment || !nodes[segment.startNode] || !nodes[segment.endNode] ||
+    segment.startNode === segment.endNode || !['X', 'Y', 'Z'].includes(segment.axis));
+  if (invalidLeg >= 0) {
+    const segment = segments[invalidLeg];
+    const message = `Segment ${segment?.id ?? invalidLeg + 1} requires two distinct existing nodes and a valid X, Y, or Z axis.`;
+    diagnostics.push({ severity: 'ERROR', code: 'GC3D_INVALID_SEGMENT_GEOMETRY', message, data: { segmentId: segment?.id } });
+    log(1, message);
+    return blockCalculation();
+  }
 
-  if (![E, alpha, deltaT, fFactor, Sc, Sh].every(Number.isFinite)) {
-    warnings.push('Critical GC3D parameters contain non-finite values.');
-    diagnostics.push({ severity: 'ERROR', message: 'Missing material or temperature properties.'});
-    log(1, 'Validation failed: Critical parameters are non-finite.');
-    return gc3dContract({
-      inputs: payload,
-      results: { legResults: [], nodeResults: [], criticalNode: null, overallResult: 'FAIL', maxRatio: null, debugLog },
-      status: 'FAILED',
-      diagnostics,
-      warnings,
-      formulaTrace,
-      assumptions
-    });
+  if (new Set(connectedNodesById(segments).values()).size > 1) {
+    const message = 'GC3D requires a single connected pipe run. Analyze disconnected runs separately.';
+    diagnostics.push({ severity: 'ERROR', code: 'GC3D_DISCONNECTED_RUNS', message });
+    log(1, message);
+    return blockCalculation();
+  }
+
+  const E = readFiniteNumber(params?.E_psi);
+  const alpha = readFiniteNumber(params?.alpha_in_in_F);
+  const deltaT = readFiniteNumber(params?.deltaT_F);
+  const fFactor = readFiniteNumber(params?.f);
+  const Sc = readFiniteNumber(params?.Sc_psi);
+  const Sh = readFiniteNumber(params?.Sh_psi);
+
+  if ([E, alpha, deltaT, fFactor, Sc, Sh].includes(null) || E <= 0 || fFactor <= 0 || Sc <= 0 || Sh <= 0) {
+    const message = 'GC3D requires finite thermal inputs and positive elastic modulus, stress range factor, and allowable stresses.';
+    diagnostics.push({ severity: 'ERROR', code: 'GC3D_INVALID_MATERIAL_OR_THERMAL_INPUT', message });
+    log(1, message);
+    return blockCalculation();
+  }
+
+  // The validated expansion method skips negative displacement. Block contraction until it has reference coverage.
+  if (alpha < 0 || deltaT < 0) {
+    const message = 'GC3D screening supports nonnegative thermal expansion inputs. Cooling and negative expansion coefficients require a different method.';
+    diagnostics.push({ severity: 'ERROR', code: 'GC3D_CONTRACTION_UNSUPPORTED', message });
+    log(1, message);
+    return blockCalculation();
   }
 
   const pipeSections = segments.map(readPipeSection);
@@ -139,6 +158,12 @@ export function solveGC3D(payload) {
   if (diagnostics.length) return blockCalculation();
 
   const SA = allowableStress(fFactor, Sc, Sh);
+  if (!Number.isFinite(SA) || SA <= 0) {
+    const message = 'The calculated allowable stress range must be positive and finite.';
+    diagnostics.push({ severity: 'ERROR', code: 'GC3D_INVALID_STRESS_RANGE', message });
+    log(1, message);
+    return blockCalculation();
+  }
   formulaTrace.push({ name: 'Allowable expansion stress range', expression: 'SA = f(1.25Sc + 0.25Sh)', values: { f: fFactor, Sc_psi: Sc, Sh_psi: Sh, SA_psi: SA } });
   log(1, `Validated parameters. E=${E}, alpha=${alpha}, dT=${deltaT}, SA=${SA}`);
 

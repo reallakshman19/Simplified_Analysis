@@ -3,17 +3,16 @@
  * Deterministic, stateless, unit-declared, and benchmarkable.
  */
 
-const UNIT_SYSTEM_2D = Object.freeze({
+import { readFiniteNumber } from '../../core/solvers/readFiniteNumber.js';
+
+export const UNIT_SYSTEM_2D = Object.freeze({
   length: 'in',
   force: 'lbf',
   stress: 'psi',
   moment: 'in-lbf'
 });
 
-function numberOr(value, fallback = 0) {
-  const n = Number(value);
-  return Number.isFinite(n) ? n : fallback;
-}
+const positive = (value) => Number.isFinite(value) && value > 0;
 
 function normalizeArgs(args, keys) {
   if (args.length === 1 && args[0] && typeof args[0] === 'object' && !Array.isArray(args[0])) {
@@ -25,21 +24,24 @@ function normalizeArgs(args, keys) {
   }, {});
 }
 
-function invalidResult({ moduleId = '2d-math', methodId, formulaIds, inputs, message }) {
+function invalidResult({ methodId, formulaIds, inputs, code, message }) {
   return {
-    moduleId,
+    moduleId: '2d-math',
     methodId,
     formulaIds,
     unitSystem: UNIT_SYSTEM_2D,
     inputs,
     outputs: {},
     status: 'FAILED',
-    diagnostics: [{ severity: 'ERROR', message }],
+    diagnostics: [{ severity: 'ERROR', code, message }],
     error: message
   };
 }
 
 function withContract({ methodId, formulaIds, inputs, outputs, type }) {
+  if (Object.values(outputs).some((value) => !Number.isFinite(value))) {
+    return invalidResult({ methodId, formulaIds, inputs, code: '2D_NONFINITE_RESULT', message: 'The calculation exceeded the supported numeric range.' });
+  }
   return {
     moduleId: '2d-math',
     type,
@@ -57,14 +59,14 @@ function withContract({ methodId, formulaIds, inputs, outputs, type }) {
 /** Cantilever with end load: M = P L, S = M / Z, d = P L^3 / 3EI. */
 export function calcCantileverEndLoad(...args) {
   const input = normalizeArgs(args, ['P', 'L', 'E', 'I', 'Z']);
-  const P = numberOr(input.P);
-  const L = numberOr(input.L);
-  const E = numberOr(input.E);
-  const I = numberOr(input.I);
-  const Z = numberOr(input.Z);
+  const P = readFiniteNumber(input.P);
+  const L = readFiniteNumber(input.L);
+  const E = readFiniteNumber(input.E);
+  const I = readFiniteNumber(input.I);
+  const Z = readFiniteNumber(input.Z);
   const formulaIds = ['CANTILEVER_M_PL', 'CANTILEVER_STRESS_M_OVER_Z', 'CANTILEVER_DELTA_PL3_3EI'];
-  if (L <= 0 || E <= 0 || I <= 0 || Z <= 0) {
-    return invalidResult({ methodId: 'CANTILEVER_END_LOAD', formulaIds, inputs: input, message: 'Invalid inputs for cantilever' });
+  if (P === null || ![L, E, I, Z].every(positive)) {
+    return invalidResult({ methodId: 'CANTILEVER_END_LOAD', formulaIds, inputs: input, code: '2D_INVALID_INPUT', message: 'Cantilever requires a finite end load P and positive L, E, I and Z.' });
   }
   const moment = P * L;
   const stress = moment / Z;
@@ -81,14 +83,14 @@ export function calcCantileverEndLoad(...args) {
 /** Simply supported span with uniformly distributed load. */
 export function calcSimpleSpanDistributedLoad(...args) {
   const input = normalizeArgs(args, ['w', 'L', 'E', 'I', 'Z']);
-  const w = numberOr(input.w);
-  const L = numberOr(input.L);
-  const E = numberOr(input.E);
-  const I = numberOr(input.I);
-  const Z = numberOr(input.Z);
+  const w = readFiniteNumber(input.w);
+  const L = readFiniteNumber(input.L);
+  const E = readFiniteNumber(input.E);
+  const I = readFiniteNumber(input.I);
+  const Z = readFiniteNumber(input.Z);
   const formulaIds = ['SIMPLE_SPAN_UDL_M_WL2_8', 'CANTILEVER_STRESS_M_OVER_Z', 'SIMPLE_SPAN_UDL_DELTA_5WL4_384EI'];
-  if (L <= 0 || E <= 0 || I <= 0 || Z <= 0) {
-    return invalidResult({ methodId: 'SIMPLE_SPAN_DISTRIBUTED', formulaIds, inputs: input, message: 'Invalid inputs for simple span UDL' });
+  if (w === null || ![L, E, I, Z].every(positive)) {
+    return invalidResult({ methodId: 'SIMPLE_SPAN_DISTRIBUTED', formulaIds, inputs: input, code: '2D_INVALID_INPUT', message: 'Simple span requires a finite distributed load w and positive L, E, I and Z.' });
   }
   const moment = (w * Math.pow(L, 2)) / 8;
   const stress = moment / Z;
@@ -105,15 +107,15 @@ export function calcSimpleSpanDistributedLoad(...args) {
 /** Guided cantilever thermal displacement, 12EIδ/L³ form. */
 export function calcGuidedCantileverThermal(...args) {
   const input = normalizeArgs(args, ['deltaX', 'L', 'E', 'I', 'OD', 'Z']);
-  const deltaX = numberOr(input.deltaX);
-  const L = numberOr(input.L);
-  const E = numberOr(input.E);
-  const I = numberOr(input.I);
-  const OD = numberOr(input.OD);
-  const Z = input.Z != null ? numberOr(input.Z) : (OD > 0 ? (2 * I) / OD : 0);
+  const deltaX = readFiniteNumber(input.deltaX);
+  const L = readFiniteNumber(input.L);
+  const E = readFiniteNumber(input.E);
+  const I = readFiniteNumber(input.I);
+  const OD = readFiniteNumber(input.OD);
+  const Z = input.Z === undefined && positive(I) && positive(OD) ? (2 * I) / OD : readFiniteNumber(input.Z);
   const formulaIds = ['GUIDED_CANTILEVER_F_12EID_OVER_L3', 'GUIDED_CANTILEVER_M_FL_OVER_2', 'CANTILEVER_STRESS_M_OVER_Z'];
-  if (L <= 0 || E <= 0 || I <= 0 || OD <= 0 || Z <= 0) {
-    return invalidResult({ methodId: 'GC_BASIC_12EI', formulaIds, inputs: input, message: 'Invalid inputs for guided cantilever' });
+  if (deltaX === null || ![L, E, I, OD, Z].every(positive)) {
+    return invalidResult({ methodId: 'GC_BASIC_12EI', formulaIds, inputs: input, code: '2D_INVALID_INPUT', message: 'Guided cantilever requires a finite displacement deltaX and positive L, E, I, OD and section modulus.' });
   }
   const force = (12 * E * I * deltaX) / Math.pow(L, 3);
   const moment = (force * L) / 2;
@@ -130,15 +132,15 @@ export function calcGuidedCantileverThermal(...args) {
 /** Concentrated load bending check on a simple span. */
 export function calcSimpleSpanPointLoad(...args) {
   const input = normalizeArgs(args, ['P', 'L', 'a', 'E', 'I', 'Z']);
-  const P = numberOr(input.P);
-  const L = numberOr(input.L);
-  const a = numberOr(input.a);
-  const E = numberOr(input.E);
-  const I = numberOr(input.I);
-  const Z = numberOr(input.Z);
+  const P = readFiniteNumber(input.P);
+  const L = readFiniteNumber(input.L);
+  const a = readFiniteNumber(input.a);
+  const E = readFiniteNumber(input.E);
+  const I = readFiniteNumber(input.I);
+  const Z = readFiniteNumber(input.Z);
   const formulaIds = ['SIMPLE_SPAN_POINT_M_PAB_OVER_L', 'CANTILEVER_STRESS_M_OVER_Z'];
-  if (L <= 0 || E <= 0 || I <= 0 || Z <= 0 || a < 0 || a > L) {
-    return invalidResult({ methodId: 'SIMPLE_SPAN_CONCENTRATED', formulaIds, inputs: input, message: 'Invalid inputs for concentrated load' });
+  if (P === null || a === null || ![L, E, I, Z].every(positive) || a < 0 || a > L) {
+    return invalidResult({ methodId: 'SIMPLE_SPAN_CONCENTRATED', formulaIds, inputs: input, code: '2D_INVALID_INPUT', message: 'Concentrated load requires finite P, a position a from 0 through L and positive L, E, I and Z.' });
   }
   const b = L - a;
   const moment = (P * a * b) / L;

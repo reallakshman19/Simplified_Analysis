@@ -3,7 +3,8 @@ import { executeBenchmarkFixture } from './executeBenchmarkFixture.js';
 import { useAppStore } from '../store/appStore';
 import { publishActiveReportContext } from '../reporting/publishActiveReportContext.js';
 
-const files = import.meta.glob('../../benchmarks/fixtures/**/*.json', { eager: true, import: 'default' });
+// Keep Vite's glob imports separate from the attributed JSON imports used by Node benchmarks.
+const files = import.meta.glob('../../benchmarks/fixtures/**/*.json', { eager: true, import: 'default', query: '?qa-fixture' });
 
 function ValueRows({ value, prefix = '' }) {
   if (value == null || typeof value !== 'object') return <tr><td>{prefix}</td><td>{String(value ?? '—')}</td></tr>;

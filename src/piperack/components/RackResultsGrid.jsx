@@ -6,6 +6,7 @@ const styles = {
 
 import { usePipeRackStore } from '../store/usePipeRackStore';
 import { useAppStore } from '../../store/appStore';
+import { pipeSolverReportInput, usePipeSolverMockSession, usePipeSolverSettings } from '../../calc-extended/store/usePipeSolverMockSession.js';
 import { getUnitLabel, formatUnit } from '../../calc-extended/utils/units';
 import { createCalculationReport } from '../../core/reporting/createCalculationReport';
 import { exportMarkdownReport } from '../../core/reporting/exportMarkdownReport';
@@ -14,15 +15,17 @@ import { exportJsonSnapshot } from '../../core/reporting/exportJsonSnapshot';
 export default function RackResultsGrid({ expanded, onToggle }) {
   const { results, lines, globalSettings, structuralSettings } = usePipeRackStore();
   const resultsStale = useAppStore(state => state.resultsStale);
-  const unitSystem = useAppStore(state => state.engineeringDefaults.projectUnitSystem === 'metric' ? 'Metric' : 'Imperial');
+  const settings = usePipeSolverSettings();
+  const unitSystem = settings.projectUnitSystem === 'metric' ? 'Metric' : 'Imperial';
+  const fixture = usePipeSolverMockSession(state => state.subtab === 'piperack' ? state.fixture : null);
   const blockingDiagnostics = results?.diagnostics?.filter(({ severity }) => severity === 'ERROR') ?? [];
 
   const buildReport = () => createCalculationReport({
     title: 'Pipe Rack Calculation Report',
     module: 'piperack',
-    input: { lines, globalSettings, structuralSettings },
+    input: pipeSolverReportInput({ lines, globalSettings, structuralSettings, methodology: results.meta.methodology }, fixture),
     result: results,
-    notes: ['Phase 5 canonical pipe-rack path; advanced pipe-rack duplicate retired.'],
+    notes: fixture ? ['[SIMULATED] Mock calculation. Draft evidence.'] : ['Phase 5 canonical pipe-rack path; advanced pipe-rack duplicate retired.'],
   });
 
   const handleExportMarkdown = (event) => {

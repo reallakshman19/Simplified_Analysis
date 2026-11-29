@@ -55,7 +55,7 @@ export async function solveByTopologyRouter(payload = {}, options = {}) {
       engineeringLevel: ENGINEERING_LEVEL.SCREENING,
       status: 'NOT_QUALIFIED',
       results: { topologyType: topology.topologyType },
-      diagnostics: [{ severity: 'error', code: 'UNSUPPORTED_GEOMETRY', message: `Topology type ${topology.topologyType} is not supported by available solvers.` }],
+      diagnostics: [...topology.diagnostics, { severity: 'error', code: 'UNSUPPORTED_GEOMETRY', message: `Topology type ${topology.topologyType} is not supported by available solvers.` }],
     }),
     routing: { ...routing, selectedSolver: 'UNSUPPORTED' },
   };

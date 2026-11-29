@@ -3,8 +3,12 @@ import { persist } from 'zustand/middleware';
 import { pcfToCanonicalGeometry } from '../core/geometry/adapters/pcfToCanonicalGeometry';
 import { DEFAULT_TAB_ID, isSimplifiedTabId } from '../config/uiTabs';
 import { selectCanonicalSegments } from '../core/geometry/adapters/selectCanonicalSegments.js';
+import { readFiniteNumber } from '../core/solvers/readFiniteNumber.js';
 import { buildBenchmarkLoadState } from '../benchmarking/benchmarkLaunch.js';
-import { DEFAULT_ENGINEERING_SETTINGS } from '../data/engineeringDefaults/defaults.js';
+import { deepFreeze } from '../benchmarking/tabBenchmarkContracts.js';
+import { DEFAULT_ENGINEERING_SETTINGS, hashEngineeringSettings } from '../data/engineeringDefaults/defaults.js';
+import { buildReportPayload } from '../reporting/buildReportPayload.js';
+import { createReportRevision, evaluateReportIssueEligibility, REPORT_ISSUE_STATUS, REPORT_ISSUE_TYPE } from '../reporting/reportIssueWorkflow.js';
 
 const emptyCanonicalGeometry = Object.freeze({
   schemaVersion: 'canonical-geometry-v1',
@@ -57,6 +61,26 @@ const buildCanonicalSafe = (components, source = 'pcf') => {
   }
 };
 
+/** Pair the Viewer display components with their calculation geometry and clear the previous selection. */
+const replaceViewerGeometry = (components, canonicalGeometry) => ({
+  components,
+  canonicalGeometry,
+  activeCanonicalGeometry: canonicalGeometry,
+  geometryDiagnostics: canonicalGeometry.diagnostics || [],
+  selectedIds: new Set(),
+  resultsStale: true, currentBenchmarkMock: null, analysisPayload: null,
+});
+
+const newReportReviewState = (runId) => Object.freeze({
+  runId,
+  preparedBy: '',
+  checkedBy: '',
+  approvedBy: '',
+  checkerNotes: '',
+  issueStatus: REPORT_ISSUE_STATUS.DRAFT,
+  issueType: REPORT_ISSUE_TYPE.SCREENING_ISSUE,
+});
+
 export const useAppStore = create(persist((set, get) => ({
   activeTab: DEFAULT_TAB_ID,
   setActiveTab: (tab) => set({ activeTab: isSimplifiedTabId(tab) ? tab : DEFAULT_TAB_ID }),
@@ -107,30 +131,26 @@ export const useAppStore = create(persist((set, get) => ({
   }),
   setComponents: (comps) => {
     const components = Array.isArray(comps) ? comps : [];
-    const canonicalGeometry = buildCanonicalSafe(components, 'pcf');
-    set({
-      components,
-      canonicalGeometry,
-      activeCanonicalGeometry: canonicalGeometry,
-      geometryDiagnostics: canonicalGeometry.diagnostics || [],
-      selectedIds: new Set(),
-      resultsStale: true, currentBenchmarkMock: null, analysisPayload: null,
-    });
+    set(replaceViewerGeometry(components, buildCanonicalSafe(components, 'pcf')));
   },
+  setViewerSketchGeometry: (components, canonicalGeometry) => set({
+    ...replaceViewerGeometry(components, canonicalGeometry),
+    sketcherGeometry: canonicalGeometry,
+  }),
   getSelectedComponents: () => {
     const state = get();
     return state.components.filter((component) => state.selectedIds.has(component.id));
   },
   getSelectedCanonicalGeometry: () => {
     const state = get();
-    if (state.activeCanonicalGeometry?.source === 'sketcher') return selectCanonicalSegments(state.activeCanonicalGeometry, state.selectedIds);
-    return buildCanonicalSafe(state.getSelectedComponents(), 'pcf-selection');
+    return selectCanonicalSegments(state.canonicalGeometry, state.selectedIds);
   },
 
   pcfText: '',
   setPcfText: (pcfText) => set({ pcfText }),
 
   updateComponentAttribute: (index, field, value) => set((state) => {
+    if (state.canonicalGeometry.source === 'sketcher') return state;
     const components = state.components.map((component, componentIndex) => {
       if (componentIndex !== index) return component;
       return {
@@ -145,11 +165,14 @@ export const useAppStore = create(persist((set, get) => ({
     return { components, canonicalGeometry, activeCanonicalGeometry: canonicalGeometry, geometryDiagnostics: canonicalGeometry.diagnostics || [], resultsStale: true, currentBenchmarkMock: null, analysisPayload: null };
   }),
   updateComponentPoint: (index, ptIndex, prop, value) => set((state) => {
+    const point = state.components[index]?.points?.[ptIndex];
+    const coordinate = readFiniteNumber(value);
+    if (state.canonicalGeometry.source === 'sketcher' || !['x', 'y', 'z'].includes(prop) || !point || coordinate === null || point[prop] === coordinate) return state;
     const components = state.components.map((component, componentIndex) => {
       if (componentIndex !== index) return component;
-      const points = Array.isArray(component.points) ? component.points.map((point, pointIndex) => (
-        pointIndex === ptIndex ? { ...point, [prop]: Number(value) } : point
-      )) : [];
+      const points = component.points.map((componentPoint, pointIndex) => (
+        pointIndex === ptIndex ? { ...componentPoint, [prop]: coordinate } : componentPoint
+      ));
       return { ...component, points };
     });
     const canonicalGeometry = buildCanonicalSafe(components, 'pcf');
@@ -224,35 +247,81 @@ export const useAppStore = create(persist((set, get) => ({
   // Active report context from calculations
   activeReportContext: null,
   reportContextSequence: 0,
-  setActiveReportContext: (context) => set((state) => ({
-    activeReportContext: context ? structuredClone(context) : null,
-    resultsStale: false,
-    reportContextSequence: state.reportContextSequence + 1,
-  })),
-  clearActiveReportContext: () => set({ activeReportContext: null }),
+  setActiveReportContext: (context) => {
+    if (!context) {
+      get().clearActiveReportContext();
+      return null;
+    }
+    set((state) => {
+      const createdSequence = state.reportContextSequence + 1;
+      const runId = `run-${createdSequence}`;
+      const settings = context.settings ?? state.engineeringDefaults;
+      return {
+        activeReportContext: deepFreeze(structuredClone({
+          ...context, settings, settingsHash: hashEngineeringSettings(settings), createdSequence, runId,
+        })),
+        reportReviewState: newReportReviewState(runId),
+        resultsStale: false,
+        reportContextSequence: createdSequence,
+      };
+    });
+    return get().activeReportContext;
+  },
+  clearActiveReportContext: () => set({ activeReportContext: null, reportReviewState: newReportReviewState(null) }),
 
   // Report review and issue workflow
-  reportReviewState: {
-    preparedBy: '',
-    checkedBy: '',
-    approvedBy: '',
-    checkerNotes: '',
-    issueStatus: 'DRAFT',
-    issueType: 'SCREENING_ISSUE',
-  },
-  reportHistory: [],
+  reportReviewState: newReportReviewState(null),
+  reportHistory: Object.freeze([]),
   reportRevisionSequence: 0,
-  updateReportReviewState: (updates) => set((state) => ({
-    reportReviewState: { ...state.reportReviewState, ...updates },
-  })),
-  saveReportRevision: (revision) => set((state) => ({
-    reportHistory: [revision, ...state.reportHistory].slice(0, 50),
-    reportRevisionSequence: state.reportRevisionSequence + 1,
-  })),
-  clearReportHistory: () => set({ reportHistory: [] }),
+  updateReportReviewState: (updates, expectedRunId) => set((state) => {
+    const runId = state.activeReportContext?.runId;
+    if (!runId || (expectedRunId !== undefined && expectedRunId !== runId)) return state;
+    return { reportReviewState: Object.freeze({ ...state.reportReviewState, ...updates, runId }) };
+  }),
+  // Validate the current run and capture all artifacts before consuming the next revision number.
+  saveReportRevision: (runId, renderRevision) => {
+    let savedRevision = null;
+    set((state) => {
+      const { activeReportContext, resultsStale, reportReviewState } = state;
+      if (!runId || activeReportContext?.runId !== runId || reportReviewState.runId !== runId) return state;
+
+      const { preparedBy, checkedBy, approvedBy, checkerNotes, issueStatus, issueType } = reportReviewState;
+      if (resultsStale && [REPORT_ISSUE_STATUS.CHECKED, REPORT_ISSUE_STATUS.ISSUED].includes(issueStatus)) return state;
+      const reviewerChecker = { preparedBy, checkedBy, approvedBy, checkerNotes };
+      const reportPayload = buildReportPayload(activeReportContext, resultsStale);
+      const eligibility = evaluateReportIssueEligibility({
+        activeReportContext,
+        reportPayload,
+        resultsStale,
+        targetStatus: issueStatus,
+        issueType,
+        reviewerChecker,
+        benchmarkCertificationRequired: activeReportContext.settings?.benchmarkCertificationRequired === true,
+      });
+      const allowed = issueStatus === REPORT_ISSUE_STATUS.ISSUED ? eligibility.canIssue
+        : issueStatus === REPORT_ISSUE_STATUS.CHECKED ? eligibility.canCheck
+          : [REPORT_ISSUE_STATUS.DRAFT, REPORT_ISSUE_STATUS.VOID].includes(issueStatus) && eligibility.canSaveDraft;
+      if (!allowed) return state;
+
+      const sequence = state.reportRevisionSequence + 1;
+      const revision = deepFreeze(createReportRevision({ activeReportContext, reportPayload, reviewerChecker, issueStatus, issueType, sequence, eligibility }));
+      const { markdown, html, jsonSnapshot, pcfxDebug } = renderRevision({ revision, reportPayload, activeReportContext });
+      savedRevision = deepFreeze(structuredClone({ ...revision, markdown, html, jsonSnapshot, pcfxDebug }));
+      return {
+        reportHistory: Object.freeze([savedRevision, ...state.reportHistory].slice(0, 50)),
+        reportRevisionSequence: sequence,
+      };
+    });
+    return savedRevision;
+  },
+  clearReportHistory: () => set({ reportHistory: Object.freeze([]) }),
 }), {
   name: 'simp-analysis-storage',
   partialize: (state) => ({ engineeringDefaults: state.engineeringDefaults }),
+  merge: (persistedState, currentState) => ({
+    ...currentState,
+    engineeringDefaults: { ...currentState.engineeringDefaults, ...persistedState?.engineeringDefaults },
+  }),
 }));
 
 // Register pipe-component-data source providers so the resolution layer honors
