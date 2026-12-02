@@ -8,6 +8,7 @@ import { build3DSimplifiedModelContract, validate3DSimplifiedModelContract, buil
 import { solve3DSimplifiedSupportLoads } from './solvers/supportLoadSolver.js';
 import { create3DSimplifiedReport } from './reporting/create3DSimplifiedReport.js';
 import { resolvePipeDimensions } from '../core/geometry/pipeSchedules.js';
+import { canonicalToGC3D } from '../core/geometry/adapters/canonicalToGC3D.js';
 import { readFiniteNumber } from '../core/solvers/readFiniteNumber.js';
 
 /** Return SIF data for a valid hollow pipe section in inches. */
@@ -60,6 +61,7 @@ export const useAnalysisStore = create((set, get) => ({
   criticalNode: null,
   overallResult: null,
   solverDiagnostics: [],
+  importDiagnostics: [],
   debugLog: [],
   logCounter: 0,
   splitCounter: 0,
@@ -100,7 +102,7 @@ export const useAnalysisStore = create((set, get) => ({
   },
 
   setNodes: (nodes) => {
-    set({ nodes, legResults: [], nodeResults: [], criticalNode: null, overallResult: null, solverDiagnostics: [] });
+    set({ nodes, legResults: [], nodeResults: [], criticalNode: null, overallResult: null, solverDiagnostics: [], importDiagnostics: [] });
     useAppStore.getState().markResultsStale();
   },
   setSegments: (segments) => { set({ segments }); get().runAnalysis(); },
@@ -321,7 +323,7 @@ export const useAnalysisStore = create((set, get) => ({
 
   runAnalysis: () => {
     get().clearLog();
-    const { nodes, segments, params, includeSIF, fittingData } = get();
+    const { nodes, segments, params, includeSIF, fittingData, importDiagnostics } = get();
 
     // Phase 1 safety rule: the active 3D tab is GC3D-only until non-GC3D
     // methodologies are routed through the vetted calc-extended engine.
@@ -335,6 +337,7 @@ export const useAnalysisStore = create((set, get) => ({
     }));
 
     const result = solveGC3D(payload);
+    const diagnostics = [...importDiagnostics, ...(result.diagnostics || [])];
     const hasGeometry = segments.length > 0 && Object.keys(nodes).length > 0;
     const model = hasGeometry ? build3DSimplifiedModelContract({ nodes, segments, fittingData, params, source: '3d-analysis-store' }) : null;
     const validation = model ? validate3DSimplifiedModelContract(model) : null;
@@ -350,7 +353,7 @@ export const useAnalysisStore = create((set, get) => ({
         nodeResults: res.nodeResults || [],
         criticalNode: res.criticalNode || null,
         overallResult: hasGeometry ? status : null,
-        solverDiagnostics: hasGeometry ? result.diagnostics : [],
+        solverDiagnostics: hasGeometry ? diagnostics : [],
         debugLog: [...get().debugLog, ...(res.debugLog || [])]
     });
     if (!model) {
@@ -359,7 +362,7 @@ export const useAnalysisStore = create((set, get) => ({
     }
     const supportLoads = solve3DSimplifiedSupportLoads(model);
     const report = create3DSimplifiedReport({
-      model, supportLoads, validation, gc3dStatus: status, gc3dDiagnostics: result.diagnostics,
+      model, supportLoads, validation, gc3dStatus: status, gc3dDiagnostics: diagnostics,
       summary: build3DSimplifiedModelSummary(model), propertySummary: build3DSimplifiedPropertySummary(model),
     });
     publishActiveReportContext({
@@ -367,142 +370,43 @@ export const useAnalysisStore = create((set, get) => ({
       input: { ...payload, model },
       result: {
         ...result, status, results: { ...res, overallResult: status },
+        engineeringDataSource: {
+          pipeSections: model.segments.map(({ id, provenance }) => ({ segmentId: id, source: provenance?.pipeSectionSource ?? null })),
+        },
         formulaIds: [...new Set([...(result.formulaIds || []), ...report.formulaIds])], report, supportLoads,
         warnings: [...(result.warnings || []), ...(supportLoads.warnings || [])], diagnostics: report.diagnostics,
       },
     });
   },
 
-  // PCF points supply nominal bore, while actual OD and wall require project data.
-  importFromViewer: (selectedComps) => {
-     const nodes = {}; const segments = []; const fittingData = {};
+  /** Hydrate the 3D workspace from the Viewer model after canonical validation. */
+  importFromCanonicalGeometry: (geometry) => {
+    const { config, params, includeSIF } = get();
+    const { nodes, segments, fittingData, diagnostics, summary } = canonicalToGC3D(geometry, {
+      params,
+      includeSIF,
+      defaultMaterial: config.defaultMaterial,
+    });
+    if (!summary.validationOk || !segments.length) return false;
 
-     // Hash function to combine nodes that share the same coordinate (within 1mm tolerance)
-     const getHash = (x, y, z) => `${Math.round(x)},${Math.round(y)},${Math.round(z)}`;
-     const nodeMap = new Map(); // hash -> nodeId
-     let nodeCounter = 0;
-
-     const addOrGetNode = (x, y, z) => {
-         const hash = getHash(x, y, z);
-         if (nodeMap.has(hash)) {
-             return nodeMap.get(hash);
-         }
-         const nodeId = `N${nodeCounter++}`;
-         nodeMap.set(hash, nodeId);
-         nodes[nodeId] = { pos: [x, y, z], type: 'free', label: nodeId, connections: 0, compTypes: [] };
-         return nodeId;
-     };
-
-     // Step 1: Filter to relevant types
-     const pipingComps = selectedComps.filter(c => ['PIPE', 'ELBOW', 'BEND', 'TEE'].includes(c.type));
-
-     // Step 2 & 4: Build nodes and segments
-     pipingComps.forEach((c) => {
-        if (!c.points || c.points.length < 2) return;
-
-        let n1Id, n2Id;
-
-        const section = { dn_mm: readFiniteNumber(c.bore), od_in: null, wt_in: null, pipeSectionSource: 'pcf-section-missing' };
-        const materialName = c.attributes?.MATERIAL || get().config.defaultMaterial;
-
-        if (c.type === 'ELBOW' || c.type === 'BEND') {
-             // For elbows/bends we connect up to the center point to maintain corner topology properly
-             if (c.centrePoint) {
-                 n1Id = addOrGetNode(c.points[0].x, c.points[0].y, c.points[0].z);
-                 const centerNodeId = addOrGetNode(c.centrePoint.x, c.centrePoint.y, c.centrePoint.z);
-                 n2Id = addOrGetNode(c.points[1].x, c.points[1].y, c.points[1].z);
-
-                 nodes[n1Id].connections++; nodes[n1Id].compTypes.push(c.type);
-                 nodes[centerNodeId].connections += 2; nodes[centerNodeId].compTypes.push(c.type, c.type);
-                 nodes[n2Id].connections++; nodes[n2Id].compTypes.push(c.type);
-
-                 const getAxis = (p1, p2) => {
-                     const dx = p2.x - p1.x; const dy = p2.y - p1.y; const dz = p2.z - p1.z;
-                     if (Math.abs(dy) > Math.abs(dx) && Math.abs(dy) > Math.abs(dz)) return 'Y';
-                     if (Math.abs(dz) > Math.abs(dx) && Math.abs(dz) > Math.abs(dy)) return 'Z';
-                     return 'X';
-                 };
-
-                 // Add two segments to corner
-                 const s1_len = Math.sqrt(Math.pow(c.centrePoint.x - c.points[0].x, 2) + Math.pow(c.centrePoint.y - c.points[0].y, 2) + Math.pow(c.centrePoint.z - c.points[0].z, 2)) / 25.4;
-                 const s2_len = Math.sqrt(Math.pow(c.points[1].x - c.centrePoint.x, 2) + Math.pow(c.points[1].y - c.centrePoint.y, 2) + Math.pow(c.points[1].z - c.centrePoint.z, 2)) / 25.4;
-
-                 segments.push({
-                     id: `${c.id}-1`, startNode: n1Id, endNode: centerNodeId, compType: c.type,
-                     axis: getAxis(c.points[0], c.centrePoint), length_in: s1_len, ...section, material: materialName
-                 });
-                 segments.push({
-                     id: `${c.id}-2`, startNode: centerNodeId, endNode: n2Id, compType: c.type,
-                     axis: getAxis(c.centrePoint, c.points[1]), length_in: s2_len, ...section, material: materialName
-                 });
-
-                 return;
-             } else {
-                 n1Id = addOrGetNode(c.points[0].x, c.points[0].y, c.points[0].z);
-                 n2Id = addOrGetNode(c.points[1].x, c.points[1].y, c.points[1].z);
-             }
-        } else {
-            n1Id = addOrGetNode(c.points[0].x, c.points[0].y, c.points[0].z);
-            n2Id = addOrGetNode(c.points[1].x, c.points[1].y, c.points[1].z);
-        }
-
-        nodes[n1Id].connections++; nodes[n1Id].compTypes.push(c.type);
-        nodes[n2Id].connections++; nodes[n2Id].compTypes.push(c.type);
-
-        const dx = c.points[1].x - c.points[0].x;
-        const dy = c.points[1].y - c.points[0].y;
-        const dz = c.points[1].z - c.points[0].z;
-        let axis = 'X';
-        if (Math.abs(dy) > Math.abs(dx) && Math.abs(dy) > Math.abs(dz)) axis = 'Y';
-        if (Math.abs(dz) > Math.abs(dx) && Math.abs(dz) > Math.abs(dy)) axis = 'Z';
-
-        const len_in = Math.sqrt(dx*dx + dy*dy + dz*dz) / 25.4;
-
-        segments.push({
-           id: c.id, startNode: n1Id, endNode: n2Id, compType: c.type,
-           axis, length_in: len_in, ...section, material: materialName
-        });
-     });
-
-     // Step 5: Look up material properties for the first encountered segment to set global params
-     if (segments.length > 0) {
-        const tempC = (get().params.designTemp_F - 32) * 5 / 9;
-        const firstSeg = segments[0];
-        const props = getMaterialProperties(firstSeg.material, tempC, null, null);
-        if (props && props.E) {
-            const E_psi = parseFloat(props.E) / 0.00689476;
-            const alpha_F = parseFloat(props.alpha) / 1.8;
-            const Sa_psi = parseFloat(props.Sa) / 0.00689476;
-            set(s => ({
-                params: {
-                    ...s.params,
-                    E_psi,
-                    alpha_in_in_F: alpha_F,
-                    Sa_psi
-                }
-            }));
-        }
-     }
-
-     // Step 3: Classify nodes
-     Object.keys(nodes).forEach(nodeId => {
-         const node = nodes[nodeId];
-         if (node.connections === 1) {
-             node.type = 'anchor';
-         } else if (node.connections === 2 && (node.compTypes.includes('ELBOW') || node.compTypes.includes('BEND'))) {
-             node.type = 'elbow';
-         } else if (node.connections >= 3 && node.compTypes.includes('TEE')) {
-             node.type = 'tee';
-         } else {
-             node.type = 'free';
-         }
-         // Clean up temp mapping data
-         delete node.connections;
-         delete node.compTypes;
-     });
-
-     set({ nodes, segments, fittingData, selectedSegmentIds: new Set(), selectedNodeId: null });
-     get().runAnalysis();
+    const tempC = (params.designTemp_F - 32) * 5 / 9;
+    const material = segments[0].material;
+    const props = material ? getMaterialProperties(material, tempC, null, null) : null;
+    const materialParams = Number(props?.E) > 0
+      ? { E_psi: Number(props.E) / 0.00689476, alpha_in_in_F: Number(props.alpha) / 1.8, Sa_psi: Number(props.Sa) / 0.00689476 }
+      : {};
+    set({
+      nodes,
+      segments,
+      fittingData,
+      importDiagnostics: diagnostics,
+      params: { ...params, ...materialParams },
+      selectedSegmentIds: new Set(),
+      selectedNodeId: null,
+      snapNodeId: null,
+    });
+    get().runAnalysis();
+    return true;
   },
 
   splitSegment: (segId, ratio) => {
@@ -593,7 +497,7 @@ export const useAnalysisStore = create((set, get) => ({
 
           const props = seg.properties || {};
 
-          const dn_mm = readFiniteNumber(props.pipe?.dn_mm ?? props.dn_mm ?? props.dn ?? props.bore);
+          const dn_mm = readFiniteNumber(props.pipe?.dn_mm ?? props.dn_mm ?? props.dn ?? props.bore ?? seg.dn_mm ?? seg.dn ?? seg.bore);
           const nps = textOrEmpty(props.pipe?.nps ?? props.nps);
           const schedule = textOrEmpty(props.pipe?.schedule ?? props.schedule);
           const suppliedOd = props.pipe?.od_mm ?? props.od_mm ?? props.od;
@@ -606,15 +510,15 @@ export const useAnalysisStore = create((set, get) => ({
           const od_in = od_mm == null ? null : od_mm / 25.4;
           const wt_in = wall_mm == null ? null : wall_mm / 25.4;
 
-          const material = textOrEmpty(props.material) || get().config.defaultMaterial;
-          const materialDensity_kg_m3 = finiteOrNull(props.materialDensity_kg_m3);
+          const material = textOrEmpty(props.material) || textOrEmpty(seg.material) || get().config.defaultMaterial;
+          const materialDensity_kg_m3 = readFiniteNumber(props.materialDensity_kg_m3);
           const ratingClass = finiteOrNull(props.ratingClass) ?? finiteOrNull(props.rating);
           const designTemperature_C = finiteOrNull(props.designTemperature_C);
           const designPressure_barg = finiteOrNull(props.designPressure_barg);
-          const fluidDensity_kg_m3 = finiteOrNull(props.fluidDensity_kg_m3);
-          const insulationThickness_mm = finiteOrNull(props.insulationThickness_mm);
-          const insulationDensity_kg_m3 = finiteOrNull(props.insulationDensity_kg_m3);
-          const componentWeight_kg = finiteOrNull(props.componentWeight_kg);
+          const fluidDensity_kg_m3 = readFiniteNumber(props.fluidDensity_kg_m3);
+          const insulationThickness_mm = readFiniteNumber(props.insulationThickness_mm);
+          const insulationDensity_kg_m3 = readFiniteNumber(props.insulationDensity_kg_m3);
+          const componentWeight_kg = readFiniteNumber(props.componentWeight_kg);
           const componentLength_mm = finiteOrNull(props.componentLength_mm);
 
           const placementRatio = finiteOrNull(props.placementRatio);
@@ -631,8 +535,8 @@ export const useAnalysisStore = create((set, get) => ({
           const masterDbVersion = textOrEmpty(props.masterDbVersion);
           const masterDbProvenance = props.masterDbProvenance ? { ...props.masterDbProvenance } : null;
 
-          let compType = props.type || seg.type || 'PIPE';
-          compType = String(compType || 'PIPE').toUpperCase();
+          let compType = String(props.type || seg.compType || seg.type || 'PIPE').trim().toUpperCase();
+          if (compType === 'BRANCH LEG') compType = 'BRANCH';
 
           // Inject fitting types if connected to an elbow or tee node
           // This ensures the GC3D solver applies proper Stress Intensification Factors (SIFs)
@@ -723,7 +627,7 @@ export const useAnalysisStore = create((set, get) => ({
           currentParams.deltaT_F = sketchSettings.designTemperature - 70;
       }
 
-      set({ nodes, segments, fittingData, params: currentParams });
+      set({ nodes, segments, fittingData, params: currentParams, importDiagnostics: [] });
       get().runAnalysis();
   },
 

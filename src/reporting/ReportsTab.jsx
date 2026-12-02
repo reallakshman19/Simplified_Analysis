@@ -4,27 +4,42 @@ import { createEngineeringCalculationReport, renderMarkdownCalculationSheet } fr
 import { buildReportPayload } from './buildReportPayload.js';
 import {
   evaluateReportIssueEligibility,
-  createReportRevision,
   REPORT_ISSUE_STATUS,
   REPORT_ISSUE_TYPE,
 } from './reportIssueWorkflow.js';
 import {
   createReportExportBundle,
-  makeDownloadableTextFile,
+  renderHtmlPrintCalculationSheet,
 } from './reportExportUtils.js';
 import { createReportPCFXDebugSnapshot } from './reportPcfxDebugSnapshot.js';
-import { makePCFXFilename, serializePCFX, downloadTextFile } from '../core/pcfx/pcfxFileUtils.js';
+import { serializePCFX, downloadTextFile } from '../core/pcfx/pcfxFileUtils.js';
+
+/** Render each export from one calculation and its captured review metadata. */
+function renderRevision({ revision, reportPayload, activeReportContext }) {
+  const jsonSnapshot = {
+    ...reportPayload,
+    issueStatus: revision?.issueStatus ?? REPORT_ISSUE_STATUS.DRAFT,
+    issueType: revision?.issueType ?? REPORT_ISSUE_TYPE.SCREENING_ISSUE,
+    reviewerChecker: revision?.reviewerChecker ?? reportPayload.reviewerChecker,
+    ...(revision && { revisionId: revision.revisionId }),
+  };
+  const report = createEngineeringCalculationReport(jsonSnapshot);
+  const markdown = renderMarkdownCalculationSheet(report);
+  return {
+    markdown,
+    html: renderHtmlPrintCalculationSheet(report, markdown),
+    jsonSnapshot,
+    pcfxDebug: createReportPCFXDebugSnapshot({ activeReportContext, reportPayload: jsonSnapshot, jsonSnapshot, revision }),
+  };
+}
 
 export const ReportsTab = () => {
   const activeReportContext = useAppStore((state) => state.activeReportContext);
   const resultsStale = useAppStore((state) => state.resultsStale);
-  const currentBenchmarkMock = useAppStore((state) => state.currentBenchmarkMock);
-  const engineeringDefaults = useAppStore((state) => state.engineeringDefaults);
   const reportReviewState = useAppStore((state) => state.reportReviewState);
-  const updateReportReviewState = useAppStore((state) => state.updateReportReviewState);
+  const updateReview = useAppStore((state) => state.updateReportReviewState);
   const reportHistory = useAppStore((state) => state.reportHistory);
   const saveReportRevision = useAppStore((state) => state.saveReportRevision);
-  const reportRevisionSequence = useAppStore((state) => state.reportRevisionSequence);
 
   // If no active report context, show placeholder
   if (!activeReportContext) {
@@ -38,18 +53,11 @@ export const ReportsTab = () => {
     );
   }
 
-  // Build report payload from active context
+  const { runId } = activeReportContext;
   const reportPayload = buildReportPayload(activeReportContext, resultsStale);
-  const report = createEngineeringCalculationReport(reportPayload);
-  const markdown = renderMarkdownCalculationSheet(report);
-  const jsonSnapshot = reportPayload;
-
-  // Build reviewer/checker object
-  const reviewerChecker = {
-    preparedBy: reportReviewState.preparedBy,
-    checkedBy: reportReviewState.checkedBy,
-    approvedBy: reportReviewState.approvedBy,
-  };
+  const { preparedBy, checkedBy, approvedBy, checkerNotes } = reportReviewState;
+  const reviewerChecker = { preparedBy, checkedBy, approvedBy, checkerNotes };
+  const updateReportReviewState = (updates) => updateReview(updates, runId);
 
   // Evaluate eligibility
   const eligibility = evaluateReportIssueEligibility({
@@ -66,42 +74,21 @@ export const ReportsTab = () => {
     ? eligibility.canIssue
     : eligibility.targetStatus === REPORT_ISSUE_STATUS.CHECKED ? eligibility.canCheck : eligibility.canSaveDraft;
 
-  // Save the selected status only when the report meets its eligibility rules.
-  const createRevision = () => {
-    if (!canSaveRevision) return;
-    const revision = createReportRevision({
-      activeReportContext,
-      reportPayload,
-      jsonSnapshot,
-      markdown,
-      reviewerChecker,
-      issueStatus: reportReviewState.issueStatus,
-      issueType: reportReviewState.issueType,
-      sequence: reportRevisionSequence + 1,
-      eligibility,
-    });
-    saveReportRevision(revision);
-    return revision;
-  };
+  const savedRevision = reportHistory.find((revision) => revision.runId === runId);
+  const source = savedRevision ?? renderRevision({ revision: null, reportPayload: { ...reportPayload, reviewerChecker }, activeReportContext });
+  const exportBundle = createReportExportBundle({
+    report: reportPayload,
+    markdown: source.markdown,
+    html: source.html,
+    jsonSnapshot: source.jsonSnapshot,
+    revision: savedRevision,
+  });
 
-  // Export bundle
-  const exportBundle = createReportExportBundle({ report, markdown, jsonSnapshot, revision: { sequence: reportRevisionSequence + 1 } });
-
-  const handleExport = (fileObj) => {
-    const blob = new Blob([fileObj.content], { type: fileObj.mimeType });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = fileObj.filename;
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
-    URL.revokeObjectURL(url);
-  };
+  const handleExport = ({ filename, content, mimeType }) => downloadTextFile(filename, content, mimeType);
 
   const exportReportPCFXDebug = () => {
-    const snapshot = createReportPCFXDebugSnapshot({ activeReportContext, reportPayload, jsonSnapshot, revision: { revisionId: `rpt-${reportRevisionSequence + 1}` }, reportReviewState });
-    downloadTextFile(makePCFXFilename('simplified-analysis-report-debug'), serializePCFX(snapshot), 'application/json');
+    const filename = exportBundle.json.filename.replace(/\.json$/, '.pcfx.json');
+    downloadTextFile(filename, serializePCFX(source.pcfxDebug), 'application/json');
   };
 
   return (
@@ -255,10 +242,13 @@ export const ReportsTab = () => {
           </div>
         )}
 
-        <div style={{ display: 'flex', gap: 8, marginBottom: 12 }}>
+        <p data-testid="report-export-source" style={{ color: '#cbd5e1', fontSize: 12 }}>
+          {savedRevision ? `Exports use saved revision ${savedRevision.revisionId}. Save a new revision to include review edits.` : 'Exports use the current unsaved draft.'}
+        </p>
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginBottom: 12 }}>
           <button
             data-testid="report-save-revision"
-            onClick={() => createRevision()}
+            onClick={() => saveReportRevision(runId, renderRevision)}
             disabled={!canSaveRevision}
             style={{
               padding: '8px 16px',
@@ -325,8 +315,8 @@ export const ReportsTab = () => {
                 </tr>
               </thead>
               <tbody>
-                {reportHistory.map((rev, idx) => (
-                  <tr key={idx} style={{ borderBottom: '1px solid #334155' }}>
+                {reportHistory.map((rev) => (
+                  <tr key={rev.revisionId} style={{ borderBottom: '1px solid #334155' }}>
                     <td style={{ padding: 8, color: '#e2e8f0', fontFamily: 'monospace', fontSize: 11 }}>{rev.revisionId}</td>
                     <td style={{ padding: 8, color: '#e2e8f0' }}>{rev.issueStatus}</td>
                     <td style={{ padding: 8, color: '#e2e8f0' }}>{rev.methodId}</td>
@@ -345,7 +335,7 @@ export const ReportsTab = () => {
       <div style={{ marginBottom: 16 }}>
         <h3 style={{ marginTop: 0, marginBottom: 12 }}>Calculation Sheet</h3>
         <pre data-testid="report-preview" style={{ background: '#020617', color: '#e2e8f0', border: '1px solid #334155', borderRadius: 12, padding: 16, whiteSpace: 'pre-wrap' }}>
-          {markdown}
+          {source.markdown}
         </pre>
       </div>
     </div>

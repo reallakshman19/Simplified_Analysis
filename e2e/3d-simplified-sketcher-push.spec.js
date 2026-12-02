@@ -57,6 +57,9 @@ test.describe('Slice C — 2D Sketcher push to 3D Simplified Calculation', () =>
     await expect(page.getByTestId('3d-simplified-model-validation-status')).toContainText(
       minimalPipeRun.expected.validationStatus
     );
+    await expect(page.getByTestId('3d-simplified-report-json')).toContainText(
+      minimalPipeRun.expected.diagnosticCode
+    );
 
     await expect(page.getByTestId('3d-simplified-model-contract-json')).toContainText(
       '3d-simplified-model-v1'

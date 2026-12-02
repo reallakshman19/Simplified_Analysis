@@ -48,14 +48,15 @@ test('buildReportPayload with custom context preserves methodId and status', () 
 });
 
 // Test 3: buildReportPayload with stale results
-test('buildReportPayload with resultsStale=true sets status to SCREENING_ONLY', () => {
+test('buildReportPayload preserves the verdict when results are stale', () => {
   const context = {
     result: {
       status: 'PASSED',
     },
   };
   const payload = buildReportPayload(context, true);
-  assertEqual(payload.status, 'SCREENING_ONLY', 'Status should be SCREENING_ONLY when stale');
+  assertEqual(payload.status, 'PASSED', 'The solver verdict should remain PASSED in the stale snapshot');
+  assertEqual(payload.freshness, 'STALE', 'The report should record stale freshness separately');
 });
 
 test('buildReportPayload with resultsStale=true adds STALE_RESULTS warning', () => {

@@ -1,8 +1,9 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { useExtendedStore } from '../store/useExtendedStore';
+import { pipeSolverReportInput, usePipeSolverMockSession, usePipeSolverSettings } from '../store/usePipeSolverMockSession.js';
 import { runExtendedSolver } from '../solver/ExtendedSolver';
+import { validateExtendedTwoAnchorRoute } from '../solver/extendedTopologyValidation.js';
 import { publishActiveReportContext } from '../../reporting/publishActiveReportContext.js';
-import { useAppStore } from '../../store/appStore';
 
 import { Canvas } from '@react-three/fiber';
 import { OrbitControls, Html } from '@react-three/drei';
@@ -14,7 +15,7 @@ const styles = {
   layout: { display: 'flex', width: '100%', height: '100%', overflow: 'hidden' },
   leftDock: { width: '320px', background: '#0f172a', borderRight: '1px solid #1e293b', padding: '16px', display: 'flex', flexDirection: 'column', gap: '16px', overflowY: 'auto', flexShrink: 0 },
   mainContent: { flex: 1, display: 'flex', flexDirection: 'column', overflow: 'hidden' },
-  canvasContainer: { flex: 1, position: 'relative', background: '#020617', borderBottom: '1px solid #1e293b' },
+  canvasContainer: { flex: 1, minHeight: 120, position: 'relative', isolation: 'isolate', background: '#020617', borderBottom: '1px solid #1e293b' },
   resultsContainer: { height: '40%', minHeight: '300px', padding: '16px', background: '#0f172a', overflowY: 'auto' },
   section: { background: '#1e293b', padding: '12px', borderRadius: '8px', border: '1px solid #334155' },
   header: { fontSize: '12px', color: '#94a3b8', textTransform: 'uppercase', marginBottom: '12px', fontWeight: 'bold' },
@@ -25,8 +26,8 @@ const styles = {
   th: { background: '#1e293b', padding: '8px', textAlign: 'left', fontSize: '11px', color: '#94a3b8', borderBottom: '1px solid #334155' },
   td: { padding: '8px', borderBottom: '1px solid #1e293b', fontSize: '12px' },
   statusBadge: (pass) => ({ background: pass ? '#064e3b' : '#7f1d1d', color: pass ? '#34d399' : '#fca5a5', padding: '4px 8px', borderRadius: '4px', fontSize: '11px', fontWeight: 'bold' }),
-  toolsPanel: { position: 'absolute', top: '16px', left: '16px', background: 'rgba(15,23,42,0.8)', padding: '12px', borderRadius: '8px', zIndex: 10, border: '1px solid #1e293b' },
-  topRightPanel: { position: 'absolute', top: '16px', right: '16px', display: 'flex', gap: '8px', zIndex: 10 }
+  toolsPanel: { position: 'absolute', top: '16px', left: '16px', background: 'rgba(15,23,42,0.8)', padding: '12px', borderRadius: '8px', zIndex: 30, border: '1px solid #1e293b' },
+  topRightPanel: { position: 'absolute', top: '16px', right: '16px', display: 'flex', gap: '8px', zIndex: 30 }
 };
 
 const NodeMesh = ({ node, isAnchor1, isAnchor2, onClick }) => (
@@ -47,6 +48,7 @@ const SegmentMesh = ({ start, end, results, heatmapMode }) => {
   const vecStart = new THREE.Vector3(start.x, start.y, start.z);
   const vecEnd = new THREE.Vector3(end.x, end.y, end.z);
   const dist = vecStart.distanceTo(vecEnd);
+  if (dist <= 1e-6) return null;
   const mid = new THREE.Vector3().addVectors(vecStart, vecEnd).multiplyScalar(0.5);
 
   const axis = new THREE.Vector3().subVectors(vecEnd, vecStart).normalize();
@@ -60,14 +62,10 @@ const SegmentMesh = ({ start, end, results, heatmapMode }) => {
     if (Math.abs(axis.z) > 0.5) primaryAxis = 'Z';
 
     const res = results.axes[primaryAxis];
-    if (res) {
-      let ratio = 0;
-      if (heatmapMode === 'STRESS') {
-        ratio = res.stress / res.maxStress;
-      } else if (heatmapMode === 'SHELL' && results.mist) {
-        ratio = results.mist.interactionRatio;
-      }
-
+    const ratio = heatmapMode === 'STRESS'
+      ? res?.stress != null && res.maxStress > 0 ? Math.abs(res.stress) / res.maxStress : null
+      : results.mist?.interactionRatio;
+    if (Number.isFinite(ratio)) {
       if (ratio < 0.75) color = '#10b981';
       else if (ratio < 1.0) color = '#f59e0b';
       else color = '#ef4444';
@@ -84,9 +82,17 @@ const SegmentMesh = ({ start, end, results, heatmapMode }) => {
 
 export default function DashboardView() {
   const { methodology, calculationStatus, heatmapMode, setHeatmapMode, setAnchor, inputs, vessel, boundaryMovement, constraints, results, nodes, segments, anchors, setResults } = useExtendedStore();
-  const engineeringDefaults = useAppStore(state => state.engineeringDefaults);
+  const fixture = usePipeSolverMockSession(state => state.subtab === '3d' ? state.fixture : null);
+  const engineeringDefaults = usePipeSolverSettings();
   const unitSystem = projectDisplayUnit(engineeringDefaults.projectUnitSystem);
   const [resultsExpanded, setResultsExpanded] = useState(true);
+  const hasGeometry = nodes.length > 0 || segments.length > 0;
+  const routeCheck = useMemo(
+    () => (hasGeometry ? validateExtendedTwoAnchorRoute(nodes, segments, anchors, { requireAnchors: false }) : { ok: true, code: null, reason: null }),
+    [hasGeometry, nodes, segments, anchors]
+  );
+  const geometryUnsupported = hasGeometry && !routeCheck.ok;
+  const canRun = !geometryUnsupported && ['READY', 'CALCULATED'].includes(calculationStatus);
 
   const handleNodeClick = (nodeId) => {
     if (!anchors.anchor1) setAnchor(1, nodeId);
@@ -94,23 +100,25 @@ export default function DashboardView() {
   };
 
   const handleRun = () => {
-    if (calculationStatus !== 'READY' && calculationStatus !== 'CALCULATED') return;
+    if (!canRun) {
+      setResults(null);
+      return;
+    }
 
     const payload = { nodes, segments, anchors, inputs: { ...inputs, frictionFactor: engineeringDefaults.rackFrictionFactor }, vessel, boundaryMovement, constraints, methodology, shortDropLimit_ft: engineeringDefaults.shortDropLimit_ft };
 
     const res = runExtendedSolver(payload);
-    res.meta.methodologyUsed = methodology === '2D_BUNDLE' ? 'SIMPLIFIED_3D_METHOD' : 'FLUOR_MIST';
     setResults(res);
 
     // Publish active report context
     publishActiveReportContext({
       moduleId: 'calc-extended',
-      title: 'Calc Extended Engineering Calculation Sheet',
-      input: payload,
+      title: '3D Pipe Solver Screening Calculation Sheet',
+      input: pipeSolverReportInput(payload, fixture),
       result: res,
       settings: engineeringDefaults,
       settingsHash: null,
-      benchmarkStatus: res?.meta?.benchmarkStatus || 'NOT_RUN',
+      benchmarkStatus: fixture ? 'MOCK_LOADED' : 'NOT_RUN',
       fallbackMethodId: methodology === '2D_BUNDLE'
         ? '2D_BUNDLE_GUIDED_CANTILEVER'
         : 'FLUOR_GUIDED_CANTILEVER_MIST',
@@ -137,7 +145,7 @@ export default function DashboardView() {
               style={{ ...styles.input, opacity: methodology === 'FLUOR' ? 0.5 : 1 }}
               disabled={methodology === 'FLUOR'}
               title={methodology === 'FLUOR' ? "Only applicable in 2D Bundle Method" : ""}
-              value={inputs.frictionFactor} onChange={e => useExtendedStore.getState().updateInput('frictionFactor', Number(e.target.value))} />
+              value={engineeringDefaults.rackFrictionFactor} readOnly />
           </div>
           <div style={styles.row}><span>Corr. Allow ({getUnitLabel(unitSystem, 'shortLength')}):</span> <input type="number" step="0.01" style={styles.input} value={inputForDisplay(unitSystem, 'shortLength', inputs.corrosionAllowance)} onChange={e => useExtendedStore.getState().updateInput('corrosionAllowance', inputFromDisplay(unitSystem, 'shortLength', e.target.value))} /></div>
           <div style={styles.row}><span>Mill Tol (%):</span> <input type="number" step="0.1" style={styles.input} value={inputs.millTolerance} onChange={e => useExtendedStore.getState().updateInput('millTolerance', Number(e.target.value))} /></div>
@@ -155,32 +163,52 @@ export default function DashboardView() {
           <div style={styles.row}><span>Vessel OD ({getUnitLabel(unitSystem, 'shortLength')}):</span> <input type="number" step="0.1" style={styles.input} value={inputForDisplay(unitSystem, 'shortLength', vessel.vesselOD)} onChange={e => useExtendedStore.getState().updateVessel('vesselOD', inputFromDisplay(unitSystem, 'shortLength', e.target.value))} /></div>
           <div style={styles.row}><span>Vessel Thk ({getUnitLabel(unitSystem, 'shortLength')}):</span> <input type="number" step="0.1" style={styles.input} value={inputForDisplay(unitSystem, 'shortLength', vessel.vesselThk)} onChange={e => useExtendedStore.getState().updateVessel('vesselThk', inputFromDisplay(unitSystem, 'shortLength', e.target.value))} /></div>
           <div style={styles.row}><span>Nozzle Rad ({getUnitLabel(unitSystem, 'shortLength')}):</span> <input type="number" step="0.1" style={styles.input} value={inputForDisplay(unitSystem, 'shortLength', vessel.nozzleRad)} onChange={e => useExtendedStore.getState().updateVessel('nozzleRad', inputFromDisplay(unitSystem, 'shortLength', e.target.value))} /></div>
-          <div style={styles.row}><span>Design Prs ({getUnitLabel(unitSystem, 'pressure')}):</span> <input type="number" step="1" style={styles.input} value={inputForDisplay(unitSystem, 'pressure', vessel.designPress)} onChange={e => useExtendedStore.getState().updateVessel('designPress', inputFromDisplay(unitSystem, 'pressure', e.target.value))} /></div>
+          <div style={styles.row}>
+            <span>Design Prs ({getUnitLabel(unitSystem, 'pressure')}):</span>
+            <input
+              type="number"
+              step="1"
+              style={styles.input}
+              value={vessel.designPress == null ? '' : inputForDisplay(unitSystem, 'pressure', vessel.designPress)}
+              onChange={event => {
+                const value = event.target.value;
+                const pressure = value === '' ? null : inputFromDisplay(unitSystem, 'pressure', value);
+                useExtendedStore.getState().updateVessel('designPress', pressure);
+              }}
+            />
+          </div>
           <div style={styles.row}><span>Flange Cls (#):</span> <select style={styles.input} value={vessel.flangeClass} onChange={e => useExtendedStore.getState().updateVessel('flangeClass', Number(e.target.value))}><option>150</option><option>300</option><option>600</option></select></div>
         </div>
 
         <div style={styles.section}>
           <div style={styles.header}>Import Geometry</div>
-          <button style={{ ...styles.button, background: '#1e293b', color: '#38bdf8', padding: '8px', marginBottom: '8px', fontSize: '12px', border: '1px solid #38bdf8' }} onClick={() => useExtendedStore.getState().importFrom3DViewer()}>
+          <button style={{ ...styles.button, background: '#1e293b', color: '#38bdf8', padding: '8px', marginBottom: '8px', fontSize: '12px', border: '1px solid #38bdf8' }} onClick={() => {
+            usePipeSolverMockSession.getState().restore();
+            useExtendedStore.getState().importFrom3DViewer();
+          }}>
             ↓ Pull from 3D Viewer
           </button>
-          <button style={{ ...styles.button, background: '#1e293b', color: '#a78bfa', padding: '8px', marginBottom: '8px', fontSize: '12px', border: '1px solid #a78bfa' }} onClick={() => useExtendedStore.getState().importFrom2DSketcher()}>
-            ↓ Pull from 2D Sketcher
-          </button>
-          <button style={{ ...styles.button, background: '#1e293b', color: '#f59e0b', padding: '8px', fontSize: '12px', border: '1px solid #f59e0b' }} onClick={async () => {
-            const m = await import('../mocks/mock-data.js');
-            useExtendedStore.getState().loadMockData(m.MultiPlane_10Leg_GM);
+          <button style={{ ...styles.button, background: '#1e293b', color: '#a78bfa', padding: '8px', marginBottom: '8px', fontSize: '12px', border: '1px solid #a78bfa' }} onClick={() => {
+            usePipeSolverMockSession.getState().restore();
+            useExtendedStore.getState().importFrom2DSketcher();
           }}>
-            🧪 Load Golden Master Mock
+            ↓ Pull from 2D Sketcher
           </button>
         </div>
 
+        {geometryUnsupported && (
+          <div role="alert" data-testid="3d-geometry-alert" style={{ background: '#7f1d1d', color: '#fca5a5', padding: '10px', borderRadius: '6px', fontSize: '12px', border: '1px solid #ef4444' }}>
+            {routeCheck.reason}
+          </div>
+        )}
+
         <button
-          style={{ ...styles.button, background: '#10b981', opacity: calculationStatus === 'AWAITING_ANCHORS' ? 0.5 : 1, cursor: calculationStatus === 'AWAITING_ANCHORS' ? 'not-allowed' : 'pointer' }}
+          data-testid="run-3d-calculation"
+          style={{ ...styles.button, background: geometryUnsupported ? '#7f1d1d' : '#10b981', opacity: canRun ? 1 : 0.5, cursor: canRun ? 'pointer' : 'not-allowed' }}
           onClick={handleRun}
-          disabled={!['READY', 'CALCULATED'].includes(calculationStatus)}
+          disabled={!canRun}
         >
-          {calculationStatus === 'AWAITING_ANCHORS' ? 'AWAITING ANCHORS' : 'RUN CALCULATION ►'}
+          {geometryUnsupported ? 'UNSUPPORTED GEOMETRY' : calculationStatus === 'AWAITING_ANCHORS' ? 'AWAITING ANCHORS' : 'RUN CALCULATION ►'}
         </button>
       </div>
 
@@ -197,8 +225,8 @@ export default function DashboardView() {
           </div>
 
           <div style={styles.topRightPanel}>
-            <button style={{ ...styles.button, background: heatmapMode === 'STRESS' ? '#3b82f6' : '#1e293b', padding: '6px 12px', fontSize: '12px' }} onClick={() => setHeatmapMode('STRESS')}>STRESS HEATMAP</button>
-            <button style={{ ...styles.button, background: heatmapMode === 'SHELL' ? '#a78bfa' : '#1e293b', padding: '6px 12px', fontSize: '12px' }} onClick={() => setHeatmapMode('SHELL')}>SHELL HEATMAP</button>
+            <button aria-pressed={heatmapMode === 'STRESS'} style={{ ...styles.button, background: heatmapMode === 'STRESS' ? '#3b82f6' : '#1e293b', padding: '6px 12px', fontSize: '12px' }} onClick={() => setHeatmapMode('STRESS')}>STRESS HEATMAP</button>
+            <button aria-pressed={heatmapMode === 'SHELL'} style={{ ...styles.button, background: heatmapMode === 'SHELL' ? '#a78bfa' : '#1e293b', padding: '6px 12px', fontSize: '12px' }} onClick={() => setHeatmapMode('SHELL')}>SHELL HEATMAP</button>
           </div>
 
           <Canvas camera={{ position: [50, 50, 50], fov: 60 }}>
@@ -234,20 +262,20 @@ export default function DashboardView() {
             onClick={() => setResultsExpanded(!resultsExpanded)}
           >
             <div style={{ fontSize: '16px', fontWeight: 'bold', color: '#f8fafc', display: 'flex', alignItems: 'center', gap: '8px' }}>
-              {resultsExpanded ? '▼' : '▶'} Stress Engine Results
+              {resultsExpanded ? '▼' : '▶'} 3D Screening Results (Guided Cantilever + MIST + Koves)
             </div>
             <div style={{ color: '#94a3b8', fontSize: '12px' }}>
-              Status: <span data-testid="extended-result-status" style={{ color: '#38bdf8', fontWeight: 'bold' }}>[{results?.status ?? calculationStatus}]</span>
-              {results && <span style={{ marginLeft: '12px', color: '#10b981' }}>— Method: {results.meta.methodologyUsed}</span>}
+              Status: <span data-testid="extended-result-status" style={{ color: '#38bdf8', fontWeight: 'bold' }}>[{geometryUnsupported ? 'UNSUPPORTED_GEOMETRY' : (results?.status ?? calculationStatus)}]</span>
+              {!geometryUnsupported && results && <span style={{ marginLeft: '12px', color: '#10b981' }}>— Method: {results.meta.methodologyUsed} ({results.methodId})</span>}
             </div>
           </div>
 
-          {results && resultsExpanded && (
+          {!geometryUnsupported && results && resultsExpanded && (
             <div style={{ display: 'flex', gap: '16px' }}>
 
               {/* Left DataGrid (Piping Stress / Axes) */}
               <div style={{ flex: 1.5, background: '#020617', padding: '12px', borderRadius: '8px', border: '1px solid #1e293b' }}>
-                <div style={{ fontSize: '13px', fontWeight: 'bold', color: '#38bdf8', marginBottom: '8px' }}>1. PIPING STRESS (Global Reactions)</div>
+                <div style={{ fontSize: '13px', fontWeight: 'bold', color: '#38bdf8', marginBottom: '8px' }}>1. PIPING STRESS SCREENING (Global Reactions)</div>
                 <table style={styles.table}>
                   <thead>
                     <tr>
@@ -276,12 +304,13 @@ export default function DashboardView() {
                     })}
                   </tbody>
                 </table>
+                {results.diagnostics.map(({ code, message }, index) => <p key={`${code}-${index}`} role="alert" style={{ color: '#fca5a5', fontSize: '12px' }}>{message}</p>)}
               </div>
 
               {/* Right Evaluation Blocks (MIST & Flange) */}
               <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: '16px' }}>
                 <div style={{ background: '#020617', padding: '12px', borderRadius: '8px', border: '1px solid #1e293b' }}>
-                  <div style={{ fontSize: '13px', fontWeight: 'bold', color: '#a78bfa', marginBottom: '8px' }}>2. VESSEL SHELL (MIST)</div>
+                  <div style={{ fontSize: '13px', fontWeight: 'bold', color: '#a78bfa', marginBottom: '8px' }}>2. VESSEL SHELL SCREENING (MIST)</div>
                   <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px', fontSize: '12px' }}>
                     <div>K-Factor: <span style={{ color: '#e2e8f0' }}>{results.mist?.K ? results.mist.K.toFixed(0) : '-'}</span></div>
                     <div>Ratio: <span style={{ color: '#e2e8f0' }}>{results.mist?.interactionRatio?.toFixed(3) ?? '—'}</span></div>
@@ -291,12 +320,20 @@ export default function DashboardView() {
                 </div>
 
                 <div style={{ background: '#020617', padding: '12px', borderRadius: '8px', border: '1px solid #1e293b' }}>
-                  <div style={{ fontSize: '13px', fontWeight: 'bold', color: '#f59e0b', marginBottom: '8px' }}>3. FLANGE LEAKAGE (Kellogg)</div>
+                  <div style={{ fontSize: '13px', fontWeight: 'bold', color: '#f59e0b', marginBottom: '8px' }}>3. FLANGE LEAKAGE SCREENING (Koves)</div>
                   <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px', fontSize: '12px' }}>
-                    <div>Eq Load: <span style={{ color: '#e2e8f0' }}>{results.flange?.equivalentLoad ? results.flange.equivalentLoad.toExponential(2) : '-'}</span></div>
-                    <div>Capacity: <span style={{ color: '#94a3b8' }}>{results.flange?.allowableCapacity ? results.flange.allowableCapacity.toExponential(2) : '-'}</span></div>
+                    <div>Eq Load: <span style={{ color: '#e2e8f0' }}>{Number.isFinite(results.flange?.equivalentLoad) ? results.flange.equivalentLoad.toExponential(2) : '-'}</span></div>
+                    <div>Capacity: <span style={{ color: '#94a3b8' }}>{Number.isFinite(results.flange?.allowableCapacity) ? results.flange.allowableCapacity.toExponential(2) : '-'}</span></div>
+                    <div>Rating: <span style={{ color: '#e2e8f0' }}>{Number.isFinite(results.flange?.ratingPsi) ? `${formatUnit(unitSystem, 'pressure', results.flange.ratingPsi, 0)} ${getUnitLabel(unitSystem, 'pressure')}` : '-'}</span></div>
+                    <div>Gasket G: <span style={{ color: '#e2e8f0' }}>{Number.isFinite(results.flange?.gasketG_in) ? `${results.flange.gasketG_in} in` : '-'}</span></div>
+                    {results.flange?.basis?.materialGroup && (
+                      <div style={{ gridColumn: 'span 2', color: '#94a3b8', fontSize: '11px' }}>
+                        Basis: {results.flange.basis.materialGroup} · Cls {results.flange.basis.flangeClass ?? '—'}# · {Number.isFinite(results.flange.basis.lookupTemperature_F) ? `${results.flange.basis.lookupTemperature_F} °F` : '—'}
+                      </div>
+                    )}
                     <div style={{ gridColumn: 'span 2' }}>STATUS: <span style={styles.statusBadge(results.flange?.status === 'PASS')}>{results.flange?.status || 'N/A'}</span></div>
                   </div>
+                  {results.flange?.diagnostic && <p style={{ color: '#fca5a5', fontSize: '12px' }}>{results.flange.diagnostic}</p>}
                 </div>
               </div>
 

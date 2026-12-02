@@ -26,6 +26,7 @@
     ]
   },
   "expected": {
-    "validationStatus": "READY"
+    "validationStatus": "PASSED_WITH_WARNINGS",
+    "diagnosticCode": "MODEL_SEGMENT_FLUID_DENSITY_MISSING"
   }
 }

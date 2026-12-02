@@ -6,7 +6,7 @@ const styles = {
 };
 
 import { usePipeRackStore } from '../store/usePipeRackStore';
-import { useAppStore } from '../../store/appStore';
+import { usePipeSolverSettings } from '../../calc-extended/store/usePipeSolverMockSession.js';
 import { getUnitLabel, formatUnit } from '../../calc-extended/utils/units';
 import { Canvas } from '@react-three/fiber';
 import { OrbitControls, Html, Line, Cylinder } from '@react-three/drei';
@@ -71,7 +71,7 @@ const LoopMesh = ({ line, heatmapMode, useTierElevation }) => {
   const { W_ft, H_ft, G1_ft, G2_ft } = line.dimensions;
   const updateLineOverride = usePipeRackStore(state => state.updateLineOverride);
   const { structuralSettings, globalSettings, lines } = usePipeRackStore(state => state);
-  const unitSystem = useAppStore(state => state.engineeringDefaults.projectUnitSystem === 'metric' ? 'Metric' : 'Imperial');
+  const unitSystem = usePipeSolverSettings().projectUnitSystem === 'metric' ? 'Metric' : 'Imperial';
 
   const storeLines = usePipeRackStore(state => state.lines);
   const sourceLine = storeLines.find(l => l.id === line.id);

@@ -78,8 +78,8 @@ export const TAB_BENCHMARK_CATALOG = deepFreeze([
   },
   {
     tabId: 'simpAnalysis',
-    caseId: 'PIPE-SOLVER-BROWSER-WORKFLOW-001',
-    category: 'browser-workflow',
+    caseId: 'PIPE-SOLVER-CONFIGURATION-BROWSER-001',
+    category: 'pipe-solver-configuration-matrix',
     evidenceBasis: EVIDENCE_BASIS.REGRESSION,
   },
   {

@@ -2,7 +2,8 @@ export { reportSchema } from './reportSchema.js';
 export { EngineeringReportBuilder } from './EngineeringReportBuilder.js';
 export { exportJsonReport } from './exportJsonReport.js';
 export { exportHtmlReport } from './exportHtmlReport.js';
-import { getWorstStatus, isCriticalStatus } from '../engineering-methods/statusSeverity.js';
+import { getWorstStatus, isCriticalStatus, STATUS_RANK } from '../engineering-methods/statusSeverity.js';
+import { formatReportUnitSystem } from './reportExportUtils.js';
 
 function canonicalize(value) {
   if (Array.isArray(value)) return `[${value.map(canonicalize).join(',')}]`;
@@ -27,10 +28,14 @@ export function createEngineeringCalculationReport(payload = {}) {
   const diagnosticStatuses = (payload.diagnostics || payload.result?.diagnostics || [])
     .map((diag) => diag.status)
     .filter(Boolean);
-  const status = getWorstStatus([rawStatus, ...diagnosticStatuses]);
+  const status = Object.hasOwn(STATUS_RANK, rawStatus)
+    ? payload.freshness === undefined ? getWorstStatus([rawStatus, ...diagnosticStatuses]) : rawStatus
+    : 'UNKNOWN';
   const methodId = payload.methodId || payload.result?.methodId || 'UNKNOWN_METHOD';
   const formulaIds = payload.formulaIds || payload.result?.formulaIds || [];
   const unitSystem = payload.unitSystem || payload.result?.unitSystem || 'imperial';
+  const methodology = payload.methodology || payload.input?.methodology || payload.inputs?.methodology || payload.result?.methodology || payload.result?.meta?.methodology;
+  const methodologyLabel = payload.methodologyLabel || payload.result?.meta?.methodologyUsed || payload.result?.methodologyUsed;
   const diagnostics = payload.diagnostics || payload.result?.diagnostics || [];
   const warnings = payload.warnings || payload.result?.warnings || [];
   const benchmarkStatus = payload.benchmarkStatus || 'NOT_RUN';
@@ -44,11 +49,18 @@ export function createEngineeringCalculationReport(payload = {}) {
     },
     calculationStatus: status,
     statusHeadline: makeStatusHeadline(status),
+    ...(payload.freshness !== undefined && { freshness: payload.freshness }),
+    ...(payload.runId && { runId: payload.runId }),
+    ...(payload.revisionId && { revisionId: payload.revisionId }),
+    ...(payload.issueStatus && { issueStatus: payload.issueStatus }),
+    ...(payload.issueType && { issueType: payload.issueType }),
     scopeLimitations: payload.scopeLimitations || ['Simplified screening/design-aid calculation. Not for final stress/code compliance.'],
     inputTable: payload.inputs || payload.input || {},
     engineeringDataSource: payload.engineeringDataSource || {},
     unitSystem,
     methodId,
+    ...(methodology ? { methodology } : {}),
+    ...(methodologyLabel ? { methodologyLabel } : {}),
     formulaIds,
     formulaExpressions: payload.formulaExpressions || [],
     substitutionTable: payload.substitutions || {},
@@ -93,10 +105,21 @@ export function renderMarkdownCalculationSheet(report = {}) {
   lines.push('');
   lines.push(`Calculation status: ${report.calculationStatus || 'UNKNOWN'}`);
   lines.push(`Module: ${report.header?.module || 'unknown'}`);
-  lines.push(`Unit system: ${typeof report.unitSystem === 'object' ? JSON.stringify(report.unitSystem) : report.unitSystem || 'unknown'}`);
+  lines.push(`Unit system: ${formatReportUnitSystem(report.unitSystem)}`);
   lines.push(`Method ID: ${report.methodId || 'UNKNOWN'}`);
+  if (report.methodologyLabel || report.methodology) {
+    const label = report.methodologyLabel && report.methodology && !report.methodologyLabel.includes(report.methodology)
+      ? `${report.methodology} (${report.methodologyLabel})`
+      : (report.methodologyLabel || report.methodology);
+    lines.push(`Methodology: ${label}`);
+  }
   lines.push(`Formula ID(s): ${(report.formulaIds || []).join(', ')}`);
   lines.push(`Benchmark status: ${report.benchmarkStatus || 'NOT_RUN'}`);
+  if (report.freshness) lines.push(`Result freshness: ${report.freshness}`);
+  if (report.runId) lines.push(`Run ID: ${report.runId}`);
+  if (report.revisionId) lines.push(`Revision ID: ${report.revisionId}`);
+  if (report.issueStatus) lines.push(`Issue status: ${report.issueStatus}`);
+  if (report.issueType) lines.push(`Issue type: ${report.issueType}`);
   lines.push('');
   lines.push('## Scope / Limitations');
   (report.scopeLimitations || []).forEach((item) => lines.push(`- ${item}`));
@@ -134,6 +157,7 @@ export function renderMarkdownCalculationSheet(report = {}) {
   lines.push(`Prepared by: ${report.reviewerChecker?.preparedBy || ''}`);
   lines.push(`Checked by: ${report.reviewerChecker?.checkedBy || ''}`);
   lines.push(`Approved by: ${report.reviewerChecker?.approvedBy || ''}`);
+  if (typeof report.reviewerChecker?.checkerNotes === 'string') lines.push(`Checker notes: ${report.reviewerChecker.checkerNotes}`);
   return `${lines.join('\n')}\n`;
 }
 

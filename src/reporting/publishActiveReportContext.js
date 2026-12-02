@@ -1,5 +1,5 @@
 import { useAppStore } from '../store/appStore.js';
-import { semanticHash } from '../benchmarking/tabBenchmarkContracts.js';
+import { hashEngineeringSettings } from '../data/engineeringDefaults/defaults.js';
 
 function normalizeFormulaIds(result = {}) {
   if (Array.isArray(result.formulaIds)) return result.formulaIds;
@@ -18,21 +18,20 @@ function normalizeDiagnostics(result = {}) {
   ];
 }
 
+/** Describe the completed calculation and hash the settings actually used. */
 export function buildActiveReportContext({
   moduleId,
   title,
   input,
   result,
   settings,
-  settingsHash,
   benchmarkStatus = 'NOT_RUN',
   fallbackMethodId = 'UNKNOWN_METHOD',
 } = {}) {
-  const resolved = useAppStore.getState().getResolvedEngineeringSettings?.()
-    || useAppStore.getState().resolvedEngineeringSettings;
+  const app = useAppStore.getState();
+  const resolved = app.getResolvedEngineeringSettings?.() || app.resolvedEngineeringSettings;
 
-  const effectiveSettings = settings || resolved?.settings || useAppStore.getState().engineeringDefaults;
-  const effectiveSettingsHash = settingsHash || resolved?.settingsHash || semanticHash(effectiveSettings);
+  const effectiveSettings = settings ?? resolved?.settings ?? app.engineeringDefaults;
   const formulaIds = normalizeFormulaIds(result);
 
   return {
@@ -47,7 +46,7 @@ export function buildActiveReportContext({
       methodId: normalizeMethodId(result, fallbackMethodId),
     },
     settings: effectiveSettings,
-    settingsHash: effectiveSettingsHash,
+    settingsHash: hashEngineeringSettings(effectiveSettings),
     diagnostics: normalizeDiagnostics(result),
     warnings: result?.warnings || [],
     benchmarkStatus,
@@ -58,7 +57,5 @@ export function buildActiveReportContext({
 }
 
 export function publishActiveReportContext(payload = {}) {
-  const context = buildActiveReportContext(payload);
-  useAppStore.getState().setActiveReportContext(context);
-  return context;
+  return useAppStore.getState().setActiveReportContext(buildActiveReportContext(payload));
 }

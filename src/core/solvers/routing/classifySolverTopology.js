@@ -1,5 +1,6 @@
 import { validateSketchTopology, buildConnectionIndex } from '../../../sketcher/topology/validateSketchTopology.js';
 import { classifyTeeMainBranch } from '../../../sketcher/topology/classifyTeeMainBranch.js';
+import { connectedNodesById } from '../../geometry/segmentConnectivity.js';
 
 export const SOLVER_TOPOLOGY_SCHEMA_VERSION = 'solver-topology-classification-v1';
 
@@ -34,10 +35,11 @@ function isBranchNode(node) {
 }
 
 function isBranchSegment(seg) {
-  const t = String(seg.compType || seg.properties?.type || '').toUpperCase();
+  const t = String(seg.compType || seg.properties?.type || seg.type || '').toUpperCase();
   return t === 'TEE' || t === 'BRANCH' || t === 'OLET';
 }
 
+/** Route one connected network with identified fittings, or return the blocking diagnostic. */
 export function classifySolverTopology(payload = {}) {
   const nodes = normalizeNodes(payload.nodes);
   const segments = normalizeSegments(payload.segments);
@@ -49,6 +51,11 @@ export function classifySolverTopology(payload = {}) {
   const validation = validateSketchTopology(nodes, segments);
   if (!validation.ok) {
     return { schemaVersion: SOLVER_TOPOLOGY_SCHEMA_VERSION, topologyType: SOLVER_TOPOLOGY_TYPE.INVALID_TOPOLOGY, route: 'BLOCKED', canRunGC3D: false, canRunBranchScreening: false, branchDetails: [], diagnostics: validation.issues };
+  }
+
+  if (new Set(connectedNodesById(segments).values()).size > 1) {
+    const diagnostics = [{ severity: 'error', code: 'DISCONNECTED_RUNS', message: 'Select a single connected pipe run for analysis.' }];
+    return { schemaVersion: SOLVER_TOPOLOGY_SCHEMA_VERSION, topologyType: SOLVER_TOPOLOGY_TYPE.INVALID_TOPOLOGY, route: 'BLOCKED', canRunGC3D: false, canRunBranchScreening: false, branchDetails: [], diagnostics };
   }
 
   const connectionIndex = buildConnectionIndex(segments);
@@ -80,6 +87,11 @@ export function classifySolverTopology(payload = {}) {
 
     return { branchNodeId: nodeId, branchType: node.type, mainSegmentIds, branchSegmentId, colinearityScore, connectionCount: connected.length };
   });
+
+  if (!branchDetails.length || branchDetails.some(({ branchSegmentId }) => !branchSegmentId)) {
+    const diagnostics = [{ severity: 'error', code: 'BRANCH_JUNCTION_UNRESOLVED', message: 'Identify the branch junction and its connected run and branch segments before screening.' }];
+    return { schemaVersion: SOLVER_TOPOLOGY_SCHEMA_VERSION, topologyType: SOLVER_TOPOLOGY_TYPE.INVALID_TOPOLOGY, route: 'BLOCKED', canRunGC3D: false, canRunBranchScreening: false, branchDetails, diagnostics };
+  }
 
   return { schemaVersion: SOLVER_TOPOLOGY_SCHEMA_VERSION, topologyType: SOLVER_TOPOLOGY_TYPE.BRANCH_ROUTE, route: 'BRANCH_SCREENING', canRunGC3D: false, canRunBranchScreening: true, branchDetails, diagnostics: [] };
 }

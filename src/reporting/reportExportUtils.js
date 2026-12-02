@@ -2,14 +2,41 @@ export function sanitizeFilename(value = '') {
   return String(value).replace(/[^a-zA-Z0-9._-]/g, '-').replace(/-+/g, '-').trim();
 }
 
+export function formatReportUnitSystem(value) {
+  if (value && typeof value === 'object') return JSON.stringify(value);
+  return value || 'unknown';
+}
+
+function escapeHtmlText(value) {
+  const entities = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
+  return String(value ?? '').replace(/[&<>"']/g, (character) => entities[character]);
+}
+
+/** Export formats use the same revision metadata without duplicating stored artifact bodies. */
+export function getReportRevisionMetadata(revision) {
+  if (!revision) return null;
+  const { markdown: _markdown, html: _html, jsonSnapshot: _jsonSnapshot, pcfxDebug: _pcfxDebug, ...metadata } = revision;
+  return metadata;
+}
+
+/** Render the saved calculation sheet as a standalone printable HTML document. */
 export function renderHtmlPrintCalculationSheet(report, markdown) {
-  const title = report?.title || 'Engineering Calculation Sheet';
-  const status = report?.status || 'UNKNOWN';
-  const module = report?.module || '';
-  const methodId = report?.methodId || '';
-  const formulaIds = Array.isArray(report?.formulaIds) ? report.formulaIds.join(', ') : '';
-  const unitSystem = report?.unitSystem || '';
-  const benchmarkStatus = report?.benchmarkStatus || '';
+  const title = escapeHtmlText(report?.header?.title || report?.title || 'Engineering Calculation Sheet');
+  const metadata = [
+    ['Status', report?.calculationStatus || report?.status || 'UNKNOWN'],
+    ['Module', report?.header?.module || report?.module],
+    ['Method ID', report?.methodId],
+    ['Methodology', report?.methodologyLabel || report?.methodology],
+    ['Formula IDs', Array.isArray(report?.formulaIds) ? report.formulaIds.join(', ') : undefined],
+    ['Unit System', formatReportUnitSystem(report?.unitSystem)],
+    ['Benchmark Status', report?.benchmarkStatus],
+    ['Result Freshness', report?.freshness],
+    ['Run ID', report?.runId],
+    ['Revision ID', report?.revisionId],
+    ['Issue Status', report?.issueStatus],
+    ['Issue Type', report?.issueType],
+  ].filter(([, value]) => value !== undefined);
+  const rows = metadata.map(([label, value]) => `<tr><td><strong>${label}</strong></td><td>${escapeHtmlText(value)}</td></tr>`).join('\n');
 
   return `<!doctype html>
 <html>
@@ -17,15 +44,10 @@ export function renderHtmlPrintCalculationSheet(report, markdown) {
 <body>
 <h1>${title}</h1>
 <table>
-<tr><td><strong>Status</strong></td><td>${status}</td></tr>
-<tr><td><strong>Module</strong></td><td>${module}</td></tr>
-<tr><td><strong>Method ID</strong></td><td>${methodId}</td></tr>
-<tr><td><strong>Formula IDs</strong></td><td>${formulaIds}</td></tr>
-<tr><td><strong>Unit System</strong></td><td>${unitSystem}</td></tr>
-<tr><td><strong>Benchmark Status</strong></td><td>${benchmarkStatus}</td></tr>
+${rows}
 </table>
 <hr/>
-<pre>${markdown || ''}</pre>
+<pre>${escapeHtmlText(markdown)}</pre>
 </body>
 </html>`;
 }
@@ -34,13 +56,17 @@ export function makeDownloadableTextFile(filename, content, mimeType = 'text/pla
   return { filename, content, mimeType };
 }
 
-export function createReportExportBundle({ report, markdown, jsonSnapshot, revision } = {}) {
-  const base = sanitizeFilename(report?.title || 'report').slice(0, 40);
-  const seq = revision?.sequence || 1;
+/** Use the supplied draft or the immutable content held by a saved revision. */
+export function createReportExportBundle({ report, markdown, html, jsonSnapshot, revision } = {}) {
+  const title = revision?.title || report?.header?.title || report?.title || 'report';
+  const base = sanitizeFilename(title).slice(0, 40);
+  const fileStem = `${base}-${revision ? `rev${revision.sequence || 1}` : 'draft'}`;
+  const text = revision?.markdown ?? markdown ?? '';
+  const snapshot = revision?.jsonSnapshot ?? jsonSnapshot;
 
   return {
-    markdown: makeDownloadableTextFile(`${base}-rev${seq}.md`, markdown || '', 'text/markdown'),
-    json: makeDownloadableTextFile(`${base}-rev${seq}.json`, JSON.stringify({ revision, jsonSnapshot }, null, 2), 'application/json'),
-    html: makeDownloadableTextFile(`${base}-rev${seq}.html`, renderHtmlPrintCalculationSheet(report, markdown), 'text/html'),
+    markdown: makeDownloadableTextFile(`${fileStem}.md`, text, 'text/markdown'),
+    json: makeDownloadableTextFile(`${fileStem}.json`, JSON.stringify({ revision: getReportRevisionMetadata(revision), jsonSnapshot: snapshot }, null, 2), 'application/json'),
+    html: makeDownloadableTextFile(`${fileStem}.html`, revision?.html || html || renderHtmlPrintCalculationSheet(report, text), 'text/html'),
   };
 }

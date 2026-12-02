@@ -3,7 +3,9 @@ import { useAppStore } from '../store/appStore';
 import { Database, Download, TerminalSquare, Layers } from 'lucide-react';
 import { detectDominantPlaneFromSegments, getSegmentEndpoints, projectPointToPlane } from '../core/geometry/planeDetection';
 import { selectCanonicalSegments } from '../core/geometry/adapters/selectCanonicalSegments';
+import { readFiniteNumber } from '../core/solvers/readFiniteNumber.js';
 
+// Show the Viewer's geometry and commit only valid PCF coordinate edits.
 export const DataTableTab = () => {
   const components = useAppStore(state => state.components);
   const geometry = useAppStore(state => state.canonicalGeometry);
@@ -11,9 +13,21 @@ export const DataTableTab = () => {
   const updateComponentAttribute = useAppStore(state => state.updateComponentAttribute);
   const updateComponentPoint = useAppStore(state => state.updateComponentPoint);
 
-  // Stages logic
-  const stages = useAppStore(state => state.processingStages);
   const [activeView, setActiveView] = useState('raw'); // 'raw', 'stage1', 'stage2'
+  const [coordinateError, setCoordinateError] = useState('');
+  const isSketcherModel = geometry.source === 'sketcher';
+
+  const commitCoordinate = (input, componentIndex, pointIndex, axis, previousValue) => {
+    if (isSketcherModel) return;
+    const value = readFiniteNumber(input.value);
+    if (value === null) {
+      input.value = String(previousValue);
+      setCoordinateError('Enter a finite coordinate. The previous value was kept.');
+      return;
+    }
+    setCoordinateError('');
+    if (value !== previousValue) updateComponentPoint(componentIndex, pointIndex, axis, value);
+  };
 
   const exportCSV = () => {
     let csvContent = "data:text/csv;charset=utf-8,";
@@ -35,7 +49,7 @@ export const DataTableTab = () => {
   };
 
   const renderStage1 = () => {
-     const data = stages.stage1 || [];
+     const data = components.filter(component => selectedIds.has(component.id));
      return (
          <div className="bg-slate-800 rounded-lg border border-slate-700 p-4">
              <h3 className="text-white mb-4 text-sm font-bold border-b border-slate-700 pb-2">Stage 1: Selected 3D Geometry ({data.length})</h3>
@@ -140,6 +154,8 @@ export const DataTableTab = () => {
       <div className="flex-1 overflow-y-auto pr-2 custom-scrollbar">
         {activeView === 'raw' && (
             <div className="bg-slate-800 rounded-xl border border-slate-700 overflow-hidden shadow-xl">
+            {isSketcherModel && <p className="p-3 text-sm text-slate-300">Edit this model in Sketcher.</p>}
+            {coordinateError && <p role="status" className="p-3 text-sm text-amber-300">{coordinateError}</p>}
             {components.length === 0 ? (
                 <div className="p-8 text-center text-slate-500">
                 No data loaded. Parse a PCF file in the 3D Viewer tab first.
@@ -168,9 +184,19 @@ export const DataTableTab = () => {
                             {c.points?.map((pt, ptIdx) => (
                             <div key={ptIdx} className="flex gap-2 items-center">
                                 <span className="text-slate-500 w-4">P{ptIdx + 1}</span>
-                                <input type="number" value={pt.x} onChange={(e) => updateComponentPoint(i, ptIdx, 'x', e.target.value)} className="w-16 bg-slate-900 border border-slate-600 rounded px-1 text-slate-300" />
-                                <input type="number" value={pt.y} onChange={(e) => updateComponentPoint(i, ptIdx, 'y', e.target.value)} className="w-16 bg-slate-900 border border-slate-600 rounded px-1 text-slate-300" />
-                                <input type="number" value={pt.z} onChange={(e) => updateComponentPoint(i, ptIdx, 'z', e.target.value)} className="w-16 bg-slate-900 border border-slate-600 rounded px-1 text-slate-300" />
+                                {['x', 'y', 'z'].map(axis => (
+                                    <input
+                                        key={`${axis}:${pt[axis]}`}
+                                        type="number"
+                                        step="any"
+                                        aria-label={`${c.id} P${ptIdx + 1} ${axis.toUpperCase()}`}
+                                        defaultValue={pt[axis]}
+                                        readOnly={isSketcherModel}
+                                        onBlur={e => commitCoordinate(e.currentTarget, i, ptIdx, axis, pt[axis])}
+                                        onKeyDown={e => { if (e.key === 'Enter') e.currentTarget.blur(); }}
+                                        className="w-16 bg-slate-900 border border-slate-600 rounded px-1 text-slate-300"
+                                    />
+                                ))}
                             </div>
                             ))}
                         </div>
@@ -183,6 +209,7 @@ export const DataTableTab = () => {
                                 <input
                                 type="text"
                                 value={v}
+                                readOnly={isSketcherModel}
                                 onChange={(e) => updateComponentAttribute(i, k, e.target.value)}
                                 className="flex-1 bg-slate-900 border border-slate-600 rounded px-2 py-0.5 text-slate-300 focus:border-blue-500 focus:outline-none"
                                 />

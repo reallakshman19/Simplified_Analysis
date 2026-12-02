@@ -1,96 +1,116 @@
 import { validateCanonicalGeometry } from '../validateCanonicalGeometry.js';
 import { getSIFData } from '../../solvers/gc3d/GC3DSIFEngine.js';
+import { readFiniteNumber } from '../../solvers/readFiniteNumber.js';
 
-const UNIT_TO_INCH = Object.freeze({
-  mm: 1 / 25.4,
-  millimeter: 1 / 25.4,
-  m: 39.3700787402,
-  meter: 39.3700787402,
-  in: 1,
-  inch: 1,
-  ft: 12,
-  feet: 12,
+const UNIT_TO_MM = Object.freeze({
+  mm: 1,
+  millimeter: 1,
+  m: 1000,
+  meter: 1000,
+  in: 25.4,
+  inch: 25.4,
+  ft: 304.8,
+  feet: 304.8,
 });
 
 const axisFromDelta = (dx, dy, dz) => {
   const abs = { X: Math.abs(dx), Y: Math.abs(dy), Z: Math.abs(dz) };
-  if (abs.Y >= abs.X && abs.Y >= abs.Z) return 'Y';
-  if (abs.Z >= abs.X && abs.Z >= abs.Y) return 'Z';
+  if (abs.Y > abs.X && abs.Y > abs.Z) return 'Y';
+  if (abs.Z > abs.X && abs.Z > abs.Y) return 'Z';
   return 'X';
 };
 
-const nodeTypeFromRestraint = (restraint) => {
-  const value = String(restraint || '').toUpperCase();
-  if (value === 'ANCHOR') return 'anchor';
-  if (value === 'GUIDE') return 'guide';
-  return 'free';
-};
-
-const defaultWallFromDiameter = (odIn) => {
-  if (odIn >= 10) return 0.365;
-  if (odIn >= 8) return 0.322;
-  if (odIn >= 6) return 0.280;
-  if (odIn >= 4) return 0.237;
-  return 0.154;
-};
-
 /**
- * Convert CanonicalGeometry into the GC3D solver's deterministic node/segment payload.
+ * Convert canonical geometry into analysis nodes in mm and solver sections in inches.
+ * Nominal bore is kept as DN. Unassigned section dimensions stay null.
  * @param {import('../geometryTypes.js').CanonicalGeometry} geometry
- * @param {{ params?: Record<string, number>, includeSIF?: boolean, defaultOdIn?: number, defaultWtIn?: number }} options
+ * @param {{ params?: Record<string, number>, includeSIF?: boolean, defaultMaterial?: string }} options
  */
 export function canonicalToGC3D(geometry, options = {}) {
   const validation = validateCanonicalGeometry(geometry, { requireKnownUnit: true });
   const unit = geometry?.unit || 'unknown';
-  const factor = UNIT_TO_INCH[String(unit).toLowerCase()] || 1;
   const diagnostics = [...(geometry?.diagnostics || []), ...validation.diagnostics];
   const warnings = [];
+  const unitKey = String(unit).toLowerCase();
+  const factor = Object.hasOwn(UNIT_TO_MM, unitKey) ? UNIT_TO_MM[unitKey] : null;
+  const validationOk = validation.ok && factor !== null && geometry?.valid !== false &&
+    !diagnostics.some(({ severity }) => ['error', 'fatal'].includes(String(severity).toLowerCase()));
 
-  if (!validation.ok) {
+  if (!validationOk) {
     warnings.push('Canonical geometry failed validation before GC3D conversion.');
   }
-  if (!UNIT_TO_INCH[String(unit).toLowerCase()]) {
-    warnings.push(`Unknown geometry unit "${unit}"; assuming coordinates are already inches.`);
+  if (factor === null && !diagnostics.some(({ code }) => code === 'GEOM_UNIT_UNKNOWN')) {
+    diagnostics.push({ severity: 'error', code: 'GEOM_UNIT_UNKNOWN', message: `Cannot import GC3D geometry with unit "${unit}".` });
   }
 
+  const canonicalSegments = validationOk ? geometry.segments || [] : [];
+  const canonicalNodes = validationOk ? geometry.nodes || [] : [];
+  const connections = new Map();
+  for (const { startNodeId, endNodeId } of canonicalSegments) {
+    connections.set(startNodeId, (connections.get(startNodeId) || 0) + 1);
+    connections.set(endNodeId, (connections.get(endNodeId) || 0) + 1);
+  }
   const nodes = {};
-  const nodeLookup = new Map();
-
-  (geometry?.nodes || []).forEach((node) => {
-    nodeLookup.set(node.id, node);
+  for (const node of canonicalNodes) {
+    const count = connections.get(node.id) || 0;
+    const restraint = String(node.restraint || '').toLowerCase();
+    const roles = node.meta?.sourceRoles || [];
+    const supportType = count > 0 && ['anchor', 'guide', 'support'].includes(restraint) ? restraint : '';
+    let type = supportType || 'free';
+    if (roles.includes('tee-origin')) type = 'tee';
+    else if (roles.includes('olet-origin')) type = 'olet';
+    else if (count === 2 && roles.includes('centre-point')) type = 'elbow';
     nodes[node.id] = {
-      pos: [node.x, node.y, node.z],
-      type: nodeTypeFromRestraint(node.restraint),
+      pos: [node.x * factor, node.y * factor, node.z * factor],
+      type,
       label: node.id,
       sourceComponentUid: node.sourceComponentUid,
-      meta: node.meta || {},
+      supportType,
+      supportTag: node.meta?.supportComponentUids?.[0] || '',
+      meta: structuredClone(node.meta || {}),
     };
-  });
+  }
 
   const fittingData = {};
-  const segments = (geometry?.segments || []).map((segment) => {
-    const start = nodeLookup.get(segment.startNodeId);
-    const end = nodeLookup.get(segment.endNodeId);
-    const dx = ((end?.x || 0) - (start?.x || 0)) * factor;
-    const dy = ((end?.y || 0) - (start?.y || 0)) * factor;
-    const dz = ((end?.z || 0) - (start?.z || 0)) * factor;
-    const length_in = Math.hypot(dx, dy, dz);
-    const od_in = Number(segment.diameter || 0) > 0 ? Number(segment.diameter) * factor : (options.defaultOdIn || 10.75);
-    const wt_in = Number(segment.thickness || 0) > 0 ? Number(segment.thickness) * factor : (options.defaultWtIn || defaultWallFromDiameter(od_in));
+  const segments = canonicalSegments.map((segment) => {
+    const [x1, y1, z1] = nodes[segment.startNodeId].pos;
+    const [x2, y2, z2] = nodes[segment.endNodeId].pos;
+    const dx = x2 - x1;
+    const dy = y2 - y1;
+    const dz = z2 - z1;
+    const length_mm = Math.hypot(dx, dy, dz);
+    const properties = structuredClone(segment.meta || {});
+    const dn_mm = readFiniteNumber(properties.pipe?.dn_mm ?? properties.dn_mm ?? segment.diameter);
+    const od_mm = readFiniteNumber(properties.pipe?.od_mm ?? properties.od_mm);
+    const thickness = readFiniteNumber(segment.thickness);
+    const wall_mm = readFiniteNumber(properties.pipe?.wall_mm ?? properties.wall_mm) ?? (thickness === null ? null : thickness * factor);
+    const od_in = od_mm === null ? null : od_mm / 25.4;
+    const wt_in = wall_mm === null ? null : wall_mm / 25.4;
     const compType = String(segment.type || 'PIPE').toUpperCase();
+    const rawPcfAttributes = properties.rawPcfAttributes;
+    const material = rawPcfAttributes ? rawPcfAttributes.MATERIAL || properties.material : segment.material;
     const solverSegment = {
       id: segment.id,
       startNode: segment.startNodeId,
       endNode: segment.endNodeId,
-      length_in,
+      length_mm,
+      length_in: length_mm / 25.4,
+      dn_mm,
+      od_mm,
+      wall_mm,
       od_in,
       wt_in,
       axis: axisFromDelta(dx, dy, dz),
       compType,
-      material: segment.material || 'Carbon steels, C ≤ 0.3%',
+      material: material || options.defaultMaterial,
       sourceComponentUid: segment.sourceComponentUid,
+      pipeSectionSource: od_mm !== null && wall_mm !== null ? 'canonical-section' : 'pcf-section-missing',
+      properties,
+      rawProperties: properties,
     };
-    fittingData[segment.id] = getSIFData(compType, od_in, wt_in, true, 'LR');
+    if (od_in > 2 * wt_in && wt_in > 0) {
+      fittingData[segment.id] = getSIFData(compType, od_in, wt_in, true, 'LR');
+    }
     return solverSegment;
   });
 
@@ -109,7 +129,7 @@ export function canonicalToGC3D(geometry, options = {}) {
       sourceUnit: unit,
       nodeCount: Object.keys(nodes).length,
       segmentCount: segments.length,
-      validationOk: validation.ok,
+      validationOk,
     },
   };
 }

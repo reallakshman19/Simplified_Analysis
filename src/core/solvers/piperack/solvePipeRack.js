@@ -58,7 +58,7 @@ export function solvePipeRack(lines = [], globalSettings = {}, methodology = 'FL
   const sorted = loopOrderResult.lines;
   diagnostics.push(...(loopOrderResult.diagnostics || []));
   const spacingStatus = spacingSource === 'hardcoded-default' ? 'SCREENING_ONLY' : 'PASSED';
-  if (!geometryBlocked && spacingSource === 'hardcoded-default') {
+  if (sorted.length > 0 && spacingSource === 'hardcoded-default') {
     diagnostics.push({ severity: 'WARNING', code: 'RACK_SPACING_HARDCODED', message: 'Pipe rack defaultSpacingFt used hardcoded fallback value 2.5 ft; supply settings/defaults or benchmark fixture input for qualified status.' });
   }
 
@@ -100,6 +100,15 @@ export function solvePipeRack(lines = [], globalSettings = {}, methodology = 'FL
 
   const overallStatus = getWorstStatus([loopOrderResult.status, spacingStatus, ...rackResults.map((line) => line.status)]);
   const governingLine = rackResults.reduce((best, line) => (!best || line.dimensions.L_req_ft > best.dimensions.L_req_ft ? line : best), null);
+  const hasMistLines = rackResults.some((line) => line.mistResult !== null)
+    || (Array.isArray(lines) && lines.some((line) => Boolean(line?.hasVessel || line?.requiresMistCheck)));
+  const methodologyUsed = methodology === '2D_BUNDLE'
+    ? (hasMistLines
+        ? 'Simp. 2D Bundle Equations (Pipe Rack Loop + Friction) + MIST'
+        : 'Simp. 2D Bundle Equations (Pipe Rack Loop + Friction)')
+    : (hasMistLines
+        ? 'Fluor Pipe Rack Loop Screening + MIST'
+        : 'Fluor Pipe Rack Loop Screening');
 
   return {
     schemaVersion: 'piperack-result-v2',
@@ -107,6 +116,11 @@ export function solvePipeRack(lines = [], globalSettings = {}, methodology = 'FL
     methodId: METHOD_ID,
     formulaIds: [FORMULA_ID],
     status: overallStatus,
+    unitSystem: { loopDimensions: 'ft', expansion: 'in', stress: 'psi', nozzleForce: 'N', nozzleMoment: 'N-mm' },
+    engineeringDataSource: {
+      lines: rackResults.map(({ id, props }) => ({ lineId: id, material: props.materialDataSource, pipeSection: props.pipeDataSource })),
+      defaultSpacing: spacingSource,
+    },
     isQualified: overallStatus === 'PASSED',
     sortedLineIds: loopOrderResult.sortedLineIds,
     lineResults: rackResults.map((line) => ({
@@ -124,8 +138,13 @@ export function solvePipeRack(lines = [], globalSettings = {}, methodology = 'FL
       status: line.status
     })),
     lines: rackResults,
-    formulaTrace: geometryBlocked ? [] : [
-      { id: FORMULA_ID, name: 'Required loop leg', expression: 'L_req_ft = sqrt(3 * E * OD * delta / (144 * S_allow))', values: { lines: loopOrderResult.lineResults } }
+    formulaTrace: sorted.length === 0 ? [] : [
+      {
+        id: FORMULA_ID,
+        name: 'Required loop leg',
+        expression: 'L_req_ft = sqrt(3 * E * OD * delta / (144 * S_allow)) * loopLengthMultiplier',
+        values: { loopLengthMultiplier: loopOrderResult.summary.loopLengthMultiplier, lines: loopOrderResult.lineResults },
+      }
     ],
     warnings: [...(loopOrderResult.warnings || [])],
     diagnostics,
@@ -136,8 +155,9 @@ export function solvePipeRack(lines = [], globalSettings = {}, methodology = 'FL
     ],
     meta: {
       methodology,
+      methodologyUsed,
       anchorDistanceFt,
-      allowableStressPsi: Number(globalSettings.allowableStressPsi ?? 20000),
+      allowableStressPsi: loopOrderResult.summary?.allowableStressPsi ?? null,
       defaultSpacingFt,
       defaultSpacingSource: spacingSource,
       governingDeltaX: governingLine ? governingLine.delta : 0,
@@ -145,7 +165,7 @@ export function solvePipeRack(lines = [], globalSettings = {}, methodology = 'FL
       warningCount: (loopOrderResult.warnings || []).length,
       diagnosticCount: diagnostics.length
     },
-    methodologyUsed: methodology === '2D_BUNDLE' ? 'SIMPLIFIED_RACK_METHOD' : 'KELLOGG_MIST',
+    methodologyUsed,
     governingLine: governingLine ? { id: governingLine.id } : { id: 'None' }
   };
 }

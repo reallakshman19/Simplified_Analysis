@@ -2,14 +2,27 @@ import { CANONICAL_GEOMETRY_SCHEMA_VERSION } from '../geometryTypes.js';
 import { validateCanonicalGeometry } from '../validateCanonicalGeometry.js';
 
 const toPos = (node) => (Array.isArray(node?.pos) ? node.pos : [Number(node?.x) || 0, Number(node?.y) || 0, Number(node?.z) || 0]);
+const SUPPORT_NODE_TYPES = new Set(['anchor', 'guide', 'support']);
 
+/** Convert a Sketcher graph to canonical geometry, carrying explicit support fields through Viewer sync. */
 export function sketcherToCanonicalGeometry(nodesById = {}, sketchSegments = [], options = {}) {
   const nodes = Object.entries(nodesById || {}).map(([id, node]) => {
     const pos = toPos(node);
-    return { id, x: Number(pos[0]) || 0, y: Number(pos[1]) || 0, z: Number(pos[2]) || 0, sourceComponentUid: node.sourceComponentUid, restraint: node.type === 'anchor' ? 'ANCHOR' : node.type === 'guide' ? 'GUIDE' : 'FREE', meta: { ...(node.meta || {}), sketcherType: node.type || 'free' } };
+    const { support, supportType, supportTag, restraint, frictionFactor, properties } = node;
+    const restraintType = SUPPORT_NODE_TYPES.has(supportType) ? supportType : node.type;
+    return {
+      id, x: Number(pos[0]) || 0, y: Number(pos[1]) || 0, z: Number(pos[2]) || 0,
+      sourceComponentUid: node.sourceComponentUid,
+      restraint: SUPPORT_NODE_TYPES.has(restraintType) ? restraintType.toUpperCase() : 'FREE',
+      meta: {
+        ...structuredClone(node.meta || {}),
+        sketcherType: node.type || 'free',
+        sketcherSupport: structuredClone({ support, supportType, supportTag, restraint, frictionFactor, properties }),
+      },
+    };
   });
 
-  const segments = (sketchSegments || []).map((segment, index) => ({ id: segment.id || `SK-S${String(index + 1).padStart(3, '0')}`, startNodeId: segment.startNode || segment.startNodeId, endNodeId: segment.endNode || segment.endNodeId, type: segment.properties?.type || segment.type || 'PIPE', sourceComponentUid: segment.sourceComponentUid || segment.properties?.sourceComponentUid, length: segment.length, diameter: segment.properties?.bore ?? segment.diameter, thickness: segment.properties?.wall_mm ?? segment.properties?.wallThickness ?? segment.thickness, material: segment.properties?.material ?? segment.material, meta: { ...structuredClone(segment.properties || {}), source: 'sketcher' } }));
+  const segments = (sketchSegments || []).map((segment, index) => ({ id: segment.id || `SK-S${String(index + 1).padStart(3, '0')}`, startNodeId: segment.startNode || segment.startNodeId, endNodeId: segment.endNode || segment.endNodeId, type: segment.properties?.type || segment.type || 'PIPE', sourceComponentUid: segment.sourceComponentUid || segment.properties?.sourceComponentUid, length: segment.length, diameter: segment.properties?.bore ?? segment.bore ?? segment.diameter, thickness: segment.properties?.wall_mm ?? segment.properties?.wallThickness ?? segment.thickness, material: segment.properties?.material ?? segment.material, meta: { ...structuredClone(segment.properties || {}), source: 'sketcher' } }));
 
   const geometry = { schemaVersion: CANONICAL_GEOMETRY_SCHEMA_VERSION, nodes, segments, source: options.source || 'sketcher', unit: options.unit || 'mm', diagnostics: [{ severity: 'info', code: 'SKETCHER_CANONICAL_ADAPTER', message: 'Converted Sketcher graph to canonical geometry.', data: { nodeCount: nodes.length, segmentCount: segments.length } }], summary: { nodeCount: nodes.length, segmentCount: segments.length, plane: options.plane || 'XY', ...(Number.isFinite(options.designTemperature_F) ? { designTemperature_F: options.designTemperature_F } : {}) } };
   const validation = validateCanonicalGeometry(geometry, { requireKnownUnit: false });
@@ -19,11 +32,24 @@ export function sketcherToCanonicalGeometry(nodesById = {}, sketchSegments = [],
   return geometry;
 }
 
+/** Restore a Sketcher graph from canonical coordinates and attached support assignments. */
 export function canonicalGeometryToSketcher(geometry) {
   const nodes = {};
+  const canonicalSegments = geometry?.segments || [];
+  const connectedNodes = new Set(canonicalSegments.flatMap(({ startNodeId, endNodeId }) => [startNodeId, endNodeId]));
   (geometry?.nodes || []).forEach((node) => {
-    nodes[node.id] = { pos: [Number(node.x) || 0, Number(node.y) || 0, Number(node.z) || 0], type: node.restraint === 'ANCHOR' ? 'anchor' : node.restraint === 'GUIDE' ? 'guide' : node.meta?.sketcherType || 'free', sourceComponentUid: node.sourceComponentUid, meta: structuredClone(node.meta || {}) };
+    const { sketcherSupport, ...meta } = node.meta || {};
+    const restraintType = String(node.restraint || '').toLowerCase();
+    const supportType = connectedNodes.has(node.id) && SUPPORT_NODE_TYPES.has(restraintType) ? restraintType : null;
+    nodes[node.id] = {
+      ...(supportType ? { supportType, supportTag: meta.supportTag || meta.supportComponentUids?.[0] } : {}),
+      ...structuredClone(sketcherSupport || {}),
+      pos: [Number(node.x) || 0, Number(node.y) || 0, Number(node.z) || 0],
+      type: meta.sketcherType || supportType || 'free',
+      sourceComponentUid: node.sourceComponentUid,
+      meta: structuredClone(meta),
+    };
   });
-  const segments = (geometry?.segments || []).map((segment) => ({ id: segment.id, startNode: segment.startNodeId, endNode: segment.endNodeId, properties: { ...structuredClone(segment.meta || {}), type: segment.type || segment.meta?.type || 'PIPE', bore: segment.diameter ?? segment.meta?.bore ?? 100, material: segment.material ?? segment.meta?.material ?? 'UNKNOWN', ...(segment.thickness != null ? { wall_mm: segment.thickness } : {}), sourceComponentUid: segment.sourceComponentUid ?? segment.meta?.sourceComponentUid } }));
+  const segments = canonicalSegments.map((segment) => ({ id: segment.id, startNode: segment.startNodeId, endNode: segment.endNodeId, properties: { ...structuredClone(segment.meta || {}), type: segment.type || segment.meta?.type || 'PIPE', bore: segment.diameter ?? segment.meta?.bore ?? 100, material: segment.material ?? segment.meta?.material ?? 'UNKNOWN', ...(segment.thickness != null ? { wall_mm: segment.thickness } : {}), sourceComponentUid: segment.sourceComponentUid ?? segment.meta?.sourceComponentUid } }));
   return { nodes, segments, warnings: (geometry?.diagnostics || []).filter((diagnostic) => diagnostic.severity === 'warn') };
 }

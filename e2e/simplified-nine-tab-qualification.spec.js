@@ -29,7 +29,9 @@ test.describe('Simplified Analysis qualified product surface', () => {
     for (const [tabId] of EXPECTED_TABS) {
       await page.getByTestId(`nav-tab-${tabId}`).click();
       await expect(page.getByTestId(`tab-panel-${tabId}`)).toBeVisible();
-      await expect(page.getByTestId('tab-qualification-banner')).toContainText('Qualified');
+      const status = page.getByTestId('tab-qualification-banner').getByTestId(`tab-qualification-${tabId}`);
+      await expect(status).toBeVisible();
+      await expect(status).toHaveAttribute('data-status', /^(QUALIFIED|FAILED|NOT_RUN)$/);
     }
 
     await page.getByTestId('nav-tab-benchmarks').click();

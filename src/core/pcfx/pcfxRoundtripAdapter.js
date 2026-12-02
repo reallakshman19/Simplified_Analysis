@@ -3,52 +3,41 @@ import { validateSketchTopology, buildConnectionIndex } from '../../sketcher/top
 export const PCFX_ROUNDTRIP_SCHEMA_VERSION = 'pcfx-roundtrip-adapter-v1';
 export const PCFX_VERSION = 'PCFX1-SCREENING-JSON';
 
-function clone(value) { return JSON.parse(JSON.stringify(value)); }
+const SKETCH_PLANES = new Set(['XY', 'XZ', 'YZ']);
+const isRecord = (value) => value !== null && typeof value === 'object' && !Array.isArray(value);
+const isId = (value) => typeof value === 'string' && value.trim().length > 0;
 
 function diagnostic(severity, code, message, data = {}) {
   return { severity, code, message, data };
 }
 
-function connectionIndex(segments) {
-  return buildConnectionIndex(segments);
-}
-
-function detectDuplicateIds(items, key = 'id') {
-  const seen = new Set();
-  return items.filter(item => {
-    const id = item[key];
-    if (seen.has(id)) return true;
-    seen.add(id);
-    return false;
-  });
-}
-
 function normalizeSegment(seg) {
+  const { startNodeId, endNodeId, ...fields } = seg;
   return {
-    ...seg,
-    startNode: seg.startNode || seg.startNodeId,
-    endNode: seg.endNode || seg.endNodeId,
+    ...fields,
+    startNode: fields.startNode ?? startNodeId,
+    endNode: fields.endNode ?? endNodeId,
   };
 }
 
-function canonicalNode(nodeId, node, connectedSegments = []) {
+function canonicalNode(nodeId, node, connectedSegments) {
   const componentData = node.meta?.componentData || node.derived?.componentData || null;
+  const derived = { ...node.derived };
+  delete derived.pcfxComponent;
   return {
+    ...node,
     id: nodeId,
     type: node.type || 'free',
-    pos: node.pos || [0, 0, 0],
     rawAttributes: node.rawAttributes || {},
     normalized: { nodeType: node.type || 'free', ...(node.normalized || {}) },
-    derived: { componentData, convertedBy: node.meta?.convertedBy || null, connectionCount: connectedSegments.length, ...(node.derived || {}) },
+    derived: { componentData, convertedBy: node.meta?.convertedBy || null, connectionCount: connectedSegments.length, ...derived },
     meta: node.meta || {},
   };
 }
 
 function canonicalSegment(seg) {
   return {
-    id: seg.id,
-    startNode: seg.startNode || seg.startNodeId,
-    endNode: seg.endNode || seg.endNodeId,
+    ...seg,
     compType: seg.compType || null,
     properties: seg.properties || {},
     rawAttributes: seg.rawAttributes || {},
@@ -57,33 +46,35 @@ function canonicalSegment(seg) {
   };
 }
 
-function componentFromNode(nodeId, node, connectedSegments = []) {
+function componentFromNode(nodeId, node, connectedSegments) {
   const type = String(node.type || '').toLowerCase();
   const componentTypeMap = { elbow: 'ELBOW', tee: 'TEE', olet: 'OLET', branch: 'BRANCH', valve: 'VALVE', flange: 'FLANGE' };
+  if (!Object.hasOwn(componentTypeMap, type)) return null;
   const componentType = componentTypeMap[type];
-  if (!componentType) return null;
 
   const componentData = node.meta?.componentData || node.derived?.componentData || null;
+  const importedComponent = node.derived?.pcfxComponent;
   return {
-    id: `CMP-${nodeId}`,
+    ...importedComponent,
+    id: importedComponent?.id || `CMP-${nodeId}`,
     nodeId,
     componentType,
     connectedSegmentIds: connectedSegments.map(s => s.id),
-    rawAttributes: node.rawAttributes || {},
-    normalized: node.normalized || {},
-    derived: { componentData, convertedBy: node.meta?.convertedBy || null, connectionCount: connectedSegments.length },
-    meta: node.meta || {},
+    rawAttributes: { ...importedComponent?.rawAttributes, ...node.rawAttributes },
+    normalized: { ...importedComponent?.normalized, ...node.normalized },
+    derived: { ...importedComponent?.derived, componentData, convertedBy: node.meta?.convertedBy || null, connectionCount: connectedSegments.length },
+    meta: { ...importedComponent?.meta, ...node.meta },
   };
 }
 
-export function exportSketchGraphToPCFX({ nodes = {}, segments = [], project = {}, units = {} } = {}) {
+/** Project a Sketcher graph and its engineering properties into PCFX, with millimeter lengths and Fahrenheit design temperature. */
+export function exportSketchGraphToPCFX({ nodes = {}, segments = [], project = {}, units = {}, sketchSettings } = {}) {
   const normalizedSegs = segments.map(normalizeSegment);
-  const connIdx = connectionIndex(normalizedSegs);
+  const connIdx = buildConnectionIndex(normalizedSegs);
   const validation = validateSketchTopology(nodes, normalizedSegs);
-  const diagnostics = [];
   const lossContract = [];
 
-  const pcfxNodes = {};
+  const pcfxNodes = Object.create(null);
   const components = [];
   const graphTranslatorComponents = [];
 
@@ -109,11 +100,12 @@ export function exportSketchGraphToPCFX({ nodes = {}, segments = [], project = {
     pcfxVersion: PCFX_VERSION,
     project: { id: 'SIMPLIFIED_ANALYSIS_SKETCH', name: 'Simplified Analysis Sketch', ...project },
     units: { length: 'mm', ...units },
+    ...(sketchSettings ? { sketchSettings } : {}),
     nodes: pcfxNodes,
     segments: pcfxSegments,
     components,
     graphTranslatorComponents,
-    diagnostics: [...diagnostics, ...validation.issues],
+    diagnostics: validation.issues,
     lossContract,
     rawAttributes: {},
     normalized: {},
@@ -121,82 +113,162 @@ export function exportSketchGraphToPCFX({ nodes = {}, segments = [], project = {
   };
 }
 
-export function importPCFXToSketchGraph(pcfx = {}) {
-  const diagnostics = [];
-  if (pcfx.schemaVersion && pcfx.schemaVersion !== PCFX_ROUNDTRIP_SCHEMA_VERSION) {
-    diagnostics.push(diagnostic('warn', 'SCHEMA_VERSION_MISMATCH', `Expected ${PCFX_ROUNDTRIP_SCHEMA_VERSION}, got ${pcfx.schemaVersion}`));
+function invalidDocument(code, message) {
+  return { ok: false, diagnostics: [diagnostic('error', code, message)] };
+}
+
+// Validate file structure before the shared topology validator receives it.
+function validateSketchDocument(pcfx, settings) {
+  if (!isRecord(pcfx.nodes) || !Array.isArray(pcfx.segments)) {
+    return invalidDocument('PCFX_INVALID_GRAPH', 'A Sketcher PCFX file requires a nodes object and a segments array.');
   }
 
-  const nodes = {};
-  for (const [nodeId, node] of Object.entries(pcfx.nodes || {})) {
-    // Find matching component
-    const comp = (pcfx.components || []).find(c => c.nodeId === nodeId);
-    nodes[nodeId] = {
-      type: node.type,
-      pos: node.pos || [0, 0, 0],
-      rawAttributes: node.rawAttributes || {},
-      normalized: node.normalized || {},
-      derived: { ...(node.derived || {}), pcfxComponent: comp || null },
+  for (const [id, node] of Object.entries(pcfx.nodes)) {
+    if (!isId(id) || id in Object.prototype || !isRecord(node) || (node.id !== undefined && node.id !== id) || (node.type !== undefined && !isId(node.type))) {
+      return invalidDocument('PCFX_INVALID_NODE', `Invalid Sketcher node record for ID ${id}.`);
+    }
+    if (!Array.isArray(node.pos) || node.pos.length !== 3 || !Array.from(node.pos).every(Number.isFinite)) {
+      return invalidDocument('PCFX_INVALID_POSITION', `Node ${id} requires three finite coordinates in millimeters.`);
+    }
+  }
+
+  const linksById = new Map();
+  for (const segment of pcfx.segments) {
+    if (!isRecord(segment) || !isId(segment.id) || (segment.properties != null && !isRecord(segment.properties))) {
+      return invalidDocument('PCFX_INVALID_SEGMENT', 'Every Sketcher segment requires an ID and valid properties.');
+    }
+    if (linksById.has(segment.id)) {
+      return invalidDocument('DUPLICATE_SEGMENT_IDS', `Segment ID ${segment.id} occurs more than once.`);
+    }
+    const { startNode, endNode } = normalizeSegment(segment);
+    if (!isId(startNode) || !isId(endNode) || !Object.hasOwn(pcfx.nodes, startNode) || !Object.hasOwn(pcfx.nodes, endNode) ||
+        (segment.startNodeId != null && segment.startNodeId !== startNode) || (segment.endNodeId != null && segment.endNodeId !== endNode)) {
+      return invalidDocument('PCFX_INVALID_SEGMENT_ENDPOINT', `Segment ${segment.id} must reference two existing Sketcher node IDs.`);
+    }
+    linksById.set(segment.id, { startNode, endNode });
+  }
+
+  for (const field of ['components', 'diagnostics', 'lossContract']) {
+    if (pcfx[field] !== undefined && (!Array.isArray(pcfx[field]) || !pcfx[field].every(isRecord))) {
+      return invalidDocument('PCFX_INVALID_COLLECTION', `PCFX ${field} must be an array of records.`);
+    }
+  }
+  if (pcfx.diagnostics?.some(({ code, severity, message }) => !isId(code) || !isId(severity) || typeof message !== 'string')) {
+    return invalidDocument('PCFX_INVALID_DIAGNOSTIC', 'PCFX diagnostics require a code, severity, and text message.');
+  }
+
+  const componentsByNode = new Map();
+  const componentIds = new Set();
+  for (const component of pcfx.components || []) {
+    if (!isId(component.id) || !isId(component.nodeId) || !Object.hasOwn(pcfx.nodes, component.nodeId) || componentIds.has(component.id) || componentsByNode.has(component.nodeId)) {
+      return invalidDocument('PCFX_INVALID_COMPONENT', 'Each PCFX component requires a unique ID and an existing node without another component record.');
+    }
+    if (component.connectedSegmentIds !== undefined && (!Array.isArray(component.connectedSegmentIds) || component.connectedSegmentIds.some((id) => {
+      const link = linksById.get(id);
+      return !link || (link.startNode !== component.nodeId && link.endNode !== component.nodeId);
+    }))) {
+      return invalidDocument('PCFX_INVALID_COMPONENT_LINK', `Component ${component.id} must reference segments connected to node ${component.nodeId}.`);
+    }
+    componentIds.add(component.id);
+    componentsByNode.set(component.nodeId, component);
+  }
+
+  if (!isRecord(settings)) return invalidDocument('PCFX_INVALID_SETTINGS', 'PCFX sketch settings must be an object.');
+  const { workingPlane, workingElevation, designTemperature } = settings;
+  if ((workingPlane !== undefined && !SKETCH_PLANES.has(workingPlane)) || (workingElevation !== undefined && !Number.isFinite(workingElevation)) ||
+      (designTemperature !== undefined && !Number.isFinite(designTemperature))) {
+    return invalidDocument('PCFX_INVALID_SETTINGS', 'PCFX sketch settings require an XY, XZ or YZ plane and finite elevation and design temperature values.');
+  }
+  const sketchSettings = Object.fromEntries(Object.entries({ workingPlane, workingElevation, designTemperature }).filter(([, value]) => value !== undefined));
+  return { ok: true, componentsByNode, sketchSettings };
+}
+
+/** Decode a PCFX or legacy Sketcher file. A failed result contains diagnostics, with no replacement graph. */
+export function importPCFXToSketchGraph(pcfx) {
+  if (!isRecord(pcfx)) return invalidDocument('PCFX_INVALID_DOCUMENT', 'A Sketcher PCFX must be a JSON object.');
+  if (Object.hasOwn(pcfx, 'debugProfile')) return invalidDocument('PCFX_NOT_SKETCH', 'Report debug snapshots cannot be opened as sketches.');
+  const legacy = pcfx.schemaVersion === undefined && pcfx.pcfxVersion === undefined;
+  if ((!legacy && (pcfx.schemaVersion !== PCFX_ROUNDTRIP_SCHEMA_VERSION || pcfx.pcfxVersion !== PCFX_VERSION)) ||
+      (legacy && pcfx.version !== undefined && pcfx.version !== 1)) {
+    return invalidDocument('PCFX_UNSUPPORTED_VERSION', `Open a ${PCFX_VERSION} document or a version 1 Sketcher export.`);
+  }
+  if ((!legacy || pcfx.units !== undefined) && pcfx.units?.length !== 'mm') {
+    return invalidDocument('PCFX_UNSUPPORTED_LENGTH_UNIT', 'Sketcher PCFX coordinates must declare millimeters (mm).');
+  }
+
+  // The older Sketch export stored plane and elevation directly on the document.
+  const settings = pcfx.sketchSettings === undefined && legacy ? pcfx : pcfx.sketchSettings;
+  const document = validateSketchDocument(pcfx, settings === undefined ? {} : settings);
+  if (!document.ok) return document;
+
+  const nodes = Object.fromEntries(Object.entries(pcfx.nodes).map(([nodeId, node]) => {
+    const component = document.componentsByNode.get(nodeId);
+    return [nodeId, {
+      ...node,
+      type: node.type ?? 'free',
+      derived: { ...node.derived, ...(component ? { pcfxComponent: component } : {}) },
       meta: {
-        ...(node.meta || {}),
-        componentData: comp?.derived?.componentData || node.derived?.componentData || null,
-        convertedBy: comp?.derived?.convertedBy || node.derived?.convertedBy || null,
+        ...node.meta,
+        componentData: node.meta?.componentData ?? component?.derived?.componentData ?? node.derived?.componentData ?? null,
+        convertedBy: node.meta?.convertedBy ?? component?.derived?.convertedBy ?? node.derived?.convertedBy ?? null,
       },
-    };
-  }
-
-  const segments = (pcfx.segments || []).map(seg => ({
-    id: seg.id,
-    startNode: seg.startNode,
-    endNode: seg.endNode,
-    compType: seg.compType,
-    properties: seg.properties || {},
-    rawAttributes: seg.rawAttributes || {},
-    normalized: seg.normalized || {},
-    derived: seg.derived || {},
+    }];
   }));
+  const segments = pcfx.segments.map(normalizeSegment);
 
   const validation = validateSketchTopology(nodes, segments);
+  if (!validation.ok) return { ok: false, diagnostics: validation.issues };
 
-  return {
+  const declaredDiagnostics = (pcfx.diagnostics || []).map((entry) => ({ ...entry, severity: entry.severity.toLowerCase() }));
+  const diagnostics = [...declaredDiagnostics, ...validation.issues.filter((issue) => !declaredDiagnostics.some((entry) => entry.code === issue.code && entry.message === issue.message))];
+  if (legacy) diagnostics.push(diagnostic('info', 'PCFX_LEGACY_SKETCH', 'Opened a legacy millimeter Sketcher file.'));
+
+  return structuredClone({
+    ok: true,
     nodes,
     segments,
-    diagnostics: [...diagnostics, ...validation.issues],
+    sketchSettings: document.sketchSettings,
+    diagnostics,
     lossContract: pcfx.lossContract || [],
     validation,
     rawAttributes: pcfx.rawAttributes || {},
     normalized: pcfx.normalized || {},
     derived: pcfx.derived || {},
-  };
+  });
 }
 
+function preservesValues(expected, actual) {
+  if (Array.isArray(expected)) {
+    return Array.isArray(actual) && expected.length === actual.length && expected.every((value, index) => preservesValues(value, actual[index]));
+  }
+  if (isRecord(expected)) {
+    return isRecord(actual) && Object.entries(expected).every(([key, value]) => value === undefined || (Object.hasOwn(actual, key) && preservesValues(value, actual[key])));
+  }
+  return expected === actual;
+}
+
+/** Compare imported values with the source graph, allowing format metadata added by PCFX. */
 export function validatePCFXRoundtrip(original, imported) {
+  if (!imported.ok) return { ok: false, errors: imported.diagnostics };
   const errors = [];
-
-  // Check for duplicate segment IDs
-  const dupSegs = detectDuplicateIds(imported.segments || []);
-  if (dupSegs.length > 0) {
-    errors.push(diagnostic('error', 'DUPLICATE_SEGMENT_IDS', `Duplicate segment IDs after roundtrip: ${dupSegs.map(s => s.id).join(', ')}`));
+  if (Object.keys(original.nodes).length !== Object.keys(imported.nodes).length || original.segments.length !== imported.segments.length) {
+    errors.push(diagnostic('error', 'PCFX_ROUNDTRIP_GRAPH_SIZE', 'The roundtrip changed the number of nodes or segments.'));
   }
-
-  // Check fitting nodes preserved
-  for (const [nodeId, node] of Object.entries(original.nodes || {})) {
-    const type = String(node.type || '').toLowerCase();
-    if (['elbow', 'tee', 'olet', 'branch', 'valve', 'flange'].includes(type)) {
-      const importedNode = (imported.nodes || {})[nodeId];
-      if (!importedNode) {
-        errors.push(diagnostic('error', 'FITTING_NODE_MISSING_AFTER_ROUNDTRIP', `Fitting node ${nodeId} missing after roundtrip.`, { nodeId }));
-      } else if (importedNode.type !== node.type) {
-        errors.push(diagnostic('error', 'FITTING_TYPE_CHANGED_AFTER_ROUNDTRIP', `Fitting node ${nodeId} type changed from ${node.type} to ${importedNode.type}.`, { nodeId }));
-      }
+  for (const [id, node] of Object.entries(original.nodes)) {
+    const expected = { ...node, derived: { ...node.derived } };
+    delete expected.derived.pcfxComponent;
+    if (!preservesValues(expected, imported.nodes[id])) {
+      errors.push(diagnostic('error', 'PCFX_ROUNDTRIP_NODE_CHANGED', `Node ${id} changed during the roundtrip.`));
     }
   }
-
-  // Check self-loop segments
-  for (const seg of (imported.segments || [])) {
-    if (seg.startNode === seg.endNode) {
-      errors.push(diagnostic('error', 'SELF_LOOP_SEGMENTS_AFTER_ROUNDTRIP', `Self-loop segment ${seg.id} after roundtrip.`, { segId: seg.id }));
+  const segmentsById = new Map(imported.segments.map((segment) => [segment.id, segment]));
+  for (const segment of original.segments) {
+    if (!preservesValues(normalizeSegment(segment), segmentsById.get(segment.id))) {
+      errors.push(diagnostic('error', 'PCFX_ROUNDTRIP_SEGMENT_CHANGED', `Segment ${segment.id} changed during the roundtrip.`));
     }
+  }
+  if (original.sketchSettings && !preservesValues(original.sketchSettings, imported.sketchSettings)) {
+    errors.push(diagnostic('error', 'PCFX_ROUNDTRIP_SETTINGS_CHANGED', 'Sketcher plane, elevation, or design temperature changed during the roundtrip.'));
   }
 
   return { ok: errors.length === 0, errors };

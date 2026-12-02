@@ -51,6 +51,8 @@ export function createCalculationReport({
     module,
     status: normaliseLegacyStatus(result || {}),
     methodId: inferMethodId(module, result || {}),
+    ...(input?.methodology ? { methodology: input.methodology } : {}),
+    ...((result?.meta?.methodologyUsed || result?.methodologyUsed) ? { methodologyLabel: result?.meta?.methodologyUsed || result?.methodologyUsed } : {}),
     formulaIds: inferFormulaIds(module, result || {}),
     unitSystem: result?.unitSystem || 'imperial',
     benchmarkStatus: result?.benchmarkStatus || 'NOT_RUN',

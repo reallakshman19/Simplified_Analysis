@@ -22,8 +22,33 @@ import flangeRatings from '../db/flange_ratings.json' with { type: 'json' };
 import gasketDims from '../db/gasket_dimensions.json' with { type: 'json' };
 import designStress from '../db/design_stress.json' with { type: 'json' };
 import { readFiniteNumber } from '../../core/solvers/readFiniteNumber.js';
+import { validateExtendedTwoAnchorRoute } from './extendedTopologyValidation.js';
+
+const EXTENDED_FORMULA_IDS = [
+  'GUIDED_CANTILEVER_F_3EID_OVER_L3',
+  'CANTILEVER_STRESS_M_OVER_Z',
+  'MIST_VENDOR_LOAD_SCREENING',
+  'KOVES_EQUIVALENT_LOAD'
+];
+
+function resolveExtendedMethodMeta(methodology) {
+  const normalized = methodology === '2D_BUNDLE' ? '2D_BUNDLE' : 'FLUOR';
+  return normalized === '2D_BUNDLE'
+    ? {
+        methodology: normalized,
+        methodId: '2D_BUNDLE_GUIDED_CANTILEVER',
+        methodologyUsed: 'Simp. 2D Bundle Equations (3EI/L³ + Friction) + MIST + Koves'
+      }
+    : {
+        methodology: normalized,
+        methodId: 'FLUOR_GUIDED_CANTILEVER_MIST',
+        methodologyUsed: 'Fluor (Guided Cantilever + MIST + Koves)'
+      };
+}
 
 const MIST_LOADS_REQUIRED = 'Vendor nozzle loads missing: F_r, M_l, M_c are required for qualified MIST/nozzle check.';
+const EFFECTIVE_DEMAND_IN = 1e-9;
+const EFFECTIVE_LEG_FT = 1e-9;
 
 /** Return the complete vendor load set, including explicit zeros, or null if any measurement is missing. */
 function readVendorNozzleLoads(loads) {
@@ -50,27 +75,37 @@ const interpolateDB = (data, temp, valueKey) => {
   }
 };
 
-const getMaterialProps = (material, temp, warnings = []) => {
-  const expMat = expansionCoeffs.find(m => m.material === material);
-  const resolvedExpMat = expMat || expansionCoeffs[0];
-  if (!expMat) warnings.push(`Expansion coefficient fallback used for material "${material}".`);
-
-  const e_chart = interpolateDB(resolvedExpMat.data, temp, 'expansion_in_per_100ft');
-
-  const modMat = modulusElasticity.find(m => m.material === material);
-  const resolvedModMat = modMat || modulusElasticity[0];
-  if (!modMat) warnings.push(`Elastic modulus fallback used for material "${material}".`);
-
-  const E_chart = interpolateDB(resolvedModMat.data, temp, 'modulus_ksi');
-
-  return { e: e_chart / 100, E: E_chart * 1000000, expansionMaterial: resolvedExpMat.material, modulusMaterial: resolvedModMat.material };
-};
-
-const getPipeProps = (size, schedule, warnings = []) => {
-  const pipe = pipeProps.find(p => p.nominal_size === size && p.schedule === schedule);
-  if (!pipe) warnings.push(`Pipe property fallback used for NPS ${size}, schedule ${schedule}.`);
-  return pipe || pipeProps[0];
-};
+function rejectExtendedInput(code, message, methodology = 'FLUOR') {
+  const blockedAxis = { netDiff: null, bendingLeg: null, delta: null, force: null, stress: null, maxStress: null, status: 'NOT_QUALIFIED' };
+  const methodMeta = resolveExtendedMethodMeta(methodology);
+  return {
+    status: 'NOT_QUALIFIED',
+    axes: { X: { ...blockedAxis }, Y: { ...blockedAxis }, Z: { ...blockedAxis } },
+    mist: { K: null, interactionRatio: null, status: 'NOT_QUALIFIED', isQualified: false },
+    flange: {
+      methodId: 'KOVES_FLANGE_SCREENING',
+      formulaIds: ['KOVES_EQUIVALENT_LOAD'],
+      unitSystem: { force: 'lbf', moment: 'in-lbf', pressure: 'psi', length: 'in' },
+      applicable: true,
+      basis: null,
+      ratingPsi: null,
+      gasketG_in: null,
+      equivalentLoad: null,
+      allowableCapacity: null,
+      diagnostic: message,
+      status: 'NOT_QUALIFIED'
+    },
+    warnings: [],
+    diagnostics: [{ severity: 'ERROR', code, message }],
+    formulaTrace: [],
+    engineeringDataSource: {},
+    methodology: methodMeta.methodology,
+    methodId: methodMeta.methodId,
+    formulaIds: EXTENDED_FORMULA_IDS,
+    unitSystem: { coordinate: 'ft', force: 'lbf', stress: 'psi', moment: 'in-lbf', length: 'in' },
+    meta: { schemaVersion: 'extended-calc-v1', methodology: methodMeta.methodology, methodologyUsed: methodMeta.methodologyUsed }
+  };
+}
 
 // Geometry Parsing & Filtering Short Drops (Rule of Rigidity)
 /**
@@ -127,94 +162,197 @@ const parseGeometry = (nodes, segments, anchor1Id, anchor2Id, shortDropLimit_ft 
 };
 
 const MATERIAL_TO_FLANGE_GROUP = {
-  'Carbon Steel': 'Group 1.1',
+  'Carbon Steel': 'Carbon Steel (Group 1.1)',
   'Austenitic Stainless Steel 18 Cr 8 Ni': 'Group 2.1',
 };
 
-const getFlangeRating = (flangeClass, temp, material) => {
-  const groupName = MATERIAL_TO_FLANGE_GROUP[material] || 'Group 1.1';
-  const group = flangeRatings.find(g => g.group === groupName) || flangeRatings[0];
-  const cl = group.data.find(c => c.class === flangeClass);
-  if (!cl) return 0;
-  return interpolateDB(cl.ratings, temp, 'psi');
-};
+/** Resolve flange P-T rating strictly by material_group, class, and temperature range [min..max]. */
+function resolveFlangeRating(flangeClassInput, temp, material) {
+  const mappedGroup = MATERIAL_TO_FLANGE_GROUP[material] || null;
+  const flangeClass = readFiniteNumber(flangeClassInput);
+  const fail = (code, message, extra = {}) => ({
+    ok: false,
+    materialGroup: mappedGroup,
+    flangeClass,
+    lookupTemperature_F: temp,
+    ratingPsi: null,
+    diagnostic: { severity: 'ERROR', code, message },
+    ...extra,
+  });
 
-const getGasket = (size, flangeClass) => {
-  const g = gasketDims.find(g => g.nominal_size === size && g.class === flangeClass);
-  return g ? g.G_in : size * 1.5; // Fallback
-};
+  if (!mappedGroup) {
+    return fail(
+      'FLANGE_MATERIAL_GROUP_UNSUPPORTED',
+      `Material "${material}" has no mapped flange material group in flange_ratings.json.`
+    );
+  }
 
-const getDesignStress = (material) => {
-  const s = designStress.find(d => d.material === material);
-  return s ? s.f_psi : 20000;
-};
+  const group = flangeRatings.find(row => row.material_group === mappedGroup);
+  if (!group) {
+    return fail(
+      'FLANGE_MATERIAL_GROUP_UNSUPPORTED',
+      `Material "${material}" (${mappedGroup}) is not supported in flange_ratings.json; cannot qualify Koves flange leakage.`
+    );
+  }
+
+  const cl = flangeClass === null ? null : group.data.find(c => c.class === flangeClass);
+  if (!cl || !Array.isArray(cl.ratings) || cl.ratings.length === 0) {
+    return fail(
+      'FLANGE_CLASS_UNSUPPORTED',
+      `Flange class "${flangeClassInput ?? '—'}" is unsupported for ${mappedGroup} in flange_ratings.json.`,
+      { flangeClass: flangeClass }
+    );
+  }
+
+  const ratingTemps = cl.ratings.map(row => row.temp_F);
+  const minTemp = Math.min(...ratingTemps);
+  const maxTemp = Math.max(...ratingTemps);
+  if (!Number.isFinite(temp) || temp < minTemp || temp > maxTemp) {
+    return fail(
+      'FLANGE_TEMPERATURE_OUT_OF_RANGE',
+      `Operating temperature ${temp} °F is outside the flange rating range (${minTemp} °F–${maxTemp} °F) for ${mappedGroup} Class ${cl.class}.`,
+      { flangeClass: cl.class }
+    );
+  }
+
+  return {
+    ok: true,
+    materialGroup: group.material_group,
+    flangeClass: cl.class,
+    lookupTemperature_F: temp,
+    ratingPsi: interpolateDB(cl.ratings, temp, 'psi'),
+    diagnostic: null,
+  };
+}
+
+/** Resolve exact gasket effective seating diameter G (in) without synthetic fallback. */
+function resolveGasketDimension(size, flangeClassInput) {
+  const flangeClass = readFiniteNumber(flangeClassInput);
+  const match = Number.isFinite(size) && flangeClass !== null
+    ? gasketDims.find(row => row.nominal_size === size && row.class === flangeClass)
+    : null;
+  if (!match || !Number.isFinite(match.G_in) || match.G_in <= 0) {
+    return {
+      ok: false,
+      flangeClass,
+      gasketG_in: null,
+      diagnostic: {
+        severity: 'ERROR',
+        code: 'FLANGE_GASKET_MISSING',
+        message: `Gasket dimensions are missing in gasket_dimensions.json for NPS ${size ?? '—'}, Class ${flangeClassInput ?? '—'}.`,
+      },
+    };
+  }
+  return { ok: true, flangeClass: match.class, gasketG_in: match.G_in, diagnostic: null };
+}
+
+/** Keep signed reactions and identify axes where the prescribed movement cannot be screened. */
+function solveGuidedAxis({ axis, E, I, OD, delta, bendLeg, forceMultiplier }) {
+  if (!Number.isFinite(delta) || !Number.isFinite(bendLeg) || bendLeg < 0) {
+    return {
+      force: null, stress: null,
+      diagnostic: { severity: 'ERROR', code: 'EXT_AXIS_INPUT_INVALID', message: `Axis ${axis} requires finite movement and flexibility-leg length.`, data: { axis } },
+    };
+  }
+  if (bendLeg <= EFFECTIVE_LEG_FT) {
+    if (Math.abs(delta) <= EFFECTIVE_DEMAND_IN) return { force: 0, stress: 0, diagnostic: null };
+    return {
+      force: null, stress: null,
+      diagnostic: { severity: 'ERROR', code: 'EXT_AXIS_NO_FLEXIBILITY', message: `Axis ${axis} has movement demand with no effective flexibility leg.`, data: { axis, delta_in: delta, bendLeg_ft: bendLeg } },
+    };
+  }
+
+  const force = ((3 * E * I * delta) / (1728 * Math.pow(bendLeg, 3))) * forceMultiplier;
+  const stress = (3 * E * OD * delta) / (144 * Math.pow(bendLeg, 2));
+  if (!Number.isFinite(force) || !Number.isFinite(stress)) {
+    return {
+      force: null, stress: null,
+      diagnostic: { severity: 'ERROR', code: 'EXT_AXIS_INPUT_INVALID', message: `Axis ${axis} did not produce a finite reaction and stress. Check the pipe properties and movement.`, data: { axis } },
+    };
+  }
+  return { force, stress, diagnostic: null };
+}
 
 // Guided Cantilever Approximation Solver
 /** Calculate axis, shell, and flange screening checks and return the governing status. */
 export const runExtendedSolver = (payload) => {
-  const { nodes, segments, anchors, inputs, vessel, boundaryMovement, constraints, methodology } = payload;
-  const { material, pipeSize, schedule, tOperate, corrosionAllowance, millTolerance, frictionFactor } = inputs;
-  const warnings = [];
-  const formulaTrace = [];
-
-  const { e, E, expansionMaterial, modulusMaterial } = getMaterialProps(material, tOperate, warnings);
-  const pipe = getPipeProps(pipeSize, schedule, warnings);
-  const { I, OD, t: nom_t } = pipe;
-
-  // Apply Manufacturing Constraints (Corrosion & Mill Tolerance)
-  let I_eff = I;
-  if (corrosionAllowance !== undefined && millTolerance !== undefined && nom_t !== undefined) {
-    // 1. Subtract Mill Tolerance (%)
-    const t_m = nom_t * (1 - millTolerance / 100);
-    // 2. Subtract Corrosion Allowance
-    const t_eff = Math.max(t_m - corrosionAllowance, 0.001); // Prevent <= 0
-    // 3. Recalculate I: I = (pi/64) * (OD^4 - ID^4)
-    const ID_eff = OD - (2 * t_eff);
-    I_eff = (Math.PI / 64) * (Math.pow(OD, 4) - Math.pow(ID_eff, 4));
+  const { nodes, segments, anchors, inputs, vessel, boundaryMovement, constraints, methodology } = payload ?? {};
+  const methodMeta = resolveExtendedMethodMeta(methodology);
+  const routeCheck = validateExtendedTwoAnchorRoute(nodes, segments, anchors, { requireAnchors: true });
+  if (!routeCheck.ok) {
+    return rejectExtendedInput(routeCheck.code, routeCheck.reason, methodMeta.methodology);
   }
+
+  const { material, pipeSize, schedule, tOperate, corrosionAllowance = 0, millTolerance = 0, frictionFactor } = inputs ?? {};
+  const expansion = expansionCoeffs.find(row => row.material === material);
+  const modulus = modulusElasticity.find(row => row.material === material);
+  const materialStress = designStress.find(row => row.material === material);
+  if (!expansion || !modulus || !materialStress) {
+    return rejectExtendedInput('EXT_MATERIAL_UNSUPPORTED', 'Select a material with an expansion coefficient, elastic modulus, and design stress in Config & DB.', methodMeta.methodology);
+  }
+
+  const pipe = pipeProps.find(row => row.nominal_size === pipeSize && row.schedule === schedule);
+  if (!pipe) {
+    return rejectExtendedInput('EXT_PIPE_SECTION_UNSUPPORTED', `NPS ${pipeSize ?? '—'}, schedule ${schedule ?? '—'} is unsupported. Select a pipe size and schedule listed in Config & DB.`, methodMeta.methodology);
+  }
+
+  const temperature = readFiniteNumber(tOperate);
+  const expansionTemperatures = expansion.data.map(row => row.temp_F);
+  const modulusTemperatures = modulus.data.map(row => row.temp_F);
+  const minimumTemperature = Math.max(Math.min(...expansionTemperatures), Math.min(...modulusTemperatures));
+  const maximumTemperature = Math.min(Math.max(...expansionTemperatures), Math.max(...modulusTemperatures));
+  if (temperature === null || temperature < minimumTemperature || temperature > maximumTemperature) {
+    return rejectExtendedInput('EXT_OPERATING_TEMPERATURE_OUT_OF_RANGE', `Enter an operating temperature between ${minimumTemperature} °F and ${maximumTemperature} °F for ${material}.`, methodMeta.methodology);
+  }
+
+  const allowance = readFiniteNumber(corrosionAllowance);
+  const tolerance = readFiniteNumber(millTolerance);
+  if (allowance === null || allowance < 0 || tolerance === null || tolerance < 0 || tolerance >= 100) {
+    return rejectExtendedInput('EXT_WALL_ADJUSTMENTS_INVALID', 'Enter a nonnegative corrosion allowance and a mill tolerance from 0% up to, but below, 100%.', methodMeta.methodology);
+  }
+
+  const { I, OD, t: nominalWall } = pipe;
+  const effectiveWall = nominalWall * (1 - tolerance / 100) - allowance;
+  if (!(effectiveWall > 0)) {
+    return rejectExtendedInput('EXT_EFFECTIVE_WALL_INVALID', 'Corrosion allowance and mill tolerance leave no positive pipe wall. Check both inputs and the selected pipe schedule.', methodMeta.methodology);
+  }
+
+  const e = interpolateDB(expansion.data, temperature, 'expansion_in_per_100ft') / 100;
+  const E = interpolateDB(modulus.data, temperature, 'modulus_ksi') * 1000000;
+  const innerDiameter = OD - (2 * effectiveWall);
+  const I_eff = inputs?.corrosionAllowance === undefined && inputs?.millTolerance === undefined
+    ? I
+    : (Math.PI / 64) * (Math.pow(OD, 4) - Math.pow(innerDiameter, 4));
+
+  const warnings = [];
+  const diagnostics = [];
+  const formulaTrace = [];
 
   const { netDiff, bendingLegs, shortDropsIgnored, shortDropLimit_ft } = parseGeometry(nodes, segments, anchors.anchor1, anchors.anchor2, payload.shortDropLimit_ft);
   formulaTrace.push({ name: 'Geometry decomposition', expression: 'netDiff = anchor2 - anchor1; bending legs by perpendicular runs', values: { netDiff, bendingLegs, shortDropsIgnored } });
 
+  const maxStress = readFiniteNumber(constraints?.maxStress);
+  if (!(maxStress > 0)) {
+    diagnostics.push({ severity: 'ERROR', code: 'EXT_ALLOWABLE_STRESS_INVALID', message: 'Allowable stress must be finite and greater than zero.' });
+  }
+
   // Phase 1: Global Piping Reactions (Fluor vs 2D Bundle)
+  // Bundle screening applies guide friction to reaction force alone.
+  const friction = readFiniteNumber(frictionFactor === undefined ? 0 : frictionFactor);
+  const forceMultiplier = methodology === '2D_BUNDLE' ? (friction === null ? NaN : 1 + Math.max(0, friction)) : 1;
   const calcAxis = (axis, net, bendLeg, boundMovement) => {
-    const delta = (Math.abs(net) * e) + (boundMovement || 0);
-
-    const FT3_TO_IN3 = 1728; // 12^3 - cubic feet to cubic inches conversion
-    const FT2_TO_IN2 = 144;  // 12^2 - square feet to square inches conversion
-
-    let force = bendLeg > 0 ? (3 * E * I_eff * delta) / (FT3_TO_IN3 * Math.pow(bendLeg, 3)) : 0;
-    let stress = bendLeg > 0 ? (3 * E * OD * delta) / (FT2_TO_IN2 * Math.pow(bendLeg, 2)) : 0;
-
-    // METHODOLOGY DIVERGENCE:
-    // In 2D Bundle method (piperack with multiple guided pipes), guide friction
-    // acts as an additional axial force on supports, increasing the effective load
-    // on the anchor per Fluor simplified bundle analysis: F_friction = μ × W_pipe
-    // per span. Since weight is not modeled here, treat frictionFactor as a direct
-    // force amplifier on thermal reaction (engineering judgement basis).
-    // Stress is NOT amplified because friction is a force/moment amplifier,
-    // not a directly additive stress. Remove the stress multiplier.
-    if (methodology === '2D_BUNDLE' && frictionFactor > 0) {
-      // Per Fluor simplified bundle method: anchor reaction increased by
-      // friction factor to account for guide friction over multiple spans.
-      // Reference: Fluor Engineering Standard E-3 (piperack thermal expansion).
-      force = force * (1 + frictionFactor);
-      // stress derived independently from geometry — not amplified by friction:
-      // (stress formula already uses the same L which reflects bundle geometry)
-    }
-
-    const maxStress = constraints.maxStress;
-
-    // In 2D Bundle method, if we wanted to bypass the strict 20k limit we could, but standard B31.3 says 20k.
-    const status = stress <= maxStress ? 'PASS' : 'FAIL';
-
-    formulaTrace.push({ name: `${axis}-axis guided cantilever approximation`, expression: 'delta = |net|*e + boundary; F = 3EIδ/(1728L^3); S = 3EODδ/(144L^2)', values: { axis, net: Math.abs(net), e, boundaryMovement: boundMovement || 0, bendLeg, force, stress, maxStress } });
+    const boundary = readFiniteNumber(boundMovement === undefined ? 0 : boundMovement);
+    const delta = boundary === null ? null : readFiniteNumber((Math.abs(net) * e) + boundary);
+    const { force, stress, diagnostic } = solveGuidedAxis({ axis, E, I: I_eff, OD, delta, bendLeg, forceMultiplier });
+    if (diagnostic) diagnostics.push(diagnostic);
+    const status = stress === null || !(maxStress > 0) ? 'NOT_QUALIFIED' : Math.abs(stress) <= maxStress ? 'PASS' : 'FAIL';
+    formulaTrace.push({ name: `${axis}-axis guided cantilever approximation`, expression: 'delta = |net|*e + boundary; F = 3EIδ/(1728L^3) * forceMultiplier; S = 3EODδ/(144L^2); compare |S| with allowable stress', values: { axis, net: Math.abs(net), e, boundaryMovement: boundary, bendLeg, force, forceMultiplier: readFiniteNumber(forceMultiplier), stress, maxStress, status } });
     return { netDiff: Math.abs(net), bendingLeg: bendLeg, delta, force, stress, maxStress, status };
   };
 
-  const xRes = calcAxis('X', netDiff.x, bendingLegs.x, boundaryMovement.x);
-  const yRes = calcAxis('Y', netDiff.y, bendingLegs.y, boundaryMovement.y);
-  const zRes = calcAxis('Z', netDiff.z, bendingLegs.z, boundaryMovement.z);
+  const xRes = calcAxis('X', netDiff.x, bendingLegs.x, boundaryMovement?.x);
+  const yRes = calcAxis('Y', netDiff.y, bendingLegs.y, boundaryMovement?.y);
+  const zRes = calcAxis('Z', netDiff.z, bendingLegs.z, boundaryMovement?.z);
 
   // Phase 2: Global-to-Local Mapping (Bridge)
   // Assuming X is the Radial axis leaving Anchor 1 for calculation
@@ -222,8 +360,8 @@ export const runExtendedSolver = (payload) => {
   const V_l = zRes.force; // Long shear
   const V_c = yRes.force; // Circ shear
   const momentArm = vessel?.momentArm || 0;
-  const M_l_screening = V_c * momentArm;
-  const M_c_screening = V_l * momentArm;
+  const M_l_screening = V_c === null ? null : V_c * momentArm;
+  const M_c_screening = V_l === null ? null : V_l * momentArm;
   const vendorNozzleLoads = vessel?.vendorNozzleLoads;
   const vendorLoads = readVendorNozzleLoads(vendorNozzleLoads);
   const F_r = vendorLoads?.radialForce ?? F_r_screening;
@@ -235,7 +373,7 @@ export const runExtendedSolver = (payload) => {
   const R = vesselDiameter === null ? null : vesselDiameter / 2;
   const T = readFiniteNumber(vessel?.vesselThk);
   const r_n = readFiniteNumber(vessel?.nozzleRad);
-  const f = getDesignStress(material);
+  const f = materialStress.f_psi;
 
   const shellBasisValid = [R, T, r_n, f].every((value) => Number.isFinite(value) && value > 0);
   const shellFactor = shellBasisValid ? (Math.pow((r_n * T), 2) * f) / Math.sqrt(R * T) : null;
@@ -263,53 +401,185 @@ export const runExtendedSolver = (payload) => {
   });
 
   // Phase 4: Koves Flange Leakage Solver
-  const M_E = Math.sqrt(Math.pow(M_l, 2) + Math.pow(M_c, 2));
-  const F_E = F_r;
-  const G = getGasket(pipeSize, vessel.flangeClass);
-  const P_D = vessel.designPress;
-  const P_R = getFlangeRating(vessel.flangeClass, tOperate, material);
-  // Per ASME Code Case 2901 §3(b): F_M = ratio of moments during upset to
-  // moments during normal operation. Conservative default = 1.0 (equal moments).
-  // Override via payload.vessel.F_M if vendor data available.
-  const F_M_DEFAULT = 1.0; // ASME Code Case 2901 §3(b) conservative default
-  const F_M = (vessel?.F_M != null && vessel.F_M > 0) ? vessel.F_M : F_M_DEFAULT;
+  const flangeApplicable = vessel?.flangeCheckApplicable !== false;
+  let flangeResult;
+  let flangeEngineeringData = {};
 
-  const equivalentLoad = (16 * M_E) + (4 * F_E * G);
-  const allowableCapacity = Math.PI * Math.pow(G, 3) * ((P_R - P_D) + (F_M * P_R));
-  const flangeStatus = equivalentLoad <= allowableCapacity ? 'PASS' : 'FAIL';
+  if (!flangeApplicable) {
+    flangeResult = {
+      methodId: 'KOVES_FLANGE_SCREENING',
+      formulaIds: ['KOVES_EQUIVALENT_LOAD'],
+      unitSystem: { force: 'lbf', moment: 'in-lbf', pressure: 'psi', length: 'in' },
+      applicable: false,
+      basis: null,
+      ratingPsi: null,
+      gasketG_in: null,
+      equivalentLoad: null,
+      allowableCapacity: null,
+      diagnostic: null,
+      status: 'NOT_APPLICABLE',
+    };
+  } else {
+    const ratingResult = resolveFlangeRating(vessel?.flangeClass, temperature, material);
+    const gasketResult = resolveGasketDimension(pipeSize, vessel?.flangeClass);
+    const P_D = readFiniteNumber(vessel?.designPress);
+    const P_R = ratingResult.ratingPsi;
+    const pressureValid = P_D !== null && P_D >= 0;
+    const pressureExceedsRating = pressureValid && Number.isFinite(P_R) && P_D > P_R;
+    const pressureDiagnostic = pressureValid
+      ? null
+      : {
+          severity: 'ERROR',
+          code: 'FLANGE_DESIGN_PRESSURE_INVALID',
+          message: 'Design pressure (psig) must be a finite non-negative value for Koves flange leakage screening.',
+        };
 
-  formulaTrace.push({
-    name: 'Flange Leakage Check — Koves Method (Phase 4)',
-    // Reference: Koves, W.J., "Analysis of Flange Joints Under External Loads",
-    // ASME PVP-Vol. 433, 2001
-    expression: 'EL = 16·M_E + 4·F_r·G; AC = π·G³·((P_R - P_D) + F_M·P_R)',
-    values: { M_E_inlbf: M_E, F_r_lbf: F_E, G_in: G,
-              P_D_psi: P_D, P_R_psi: P_R, F_M,
-              equivalentLoad, allowableCapacity, flangeStatus }
-  });
+    const flangeDiagnostics = [
+      ratingResult.diagnostic,
+      gasketResult.diagnostic,
+      pressureDiagnostic,
+      pressureExceedsRating ? {
+        severity: 'ERROR',
+        code: 'FLANGE_DESIGN_PRESSURE_EXCEEDS_RATING',
+        message: `Design pressure (${P_D} psi) exceeds the tabulated flange rating (${P_R} psi) at ${temperature} °F.`,
+      } : null,
+    ].filter(Boolean);
+    diagnostics.push(...flangeDiagnostics);
 
-  const hasFailedCheck = [xRes.status, yRes.status, zRes.status, mistStatus, flangeStatus].includes('FAIL');
+    const flangeLoadsAvailable = [F_r, M_l, M_c].every(Number.isFinite);
+    const M_E = flangeLoadsAvailable ? Math.sqrt(Math.pow(M_l, 2) + Math.pow(M_c, 2)) : null;
+    const F_E = F_r;
+    const G = gasketResult.ok ? gasketResult.gasketG_in : null;
+    // Per ASME Code Case 2901 §3(b): F_M = ratio of moments during upset to
+    // moments during normal operation. Conservative default = 1.0 (equal moments).
+    // Override via payload.vessel.F_M if vendor data available.
+    const F_M_DEFAULT = 1.0; // ASME Code Case 2901 §3(b) conservative default
+    const F_M = (vessel?.F_M != null && vessel.F_M > 0) ? vessel.F_M : F_M_DEFAULT;
+
+    const equivalentLoad = (flangeLoadsAvailable && G !== null) ? (16 * M_E) + (4 * F_E * G) : null;
+    const allowableCapacity = (G !== null && P_R !== null && pressureValid)
+      ? Math.PI * Math.pow(G, 3) * ((P_R - P_D) + (F_M * P_R))
+      : null;
+    const basisComplete = ratingResult.ok && gasketResult.ok && pressureValid;
+    let flangeStatus = 'NOT_QUALIFIED';
+    if (pressureExceedsRating) {
+      flangeStatus = 'FAIL';
+    } else if (basisComplete && flangeLoadsAvailable && Number.isFinite(equivalentLoad) && Number.isFinite(allowableCapacity)) {
+      flangeStatus = equivalentLoad <= allowableCapacity ? 'PASS' : 'FAIL';
+    }
+    const flangeDiagnostic = flangeDiagnostics.map(diag => diag.message).join(' ')
+      || (!flangeLoadsAvailable ? 'Flange interface loads could not be determined from piping flexibility or vendor nozzle loads.' : null);
+
+    const flangeBasis = {
+      applicable: true,
+      materialGroup: ratingResult.materialGroup,
+      flangeClass: ratingResult.flangeClass ?? gasketResult.flangeClass ?? null,
+      lookupTemperature_F: ratingResult.lookupTemperature_F,
+      ratingPsi: P_R,
+      gasketG_in: G,
+      designPress_psi: pressureValid ? P_D : null,
+      ratingTable: ratingResult.ok ? 'flange_ratings.json' : null,
+      gasketTable: gasketResult.ok ? 'gasket_dimensions.json' : null,
+    };
+
+    flangeEngineeringData = {
+      flangeRating: {
+        table: 'flange_ratings.json',
+        materialGroup: ratingResult.materialGroup,
+        flangeClass: ratingResult.flangeClass,
+        lookupTemperature_F: ratingResult.lookupTemperature_F,
+        ratingPsi: P_R,
+      },
+      gasketDimension: {
+        table: 'gasket_dimensions.json',
+        nominalSize: pipe.nominal_size,
+        flangeClass: gasketResult.flangeClass ?? ratingResult.flangeClass,
+        G_in: G,
+      },
+    };
+
+    formulaTrace.push({
+      name: 'Flange Leakage Check — Koves Method (Phase 4)',
+      // Reference: Koves, W.J., "Analysis of Flange Joints Under External Loads",
+      // ASME PVP-Vol. 433, 2001
+      expression: 'EL = 16·M_E + 4·F_r·G; AC = π·G³·((P_R - P_D) + F_M·P_R)',
+      values: {
+        applicable: true,
+        materialGroup: ratingResult.materialGroup,
+        flangeClass: flangeBasis.flangeClass,
+        lookupTemperature_F: ratingResult.lookupTemperature_F,
+        M_E_inlbf: M_E,
+        F_r_lbf: F_E,
+        G_in: G,
+        P_D_psi: pressureValid ? P_D : null,
+        P_R_psi: P_R,
+        pressureExceedsRating,
+        F_M,
+        equivalentLoad,
+        allowableCapacity,
+        flangeStatus,
+      },
+    });
+
+    flangeResult = {
+      methodId: 'KOVES_FLANGE_SCREENING',
+      formulaIds: ['KOVES_EQUIVALENT_LOAD'],
+      unitSystem: { force: 'lbf', moment: 'in-lbf', pressure: 'psi', length: 'in' },
+      applicable: true,
+      basis: flangeBasis,
+      ratingPsi: P_R,
+      gasketG_in: G,
+      equivalentLoad,
+      allowableCapacity,
+      diagnostic: flangeDiagnostic,
+      status: flangeStatus,
+    };
+  }
+
+  const axisStatuses = [xRes.status, yRes.status, zRes.status];
+  const hasFailedCheck = [...axisStatuses, mistStatus, flangeResult.status].includes('FAIL');
+  const hasUnqualifiedCheck = axisStatuses.includes('NOT_QUALIFIED') || flangeResult.status === 'NOT_QUALIFIED';
   const nozzleStatus = mistQualified ? 'PASSED' : vendorNozzleLoads == null ? 'SCREENING_ONLY' : 'NOT_QUALIFIED';
-  const diagnostics = mistDiagnostic && vendorNozzleLoads != null
-    ? [{ severity: 'ERROR', code: vendorLoads === null ? 'MIST_VENDOR_LOADS_MISSING' : 'MIST_SHELL_DATA_INVALID', message: mistDiagnostic }]
-    : [];
+  if (mistDiagnostic && vendorNozzleLoads != null) {
+    diagnostics.push({ severity: 'ERROR', code: vendorLoads === null ? 'MIST_VENDOR_LOADS_MISSING' : 'MIST_SHELL_DATA_INVALID', message: mistDiagnostic });
+  }
   return {
     axes: { X: xRes, Y: yRes, Z: zRes },
     mist: { K, interactionRatio, status: mistStatus, isQualified: mistQualified, diagnostic: mistDiagnostic },
-    flange: { methodId: 'KOVES_FLANGE_SCREENING', formulaIds: ['KOVES_EQUIVALENT_LOAD'], unitSystem: { force: 'lbf', moment: 'in-lbf', pressure: 'psi', length: 'in' }, equivalentLoad, allowableCapacity, status: flangeStatus },
+    flange: flangeResult,
     warnings,
     diagnostics,
     formulaTrace,
     assumptions: [
-      'Calc Extended remains a simplified engineering calculator and is not a final code-compliance stress analysis.',
-      `Material datasets resolved as expansion=${expansionMaterial}, modulus=${modulusMaterial}.`,
+      'Calc Extended remains a simplified screening/design-aid calculation and is not a final code-compliance stress analysis.',
+      `Material datasets resolved as expansion=${expansion.material}, modulus=${modulus.material}.`,
       'Current geometry parser treats converted canonical coordinates as feet in Calc Extended formulas.'
     ],
-    methodId: 'KOVES_FLANGE_SCREENING',
-    formulaIds: ['KOVES_EQUIVALENT_LOAD'],
+    methodology: methodMeta.methodology,
+    methodId: methodMeta.methodId,
+    formulaIds: EXTENDED_FORMULA_IDS,
     unitSystem: { coordinate: 'ft', force: 'lbf', stress: 'psi', moment: 'in-lbf', length: 'in' },
-    status: hasFailedCheck ? 'FAILED' : nozzleStatus,
-    meta: { schemaVersion: 'extended-calc-v1', shortDropsIgnored, shortDropLimit_ft, unitSystem: { coordinate: 'ft' }, e, E, I_eff, OD, pipeSize, pipeSchedule: schedule }
+    engineeringDataSource: {
+      pipeSection: { table: 'pipe_properties.json', resolvedNps: pipe.nominal_size, resolvedSchedule: pipe.schedule },
+      thermalExpansion: { table: 'expansion_coefficients.json', resolvedMaterial: expansion.material },
+      elasticModulus: { table: 'modulus_elasticity.json', resolvedMaterial: modulus.material },
+      ...flangeEngineeringData,
+    },
+    status: hasFailedCheck ? 'FAILED' : hasUnqualifiedCheck ? 'NOT_QUALIFIED' : nozzleStatus,
+    meta: {
+      schemaVersion: 'extended-calc-v1',
+      methodology: methodMeta.methodology,
+      methodologyUsed: methodMeta.methodologyUsed,
+      shortDropsIgnored,
+      shortDropLimit_ft,
+      unitSystem: { coordinate: 'ft' },
+      e,
+      E,
+      I_eff,
+      OD,
+      pipeSize,
+      pipeSchedule: schedule
+    }
   };
 };
 
@@ -353,19 +623,19 @@ export function analyzeShortDropGeometry({ nodes, segments, anchor1Id = 'A1', an
 }
 
 export function calcExtendedGlobalReaction({ axes }) {
-  const calc = ({ E, I, OD, delta, bendLeg }) => {
-    const force = bendLeg > 0 ? (3 * E * I * delta) / (1728 * Math.pow(bendLeg, 3)) : 0;
-    const stress = bendLeg > 0 ? (3 * E * OD * delta) / (144 * Math.pow(bendLeg, 2)) : 0;
-    return { force, stress };
-  };
-  const X = calc(axes.X);
-  const Y = calc(axes.Y);
-  const Z = calc(axes.Z);
+  const diagnostics = [];
+  const results = Object.fromEntries(['X', 'Y', 'Z'].map((axis) => {
+    const { force, stress, diagnostic } = solveGuidedAxis({ ...axes[axis], axis, forceMultiplier: 1 });
+    if (diagnostic) diagnostics.push(diagnostic);
+    return [axis, { force, stress }];
+  }));
   return extendedContract({
     methodId: 'GC_ANCHOR_GUIDE_3EI',
     formulaIds: ['GUIDED_CANTILEVER_F_3EID_OVER_L3', 'CANTILEVER_STRESS_M_OVER_Z'],
     inputs: { axes },
-    results: { X, Y, Z }
+    results,
+    status: diagnostics.length ? 'NOT_QUALIFIED' : 'PASSED',
+    diagnostics,
   });
 }
 

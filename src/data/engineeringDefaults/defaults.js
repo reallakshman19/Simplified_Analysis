@@ -1,3 +1,5 @@
+import { semanticHash } from '../../benchmarking/tabBenchmarkContracts.js';
+
 export const DEFAULT_ENGINEERING_SETTINGS = {
   projectUnitSystem: 'imperial',
   defaultLengthUnit: 'ft',
@@ -12,6 +14,11 @@ export const DEFAULT_ENGINEERING_SETTINGS = {
   reportTimestampPolicy: 'exclude-from-deterministic-hash',
   benchmarkCertificationRequired: true
 };
+
+/** Fingerprint the engineering settings shown in Settings and captured when a calculation runs. */
+export function hashEngineeringSettings(settings) {
+  return semanticHash(settings).replace('fnv1a32-', 'engineering-settings-v1-');
+}
 
 export const SETTINGS_GROUPS = [
   'Project basis',

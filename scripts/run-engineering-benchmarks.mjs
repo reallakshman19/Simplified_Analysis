@@ -22,7 +22,7 @@ const FIXTURES_DIR = path.join(ROOT_DIR, 'benchmarks', 'fixtures');
 const REPORTS_DIR = path.join(ROOT_DIR, 'reports');
 
 function relative(file) {
-  return path.relative(ROOT_DIR, file);
+  return path.relative(ROOT_DIR, file).split(path.sep).join('/');
 }
 
 function isPlainEmptyObject(value) {

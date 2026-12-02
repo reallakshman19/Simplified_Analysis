@@ -42,6 +42,7 @@ export function solveRackLayout(lines = [], globalSettings = {}, structSettings 
   if (clearanceMm == null || clearanceMm < 0) throw new RangeError('Rack spacing margin must be a finite, non-negative distance in millimeters.');
   const bowingMultiplier = numeric(structSettings.bowingMultiplier, 0.15);
   const warnings = [];
+  const diagnostics = [];
   const logs = ['[SOLVER] Initializing canonical pipe rack layout solver.'];
 
   const processed = (Array.isArray(lines) ? lines : []).map((line, inputIndex) => {
@@ -103,7 +104,12 @@ export function solveRackLayout(lines = [], globalSettings = {}, structSettings 
       }
 
       if (line.spacing_override !== null && line.spacing_override !== undefined) {
-        layout.push({ ...line, x_mm: numeric(line.spacing_override, 0), y_mm, manualPosition: true });
+        const x_mm = readFiniteNumber(line.spacing_override);
+        if (x_mm === null) {
+          diagnostics.push({ severity: 'ERROR', code: 'RACK_FIXED_POSITION_INVALID', message: `Tier ${tier} line ${line.id} requires a finite fixed position in millimeters.`, data: { lineId: line.id, tier: Number(tier) } });
+          return;
+        }
+        layout.push({ ...line, x_mm, y_mm, manualPosition: true });
         return;
       }
 
@@ -137,6 +143,26 @@ export function solveRackLayout(lines = [], globalSettings = {}, structSettings 
     tierLayout.forEach((item) => { item.x_mm -= center; });
   });
 
+  // Fixed overrides are absolute coordinates. Check the final positions after auto centering.
+  Object.keys(tiers).forEach((tier) => {
+    const pipes = layout.filter((line) => line.tier === Number(tier) && !line.isFutureSlot);
+    if (!pipes.some(({ manualPosition }) => manualPosition)) return;
+    for (let i = 0; i < pipes.length - 1; i += 1) {
+      const left = pipes[i];
+      for (let j = i + 1; j < pipes.length; j += 1) {
+        const right = pipes[j];
+        if (!left.manualPosition && !right.manualPosition) continue;
+        const actualSpacingMm = Math.abs(right.x_mm - left.x_mm);
+        const { spacing: requiredSpacingMm } = calculateRackPipeSpacing(left, right, clearanceMm, bowingMultiplier);
+        if (actualSpacingMm + 1e-9 < requiredSpacingMm) {
+          diagnostics.push({ severity: 'ERROR', code: 'RACK_FIXED_SPACING_CONFLICT',
+            message: `Tier ${tier} lines ${left.id} and ${right.id} are ${actualSpacingMm.toFixed(1)} mm apart. Required spacing is ${requiredSpacingMm.toFixed(1)} mm.`,
+            data: { tier: Number(tier), firstLineId: left.id, secondLineId: right.id, actualSpacingMm, requiredSpacingMm } });
+        }
+      }
+    }
+  });
+
   let maxOccupiedWidth = 1000;
   Object.keys(tiers).forEach((tier) => {
     const tierLayout = layout.filter((item) => item.tier === Number(tier));
@@ -164,9 +190,11 @@ export function solveRackLayout(lines = [], globalSettings = {}, structSettings 
       if (item.spacing_log) logs.push(`[MATH] ${item.id} Spacing Check: ${item.spacing_log}`);
     }
   });
+  diagnostics.forEach(({ message }) => logs.push(`[FAIL] ${message}`));
 
   return {
     schemaVersion: 'piperack-layout-v1',
+    status: diagnostics.length ? 'NOT_QUALIFIED' : 'SCREENING_ONLY',
     layout,
     width_mm,
     cantilever_mm,
@@ -174,6 +202,7 @@ export function solveRackLayout(lines = [], globalSettings = {}, structSettings 
     bowingMultiplier,
     tiers,
     warnings,
+    diagnostics,
     logs,
     summary: {
       lineCount: realLineCount,

@@ -165,9 +165,15 @@ export function ModelContractPanel() {
         }}
       >
         <span>Support-load method: {supportLoads.methodId}</span>
-        <span>Total weight N: {supportLoads.summary.totalSegmentWeight_N}</span>
-        <span>Total reaction N: {supportLoads.summary.totalReaction_N}</span>
-        <span>Imbalance N: {supportLoads.summary.imbalance_N}</span>
+        <span>Total weight N: {supportLoads.summary.totalSegmentWeight_N ?? 'Unresolved'}</span>
+        <span>Total reaction N: {supportLoads.summary.totalReaction_N ?? 'Unresolved'}</span>
+        <span>Imbalance N: {supportLoads.summary.imbalance_N ?? 'Unresolved'}</span>
+        {supportLoads.summary.unresolvedSegmentCount > 0 && (
+          <span>Known weight {supportLoads.summary.knownSegmentWeight_N} N, known reaction {supportLoads.summary.knownReaction_N} N</span>
+        )}
+        {supportLoads.summary.unallocatedSegmentCount > 0 && (
+          <span>Unallocated known weight {supportLoads.summary.unallocatedKnownWeight_N} N</span>
+        )}
       </div>
 
       <div
@@ -213,8 +219,8 @@ export function ModelContractPanel() {
             >
               <span>{support.supportId}</span>
               <span>{support.nodeId}</span>
-              <span>{support.reaction_N}</span>
-              <span>{support.reaction_kgf}</span>
+              <span>{support.reaction_N ?? 'Unresolved'}</span>
+              <span>{support.reaction_kgf ?? 'Unresolved'}</span>
             </div>
           ))
         )}

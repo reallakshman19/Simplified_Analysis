@@ -39,10 +39,9 @@ const SketcherToolbar = () => {
     setComponentPlacementRatio,
 } = useSketchStore();
     const appComponents = useAppStore(s => s.components);
-    const canonicalGeometry = useAppStore(s => s.activeCanonicalGeometry || s.canonicalGeometry);
-    const setAppComponents = useAppStore(s => s.setComponents);
+    const canonicalGeometry = useAppStore(s => s.canonicalGeometry);
+    const setViewerSketchGeometry = useAppStore(s => s.setViewerSketchGeometry);
     const setSketcherGeometry = useAppStore(s => s.setSketcherGeometry);
-    const setActiveCanonicalGeometry = useAppStore(s => s.setActiveCanonicalGeometry);
     const setSimplifiedGeometry = useAppStore(s => s.setSimplifiedGeometry);
     const setAnalysisPayload = useAppStore(s => s.setAnalysisPayload);
     const setActiveTab = useAppStore(s => s.setActiveTab);
@@ -62,6 +61,11 @@ const SketcherToolbar = () => {
     }, []);
 
     const handleImport = () => {
+        if (canonicalGeometry?.valid === false) {
+            const error = canonicalGeometry.diagnostics?.find(({ severity }) => severity === 'error');
+            alert(error?.message || 'No valid canonical pipe geometry is available in 3D Viewer.');
+            return;
+        }
         if (canonicalGeometry?.segments?.length) {
             importFromCanonicalGeometry(canonicalGeometry);
             return;
@@ -76,15 +80,19 @@ const SketcherToolbar = () => {
     const handleSync = () => {
         const canonical = exportToCanonicalGeometry();
         const newComps = exportToComponents();
-        if (newComps.length > 0 || canonical.segments.length > 0) {
-            if (newComps.length > 0) setAppComponents(newComps);
-            setSketcherGeometry(canonical);
-            setActiveCanonicalGeometry(canonical);
-            alert("Successfully synchronized Sketcher graph to canonical geometry and 3D Viewer!");
-            setActiveTab('home');
-        } else {
+        if (!canonical.segments.length) {
             alert("Graph is empty, nothing to sync.");
+            return;
         }
+        const displayIds = new Set(newComps.map(({ id }) => id));
+        if (!canonical.valid || displayIds.size !== newComps.length || canonical.segments.some(({ id }) => !displayIds.has(id))) {
+            const error = canonical.diagnostics?.find(({ severity }) => severity === 'error');
+            alert(error?.message || 'Some sketch segments cannot be displayed in 3D Viewer. Check the sketch geometry.');
+            return;
+        }
+        setViewerSketchGeometry(newComps, canonical);
+        alert("Successfully synchronized Sketcher graph to canonical geometry and 3D Viewer!");
+        setActiveTab('home');
     };
 
     const handleAnalyze2D = () => {
@@ -95,7 +103,6 @@ const SketcherToolbar = () => {
         }
         const simplifiedPayload = canonicalToSimplified2D(canonical, { source: 'sketcher', plane: workingPlane });
         setSketcherGeometry(canonical);
-        setActiveCanonicalGeometry(canonical);
         setSimplifiedGeometry(simplifiedPayload);
         setAnalysisPayload({ ...simplifiedPayload, sourceGeometry: canonical, designTemperature_F: useSketchStore.getState().designTemperature });
         useExtendedStore.getState().setActiveSubTab('2d');

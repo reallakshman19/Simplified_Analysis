@@ -17,7 +17,7 @@
  *   y: number,
  *   z: number,
  *   sourceComponentUid?: string,
- *   restraint?: 'ANCHOR'|'GUIDE'|'FREE'|'UNKNOWN',
+ *   restraint?: 'ANCHOR'|'GUIDE'|'SUPPORT'|'FREE'|'UNKNOWN',
  *   meta?: Record<string, unknown>
  * }} CanonicalNode
  */

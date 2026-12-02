@@ -1,20 +1,8 @@
 import React from 'react';
 import { useAppStore } from '../store/appStore';
-import { DEFAULT_ENGINEERING_SETTINGS, SETTINGS_GROUPS } from '../data/engineeringDefaults/defaults';
+import { DEFAULT_ENGINEERING_SETTINGS, SETTINGS_GROUPS, hashEngineeringSettings } from '../data/engineeringDefaults/defaults';
 import { readFiniteNumber } from '../core/solvers/readFiniteNumber.js';
 
-
-function stableSettingsHash(value) {
-  const text = JSON.stringify(value, Object.keys(value || {}).sort());
-  let hash = 2166136261;
-
-  for (let i = 0; i < text.length; i += 1) {
-    hash ^= text.charCodeAt(i);
-    hash = Math.imul(hash, 16777619);
-  }
-
-  return `engineering-settings-v1-${(hash >>> 0).toString(16)}`;
-}
 
 const fieldGroups = {
 
@@ -64,7 +52,7 @@ export const SettingsTab = () => {
   const setEngineeringDefault = useAppStore((state) => state.setEngineeringDefault);
   const resultsStale = useAppStore((state) => state.resultsStale);
 
-  const contractHash = stableSettingsHash(engineeringDefaults);
+  const contractHash = hashEngineeringSettings(engineeringDefaults);
 
   return (
     <div style={{ padding: 24, color: '#fff', overflow: 'auto', height: '100%' }}>
