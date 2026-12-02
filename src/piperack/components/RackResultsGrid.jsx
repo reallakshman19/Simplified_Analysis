@@ -21,11 +21,13 @@ export default function RackResultsGrid({ expanded, onToggle }) {
   const blockingDiagnostics = results?.diagnostics?.filter(({ severity }) => severity === 'ERROR') ?? [];
 
   const buildReport = () => createCalculationReport({
-    title: 'Pipe Rack Calculation Report',
+    title: 'Pipe Rack Screening Calculation Report',
     module: 'piperack',
     input: pipeSolverReportInput({ lines, globalSettings, structuralSettings, methodology: results.meta.methodology }, fixture),
     result: results,
-    notes: fixture ? ['[SIMULATED] Mock calculation. Draft evidence.'] : ['Phase 5 canonical pipe-rack path; advanced pipe-rack duplicate retired.'],
+    notes: fixture
+      ? ['[SIMULATED] Mock screening calculation. Draft evidence.']
+      : [`Simplified screening calculation (Pipe Rack Loop Order${results?.meta?.methodology === '2D_BUNDLE' ? ' + 2D Bundle friction' : ''}); not for final code compliance.`],
   });
 
   const handleExportMarkdown = (event) => {
@@ -42,7 +44,7 @@ export default function RackResultsGrid({ expanded, onToggle }) {
     <div style={{ height: '100%', display: 'flex', flexDirection: 'column' }}>
       <div style={styles.header} onClick={onToggle}>
         <span style={{ marginRight: '8px' }}>{expanded ? '▼' : '▶'}</span>
-        Pipe Rack Analysis Data
+        Pipe Rack Screening Analysis Data
         {results && resultsStale && <span style={{color:'#fbbf24'}}>STALE — recalculate before export</span>}
         {results && <span data-testid="pipe-rack-result-status" style={{ marginLeft: '12px' }}>{results.status}</span>}
         {results && <span style={{ marginLeft: '12px', color: '#10b981', fontSize: '12px' }}>— Method: {results.methodologyUsed}</span>}
@@ -80,23 +82,26 @@ export default function RackResultsGrid({ expanded, onToggle }) {
             </tr>
           </thead>
           <tbody>
-            {results.lines.map((line, i) => (
+            {results.lines.map((line, i) => {
+              const missing = line.status === 'MISSING_DATA' || line.status === 'NOT_QUALIFIED';
+              return (
               <tr key={line.id} style={{ borderBottom: '1px solid #1e293b', background: i % 2 === 0 ? 'transparent' : 'rgba(255,255,255,0.02)' }}>
                 <td style={{ padding: '8px', color: '#38bdf8', fontWeight: 'bold' }}>{line.id}</td>
                 <td style={{ padding: '8px' }}>{line.sizeNps}"</td>
                 <td style={{ padding: '8px' }}>{formatUnit(unitSystem, 'temp', line.tOperate, 1)}</td>
-                <td style={{ padding: '8px' }}>{formatUnit(unitSystem, 'shortLength', line.deltaIn, 2)}</td>
-                <td style={{ padding: '8px', color: '#a78bfa' }}>{Number.isFinite(line.loopOrder) ? line.loopOrder.toFixed(1) : '—'}</td>
+                <td style={{ padding: '8px' }}>{missing ? '—' : formatUnit(unitSystem, 'shortLength', line.deltaIn, 2)}</td>
+                <td style={{ padding: '8px', color: '#a78bfa' }}>{missing || !Number.isFinite(line.loopOrder) ? '—' : line.loopOrder.toFixed(1)}</td>
                 <td style={{ padding: '8px' }}>
-                  {line.nestingPosition === 1 ? 'Outermost (1)' : line.nestingPosition === results.lines.length ? `Innermost (${line.nestingPosition})` : `Pos ${line.nestingPosition}`}
+                  {missing ? '—' : results.lines.length === 1 ? 'Standalone (1)' : line.nestingPosition === 1 ? 'Outermost (1)' : line.nestingPosition === results.lines.length ? `Innermost (${line.nestingPosition})` : `Pos ${line.nestingPosition}`}
                 </td>
-                <td style={{ padding: '8px' }}>{formatUnit(unitSystem, 'length', line.dimensions.W_ft, 1)}</td>
-                <td style={{ padding: '8px' }}>{formatUnit(unitSystem, 'length', line.dimensions.H_ft, 1)}</td>
-                <td style={{ padding: '8px' }}>{formatUnit(unitSystem, 'length', line.dimensions.L_req_ft, 1)}</td>
-                <td style={{ padding: '8px', color: '#f59e0b' }}>{formatUnit(unitSystem, 'length', line.dimensions.G1_ft, 2)}</td>
-                <td style={{ padding: '8px', color: '#f59e0b' }}>{formatUnit(unitSystem, 'length', line.dimensions.G2_ft, 2)}</td>
+                <td style={{ padding: '8px' }}>{missing ? '—' : formatUnit(unitSystem, 'length', line.dimensions.W_ft, 1)}</td>
+                <td style={{ padding: '8px' }}>{missing ? '—' : formatUnit(unitSystem, 'length', line.dimensions.H_ft, 1)}</td>
+                <td style={{ padding: '8px' }}>{missing ? '—' : formatUnit(unitSystem, 'length', line.dimensions.L_req_ft, 1)}</td>
+                <td style={{ padding: '8px', color: '#f59e0b' }}>{missing ? '—' : formatUnit(unitSystem, 'length', line.dimensions.G1_ft, 2)}</td>
+                <td style={{ padding: '8px', color: '#f59e0b' }}>{missing ? '—' : formatUnit(unitSystem, 'length', line.dimensions.G2_ft, 2)}</td>
               </tr>
-            ))}
+              );
+            })}
             </tbody>
           </table>
         )}

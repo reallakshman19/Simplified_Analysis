@@ -26,7 +26,7 @@ export default function RackInputsDock() {
     const res = solvePipeRack(lines, rackSettings, methodology, inputs);
     setResults(res);
     publishActiveReportContext({
-      moduleId: 'piperack-expansion-loop', title: 'Pipe Rack Calculation Report',
+      moduleId: 'piperack-expansion-loop', title: 'Pipe Rack Screening Calculation Report',
       input: pipeSolverReportInput({ lines, globalSettings: rackSettings, methodology, globalInputs: inputs }, fixture),
       result: res, settings: engineeringDefaults, benchmarkStatus: fixture ? 'MOCK_LOADED' : 'NOT_RUN',
     });

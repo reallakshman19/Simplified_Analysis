@@ -259,7 +259,7 @@ export default function Bundle2DSolverView() {
     publishLoaded2DReportContext('benchmark-auto-direct-2d');
   }, [publishLoaded2DReportContext]);
 
-  const { methodology, inputs: globalInputs, manual2DProfile, update2DShape, update2DDimension } = useExtendedStore();
+  const { methodology, inputs: globalInputs, constraints, manual2DProfile, update2DShape, update2DDimension } = useExtendedStore();
   const unitSystem = projectDisplayUnit(engineeringDefaults.projectUnitSystem);
   const imported = analysisPayload?.schemaVersion === 'simplified-2d-v1' && !currentBenchmarkMock;
   const importedRoute = useMemo(() => imported ? prepareImported2D(analysisPayload.sourceGeometry || analysisPayload.canonicalGeometry, analysisPayload.plane) : null, [imported, analysisPayload]);
@@ -287,6 +287,7 @@ export default function Bundle2DSolverView() {
 
     setError('');
     if (imported && (!importedAnchorsReady(importedRoute, anchors) || !specConfirmed)) {
+      setResults(null);
       setError(importedRoute?.reason || 'Select both endpoint anchors and confirm the uniform piping specification.');
       return;
     }
@@ -296,6 +297,7 @@ export default function Bundle2DSolverView() {
         ? { nodes: importedRoute.nodes, segments: importedRoute.segments, anchors }
         : buildManual2DProfile(shape, geom);
     } catch (error) {
+      setResults(null);
       setError(error.message);
       return;
     }
@@ -303,26 +305,39 @@ export default function Bundle2DSolverView() {
     const engineInputs = { ...globalInputs, frictionFactor: engineeringDefaults.rackFrictionFactor };
     if (imported && Number.isFinite(analysisPayload.designTemperature_F)) engineInputs.tOperate = analysisPayload.designTemperature_F;
 
-    // Mock an empty vessel so it skips MIST. Pass down methodology to trigger friction logic.
+    // A pipe-only check has no vessel flange to qualify.
+    const allowableStressPsi = constraints?.maxStress ?? engineeringDefaults.allowableStressPsi;
     const payload = {
       ...route, inputs: engineInputs, boundaryMovement: {x:0, y:0, z:0},
-      constraints: { maxStress: 20000 }, vessel: { vesselOD: 0, vesselThk: 0, nozzleRad: 0, designPress: 0, flangeClass: 150, momentArm: 0 },
+      constraints: { maxStress: allowableStressPsi }, vessel: { vesselOD: 0, vesselThk: 0, nozzleRad: 0, designPress: 0, flangeClass: 150, momentArm: 0, flangeCheckApplicable: false },
       methodology, shortDropLimit_ft: engineeringDefaults.shortDropLimit_ft
     };
 
     // Evaluate using the core mathematical engine
     let res;
-    try { res = runExtendedSolver(payload); } catch (err) { setError(err.message); return; }
+    try { res = runExtendedSolver(payload); } catch (err) { setResults(null); setError(err.message); return; }
 
-    // Tag the result with the active methodology so the UI can reflect the user's choice
-    res.meta.methodologyUsed = methodology === '2D_BUNDLE' ? 'SIMPLIFIED_2D_METHOD' : 'FLUOR_GUIDED_CANTILEVER';
+    // Tag the result with the active 2D methodology so UI and reports state what ran.
+    res.meta.methodologyUsed = methodology === '2D_BUNDLE'
+      ? 'Simp. 2D Bundle Equations (3EI/L³ + Friction)'
+      : 'Fluor Guided Cantilever (3EI/L³)';
 
     const axisStatuses = Object.values(res.axes).map(({ status }) => status);
     const status = axisStatuses.includes('FAIL') ? 'FAILED' : axisStatuses.includes('NOT_QUALIFIED') ? 'NOT_QUALIFIED' : 'SCREENING_ONLY';
-    const result = { ...res, methodId: 'GC_ANCHOR_GUIDE_3EI', formulaIds: ['GUIDED_CANTILEVER_F_3EID_OVER_L3', 'CANTILEVER_STRESS_M_OVER_Z'], status };
+    const result = {
+      ...res,
+      methodology: methodology === '2D_BUNDLE' ? '2D_BUNDLE' : 'FLUOR',
+      methodId: 'GC_ANCHOR_GUIDE_3EI',
+      formulaIds: ['GUIDED_CANTILEVER_F_3EID_OVER_L3', 'CANTILEVER_STRESS_M_OVER_Z'],
+      assumptions: [
+        `2D Simplified Screening (${methodology === '2D_BUNDLE' ? 'Simp. 2D Bundle Equations with guide friction' : 'Fluor Guided Cantilever'}; Anchor-guide cantilever 3EI/L³). MIST shell and flange checks omitted; not a final code-compliance stress analysis.`,
+        ...(res.assumptions?.slice(1) || []),
+      ],
+      status
+    };
     setResults(result);
     publishActiveReportContext({
-      moduleId: '2d-simplified-stress-check', title: '2D Simplified Calculation',
+      moduleId: '2d-simplified-stress-check', title: '2D Simplified Calculation (Screening)',
       input: pipeSolverReportInput({ ...payload, profileShape: imported ? 'Imported route' : shape }, fixture),
       result, settings: engineeringDefaults, benchmarkStatus: fixture ? 'MOCK_LOADED' : 'NOT_RUN',
     });
@@ -416,14 +431,14 @@ export default function Bundle2DSolverView() {
            {/* Right viewport */}
            <div style={{ flex: 1, background: '#020617', display: 'flex', flexDirection: 'column', overflowY: 'auto' }}>
               <div style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', borderBottom: '1px solid #1e293b' }}>
-                 {isBenchmark ? <div data-testid="2d-benchmark-result">{benchmarkResult ? <><h3>{benchmarkResult.methodId} — {benchmarkResult.status}</h3><dl>{Object.entries(benchmarkResult.outputs || benchmarkResult.results || {}).map(([key,value]) => <React.Fragment key={key}><dt>{key}</dt><dd>{typeof value === 'number' ? value.toPrecision(8) : String(value)}</dd></React.Fragment>)}</dl></> : 'Awaiting benchmark evaluation'}</div> : imported ? <div><h3>Imported route coordinates (ft)</h3><table><thead><tr><th>Node</th><th>X</th><th>Y</th><th>Z</th></tr></thead><tbody>{importedRoute.nodes.map(node => <tr key={node.id}><td>{node.id}</td><td>{node.x.toFixed(3)}</td><td>{node.y.toFixed(3)}</td><td>{node.z.toFixed(3)}</td></tr>)}</tbody></table></div> : <Schematic2D shape={shape} inputs={displayGeom} onUpdate={updateGeom} />}
+                 {isBenchmark ? <div data-testid="2d-benchmark-result">{benchmarkResult ? <><h3>{benchmarkResult.methodId} — {benchmarkResult.status}</h3><dl>{Object.entries(benchmarkResult.outputs || benchmarkResult.results || {}).map(([key,value]) => <React.Fragment key={key}><dt>{key}</dt><dd>{typeof value === 'number' ? value.toPrecision(8) : String(value)}</dd></React.Fragment>)}</dl></> : 'Awaiting benchmark evaluation'}</div> : imported ? (importedRoute?.ok ? <div><h3>Imported route coordinates (ft)</h3><table><thead><tr><th>Node</th><th>X</th><th>Y</th><th>Z</th></tr></thead><tbody>{importedRoute.nodes.map(node => <tr key={node.id}><td>{node.id}</td><td>{node.x.toFixed(3)}</td><td>{node.y.toFixed(3)}</td><td>{node.z.toFixed(3)}</td></tr>)}</tbody></table></div> : <div data-testid="imported-2d-unsupported" style={{ padding: '24px', color: '#fca5a5', textAlign: 'center' }}><h3>Unsupported 2D Route (Screening Blocked)</h3><p>{importedRoute?.reason}</p></div>) : <Schematic2D shape={shape} inputs={displayGeom} onUpdate={updateGeom} />}
               </div>
 
               {results && !isBenchmark && (
                 <div data-testid="2d-calculation-results" style={{ padding: '24px', minHeight: '300px' }}>
                   <div style={{ fontSize: '16px', fontWeight: 'bold', marginBottom: '16px' }}>
-                    Evaluation Results — {results.status}
-                    <span style={{ marginLeft: '12px', color: '#10b981', fontSize: '12px' }}>— Method: {results.meta.methodologyUsed}</span>
+                    Screening Evaluation Results — {results.status}
+                    <span style={{ marginLeft: '12px', color: '#10b981', fontSize: '12px' }}>— Method: {results.meta.methodologyUsed} ({results.methodId})</span>
                   </div>
                   <table style={{ width: '100%', borderCollapse: 'collapse', background: '#0f172a', borderRadius: '8px', overflow: 'hidden' }}>
                     <thead>

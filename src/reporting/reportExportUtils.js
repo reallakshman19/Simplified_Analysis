@@ -26,6 +26,7 @@ export function renderHtmlPrintCalculationSheet(report, markdown) {
     ['Status', report?.calculationStatus || report?.status || 'UNKNOWN'],
     ['Module', report?.header?.module || report?.module],
     ['Method ID', report?.methodId],
+    ['Methodology', report?.methodologyLabel || report?.methodology],
     ['Formula IDs', Array.isArray(report?.formulaIds) ? report.formulaIds.join(', ') : undefined],
     ['Unit System', formatReportUnitSystem(report?.unitSystem)],
     ['Benchmark Status', report?.benchmarkStatus],

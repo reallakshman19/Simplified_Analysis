@@ -118,6 +118,40 @@ export const METHOD_REGISTRY = {
     limitations: [],
     benchmarkCaseIds: ['EXT-FLANG-001']
   },
+  FLUOR_GUIDED_CANTILEVER_MIST: {
+    methodId: 'FLUOR_GUIDED_CANTILEVER_MIST',
+    title: 'Fluor 3D guided cantilever (3EI/L³) + MIST + Koves screening',
+    discipline: 'mechanical-piping',
+    qualificationLevel: 'SCREENING',
+    applicableModules: ['calc-extended'],
+    formulaIds: [
+      'GUIDED_CANTILEVER_F_3EID_OVER_L3',
+      'CANTILEVER_STRESS_M_OVER_Z',
+      'MIST_VENDOR_LOAD_SCREENING',
+      'KOVES_EQUIVALENT_LOAD'
+    ],
+    requiredInputs: ['nodes', 'segments', 'anchors', 'inputs'],
+    requiredUnits: { coordinate: 'ft', force: 'lbf', stress: 'psi', moment: 'in-lbf', pressure: 'psi' },
+    limitations: ['Two-anchor orthogonal screening only (Guided Cantilever + MIST + Koves); not a final code-compliance stress analysis.'],
+    benchmarkCaseIds: []
+  },
+  '2D_BUNDLE_GUIDED_CANTILEVER': {
+    methodId: '2D_BUNDLE_GUIDED_CANTILEVER',
+    title: 'Simp. 2D Bundle equations (3EI/L³ with guide friction) + MIST + Koves screening',
+    discipline: 'mechanical-piping',
+    qualificationLevel: 'SCREENING',
+    applicableModules: ['calc-extended'],
+    formulaIds: [
+      'GUIDED_CANTILEVER_F_3EID_OVER_L3',
+      'CANTILEVER_STRESS_M_OVER_Z',
+      'MIST_VENDOR_LOAD_SCREENING',
+      'KOVES_EQUIVALENT_LOAD'
+    ],
+    requiredInputs: ['nodes', 'segments', 'anchors', 'inputs'],
+    requiredUnits: { coordinate: 'ft', force: 'lbf', stress: 'psi', moment: 'in-lbf', pressure: 'psi' },
+    limitations: ['Two-anchor orthogonal screening only (Simp. 2D Bundle friction factor + MIST + Koves); not a final code-compliance stress analysis.'],
+    benchmarkCaseIds: []
+  },
 
   PIPE_DATA_LOOKUP: {
     methodId: 'PIPE_DATA_LOOKUP',

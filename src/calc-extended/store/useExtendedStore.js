@@ -5,6 +5,26 @@ import { canonicalToExtended } from '../../core/geometry/adapters/canonicalToExt
 import { pcfToCanonicalGeometry } from '../../core/geometry/adapters/pcfToCanonicalGeometry';
 import { sketcherToCanonicalGeometry } from '../../core/geometry/adapters/sketcherToCanonicalGeometry';
 
+import { validateExtendedTwoAnchorRoute } from '../solver/extendedTopologyValidation.js';
+
+function computeExtendedStatus(nodes, segments, anchors) {
+  if (!Array.isArray(nodes) || nodes.length < 2 || !Array.isArray(segments) || segments.length === 0) {
+    return { calculationStatus: 'AWAITING_GEOMETRY', routeCheck: null };
+  }
+  const routeCheck = validateExtendedTwoAnchorRoute(nodes, segments, anchors, { requireAnchors: false });
+  if (!routeCheck.ok) {
+    return { calculationStatus: 'UNSUPPORTED_GEOMETRY', routeCheck };
+  }
+  const anchorsReady = Boolean(anchors?.anchor1 && anchors?.anchor2 && anchors.anchor1 !== anchors.anchor2);
+  return { calculationStatus: anchorsReady ? 'READY' : 'AWAITING_ANCHORS', routeCheck };
+}
+
+function appendRouteDiagnostic(diagnostics = [], routeCheck) {
+  if (!routeCheck || routeCheck.ok) return diagnostics;
+  if (diagnostics.some((diag) => diag?.code === routeCheck.code)) return diagnostics;
+  return [...diagnostics, { severity: 'ERROR', code: routeCheck.code, message: routeCheck.reason }];
+}
+
 const initialState = {
   // Global Settings
   methodology: 'FLUOR', // 'FLUOR' | '2D_BUNDLE'
@@ -104,14 +124,15 @@ export const useExtendedStore = create((set) => ({
 
     const marked = nodesClone.filter(node => node.restraint === 'ANCHOR');
     const anchors = marked.length === 2 ? { anchor1: marked[0].id, anchor2: marked[1].id } : { anchor1: null, anchor2: null };
+    const { calculationStatus, routeCheck } = computeExtendedStatus(nodesClone, segmentsClone, anchors);
     return {
       importedCanonicalGeometry: canonicalGeometry,
       nodes: nodesClone,
       segments: segmentsClone,
       anchors,
-      calculationStatus: nodesClone.length >= 2 && segmentsClone.length > 0 ? (anchors.anchor1 && anchors.anchor2 ? 'READY' : 'AWAITING_ANCHORS') : 'AWAITING_GEOMETRY',
+      calculationStatus,
       results: null,
-      importDiagnostics: extendedPayload.diagnostics || [],
+      importDiagnostics: appendRouteDiagnostic(extendedPayload.diagnostics || [], routeCheck),
       importSummary: extendedPayload.summary || null,
     };
   }),
@@ -120,14 +141,15 @@ export const useExtendedStore = create((set) => ({
   importFromGlobal: (globalNodes, globalSegments) => set(() => {
     const nodesClone = JSON.parse(JSON.stringify(globalNodes || []));
     const segmentsClone = JSON.parse(JSON.stringify(globalSegments || []));
+    const { calculationStatus, routeCheck } = computeExtendedStatus(nodesClone, segmentsClone, { anchor1: null, anchor2: null });
 
     return {
       nodes: nodesClone,
       segments: segmentsClone,
       anchors: { anchor1: null, anchor2: null },
-      calculationStatus: nodesClone.length >= 2 && segmentsClone.length > 0 ? 'AWAITING_ANCHORS' : 'AWAITING_GEOMETRY',
+      calculationStatus,
       results: null,
-      importDiagnostics: [],
+      importDiagnostics: appendRouteDiagnostic([], routeCheck),
       importSummary: { source: 'legacy-global', nodeCount: nodesClone.length, segmentCount: segmentsClone.length },
     };
   }),
@@ -145,14 +167,17 @@ export const useExtendedStore = create((set) => ({
 
     const canonical = pcfToCanonicalGeometry(filtered, { source: 'viewer-selection', unit: 'mm' });
     const extendedPayload = canonicalToExtended(canonical, { source: 'viewer-selection' });
+    const nodesClone = JSON.parse(JSON.stringify(extendedPayload.nodes || []));
+    const segmentsClone = JSON.parse(JSON.stringify(extendedPayload.segments || []));
+    const { calculationStatus, routeCheck } = computeExtendedStatus(nodesClone, segmentsClone, { anchor1: null, anchor2: null });
 
     set({
-      nodes: JSON.parse(JSON.stringify(extendedPayload.nodes || [])),
-      segments: JSON.parse(JSON.stringify(extendedPayload.segments || [])),
+      nodes: nodesClone,
+      segments: segmentsClone,
       anchors: { anchor1: null, anchor2: null },
-      calculationStatus: extendedPayload.nodes.length >= 2 && extendedPayload.segments.length > 0 ? 'AWAITING_ANCHORS' : 'AWAITING_GEOMETRY',
+      calculationStatus,
       results: null,
-      importDiagnostics: extendedPayload.diagnostics || [],
+      importDiagnostics: appendRouteDiagnostic(extendedPayload.diagnostics || [], routeCheck),
       importSummary: extendedPayload.summary || null,
     });
     alert(`Imported ${extendedPayload.nodes.length} nodes and ${extendedPayload.segments.length} segments from canonical Viewer geometry.`);
@@ -168,13 +193,17 @@ export const useExtendedStore = create((set) => ({
       return;
     }
 
+    const nodesClone = JSON.parse(JSON.stringify(extendedPayload.nodes || []));
+    const segmentsClone = JSON.parse(JSON.stringify(extendedPayload.segments || []));
+    const { calculationStatus, routeCheck } = computeExtendedStatus(nodesClone, segmentsClone, { anchor1: null, anchor2: null });
+
     set({
-      nodes: JSON.parse(JSON.stringify(extendedPayload.nodes || [])),
-      segments: JSON.parse(JSON.stringify(extendedPayload.segments || [])),
+      nodes: nodesClone,
+      segments: segmentsClone,
       anchors: { anchor1: null, anchor2: null },
-      calculationStatus: extendedPayload.nodes.length >= 2 && extendedPayload.segments.length > 0 ? 'AWAITING_ANCHORS' : 'AWAITING_GEOMETRY',
+      calculationStatus,
       results: null,
-      importDiagnostics: extendedPayload.diagnostics || [],
+      importDiagnostics: appendRouteDiagnostic(extendedPayload.diagnostics || [], routeCheck),
       importSummary: extendedPayload.summary || null,
     });
     alert(`Imported ${extendedPayload.nodes.length} nodes and ${extendedPayload.segments.length} segments from canonical Sketcher geometry.`);
@@ -183,15 +212,15 @@ export const useExtendedStore = create((set) => ({
   // Anchor Assignment
   setAnchor: (anchorNum, nodeId) => set((state) => {
     const newAnchors = { ...state.anchors, [`anchor${anchorNum}`]: nodeId };
-    const status = newAnchors.anchor1 && newAnchors.anchor2 && newAnchors.anchor1 !== newAnchors.anchor2 && state.nodes.some(n => n.id === newAnchors.anchor1) && state.nodes.some(n => n.id === newAnchors.anchor2) ? 'READY' : 'AWAITING_ANCHORS';
-    return { anchors: newAnchors, calculationStatus: status };
+    const { calculationStatus } = computeExtendedStatus(state.nodes, state.segments, newAnchors);
+    return { anchors: newAnchors, calculationStatus };
   }),
 
   // Set Results from Solver
-  setResults: (results) => set({
+  setResults: (results) => set((state) => ({
     results,
-    calculationStatus: results ? 'CALCULATED' : 'AWAITING_ANCHORS'
-  }),
+    calculationStatus: results ? 'CALCULATED' : computeExtendedStatus(state.nodes, state.segments, state.anchors).calculationStatus,
+  })),
 
   // Inject Golden Master mock data
   loadMockData: (mockObj) => set({
@@ -214,7 +243,10 @@ export const useExtendedStore = create((set) => ({
 useExtendedStore.subscribe((state, previous) => {
   if (['nodes', 'segments', 'anchors', 'inputs', 'vessel', 'constraints', 'boundaryMovement', 'methodology'].some(key => state[key] !== previous[key])) {
     useAppStore.getState().markResultsStale();
-    if (state.results) useExtendedStore.setState({ results: null, calculationStatus: state.anchors.anchor1 && state.anchors.anchor2 && state.anchors.anchor1 !== state.anchors.anchor2 ? 'READY' : 'AWAITING_ANCHORS' });
+    if (state.results) {
+      const { calculationStatus } = computeExtendedStatus(state.nodes, state.segments, state.anchors);
+      useExtendedStore.setState({ results: null, calculationStatus });
+    }
   }
 });
 

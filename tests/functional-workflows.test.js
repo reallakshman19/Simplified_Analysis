@@ -24,6 +24,13 @@ import { isSimplifiedTabId } from '../src/config/uiTabs.js';
 import { inputForDisplay, inputFromDisplay, projectDisplayUnit } from '../src/calc-extended/utils/units.js';
 import { buildReportPayload } from '../src/reporting/buildReportPayload.js';
 import { evaluateReportIssueEligibility, REPORT_ISSUE_STATUS } from '../src/reporting/reportIssueWorkflow.js';
+import { lookupMethod } from '../src/engineering-methods/methodRegistry.js';
+import {
+  createEngineeringCalculationReport,
+  createReportJsonSnapshot,
+  renderMarkdownCalculationSheet,
+} from '../src/reporting/index.js';
+import { renderHtmlPrintCalculationSheet } from '../src/reporting/reportExportUtils.js';
 
 const route = {
   schemaVersion: 'canonical-geometry-v1', source: 'sketcher', unit: 'mm',
@@ -65,8 +72,11 @@ test('actual imported route reaches ExtendedSolver with original node IDs, feet 
   const result = runExtendedSolver({
     nodes: input.nodes, segments: input.segments, anchors: input.anchors,
     inputs: { material: 'Carbon Steel', pipeSize: 8, schedule: '40', tOperate: 300, corrosionAllowance: 0, millTolerance: 0, frictionFactor: 0.3 },
-    vessel: {}, boundaryMovement: { x:0,y:0,z:0 }, constraints: { maxStress:20000 }, methodology:'FLUOR',
+    vessel: { flangeCheckApplicable: false }, boundaryMovement: { x:0,y:0,z:0 }, constraints: { maxStress:20000 }, methodology:'FLUOR',
   });
+  assert.equal(result.flange.status, 'NOT_APPLICABLE');
+  assert.equal(result.flange.applicable, false);
+  assert.equal(result.status, 'SCREENING_ONLY');
   close(result.axes.X.netDiff, 10);
   close(result.axes.X.bendingLeg,20);
   close(result.axes.Y.netDiff,20);
@@ -444,6 +454,42 @@ test('Extended 3D checks signed stress magnitude and rejects movement without fl
   assert.ok(blocked.diagnostics.some(({ code }) => code === 'EXT_AXIS_NO_FLEXIBILITY'));
 });
 
+test('Extended solver rejects unsupported specifications and exhausted wall before calculating [SIMULATED]', () => {
+  const run = (overrides, methodology) => runExtendedSolver({
+    ...L_Bend_GM,
+    vessel: { ...L_Bend_GM.vessel, vendorNozzleLoads: { F_r: 0, M_l: 0, M_c: 0 } },
+    inputs: { ...L_Bend_GM.inputs, ...overrides },
+    methodology,
+  });
+
+  for (const methodology of ['FLUOR', '2D_BUNDLE']) {
+    assert.equal(run({}, methodology).status, 'PASSED');
+    for (const tOperate of [70, 700]) {
+      assert.ok(Number.isFinite(run({ tOperate }, methodology).axes.X.force));
+    }
+
+    for (const [overrides, code] of [
+      [{ material: 'Unknown material' }, 'EXT_MATERIAL_UNSUPPORTED'],
+      [{ pipeSize: 999 }, 'EXT_PIPE_SECTION_UNSUPPORTED'],
+      [{ schedule: '999' }, 'EXT_PIPE_SECTION_UNSUPPORTED'],
+      [{ tOperate: 69 }, 'EXT_OPERATING_TEMPERATURE_OUT_OF_RANGE'],
+      [{ tOperate: 5000 }, 'EXT_OPERATING_TEMPERATURE_OUT_OF_RANGE'],
+      [{ tOperate: ' ' }, 'EXT_OPERATING_TEMPERATURE_OUT_OF_RANGE'],
+      [{ corrosionAllowance: -0.1 }, 'EXT_WALL_ADJUSTMENTS_INVALID'],
+      [{ millTolerance: 100 }, 'EXT_WALL_ADJUSTMENTS_INVALID'],
+      [{ corrosionAllowance: 2, millTolerance: undefined }, 'EXT_EFFECTIVE_WALL_INVALID'],
+      [{ corrosionAllowance: 0.322 }, 'EXT_EFFECTIVE_WALL_INVALID'],
+    ]) {
+      const result = run(overrides, methodology);
+      assert.equal(result.status, 'NOT_QUALIFIED', code);
+      assert.equal(result.diagnostics[0].code, code);
+      assert.ok(Object.values(result.axes).every(axis => axis.status === 'NOT_QUALIFIED' && axis.force === null && axis.stress === null));
+      assert.equal(result.mist.status, 'NOT_QUALIFIED');
+      assert.equal(result.flange.status, 'NOT_QUALIFIED');
+    }
+  }
+});
+
 test('rack nozzle screening requires explicit loads and positive allowables [SIMULATED]', () => {
   const { input } = JSON.parse(readFileSync('benchmarks/fixtures/piperack/PR-MIST-FAIL-001.json', 'utf8'));
   for (const [overrides, status] of [
@@ -482,4 +528,310 @@ test('Extended 3D keeps valid zero loads and propagates each governing failure [
   assert.equal(flangeFailure.mist.status, 'NOT_QUALIFIED');
   assert.equal(flangeFailure.flange.status, 'FAIL');
   assert.equal(flangeFailure.status, 'FAILED');
+});
+
+test('Phase 1: Pipe Solver methodologies resolve distinct registered method labels and screening report fields [SIMULATED]', () => {
+  const fluor = runExtendedSolver({ ...L_Bend_GM, methodology: 'FLUOR' });
+  const bundle = runExtendedSolver({ ...L_Bend_GM, methodology: '2D_BUNDLE' });
+  assert.equal(fluor.methodId, 'FLUOR_GUIDED_CANTILEVER_MIST');
+  assert.equal(bundle.methodId, '2D_BUNDLE_GUIDED_CANTILEVER');
+  assert.equal(lookupMethod(fluor.methodId).ok, true);
+  assert.equal(lookupMethod(bundle.methodId).ok, true);
+  assert.match(fluor.meta.methodologyUsed, /Fluor \(Guided Cantilever \+ MIST \+ Koves\)/);
+  assert.match(bundle.meta.methodologyUsed, /Simp\. 2D Bundle Equations \(3EI\/L³ \+ Friction\) \+ MIST \+ Koves/);
+
+  const fluorReport = createEngineeringCalculationReport({
+    title: '3D Pipe Solver Screening Calculation Sheet',
+    module: 'calc-extended',
+    status: fluor.status,
+    methodId: fluor.methodId,
+    formulaIds: fluor.formulaIds,
+    unitSystem: fluor.unitSystem,
+    input: { methodology: 'FLUOR' },
+    result: fluor,
+    benchmarkStatus: 'NOT_RUN',
+  });
+  const bundleMd = renderMarkdownCalculationSheet(createEngineeringCalculationReport({
+    title: '3D Pipe Solver Screening Calculation Sheet',
+    module: 'calc-extended',
+    status: bundle.status,
+    methodId: bundle.methodId,
+    formulaIds: bundle.formulaIds,
+    unitSystem: bundle.unitSystem,
+    input: { methodology: '2D_BUNDLE' },
+    result: bundle,
+    benchmarkStatus: 'NOT_RUN',
+  }));
+  const fluorMd = renderMarkdownCalculationSheet(fluorReport);
+  const fluorHtml = renderHtmlPrintCalculationSheet(fluorReport, fluorMd);
+  assert.match(fluorMd, /Screening Calculation Sheet/);
+  assert.match(fluorMd, /Methodology: .*Fluor \(Guided Cantilever \+ MIST \+ Koves\)/);
+  assert.match(bundleMd, /Methodology: .*Simp\. 2D Bundle Equations \(3EI\/L³ \+ Friction\)/);
+  assert.match(fluorHtml, /<td><strong>Methodology<\/strong><\/td><td>/);
+  assert.match(fluorMd, /Simplified screening\/design-aid calculation/);
+
+  const rpt001 = JSON.parse(readFileSync('benchmarks/fixtures/reporting/RPT-001.json', 'utf8'));
+  const snapshot = createReportJsonSnapshot(rpt001.input);
+  assert.equal(snapshot.stableHash, rpt001.expected.stableHash);
+
+  const soloFluor = solvePipeRack(
+    [{ id: 'L10', sizeNps: 10, schedule: '40', material: 'Carbon Steel', tOperate: 500 }],
+    { anchorDistanceFt: 200, allowableStressPsi: 20000, defaultSpacingFt: 2.5, defaultSpacingSource: 'fixture', constantsSource: 'fixture', strictData: true },
+    'FLUOR',
+    { constantsSource: 'fixture' },
+  );
+  const soloBundle = solvePipeRack(
+    [{ id: 'L10', sizeNps: 10, schedule: '40', material: 'Carbon Steel', tOperate: 500 }],
+    { anchorDistanceFt: 200, allowableStressPsi: 20000, defaultSpacingFt: 2.5, defaultSpacingSource: 'fixture', constantsSource: 'fixture', strictData: true },
+    '2D_BUNDLE',
+    { constantsSource: 'fixture', frictionFactor: 0.3 },
+  );
+  assert.equal(soloFluor.methodologyUsed, 'Fluor Pipe Rack Loop Screening');
+  assert.equal(soloBundle.methodologyUsed, 'Simp. 2D Bundle Equations (Pipe Rack Loop + Friction)');
+});
+
+test('Phase 1: Extended 3D solver rejects branched, cyclic, disconnected, diagonal, and intermediate-anchor routes cleanly [SIMULATED]', () => {
+  const baseSpec = {
+    inputs: L_Bend_GM.inputs,
+    vessel: L_Bend_GM.vessel,
+    boundaryMovement: L_Bend_GM.boundaryMovement,
+    constraints: L_Bend_GM.constraints,
+    methodology: 'FLUOR',
+  };
+  const cases = [
+    [
+      'EXT_UNSUPPORTED_BRANCH',
+      {
+        nodes: [
+          { id: 'n1', x: 0, y: 0, z: 0 },
+          { id: 'n2', x: 20, y: 0, z: 0 },
+          { id: 'n3', x: 40, y: 0, z: 0 },
+          { id: 'n4', x: 20, y: 20, z: 0 },
+        ],
+        segments: [
+          { id: 's1', startNodeId: 'n1', endNodeId: 'n2' },
+          { id: 's2', startNodeId: 'n2', endNodeId: 'n3' },
+          { id: 's3', startNodeId: 'n2', endNodeId: 'n4', type: 'BRANCH' },
+        ],
+        anchors: { anchor1: 'n1', anchor2: 'n3' },
+      },
+    ],
+    [
+      'EXT_UNSUPPORTED_TOPOLOGY',
+      {
+        nodes: [
+          { id: 'n1', x: 0, y: 0, z: 0 },
+          { id: 'n2', x: 20, y: 0, z: 0 },
+          { id: 'n3', x: 20, y: 20, z: 0 },
+          { id: 'n4', x: 0, y: 20, z: 0 },
+        ],
+        segments: [
+          { id: 's1', startNodeId: 'n1', endNodeId: 'n2' },
+          { id: 's2', startNodeId: 'n2', endNodeId: 'n3' },
+          { id: 's3', startNodeId: 'n3', endNodeId: 'n4' },
+          { id: 's4', startNodeId: 'n4', endNodeId: 'n1' },
+        ],
+        anchors: { anchor1: 'n1', anchor2: 'n3' },
+      },
+    ],
+    [
+      'EXT_UNSUPPORTED_TOPOLOGY',
+      {
+        nodes: [
+          { id: 'n1', x: 0, y: 0, z: 0 },
+          { id: 'n2', x: 20, y: 0, z: 0 },
+          { id: 'n3', x: 40, y: 0, z: 0 },
+          { id: 'n4', x: 40, y: 20, z: 0 },
+        ],
+        segments: [
+          { id: 's1', startNodeId: 'n1', endNodeId: 'n2' },
+          { id: 's2', startNodeId: 'n3', endNodeId: 'n4' },
+        ],
+        anchors: { anchor1: 'n1', anchor2: 'n4' },
+      },
+    ],
+    [
+      'EXT_NON_ORTHOGONAL_OR_ZERO',
+      {
+        nodes: [
+          { id: 'n1', x: 0, y: 0, z: 0 },
+          { id: 'n2', x: 20, y: 15, z: 0 },
+          { id: 'n3', x: 20, y: 35, z: 0 },
+        ],
+        segments: [
+          { id: 's1', startNodeId: 'n1', endNodeId: 'n2' },
+          { id: 's2', startNodeId: 'n2', endNodeId: 'n3' },
+        ],
+        anchors: { anchor1: 'n1', anchor2: 'n3' },
+      },
+    ],
+    [
+      'EXT_INTERMEDIATE_ANCHORS',
+      {
+        nodes: L_Bend_GM.nodes,
+        segments: L_Bend_GM.segments,
+        anchors: { anchor1: 'n1', anchor2: 'n2' },
+      },
+    ],
+  ];
+
+  for (const [expectedCode, geometry] of cases) {
+    const blocked = runExtendedSolver({ ...baseSpec, ...geometry });
+    assert.equal(blocked.status, 'NOT_QUALIFIED');
+    assert.equal(blocked.axes.X.force, null);
+    assert.equal(blocked.axes.X.stress, null);
+    assert.equal(blocked.mist.interactionRatio, null);
+    assert.equal(blocked.flange.equivalentLoad, null);
+    assert.ok(blocked.diagnostics.some(({ code }) => code === expectedCode), `expected diagnostic ${expectedCode}`);
+  }
+});
+
+test('Phase 2: Carbon steel flange lookup matches local P-T rating and gasket tables with recorded basis [SIMULATED]', () => {
+  const result = runExtendedSolver({
+    ...L_Bend_GM,
+    vessel: { ...L_Bend_GM.vessel, vendorNozzleLoads: { F_r: 0, M_l: 0, M_c: 0 } },
+    methodology: 'FLUOR',
+  });
+  assert.equal(result.status, 'PASSED');
+  assert.equal(result.flange.status, 'PASS');
+  assert.equal(result.flange.ratingPsi, 655);
+  assert.equal(result.flange.gasketG_in, 10.625);
+  assert.equal(result.flange.basis.materialGroup, 'Carbon Steel (Group 1.1)');
+  assert.equal(result.flange.basis.flangeClass, 300);
+  assert.equal(result.flange.basis.lookupTemperature_F, 300);
+  assert.equal(result.flange.basis.ratingPsi, 655);
+  assert.equal(result.flange.basis.gasketG_in, 10.625);
+  assert.equal(result.engineeringDataSource.flangeRating.ratingPsi, 655);
+  assert.equal(result.engineeringDataSource.gasketDimension.G_in, 10.625);
+});
+
+test('Phase 2: flange design pressure above the rating fails even with zero vendor loads [SIMULATED]', () => {
+  const vendorNozzleLoads = { F_r: 0, M_l: 0, M_c: 0 };
+  const diagnosticCode = 'FLANGE_DESIGN_PRESSURE_EXCEEDS_RATING';
+
+  for (const [designPress, expectedFlangeStatus, expectedStatus] of [
+    [655, 'PASS', 'PASSED'],
+    [656, 'FAIL', 'FAILED'],
+    [1310, 'FAIL', 'FAILED'],
+  ]) {
+    const result = runExtendedSolver({
+      ...L_Bend_GM,
+      vessel: { ...L_Bend_GM.vessel, designPress, vendorNozzleLoads },
+      methodology: 'FLUOR',
+    });
+
+    assert.equal(result.flange.ratingPsi, 655);
+    assert.equal(result.flange.equivalentLoad, 0);
+    assert.equal(result.mist.status, 'PASS');
+    assert.equal(result.flange.status, expectedFlangeStatus);
+    assert.equal(result.status, expectedStatus);
+    assert.equal(result.diagnostics.some(({ code }) => code === diagnosticCode), designPress > 655);
+  }
+});
+
+test('Phase 2: Unsupported flange basis returns NOT_QUALIFIED without capacity, flows to Reports, and preserves FAILED precedence and 2D screening [SIMULATED]', () => {
+  const zeroLoads = { F_r: 0, M_l: 0, M_c: 0 };
+
+  // 1. Stainless Steel (Group 2.1 missing in flange_ratings.json)
+  const ssResult = runExtendedSolver({
+    ...L_Bend_GM,
+    inputs: { ...L_Bend_GM.inputs, material: 'Austenitic Stainless Steel 18 Cr 8 Ni' },
+    vessel: { ...L_Bend_GM.vessel, vendorNozzleLoads: zeroLoads },
+    methodology: 'FLUOR',
+  });
+  assert.equal(ssResult.status, 'NOT_QUALIFIED');
+  assert.equal(ssResult.flange.status, 'NOT_QUALIFIED');
+  assert.equal(ssResult.flange.ratingPsi, null);
+  assert.equal(ssResult.flange.allowableCapacity, null);
+  assert.ok(ssResult.diagnostics.some(({ code }) => code === 'FLANGE_MATERIAL_GROUP_UNSUPPORTED'));
+
+  const report = createEngineeringCalculationReport({
+    title: '3D Pipe Solver Screening Calculation Sheet',
+    module: 'calc-extended',
+    status: ssResult.status,
+    methodId: ssResult.methodId,
+    formulaIds: ssResult.formulaIds,
+    unitSystem: ssResult.unitSystem,
+    engineeringDataSource: ssResult.engineeringDataSource,
+    input: { methodology: 'FLUOR' },
+    result: ssResult,
+    benchmarkStatus: 'NOT_RUN',
+  });
+  const md = renderMarkdownCalculationSheet(report);
+  assert.equal(report.calculationStatus, 'NOT_QUALIFIED');
+  assert.match(md, /NOT_QUALIFIED/);
+  assert.match(md, /FLANGE_MATERIAL_GROUP_UNSUPPORTED/);
+
+  // 2. Missing gasket (Class 600 & NPS 16 Class 300)
+  for (const [pipeSize, flangeClass] of [[8, 600], [16, 300]]) {
+    const res = runExtendedSolver({
+      ...L_Bend_GM,
+      inputs: { ...L_Bend_GM.inputs, pipeSize },
+      vessel: { ...L_Bend_GM.vessel, flangeClass, vendorNozzleLoads: zeroLoads },
+      methodology: 'FLUOR',
+    });
+    assert.equal(res.status, 'NOT_QUALIFIED');
+    assert.equal(res.flange.status, 'NOT_QUALIFIED');
+    assert.equal(res.flange.gasketG_in, null);
+    assert.equal(res.flange.equivalentLoad, null);
+    assert.equal(res.flange.allowableCapacity, null);
+    assert.ok(res.diagnostics.some(({ code }) => code === 'FLANGE_GASKET_MISSING'));
+  }
+
+  // 3. Unsupported flange class & empty unflagged vessel object
+  for (const vessel of [
+    { ...L_Bend_GM.vessel, flangeClass: 900, vendorNozzleLoads: zeroLoads },
+    {},
+  ]) {
+    const res = runExtendedSolver({ ...L_Bend_GM, vessel, methodology: 'FLUOR' });
+    assert.equal(res.status, 'NOT_QUALIFIED');
+    assert.equal(res.flange.status, 'NOT_QUALIFIED');
+    assert.equal(res.flange.ratingPsi, null);
+    assert.equal(res.flange.allowableCapacity, null);
+    assert.ok(res.diagnostics.some(({ code }) => code === 'FLANGE_CLASS_UNSUPPORTED'));
+  }
+
+  // 4. Temperature below flange rating table floor (70 °F vs 100-700 °F) keeps pipe axes finite
+  const cold = runExtendedSolver({
+    ...L_Bend_GM,
+    inputs: { ...L_Bend_GM.inputs, tOperate: 70 },
+    vessel: { ...L_Bend_GM.vessel, vendorNozzleLoads: zeroLoads },
+    methodology: 'FLUOR',
+  });
+  assert.ok(Number.isFinite(cold.axes.X.force));
+  assert.equal(cold.flange.status, 'NOT_QUALIFIED');
+  assert.equal(cold.flange.ratingPsi, null);
+  assert.equal(cold.flange.allowableCapacity, null);
+  assert.equal(cold.status, 'NOT_QUALIFIED');
+  assert.ok(cold.diagnostics.some(({ code }) => code === 'FLANGE_TEMPERATURE_OUT_OF_RANGE'));
+
+  // 5. Existing FAILED precedence preserved when another check fails
+  const axisFailWithBadFlange = runExtendedSolver({
+    ...L_Bend_GM,
+    inputs: { ...L_Bend_GM.inputs, material: 'Austenitic Stainless Steel 18 Cr 8 Ni' },
+    boundaryMovement: { x: -100, y: 0, z: 0 },
+    vessel: { ...L_Bend_GM.vessel, vendorNozzleLoads: zeroLoads },
+    methodology: 'FLUOR',
+  });
+  assert.equal(axisFailWithBadFlange.axes.X.status, 'FAIL');
+  assert.equal(axisFailWithBadFlange.flange.status, 'NOT_QUALIFIED');
+  assert.equal(axisFailWithBadFlange.status, 'FAILED');
+
+  // 6. Placeholder / pipe-only callers stay working without bogus flange errors
+  for (const overrides of [
+    { material: 'Austenitic Stainless Steel 18 Cr 8 Ni' },
+    { pipeSize: 16 },
+    { tOperate: 70 },
+  ]) {
+    const pipeOnly = runExtendedSolver({
+      ...L_Bend_GM,
+      inputs: { ...L_Bend_GM.inputs, ...overrides },
+      vessel: { vesselOD: 0, vesselThk: 0, nozzleRad: 0, designPress: 0, flangeClass: 150, momentArm: 0, flangeCheckApplicable: false },
+      methodology: 'FLUOR',
+    });
+    assert.equal(pipeOnly.flange.status, 'NOT_APPLICABLE');
+    assert.equal(pipeOnly.flange.allowableCapacity, null);
+    assert.equal(pipeOnly.status, 'SCREENING_ONLY');
+    assert.equal(pipeOnly.diagnostics.some(({ code }) => String(code).startsWith('FLANGE_')), false);
+  }
 });
