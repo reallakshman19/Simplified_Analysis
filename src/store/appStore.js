@@ -6,7 +6,8 @@ import { selectCanonicalSegments } from '../core/geometry/adapters/selectCanonic
 import { readFiniteNumber } from '../core/solvers/readFiniteNumber.js';
 import { buildBenchmarkLoadState } from '../benchmarking/benchmarkLaunch.js';
 import { deepFreeze } from '../benchmarking/tabBenchmarkContracts.js';
-import { DEFAULT_ENGINEERING_SETTINGS, hashEngineeringSettings } from '../data/engineeringDefaults/defaults.js';
+import { DEFAULT_ENGINEERING_SETTINGS, hashEngineeringSettings, normalizeEngineeringDefaults } from '../data/engineeringDefaults/defaults.js';
+import { resolveEngineeringSettings } from '../core/settings/resolveEngineeringSettings.js';
 import { buildReportPayload } from '../reporting/buildReportPayload.js';
 import { createReportRevision, evaluateReportIssueEligibility, REPORT_ISSUE_STATUS, REPORT_ISSUE_TYPE } from '../reporting/reportIssueWorkflow.js';
 
@@ -89,6 +90,7 @@ export const useAppStore = create(persist((set, get) => ({
   engineeringDefaults: { ...DEFAULT_ENGINEERING_SETTINGS },
   resultsStale: false,
   currentBenchmarkMock: null,
+  getResolvedEngineeringSettings: () => resolveEngineeringSettings(get().engineeringDefaults),
   setEngineeringDefault: (key, value) => set((state) => ({
     engineeringDefaults: { ...state.engineeringDefaults, [key]: value },
     resultsStale: true
@@ -255,7 +257,7 @@ export const useAppStore = create(persist((set, get) => ({
     set((state) => {
       const createdSequence = state.reportContextSequence + 1;
       const runId = `run-${createdSequence}`;
-      const settings = context.settings ?? state.engineeringDefaults;
+      const settings = context.settings ?? normalizeEngineeringDefaults(state.engineeringDefaults);
       return {
         activeReportContext: deepFreeze(structuredClone({
           ...context, settings, settingsHash: hashEngineeringSettings(settings), createdSequence, runId,

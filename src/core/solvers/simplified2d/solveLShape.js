@@ -1,45 +1,152 @@
-export function solveByGeneratingAndAbsorbingLegs({ geometryType, segments, nodes, params, assumptions = [], warnings = [] }) {
-  const getPos = (id) => nodes?.[id]?.pos || [0, 0, 0];
-  const legData = (segments || []).map((segment) => {
-    const start = getPos(segment.start || segment.startNode);
-    const end = getPos(segment.end || segment.endNode);
-    const length = Number(segment.trueLength) || Math.hypot(end[0] - start[0], end[1] - start[1], end[2] - start[2]);
-    return { segmentId: segment.id, length };
-  }).filter((leg) => Number.isFinite(leg.length) && leg.length > 0);
+import { classifySimplified2DGeometry } from './classify2DGeometry.js';
+import {
+  buildScreeningFailure,
+  evaluateScreeningStatus,
+  projectDirectionsToInches,
+  resolveSimplified2DParams,
+} from './simplified2dHelpers.js';
 
-  if (legData.length < 2) {
-    return { status: 'INVALID', geometryType, stats: { Lreq: 0, Scalc: 0, ratio: 0, genLeg: 0, absLeg: 0, dx: 0 }, warnings: [...warnings, 'At least two valid legs are required for simplified flexibility screening.'], assumptions, formulaTrace: [] };
+/**
+ * Axis-grouped L-shape guided cantilever screening across `(u, v)` plane directions.
+ */
+export function solveLShape({
+  geometryType = 'L_SHAPE',
+  classification: rawClassification,
+  segments = [],
+  nodes = {},
+  unit,
+  params = {},
+  resolvedParams: preResolvedParams,
+  assumptions = [],
+  warnings = [],
+} = {}) {
+  const effectiveUnit = unit ?? rawClassification?.unit ?? params.unit;
+  const classification = rawClassification || classifySimplified2DGeometry({ segments, nodes, unit: effectiveUnit });
+  const resolved = preResolvedParams || resolveSimplified2DParams(params, { segments, nodes, unit: effectiveUnit });
+
+  if (resolved.diagnostics.length > 0) {
+    return buildScreeningFailure({
+      geometryType,
+      status: 'NOT_QUALIFIED',
+      warnings: [...warnings, ...resolved.diagnostics.map((d) => d.message)],
+      assumptions,
+      diagnostics: resolved.diagnostics,
+    });
   }
 
-  const sorted = [...legData].sort((a, b) => b.length - a.length);
-  const genLeg = sorted[0].length;
-  const absLeg = sorted[1].length;
-  const deltaT = Number(params.deltaT) || 0;
-  const alpha = Number(params.alpha) || 0;
-  const E = Number(params.E) || 0;
-  const od = Number(params.od) || 0;
-  const Sa = Number(params.Sa) || 0;
-  const dx = genLeg * alpha * deltaT;
-  const numerator = 3 * E * od * dx;
-  const Lreq = Sa > 0 && numerator > 0 ? Math.sqrt(numerator / Sa) : 0;
-  const Scalc = absLeg > 0 ? numerator / (absLeg * absLeg) : Infinity;
+  const legs = projectDirectionsToInches(classification.directions || [], classification.plane || 'XY', resolved.scaleToIn);
+  const Lu_in = legs.reduce((sum, leg) => sum + leg.absU_in, 0);
+  const Lv_in = legs.reduce((sum, leg) => sum + leg.absV_in, 0);
+  const netU_in = Math.abs(legs.reduce((sum, leg) => sum + leg.du_in, 0));
+  const netV_in = Math.abs(legs.reduce((sum, leg) => sum + leg.dv_in, 0));
+
+  if (Lu_in <= 0 || Lv_in <= 0) {
+    return buildScreeningFailure({
+      geometryType,
+      status: 'NOT_QUALIFIED',
+      warnings: [...warnings, 'L-shape screening requires non-zero legs along both orthogonal plane axes.'],
+      assumptions,
+      diagnostics: [{ severity: 'ERROR', code: 'SIMPLIFIED_2D_NO_FLEXIBILITY_LEG', message: 'Orthogonal absorbing leg length is zero.' }],
+    });
+  }
+
+  const E = resolved.E_psi;
+  const od = resolved.od_in;
+  const Sa = resolved.Sa_psi;
+  const strain = resolved.strain;
+
+  if (strain === 0) {
+    return buildScreeningFailure({
+      geometryType,
+      status: 'NOT_QUALIFIED',
+      warnings: [...warnings, 'Thermal strain is zero (deltaT = 0); simplified expansion screening requires non-zero thermal expansion.'],
+      assumptions,
+      diagnostics: [{ severity: 'ERROR', code: 'SIMPLIFIED_2D_ZERO_THERMAL_STRAIN', message: 'Thermal strain is zero (deltaT = 0).' }],
+    });
+  }
+
+  const deltaU_in = netU_in * strain;
+  const deltaV_in = netV_in * strain;
+
+  const Sb_absorbV = (3 * E * od * deltaU_in) / (Lv_in * Lv_in);
+  const Sb_absorbU = (3 * E * od * deltaV_in) / (Lu_in * Lu_in);
+  const S_node = Math.hypot(Sb_absorbV, Sb_absorbU);
+
+  const Lreq_v = Sa > 0 && deltaU_in > 0 ? Math.sqrt((3 * E * od * deltaU_in) / Sa) : 0;
+  const Lreq_u = Sa > 0 && deltaV_in > 0 ? Math.sqrt((3 * E * od * deltaV_in) / Sa) : 0;
+  const Lreq = Math.max(Lreq_v, Lreq_u);
+
+  const genLeg = Math.max(netU_in, netV_in);
+  const absLeg = Math.min(Lu_in, Lv_in);
+  const dx = genLeg * strain;
+  const Scalc = S_node;
   const ratio = Sa > 0 && Number.isFinite(Scalc) ? Scalc / Sa : 0;
-  const status = ratio === 0 ? 'INVALID' : ratio > 1 ? 'FAIL' : ratio > 0.85 ? 'MARGINAL' : 'PASS';
+  const status = evaluateScreeningStatus(ratio);
+
+  const uAxis = classification.uAxis || 'X';
+  const vAxis = classification.vAxis || 'Y';
 
   return {
     status,
     geometryType,
-    stats: { Lreq, Scalc: Number.isFinite(Scalc) ? Scalc : 0, ratio, genLeg, absLeg, dx },
+    plane: classification.plane || 'XY',
+    stats: {
+      Lreq,
+      Lreq_u,
+      Lreq_v,
+      Scalc,
+      S_node,
+      Sb_absorbU,
+      Sb_absorbV,
+      ratio,
+      genLeg,
+      absLeg,
+      dx,
+      deltaU_in,
+      deltaV_in,
+      Lu_in,
+      Lv_in,
+      unit: 'in/psi',
+    },
     warnings,
     assumptions: [
       ...assumptions,
-      'Simplified screening uses the longest leg as generating leg and the next longest leg as absorbing leg.',
-      'This is not a final code stress analysis; use detailed analysis for final engineering decisions.',
+      `Axis-grouped L-shape screening checks thermal expansion along ${uAxis} (${Lu_in.toFixed(2)} in) absorbed by ${vAxis} (${Lv_in.toFixed(2)} in) and vice versa, combined via corner SRSS.`,
+      'This is a simplified screening check; verify elbow SIFs and nozzle loads before final design.',
     ],
+    diagnostics: [],
+    formulaIds: ['THERMAL_EXPANSION_ALPHA_L_DT', 'GUIDED_CANTILEVER_M_FL_OVER_2', 'SIMPLIFIED_2D_REQUIRED_LEG'],
     formulaTrace: [
-      { name: 'Thermal displacement', expression: 'dx = Lgen × alpha × deltaT', values: { Lgen: genLeg, alpha, deltaT, dx } },
-      { name: 'Required absorbing leg', expression: 'Lreq = sqrt((3 × E × OD × dx) / Sa)', values: { E, od, dx, Sa, Lreq } },
-      { name: 'Screening stress', expression: 'Scalc = (3 × E × OD × dx) / Labs²', values: { E, od, dx, Labs: absLeg, Scalc } },
+      {
+        id: 'THERMAL_EXPANSION_ALPHA_L_DT',
+        name: 'Biaxial thermal expansions',
+        expression: `delta_${uAxis} = L_${uAxis} × strain; delta_${vAxis} = L_${vAxis} × strain`,
+        substitution: `delta_${uAxis} = ${Lu_in.toFixed(3)} × ${strain.toExponential(4)} = ${deltaU_in.toFixed(4)} in`,
+        values: { Lu_in, Lv_in, netU_in, netV_in, strain, deltaU_in, deltaV_in },
+        units: 'in',
+        result: Math.max(deltaU_in, deltaV_in),
+      },
+      {
+        id: 'GUIDED_CANTILEVER_M_FL_OVER_2',
+        name: 'Orthogonal guided-cantilever leg stresses',
+        expression: `Sb_${vAxis} = 3·E·OD·delta_${uAxis} / L_${vAxis}²; Sb_${uAxis} = 3·E·OD·delta_${vAxis} / L_${uAxis}²`,
+        substitution: `max axis Sb = ${Math.max(Sb_absorbV, Sb_absorbU).toFixed(2)} psi; SRSS S_node = ${S_node.toFixed(2)} psi`,
+        values: { E, od, Sb_absorbV, Sb_absorbU, S_node },
+        units: 'psi',
+        result: S_node,
+      },
+      {
+        id: 'SIMPLIFIED_2D_REQUIRED_LEG',
+        name: 'Required perpendicular absorbing leg',
+        expression: 'Lreq = max(sqrt(3·E·OD·delta_u / Sa), sqrt(3·E·OD·delta_v / Sa))',
+        substitution: `Lreq = ${Lreq.toFixed(2)} in (ratio = ${ratio.toFixed(4)})`,
+        values: { Lreq_u, Lreq_v, Lreq, Sa, ratio },
+        units: 'in',
+        result: Lreq,
+      },
     ],
   };
 }
+
+/** Backward-compatible export alias preserved for direct module callers. */
+export const solveByGeneratingAndAbsorbingLegs = solveLShape;

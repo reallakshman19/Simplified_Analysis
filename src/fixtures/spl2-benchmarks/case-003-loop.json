@@ -1,10 +1,10 @@
 {
   "schemaVersion": "spl2-benchmark-v1",
   "id": "SPL2-U-LOOP-003",
-  "title": "Legacy SPL2 U-loop screening benchmark placeholder",
-  "source": "public/spl2-bundle retained as legacy benchmark oracle; numeric workbook parity to be filled after formal extraction",
+  "title": "SPL2 U-loop Kellogg elastic-center parity benchmark [ANALYTICAL_PARITY_SIMULATED]",
+  "source": "public/spl2-bundle/js/spl2/spl2_loop_algo.js (calcLoopFromSpreadsheet parity oracle)",
   "geometryType": "LOOP",
-  "status": "PENDING_NUMERIC_EXTRACTION",
+  "status": "ANALYTICAL_PARITY_SIMULATED",
   "input": {
     "unit": "mm",
     "segments": [
@@ -14,13 +14,29 @@
       { "id": "S4", "start": [7000, 2500], "end": [7000, 0] },
       { "id": "S5", "start": [7000, 0], "end": [11000, 0] }
     ],
-    "params": { "OD_mm": 273, "alpha_mm_per_m_C": 0.012, "C": 20 }
+    "params": {
+      "OD_mm": 273,
+      "t_mm": 9.27,
+      "alpha_mm_per_m_C": 0.012,
+      "C": 20,
+      "deltaT_C": 100,
+      "E_psi": 28300000,
+      "Sa_psi": 20000
+    }
   },
   "expected": {
-    "resultStatus": "PENDING",
-    "tolerancePct": 3
+    "methodId": "SIMPLIFIED_2D_LOOP_OR_MULTI_LEG",
+    "resultStatus": "PASS",
+    "Scalc_psi": 4798.701037786488,
+    "Sa_corner_psi": 4798.701037786488,
+    "Sb_top_psi": 3507.706523243804,
+    "Fx_lbf": 1016.174133534243,
+    "Fz_lbf": 97.52713658813177,
+    "Ix_ft3": 1345.3471731799766,
+    "ratio": 0.2399350518893244,
+    "tolerancePct": 0.001
   },
   "notes": [
-    "This is not a parity claim; it formalizes the future benchmark contract."
+    "Populated directly from calcLoopFromSpreadsheet oracle parity with unguided span G = S under [ANALYTICAL_PARITY_SIMULATED] status."
   ]
 }

@@ -3,8 +3,8 @@
 **PASS** · 36/36 browser cases · 18/18 analytical comparisons
 
 - **Input basis** [SIMULATED]
-- **Source revision** 17f5c32b4378ac37e00184424171fbf2c4ef81da
-- **Source SHA-256** edb070fc7878ee724b78a9c834c97cf741a901fd02e0bf3f92c486b5e7b0d5d7
+- **Source revision** 561661da136792b63e135598d8ae60e462f2b594
+- **Source SHA-256** f067baf6989a795f490663e9639a553710e7109320e1b679baf374716c130411
 - **Reproduce** npm run benchmark:pipe-solver
 - **Numerical tolerance** max(absolute, relative × |expected|) with absolute 1e-8 and relative 1e-9.
 
@@ -14,12 +14,12 @@ The [JSON record](pipe-solver-validation.json) contains case inputs, precision, 
 | --- | --- | --- | --- | --- | --- | --- |
 | workspace | RVM pipe and support | FLUOR | PRIMARY | — | **PASS** | `7f2618483d30bec3fbf7bd367933dbcf2e83b6f1d04abf59aeb4d80ddf424a88` |
 | workspace | RVM pipe and support | 2D_BUNDLE | PRIMARY | — | **PASS** | `7f2618483d30bec3fbf7bd367933dbcf2e83b6f1d04abf59aeb4d80ddf424a88` |
-| 2d | L-Shape | FLUOR | PRIMARY | SCREENING_ONLY | **PASS** | `68eee5ac45397ba3eb0f99afa9621b81d7122681cafdaf43c3e415b26b1553a8` |
-| 2d | L-Shape | 2D_BUNDLE | PRIMARY | SCREENING_ONLY | **PASS** | `083e7b995cbd0ecfa1a118cd3f7720ee0830f9d47443bbd0b3712d55427a89a0` |
-| 2d | Z-Shape | FLUOR | PRIMARY | SCREENING_ONLY | **PASS** | `32358f7f406fe4a20608aaee0264f82b82904f044cba2cc90169ef7fa6b3cfdc` |
-| 2d | Z-Shape | 2D_BUNDLE | PRIMARY | SCREENING_ONLY | **PASS** | `a93d5f7a897d29aa0cfccd220d9aab82fd85349631c0d75257c2bba67a9982ac` |
-| 2d | U-Loop | FLUOR | PRIMARY | SCREENING_ONLY | **PASS** | `565cd5349e2b06bb1a69c06cd83b171db0476720687d7fc065075f49beb1d6cb` |
-| 2d | U-Loop | 2D_BUNDLE | PRIMARY | SCREENING_ONLY | **PASS** | `8ba815d5e494db2d6afaaabde86c309059ba831bd3b1d2b11700f3da2dc37cdd` |
+| 2d | L-Shape | FLUOR | PRIMARY | SCREENING_ONLY | **PASS** | `eb7cb558a60c8f1bb7990a1888efad62e6c818200bf47d79327ad7b4e1cfe948` |
+| 2d | L-Shape | 2D_BUNDLE | PRIMARY | SCREENING_ONLY | **PASS** | `56611b551b247fe27325830e64e94eb2eb360b443c689771ec8a450a018c1dda` |
+| 2d | Z-Shape | FLUOR | PRIMARY | SCREENING_ONLY | **PASS** | `c41773f85649e55e34280e4b20e2175a95dbb8ab11892f61703a141a5a1a85bc` |
+| 2d | Z-Shape | 2D_BUNDLE | PRIMARY | SCREENING_ONLY | **PASS** | `dcdac79218f3c817d6a4d95a079440a10cdefb49f0a48a21a5869999900b6fbb` |
+| 2d | U-Loop | FLUOR | PRIMARY | SCREENING_ONLY | **PASS** | `5119cf9365de30e9891135d424a7a7579b36ce83c7bc38bdd55087b7bc764dd4` |
+| 2d | U-Loop | 2D_BUNDLE | PRIMARY | SCREENING_ONLY | **PASS** | `982a08f3868a4429c62ea4f0c99c6f53e038cefc17ccad051e65dc9b791272ee` |
 | 3d | L-bend | FLUOR | PRIMARY | SCREENING_ONLY | **PASS** | `a68d1ac4edc69695bb2cf21a4c61c4c6cd6ab678fd001b6b93615e4014d3f40a` |
 | 3d | L-bend | 2D_BUNDLE | PRIMARY | SCREENING_ONLY | **PASS** | `e4935b7e74a50a3a8f8ba5d50bbbd04a9b64944087d4ddb263512a058f1d8094` |
 | 3d | Z-offset | FLUOR | PRIMARY | SCREENING_ONLY | **PASS** | `cb8614fd79aa55cd3c941763e3bbc5422bbc5c696eee9e64651871c6cd9b1ca1` |
@@ -36,12 +36,12 @@ The [JSON record](pipe-solver-validation.json) contains case inputs, precision, 
 | config | NPS 8 Schedule 40 carbon steel | 2D_BUNDLE | PRIMARY | — | **PASS** | `74d0fd112b0897b3667749dfb3c58f48e2ffb5a0d50ea945b3d8510144c35905` |
 | debug | 3D Ten-leg multiplane trace | FLUOR | PRIMARY | — | **PASS** | `682bb70dacc09c1ba955f8dcb9bdf9e6e6695faa92491f54873e73e68421153c` |
 | debug | 3D Ten-leg multiplane trace | 2D_BUNDLE | PRIMARY | — | **PASS** | `682bb70dacc09c1ba955f8dcb9bdf9e6e6695faa92491f54873e73e68421153c` |
-| 2d | U-Loop overstress | FLUOR | REGRESSION | FAILED | **PASS** | `263e4b78e7846e03d9b4a685ea5197cdc8221b7f708324efe8db0336c21cdf77` |
-| 2d | U-Loop overstress | 2D_BUNDLE | REGRESSION | FAILED | **PASS** | `27fdd212b5b2f14efd252e1aba66dc79bc07dc2f537c93e4669c06bd6e053295` |
+| 2d | U-Loop overstress | FLUOR | REGRESSION | FAILED | **PASS** | `3dbfa468f2e572a55e65135bafddd5e6724a275955c62a8063d590b5adc34305` |
+| 2d | U-Loop overstress | 2D_BUNDLE | REGRESSION | FAILED | **PASS** | `375ce53a993a3487935ae48275656ca3ff1df78c79d394641142e3f3442535b4` |
 | 2d | U-Loop width equals span | FLUOR | REGRESSION | — | **PASS** | `bfe1113910a9dfd8c23a75c31d4e55b08bcc025a5ce51fe4cacc54dc4e1619ef` |
 | 2d | U-Loop width equals span | 2D_BUNDLE | REGRESSION | — | **PASS** | `bfe1113910a9dfd8c23a75c31d4e55b08bcc025a5ce51fe4cacc54dc4e1619ef` |
-| 2d | Sketcher L-route handoff | FLUOR | REGRESSION | FAILED | **PASS** | `4d63798419758f7963a6cca0a6d260e6fd2971d9264e584a206a703a534a43c8` |
-| 2d | Sketcher L-route handoff | 2D_BUNDLE | REGRESSION | FAILED | **PASS** | `41e61b7cf0c1187cf112acd36d7b87f6641b072317ef43b574e5a70d2d383153` |
+| 2d | Sketcher L-route handoff | FLUOR | REGRESSION | SCREENING_ONLY | **PASS** | `75a83bfc7e7db36a6682309881e1e433222527a8a6522bdf58de287c8defdaea` |
+| 2d | Sketcher L-route handoff | 2D_BUNDLE | REGRESSION | SCREENING_ONLY | **PASS** | `8da16214773ab2196878e3368faf09b3f7e8027c785f3a6614e664a29f5afe08` |
 | piperack | Nested U-loops wider than anchor span | FLUOR | REGRESSION | NOT_QUALIFIED | **PASS** | `e817e0b308753e30873fa884fdd58c9dac5e5b66b099af15b683dd73ebe88495` |
 | piperack | Nested U-loops wider than anchor span | 2D_BUNDLE | REGRESSION | NOT_QUALIFIED | **PASS** | `4b9c59158275808fcf37b7c61e9836019cad12e7022498cd5318fe4df44437d6` |
 | piperack | Vessel line with missing loads | FLUOR | REGRESSION | NOT_QUALIFIED | **PASS** | `f41b38c7b7de72c58ae7d05bb66a8f26bff6e6b3d6cf72b871f7952921714bfe` |

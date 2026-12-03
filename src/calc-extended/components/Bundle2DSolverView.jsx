@@ -266,13 +266,14 @@ export default function Bundle2DSolverView() {
     manual2DProfile,
     imported2D,
     projectLoadSequence,
+    pulledSettings,
     update2DShape,
     update2DDimension,
     setImported2DAnchors,
     setImported2DSpecConfirmed,
     syncImported2DFromPayload,
   } = useExtendedStore();
-  const unitSystem = projectDisplayUnit(engineeringDefaults.projectUnitSystem);
+  const unitSystem = projectDisplayUnit((currentBenchmarkMock ? engineeringDefaults : pulledSettings).projectUnitSystem);
   const imported = analysisPayload?.schemaVersion === 'simplified-2d-v1' && !currentBenchmarkMock;
   const importedRoute = useMemo(() => imported ? prepareImported2D(analysisPayload.sourceGeometry || analysisPayload.canonicalGeometry, analysisPayload.plane) : null, [imported, analysisPayload]);
   const currentImported2D = imported && imported2D.analysisPayload === analysisPayload ? imported2D : null;
@@ -289,7 +290,7 @@ export default function Bundle2DSolverView() {
   const { shape, geometry: geom } = manual2DProfile;
 
   const displayGeom = Object.fromEntries(Object.entries(geom).map(([k,v]) => [k, unitSystem === 'Metric' ? ImperialToMetric.ft_to_m(v) : v]));
-  useEffect(() => { setResults(null); setError(''); }, [globalInputs, methodology, engineeringDefaults, fixture]);
+  useEffect(() => { setResults(null); setError(''); }, [globalInputs, methodology, pulledSettings, fixture]);
   const updateGeom = (k, v) => {
     update2DDimension(k, unitSystem === 'Metric' ? MetricToImperial.m_to_ft(Number(v)) : Number(v));
     setError('');
@@ -320,15 +321,15 @@ export default function Bundle2DSolverView() {
       return;
     }
 
-    const engineInputs = { ...globalInputs, frictionFactor: engineeringDefaults.rackFrictionFactor };
+    const engineInputs = { ...globalInputs, frictionFactor: pulledSettings.rackFrictionFactor };
     if (imported && Number.isFinite(analysisPayload.designTemperature_F)) engineInputs.tOperate = analysisPayload.designTemperature_F;
 
-    // A pipe-only check has no vessel flange to qualify.
-    const allowableStressPsi = constraints?.maxStress ?? engineeringDefaults.allowableStressPsi;
+    // Mock an empty vessel so 2D pipe screening skips MIST and Koves flange checks.
+    const allowableStressPsi = constraints?.maxStress ?? pulledSettings.allowableStressPsi;
     const payload = {
       ...route, inputs: engineInputs, boundaryMovement: {x:0, y:0, z:0},
       constraints: { maxStress: allowableStressPsi }, vessel: { vesselOD: 0, vesselThk: 0, nozzleRad: 0, designPress: 0, flangeClass: 150, momentArm: 0, flangeCheckApplicable: false },
-      methodology, shortDropLimit_ft: engineeringDefaults.shortDropLimit_ft
+      methodology, shortDropLimit_ft: pulledSettings.shortDropLimit_ft
     };
 
     // Evaluate using the core mathematical engine
@@ -357,7 +358,7 @@ export default function Bundle2DSolverView() {
     publishActiveReportContext({
       moduleId: '2d-simplified-stress-check', title: '2D Simplified Calculation (Screening)',
       input: pipeSolverReportInput({ ...payload, profileShape: imported ? 'Imported route' : shape }, fixture),
-      result, settings: engineeringDefaults, benchmarkStatus: fixture ? 'MOCK_LOADED' : 'NOT_RUN',
+      result, settings: pulledSettings, benchmarkStatus: fixture ? 'MOCK_LOADED' : 'NOT_RUN',
     });
   };
 

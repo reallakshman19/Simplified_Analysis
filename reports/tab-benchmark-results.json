@@ -181,7 +181,7 @@
       "caseId": "HOME-BROWSER-WORKFLOW-001",
       "category": "browser-workflow",
       "evidenceBasis": "REGRESSION",
-      "inputSemanticHash": "fnv1a32-52a875bb",
+      "inputSemanticHash": "fnv1a32-2ff528cb",
       "expectedEvidence": {
         "exitCode": 0,
         "tabCovered": true
@@ -249,7 +249,7 @@
       "caseId": "PCF-BROWSER-WORKFLOW-001",
       "category": "browser-workflow",
       "evidenceBasis": "REGRESSION",
-      "inputSemanticHash": "fnv1a32-c4dbefcb",
+      "inputSemanticHash": "fnv1a32-dd857fdb",
       "expectedEvidence": {
         "exitCode": 0,
         "tabCovered": true
@@ -291,7 +291,7 @@
       "caseId": "SKETCHER-BROWSER-WORKFLOW-001",
       "category": "browser-workflow",
       "evidenceBasis": "REGRESSION",
-      "inputSemanticHash": "fnv1a32-e0d4c48f",
+      "inputSemanticHash": "fnv1a32-a783824f",
       "expectedEvidence": {
         "exitCode": 0,
         "tabCovered": true
@@ -333,7 +333,7 @@
       "caseId": "GC3D-BROWSER-WORKFLOW-001",
       "category": "browser-workflow",
       "evidenceBasis": "REGRESSION",
-      "inputSemanticHash": "fnv1a32-382c2372",
+      "inputSemanticHash": "fnv1a32-08fc894e",
       "expectedEvidence": {
         "exitCode": 0,
         "tabCovered": true
@@ -427,7 +427,7 @@
       "caseId": "REPORTS-BROWSER-WORKFLOW-001",
       "category": "browser-workflow",
       "evidenceBasis": "REGRESSION",
-      "inputSemanticHash": "fnv1a32-26de9dd1",
+      "inputSemanticHash": "fnv1a32-bbaa9f3d",
       "expectedEvidence": {
         "exitCode": 0,
         "tabCovered": true
@@ -493,7 +493,7 @@
       "caseId": "QA-BROWSER-WORKFLOW-001",
       "category": "browser-workflow",
       "evidenceBasis": "REGRESSION",
-      "inputSemanticHash": "fnv1a32-86d32bf0",
+      "inputSemanticHash": "fnv1a32-3e1b7b20",
       "expectedEvidence": {
         "exitCode": 0,
         "tabCovered": true
@@ -559,7 +559,7 @@
       "caseId": "SETTINGS-BROWSER-WORKFLOW-001",
       "category": "browser-workflow",
       "evidenceBasis": "REGRESSION",
-      "inputSemanticHash": "fnv1a32-abf6a109",
+      "inputSemanticHash": "fnv1a32-00603785",
       "expectedEvidence": {
         "exitCode": 0,
         "tabCovered": true
@@ -611,7 +611,7 @@
       "caseId": "DEBUG-BROWSER-WORKFLOW-001",
       "category": "browser-workflow",
       "evidenceBasis": "REGRESSION",
-      "inputSemanticHash": "fnv1a32-05421c56",
+      "inputSemanticHash": "fnv1a32-07f777c2",
       "expectedEvidence": {
         "exitCode": 0,
         "tabCovered": true
@@ -635,5 +635,5 @@
     "failedCases": 0,
     "notRunCases": 0
   },
-  "semanticHash": "fnv1a32-23a73f7d"
+  "semanticHash": "fnv1a32-dcec11ca"
 }

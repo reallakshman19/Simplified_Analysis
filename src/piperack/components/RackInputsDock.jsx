@@ -22,7 +22,11 @@ export default function RackInputsDock() {
   const unitSystem = engineeringDefaults.projectUnitSystem === 'metric' ? 'Metric' : 'Imperial';
   const handleRun = () => {
     const inputs = { ...(fixture ? fixture.inputs.globalInputs : globalInputs), frictionFactor: engineeringDefaults.rackFrictionFactor };
-    const rackSettings = { ...globalSettings };
+    const rackSettings = fixture ? { ...globalSettings } : {
+      allowableStressPsi: globalSettings.allowableStressPsi ?? engineeringDefaults.allowableStressPsi,
+      defaultSpacingFt: globalSettings.defaultSpacingFt ?? engineeringDefaults.defaultSpacingFt,
+      ...globalSettings,
+    };
     const res = solvePipeRack(lines, rackSettings, methodology, inputs);
     setResults(res);
     publishActiveReportContext({

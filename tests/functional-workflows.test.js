@@ -31,7 +31,6 @@ import {
   renderMarkdownCalculationSheet,
 } from '../src/reporting/index.js';
 import { renderHtmlPrintCalculationSheet } from '../src/reporting/reportExportUtils.js';
-
 import { useAppStore } from '../src/store/appStore.js';
 import { useExtendedStore } from '../src/calc-extended/store/useExtendedStore.js';
 import { usePipeRackStore, PIPE_RACK_STATE_SCHEMA_VERSION } from '../src/piperack/store/usePipeRackStore.js';
@@ -752,7 +751,6 @@ test('Phase 2: flange design pressure above the rating fails even with zero vend
     assert.equal(result.diagnostics.some(({ code }) => code === diagnosticCode), designPress > 655);
   }
 });
-
 test('Phase 2: Unsupported flange basis returns NOT_QUALIFIED without capacity, flows to Reports, and preserves FAILED precedence and 2D screening [SIMULATED]', () => {
   const zeroLoads = { F_r: 0, M_l: 0, M_c: 0 };
 
@@ -910,6 +908,7 @@ test('Phase 3: project persistence blocks saving while a mock is active until Re
     assert.equal(saved.schemaVersion, PIPE_SOLVER_PROJECT_SCHEMA_VERSION);
     assert.equal(saved.projectVariant, 'manual-2d');
     assert.equal(saved.extended.manual2DProfile.geometry.Vx, 42);
+    assert.equal(useExtendedStore.getState().isMockSession, false);
     assert.equal(usePipeSolverMockSession.getState().fixture, null);
   } finally {
     resetPhase3Stores();
@@ -1069,7 +1068,7 @@ test('Phase 3: round-trips every declared field across all 5 enabled project var
           ? rawEvalResult.formulaIds
           : ['GUIDED_CANTILEVER_F_3EID_OVER_L3', 'CANTILEVER_STRESS_M_OVER_Z'],
       };
-      const settings = useAppStore.getState().engineeringDefaults;
+      const settings = useAppStore.getState().getResolvedEngineeringSettings();
       const context = useAppStore.getState().setActiveReportContext({
         moduleId: `phase3-${scenario.variant}`,
         title: `Phase 3 ${scenario.variant} Report`,
@@ -1151,7 +1150,7 @@ test('Phase 3: round-trips every declared field across all 5 enabled project var
         methodId: evalResult.methodId,
         input: { variant: scenario.variant, rerun: true },
         result: evalResult,
-        settings: useAppStore.getState().engineeringDefaults,
+        settings: useAppStore.getState().getResolvedEngineeringSettings(),
       });
       assert.notEqual(rerunContext.runId, context.runId);
       assert.equal(useAppStore.getState().reportHistory.length, 1);
@@ -1183,7 +1182,7 @@ test('Phase 3: malformed or unknown-version project imports fail closed and leav
       methodId: 'GC_ANCHOR_GUIDE_3EI',
       input: { keep: true },
       result: { status: 'SCREENING_ONLY' },
-      settings: useAppStore.getState().engineeringDefaults,
+      settings: useAppStore.getState().getResolvedEngineeringSettings(),
     });
     const rev = useAppStore.getState().saveReportRevision(
       context.runId,

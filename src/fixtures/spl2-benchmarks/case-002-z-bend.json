@@ -1,10 +1,10 @@
 {
   "schemaVersion": "spl2-benchmark-v1",
   "id": "SPL2-Z-BEND-002",
-  "title": "Legacy SPL2 Z-bend screening benchmark placeholder",
-  "source": "public/spl2-bundle retained as legacy benchmark oracle; numeric workbook parity to be filled after formal extraction",
+  "title": "SPL2 Z-bend series flexural sharing benchmark [ANALYTICAL_PARITY_SIMULATED]",
+  "source": "Guided-cantilever Z-bend series compliance check (La1^3 + La2^3 sharing) normalized from mm/C to in/psi",
   "geometryType": "Z_SHAPE",
-  "status": "PENDING_NUMERIC_EXTRACTION",
+  "status": "ANALYTICAL_PARITY_SIMULATED",
   "input": {
     "unit": "mm",
     "segments": [
@@ -12,13 +12,28 @@
       { "id": "S2", "start": [5000, 0], "end": [5000, 2500] },
       { "id": "S3", "start": [5000, 2500], "end": [9000, 2500] }
     ],
-    "params": { "OD_mm": 273, "alpha_mm_per_m_C": 0.012, "C": 20 }
+    "params": {
+      "OD_mm": 273,
+      "t_mm": 9.27,
+      "alpha_mm_per_m_C": 0.012,
+      "C": 20,
+      "deltaT_C": 100,
+      "E_psi": 28300000,
+      "Sa_psi": 20000
+    }
   },
   "expected": {
-    "resultStatus": "PENDING",
-    "tolerancePct": 3
+    "methodId": "SIMPLIFIED_2D_Z_SHAPE",
+    "resultStatus": "FAIL",
+    "Scalc_psi": 40093.286419867145,
+    "Sb_offset_psi": 40051.0656,
+    "Sb_leg1_psi": 1839.5000000000005,
+    "Sb_leg2_psi": 1471.6000000000001,
+    "Lreq_in": 139.2830703981909,
+    "ratio": 2.0046643209933572,
+    "tolerancePct": 0.001
   },
   "notes": [
-    "Use this file as the machine-readable target once SPL2/workbook values are extracted."
+    "Populated with 10-in STD/Sch 40 pipe properties (OD=273 mm, t=9.27 mm) at deltaT=100 C under [ANALYTICAL_PARITY_SIMULATED] status."
   ]
 }

@@ -3,9 +3,11 @@ import { validateCanonicalGeometry } from '../../core/geometry/validateCanonical
 import { semanticHash } from '../../benchmarking/tabBenchmarkContracts.js';
 import {
   DEFAULT_ENGINEERING_SETTINGS,
+  REPORT_TIMESTAMP_POLICIES,
   hashEngineeringSettings,
+  normalizeEngineeringDefaults,
 } from '../../data/engineeringDefaults/defaults.js';
-import { projectDisplayUnit } from '../utils/units.js';
+import { resolveEngineeringSettings } from '../../core/settings/resolveEngineeringSettings.js';
 import { prepareImported2D } from '../solver/imported2DWorkflow.js';
 import { normalizeRvmSelectedGeometryWorkspacePackage, RVM_SELECTED_GEOMETRY_WORKSPACE_PACKAGE_SCHEMA } from '../workspace/rvmSelectedGeometryWorkspace.js';
 import { PIPE_RACK_STATE_SCHEMA_VERSION } from '../../piperack/store/usePipeRackStore.js';
@@ -159,7 +161,7 @@ function validateAndNormalizeSettings(rawSettings) {
   }
   if (
     rawSettings.reportTimestampPolicy !== undefined &&
-    typeof rawSettings.reportTimestampPolicy !== 'string'
+    !REPORT_TIMESTAMP_POLICIES.includes(rawSettings.reportTimestampPolicy)
   ) {
     throw new Error(`Unsupported settings.reportTimestampPolicy: ${String(rawSettings.reportTimestampPolicy)}.`);
   }
@@ -176,11 +178,11 @@ function validateAndNormalizeSettings(rawSettings) {
   if (rawSettings.rackSpacingMargin !== undefined) assertNonNegativeFinite(rawSettings.rackSpacingMargin, 'settings.rackSpacingMargin');
   if (rawSettings.shortDropLimit_ft !== undefined) assertNonNegativeFinite(rawSettings.shortDropLimit_ft, 'settings.shortDropLimit_ft');
 
-  const { displayUnitSystem, settingsHash, ...storedSettings } = rawSettings;
-  const plainDefaults = { ...DEFAULT_ENGINEERING_SETTINGS, ...storedSettings };
+  const resolved = resolveEngineeringSettings(rawSettings);
+  const plainDefaults = normalizeEngineeringDefaults(resolved);
   return {
     ...plainDefaults,
-    displayUnitSystem: projectDisplayUnit(plainDefaults.projectUnitSystem),
+    displayUnitSystem: resolved.displayUnitSystem,
     settingsHash: hashEngineeringSettings(plainDefaults),
   };
 }
@@ -580,7 +582,10 @@ export function buildPipeSolverProjectSnapshot({
     throw new Error('Return to project before saving so the saved project file carries the project input basis instead of a mock.');
   }
 
-  const effectiveSettings = { ...DEFAULT_ENGINEERING_SETTINGS, ...appState?.engineeringDefaults };
+  const effectiveSettings = normalizeEngineeringDefaults(
+    appState?.getResolvedEngineeringSettings?.() || appState?.engineeringDefaults || DEFAULT_ENGINEERING_SETTINGS
+  );
+  const resolvedSettings = resolveEngineeringSettings(effectiveSettings);
 
   const activeSubTab = PIPE_SOLVER_VALID_SUBTABS.includes(extendedState?.activeSubTab)
     ? extendedState.activeSubTab
@@ -627,7 +632,7 @@ export function buildPipeSolverProjectSnapshot({
     methodology: extendedState?.methodology === '2D_BUNDLE' ? '2D_BUNDLE' : 'FLUOR',
     settings: {
       ...effectiveSettings,
-      displayUnitSystem: projectDisplayUnit(effectiveSettings.projectUnitSystem),
+      displayUnitSystem: resolvedSettings.displayUnitSystem,
       settingsHash: hashEngineeringSettings(effectiveSettings),
     },
     geometry: {

@@ -29,6 +29,29 @@ export const ConfigPanel = () => {
     setParams({ alpha_in_in_F: val });
   };
 
+  const handleCorrosionChange = (e) => {
+    const raw = e.target.value;
+    if (raw === '') {
+      setParams({ corrosionAllowance_in: 0 });
+      return;
+    }
+    let val = Number(raw);
+    if (!Number.isFinite(val)) return;
+    if (isSI) val = val / 25.4;
+    setParams({ corrosionAllowance_in: val });
+  };
+
+  const handleMillToleranceChange = (e) => {
+    const raw = e.target.value;
+    if (raw === '') {
+      setParams({ millTolerance_pct: 0 });
+      return;
+    }
+    const val = Number(raw);
+    if (!Number.isFinite(val)) return;
+    setParams({ millTolerance_pct: val });
+  };
+
   const activeSolver = useAnalysisStore(s => s.activeSolver);
   const setActiveSolver = useAnalysisStore(s => s.setActiveSolver);
 
@@ -44,10 +67,11 @@ export const ConfigPanel = () => {
               onChange={(e) => setActiveSolver(e.target.value)}
               style={{ padding: '4px 8px', background: '#1e293b', border: '1px solid #334155', color: '#fff', borderRadius: '4px' }}
             >
-              <option value="GC3D">GC 3D (Native / Phase 1 Safe)</option>
+              <option value="GC3D">Topology Router — GC3D</option>
+              <option value="BRANCH_SCREENING">Topology Router — Branch Screening (Tee / Olet)</option>
             </select>
             <span style={{ fontSize: '11px', color: '#94a3b8' }}>
-              Legacy Fluor / 2D Bundle are routed through Calc Extended, not this 3D tab.
+              Tee/Olet routes automatically escalate to Branch Screening; Calc Extended hosts Fluor / 2D Bundle.
             </span>
           </div>
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
@@ -90,6 +114,31 @@ export const ConfigPanel = () => {
             <label style={{ display: 'flex', flexDirection: 'column', gap: '4px', fontSize: '14px' }}>
               Cycle Factor f:
               <input type="number" step="0.1" value={params.f} onChange={e => setParams({ f: Number(e.target.value) })} style={{ padding: '8px', background: '#0f172a', border: '1px solid #334155', color: '#f8fafc' }} />
+            </label>
+            <label style={{ display: 'flex', flexDirection: 'column', gap: '4px', fontSize: '14px' }}>
+              {`Corrosion Allowance (${isSI ? 'mm' : 'in'}):`}
+              <input
+                data-testid="gc3d-config-corrosion"
+                type="number"
+                step="any"
+                min="0"
+                value={isSI ? Number(((params.corrosionAllowance_in ?? 0) * 25.4).toFixed(3)) : (params.corrosionAllowance_in ?? 0)}
+                onChange={handleCorrosionChange}
+                style={{ padding: '8px', background: '#0f172a', border: '1px solid #334155', color: '#f8fafc' }}
+              />
+            </label>
+            <label style={{ display: 'flex', flexDirection: 'column', gap: '4px', fontSize: '14px' }}>
+              Mill Tolerance (%):
+              <input
+                data-testid="gc3d-config-mill-tolerance"
+                type="number"
+                step="0.5"
+                min="0"
+                max="99.9"
+                value={params.millTolerance_pct ?? 0}
+                onChange={handleMillToleranceChange}
+                style={{ padding: '8px', background: '#0f172a', border: '1px solid #334155', color: '#f8fafc' }}
+              />
             </label>
             <div style={{ marginTop: '16px', fontWeight: 'bold', color: '#10b981' }}>
               {`Computed Allowable SA: ${isSI ? (params.Sa_psi * 0.00689476).toFixed(0) + ' MPa' : params.Sa_psi.toFixed(0) + ' psi'}`}

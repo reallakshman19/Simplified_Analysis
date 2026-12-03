@@ -39,13 +39,21 @@ export function createEngineeringCalculationReport(payload = {}) {
   const diagnostics = payload.diagnostics || payload.result?.diagnostics || [];
   const warnings = payload.warnings || payload.result?.warnings || [];
   const benchmarkStatus = payload.benchmarkStatus || 'NOT_RUN';
+  const timestampPolicy = payload.reportTimestampPolicy
+    || payload.settings?.reportTimestampPolicy
+    || 'exclude-from-deterministic-hash';
+  const generatedAt = timestampPolicy === 'omit-header-timestamp'
+    ? undefined
+    : timestampPolicy === 'sequence-tag'
+      ? (payload.generatedAt || payload.createdSequence || payload.substitutions?.createdSequence || payload.runId || 'run-0')
+      : (payload.generatedAt || new Date(0).toISOString());
 
   return {
     schemaVersion: 'calculation-report-v2',
     header: {
       title: payload.title || 'Engineering Calculation Sheet',
       module: payload.module || 'unknown',
-      generatedAt: payload.generatedAt || new Date(0).toISOString()
+      ...(generatedAt !== undefined && { generatedAt }),
     },
     calculationStatus: status,
     statusHeadline: makeStatusHeadline(status),
@@ -120,6 +128,7 @@ export function renderMarkdownCalculationSheet(report = {}) {
   if (report.revisionId) lines.push(`Revision ID: ${report.revisionId}`);
   if (report.issueStatus) lines.push(`Issue status: ${report.issueStatus}`);
   if (report.issueType) lines.push(`Issue type: ${report.issueType}`);
+  if (report.header?.generatedAt) lines.push(`Generated timestamp: ${report.header.generatedAt}`);
   lines.push('');
   lines.push('## Scope / Limitations');
   (report.scopeLimitations || []).forEach((item) => lines.push(`- ${item}`));

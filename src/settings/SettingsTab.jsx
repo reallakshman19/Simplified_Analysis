@@ -1,17 +1,22 @@
 import React from 'react';
 import { useAppStore } from '../store/appStore';
-import { DEFAULT_ENGINEERING_SETTINGS, SETTINGS_GROUPS, hashEngineeringSettings } from '../data/engineeringDefaults/defaults';
+import {
+  DEFAULT_ENGINEERING_SETTINGS,
+  REPORT_TIMESTAMP_POLICIES,
+  SETTINGS_GROUPS,
+  hashEngineeringSettings,
+} from '../data/engineeringDefaults/defaults';
 import { readFiniteNumber } from '../core/solvers/readFiniteNumber.js';
 
 
 const fieldGroups = {
 
-  'Project basis': ['projectUnitSystem'],
+  'Project basis': ['projectUnitSystem', 'defaultMaterial', 'allowableStressPsi'],
   'Unit system': ['defaultLengthUnit', 'defaultForceUnit', 'defaultStressUnit'],
   'Pipe database source': ['pipeDataSource'],
   'Material database source': ['materialDataSource'],
-  'Rack defaults': ['rackFrictionFactor', 'rackSpacingMargin'],
-  'Guided cantilever defaults': ['shortDropLimit_ft'],
+  'Rack defaults': ['rackFrictionFactor', 'rackSpacingMargin', 'defaultSpacingFt'],
+  'Guided cantilever defaults': ['shortDropLimit_ft', 'defaultInstallTemp_F', 'defaultOperateTemp_F', 'corrosionAllowance_in', 'millTolerance_pct'],
   'MIST/nozzle data source': ['allowPlaceholderLoads'],
   'Report options': ['reportTimestampPolicy'],
   'Benchmark certification status': ['benchmarkCertificationRequired']
@@ -29,7 +34,23 @@ function Field({ name, value, onChange }) {
       <span>{isRackSpacing ? 'Rack spacing margin (mm)' : name}</span>
       {name === "projectUnitSystem" ? (
           <select data-testid={testId} value={value} onChange={e => onChange(name, e.target.value)} style={inputStyle}><option value="imperial">Imperial</option><option value="metric">Metric</option></select>
-        ) : isBoolean ? (
+        ) : name === 'defaultMaterial' ? (
+        <select data-testid={testId} value={value ?? 'Carbon Steel'} onChange={(e) => onChange(name, e.target.value)} style={inputStyle}>
+          <option value="Carbon Steel">Carbon Steel</option>
+          <option value="Austenitic Stainless Steel 18 Cr 8 Ni">Austenitic Stainless Steel 18 Cr 8 Ni</option>
+        </select>
+      ) : name === 'reportTimestampPolicy' ? (
+        <select
+          data-testid={testId}
+          value={REPORT_TIMESTAMP_POLICIES.includes(value) ? value : DEFAULT_ENGINEERING_SETTINGS.reportTimestampPolicy}
+          onChange={(e) => onChange(name, e.target.value)}
+          style={inputStyle}
+        >
+          {REPORT_TIMESTAMP_POLICIES.map((policy) => (
+            <option key={policy} value={policy}>{policy}</option>
+          ))}
+        </select>
+      ) : isBoolean ? (
         <select data-testid={testId} value={String(value)} onChange={(e) => onChange(name, e.target.value === 'true')} style={inputStyle}>
           <option value="true">true</option>
           <option value="false">false</option>

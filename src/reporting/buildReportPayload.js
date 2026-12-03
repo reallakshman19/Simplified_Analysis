@@ -58,6 +58,8 @@ export function buildReportPayload(activeReportContext, resultsStale) {
     result,
     settings: activeReportContext?.settings || {},
     settingsHash: activeReportContext?.settingsHash || null,
+    reportTimestampPolicy: activeReportContext?.settings?.reportTimestampPolicy || 'exclude-from-deterministic-hash',
+    createdSequence: activeReportContext?.createdSequence || null,
     componentDataStatus: activeReportContext?.componentDataStatus || result.componentDataStatus || null,
     engineeringDataSource: activeReportContext?.engineeringDataSource || result.engineeringDataSource || result.dataStatus || {},
     warnings: [

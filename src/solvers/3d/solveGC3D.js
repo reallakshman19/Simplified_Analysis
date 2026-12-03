@@ -1,4 +1,13 @@
-import { sectionProperties, thermalDisplacement, gcBasic, gcWithFlexibility, combineStressAtNode, allowableStress, stressCheck } from '../../core/solvers/gc3d/GC3DCalcEngine.js';
+import {
+  resolveEffectivePipeSection,
+  thermalDisplacement,
+  gcBasic,
+  gcWithFlexibility,
+  combineStressAtNode,
+  allowableStress,
+  stressCheck,
+} from '../../core/solvers/gc3d/GC3DCalcEngine.js';
+import { getSIFData } from '../../3d-analysis/GC3DSIFEngine.js';
 import { materialPropertyTable, resolveMaterial } from '../../data/materialProperties.js';
 import { readFiniteNumber } from '../../core/solvers/readFiniteNumber.js';
 import { connectedNodesById } from '../../core/geometry/segmentConnectivity.js';
@@ -29,15 +38,10 @@ function isUnsupportedBranchGeometry(nodes, segments) {
     (Array.isArray(segments) && segments.some((seg) => ['TEE', 'BRANCH', 'OLET'].includes(String(seg?.compType || seg?.type || '').toUpperCase())));
 }
 
-/** Resolve an inch-based hollow pipe section, or return null for invalid dimensions. */
-function readPipeSection(segment) {
-  const [lengthIn, odIn, wallIn] = [segment?.length_in, segment?.od_in, segment?.wt_in].map(
-    (value) => typeof value === 'number' || typeof value === 'string' ? Number(value) : NaN,
-  );
-  if (![lengthIn, odIn, wallIn].every(Number.isFinite) || lengthIn <= 0 || wallIn <= 0 || 2 * wallIn >= odIn) return null;
-  const { I, Z } = sectionProperties(odIn, wallIn);
-  if (![I, Z].every((value) => Number.isFinite(value) && value > 0)) return null;
-  return { lengthIn, odIn, I, Z };
+/** Resolve an inch-based hollow pipe section with corrosion/mill wall allowances. */
+function readPipeSection(segment, params) {
+  const resolved = resolveEffectivePipeSection(segment, params);
+  return resolved.ok ? resolved : { error: resolved };
 }
 
 const makeLog = (debugLog) => (step, msg) => {
@@ -141,21 +145,29 @@ export function solveGC3D(payload) {
     return blockCalculation();
   }
 
-  const pipeSections = segments.map(readPipeSection);
+  const pipeSections = segments.map((segment) => readPipeSection(segment, params));
   for (const [index, section] of pipeSections.entries()) {
-    if (section) continue;
-    const segment = segments[index];
-    const missingDimensions = segment?.od_in == null || segment?.wt_in == null;
-    const segmentLabel = `Segment ${segment?.id ?? index + 1}`;
-    const message = missingDimensions
-      ? `${segmentLabel} is missing an outside diameter or wall thickness. Enter the project dimensions in Segment Properties.`
-      : `${segmentLabel} requires a positive finite length and a wall thickness between zero and half its outside diameter.`;
-    const code = missingDimensions ? 'GC3D_PIPE_SECTION_MISSING' : 'GC3D_INVALID_PIPE_SECTION';
-    diagnostics.push({ severity: 'ERROR', code, message, data: { segmentId: segment?.id, length_in: segment?.length_in, od_in: segment?.od_in, wt_in: segment?.wt_in } });
-    warnings.push(message);
-    log(1, message);
+    if (!section.error) continue;
+    const err = section.error;
+    diagnostics.push({ severity: 'ERROR', code: err.code, message: err.message, data: err.data });
+    warnings.push(err.message);
+    log(1, err.message);
   }
   if (diagnostics.length) return blockCalculation();
+
+  const sampleSection = pipeSections[0];
+  if (pipeSections.some((sec) => sec.corrosionAllowance > 0 || sec.millTolerance > 0)) {
+    formulaTrace.push({
+      name: 'Effective pipe wall thickness (Gap 10)',
+      expression: 't_eff = t_n * (1 - millTolerance_pct/100) - corrosionAllowance_in',
+      values: {
+        nominalWall_in: sampleSection.nominalWallIn,
+        corrosionAllowance_in: sampleSection.corrosionAllowance,
+        millTolerance_pct: sampleSection.millTolerance,
+        effectiveWall_in: sampleSection.effectiveWallIn,
+      },
+    });
+  }
 
   const SA = allowableStress(fFactor, Sc, Sh);
   if (!Number.isFinite(SA) || SA <= 0) {
@@ -182,8 +194,13 @@ export function solveGC3D(payload) {
 
   const legResults = [];
   segments.forEach((seg, index) => {
-    const { lengthIn: L_in, odIn: D_o, I, Z } = pipeSections[index];
-    const data = fittingData[seg.id] || { k: 1.0, i_i: 1.0, R_e: 0 };
+    const { lengthIn: L_in, odIn: D_o, I, Z, effectiveWallIn, corrosionAllowance, millTolerance } = pipeSections[index];
+    const rawData = fittingData[seg.id] || { k: 1.0, i_i: 1.0, R_e: 0 };
+    const wallAdjusted = corrosionAllowance > 0 || millTolerance > 0;
+    const compType = String(seg.compType || '').toUpperCase();
+    const data = (includeSIF && wallAdjusted && ['ELBOW', 'BEND', 'TEE'].includes(compType) && Number.isFinite(Number(rawData.i_i)))
+      ? getSIFData(compType, D_o, effectiveWallIn, true, seg.bendType === 'SR' ? 'SR' : 'LR')
+      : rawData;
     const k = includeSIF ? Number.parseFloat(data.k || 1.0) : 1.0;
     const i_i = includeSIF ? Number.parseFloat(data.i_i || 1.0) : 1.0;
     const R_e = Number.parseFloat(data.R_e || 0);

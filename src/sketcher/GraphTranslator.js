@@ -232,6 +232,9 @@ export const buildGraphFromComponents = (components) => {
     return { nodes, segments, warnings };
 };
 
+const readSketchSegmentBore = (seg) => seg?.properties?.pipe?.dn_mm ?? seg?.properties?.bore ?? seg?.bore ?? 100;
+const readSketchSegmentMaterial = (seg) => seg?.properties?.pipe?.material || seg?.properties?.material || seg?.material || 'CARBON STEEL';
+
 export const buildComponentsFromGraph = (nodes, segments) => {
     const components = [];
     let idCounter = 1000; // start high to avoid collision if appending
@@ -253,9 +256,9 @@ export const buildComponentsFromGraph = (nodes, segments) => {
                 { x: n1.pos[0], y: n1.pos[1], z: n1.pos[2] },
                 { x: n2.pos[0], y: n2.pos[1], z: n2.pos[2] }
             ],
-            bore: seg.properties?.bore || 100,
+            bore: readSketchSegmentBore(seg),
             attributes: {
-                MATERIAL: seg.properties?.material || 'CARBON STEEL'
+                MATERIAL: readSketchSegmentMaterial(seg)
             }
         });
     });
@@ -287,8 +290,8 @@ export const buildComponentsFromGraph = (nodes, segments) => {
                 type: 'ELBOW',
                 points: [p1, p2],
                 centrePoint: { x: node.pos[0], y: node.pos[1], z: node.pos[2] },
-                bore: connected[0].properties?.bore || 100,
-                attributes: { MATERIAL: connected[0].properties?.material || 'CARBON STEEL' }
+                bore: readSketchSegmentBore(connected[0]),
+                attributes: { MATERIAL: readSketchSegmentMaterial(connected[0]) }
             });
         }
 
@@ -314,8 +317,8 @@ export const buildComponentsFromGraph = (nodes, segments) => {
                     type: 'TEE',
                     points: [pMainA, pMainB, pBranch],
                     centrePoint: { x: node.pos[0], y: node.pos[1], z: node.pos[2] },
-                    bore: connected[0].properties?.bore || 100,
-                    attributes: { MATERIAL: connected[0].properties?.material || 'CARBON STEEL' },
+                    bore: readSketchSegmentBore(connected[0]),
+                    attributes: { MATERIAL: readSketchSegmentMaterial(connected[0]) },
                     [MAIN_SEGMENT_A]: mainA,
                     [MAIN_SEGMENT_B]: mainB,
                     [BRANCH_SEGMENT]: branch,
@@ -336,8 +339,8 @@ export const buildComponentsFromGraph = (nodes, segments) => {
                     type: 'TEE',
                     points: [p1, p2, p3],
                     centrePoint: { x: node.pos[0], y: node.pos[1], z: node.pos[2] },
-                    bore: connected[0].properties?.bore || 100,
-                    attributes: { MATERIAL: connected[0].properties?.material || 'CARBON STEEL' }
+                    bore: readSketchSegmentBore(connected[0]),
+                    attributes: { MATERIAL: readSketchSegmentMaterial(connected[0]) }
                 });
             }
         }

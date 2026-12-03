@@ -1,0 +1,347 @@
+{
+  "schemaVersion": "phase4-pilot-sample-results-v1",
+  "inputBasis": "[SIMULATED] SYNTHETIC_SAMPLE_PILOT_AT_USER_REQUEST",
+  "qualificationStatus": "SAMPLE_PILOT_PASSED_REAL_PROJECT_NOT_RUN",
+  "candidateBaseSha": "b93a32a3170dcf1d2a4da9d28c5bdbe52d364ef2",
+  "tolerances": {
+    "absTol": 0.0001,
+    "relTol": 0.000001,
+    "formula": "max(absTol, relTol * abs(expected))"
+  },
+  "records": [
+    {
+      "sampleId": "PILOT-SAMPLE-M2D-001",
+      "workflow": "manual-2d",
+      "methodology": "FLUOR",
+      "sourceFormat": "Pipe Solver Manual 2D Z-Shape UI input",
+      "sourceSha256": "8bb1b3c56f2229fc8f7f3432187bc559fe3f1de21e707777c89b10ae712841eb",
+      "savedProjectSha256": "1bc1ab1c376e7e5fdf50a5536184e45fe202e8c336afcaa6f4e625eb86875ebc",
+      "exportedReportSha256": "4625df90711d118fb4954ec73cfef61da7d2fbd0e8b29e149c7dee867d2754f2",
+      "savedRevisionId": "rpt-cc7215ec",
+      "comparisons": [
+        {
+          "field": "overallStatus",
+          "expected": "SCREENING_ONLY",
+          "actual": "SCREENING_ONLY",
+          "passed": true
+        },
+        {
+          "field": "axes.X.delta",
+          "expected": 0.81,
+          "actual": 0.81,
+          "passed": true
+        },
+        {
+          "field": "axes.X.force",
+          "expected": 79.29874128495246,
+          "actual": 79.29874128495247,
+          "passed": true
+        },
+        {
+          "field": "axes.X.stress",
+          "expected": 5376.3427734375,
+          "actual": 5376.3427734375,
+          "passed": true
+        },
+        {
+          "field": "axes.Y.delta",
+          "expected": 0.648,
+          "actual": 0.6480000000000001,
+          "passed": true
+        },
+        {
+          "field": "axes.Y.force",
+          "expected": 32.48076443031653,
+          "actual": 32.48076443031653,
+          "passed": true
+        },
+        {
+          "field": "axes.Y.stress",
+          "expected": 2752.6875,
+          "actual": 2752.6875000000005,
+          "passed": true
+        }
+      ],
+      "staleInvalidationVerified": true,
+      "outcome": "PASS [SIMULATED]"
+    },
+    {
+      "sampleId": "PILOT-SAMPLE-I2D-001",
+      "workflow": "imported-2d",
+      "methodology": "2D_BUNDLE",
+      "sourceFormat": "PCF -> Sketcher -> Simplified 2D (simplified-2d-v1)",
+      "sourceSha256": "89da04fdb34c92e98a13bc698d3eb0a0b82cff741768772a90569b7aa7f7fd45",
+      "savedProjectSha256": "acfde761642335b257d1b31fa6d5684f3684e510b5d48eb71756a003761250f9",
+      "exportedReportSha256": "c98e47a1dab5aa4247c6276fec3a113ca1ee0ec3d6f9082929292de3d1f8fe9a",
+      "savedRevisionId": "rpt-5b942aaf",
+      "comparisons": [
+        {
+          "field": "overallStatus",
+          "expected": "SCREENING_ONLY",
+          "actual": "SCREENING_ONLY",
+          "passed": true
+        },
+        {
+          "field": "axes.X.delta",
+          "expected": 0.273,
+          "actual": 0.272999999998908,
+          "passed": true
+        },
+        {
+          "field": "axes.X.force",
+          "expected": 8.0713166800443,
+          "actual": 8.071316680108866,
+          "passed": true
+        },
+        {
+          "field": "axes.X.stress",
+          "expected": 1158.885,
+          "actual": 1158.8850000046355,
+          "passed": true
+        },
+        {
+          "field": "axes.Y.delta",
+          "expected": 0.455,
+          "actual": 0.45499999999818,
+          "passed": true
+        },
+        {
+          "field": "axes.Y.force",
+          "expected": 62.278678086761566,
+          "actual": 62.278678087259784,
+          "passed": true
+        },
+        {
+          "field": "axes.Y.stress",
+          "expected": 5365.208333333333,
+          "actual": 5365.208333354794,
+          "passed": true
+        }
+      ],
+      "staleInvalidationVerified": true,
+      "outcome": "PASS [SIMULATED]"
+    },
+    {
+      "sampleId": "PILOT-SAMPLE-3D-001",
+      "workflow": "3d",
+      "methodology": "FLUOR",
+      "sourceFormat": "PCF two-anchor 3D route + Dashboard Vessel/Flange inputs",
+      "sourceSha256": "f676de3da08e129b75a60b9edce4e0d68a9d346450f06abc4dce14192d98139b",
+      "savedProjectSha256": "3fce1ac73cf60fe56fb79bdc9e5c1548d74a0576c01d0c64fb73906f5b3b48d7",
+      "exportedReportSha256": "4d156bca50327ae5a7c2eef7fd1557256b2e1ccf7c6d04ff4ff5ec1395c5b397",
+      "savedRevisionId": "rpt-a9d13aca",
+      "comparisons": [
+        {
+          "field": "overallStatus",
+          "expected": "SCREENING_ONLY",
+          "actual": "SCREENING_ONLY",
+          "passed": true
+        },
+        {
+          "field": "axes.X.force",
+          "expected": 65.86392280274606,
+          "actual": 65.86392280327297,
+          "passed": true
+        },
+        {
+          "field": "axes.X.stress",
+          "expected": 2539.0903635116597,
+          "actual": 2539.090363521816,
+          "passed": true
+        },
+        {
+          "field": "axes.Y.force",
+          "expected": 29.672231884608095,
+          "actual": 29.672231884845466,
+          "passed": true
+        },
+        {
+          "field": "axes.Y.stress",
+          "expected": 1355.7106018066409,
+          "actual": 1355.7106018120635,
+          "passed": true
+        },
+        {
+          "field": "axes.Z.force",
+          "expected": 18.14203511407278,
+          "actual": 18.14203511421791,
+          "passed": true
+        },
+        {
+          "field": "axes.Z.stress",
+          "expected": 906.6107142857143,
+          "actual": 906.6107142893408,
+          "passed": true
+        },
+        {
+          "field": "flange.status",
+          "expected": "PASS",
+          "actual": "PASS",
+          "passed": true
+        },
+        {
+          "field": "flange.ratingPsi",
+          "expected": 655,
+          "actual": 655,
+          "passed": true
+        },
+        {
+          "field": "flange.gasketG_in",
+          "expected": 10.625,
+          "actual": 10.625,
+          "passed": true
+        },
+        {
+          "field": "flange.equivalentLoad",
+          "expected": 16154.330317133717,
+          "actual": 16154.330317262948,
+          "passed": true
+        },
+        {
+          "field": "flange.allowableCapacity",
+          "expected": 3994317.2337675425,
+          "actual": 3994317.2337675425,
+          "passed": true
+        },
+        {
+          "field": "mist.status",
+          "expected": "NOT_QUALIFIED",
+          "actual": "NOT_QUALIFIED",
+          "passed": true
+        }
+      ],
+      "staleInvalidationVerified": true,
+      "outcome": "PASS [SIMULATED]"
+    },
+    {
+      "sampleId": "PILOT-SAMPLE-PR1-001",
+      "workflow": "standalone-rack",
+      "methodology": "FLUOR",
+      "sourceFormat": "Pipe Rack Calc UI 1-line standalone configuration",
+      "sourceSha256": "a5ea66f5ede9b2d2fc5bca5da091eefa11e097cbee820d23415af31201b97d30",
+      "savedProjectSha256": "bf7cb3ec73be958820a70c56b6ef8f5d3739c7f75f216f8eed0f9d9339215e11",
+      "exportedReportSha256": "53a66b83af13bb7701ba1988ae57002735af3d42e3883ee30b5ff9bf3d5ea8b9",
+      "savedRevisionId": "rpt-c7b84b72",
+      "comparisons": [
+        {
+          "field": "overallStatus",
+          "expected": "SCREENING_ONLY",
+          "actual": "SCREENING_ONLY",
+          "passed": true
+        },
+        {
+          "field": "line0.deltaIn",
+          "expected": 2.16,
+          "actual": 2.16,
+          "passed": true
+        },
+        {
+          "field": "line0.loopOrder",
+          "expected": 156.6,
+          "actual": 156.60000000000002,
+          "passed": true
+        },
+        {
+          "field": "line0.L_req_ft",
+          "expected": 23.185191933645925,
+          "actual": 23.185191933645925,
+          "passed": true
+        },
+        {
+          "field": "line0.W_ft",
+          "expected": 3,
+          "actual": 3,
+          "passed": true
+        },
+        {
+          "field": "line0.H_ft",
+          "expected": 10.092595966822962,
+          "actual": 10.092595966822962,
+          "passed": true
+        }
+      ],
+      "staleInvalidationVerified": true,
+      "outcome": "PASS [SIMULATED]"
+    },
+    {
+      "sampleId": "PILOT-SAMPLE-PRN-001",
+      "workflow": "nested-rack",
+      "methodology": "2D_BUNDLE",
+      "sourceFormat": "Pipe Rack Calc UI 2-line nested configuration with Section Designer tiers",
+      "sourceSha256": "1c2576b2fc6b6159c10c9ae4b63b0b02dd18adfc816dac5a6d4790cccfcf5d7f",
+      "savedProjectSha256": "4ec612ee60da7c2d0877a4222ef067aac23c7f6ab75e945da2983f6017f10c5d",
+      "exportedReportSha256": "d18b53ea661605534d2eb885bfa061a8ee40452541d45ba1d634b3b3e35cdf7f",
+      "savedRevisionId": "rpt-b980c8b3",
+      "comparisons": [
+        {
+          "field": "overallStatus",
+          "expected": "SCREENING_ONLY",
+          "actual": "SCREENING_ONLY",
+          "passed": true
+        },
+        {
+          "field": "outer.deltaIn",
+          "expected": 3.62,
+          "actual": 3.62,
+          "passed": true
+        },
+        {
+          "field": "outer.loopOrder",
+          "expected": 582.096,
+          "actual": 582.096,
+          "passed": true
+        },
+        {
+          "field": "outer.L_req_ft",
+          "expected": 43.246162582650044,
+          "actual": 43.246162582650044,
+          "passed": true
+        },
+        {
+          "field": "outer.W_ft",
+          "expected": 9,
+          "actual": 9,
+          "passed": true
+        },
+        {
+          "field": "outer.H_ft",
+          "expected": 17.123081291325022,
+          "actual": 17.123081291325022,
+          "passed": true
+        },
+        {
+          "field": "inner.deltaIn",
+          "expected": 2.26,
+          "actual": 2.26,
+          "passed": true
+        },
+        {
+          "field": "inner.loopOrder",
+          "expected": 63.506,
+          "actual": 63.506,
+          "passed": true
+        },
+        {
+          "field": "inner.L_req_ft",
+          "expected": 27.16651393106349,
+          "actual": 27.16651393106349,
+          "passed": true
+        },
+        {
+          "field": "inner.W_ft",
+          "expected": 3,
+          "actual": 3,
+          "passed": true
+        },
+        {
+          "field": "inner.H_ft",
+          "expected": 12.083256965531746,
+          "actual": 12.083256965531746,
+          "passed": true
+        }
+      ],
+      "staleInvalidationVerified": true,
+      "outcome": "PASS [SIMULATED]"
+    }
+  ]
+}

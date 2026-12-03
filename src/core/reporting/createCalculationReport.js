@@ -35,7 +35,10 @@ export function createCalculationReport({
   input = null,
   result = null,
   diagnostics = [],
-  notes = []
+  notes = [],
+  settings = null,
+  reportTimestampPolicy = undefined,
+  createdSequence = undefined
 } = {}) {
   const warnings = [
     ...(Array.isArray(result?.warnings) ? result.warnings : []),
@@ -61,6 +64,9 @@ export function createCalculationReport({
     diagnostics: allDiagnostics,
     warnings,
     notes,
+    ...(settings ? { settings } : {}),
+    ...(reportTimestampPolicy ? { reportTimestampPolicy } : {}),
+    ...(createdSequence ? { createdSequence } : {}),
     engineeringDataSource: result?.engineeringDataSource || result?.dataSource || {},
     formulaExpressions: result?.formulaExpressions || result?.formulas || result?.formulaTrace || [],
     substitutions: result?.substitutions || {},

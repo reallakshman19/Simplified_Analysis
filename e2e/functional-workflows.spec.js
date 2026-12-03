@@ -607,131 +607,141 @@ test('Phase 3: Save Project enforces Return to project, rejects invalid imports 
   }
 });
 
-test('Phase 3: UI Save Project and clean-context Open Project round-trips imported-2d, 3d, standalone-rack, and nested-rack variants', async ({ page, browser }, testInfo) => {
-  // 1. Imported 2D route + anchors + confirmed spec
+async function openSingleLinePipeRackSubtab(page) {
   await page.goto('/Simplified_Analysis/');
-  await page.locator('textarea').first().fill([
-    'UNITS-CO-ORDS INCH',
-    'UNITS-BORE INCH',
-    'PIPE', '    END-POINT    0 0 0 4', '    END-POINT    120 0 0 4', '    ITEM-CODE    P1',
-    'PIPE', '    END-POINT    120 0 0 4', '    END-POINT    120 240 0 4', '    ITEM-CODE    P2',
-  ].join('\n'));
-  await page.getByRole('button', { name: /Generate 3D/i }).click();
-  await page.getByRole('button', { name: /Edit in 2D Sketcher/i }).click();
-  await page.getByTitle('Send Sketcher graph to Simplified 2D').click();
-  await page.getByTestId('imported-2d-anchor-1').selectOption({ index: 1 });
-  await page.getByTestId('imported-2d-anchor-2').selectOption({ index: 2 });
-  await page.getByTestId('imported-2d-confirm-spec').check();
-  await page.getByTestId('run-2d-calculation').click();
-  const importedResult = page.getByTestId('2d-calculation-results');
-  await expect(importedResult).toContainText('Screening Evaluation Results');
-  const importedResultBeforeSave = await importedResult.innerText();
-  const imported2dPath = testInfo.outputPath('imported-2d-project.json');
-  const imported2dSaved = await downloadSavedProject(page, imported2dPath);
-  expect(imported2dSaved.json.projectVariant).toBe('imported-2d');
-
-  // 2. 3D Solver with canonical anchors, cleared flange pressure and explicit class
-  await page.getByTestId('nav-tab-home').click();
-  await page.locator('textarea').first().fill([
-    'UNITS-CO-ORDS INCH',
-    'UNITS-BORE INCH',
-    'PIPE', '    END-POINT    0 0 0 8', '    END-POINT    120 0 0 8', '    ITEM-CODE    SEG-1',
-    'PIPE', '    END-POINT    120 0 0 8', '    END-POINT    120 240 0 8', '    ITEM-CODE    SEG-2',
-    'SUPPORT', '    CO-ORDS    0 0 0 8', '    SKEY    ANCH', '    ITEM-CODE    ANC-1',
-    'SUPPORT', '    CO-ORDS    120 240 0 8', '    SKEY    ANCH', '    ITEM-CODE    ANC-2',
-  ].join('\n'));
-  await page.getByRole('button', { name: /Generate 3D/i }).click();
   await page.getByTestId('nav-tab-simpAnalysis').click();
-  await page.getByTestId('pipe-solver-subtab-3d').click();
-  await expect(page.getByTestId('run-3d-calculation')).toBeEnabled();
-  await page.getByText(/^T_Operate \(/).locator('..').locator('input').fill('100');
-  await page.getByText(/^Design Prs \(/).locator('..').locator('input').fill('');
-  await page.getByText('Flange Cls (#):', { exact: true }).locator('..').locator('select').selectOption('300');
-  const threeDPath = testInfo.outputPath('three-d-project.json');
-  const threeDSaved = await downloadSavedProject(page, threeDPath);
-  expect(threeDSaved.json.projectVariant).toBe('3d');
-  expect(threeDSaved.json.extended.vessel.designPress).toBeNull();
-
-  // 3. Standalone Pipe Rack (1 line)
   await page.getByTestId('pipe-solver-subtab-piperack').click();
   while (await page.locator('[data-testid="tab-panel-simpAnalysis"] button:has-text("X")').count() > 1) {
     await page.locator('[data-testid="tab-panel-simpAnalysis"] button:has-text("X")').last().click();
   }
   await expect(page.getByText('Piping Lines (1)')).toBeVisible();
-  const soloRackPath = testInfo.outputPath('standalone-rack-project.json');
-  const soloRackSaved = await downloadSavedProject(page, soloRackPath);
-  expect(soloRackSaved.json.projectVariant).toBe('standalone-rack');
+}
 
-  // 4. Nested Pipe Rack (2 lines + Section Designer tier count)
-  await page.getByRole('button', { name: '+ Add' }).click();
-  await expect(page.getByText('Piping Lines (2)')).toBeVisible();
-  await page.getByRole('button', { name: /DESIGN PIPE RACK SECTION/i }).click();
-  await page.getByText('No. of Tiers:').locator('..').locator('input').fill('4');
-  await page.getByRole('button', { name: 'Close Designer' }).first().click();
-  const nestedRackPath = testInfo.outputPath('nested-rack-project.json');
-  const nestedRackSaved = await downloadSavedProject(page, nestedRackPath);
-  expect(nestedRackSaved.json.projectVariant).toBe('nested-rack');
-  expect(nestedRackSaved.json.pipeRack.structuralSettings.numTiers).toBe(4);
-
-  // Verify each saved variant in a fresh clean browser context
-  const checks = [
-    {
-      path: imported2dPath,
-      verify: async (p) => {
-        await expect(p.getByTestId('imported-2d-model')).toContainText('3 nodes · 2 segments');
-        await expect(p.getByTestId('imported-2d-confirm-spec')).toBeChecked();
-        await expect(p.getByTestId('2d-calculation-results')).toHaveCount(0);
-        await p.getByTestId('run-2d-calculation').click();
-        await expect(p.getByTestId('2d-calculation-results')).toHaveText(importedResultBeforeSave, { useInnerText: true });
-      },
-    },
-    {
-      path: threeDPath,
-      verify: async (p) => {
-        await expect(p.getByTestId('extended-result-status')).toHaveText('[READY]');
-        await expect(p.getByText(/^Design Prs \(/).locator('..').locator('input')).toHaveValue('');
-        await expect(p.getByText('Flange Cls (#):', { exact: true }).locator('..').locator('select')).toHaveValue('300');
-        await expect(p.getByText('1. PIPING STRESS SCREENING (Global Reactions)')).toHaveCount(0);
-        await p.getByTestId('run-3d-calculation').click();
-        await expect(p.getByTestId('extended-result-status')).toHaveText('[NOT_QUALIFIED]');
-        await expect(p.getByText('1. PIPING STRESS SCREENING (Global Reactions)')).toBeVisible();
-        await p.getByTestId('nav-tab-reports').click();
-        await expect(p.getByTestId('report-preview')).toContainText('FLANGE_DESIGN_PRESSURE_INVALID');
-      },
-    },
-    {
-      path: soloRackPath,
-      verify: async (p) => {
-        await expect(p.getByText('Piping Lines (1)')).toBeVisible();
-        await expect(p.getByTestId('pipe-rack-result-status')).toHaveCount(0);
-        await p.getByTestId('run-pipe-rack-calculation').click();
-        await expect(p.getByTestId('pipe-rack-result-status')).toBeVisible();
-        await expect(p.getByText('Standalone (1)')).toBeVisible();
-      },
-    },
-    {
-      path: nestedRackPath,
-      verify: async (p) => {
-        await expect(p.getByText('Piping Lines (2)')).toBeVisible();
-        await expect(p.getByTestId('pipe-rack-result-status')).toHaveCount(0);
-        await p.getByTestId('run-pipe-rack-calculation').click();
-        await expect(p.getByTestId('pipe-rack-result-status')).toBeVisible();
-        await expect(p.getByText('Outermost (1)')).toBeVisible();
-      },
-    },
-  ];
-
-  for (const entry of checks) {
-    const ctx = await browser.newContext();
-    const p = await ctx.newPage();
-    try {
-      await p.goto('/Simplified_Analysis/');
-      await p.getByTestId('nav-tab-simpAnalysis').click();
-      await p.getByTestId('pipe-solver-open-project-input').setInputFiles(entry.path);
-      await expect(p.getByTestId('pipe-solver-project-status')).toContainText(/Opened/);
-      await entry.verify(p);
-    } finally {
-      await ctx.close();
-    }
+async function verifyOpenedProjectInCleanContext(browser, filePath, verify) {
+  const ctx = await browser.newContext();
+  const cleanPage = await ctx.newPage();
+  try {
+    await cleanPage.goto('/Simplified_Analysis/');
+    await cleanPage.getByTestId('nav-tab-simpAnalysis').click();
+    await cleanPage.getByTestId('pipe-solver-open-project-input').setInputFiles(filePath);
+    await expect(cleanPage.getByTestId('pipe-solver-project-status')).toContainText(/Opened/);
+    await verify(cleanPage);
+  } finally {
+    await ctx.close();
   }
-});
+}
+
+const phase3ProjectRoundTripCases = [
+  {
+    variant: 'imported-2d',
+    filename: 'imported-2d-project.json',
+    setup: async (page, state) => {
+      await page.goto('/Simplified_Analysis/');
+      await page.locator('textarea').first().fill([
+        'UNITS-CO-ORDS INCH',
+        'UNITS-BORE INCH',
+        'PIPE', '    END-POINT    0 0 0 4', '    END-POINT    120 0 0 4', '    ITEM-CODE    P1',
+        'PIPE', '    END-POINT    120 0 0 4', '    END-POINT    120 240 0 4', '    ITEM-CODE    P2',
+      ].join('\n'));
+      await page.getByRole('button', { name: /Generate 3D/i }).click();
+      await page.getByRole('button', { name: /Edit in 2D Sketcher/i }).click();
+      await page.getByTitle('Send Sketcher graph to Simplified 2D').click();
+      await page.getByTestId('imported-2d-anchor-1').selectOption({ index: 1 });
+      await page.getByTestId('imported-2d-anchor-2').selectOption({ index: 2 });
+      await page.getByTestId('imported-2d-confirm-spec').check();
+      await page.getByTestId('run-2d-calculation').click();
+      const importedResult = page.getByTestId('2d-calculation-results');
+      await expect(importedResult).toContainText('Screening Evaluation Results');
+      state.importedResultBeforeSave = await importedResult.innerText();
+    },
+    verifyOpen: async (p, state) => {
+      await expect(p.getByTestId('imported-2d-model')).toContainText('3 nodes · 2 segments');
+      await expect(p.getByTestId('imported-2d-confirm-spec')).toBeChecked();
+      await expect(p.getByTestId('2d-calculation-results')).toHaveCount(0);
+      await p.getByTestId('run-2d-calculation').click();
+      await expect(p.getByTestId('2d-calculation-results')).toHaveText(state.importedResultBeforeSave, { useInnerText: true });
+    },
+  },
+  {
+    variant: '3d',
+    filename: 'three-d-project.json',
+    setup: async (page) => {
+      await page.goto('/Simplified_Analysis/');
+      await page.locator('textarea').first().fill([
+        'UNITS-CO-ORDS INCH',
+        'UNITS-BORE INCH',
+        'PIPE', '    END-POINT    0 0 0 8', '    END-POINT    120 0 0 8', '    ITEM-CODE    SEG-1',
+        'PIPE', '    END-POINT    120 0 0 8', '    END-POINT    120 240 0 8', '    ITEM-CODE    SEG-2',
+        'SUPPORT', '    CO-ORDS    0 0 0 8', '    SKEY    ANCH', '    ITEM-CODE    ANC-1',
+        'SUPPORT', '    CO-ORDS    120 240 0 8', '    SKEY    ANCH', '    ITEM-CODE    ANC-2',
+      ].join('\n'));
+      await page.getByRole('button', { name: /Generate 3D/i }).click();
+      await page.getByTestId('nav-tab-simpAnalysis').click();
+      await page.getByTestId('pipe-solver-subtab-3d').click();
+      await expect(page.getByTestId('run-3d-calculation')).toBeEnabled();
+      await page.getByText(/^T_Operate \(/).locator('..').locator('input').fill('100');
+      await page.getByText(/^Design Prs \(/).locator('..').locator('input').fill('');
+      await page.getByText('Flange Cls (#):', { exact: true }).locator('..').locator('select').selectOption('300');
+    },
+    assertSaved: (saved) => {
+      expect(saved.json.extended.vessel.designPress).toBeNull();
+    },
+    verifyOpen: async (p) => {
+      await expect(p.getByTestId('extended-result-status')).toHaveText('[READY]');
+      await expect(p.getByText(/^Design Prs \(/).locator('..').locator('input')).toHaveValue('');
+      await expect(p.getByText('Flange Cls (#):', { exact: true }).locator('..').locator('select')).toHaveValue('300');
+      await expect(p.getByText('1. PIPING STRESS SCREENING (Global Reactions)')).toHaveCount(0);
+      await p.getByTestId('run-3d-calculation').click();
+      await expect(p.getByTestId('extended-result-status')).toHaveText('[NOT_QUALIFIED]');
+      await expect(p.getByText('1. PIPING STRESS SCREENING (Global Reactions)')).toBeVisible();
+      await p.getByTestId('nav-tab-reports').click();
+      await expect(p.getByTestId('report-preview')).toContainText('FLANGE_DESIGN_PRESSURE_INVALID');
+    },
+  },
+  {
+    variant: 'standalone-rack',
+    filename: 'standalone-rack-project.json',
+    setup: openSingleLinePipeRackSubtab,
+    verifyOpen: async (p) => {
+      await expect(p.getByText('Piping Lines (1)')).toBeVisible();
+      await expect(p.getByTestId('pipe-rack-result-status')).toHaveCount(0);
+      await p.getByTestId('run-pipe-rack-calculation').click();
+      await expect(p.getByTestId('pipe-rack-result-status')).toBeVisible();
+      await expect(p.getByText('Standalone (1)')).toBeVisible();
+    },
+  },
+  {
+    variant: 'nested-rack',
+    filename: 'nested-rack-project.json',
+    setup: async (page) => {
+      await openSingleLinePipeRackSubtab(page);
+      await page.getByRole('button', { name: '+ Add' }).click();
+      await expect(page.getByText('Piping Lines (2)')).toBeVisible();
+      await page.getByRole('button', { name: /DESIGN PIPE RACK SECTION/i }).click();
+      await page.getByText('No. of Tiers:').locator('..').locator('input').fill('4');
+      await page.getByRole('button', { name: 'Close Designer' }).first().click();
+    },
+    assertSaved: (saved) => {
+      expect(saved.json.pipeRack.structuralSettings.numTiers).toBe(4);
+    },
+    verifyOpen: async (p) => {
+      await expect(p.getByText('Piping Lines (2)')).toBeVisible();
+      await expect(p.getByTestId('pipe-rack-result-status')).toHaveCount(0);
+      await p.getByTestId('run-pipe-rack-calculation').click();
+      await expect(p.getByTestId('pipe-rack-result-status')).toBeVisible();
+      await expect(p.getByText('Outermost (1)')).toBeVisible();
+    },
+  },
+];
+
+for (const entry of phase3ProjectRoundTripCases) {
+  test(`Phase 3: UI Save Project and clean-context Open Project round-trips ${entry.variant} variant`, async ({ page, browser }, testInfo) => {
+    const state = {};
+    await entry.setup(page, state);
+    const savedPath = testInfo.outputPath(entry.filename);
+    const saved = await downloadSavedProject(page, savedPath);
+    expect(saved.json.projectVariant).toBe(entry.variant);
+    if (entry.assertSaved) entry.assertSaved(saved);
+    await verifyOpenedProjectInCleanContext(browser, savedPath, (p) => entry.verifyOpen(p, state));
+  });
+}

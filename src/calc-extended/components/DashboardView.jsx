@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { useExtendedStore } from '../store/useExtendedStore';
-import { pipeSolverReportInput, usePipeSolverMockSession, usePipeSolverSettings } from '../store/usePipeSolverMockSession.js';
+import { pipeSolverReportInput, usePipeSolverMockSession } from '../store/usePipeSolverMockSession.js';
 import { runExtendedSolver } from '../solver/ExtendedSolver';
 import { validateExtendedTwoAnchorRoute } from '../solver/extendedTopologyValidation.js';
 import { publishActiveReportContext } from '../../reporting/publishActiveReportContext.js';
@@ -81,10 +81,9 @@ const SegmentMesh = ({ start, end, results, heatmapMode }) => {
 };
 
 export default function DashboardView() {
-  const { methodology, calculationStatus, heatmapMode, setHeatmapMode, setAnchor, inputs, vessel, boundaryMovement, constraints, results, nodes, segments, anchors, setResults } = useExtendedStore();
+  const { methodology, calculationStatus, heatmapMode, setHeatmapMode, setAnchor, inputs, vessel, boundaryMovement, constraints, results, nodes, segments, anchors, pulledSettings, setResults } = useExtendedStore();
   const fixture = usePipeSolverMockSession(state => state.subtab === '3d' ? state.fixture : null);
-  const engineeringDefaults = usePipeSolverSettings();
-  const unitSystem = projectDisplayUnit(engineeringDefaults.projectUnitSystem);
+  const unitSystem = projectDisplayUnit(pulledSettings.projectUnitSystem);
   const [resultsExpanded, setResultsExpanded] = useState(true);
   const hasGeometry = nodes.length > 0 || segments.length > 0;
   const routeCheck = useMemo(
@@ -105,7 +104,7 @@ export default function DashboardView() {
       return;
     }
 
-    const payload = { nodes, segments, anchors, inputs: { ...inputs, frictionFactor: engineeringDefaults.rackFrictionFactor }, vessel, boundaryMovement, constraints, methodology, shortDropLimit_ft: engineeringDefaults.shortDropLimit_ft };
+    const payload = { nodes, segments, anchors, inputs: { ...inputs, frictionFactor: pulledSettings.rackFrictionFactor }, vessel, boundaryMovement, constraints, methodology, shortDropLimit_ft: pulledSettings.shortDropLimit_ft };
 
     const res = runExtendedSolver(payload);
     setResults(res);
@@ -116,7 +115,7 @@ export default function DashboardView() {
       title: '3D Pipe Solver Screening Calculation Sheet',
       input: pipeSolverReportInput(payload, fixture),
       result: res,
-      settings: engineeringDefaults,
+      settings: pulledSettings,
       settingsHash: null,
       benchmarkStatus: fixture ? 'MOCK_LOADED' : 'NOT_RUN',
       fallbackMethodId: methodology === '2D_BUNDLE'
@@ -145,7 +144,7 @@ export default function DashboardView() {
               style={{ ...styles.input, opacity: methodology === 'FLUOR' ? 0.5 : 1 }}
               disabled={methodology === 'FLUOR'}
               title={methodology === 'FLUOR' ? "Only applicable in 2D Bundle Method" : ""}
-              value={engineeringDefaults.rackFrictionFactor} readOnly />
+              value={pulledSettings.rackFrictionFactor} readOnly />
           </div>
           <div style={styles.row}><span>Corr. Allow ({getUnitLabel(unitSystem, 'shortLength')}):</span> <input type="number" step="0.01" style={styles.input} value={inputForDisplay(unitSystem, 'shortLength', inputs.corrosionAllowance)} onChange={e => useExtendedStore.getState().updateInput('corrosionAllowance', inputFromDisplay(unitSystem, 'shortLength', e.target.value))} /></div>
           <div style={styles.row}><span>Mill Tol (%):</span> <input type="number" step="0.1" style={styles.input} value={inputs.millTolerance} onChange={e => useExtendedStore.getState().updateInput('millTolerance', Number(e.target.value))} /></div>

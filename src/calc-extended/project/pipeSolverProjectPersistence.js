@@ -2,6 +2,7 @@ import { useAppStore } from '../../store/appStore.js';
 import { deepFreeze } from '../../benchmarking/tabBenchmarkContracts.js';
 import { downloadTextFile, readFileAsText } from '../../core/pcfx/pcfxFileUtils.js';
 import { sanitizeFilename } from '../../reporting/reportExportUtils.js';
+import { normalizeEngineeringDefaults } from '../../data/engineeringDefaults/defaults.js';
 import { usePipeRackStore } from '../../piperack/store/usePipeRackStore.js';
 import { useExtendedStore, computeExtendedStatus } from '../store/useExtendedStore.js';
 import { useRvmWorkspaceStore } from '../store/useRvmWorkspaceStore.js';
@@ -57,6 +58,7 @@ export function importPipeSolverProjectSnapshot(rawInput) {
     const canonical = structuredClone(project.geometry.canonicalGeometry ?? EMPTY_CANONICAL_GEOMETRY);
     const analysisPayload = structuredClone(project.imported2D.analysisPayload);
     const { displayUnitSystem, settingsHash, ...engineeringDefaults } = project.settings;
+    const normalizedDefaults = normalizeEngineeringDefaults(engineeringDefaults);
     const { workspace } = project;
     const { reportHistory, lastReportContextMeta, reportContextSequence, reportRevisionSequence } = project.reportEvidence;
     const extended = structuredClone(project.extended);
@@ -64,7 +66,7 @@ export function importPipeSolverProjectSnapshot(rawInput) {
     const { globalSettings, structuralSettings, lines, sectionLayout } = structuredClone(project.pipeRack);
     next = {
       app: {
-        engineeringDefaults: structuredClone(engineeringDefaults),
+        engineeringDefaults: structuredClone(normalizedDefaults),
         canonicalGeometry: canonical,
         activeCanonicalGeometry: canonical,
         geometryDiagnostics: canonical.diagnostics ?? [],
@@ -81,6 +83,8 @@ export function importPipeSolverProjectSnapshot(rawInput) {
         ...extended,
         activeSubTab: project.activeSubTab,
         methodology: project.methodology,
+        isMockSession: false,
+        pulledSettings: structuredClone(normalizedDefaults),
         imported2D: {
           analysisPayload,
           anchors: structuredClone(project.imported2D.anchors),
@@ -93,6 +97,7 @@ export function importPipeSolverProjectSnapshot(rawInput) {
         projectLoadSequence: useExtendedStore.getState().projectLoadSequence + 1,
       },
       rack: {
+        isMockSession: false,
         globalSettings,
         structuralSettings,
         lines,

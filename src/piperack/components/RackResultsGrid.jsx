@@ -25,6 +25,7 @@ export default function RackResultsGrid({ expanded, onToggle }) {
     module: 'piperack',
     input: pipeSolverReportInput({ lines, globalSettings, structuralSettings, methodology: results.meta.methodology }, fixture),
     result: results,
+    settings,
     notes: fixture
       ? ['[SIMULATED] Mock screening calculation. Draft evidence.']
       : [`Simplified screening calculation (Pipe Rack Loop Order${results?.meta?.methodology === '2D_BUNDLE' ? ' + 2D Bundle friction' : ''}); not for final code compliance.`],

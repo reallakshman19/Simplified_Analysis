@@ -54,7 +54,7 @@ function formatPlacementNumber(value, digits = 6) {
 
 export const SegmentEditorPanel = () => {
     const {
-        selectedSegmentId, segments, nodes,
+        selectedSegmentId, segments, nodes, defaultMaterial,
         setSelectedSegmentId, updateSegment, deleteSegment,
         applyMasterDbComponentToSegment,
     } = useSketchStore();
@@ -144,7 +144,7 @@ export const SegmentEditorPanel = () => {
             <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
                 <div style={row}>
                     <label style={lbl}>Type</label>
-                    <select style={inp} value={props.type || 'PIPE'} onChange={e => set('type', e.target.value)}>
+                    <select style={inp} value={props.type || seg.type || 'PIPE'} onChange={e => set('type', e.target.value)}>
                         {TYPES.map(t => <option key={t} value={t}>{t}</option>)}
                     </select>
                 </div>
@@ -195,7 +195,7 @@ export const SegmentEditorPanel = () => {
                     <input
                         type="number" min="10" max="1200" step="25"
                         style={inp}
-                        value={props.pipe?.dn_mm ?? props.bore ?? 100}
+                        value={props.pipe?.dn_mm ?? props.bore ?? seg.bore ?? 100}
                         onChange={e => {
                             const newBore = Number(e.target.value);
                             const currentSched = props.pipe?.schedule || props.schedule || 'STD';
@@ -221,7 +221,7 @@ export const SegmentEditorPanel = () => {
                         value={props.pipe?.schedule || props.schedule || 'STD'}
                         onChange={e => {
                             const newSched = e.target.value;
-                            const currentBore = props.pipe?.dn_mm ?? props.dn_mm ?? props.bore ?? 100;
+                            const currentBore = props.pipe?.dn_mm ?? props.dn_mm ?? props.bore ?? seg.bore ?? 100;
                             const dims = getPipeDimensions(currentBore, newSched);
 
                             setMany({
@@ -235,7 +235,7 @@ export const SegmentEditorPanel = () => {
                             });
                         }}
                     >
-                        {getAvailableSchedules(props.pipe?.dn_mm ?? props.bore ?? 100).map(s => <option key={s} value={s}>{s}</option>)}
+                        {getAvailableSchedules(props.pipe?.dn_mm ?? props.bore ?? seg.bore ?? 100).map(s => <option key={s} value={s}>{s}</option>)}
                     </select>
                 </div>
 
@@ -245,7 +245,7 @@ export const SegmentEditorPanel = () => {
                         data-testid="sketcher-pipe-wall-mm"
                         type="number" min="0.1" step="0.1"
                         style={inp}
-                        value={props.pipe?.wall_mm ?? props.wt ?? getPipeDimensions(props.pipe?.dn_mm ?? props.bore ?? 100, props.pipe?.schedule || props.schedule || 'STD').wt}
+                        value={props.pipe?.wall_mm ?? props.wt ?? getPipeDimensions(props.pipe?.dn_mm ?? props.bore ?? seg.bore ?? 100, props.pipe?.schedule || props.schedule || 'STD').wt}
                         onChange={e => {
                             const wall = numberOrUndefined(e.target.value);
                             setMany({
@@ -264,7 +264,7 @@ export const SegmentEditorPanel = () => {
                     <select
                         data-testid="sketcher-segment-material"
                         style={inp}
-                        value={props.pipe?.material || props.material || 'CARBON STEEL'}
+                        value={props.pipe?.material || props.material || seg.material || defaultMaterial || 'CARBON STEEL'}
                         onChange={e => {
                             const material = e.target.value;
                             setMany({

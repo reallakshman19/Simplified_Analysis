@@ -33,6 +33,8 @@ export function renderHtmlPrintCalculationSheet(report, markdown) {
     ['Result Freshness', report?.freshness],
     ['Run ID', report?.runId],
     ['Revision ID', report?.revisionId],
+    ['Timestamp Policy', report?.reportTimestampPolicy],
+    ['Generated Timestamp', report?.header?.generatedAt],
     ['Issue Status', report?.issueStatus],
     ['Issue Type', report?.issueType],
   ].filter(([, value]) => value !== undefined);
