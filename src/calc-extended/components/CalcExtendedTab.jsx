@@ -20,30 +20,31 @@ const styles = {
     flex: 1,
     minHeight: 0,
     width: '100%',
-    backgroundColor: '#020617', // Slate 950
+    backgroundColor: '#020617',
     color: '#e2e8f0',
     overflow: 'hidden',
   },
   subNav: {
     display: 'flex',
     alignItems: 'center',
-    background: '#1e293b',
-    borderBottom: '1px solid #334155',
-    padding: '0 24px',
-    height: '50px',
-    flexShrink: 0
+    background: '#0f172a',
+    borderBottom: '1px solid #1e293b',
+    padding: '0 16px',
+    height: '42px',
+    flexShrink: 0,
+    gap: '4px',
   },
   subTab: (isActive) => ({
-    padding: '0 24px',
+    padding: '0 14px',
     height: '100%',
     display: 'flex',
     alignItems: 'center',
     cursor: 'pointer',
     color: isActive ? '#38bdf8' : '#94a3b8',
-    borderBottom: isActive ? '2px solid #38bdf8' : '2px solid transparent',
-    fontWeight: isActive ? 'bold' : 'normal',
-    fontSize: '13px',
-    userSelect: 'none'
+    borderBottom: isActive ? '2px solid #3b82f6' : '2px solid transparent',
+    fontWeight: isActive ? '600' : '500',
+    fontSize: '12.5px',
+    userSelect: 'none',
   }),
   toggleWrapper: {
     marginLeft: 'auto',
@@ -51,16 +52,16 @@ const styles = {
     alignItems: 'center',
     gap: '8px',
     fontSize: '12px',
-    color: '#94a3b8'
+    color: '#94a3b8',
   },
   select: {
-    background: '#0f172a',
-    color: '#fff',
+    background: '#091020',
+    color: '#f8fafc',
     border: '1px solid #334155',
-    borderRadius: '4px',
-    padding: '4px 8px',
-    fontSize: '12px'
-  }
+    borderRadius: '6px',
+    padding: '4px 9px',
+    fontSize: '12px',
+  },
 };
 
 export function CalcExtendedTab() {
@@ -152,32 +153,25 @@ export function CalcExtendedTab() {
         </div>
       </div>
 
-      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center', padding: '8px 16px', background: '#0f172a', color: '#e2e8f0' }}>
+      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center', padding: '7px 16px', background: '#0b1120', borderBottom: '1px solid #1e293b', color: '#e2e8f0', flexShrink: 0 }}>
         <button
           type="button"
           data-testid="pipe-solver-save-project"
           disabled={isMockActive || openingProject}
           title={isMockActive ? 'Return to project before saving' : 'Save Pipe Solver project file'}
           onClick={handleSaveProject}
-          style={{
-            ...styles.select,
-            display: 'inline-flex',
-            gap: 6,
-            alignItems: 'center',
-            opacity: isMockActive ? 0.5 : 1,
-            cursor: isMockActive ? 'not-allowed' : 'pointer',
-          }}
+          className="ws-btn ws-btn-sm"
         >
-          <Save size={15} aria-hidden="true" /> Save Project
+          <Save size={14} aria-hidden="true" /> Save Project
         </button>
         <button
           type="button"
           data-testid="pipe-solver-open-project"
           disabled={openingProject}
           onClick={() => fileInputRef.current?.click()}
-          style={{ ...styles.select, display: 'inline-flex', gap: 6, alignItems: 'center', cursor: 'pointer' }}
+          className="ws-btn ws-btn-sm"
         >
-          <FolderOpen size={15} aria-hidden="true" /> Open Project
+          <FolderOpen size={14} aria-hidden="true" /> Open Project
         </button>
         <input
           ref={fileInputRef}
@@ -188,15 +182,15 @@ export function CalcExtendedTab() {
           style={{ display: 'none' }}
         />
         <button type="button" data-testid="pipe-solver-load-mock" aria-expanded={showMocks}
-          onClick={() => setShowMocks(value => !value)} style={{ ...styles.select, display: 'inline-flex', gap: 6, alignItems: 'center' }}>
-          <FlaskConical size={15} aria-hidden="true" /> Load mock
+          onClick={() => setShowMocks(value => !value)} className="ws-btn ws-btn-sm">
+          <FlaskConical size={14} aria-hidden="true" /> Load mock
         </button>
         {fixture && <>
-          <span data-testid="pipe-solver-active-mock" role="status">{fixture.label} · [SIMULATED]</span>
-          <button type="button" data-testid="pipe-solver-return" style={styles.select} onClick={() => { restore(); setShowMocks(false); setProjectError(''); setProjectStatus(''); }}>Return to project</button>
+          <span data-testid="pipe-solver-active-mock" role="status" className="ws-badge ws-badge-sim">{fixture.label} · [SIMULATED]</span>
+          <button type="button" data-testid="pipe-solver-return" className="ws-btn ws-btn-sm" onClick={() => { restore(); setShowMocks(false); setProjectError(''); setProjectStatus(''); }}>Return to project</button>
         </>}
         {showMocks && mockChoices.map(mock => (
-          <button key={mock.id} type="button" data-testid={`pipe-solver-mock-${mock.id}`} style={styles.select}
+          <button key={mock.id} type="button" data-testid={`pipe-solver-mock-${mock.id}`} className="ws-btn ws-btn-sm ws-btn-primary"
             onClick={() => { load(activeSubTab, mock); setShowMocks(false); setProjectError(''); setProjectStatus(''); }}>{mock.label}</button>
         ))}
         {projectStatus && (

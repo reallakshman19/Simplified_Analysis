@@ -1,7 +1,9 @@
-import React, { useState } from 'react';
+import React from 'react';
+import { ChevronDown, ChevronRight, Download } from 'lucide-react';
+import { StatusBadge } from '../../ui';
 
 const styles = {
-  header: { cursor: 'pointer', display: 'flex', alignItems: 'center', fontSize: '14px', fontWeight: 'bold', color: '#38bdf8', marginBottom: '16px', borderBottom: '1px solid #1e293b', paddingBottom: '8px' }
+  header: { cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '8px', fontSize: '13px', fontWeight: 'bold', color: '#e2e8f0', marginBottom: '12px', borderBottom: '1px solid #1e293b', paddingBottom: '8px' }
 };
 
 import { usePipeRackStore } from '../store/usePipeRackStore';
@@ -44,15 +46,25 @@ export default function RackResultsGrid({ expanded, onToggle }) {
   return (
     <div style={{ height: '100%', display: 'flex', flexDirection: 'column' }}>
       <div style={styles.header} onClick={onToggle}>
-        <span style={{ marginRight: '8px' }}>{expanded ? '▼' : '▶'}</span>
-        Pipe Rack Screening Analysis Data
-        {results && resultsStale && <span style={{color:'#fbbf24'}}>STALE — recalculate before export</span>}
-        {results && <span data-testid="pipe-rack-result-status" style={{ marginLeft: '12px' }}>{results.status}</span>}
-        {results && <span style={{ marginLeft: '12px', color: '#10b981', fontSize: '12px' }}>— Method: {results.methodologyUsed}</span>}
+        <span className="text-sky-400 flex items-center">
+          {expanded ? <ChevronDown size={15} /> : <ChevronRight size={15} />}
+        </span>
+        <span>Pipe Rack Screening Analysis Data</span>
+        {results && resultsStale && (
+          <StatusBadge status="STALE" label="STALE — recalculate before export" />
+        )}
+        {results && (
+          <StatusBadge data-testid="pipe-rack-result-status" status={results.status} label={results.status} />
+        )}
+        {results && <span className="text-emerald-300 text-xs font-medium">— Method: {results.methodologyUsed}</span>}
         {results && !resultsStale && (
           <span style={{ marginLeft: 'auto', display: 'flex', gap: '8px' }}>
-            <button onClick={handleExportMarkdown} style={{ background: '#334155', color: '#e2e8f0', border: '1px solid #475569', borderRadius: '4px', padding: '4px 8px', cursor: 'pointer' }}>Export MD</button>
-            <button onClick={handleExportJson} style={{ background: '#334155', color: '#e2e8f0', border: '1px solid #475569', borderRadius: '4px', padding: '4px 8px', cursor: 'pointer' }}>Export JSON</button>
+            <button type="button" onClick={handleExportMarkdown} className="ws-btn ws-btn-sm ws-btn-primary">
+              <Download size={12} aria-hidden="true" /> Export MD
+            </button>
+            <button type="button" onClick={handleExportJson} className="ws-btn ws-btn-sm ws-btn-success">
+              <Download size={12} aria-hidden="true" /> Export JSON
+            </button>
           </span>
         )}
       </div>

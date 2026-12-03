@@ -153,21 +153,37 @@ const SketcherToolbar = () => {
     };
 
     const btnStyle = (active) => ({
-        padding: '8px 12px',
-        background: active ? '#3b82f6' : '#1e293b',
-        color: active ? '#fff' : '#cbd5e1',
-        border: '1px solid #334155',
+        padding: '6px 10px',
+        background: active ? '#1d4ed8' : '#1e293b',
+        color: active ? '#eff6ff' : '#cbd5e1',
+        border: active ? '1px solid #3b82f6' : '1px solid #334155',
         borderRadius: '6px',
         cursor: 'pointer',
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'flex-start',
         gap: '8px',
-        width: '100%'
+        width: '100%',
+        flexShrink: 0,
     });
 
     return (
-        <div style={{ width: '160px', background: '#0f172a', borderRight: '1px solid #334155', display: 'flex', flexDirection: 'column', padding: '8px', gap: '8px', alignItems: 'flex-start' }}>
+        <div
+          className="custom-scrollbar"
+          style={{
+            width: '176px',
+            flexShrink: 0,
+            background: '#0f172a',
+            borderRight: '1px solid #334155',
+            display: 'flex',
+            flexDirection: 'column',
+            padding: '8px',
+            gap: '6px',
+            alignItems: 'flex-start',
+            overflowY: 'auto',
+            minHeight: 0,
+          }}
+        >
             <button title="Select / Edit" style={btnStyle(activeTool === 'select')} onClick={() => setActiveTool('select')}>
                 <MousePointer2 size={18} />
                 <span style={{ fontSize: '12px' }}>Select / Edit</span>
@@ -937,13 +953,13 @@ export const SketcherTab = () => {
     }, [undo, redo, selectedNodeId, deleteNode]);
 
     return (
-        <div style={{ flex: 1, minHeight: 0, display: 'flex', flexDirection: 'row', overflow: 'hidden', background: '#0f172a' }}>
+        <div style={{ flex: 1, minHeight: 0, display: 'flex', flexDirection: 'row', overflow: 'hidden', background: '#020617' }}>
             <SketcherToolbar />
 
             {/* Main 2D Canvas */}
-            <div style={{ flex: 1, position: 'relative' }}>
+            <div style={{ flex: 1, minWidth: 0, position: 'relative' }}>
                 {/* Mode Indicator */}
-                <div style={{ position: 'absolute', top: 16, left: 16, zIndex: 10, background: 'rgba(15, 23, 42, 0.8)', padding: '6px 12px', borderRadius: '4px', border: '1px solid #334155', color: '#f8fafc', fontSize: '14px', fontWeight: 'bold' }}>
+                <div style={{ position: 'absolute', top: 12, left: 12, zIndex: 10, background: 'rgba(15, 23, 42, 0.92)', backdropFilter: 'blur(6px)', padding: '6px 12px', borderRadius: '6px', border: '1px solid #334155', color: '#f8fafc', fontSize: '12px', fontWeight: 600 }}>
                     2D Orthographic Mode: {workingPlane} Plane | Tool: {activeTool.replace('_', ' ').toUpperCase()}
                 </div>
 

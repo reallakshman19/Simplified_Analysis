@@ -129,31 +129,50 @@ export const DataTableTab = () => {
   };
 
   return (
-    <div className="flex-1 flex flex-col bg-slate-900 p-6 overflow-hidden text-slate-200">
-
-      <div className="flex justify-between items-center mb-6">
-        <h2 className="text-xl font-bold text-white flex items-center gap-2">
-            <Database className="text-blue-500" />
-            2D Transform Datatable Debug
+    <div className="flex-1 min-h-0 flex flex-col bg-[#020617] p-5 overflow-hidden text-slate-200">
+      <div className="flex justify-between items-center mb-4">
+        <h2 className="text-lg font-bold text-slate-100 flex items-center gap-2 m-0">
+          <Database size={18} className="text-sky-400" aria-hidden="true" />
+          <span>2D Transform Datatable Debug</span>
         </h2>
         <button
+          type="button"
           onClick={exportCSV}
-          className="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-slate-200 text-sm font-medium rounded-lg flex items-center gap-2 border border-slate-700 transition-colors"
+          className="ws-btn"
         >
-          <Download size={16} /> Export CSV
+          <Download size={14} aria-hidden="true" />
+          <span>Export CSV</span>
         </button>
       </div>
 
       {/* TABS FOR STAGES */}
-      <div className="flex gap-2 mb-4 border-b border-slate-700 pb-2">
-         <button onClick={() => setActiveView('raw')} className={`px-4 py-2 text-sm font-medium rounded transition-colors ${activeView === 'raw' ? 'bg-blue-600 text-white' : 'text-slate-400 hover:bg-slate-800'}`}>Raw PCF</button>
-         <button onClick={() => setActiveView('stage1')} className={`px-4 py-2 text-sm font-medium rounded transition-colors flex items-center gap-2 ${activeView === 'stage1' ? 'bg-blue-600 text-white' : 'text-slate-400 hover:bg-slate-800'}`}><Layers size={14}/> Stage 1 (Selected 3D)</button>
-         <button onClick={() => setActiveView('stage2')} className={`px-4 py-2 text-sm font-medium rounded transition-colors flex items-center gap-2 ${activeView === 'stage2' ? 'bg-blue-600 text-white' : 'text-slate-400 hover:bg-slate-800'}`}><TerminalSquare size={14}/> Stage 2 (2D Proj)</button>
+      <div className="flex gap-1.5 mb-4 border-b border-slate-800 pb-2.5">
+        <button
+          type="button"
+          onClick={() => setActiveView('raw')}
+          className={`ws-btn ws-btn-sm ${activeView === 'raw' ? 'ws-btn-primary' : 'ws-btn-ghost'}`}
+        >
+          Raw PCF
+        </button>
+        <button
+          type="button"
+          onClick={() => setActiveView('stage1')}
+          className={`ws-btn ws-btn-sm ${activeView === 'stage1' ? 'ws-btn-primary' : 'ws-btn-ghost'}`}
+        >
+          <Layers size={13} aria-hidden="true" /> Stage 1 (Selected 3D)
+        </button>
+        <button
+          type="button"
+          onClick={() => setActiveView('stage2')}
+          className={`ws-btn ws-btn-sm ${activeView === 'stage2' ? 'ws-btn-primary' : 'ws-btn-ghost'}`}
+        >
+          <TerminalSquare size={13} aria-hidden="true" /> Stage 2 (2D Proj)
+        </button>
       </div>
 
-      <div className="flex-1 overflow-y-auto pr-2 custom-scrollbar">
+      <div className="flex-1 min-h-0 overflow-y-auto pr-1 custom-scrollbar">
         {activeView === 'raw' && (
-            <div className="bg-slate-800 rounded-xl border border-slate-700 overflow-hidden shadow-xl">
+          <div className="ws-card shadow-xl">
             {isSketcherModel && <p className="p-3 text-sm text-slate-300">Edit this model in Sketcher.</p>}
             {coordinateError && <p role="status" className="p-3 text-sm text-amber-300">{coordinateError}</p>}
             {components.length === 0 ? (
