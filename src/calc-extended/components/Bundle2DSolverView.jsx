@@ -259,19 +259,37 @@ export default function Bundle2DSolverView() {
     publishLoaded2DReportContext('benchmark-auto-direct-2d');
   }, [publishLoaded2DReportContext]);
 
-  const { methodology, inputs: globalInputs, constraints, manual2DProfile, update2DShape, update2DDimension } = useExtendedStore();
+  const {
+    methodology,
+    inputs: globalInputs,
+    constraints,
+    manual2DProfile,
+    imported2D,
+    projectLoadSequence,
+    update2DShape,
+    update2DDimension,
+    setImported2DAnchors,
+    setImported2DSpecConfirmed,
+    syncImported2DFromPayload,
+  } = useExtendedStore();
   const unitSystem = projectDisplayUnit(engineeringDefaults.projectUnitSystem);
   const imported = analysisPayload?.schemaVersion === 'simplified-2d-v1' && !currentBenchmarkMock;
   const importedRoute = useMemo(() => imported ? prepareImported2D(analysisPayload.sourceGeometry || analysisPayload.canonicalGeometry, analysisPayload.plane) : null, [imported, analysisPayload]);
-  const [anchors, setAnchors] = useState({});
-  const [specConfirmed, setSpecConfirmed] = useState(false);
+  const currentImported2D = imported && imported2D.analysisPayload === analysisPayload ? imported2D : null;
+  const anchors = currentImported2D?.anchors ?? importedRoute?.anchors ?? {};
+  const specConfirmed = currentImported2D?.specConfirmed ?? false;
   const [error, setError] = useState('');
-  useEffect(() => { setAnchors(importedRoute?.anchors || {}); setSpecConfirmed(false); setError(''); setResults(null); }, [importedRoute]);
-  const { shape, geometry: geom } = manual2DProfile;
   const [results, setResults] = useState(null);
+  useEffect(() => {
+    if (!fixture && !currentBenchmarkMock && imported && imported2D?.analysisPayload !== analysisPayload) {
+      syncImported2DFromPayload(analysisPayload, importedRoute);
+    }
+  }, [fixture, currentBenchmarkMock, imported, analysisPayload, importedRoute, imported2D?.analysisPayload, syncImported2DFromPayload]);
+  useEffect(() => { setError(''); setResults(null); }, [importedRoute, projectLoadSequence]);
+  const { shape, geometry: geom } = manual2DProfile;
 
   const displayGeom = Object.fromEntries(Object.entries(geom).map(([k,v]) => [k, unitSystem === 'Metric' ? ImperialToMetric.ft_to_m(v) : v]));
-  useEffect(() => { setResults(null); setSpecConfirmed(false); setError(''); }, [globalInputs, methodology, engineeringDefaults, fixture]);
+  useEffect(() => { setResults(null); setError(''); }, [globalInputs, methodology, engineeringDefaults, fixture]);
   const updateGeom = (k, v) => {
     update2DDimension(k, unitSystem === 'Metric' ? MetricToImperial.m_to_ft(Number(v)) : Number(v));
     setError('');
@@ -353,7 +371,7 @@ export default function Bundle2DSolverView() {
                 <strong>Imported {importedRoute?.plane || analysisPayload.plane} route</strong>
                 <p>{importedRoute?.nodes.length || 0} nodes · {importedRoute?.segments.length || 0} segments</p>
                 {!importedRoute?.ok && <p role="alert">{importedRoute?.reason}</p>}
-                {importedRoute?.ok && [1, 2].map(n => <label key={n} style={styles.row}>Anchor {n}<select data-testid={`imported-2d-anchor-${n}`} style={styles.input} value={anchors[`anchor${n}`] || ''} onChange={e => { setAnchors(a => ({ ...a, [`anchor${n}`]: e.target.value })); setResults(null); markResultsStale(); }}><option value="">Select endpoint</option>{importedRoute.anchorOptions.map(node => <option key={node.id} value={node.id}>{node.id}</option>)}</select></label>)}
+                {importedRoute?.ok && [1, 2].map(n => <label key={n} style={styles.row}>Anchor {n}<select data-testid={`imported-2d-anchor-${n}`} style={styles.input} value={anchors[`anchor${n}`] || ''} onChange={e => { setImported2DAnchors(a => ({ ...a, [`anchor${n}`]: e.target.value })); setResults(null); markResultsStale(); }}><option value="">Select endpoint</option>{importedRoute.anchorOptions.map(node => <option key={node.id} value={node.id}>{node.id}</option>)}</select></label>)}
                 <button type="button" onClick={() => useAppStore.getState().setAnalysisPayload(null)}>Use manual profile instead</button>
               </div> : <>
               <div style={styles.row}>
@@ -415,7 +433,7 @@ export default function Bundle2DSolverView() {
                    <input type="number" style={styles.input} value={unitSystem === 'Metric' ? ImperialToMetric.F_to_C(imported && Number.isFinite(analysisPayload.designTemperature_F) ? analysisPayload.designTemperature_F : globalInputs.tOperate) : imported && Number.isFinite(analysisPayload.designTemperature_F) ? analysisPayload.designTemperature_F : globalInputs.tOperate} disabled={imported && Number.isFinite(analysisPayload.designTemperature_F)} onChange={e => useExtendedStore.getState().updateInput('tOperate', unitSystem === 'Metric' ? MetricToImperial.C_to_F(Number(e.target.value)) : Number(e.target.value))} />
                  </div>
                 {imported && <label><input data-testid="imported-2d-confirm-spec" type="checkbox" checked={specConfirmed} onChange={e => {
-                  setSpecConfirmed(e.target.checked);
+                  setImported2DSpecConfirmed(e.target.checked);
                   if (e.target.checked) return;
                   setResults(null);
                   markResultsStale();

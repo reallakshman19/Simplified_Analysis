@@ -1,7 +1,7 @@
 import { create } from 'zustand';
-import { useAppStore } from '../store/appStore';
-import { buildGraphFromComponents, buildComponentsFromGraph } from './GraphTranslator';
-import { sketcherToCanonicalGeometry, canonicalGeometryToSketcher } from '../core/geometry/adapters/sketcherToCanonicalGeometry';
+import { useAppStore } from '../store/appStore.js';
+import { buildGraphFromComponents, buildComponentsFromGraph } from './GraphTranslator.js';
+import { sketcherToCanonicalGeometry, canonicalGeometryToSketcher } from '../core/geometry/adapters/sketcherToCanonicalGeometry.js';
 import { convertSelectedNodeToBend, convertSelectedNodeToTee, convertSelectedNodeToOlet, autoConnectPipes as autoConnectPipesCmd, validateSketchCommand } from './commands/professionalDraftingCommands.js';
 import { exportSketchGraphToPCFX, importPCFXToSketchGraph, validatePCFXRoundtrip } from '../core/pcfx/pcfxRoundtripAdapter.js';
 import { serializePCFX, parsePCFXText, downloadTextFile, makePCFXFilename } from '../core/pcfx/pcfxFileUtils.js';

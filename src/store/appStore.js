@@ -1,7 +1,7 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
-import { pcfToCanonicalGeometry } from '../core/geometry/adapters/pcfToCanonicalGeometry';
-import { DEFAULT_TAB_ID, isSimplifiedTabId } from '../config/uiTabs';
+import { pcfToCanonicalGeometry } from '../core/geometry/adapters/pcfToCanonicalGeometry.js';
+import { DEFAULT_TAB_ID, isSimplifiedTabId } from '../config/uiTabs.js';
 import { selectCanonicalSegments } from '../core/geometry/adapters/selectCanonicalSegments.js';
 import { readFiniteNumber } from '../core/solvers/readFiniteNumber.js';
 import { buildBenchmarkLoadState } from '../benchmarking/benchmarkLaunch.js';

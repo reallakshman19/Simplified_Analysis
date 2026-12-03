@@ -6,7 +6,7 @@
  */
 
 import { create } from 'zustand';
-import { normalizeRvmSelectedGeometryWorkspacePackage } from '../workspace/rvmSelectedGeometryWorkspace';
+import { normalizeRvmSelectedGeometryWorkspacePackage } from '../workspace/rvmSelectedGeometryWorkspace.js';
 
 const initialWorkspaceState = {
   status: 'empty',
