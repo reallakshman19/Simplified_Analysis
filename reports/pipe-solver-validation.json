@@ -3,9 +3,9 @@
   "basis": "[SIMULATED]",
   "outcome": "PASS",
   "source": {
-    "revision": "17f5c32b4378ac37e00184424171fbf2c4ef81da",
+    "revision": "fbb01afadc65e0cff12a67f65e31b9a34847f984",
     "dirty": false,
-    "sha256": "edb070fc7878ee724b78a9c834c97cf741a901fd02e0bf3f92c486b5e7b0d5d7"
+    "sha256": "f6d94455772a647167741f3bd69e382d3bb8b2d09786e728e4dbbb8ab0a2cd44"
   },
   "reproduction": {
     "validation": "npm run benchmark:pipe-solver",
@@ -639,7 +639,8 @@
           "nozzleRad": 0,
           "designPress": 0,
           "flangeClass": 150,
-          "momentArm": 0
+          "momentArm": 0,
+          "flangeCheckApplicable": false
         },
         "methodology": "FLUOR",
         "shortDropLimit_ft": 3,
@@ -648,7 +649,7 @@
         "configuration": "L-Shape",
         "isBenchmarkMock": true
       },
-      "inputHash": "68eee5ac45397ba3eb0f99afa9621b81d7122681cafdaf43c3e415b26b1553a8",
+      "inputHash": "eb7cb558a60c8f1bb7990a1888efad62e6c818200bf47d79327ad7b4e1cfe948",
       "expected": {
         "status": "SCREENING_ONLY",
         "axes": {
@@ -732,9 +733,14 @@
             "pressure": "psi",
             "length": "in"
           },
-          "equivalentLoad": 15331.547620105785,
-          "allowableCapacity": 1733382.9505028958,
-          "status": "PASS"
+          "applicable": false,
+          "basis": null,
+          "ratingPsi": null,
+          "gasketG_in": null,
+          "equivalentLoad": null,
+          "allowableCapacity": null,
+          "diagnostic": null,
+          "status": "NOT_APPLICABLE"
         },
         "warnings": [
           "Vendor nozzle loads missing: F_r, M_l, M_c are required for qualified MIST/nozzle check."
@@ -822,28 +828,14 @@
               "mistStatus": "NOT_QUALIFIED",
               "isQualified": false
             }
-          },
-          {
-            "name": "Flange Leakage Check — Koves Method (Phase 4)",
-            "expression": "EL = 16·M_E + 4·F_r·G; AC = π·G³·((P_R - P_D) + F_M·P_R)",
-            "values": {
-              "M_E_inlbf": 0,
-              "F_r_lbf": 360.7422969436655,
-              "G_in": 10.625,
-              "P_D_psi": 0,
-              "P_R_psi": 230,
-              "F_M": 1,
-              "equivalentLoad": 15331.547620105785,
-              "allowableCapacity": 1733382.9505028958,
-              "flangeStatus": "PASS"
-            }
           }
         ],
         "assumptions": [
-          "Calc Extended remains a simplified engineering calculator and is not a final code-compliance stress analysis.",
+          "2D Simplified Screening (Fluor Guided Cantilever; Anchor-guide cantilever 3EI/L³). MIST shell and flange checks omitted; not a final code-compliance stress analysis.",
           "Material datasets resolved as expansion=Carbon Steel, modulus=Carbon Steel.",
           "Current geometry parser treats converted canonical coordinates as feet in Calc Extended formulas."
         ],
+        "methodology": "FLUOR",
         "methodId": "GC_ANCHOR_GUIDE_3EI",
         "formulaIds": [
           "GUIDED_CANTILEVER_F_3EID_OVER_L3",
@@ -874,6 +866,8 @@
         "status": "SCREENING_ONLY",
         "meta": {
           "schemaVersion": "extended-calc-v1",
+          "methodology": "FLUOR",
+          "methodologyUsed": "Fluor Guided Cantilever (3EI/L³)",
           "shortDropsIgnored": 0,
           "shortDropLimit_ft": 3,
           "unitSystem": {
@@ -884,8 +878,7 @@
           "I_eff": 72.48924060257403,
           "OD": 8.625,
           "pipeSize": 8,
-          "pipeSchedule": "40",
-          "methodologyUsed": "FLUOR_GUIDED_CANTILEVER"
+          "pipeSchedule": "40"
         }
       },
       "units": {
@@ -978,7 +971,8 @@
           "nozzleRad": 0,
           "designPress": 0,
           "flangeClass": 150,
-          "momentArm": 0
+          "momentArm": 0,
+          "flangeCheckApplicable": false
         },
         "methodology": "2D_BUNDLE",
         "shortDropLimit_ft": 3,
@@ -987,7 +981,7 @@
         "configuration": "L-Shape",
         "isBenchmarkMock": true
       },
-      "inputHash": "083e7b995cbd0ecfa1a118cd3f7720ee0830f9d47443bbd0b3712d55427a89a0",
+      "inputHash": "56611b551b247fe27325830e64e94eb2eb360b443c689771ec8a450a018c1dda",
       "expected": {
         "status": "SCREENING_ONLY",
         "axes": {
@@ -1071,9 +1065,14 @@
             "pressure": "psi",
             "length": "in"
           },
-          "equivalentLoad": 19931.01190613752,
-          "allowableCapacity": 1733382.9505028958,
-          "status": "PASS"
+          "applicable": false,
+          "basis": null,
+          "ratingPsi": null,
+          "gasketG_in": null,
+          "equivalentLoad": null,
+          "allowableCapacity": null,
+          "diagnostic": null,
+          "status": "NOT_APPLICABLE"
         },
         "warnings": [
           "Vendor nozzle loads missing: F_r, M_l, M_c are required for qualified MIST/nozzle check."
@@ -1161,28 +1160,14 @@
               "mistStatus": "NOT_QUALIFIED",
               "isQualified": false
             }
-          },
-          {
-            "name": "Flange Leakage Check — Koves Method (Phase 4)",
-            "expression": "EL = 16·M_E + 4·F_r·G; AC = π·G³·((P_R - P_D) + F_M·P_R)",
-            "values": {
-              "M_E_inlbf": 0,
-              "F_r_lbf": 468.9649860267652,
-              "G_in": 10.625,
-              "P_D_psi": 0,
-              "P_R_psi": 230,
-              "F_M": 1,
-              "equivalentLoad": 19931.01190613752,
-              "allowableCapacity": 1733382.9505028958,
-              "flangeStatus": "PASS"
-            }
           }
         ],
         "assumptions": [
-          "Calc Extended remains a simplified engineering calculator and is not a final code-compliance stress analysis.",
+          "2D Simplified Screening (Simp. 2D Bundle Equations with guide friction; Anchor-guide cantilever 3EI/L³). MIST shell and flange checks omitted; not a final code-compliance stress analysis.",
           "Material datasets resolved as expansion=Carbon Steel, modulus=Carbon Steel.",
           "Current geometry parser treats converted canonical coordinates as feet in Calc Extended formulas."
         ],
+        "methodology": "2D_BUNDLE",
         "methodId": "GC_ANCHOR_GUIDE_3EI",
         "formulaIds": [
           "GUIDED_CANTILEVER_F_3EID_OVER_L3",
@@ -1213,6 +1198,8 @@
         "status": "SCREENING_ONLY",
         "meta": {
           "schemaVersion": "extended-calc-v1",
+          "methodology": "2D_BUNDLE",
+          "methodologyUsed": "Simp. 2D Bundle Equations (3EI/L³ + Friction)",
           "shortDropsIgnored": 0,
           "shortDropLimit_ft": 3,
           "unitSystem": {
@@ -1223,8 +1210,7 @@
           "I_eff": 72.48924060257403,
           "OD": 8.625,
           "pipeSize": 8,
-          "pipeSchedule": "40",
-          "methodologyUsed": "SIMPLIFIED_2D_METHOD"
+          "pipeSchedule": "40"
         }
       },
       "units": {
@@ -1328,7 +1314,8 @@
           "nozzleRad": 0,
           "designPress": 0,
           "flangeClass": 150,
-          "momentArm": 0
+          "momentArm": 0,
+          "flangeCheckApplicable": false
         },
         "methodology": "FLUOR",
         "shortDropLimit_ft": 3,
@@ -1337,7 +1324,7 @@
         "configuration": "Z-Shape",
         "isBenchmarkMock": true
       },
-      "inputHash": "32358f7f406fe4a20608aaee0264f82b82904f044cba2cc90169ef7fa6b3cfdc",
+      "inputHash": "c41773f85649e55e34280e4b20e2175a95dbb8ab11892f61703a141a5a1a85bc",
       "expected": {
         "status": "SCREENING_ONLY",
         "axes": {
@@ -1421,9 +1408,14 @@
             "pressure": "psi",
             "length": "in"
           },
-          "equivalentLoad": 11019.396536474831,
-          "allowableCapacity": 1733382.9505028958,
-          "status": "PASS"
+          "applicable": false,
+          "basis": null,
+          "ratingPsi": null,
+          "gasketG_in": null,
+          "equivalentLoad": null,
+          "allowableCapacity": null,
+          "diagnostic": null,
+          "status": "NOT_APPLICABLE"
         },
         "warnings": [
           "Vendor nozzle loads missing: F_r, M_l, M_c are required for qualified MIST/nozzle check."
@@ -1511,28 +1503,14 @@
               "mistStatus": "NOT_QUALIFIED",
               "isQualified": false
             }
-          },
-          {
-            "name": "Flange Leakage Check — Koves Method (Phase 4)",
-            "expression": "EL = 16·M_E + 4·F_r·G; AC = π·G³·((P_R - P_D) + F_M·P_R)",
-            "values": {
-              "M_E_inlbf": 0,
-              "F_r_lbf": 259.27991850529014,
-              "G_in": 10.625,
-              "P_D_psi": 0,
-              "P_R_psi": 230,
-              "F_M": 1,
-              "equivalentLoad": 11019.396536474831,
-              "allowableCapacity": 1733382.9505028958,
-              "flangeStatus": "PASS"
-            }
           }
         ],
         "assumptions": [
-          "Calc Extended remains a simplified engineering calculator and is not a final code-compliance stress analysis.",
+          "2D Simplified Screening (Fluor Guided Cantilever; Anchor-guide cantilever 3EI/L³). MIST shell and flange checks omitted; not a final code-compliance stress analysis.",
           "Material datasets resolved as expansion=Carbon Steel, modulus=Carbon Steel.",
           "Current geometry parser treats converted canonical coordinates as feet in Calc Extended formulas."
         ],
+        "methodology": "FLUOR",
         "methodId": "GC_ANCHOR_GUIDE_3EI",
         "formulaIds": [
           "GUIDED_CANTILEVER_F_3EID_OVER_L3",
@@ -1563,6 +1541,8 @@
         "status": "SCREENING_ONLY",
         "meta": {
           "schemaVersion": "extended-calc-v1",
+          "methodology": "FLUOR",
+          "methodologyUsed": "Fluor Guided Cantilever (3EI/L³)",
           "shortDropsIgnored": 0,
           "shortDropLimit_ft": 3,
           "unitSystem": {
@@ -1573,8 +1553,7 @@
           "I_eff": 72.48924060257403,
           "OD": 8.625,
           "pipeSize": 8,
-          "pipeSchedule": "40",
-          "methodologyUsed": "FLUOR_GUIDED_CANTILEVER"
+          "pipeSchedule": "40"
         }
       },
       "units": {
@@ -1678,7 +1657,8 @@
           "nozzleRad": 0,
           "designPress": 0,
           "flangeClass": 150,
-          "momentArm": 0
+          "momentArm": 0,
+          "flangeCheckApplicable": false
         },
         "methodology": "2D_BUNDLE",
         "shortDropLimit_ft": 3,
@@ -1687,7 +1667,7 @@
         "configuration": "Z-Shape",
         "isBenchmarkMock": true
       },
-      "inputHash": "a93d5f7a897d29aa0cfccd220d9aab82fd85349631c0d75257c2bba67a9982ac",
+      "inputHash": "dcdac79218f3c817d6a4d95a079440a10cdefb49f0a48a21a5869999900b6fbb",
       "expected": {
         "status": "SCREENING_ONLY",
         "axes": {
@@ -1771,9 +1751,14 @@
             "pressure": "psi",
             "length": "in"
           },
-          "equivalentLoad": 14325.21549741728,
-          "allowableCapacity": 1733382.9505028958,
-          "status": "PASS"
+          "applicable": false,
+          "basis": null,
+          "ratingPsi": null,
+          "gasketG_in": null,
+          "equivalentLoad": null,
+          "allowableCapacity": null,
+          "diagnostic": null,
+          "status": "NOT_APPLICABLE"
         },
         "warnings": [
           "Vendor nozzle loads missing: F_r, M_l, M_c are required for qualified MIST/nozzle check."
@@ -1861,28 +1846,14 @@
               "mistStatus": "NOT_QUALIFIED",
               "isQualified": false
             }
-          },
-          {
-            "name": "Flange Leakage Check — Koves Method (Phase 4)",
-            "expression": "EL = 16·M_E + 4·F_r·G; AC = π·G³·((P_R - P_D) + F_M·P_R)",
-            "values": {
-              "M_E_inlbf": 0,
-              "F_r_lbf": 337.0638940568772,
-              "G_in": 10.625,
-              "P_D_psi": 0,
-              "P_R_psi": 230,
-              "F_M": 1,
-              "equivalentLoad": 14325.21549741728,
-              "allowableCapacity": 1733382.9505028958,
-              "flangeStatus": "PASS"
-            }
           }
         ],
         "assumptions": [
-          "Calc Extended remains a simplified engineering calculator and is not a final code-compliance stress analysis.",
+          "2D Simplified Screening (Simp. 2D Bundle Equations with guide friction; Anchor-guide cantilever 3EI/L³). MIST shell and flange checks omitted; not a final code-compliance stress analysis.",
           "Material datasets resolved as expansion=Carbon Steel, modulus=Carbon Steel.",
           "Current geometry parser treats converted canonical coordinates as feet in Calc Extended formulas."
         ],
+        "methodology": "2D_BUNDLE",
         "methodId": "GC_ANCHOR_GUIDE_3EI",
         "formulaIds": [
           "GUIDED_CANTILEVER_F_3EID_OVER_L3",
@@ -1913,6 +1884,8 @@
         "status": "SCREENING_ONLY",
         "meta": {
           "schemaVersion": "extended-calc-v1",
+          "methodology": "2D_BUNDLE",
+          "methodologyUsed": "Simp. 2D Bundle Equations (3EI/L³ + Friction)",
           "shortDropsIgnored": 0,
           "shortDropLimit_ft": 3,
           "unitSystem": {
@@ -1923,8 +1896,7 @@
           "I_eff": 72.48924060257403,
           "OD": 8.625,
           "pipeSize": 8,
-          "pipeSchedule": "40",
-          "methodologyUsed": "SIMPLIFIED_2D_METHOD"
+          "pipeSchedule": "40"
         }
       },
       "units": {
@@ -2050,7 +2022,8 @@
           "nozzleRad": 0,
           "designPress": 0,
           "flangeClass": 150,
-          "momentArm": 0
+          "momentArm": 0,
+          "flangeCheckApplicable": false
         },
         "methodology": "FLUOR",
         "shortDropLimit_ft": 3,
@@ -2059,7 +2032,7 @@
         "configuration": "U-Loop",
         "isBenchmarkMock": true
       },
-      "inputHash": "565cd5349e2b06bb1a69c06cd83b171db0476720687d7fc065075f49beb1d6cb",
+      "inputHash": "5119cf9365de30e9891135d424a7a7579b36ce83c7bc38bdd55087b7bc764dd4",
       "expected": {
         "status": "SCREENING_ONLY",
         "axes": {
@@ -2143,9 +2116,14 @@
             "pressure": "psi",
             "length": "in"
           },
-          "equivalentLoad": 8407.132367305625,
-          "allowableCapacity": 1733382.9505028958,
-          "status": "PASS"
+          "applicable": false,
+          "basis": null,
+          "ratingPsi": null,
+          "gasketG_in": null,
+          "equivalentLoad": null,
+          "allowableCapacity": null,
+          "diagnostic": null,
+          "status": "NOT_APPLICABLE"
         },
         "warnings": [
           "Vendor nozzle loads missing: F_r, M_l, M_c are required for qualified MIST/nozzle check."
@@ -2233,28 +2211,14 @@
               "mistStatus": "NOT_QUALIFIED",
               "isQualified": false
             }
-          },
-          {
-            "name": "Flange Leakage Check — Koves Method (Phase 4)",
-            "expression": "EL = 16·M_E + 4·F_r·G; AC = π·G³·((P_R - P_D) + F_M·P_R)",
-            "values": {
-              "M_E_inlbf": 0,
-              "F_r_lbf": 197.8148792307206,
-              "G_in": 10.625,
-              "P_D_psi": 0,
-              "P_R_psi": 230,
-              "F_M": 1,
-              "equivalentLoad": 8407.132367305625,
-              "allowableCapacity": 1733382.9505028958,
-              "flangeStatus": "PASS"
-            }
           }
         ],
         "assumptions": [
-          "Calc Extended remains a simplified engineering calculator and is not a final code-compliance stress analysis.",
+          "2D Simplified Screening (Fluor Guided Cantilever; Anchor-guide cantilever 3EI/L³). MIST shell and flange checks omitted; not a final code-compliance stress analysis.",
           "Material datasets resolved as expansion=Carbon Steel, modulus=Carbon Steel.",
           "Current geometry parser treats converted canonical coordinates as feet in Calc Extended formulas."
         ],
+        "methodology": "FLUOR",
         "methodId": "GC_ANCHOR_GUIDE_3EI",
         "formulaIds": [
           "GUIDED_CANTILEVER_F_3EID_OVER_L3",
@@ -2285,6 +2249,8 @@
         "status": "SCREENING_ONLY",
         "meta": {
           "schemaVersion": "extended-calc-v1",
+          "methodology": "FLUOR",
+          "methodologyUsed": "Fluor Guided Cantilever (3EI/L³)",
           "shortDropsIgnored": 0,
           "shortDropLimit_ft": 3,
           "unitSystem": {
@@ -2295,8 +2261,7 @@
           "I_eff": 72.48924060257403,
           "OD": 8.625,
           "pipeSize": 8,
-          "pipeSchedule": "40",
-          "methodologyUsed": "FLUOR_GUIDED_CANTILEVER"
+          "pipeSchedule": "40"
         }
       },
       "units": {
@@ -2422,7 +2387,8 @@
           "nozzleRad": 0,
           "designPress": 0,
           "flangeClass": 150,
-          "momentArm": 0
+          "momentArm": 0,
+          "flangeCheckApplicable": false
         },
         "methodology": "2D_BUNDLE",
         "shortDropLimit_ft": 3,
@@ -2431,7 +2397,7 @@
         "configuration": "U-Loop",
         "isBenchmarkMock": true
       },
-      "inputHash": "8ba815d5e494db2d6afaaabde86c309059ba831bd3b1d2b11700f3da2dc37cdd",
+      "inputHash": "982a08f3868a4429c62ea4f0c99c6f53e038cefc17ccad051e65dc9b791272ee",
       "expected": {
         "status": "SCREENING_ONLY",
         "axes": {
@@ -2515,9 +2481,14 @@
             "pressure": "psi",
             "length": "in"
           },
-          "equivalentLoad": 10929.272077497315,
-          "allowableCapacity": 1733382.9505028958,
-          "status": "PASS"
+          "applicable": false,
+          "basis": null,
+          "ratingPsi": null,
+          "gasketG_in": null,
+          "equivalentLoad": null,
+          "allowableCapacity": null,
+          "diagnostic": null,
+          "status": "NOT_APPLICABLE"
         },
         "warnings": [
           "Vendor nozzle loads missing: F_r, M_l, M_c are required for qualified MIST/nozzle check."
@@ -2605,28 +2576,14 @@
               "mistStatus": "NOT_QUALIFIED",
               "isQualified": false
             }
-          },
-          {
-            "name": "Flange Leakage Check — Koves Method (Phase 4)",
-            "expression": "EL = 16·M_E + 4·F_r·G; AC = π·G³·((P_R - P_D) + F_M·P_R)",
-            "values": {
-              "M_E_inlbf": 0,
-              "F_r_lbf": 257.1593429999368,
-              "G_in": 10.625,
-              "P_D_psi": 0,
-              "P_R_psi": 230,
-              "F_M": 1,
-              "equivalentLoad": 10929.272077497315,
-              "allowableCapacity": 1733382.9505028958,
-              "flangeStatus": "PASS"
-            }
           }
         ],
         "assumptions": [
-          "Calc Extended remains a simplified engineering calculator and is not a final code-compliance stress analysis.",
+          "2D Simplified Screening (Simp. 2D Bundle Equations with guide friction; Anchor-guide cantilever 3EI/L³). MIST shell and flange checks omitted; not a final code-compliance stress analysis.",
           "Material datasets resolved as expansion=Carbon Steel, modulus=Carbon Steel.",
           "Current geometry parser treats converted canonical coordinates as feet in Calc Extended formulas."
         ],
+        "methodology": "2D_BUNDLE",
         "methodId": "GC_ANCHOR_GUIDE_3EI",
         "formulaIds": [
           "GUIDED_CANTILEVER_F_3EID_OVER_L3",
@@ -2657,6 +2614,8 @@
         "status": "SCREENING_ONLY",
         "meta": {
           "schemaVersion": "extended-calc-v1",
+          "methodology": "2D_BUNDLE",
+          "methodologyUsed": "Simp. 2D Bundle Equations (3EI/L³ + Friction)",
           "shortDropsIgnored": 0,
           "shortDropLimit_ft": 3,
           "unitSystem": {
@@ -2667,8 +2626,7 @@
           "I_eff": 72.48924060257403,
           "OD": 8.625,
           "pipeSize": 8,
-          "pipeSchedule": "40",
-          "methodologyUsed": "SIMPLIFIED_2D_METHOD"
+          "pipeSchedule": "40"
         }
       },
       "units": {
@@ -2861,8 +2819,23 @@
             "pressure": "psi",
             "length": "in"
           },
+          "applicable": true,
+          "basis": {
+            "applicable": true,
+            "materialGroup": "Carbon Steel (Group 1.1)",
+            "flangeClass": 300,
+            "lookupTemperature_F": 300,
+            "ratingPsi": 655,
+            "gasketG_in": 10.625,
+            "designPress_psi": 435,
+            "ratingTable": "flange_ratings.json",
+            "gasketTable": "gasket_dimensions.json"
+          },
+          "ratingPsi": 655,
+          "gasketG_in": 10.625,
           "equivalentLoad": 141434.1627119969,
           "allowableCapacity": 3297195.829760943,
+          "diagnostic": null,
           "status": "PASS"
         },
         "warnings": [
@@ -2956,11 +2929,16 @@
             "name": "Flange Leakage Check — Koves Method (Phase 4)",
             "expression": "EL = 16·M_E + 4·F_r·G; AC = π·G³·((P_R - P_D) + F_M·P_R)",
             "values": {
+              "applicable": true,
+              "materialGroup": "Carbon Steel (Group 1.1)",
+              "flangeClass": 300,
+              "lookupTemperature_F": 300,
               "M_E_inlbf": 8657.815126647973,
               "F_r_lbf": 68.4498984853966,
               "G_in": 10.625,
               "P_D_psi": 435,
               "P_R_psi": 655,
+              "pressureExceedsRating": false,
               "F_M": 1,
               "equivalentLoad": 141434.1627119969,
               "allowableCapacity": 3297195.829760943,
@@ -2969,12 +2947,16 @@
           }
         ],
         "assumptions": [
-          "Calc Extended remains a simplified engineering calculator and is not a final code-compliance stress analysis.",
+          "Calc Extended remains a simplified screening/design-aid calculation and is not a final code-compliance stress analysis.",
           "Material datasets resolved as expansion=Carbon Steel, modulus=Carbon Steel.",
           "Current geometry parser treats converted canonical coordinates as feet in Calc Extended formulas."
         ],
-        "methodId": "KOVES_FLANGE_SCREENING",
+        "methodology": "FLUOR",
+        "methodId": "FLUOR_GUIDED_CANTILEVER_MIST",
         "formulaIds": [
+          "GUIDED_CANTILEVER_F_3EID_OVER_L3",
+          "CANTILEVER_STRESS_M_OVER_Z",
+          "MIST_VENDOR_LOAD_SCREENING",
           "KOVES_EQUIVALENT_LOAD"
         ],
         "unitSystem": {
@@ -2997,11 +2979,26 @@
           "elasticModulus": {
             "table": "modulus_elasticity.json",
             "resolvedMaterial": "Carbon Steel"
+          },
+          "flangeRating": {
+            "table": "flange_ratings.json",
+            "materialGroup": "Carbon Steel (Group 1.1)",
+            "flangeClass": 300,
+            "lookupTemperature_F": 300,
+            "ratingPsi": 655
+          },
+          "gasketDimension": {
+            "table": "gasket_dimensions.json",
+            "nominalSize": 8,
+            "flangeClass": 300,
+            "G_in": 10.625
           }
         },
         "status": "SCREENING_ONLY",
         "meta": {
           "schemaVersion": "extended-calc-v1",
+          "methodology": "FLUOR",
+          "methodologyUsed": "Fluor (Guided Cantilever + MIST + Koves)",
           "shortDropsIgnored": 0,
           "shortDropLimit_ft": 3,
           "unitSystem": {
@@ -3012,8 +3009,7 @@
           "I_eff": 72.48924060257403,
           "OD": 8.625,
           "pipeSize": 8,
-          "pipeSchedule": "40",
-          "methodologyUsed": "FLUOR_MIST"
+          "pipeSchedule": "40"
         }
       },
       "units": {
@@ -3206,8 +3202,23 @@
             "pressure": "psi",
             "length": "in"
           },
+          "applicable": true,
+          "basis": {
+            "applicable": true,
+            "materialGroup": "Carbon Steel (Group 1.1)",
+            "flangeClass": 300,
+            "lookupTemperature_F": 300,
+            "ratingPsi": 655,
+            "gasketG_in": 10.625,
+            "designPress_psi": 435,
+            "ratingTable": "flange_ratings.json",
+            "gasketTable": "gasket_dimensions.json"
+          },
+          "ratingPsi": 655,
+          "gasketG_in": 10.625,
           "equivalentLoad": 183864.411525596,
           "allowableCapacity": 3297195.829760943,
+          "diagnostic": null,
           "status": "PASS"
         },
         "warnings": [
@@ -3301,11 +3312,16 @@
             "name": "Flange Leakage Check — Koves Method (Phase 4)",
             "expression": "EL = 16·M_E + 4·F_r·G; AC = π·G³·((P_R - P_D) + F_M·P_R)",
             "values": {
+              "applicable": true,
+              "materialGroup": "Carbon Steel (Group 1.1)",
+              "flangeClass": 300,
+              "lookupTemperature_F": 300,
               "M_E_inlbf": 11255.159664642364,
               "F_r_lbf": 88.98486803101558,
               "G_in": 10.625,
               "P_D_psi": 435,
               "P_R_psi": 655,
+              "pressureExceedsRating": false,
               "F_M": 1,
               "equivalentLoad": 183864.411525596,
               "allowableCapacity": 3297195.829760943,
@@ -3314,12 +3330,16 @@
           }
         ],
         "assumptions": [
-          "Calc Extended remains a simplified engineering calculator and is not a final code-compliance stress analysis.",
+          "Calc Extended remains a simplified screening/design-aid calculation and is not a final code-compliance stress analysis.",
           "Material datasets resolved as expansion=Carbon Steel, modulus=Carbon Steel.",
           "Current geometry parser treats converted canonical coordinates as feet in Calc Extended formulas."
         ],
-        "methodId": "KOVES_FLANGE_SCREENING",
+        "methodology": "2D_BUNDLE",
+        "methodId": "2D_BUNDLE_GUIDED_CANTILEVER",
         "formulaIds": [
+          "GUIDED_CANTILEVER_F_3EID_OVER_L3",
+          "CANTILEVER_STRESS_M_OVER_Z",
+          "MIST_VENDOR_LOAD_SCREENING",
           "KOVES_EQUIVALENT_LOAD"
         ],
         "unitSystem": {
@@ -3342,11 +3362,26 @@
           "elasticModulus": {
             "table": "modulus_elasticity.json",
             "resolvedMaterial": "Carbon Steel"
+          },
+          "flangeRating": {
+            "table": "flange_ratings.json",
+            "materialGroup": "Carbon Steel (Group 1.1)",
+            "flangeClass": 300,
+            "lookupTemperature_F": 300,
+            "ratingPsi": 655
+          },
+          "gasketDimension": {
+            "table": "gasket_dimensions.json",
+            "nominalSize": 8,
+            "flangeClass": 300,
+            "G_in": 10.625
           }
         },
         "status": "SCREENING_ONLY",
         "meta": {
           "schemaVersion": "extended-calc-v1",
+          "methodology": "2D_BUNDLE",
+          "methodologyUsed": "Simp. 2D Bundle Equations (3EI/L³ + Friction) + MIST + Koves",
           "shortDropsIgnored": 0,
           "shortDropLimit_ft": 3,
           "unitSystem": {
@@ -3357,8 +3392,7 @@
           "I_eff": 72.48924060257403,
           "OD": 8.625,
           "pipeSize": 8,
-          "pipeSchedule": "40",
-          "methodologyUsed": "SIMPLIFIED_3D_METHOD"
+          "pipeSchedule": "40"
         }
       },
       "units": {
@@ -3562,8 +3596,23 @@
             "pressure": "psi",
             "length": "in"
           },
+          "applicable": true,
+          "basis": {
+            "applicable": true,
+            "materialGroup": "Carbon Steel (Group 1.1)",
+            "flangeClass": 300,
+            "lookupTemperature_F": 300,
+            "ratingPsi": 655,
+            "gasketG_in": 10.625,
+            "designPress_psi": 435,
+            "ratingTable": "flange_ratings.json",
+            "gasketTable": "gasket_dimensions.json"
+          },
+          "ratingPsi": 655,
+          "gasketG_in": 10.625,
           "equivalentLoad": 26211.579261394174,
           "allowableCapacity": 3297195.829760943,
+          "diagnostic": null,
           "status": "PASS"
         },
         "warnings": [
@@ -3657,11 +3706,16 @@
             "name": "Flange Leakage Check — Koves Method (Phase 4)",
             "expression": "EL = 16·M_E + 4·F_r·G; AC = π·G³·((P_R - P_D) + F_M·P_R)",
             "values": {
+              "applicable": true,
+              "materialGroup": "Carbon Steel (Group 1.1)",
+              "flangeClass": 300,
+              "lookupTemperature_F": 300,
               "M_E_inlbf": 949.511420307459,
               "F_r_lbf": 259.27991850529014,
               "G_in": 10.625,
               "P_D_psi": 435,
               "P_R_psi": 655,
+              "pressureExceedsRating": false,
               "F_M": 1,
               "equivalentLoad": 26211.579261394174,
               "allowableCapacity": 3297195.829760943,
@@ -3670,12 +3724,16 @@
           }
         ],
         "assumptions": [
-          "Calc Extended remains a simplified engineering calculator and is not a final code-compliance stress analysis.",
+          "Calc Extended remains a simplified screening/design-aid calculation and is not a final code-compliance stress analysis.",
           "Material datasets resolved as expansion=Carbon Steel, modulus=Carbon Steel.",
           "Current geometry parser treats converted canonical coordinates as feet in Calc Extended formulas."
         ],
-        "methodId": "KOVES_FLANGE_SCREENING",
+        "methodology": "FLUOR",
+        "methodId": "FLUOR_GUIDED_CANTILEVER_MIST",
         "formulaIds": [
+          "GUIDED_CANTILEVER_F_3EID_OVER_L3",
+          "CANTILEVER_STRESS_M_OVER_Z",
+          "MIST_VENDOR_LOAD_SCREENING",
           "KOVES_EQUIVALENT_LOAD"
         ],
         "unitSystem": {
@@ -3698,11 +3756,26 @@
           "elasticModulus": {
             "table": "modulus_elasticity.json",
             "resolvedMaterial": "Carbon Steel"
+          },
+          "flangeRating": {
+            "table": "flange_ratings.json",
+            "materialGroup": "Carbon Steel (Group 1.1)",
+            "flangeClass": 300,
+            "lookupTemperature_F": 300,
+            "ratingPsi": 655
+          },
+          "gasketDimension": {
+            "table": "gasket_dimensions.json",
+            "nominalSize": 8,
+            "flangeClass": 300,
+            "G_in": 10.625
           }
         },
         "status": "SCREENING_ONLY",
         "meta": {
           "schemaVersion": "extended-calc-v1",
+          "methodology": "FLUOR",
+          "methodologyUsed": "Fluor (Guided Cantilever + MIST + Koves)",
           "shortDropsIgnored": 0,
           "shortDropLimit_ft": 3,
           "unitSystem": {
@@ -3713,8 +3786,7 @@
           "I_eff": 72.48924060257403,
           "OD": 8.625,
           "pipeSize": 8,
-          "pipeSchedule": "40",
-          "methodologyUsed": "FLUOR_MIST"
+          "pipeSchedule": "40"
         }
       },
       "units": {
@@ -3918,8 +3990,23 @@
             "pressure": "psi",
             "length": "in"
           },
+          "applicable": true,
+          "basis": {
+            "applicable": true,
+            "materialGroup": "Carbon Steel (Group 1.1)",
+            "flangeClass": 300,
+            "lookupTemperature_F": 300,
+            "ratingPsi": 655,
+            "gasketG_in": 10.625,
+            "designPress_psi": 435,
+            "ratingTable": "flange_ratings.json",
+            "gasketTable": "gasket_dimensions.json"
+          },
+          "ratingPsi": 655,
+          "gasketG_in": 10.625,
           "equivalentLoad": 34075.05303981243,
           "allowableCapacity": 3297195.829760943,
+          "diagnostic": null,
           "status": "PASS"
         },
         "warnings": [
@@ -4013,11 +4100,16 @@
             "name": "Flange Leakage Check — Koves Method (Phase 4)",
             "expression": "EL = 16·M_E + 4·F_r·G; AC = π·G³·((P_R - P_D) + F_M·P_R)",
             "values": {
+              "applicable": true,
+              "materialGroup": "Carbon Steel (Group 1.1)",
+              "flangeClass": 300,
+              "lookupTemperature_F": 300,
               "M_E_inlbf": 1234.364846399697,
               "F_r_lbf": 337.0638940568772,
               "G_in": 10.625,
               "P_D_psi": 435,
               "P_R_psi": 655,
+              "pressureExceedsRating": false,
               "F_M": 1,
               "equivalentLoad": 34075.05303981243,
               "allowableCapacity": 3297195.829760943,
@@ -4026,12 +4118,16 @@
           }
         ],
         "assumptions": [
-          "Calc Extended remains a simplified engineering calculator and is not a final code-compliance stress analysis.",
+          "Calc Extended remains a simplified screening/design-aid calculation and is not a final code-compliance stress analysis.",
           "Material datasets resolved as expansion=Carbon Steel, modulus=Carbon Steel.",
           "Current geometry parser treats converted canonical coordinates as feet in Calc Extended formulas."
         ],
-        "methodId": "KOVES_FLANGE_SCREENING",
+        "methodology": "2D_BUNDLE",
+        "methodId": "2D_BUNDLE_GUIDED_CANTILEVER",
         "formulaIds": [
+          "GUIDED_CANTILEVER_F_3EID_OVER_L3",
+          "CANTILEVER_STRESS_M_OVER_Z",
+          "MIST_VENDOR_LOAD_SCREENING",
           "KOVES_EQUIVALENT_LOAD"
         ],
         "unitSystem": {
@@ -4054,11 +4150,26 @@
           "elasticModulus": {
             "table": "modulus_elasticity.json",
             "resolvedMaterial": "Carbon Steel"
+          },
+          "flangeRating": {
+            "table": "flange_ratings.json",
+            "materialGroup": "Carbon Steel (Group 1.1)",
+            "flangeClass": 300,
+            "lookupTemperature_F": 300,
+            "ratingPsi": 655
+          },
+          "gasketDimension": {
+            "table": "gasket_dimensions.json",
+            "nominalSize": 8,
+            "flangeClass": 300,
+            "G_in": 10.625
           }
         },
         "status": "SCREENING_ONLY",
         "meta": {
           "schemaVersion": "extended-calc-v1",
+          "methodology": "2D_BUNDLE",
+          "methodologyUsed": "Simp. 2D Bundle Equations (3EI/L³ + Friction) + MIST + Koves",
           "shortDropsIgnored": 0,
           "shortDropLimit_ft": 3,
           "unitSystem": {
@@ -4069,8 +4180,7 @@
           "I_eff": 72.48924060257403,
           "OD": 8.625,
           "pipeSize": 8,
-          "pipeSchedule": "40",
-          "methodologyUsed": "SIMPLIFIED_3D_METHOD"
+          "pipeSchedule": "40"
         }
       },
       "units": {
@@ -4296,8 +4406,23 @@
             "pressure": "psi",
             "length": "in"
           },
+          "applicable": true,
+          "basis": {
+            "applicable": true,
+            "materialGroup": "Carbon Steel (Group 1.1)",
+            "flangeClass": 300,
+            "lookupTemperature_F": 300,
+            "ratingPsi": 655,
+            "gasketG_in": 10.625,
+            "designPress_psi": 435,
+            "ratingTable": "flange_ratings.json",
+            "gasketTable": "gasket_dimensions.json"
+          },
+          "ratingPsi": 655,
+          "gasketG_in": 10.625,
           "equivalentLoad": 8407.132367305625,
           "allowableCapacity": 3297195.829760943,
+          "diagnostic": null,
           "status": "PASS"
         },
         "warnings": [
@@ -4391,11 +4516,16 @@
             "name": "Flange Leakage Check — Koves Method (Phase 4)",
             "expression": "EL = 16·M_E + 4·F_r·G; AC = π·G³·((P_R - P_D) + F_M·P_R)",
             "values": {
+              "applicable": true,
+              "materialGroup": "Carbon Steel (Group 1.1)",
+              "flangeClass": 300,
+              "lookupTemperature_F": 300,
               "M_E_inlbf": 0,
               "F_r_lbf": 197.8148792307206,
               "G_in": 10.625,
               "P_D_psi": 435,
               "P_R_psi": 655,
+              "pressureExceedsRating": false,
               "F_M": 1,
               "equivalentLoad": 8407.132367305625,
               "allowableCapacity": 3297195.829760943,
@@ -4404,12 +4534,16 @@
           }
         ],
         "assumptions": [
-          "Calc Extended remains a simplified engineering calculator and is not a final code-compliance stress analysis.",
+          "Calc Extended remains a simplified screening/design-aid calculation and is not a final code-compliance stress analysis.",
           "Material datasets resolved as expansion=Carbon Steel, modulus=Carbon Steel.",
           "Current geometry parser treats converted canonical coordinates as feet in Calc Extended formulas."
         ],
-        "methodId": "KOVES_FLANGE_SCREENING",
+        "methodology": "FLUOR",
+        "methodId": "FLUOR_GUIDED_CANTILEVER_MIST",
         "formulaIds": [
+          "GUIDED_CANTILEVER_F_3EID_OVER_L3",
+          "CANTILEVER_STRESS_M_OVER_Z",
+          "MIST_VENDOR_LOAD_SCREENING",
           "KOVES_EQUIVALENT_LOAD"
         ],
         "unitSystem": {
@@ -4432,11 +4566,26 @@
           "elasticModulus": {
             "table": "modulus_elasticity.json",
             "resolvedMaterial": "Carbon Steel"
+          },
+          "flangeRating": {
+            "table": "flange_ratings.json",
+            "materialGroup": "Carbon Steel (Group 1.1)",
+            "flangeClass": 300,
+            "lookupTemperature_F": 300,
+            "ratingPsi": 655
+          },
+          "gasketDimension": {
+            "table": "gasket_dimensions.json",
+            "nominalSize": 8,
+            "flangeClass": 300,
+            "G_in": 10.625
           }
         },
         "status": "SCREENING_ONLY",
         "meta": {
           "schemaVersion": "extended-calc-v1",
+          "methodology": "FLUOR",
+          "methodologyUsed": "Fluor (Guided Cantilever + MIST + Koves)",
           "shortDropsIgnored": 0,
           "shortDropLimit_ft": 3,
           "unitSystem": {
@@ -4447,8 +4596,7 @@
           "I_eff": 72.48924060257403,
           "OD": 8.625,
           "pipeSize": 8,
-          "pipeSchedule": "40",
-          "methodologyUsed": "FLUOR_MIST"
+          "pipeSchedule": "40"
         }
       },
       "units": {
@@ -4674,8 +4822,23 @@
             "pressure": "psi",
             "length": "in"
           },
+          "applicable": true,
+          "basis": {
+            "applicable": true,
+            "materialGroup": "Carbon Steel (Group 1.1)",
+            "flangeClass": 300,
+            "lookupTemperature_F": 300,
+            "ratingPsi": 655,
+            "gasketG_in": 10.625,
+            "designPress_psi": 435,
+            "ratingTable": "flange_ratings.json",
+            "gasketTable": "gasket_dimensions.json"
+          },
+          "ratingPsi": 655,
+          "gasketG_in": 10.625,
           "equivalentLoad": 10929.272077497315,
           "allowableCapacity": 3297195.829760943,
+          "diagnostic": null,
           "status": "PASS"
         },
         "warnings": [
@@ -4769,11 +4932,16 @@
             "name": "Flange Leakage Check — Koves Method (Phase 4)",
             "expression": "EL = 16·M_E + 4·F_r·G; AC = π·G³·((P_R - P_D) + F_M·P_R)",
             "values": {
+              "applicable": true,
+              "materialGroup": "Carbon Steel (Group 1.1)",
+              "flangeClass": 300,
+              "lookupTemperature_F": 300,
               "M_E_inlbf": 0,
               "F_r_lbf": 257.1593429999368,
               "G_in": 10.625,
               "P_D_psi": 435,
               "P_R_psi": 655,
+              "pressureExceedsRating": false,
               "F_M": 1,
               "equivalentLoad": 10929.272077497315,
               "allowableCapacity": 3297195.829760943,
@@ -4782,12 +4950,16 @@
           }
         ],
         "assumptions": [
-          "Calc Extended remains a simplified engineering calculator and is not a final code-compliance stress analysis.",
+          "Calc Extended remains a simplified screening/design-aid calculation and is not a final code-compliance stress analysis.",
           "Material datasets resolved as expansion=Carbon Steel, modulus=Carbon Steel.",
           "Current geometry parser treats converted canonical coordinates as feet in Calc Extended formulas."
         ],
-        "methodId": "KOVES_FLANGE_SCREENING",
+        "methodology": "2D_BUNDLE",
+        "methodId": "2D_BUNDLE_GUIDED_CANTILEVER",
         "formulaIds": [
+          "GUIDED_CANTILEVER_F_3EID_OVER_L3",
+          "CANTILEVER_STRESS_M_OVER_Z",
+          "MIST_VENDOR_LOAD_SCREENING",
           "KOVES_EQUIVALENT_LOAD"
         ],
         "unitSystem": {
@@ -4810,11 +4982,26 @@
           "elasticModulus": {
             "table": "modulus_elasticity.json",
             "resolvedMaterial": "Carbon Steel"
+          },
+          "flangeRating": {
+            "table": "flange_ratings.json",
+            "materialGroup": "Carbon Steel (Group 1.1)",
+            "flangeClass": 300,
+            "lookupTemperature_F": 300,
+            "ratingPsi": 655
+          },
+          "gasketDimension": {
+            "table": "gasket_dimensions.json",
+            "nominalSize": 8,
+            "flangeClass": 300,
+            "G_in": 10.625
           }
         },
         "status": "SCREENING_ONLY",
         "meta": {
           "schemaVersion": "extended-calc-v1",
+          "methodology": "2D_BUNDLE",
+          "methodologyUsed": "Simp. 2D Bundle Equations (3EI/L³ + Friction) + MIST + Koves",
           "shortDropsIgnored": 0,
           "shortDropLimit_ft": 3,
           "unitSystem": {
@@ -4825,8 +5012,7 @@
           "I_eff": 72.48924060257403,
           "OD": 8.625,
           "pipeSize": 8,
-          "pipeSchedule": "40",
-          "methodologyUsed": "SIMPLIFIED_3D_METHOD"
+          "pipeSchedule": "40"
         }
       },
       "units": {
@@ -5114,8 +5300,23 @@
             "pressure": "psi",
             "length": "in"
           },
+          "applicable": true,
+          "basis": {
+            "applicable": true,
+            "materialGroup": "Carbon Steel (Group 1.1)",
+            "flangeClass": 300,
+            "lookupTemperature_F": 300,
+            "ratingPsi": 655,
+            "gasketG_in": 10.625,
+            "designPress_psi": 435,
+            "ratingTable": "flange_ratings.json",
+            "gasketTable": "gasket_dimensions.json"
+          },
+          "ratingPsi": 655,
+          "gasketG_in": 10.625,
           "equivalentLoad": 100188.82040742383,
           "allowableCapacity": 3297195.829760943,
+          "diagnostic": null,
           "status": "PASS"
         },
         "warnings": [],
@@ -5207,11 +5408,16 @@
             "name": "Flange Leakage Check — Koves Method (Phase 4)",
             "expression": "EL = 16·M_E + 4·F_r·G; AC = π·G³·((P_R - P_D) + F_M·P_R)",
             "values": {
+              "applicable": true,
+              "materialGroup": "Carbon Steel (Group 1.1)",
+              "flangeClass": 300,
+              "lookupTemperature_F": 300,
               "M_E_inlbf": 3605.5512754639894,
               "F_r_lbf": 1000,
               "G_in": 10.625,
               "P_D_psi": 435,
               "P_R_psi": 655,
+              "pressureExceedsRating": false,
               "F_M": 1,
               "equivalentLoad": 100188.82040742383,
               "allowableCapacity": 3297195.829760943,
@@ -5220,12 +5426,16 @@
           }
         ],
         "assumptions": [
-          "Calc Extended remains a simplified engineering calculator and is not a final code-compliance stress analysis.",
+          "Calc Extended remains a simplified screening/design-aid calculation and is not a final code-compliance stress analysis.",
           "Material datasets resolved as expansion=Carbon Steel, modulus=Carbon Steel.",
           "Current geometry parser treats converted canonical coordinates as feet in Calc Extended formulas."
         ],
-        "methodId": "KOVES_FLANGE_SCREENING",
+        "methodology": "FLUOR",
+        "methodId": "FLUOR_GUIDED_CANTILEVER_MIST",
         "formulaIds": [
+          "GUIDED_CANTILEVER_F_3EID_OVER_L3",
+          "CANTILEVER_STRESS_M_OVER_Z",
+          "MIST_VENDOR_LOAD_SCREENING",
           "KOVES_EQUIVALENT_LOAD"
         ],
         "unitSystem": {
@@ -5248,11 +5458,26 @@
           "elasticModulus": {
             "table": "modulus_elasticity.json",
             "resolvedMaterial": "Carbon Steel"
+          },
+          "flangeRating": {
+            "table": "flange_ratings.json",
+            "materialGroup": "Carbon Steel (Group 1.1)",
+            "flangeClass": 300,
+            "lookupTemperature_F": 300,
+            "ratingPsi": 655
+          },
+          "gasketDimension": {
+            "table": "gasket_dimensions.json",
+            "nominalSize": 8,
+            "flangeClass": 300,
+            "G_in": 10.625
           }
         },
         "status": "PASSED",
         "meta": {
           "schemaVersion": "extended-calc-v1",
+          "methodology": "FLUOR",
+          "methodologyUsed": "Fluor (Guided Cantilever + MIST + Koves)",
           "shortDropsIgnored": 1,
           "shortDropLimit_ft": 3,
           "unitSystem": {
@@ -5263,8 +5488,7 @@
           "I_eff": 72.48924060257403,
           "OD": 8.625,
           "pipeSize": 8,
-          "pipeSchedule": "40",
-          "methodologyUsed": "FLUOR_MIST"
+          "pipeSchedule": "40"
         }
       },
       "units": {
@@ -5550,8 +5774,23 @@
             "pressure": "psi",
             "length": "in"
           },
+          "applicable": true,
+          "basis": {
+            "applicable": true,
+            "materialGroup": "Carbon Steel (Group 1.1)",
+            "flangeClass": 300,
+            "lookupTemperature_F": 300,
+            "ratingPsi": 655,
+            "gasketG_in": 10.625,
+            "designPress_psi": 435,
+            "ratingTable": "flange_ratings.json",
+            "gasketTable": "gasket_dimensions.json"
+          },
+          "ratingPsi": 655,
+          "gasketG_in": 10.625,
           "equivalentLoad": 100188.82040742383,
           "allowableCapacity": 3297195.829760943,
+          "diagnostic": null,
           "status": "PASS"
         },
         "warnings": [],
@@ -5643,11 +5882,16 @@
             "name": "Flange Leakage Check — Koves Method (Phase 4)",
             "expression": "EL = 16·M_E + 4·F_r·G; AC = π·G³·((P_R - P_D) + F_M·P_R)",
             "values": {
+              "applicable": true,
+              "materialGroup": "Carbon Steel (Group 1.1)",
+              "flangeClass": 300,
+              "lookupTemperature_F": 300,
               "M_E_inlbf": 3605.5512754639894,
               "F_r_lbf": 1000,
               "G_in": 10.625,
               "P_D_psi": 435,
               "P_R_psi": 655,
+              "pressureExceedsRating": false,
               "F_M": 1,
               "equivalentLoad": 100188.82040742383,
               "allowableCapacity": 3297195.829760943,
@@ -5656,12 +5900,16 @@
           }
         ],
         "assumptions": [
-          "Calc Extended remains a simplified engineering calculator and is not a final code-compliance stress analysis.",
+          "Calc Extended remains a simplified screening/design-aid calculation and is not a final code-compliance stress analysis.",
           "Material datasets resolved as expansion=Carbon Steel, modulus=Carbon Steel.",
           "Current geometry parser treats converted canonical coordinates as feet in Calc Extended formulas."
         ],
-        "methodId": "KOVES_FLANGE_SCREENING",
+        "methodology": "2D_BUNDLE",
+        "methodId": "2D_BUNDLE_GUIDED_CANTILEVER",
         "formulaIds": [
+          "GUIDED_CANTILEVER_F_3EID_OVER_L3",
+          "CANTILEVER_STRESS_M_OVER_Z",
+          "MIST_VENDOR_LOAD_SCREENING",
           "KOVES_EQUIVALENT_LOAD"
         ],
         "unitSystem": {
@@ -5684,11 +5932,26 @@
           "elasticModulus": {
             "table": "modulus_elasticity.json",
             "resolvedMaterial": "Carbon Steel"
+          },
+          "flangeRating": {
+            "table": "flange_ratings.json",
+            "materialGroup": "Carbon Steel (Group 1.1)",
+            "flangeClass": 300,
+            "lookupTemperature_F": 300,
+            "ratingPsi": 655
+          },
+          "gasketDimension": {
+            "table": "gasket_dimensions.json",
+            "nominalSize": 8,
+            "flangeClass": 300,
+            "G_in": 10.625
           }
         },
         "status": "PASSED",
         "meta": {
           "schemaVersion": "extended-calc-v1",
+          "methodology": "2D_BUNDLE",
+          "methodologyUsed": "Simp. 2D Bundle Equations (3EI/L³ + Friction) + MIST + Koves",
           "shortDropsIgnored": 1,
           "shortDropLimit_ft": 3,
           "unitSystem": {
@@ -5699,8 +5962,7 @@
           "I_eff": 72.48924060257403,
           "OD": 8.625,
           "pipeSize": 8,
-          "pipeSchedule": "40",
-          "methodologyUsed": "SIMPLIFIED_3D_METHOD"
+          "pipeSchedule": "40"
         }
       },
       "units": {
@@ -5911,6 +6173,7 @@
         ],
         "meta": {
           "methodology": "FLUOR",
+          "methodologyUsed": "Fluor Pipe Rack Loop Screening",
           "anchorDistanceFt": 200,
           "allowableStressPsi": 20000,
           "defaultSpacingFt": 2.5,
@@ -5920,7 +6183,7 @@
           "warningCount": 0,
           "diagnosticCount": 0
         },
-        "methodologyUsed": "KELLOGG_MIST",
+        "methodologyUsed": "Fluor Pipe Rack Loop Screening",
         "governingLine": {
           "id": "L10"
         }
@@ -6133,6 +6396,7 @@
         ],
         "meta": {
           "methodology": "2D_BUNDLE",
+          "methodologyUsed": "Simp. 2D Bundle Equations (Pipe Rack Loop + Friction)",
           "anchorDistanceFt": 200,
           "allowableStressPsi": 20000,
           "defaultSpacingFt": 2.5,
@@ -6142,7 +6406,7 @@
           "warningCount": 0,
           "diagnosticCount": 0
         },
-        "methodologyUsed": "SIMPLIFIED_RACK_METHOD",
+        "methodologyUsed": "Simp. 2D Bundle Equations (Pipe Rack Loop + Friction)",
         "governingLine": {
           "id": "L10"
         }
@@ -6561,6 +6825,7 @@
         ],
         "meta": {
           "methodology": "FLUOR",
+          "methodologyUsed": "Fluor Pipe Rack Loop Screening",
           "anchorDistanceFt": 200,
           "allowableStressPsi": 20000,
           "defaultSpacingFt": 2.5,
@@ -6570,7 +6835,7 @@
           "warningCount": 0,
           "diagnosticCount": 0
         },
-        "methodologyUsed": "KELLOGG_MIST",
+        "methodologyUsed": "Fluor Pipe Rack Loop Screening",
         "governingLine": {
           "id": "L10"
         }
@@ -6989,6 +7254,7 @@
         ],
         "meta": {
           "methodology": "2D_BUNDLE",
+          "methodologyUsed": "Simp. 2D Bundle Equations (Pipe Rack Loop + Friction)",
           "anchorDistanceFt": 200,
           "allowableStressPsi": 20000,
           "defaultSpacingFt": 2.5,
@@ -6998,7 +7264,7 @@
           "warningCount": 0,
           "diagnosticCount": 0
         },
-        "methodologyUsed": "SIMPLIFIED_RACK_METHOD",
+        "methodologyUsed": "Simp. 2D Bundle Equations (Pipe Rack Loop + Friction)",
         "governingLine": {
           "id": "L10"
         }
@@ -7338,7 +7604,8 @@
           "nozzleRad": 0,
           "designPress": 0,
           "flangeClass": 150,
-          "momentArm": 0
+          "momentArm": 0,
+          "flangeCheckApplicable": false
         },
         "methodology": "FLUOR",
         "shortDropLimit_ft": 3,
@@ -7347,7 +7614,7 @@
         "configuration": "U-Loop overstress",
         "isBenchmarkMock": true
       },
-      "inputHash": "263e4b78e7846e03d9b4a685ea5197cdc8221b7f708324efe8db0336c21cdf77",
+      "inputHash": "3dbfa468f2e572a55e65135bafddd5e6724a275955c62a8063d590b5adc34305",
       "expected": {
         "status": "FAILED",
         "axes": {
@@ -7431,9 +7698,14 @@
             "pressure": "psi",
             "length": "in"
           },
-          "equivalentLoad": 34435.61417648385,
-          "allowableCapacity": 1733382.9505028958,
-          "status": "PASS"
+          "applicable": false,
+          "basis": null,
+          "ratingPsi": null,
+          "gasketG_in": null,
+          "equivalentLoad": null,
+          "allowableCapacity": null,
+          "diagnostic": null,
+          "status": "NOT_APPLICABLE"
         },
         "warnings": [
           "Vendor nozzle loads missing: F_r, M_l, M_c are required for qualified MIST/nozzle check."
@@ -7521,28 +7793,14 @@
               "mistStatus": "NOT_QUALIFIED",
               "isQualified": false
             }
-          },
-          {
-            "name": "Flange Leakage Check — Koves Method (Phase 4)",
-            "expression": "EL = 16·M_E + 4·F_r·G; AC = π·G³·((P_R - P_D) + F_M·P_R)",
-            "values": {
-              "M_E_inlbf": 0,
-              "F_r_lbf": 810.2497453290316,
-              "G_in": 10.625,
-              "P_D_psi": 0,
-              "P_R_psi": 230,
-              "F_M": 1,
-              "equivalentLoad": 34435.61417648385,
-              "allowableCapacity": 1733382.9505028958,
-              "flangeStatus": "PASS"
-            }
           }
         ],
         "assumptions": [
-          "Calc Extended remains a simplified engineering calculator and is not a final code-compliance stress analysis.",
+          "2D Simplified Screening (Fluor Guided Cantilever; Anchor-guide cantilever 3EI/L³). MIST shell and flange checks omitted; not a final code-compliance stress analysis.",
           "Material datasets resolved as expansion=Carbon Steel, modulus=Carbon Steel.",
           "Current geometry parser treats converted canonical coordinates as feet in Calc Extended formulas."
         ],
+        "methodology": "FLUOR",
         "methodId": "GC_ANCHOR_GUIDE_3EI",
         "formulaIds": [
           "GUIDED_CANTILEVER_F_3EID_OVER_L3",
@@ -7573,6 +7831,8 @@
         "status": "FAILED",
         "meta": {
           "schemaVersion": "extended-calc-v1",
+          "methodology": "FLUOR",
+          "methodologyUsed": "Fluor Guided Cantilever (3EI/L³)",
           "shortDropsIgnored": 0,
           "shortDropLimit_ft": 3,
           "unitSystem": {
@@ -7583,8 +7843,7 @@
           "I_eff": 72.48924060257403,
           "OD": 8.625,
           "pipeSize": 8,
-          "pipeSchedule": "40",
-          "methodologyUsed": "FLUOR_GUIDED_CANTILEVER"
+          "pipeSchedule": "40"
         }
       },
       "units": {
@@ -7710,7 +7969,8 @@
           "nozzleRad": 0,
           "designPress": 0,
           "flangeClass": 150,
-          "momentArm": 0
+          "momentArm": 0,
+          "flangeCheckApplicable": false
         },
         "methodology": "2D_BUNDLE",
         "shortDropLimit_ft": 3,
@@ -7719,7 +7979,7 @@
         "configuration": "U-Loop overstress",
         "isBenchmarkMock": true
       },
-      "inputHash": "27fdd212b5b2f14efd252e1aba66dc79bc07dc2f537c93e4669c06bd6e053295",
+      "inputHash": "375ce53a993a3487935ae48275656ca3ff1df78c79d394641142e3f3442535b4",
       "expected": {
         "status": "FAILED",
         "axes": {
@@ -7803,9 +8063,14 @@
             "pressure": "psi",
             "length": "in"
           },
-          "equivalentLoad": 44766.298429429,
-          "allowableCapacity": 1733382.9505028958,
-          "status": "PASS"
+          "applicable": false,
+          "basis": null,
+          "ratingPsi": null,
+          "gasketG_in": null,
+          "equivalentLoad": null,
+          "allowableCapacity": null,
+          "diagnostic": null,
+          "status": "NOT_APPLICABLE"
         },
         "warnings": [
           "Vendor nozzle loads missing: F_r, M_l, M_c are required for qualified MIST/nozzle check."
@@ -7893,28 +8158,14 @@
               "mistStatus": "NOT_QUALIFIED",
               "isQualified": false
             }
-          },
-          {
-            "name": "Flange Leakage Check — Koves Method (Phase 4)",
-            "expression": "EL = 16·M_E + 4·F_r·G; AC = π·G³·((P_R - P_D) + F_M·P_R)",
-            "values": {
-              "M_E_inlbf": 0,
-              "F_r_lbf": 1053.3246689277412,
-              "G_in": 10.625,
-              "P_D_psi": 0,
-              "P_R_psi": 230,
-              "F_M": 1,
-              "equivalentLoad": 44766.298429429,
-              "allowableCapacity": 1733382.9505028958,
-              "flangeStatus": "PASS"
-            }
           }
         ],
         "assumptions": [
-          "Calc Extended remains a simplified engineering calculator and is not a final code-compliance stress analysis.",
+          "2D Simplified Screening (Simp. 2D Bundle Equations with guide friction; Anchor-guide cantilever 3EI/L³). MIST shell and flange checks omitted; not a final code-compliance stress analysis.",
           "Material datasets resolved as expansion=Carbon Steel, modulus=Carbon Steel.",
           "Current geometry parser treats converted canonical coordinates as feet in Calc Extended formulas."
         ],
+        "methodology": "2D_BUNDLE",
         "methodId": "GC_ANCHOR_GUIDE_3EI",
         "formulaIds": [
           "GUIDED_CANTILEVER_F_3EID_OVER_L3",
@@ -7945,6 +8196,8 @@
         "status": "FAILED",
         "meta": {
           "schemaVersion": "extended-calc-v1",
+          "methodology": "2D_BUNDLE",
+          "methodologyUsed": "Simp. 2D Bundle Equations (3EI/L³ + Friction)",
           "shortDropsIgnored": 0,
           "shortDropLimit_ft": 3,
           "unitSystem": {
@@ -7955,8 +8208,7 @@
           "I_eff": 72.48924060257403,
           "OD": 8.625,
           "pipeSize": 8,
-          "pipeSchedule": "40",
-          "methodologyUsed": "SIMPLIFIED_2D_METHOD"
+          "pipeSchedule": "40"
         }
       },
       "units": {
@@ -8207,10 +8459,10 @@
           "pipeSize": 8,
           "schedule": "40",
           "tInstall": 70,
-          "tOperate": 450,
+          "tOperate": 300,
           "frictionFactor": 0.3,
-          "corrosionAllowance": 0.125,
-          "millTolerance": 12.5
+          "corrosionAllowance": 0,
+          "millTolerance": 0
         },
         "boundaryMovement": {
           "x": 0,
@@ -8226,13 +8478,14 @@
           "nozzleRad": 0,
           "designPress": 0,
           "flangeClass": 150,
-          "momentArm": 0
+          "momentArm": 0,
+          "flangeCheckApplicable": false
         },
         "methodology": "FLUOR",
         "shortDropLimit_ft": 3,
         "profileShape": "Imported route"
       },
-      "inputHash": "4d63798419758f7963a6cca0a6d260e6fd2971d9264e584a206a703a534a43c8",
+      "inputHash": "75a83bfc7e7db36a6682309881e1e433222527a8a6522bdf58de287c8defdaea",
       "expected": {
         "nodeCount": 3,
         "segmentCount": 2,
@@ -8261,7 +8514,7 @@
         "relative": 1e-9,
         "formula": "max(absolute, relative × |expected|)"
       },
-      "solverVerdict": "FAILED",
+      "solverVerdict": "SCREENING_ONLY",
       "runId": "run-1",
       "diagnostic": [
         "Vendor nozzle loads missing: F_r, M_l, M_c are required for qualified MIST/nozzle check."
@@ -8393,10 +8646,10 @@
           "pipeSize": 8,
           "schedule": "40",
           "tInstall": 70,
-          "tOperate": 450,
+          "tOperate": 300,
           "frictionFactor": 0.3,
-          "corrosionAllowance": 0.125,
-          "millTolerance": 12.5
+          "corrosionAllowance": 0,
+          "millTolerance": 0
         },
         "boundaryMovement": {
           "x": 0,
@@ -8412,13 +8665,14 @@
           "nozzleRad": 0,
           "designPress": 0,
           "flangeClass": 150,
-          "momentArm": 0
+          "momentArm": 0,
+          "flangeCheckApplicable": false
         },
         "methodology": "2D_BUNDLE",
         "shortDropLimit_ft": 3,
         "profileShape": "Imported route"
       },
-      "inputHash": "41e61b7cf0c1187cf112acd36d7b87f6641b072317ef43b574e5a70d2d383153",
+      "inputHash": "8da16214773ab2196878e3368faf09b3f7e8027c785f3a6614e664a29f5afe08",
       "expected": {
         "nodeCount": 3,
         "segmentCount": 2,
@@ -8447,7 +8701,7 @@
         "relative": 1e-9,
         "formula": "max(absolute, relative × |expected|)"
       },
-      "solverVerdict": "FAILED",
+      "solverVerdict": "SCREENING_ONLY",
       "runId": "run-1",
       "diagnostic": [
         "Vendor nozzle loads missing: F_r, M_l, M_c are required for qualified MIST/nozzle check."
@@ -8559,6 +8813,7 @@
         ],
         "meta": {
           "methodology": "FLUOR",
+          "methodologyUsed": "Fluor Pipe Rack Loop Screening",
           "anchorDistanceFt": 12.5,
           "allowableStressPsi": null,
           "defaultSpacingFt": 2.5,
@@ -8568,7 +8823,7 @@
           "warningCount": 0,
           "diagnosticCount": 1
         },
-        "methodologyUsed": "KELLOGG_MIST",
+        "methodologyUsed": "Fluor Pipe Rack Loop Screening",
         "governingLine": {
           "id": "None"
         }
@@ -8697,6 +8952,7 @@
         ],
         "meta": {
           "methodology": "2D_BUNDLE",
+          "methodologyUsed": "Simp. 2D Bundle Equations (Pipe Rack Loop + Friction)",
           "anchorDistanceFt": 12.5,
           "allowableStressPsi": null,
           "defaultSpacingFt": 2.5,
@@ -8706,7 +8962,7 @@
           "warningCount": 0,
           "diagnosticCount": 1
         },
-        "methodologyUsed": "SIMPLIFIED_RACK_METHOD",
+        "methodologyUsed": "Simp. 2D Bundle Equations (Pipe Rack Loop + Friction)",
         "governingLine": {
           "id": "None"
         }
@@ -8932,6 +9188,7 @@
         ],
         "meta": {
           "methodology": "FLUOR",
+          "methodologyUsed": "Fluor Pipe Rack Loop Screening + MIST",
           "anchorDistanceFt": 200,
           "allowableStressPsi": 20000,
           "defaultSpacingFt": 2.5,
@@ -8941,7 +9198,7 @@
           "warningCount": 0,
           "diagnosticCount": 1
         },
-        "methodologyUsed": "KELLOGG_MIST",
+        "methodologyUsed": "Fluor Pipe Rack Loop Screening + MIST",
         "governingLine": {
           "id": "V1"
         }
@@ -9167,6 +9424,7 @@
         ],
         "meta": {
           "methodology": "2D_BUNDLE",
+          "methodologyUsed": "Simp. 2D Bundle Equations (Pipe Rack Loop + Friction) + MIST",
           "anchorDistanceFt": 200,
           "allowableStressPsi": 20000,
           "defaultSpacingFt": 2.5,
@@ -9176,7 +9434,7 @@
           "warningCount": 0,
           "diagnosticCount": 1
         },
-        "methodologyUsed": "SIMPLIFIED_RACK_METHOD",
+        "methodologyUsed": "Simp. 2D Bundle Equations (Pipe Rack Loop + Friction) + MIST",
         "governingLine": {
           "id": "V1"
         }
@@ -9397,6 +9655,7 @@
         ],
         "meta": {
           "methodology": "FLUOR",
+          "methodologyUsed": "Fluor Pipe Rack Loop Screening + MIST",
           "anchorDistanceFt": 200,
           "allowableStressPsi": 20000,
           "defaultSpacingFt": 2.5,
@@ -9406,7 +9665,7 @@
           "warningCount": 0,
           "diagnosticCount": 0
         },
-        "methodologyUsed": "KELLOGG_MIST",
+        "methodologyUsed": "Fluor Pipe Rack Loop Screening + MIST",
         "governingLine": {
           "id": "V2"
         }
@@ -9625,6 +9884,7 @@
         ],
         "meta": {
           "methodology": "2D_BUNDLE",
+          "methodologyUsed": "Simp. 2D Bundle Equations (Pipe Rack Loop + Friction) + MIST",
           "anchorDistanceFt": 200,
           "allowableStressPsi": 20000,
           "defaultSpacingFt": 2.5,
@@ -9634,7 +9894,7 @@
           "warningCount": 0,
           "diagnosticCount": 0
         },
-        "methodologyUsed": "SIMPLIFIED_RACK_METHOD",
+        "methodologyUsed": "Simp. 2D Bundle Equations (Pipe Rack Loop + Friction) + MIST",
         "governingLine": {
           "id": "V2"
         }
