@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import { useAppStore } from '../../store/appStore';
+import { useAppStore } from '../../store/appStore.js';
 
 export const PIPE_RACK_STATE_SCHEMA_VERSION = 'piperack-state-v1';
 const PIPE_RACK_STORAGE_KEY = 'simplified_calc_piperack_state_v1';

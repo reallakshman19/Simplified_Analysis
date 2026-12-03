@@ -483,3 +483,255 @@ test('Phase 2: 3D Solver validates flange rating, gasket, and temperature basis 
   await page.getByTestId('nav-tab-reports').click();
   await expect(page.getByTestId('report-preview')).toContainText('SCREENING_ONLY');
 });
+
+async function downloadSavedProject(page, targetPath) {
+  const downloadPromise = page.waitForEvent('download');
+  await page.getByTestId('pipe-solver-save-project').click();
+  const download = await downloadPromise;
+  await download.saveAs(targetPath);
+  return {
+    filename: download.suggestedFilename(),
+    json: JSON.parse(readFileSync(targetPath, 'utf8')),
+  };
+}
+
+test('Phase 3: Save Project enforces Return to project, rejects invalid imports atomically, reopens in clean browser with report history, and marks stale on edit', async ({ page, browser }, testInfo) => {
+  await page.goto('/Simplified_Analysis/');
+  await page.getByTestId('nav-tab-simpAnalysis').click();
+
+  // Configure non-default Metric settings and 2D_BUNDLE Z-Shape project inputs
+  await page.getByTestId('pipe-solver-subtab-config').click();
+  await page.getByTestId('pipe-solver-config-unit').selectOption('Metric');
+  await page.getByTestId('pipe-solver-subtab-2d').click();
+  await page.getByTestId('pipe-solver-methodology').selectOption('2D_BUNDLE');
+  await page.getByTestId('pipe-solver-profile-shape').selectOption('Z-Shape');
+  await page.getByTestId('pipe-solver-profile-Vx1').fill('6');
+  await page.getByTestId('run-2d-calculation').click();
+  await expect(page.getByTestId('2d-calculation-results')).toContainText('SCREENING_ONLY');
+
+  // Save a checked/draft report revision before loading mock
+  await page.getByTestId('nav-tab-reports').click();
+  await page.getByTestId('report-prepared-by').fill('Alice Engineer');
+  await page.getByTestId('report-save-revision').click();
+  const savedRevision = await page.evaluate(() => window.useAppStore.getState().reportHistory[0]);
+  expect(savedRevision?.revisionId).toBeTruthy();
+  expect(savedRevision?.runId).toBeTruthy();
+  await expect(page.getByTestId('report-history')).toContainText(savedRevision.revisionId);
+
+  // Loading a mock disables Save Project until Return to project restores project basis
+  await page.getByTestId('nav-tab-simpAnalysis').click();
+  await page.getByTestId('pipe-solver-load-mock').click();
+  await page.getByTestId('pipe-solver-mock-2d-l').click();
+  await expect(page.getByTestId('pipe-solver-save-project')).toBeDisabled();
+  await page.getByTestId('pipe-solver-return').click();
+  await expect(page.getByTestId('pipe-solver-save-project')).toBeEnabled();
+
+  const savedPath = testInfo.outputPath('manual-2d-project.json');
+  const { filename, json } = await downloadSavedProject(page, savedPath);
+  expect(filename).toBe('pipe-solver-manual-2d-2d_bundle-pipe-solver-project-v1.json');
+  expect(json.schemaVersion).toBe('pipe-solver-project-v1');
+  expect(json.projectVariant).toBe('manual-2d');
+  expect(json.methodology).toBe('2D_BUNDLE');
+  expect(json.settings.projectUnitSystem).toBe('metric');
+  expect(json.extended.manual2DProfile.shape).toBe('Z-Shape');
+  expect(json.reportEvidence.reportHistory).toHaveLength(1);
+  expect(json.reportEvidence.reportHistory[0].revisionId).toBe(savedRevision.revisionId);
+
+  // Reopen in a fresh clean browser context
+  const cleanContext = await browser.newContext();
+  const page2 = await cleanContext.newPage();
+  try {
+    await page2.goto('/Simplified_Analysis/');
+    await page2.getByTestId('nav-tab-simpAnalysis').click();
+
+    // Load a mock in page2 and confirm malformed / unknown-version imports fail closed cleanly
+    await page2.getByTestId('pipe-solver-subtab-2d').click();
+    await page2.getByTestId('pipe-solver-load-mock').click();
+    await page2.getByTestId('pipe-solver-mock-2d-l').click();
+    await expect(page2.getByTestId('pipe-solver-active-mock')).toBeVisible();
+
+    await page2.getByTestId('pipe-solver-open-project-input').setInputFiles({
+      name: 'malformed.json',
+      mimeType: 'application/json',
+      buffer: Buffer.from('{not valid json'),
+    });
+    await expect(page2.getByTestId('pipe-solver-project-error')).toContainText(/Invalid project JSON/i);
+    await expect(page2.getByTestId('pipe-solver-active-mock')).toBeVisible();
+
+    await page2.getByTestId('pipe-solver-return').click();
+    await page2.getByTestId('pipe-solver-open-project-input').setInputFiles({
+      name: 'unknown-version.json',
+      mimeType: 'application/json',
+      buffer: Buffer.from(JSON.stringify({ ...json, schemaVersion: 'pipe-solver-project-v99' })),
+    });
+    await expect(page2.getByTestId('pipe-solver-project-error')).toContainText(/schemaVersion/i);
+    await expect(page2.getByTestId('pipe-solver-methodology')).toHaveValue('FLUOR');
+
+    // Open valid project file from a different active subtab and confirm subtab & inputs restore cleanly
+    await page2.getByTestId('pipe-solver-subtab-3d').click();
+    await page2.getByTestId('pipe-solver-open-project-input').setInputFiles(savedPath);
+    await expect(page2.getByTestId('pipe-solver-project-status')).toContainText(/Opened/);
+    await expect(page2.getByTestId('pipe-solver-project-error')).toHaveCount(0);
+    await expect(page2.getByTestId('pipe-solver-methodology')).toHaveValue('2D_BUNDLE');
+    await expect(page2.getByTestId('pipe-solver-profile-shape')).toHaveValue('Z-Shape');
+    expect(Number(await page2.getByTestId('pipe-solver-profile-Vx1').inputValue())).toBeCloseTo(6, 5);
+    await expect(page2.getByTestId('2d-calculation-results')).toHaveCount(0);
+
+    // Restored report is shown as history, requiring an explicit Run before new review/issue
+    await page2.getByTestId('nav-tab-reports').click();
+    await expect(page2.getByTestId('no-active-report')).toBeVisible();
+    await expect(page2.getByTestId('report-save-revision')).toHaveCount(0);
+    await expect(page2.getByTestId('report-history')).toContainText(savedRevision.revisionId);
+    await expect(page2.getByTestId('report-history')).toContainText(savedRevision.runId);
+    await page2.getByTestId(`report-history-view-${savedRevision.revisionId}`).click();
+    await expect(page2.getByTestId('historical-report-preview')).toContainText('2D Simplified Calculation');
+
+    // Explicit Run creates a fresh active calculation context without losing saved history
+    await page2.getByTestId('nav-tab-simpAnalysis').click();
+    await page2.getByTestId('run-2d-calculation').click();
+    await expect(page2.getByTestId('2d-calculation-results')).toContainText('SCREENING_ONLY');
+    await page2.getByTestId('nav-tab-reports').click();
+    await expect(page2.getByTestId('no-active-report')).toHaveCount(0);
+    await expect(page2.getByTestId('report-preview')).toContainText('Simp. 2D Bundle Equations');
+    await expect(page2.getByTestId('report-history')).toContainText(savedRevision.revisionId);
+
+    // Changing one governing input marks the fresh result stale while preserving saved revision
+    await page2.getByTestId('nav-tab-simpAnalysis').click();
+    await page2.getByTestId('pipe-solver-profile-Vx1').fill('8');
+    await expect(page2.getByTestId('2d-calculation-results')).toHaveCount(0);
+    await page2.getByTestId('nav-tab-reports').click();
+    await expect(page2.getByText('STALE — Recalculate before issue.', { exact: true }).first()).toBeVisible();
+    await expect(page2.getByTestId('report-history')).toContainText(savedRevision.revisionId);
+  } finally {
+    await cleanContext.close();
+  }
+});
+
+test('Phase 3: UI Save Project and clean-context Open Project round-trips imported-2d, 3d, standalone-rack, and nested-rack variants', async ({ page, browser }, testInfo) => {
+  // 1. Imported 2D route + anchors + confirmed spec
+  await page.goto('/Simplified_Analysis/');
+  await page.locator('textarea').first().fill([
+    'UNITS-CO-ORDS INCH',
+    'UNITS-BORE INCH',
+    'PIPE', '    END-POINT    0 0 0 4', '    END-POINT    120 0 0 4', '    ITEM-CODE    P1',
+    'PIPE', '    END-POINT    120 0 0 4', '    END-POINT    120 240 0 4', '    ITEM-CODE    P2',
+  ].join('\n'));
+  await page.getByRole('button', { name: /Generate 3D/i }).click();
+  await page.getByRole('button', { name: /Edit in 2D Sketcher/i }).click();
+  await page.getByTitle('Send Sketcher graph to Simplified 2D').click();
+  await page.getByTestId('imported-2d-anchor-1').selectOption({ index: 1 });
+  await page.getByTestId('imported-2d-anchor-2').selectOption({ index: 2 });
+  await page.getByTestId('imported-2d-confirm-spec').check();
+  await page.getByTestId('run-2d-calculation').click();
+  const importedResult = page.getByTestId('2d-calculation-results');
+  await expect(importedResult).toContainText('Screening Evaluation Results');
+  const importedResultBeforeSave = await importedResult.innerText();
+  const imported2dPath = testInfo.outputPath('imported-2d-project.json');
+  const imported2dSaved = await downloadSavedProject(page, imported2dPath);
+  expect(imported2dSaved.json.projectVariant).toBe('imported-2d');
+
+  // 2. 3D Solver with canonical anchors, cleared flange pressure and explicit class
+  await page.getByTestId('nav-tab-home').click();
+  await page.locator('textarea').first().fill([
+    'UNITS-CO-ORDS INCH',
+    'UNITS-BORE INCH',
+    'PIPE', '    END-POINT    0 0 0 8', '    END-POINT    120 0 0 8', '    ITEM-CODE    SEG-1',
+    'PIPE', '    END-POINT    120 0 0 8', '    END-POINT    120 240 0 8', '    ITEM-CODE    SEG-2',
+    'SUPPORT', '    CO-ORDS    0 0 0 8', '    SKEY    ANCH', '    ITEM-CODE    ANC-1',
+    'SUPPORT', '    CO-ORDS    120 240 0 8', '    SKEY    ANCH', '    ITEM-CODE    ANC-2',
+  ].join('\n'));
+  await page.getByRole('button', { name: /Generate 3D/i }).click();
+  await page.getByTestId('nav-tab-simpAnalysis').click();
+  await page.getByTestId('pipe-solver-subtab-3d').click();
+  await expect(page.getByTestId('run-3d-calculation')).toBeEnabled();
+  await page.getByText(/^T_Operate \(/).locator('..').locator('input').fill('100');
+  await page.getByText(/^Design Prs \(/).locator('..').locator('input').fill('');
+  await page.getByText('Flange Cls (#):', { exact: true }).locator('..').locator('select').selectOption('300');
+  const threeDPath = testInfo.outputPath('three-d-project.json');
+  const threeDSaved = await downloadSavedProject(page, threeDPath);
+  expect(threeDSaved.json.projectVariant).toBe('3d');
+  expect(threeDSaved.json.extended.vessel.designPress).toBeNull();
+
+  // 3. Standalone Pipe Rack (1 line)
+  await page.getByTestId('pipe-solver-subtab-piperack').click();
+  while (await page.locator('[data-testid="tab-panel-simpAnalysis"] button:has-text("X")').count() > 1) {
+    await page.locator('[data-testid="tab-panel-simpAnalysis"] button:has-text("X")').last().click();
+  }
+  await expect(page.getByText('Piping Lines (1)')).toBeVisible();
+  const soloRackPath = testInfo.outputPath('standalone-rack-project.json');
+  const soloRackSaved = await downloadSavedProject(page, soloRackPath);
+  expect(soloRackSaved.json.projectVariant).toBe('standalone-rack');
+
+  // 4. Nested Pipe Rack (2 lines + Section Designer tier count)
+  await page.getByRole('button', { name: '+ Add' }).click();
+  await expect(page.getByText('Piping Lines (2)')).toBeVisible();
+  await page.getByRole('button', { name: /DESIGN PIPE RACK SECTION/i }).click();
+  await page.getByText('No. of Tiers:').locator('..').locator('input').fill('4');
+  await page.getByRole('button', { name: 'Close Designer' }).first().click();
+  const nestedRackPath = testInfo.outputPath('nested-rack-project.json');
+  const nestedRackSaved = await downloadSavedProject(page, nestedRackPath);
+  expect(nestedRackSaved.json.projectVariant).toBe('nested-rack');
+  expect(nestedRackSaved.json.pipeRack.structuralSettings.numTiers).toBe(4);
+
+  // Verify each saved variant in a fresh clean browser context
+  const checks = [
+    {
+      path: imported2dPath,
+      verify: async (p) => {
+        await expect(p.getByTestId('imported-2d-model')).toContainText('3 nodes · 2 segments');
+        await expect(p.getByTestId('imported-2d-confirm-spec')).toBeChecked();
+        await expect(p.getByTestId('2d-calculation-results')).toHaveCount(0);
+        await p.getByTestId('run-2d-calculation').click();
+        await expect(p.getByTestId('2d-calculation-results')).toHaveText(importedResultBeforeSave, { useInnerText: true });
+      },
+    },
+    {
+      path: threeDPath,
+      verify: async (p) => {
+        await expect(p.getByTestId('extended-result-status')).toHaveText('[READY]');
+        await expect(p.getByText(/^Design Prs \(/).locator('..').locator('input')).toHaveValue('');
+        await expect(p.getByText('Flange Cls (#):', { exact: true }).locator('..').locator('select')).toHaveValue('300');
+        await expect(p.getByText('1. PIPING STRESS SCREENING (Global Reactions)')).toHaveCount(0);
+        await p.getByTestId('run-3d-calculation').click();
+        await expect(p.getByTestId('extended-result-status')).toHaveText('[NOT_QUALIFIED]');
+        await expect(p.getByText('1. PIPING STRESS SCREENING (Global Reactions)')).toBeVisible();
+        await p.getByTestId('nav-tab-reports').click();
+        await expect(p.getByTestId('report-preview')).toContainText('FLANGE_DESIGN_PRESSURE_INVALID');
+      },
+    },
+    {
+      path: soloRackPath,
+      verify: async (p) => {
+        await expect(p.getByText('Piping Lines (1)')).toBeVisible();
+        await expect(p.getByTestId('pipe-rack-result-status')).toHaveCount(0);
+        await p.getByTestId('run-pipe-rack-calculation').click();
+        await expect(p.getByTestId('pipe-rack-result-status')).toBeVisible();
+        await expect(p.getByText('Standalone (1)')).toBeVisible();
+      },
+    },
+    {
+      path: nestedRackPath,
+      verify: async (p) => {
+        await expect(p.getByText('Piping Lines (2)')).toBeVisible();
+        await expect(p.getByTestId('pipe-rack-result-status')).toHaveCount(0);
+        await p.getByTestId('run-pipe-rack-calculation').click();
+        await expect(p.getByTestId('pipe-rack-result-status')).toBeVisible();
+        await expect(p.getByText('Outermost (1)')).toBeVisible();
+      },
+    },
+  ];
+
+  for (const entry of checks) {
+    const ctx = await browser.newContext();
+    const p = await ctx.newPage();
+    try {
+      await p.goto('/Simplified_Analysis/');
+      await p.getByTestId('nav-tab-simpAnalysis').click();
+      await p.getByTestId('pipe-solver-open-project-input').setInputFiles(entry.path);
+      await expect(p.getByTestId('pipe-solver-project-status')).toContainText(/Opened/);
+      await entry.verify(p);
+    } finally {
+      await ctx.close();
+    }
+  }
+});
