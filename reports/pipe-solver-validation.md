@@ -3,8 +3,8 @@
 **PASS** · 36/36 browser cases · 18/18 analytical comparisons
 
 - **Input basis** [SIMULATED]
-- **Source revision** fbb01afadc65e0cff12a67f65e31b9a34847f984
-- **Source SHA-256** f6d94455772a647167741f3bd69e382d3bb8b2d09786e728e4dbbb8ab0a2cd44
+- **Source revision** 561661da136792b63e135598d8ae60e462f2b594
+- **Source SHA-256** f067baf6989a795f490663e9639a553710e7109320e1b679baf374716c130411
 - **Reproduce** npm run benchmark:pipe-solver
 - **Numerical tolerance** max(absolute, relative × |expected|) with absolute 1e-8 and relative 1e-9.
 

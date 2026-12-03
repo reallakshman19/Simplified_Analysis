@@ -3,9 +3,9 @@
   "basis": "[SIMULATED]",
   "outcome": "PASS",
   "source": {
-    "revision": "fbb01afadc65e0cff12a67f65e31b9a34847f984",
+    "revision": "561661da136792b63e135598d8ae60e462f2b594",
     "dirty": false,
-    "sha256": "f6d94455772a647167741f3bd69e382d3bb8b2d09786e728e4dbbb8ab0a2cd44"
+    "sha256": "f067baf6989a795f490663e9639a553710e7109320e1b679baf374716c130411"
   },
   "reproduction": {
     "validation": "npm run benchmark:pipe-solver",
