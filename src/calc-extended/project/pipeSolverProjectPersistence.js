@@ -24,8 +24,8 @@ const EMPTY_CANONICAL_GEOMETRY = Object.freeze({
   valid: true,
 });
 
-function cloneMutable(value) {
-  return structuredClone(value);
+function importFailure(error) {
+  return { ok: false, project: null, error: error instanceof Error ? error.message : String(error) };
 }
 
 /** Build and validate the current Pipe Solver project snapshot across all stores. */
@@ -52,105 +52,97 @@ export function makePipeSolverProjectFilename(snapshot) {
  */
 export function importPipeSolverProjectSnapshot(rawInput) {
   let project;
+  let next;
   try {
     project = parseAndValidatePipeSolverProject(rawInput);
-  } catch (error) {
-    return {
-      ok: false,
-      project: null,
-      error: error instanceof Error ? error.message : String(error),
+    const canonical = structuredClone(project.geometry.canonicalGeometry ?? EMPTY_CANONICAL_GEOMETRY);
+    const analysisPayload = structuredClone(project.imported2D.analysisPayload);
+    const { displayUnitSystem, settingsHash, ...engineeringDefaults } = project.settings;
+    const normalizedDefaults = normalizeEngineeringDefaults(engineeringDefaults);
+    const { workspace } = project;
+    const { reportHistory, lastReportContextMeta, reportContextSequence, reportRevisionSequence } = project.reportEvidence;
+    const extended = structuredClone(project.extended);
+    const { calculationStatus } = computeExtendedStatus(extended.nodes, extended.segments, extended.anchors);
+    const { globalSettings, structuralSettings, lines, sectionLayout } = structuredClone(project.pipeRack);
+    next = {
+      app: {
+        engineeringDefaults: structuredClone(normalizedDefaults),
+        canonicalGeometry: canonical,
+        activeCanonicalGeometry: canonical,
+        geometryDiagnostics: canonical.diagnostics ?? [],
+        analysisPayload,
+        currentBenchmarkMock: null,
+        activeReportContext: null,
+        reportReviewState: useAppStore.getInitialState().reportReviewState,
+        resultsStale: true,
+        reportHistory: deepFreeze(structuredClone(reportHistory)),
+        reportContextSequence: Math.max(useAppStore.getState().reportContextSequence, reportContextSequence),
+        reportRevisionSequence: Math.max(useAppStore.getState().reportRevisionSequence, reportRevisionSequence),
+      },
+      extended: {
+        ...extended,
+        activeSubTab: project.activeSubTab,
+        methodology: project.methodology,
+        isMockSession: false,
+        pulledSettings: structuredClone(normalizedDefaults),
+        imported2D: {
+          analysisPayload,
+          anchors: structuredClone(project.imported2D.anchors),
+          specConfirmed: project.imported2D.specConfirmed,
+        },
+        syncedCanonicalGeometry: canonical,
+        savedReportContextMeta: structuredClone(lastReportContextMeta),
+        calculationStatus,
+        results: null,
+        projectLoadSequence: useExtendedStore.getState().projectLoadSequence + 1,
+      },
+      rack: {
+        isMockSession: false,
+        globalSettings,
+        structuralSettings,
+        lines,
+        sectionLayout,
+        isSectionCreatorOpen: false,
+        results: null,
+        logStream: [`[PROJECT] Opened ${PIPE_SOLVER_PROJECT_SCHEMA_VERSION} (${project.projectVariant}).`],
+      },
+      workspace: workspace ? {
+        status: 'ready',
+        workspace,
+        summary: workspace.summary,
+        lastError: '',
+        lastImportSource: workspace.importSource,
+      } : useRvmWorkspaceStore.getInitialState(),
     };
+  } catch (error) {
+    return importFailure(error);
   }
 
-  // Clear any active mock session cleanly after validation succeeds without restoring displaced project over the import.
-  if (usePipeSolverMockSession.getState().fixture || usePipeSolverMockSession.getState().project) {
+  const previousApp = useAppStore.getState();
+  const stores = [
+    [useAppStore, previousApp, next.app],
+    [useExtendedStore, useExtendedStore.getState(), next.extended],
+    [usePipeRackStore, usePipeRackStore.getState(), next.rack],
+    [useRvmWorkspaceStore, useRvmWorkspaceStore.getState(), next.workspace],
+  ];
+  const previousMock = usePipeSolverMockSession.getState();
+  try {
+    // Discard displaced mock snapshots before publishing the project geometry.
     usePipeSolverMockSession.setState({ fixture: null, subtab: null, project: null, settings: null });
-  }
-
-  const canonicalRef = project.geometry.canonicalGeometry
-    ? cloneMutable(project.geometry.canonicalGeometry)
-    : cloneMutable(EMPTY_CANONICAL_GEOMETRY);
-  const analysisPayloadClone = project.imported2D.analysisPayload
-    ? cloneMutable(project.imported2D.analysisPayload)
-    : null;
-  const defaults = normalizeEngineeringDefaults(project.settings);
-
-  const frozenHistory = Object.freeze(
-    project.reportEvidence.reportHistory.map((rev) => deepFreeze(cloneMutable(rev)))
-  );
-
-  useAppStore.setState((state) => ({
-    engineeringDefaults: cloneMutable(defaults),
-    canonicalGeometry: canonicalRef,
-    activeCanonicalGeometry: canonicalRef,
-    geometryDiagnostics: cloneMutable(canonicalRef.diagnostics || []),
-    analysisPayload: analysisPayloadClone,
-    currentBenchmarkMock: null,
-    activeReportContext: null,
-    reportReviewState: Object.freeze({
-      runId: null,
-      preparedBy: '',
-      checkedBy: '',
-      approvedBy: '',
-      checkerNotes: '',
-      issueStatus: 'DRAFT',
-      issueType: 'SCREENING_ISSUE',
-    }),
-    resultsStale: true,
-    reportHistory: frozenHistory,
-    reportContextSequence: Math.max(state.reportContextSequence || 0, project.reportEvidence.reportContextSequence || 0),
-    reportRevisionSequence: Math.max(state.reportRevisionSequence || 0, project.reportEvidence.reportRevisionSequence || 0),
-  }));
-
-  const extendedNodes = cloneMutable(project.extended.nodes);
-  const extendedSegments = cloneMutable(project.extended.segments);
-  const extendedAnchors = cloneMutable(project.extended.anchors);
-  const { calculationStatus } = computeExtendedStatus(extendedNodes, extendedSegments, extendedAnchors);
-
-  useExtendedStore.setState((state) => ({
-    activeSubTab: project.activeSubTab,
-    methodology: project.methodology,
-    isMockSession: false,
-    pulledSettings: cloneMutable(defaults),
-    manual2DProfile: cloneMutable(project.extended.manual2DProfile),
-    imported2D: {
-      analysisPayload: useAppStore.getState().analysisPayload,
-      anchors: cloneMutable(project.imported2D.anchors),
-      specConfirmed: Boolean(project.imported2D.specConfirmed),
-    },
-    nodes: extendedNodes,
-    segments: extendedSegments,
-    anchors: extendedAnchors,
-    inputs: cloneMutable(project.extended.inputs),
-    vessel: cloneMutable(project.extended.vessel),
-    boundaryMovement: cloneMutable(project.extended.boundaryMovement),
-    constraints: cloneMutable(project.extended.constraints),
-    importSummary: project.extended.importSummary ? cloneMutable(project.extended.importSummary) : null,
-    importDiagnostics: cloneMutable(project.extended.importDiagnostics || []),
-    importedCanonicalGeometry: useAppStore.getState().activeCanonicalGeometry,
-    calculationStatus,
-    results: null,
-    projectLoadSequence: (state.projectLoadSequence || 0) + 1,
-  }));
-
-  usePipeRackStore.setState({
-    isMockSession: false,
-    globalSettings: cloneMutable(project.pipeRack.globalSettings),
-    structuralSettings: cloneMutable(project.pipeRack.structuralSettings),
-    lines: cloneMutable(project.pipeRack.lines),
-    sectionLayout: project.pipeRack.sectionLayout ? cloneMutable(project.pipeRack.sectionLayout) : null,
-    isSectionCreatorOpen: false,
-    results: null,
-    logStream: [`[PROJECT] Opened ${PIPE_SOLVER_PROJECT_SCHEMA_VERSION} (${project.projectVariant}).`],
-  });
-
-  if (project.workspace) {
-    useRvmWorkspaceStore.getState().importWorkspacePackage(
-      cloneMutable(project.workspace),
-      project.workspace.importSource || 'project-file'
-    );
-  } else {
-    useRvmWorkspaceStore.getState().clearWorkspace();
+    for (const [store, , state] of stores) store.setState(state);
+  } catch (error) {
+    const restore = (store, state) => {
+      try {
+        store.setState(state, true);
+      } catch {
+        // Zustand updates memory before notifying listeners or writing settings to storage.
+      }
+    };
+    for (const [store, state] of stores) restore(store, state);
+    // Restoring input stores can mark the report stale. Restore the previous report last.
+    restore(useAppStore, previousApp);
+    restore(usePipeSolverMockSession, previousMock);
+    return importFailure(error);
   }
 
   return { ok: true, project, error: null };

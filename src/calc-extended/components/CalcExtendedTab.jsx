@@ -68,6 +68,7 @@ export function CalcExtendedTab() {
   const activeCanonicalGeometry = useAppStore(state => state.activeCanonicalGeometry);
   const { fixture, subtab: mockSubTab, load, restore } = usePipeSolverMockSession();
   const [showMocks, setShowMocks] = useState(false);
+  const [openingProject, setOpeningProject] = useState(false);
   const [projectStatus, setProjectStatus] = useState('');
   const [projectError, setProjectError] = useState('');
   const fileInputRef = useRef(null);
@@ -98,7 +99,8 @@ export function CalcExtendedTab() {
   async function handleOpenProjectChange(event) {
     const file = event.target.files?.[0];
     event.target.value = '';
-    if (!file) return;
+    if (!file || openingProject) return;
+    setOpeningProject(true);
     setProjectError('');
     setProjectStatus('');
     try {
@@ -111,6 +113,8 @@ export function CalcExtendedTab() {
       setProjectStatus(`Opened ${file.name || 'project file'} (${result.project.projectVariant})`);
     } catch (error) {
       setProjectError(error instanceof Error ? error.message : String(error));
+    } finally {
+      setOpeningProject(false);
     }
   }
 
@@ -123,7 +127,7 @@ export function CalcExtendedTab() {
   // Auto-import geometry from the Phase 2/3 canonical geometry store.
   // Calc Extended no longer reads non-existent appStore.nodes/appStore.segments.
   useEffect(() => {
-    if (!fixture && !currentBenchmarkMock && activeCanonicalGeometry !== useExtendedStore.getState().importedCanonicalGeometry) {
+    if (!fixture && !currentBenchmarkMock && activeCanonicalGeometry !== useExtendedStore.getState().syncedCanonicalGeometry) {
       importFromCanonicalGeometry(activeCanonicalGeometry, 'calc-extended-active-canonical');
     }
   }, [importFromCanonicalGeometry, activeCanonicalGeometry, currentBenchmarkMock, fixture]);
@@ -151,7 +155,7 @@ export function CalcExtendedTab() {
         <button
           type="button"
           data-testid="pipe-solver-save-project"
-          disabled={isMockActive}
+          disabled={isMockActive || openingProject}
           title={isMockActive ? 'Return to project before saving' : 'Save Pipe Solver project file'}
           onClick={handleSaveProject}
           style={{
@@ -168,6 +172,7 @@ export function CalcExtendedTab() {
         <button
           type="button"
           data-testid="pipe-solver-open-project"
+          disabled={openingProject}
           onClick={() => fileInputRef.current?.click()}
           style={{ ...styles.select, display: 'inline-flex', gap: 6, alignItems: 'center', cursor: 'pointer' }}
         >

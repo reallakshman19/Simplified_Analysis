@@ -276,8 +276,9 @@ export default function Bundle2DSolverView() {
   const unitSystem = projectDisplayUnit((currentBenchmarkMock ? engineeringDefaults : pulledSettings).projectUnitSystem);
   const imported = analysisPayload?.schemaVersion === 'simplified-2d-v1' && !currentBenchmarkMock;
   const importedRoute = useMemo(() => imported ? prepareImported2D(analysisPayload.sourceGeometry || analysisPayload.canonicalGeometry, analysisPayload.plane) : null, [imported, analysisPayload]);
-  const anchors = imported2D?.anchors || {};
-  const specConfirmed = Boolean(imported2D?.specConfirmed);
+  const currentImported2D = imported && imported2D.analysisPayload === analysisPayload ? imported2D : null;
+  const anchors = currentImported2D?.anchors ?? importedRoute?.anchors ?? {};
+  const specConfirmed = currentImported2D?.specConfirmed ?? false;
   const [error, setError] = useState('');
   const [results, setResults] = useState(null);
   useEffect(() => {

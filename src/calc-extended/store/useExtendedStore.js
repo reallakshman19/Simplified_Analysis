@@ -94,6 +94,8 @@ function buildInitialState() {
     importDiagnostics: [],
     importSummary: null,
     importedCanonicalGeometry: null,
+    syncedCanonicalGeometry: null,
+    savedReportContextMeta: null,
     imported2D: {
       analysisPayload: null,
       anchors: { anchor1: '', anchor2: '' },
@@ -142,7 +144,6 @@ export const useExtendedStore = create((set, get) => ({
           },
     };
   }),
-
   setMethodology: (method) => set((state) => (
     state.methodology === method
       ? state
@@ -160,6 +161,61 @@ export const useExtendedStore = create((set, get) => ({
   update2DDimension: (key, value) => set(state => ({
     manual2DProfile: { ...state.manual2DProfile, geometry: { ...state.manual2DProfile.geometry, [key]: value } },
   })),
+  setImported2DAnchors: (anchorsOrUpdater) => set((state) => {
+    const current = state.imported2D || { analysisPayload: null, anchors: { anchor1: '', anchor2: '' }, specConfirmed: false };
+    const nextAnchors = typeof anchorsOrUpdater === 'function'
+      ? anchorsOrUpdater(current.anchors || {})
+      : (anchorsOrUpdater || {});
+    return {
+      imported2D: {
+        ...current,
+        anchors: {
+          anchor1: nextAnchors?.anchor1 || '',
+          anchor2: nextAnchors?.anchor2 || '',
+        },
+      },
+    };
+  }),
+  setImported2DSpecConfirmed: (specConfirmed) => set((state) => {
+    const current = state.imported2D || { analysisPayload: null, anchors: { anchor1: '', anchor2: '' }, specConfirmed: false };
+    return {
+      imported2D: {
+        ...current,
+        specConfirmed: Boolean(specConfirmed),
+      },
+    };
+  }),
+  setImported2DSpecConfirmed: (specConfirmed) => set((state) => {
+    const current = state.imported2D || { analysisPayload: null, anchors: { anchor1: '', anchor2: '' }, specConfirmed: false };
+    return {
+      imported2D: {
+        ...current,
+        specConfirmed: Boolean(specConfirmed),
+      },
+    };
+  }),
+  syncImported2DFromPayload: (analysisPayload, importedRoute = null) => set(() => {
+    if (!analysisPayload || analysisPayload?.schemaVersion !== 'simplified-2d-v1') {
+      return {
+        imported2D: {
+          analysisPayload: null,
+          anchors: { anchor1: '', anchor2: '' },
+          specConfirmed: false,
+        },
+      };
+    }
+    return {
+      imported2D: {
+        analysisPayload,
+        anchors: {
+          anchor1: importedRoute?.anchors?.anchor1 || '',
+          anchor2: importedRoute?.anchors?.anchor2 || '',
+        },
+        specConfirmed: false,
+      },
+    };
+  }),
+
   setImported2DAnchors: (anchorsOrUpdater) => set((state) => {
     const current = state.imported2D || { analysisPayload: null, anchors: { anchor1: '', anchor2: '' }, specConfirmed: false };
     const nextAnchors = typeof anchorsOrUpdater === 'function'
@@ -236,6 +292,7 @@ export const useExtendedStore = create((set, get) => ({
     const { calculationStatus, routeCheck } = computeExtendedStatus(nodesClone, segmentsClone, anchors);
     return {
       importedCanonicalGeometry: canonicalGeometry,
+      syncedCanonicalGeometry: useAppStore.getState().activeCanonicalGeometry,
       nodes: nodesClone,
       segments: segmentsClone,
       anchors,
@@ -260,6 +317,8 @@ export const useExtendedStore = create((set, get) => ({
       results: null,
       importDiagnostics: appendRouteDiagnostic([], routeCheck),
       importSummary: { source: 'legacy-global', nodeCount: nodesClone.length, segmentCount: segmentsClone.length },
+      importedCanonicalGeometry: null,
+      syncedCanonicalGeometry: useAppStore.getState().activeCanonicalGeometry,
     };
   }),
 
@@ -288,6 +347,8 @@ export const useExtendedStore = create((set, get) => ({
       results: null,
       importDiagnostics: appendRouteDiagnostic(extendedPayload.diagnostics || [], routeCheck),
       importSummary: extendedPayload.summary || null,
+      importedCanonicalGeometry: canonical,
+      syncedCanonicalGeometry: useAppStore.getState().activeCanonicalGeometry,
     });
     alert(`Imported ${extendedPayload.nodes.length} nodes and ${extendedPayload.segments.length} segments from canonical Viewer geometry.`);
   },
@@ -314,6 +375,8 @@ export const useExtendedStore = create((set, get) => ({
       results: null,
       importDiagnostics: appendRouteDiagnostic(extendedPayload.diagnostics || [], routeCheck),
       importSummary: extendedPayload.summary || null,
+      importedCanonicalGeometry: canonical,
+      syncedCanonicalGeometry: useAppStore.getState().activeCanonicalGeometry,
     });
     alert(`Imported ${extendedPayload.nodes.length} nodes and ${extendedPayload.segments.length} segments from canonical Sketcher geometry.`);
   },
@@ -363,7 +426,7 @@ export const useExtendedStore = create((set, get) => ({
 
 // Invalidate only on calculation inputs, not on navigation or rendering.
 useExtendedStore.subscribe((state, previous) => {
-  if (['nodes', 'segments', 'anchors', 'inputs', 'vessel', 'constraints', 'boundaryMovement', 'methodology', 'manual2DProfile'].some(key => state[key] !== previous[key])) {
+  if (['nodes', 'segments', 'anchors', 'inputs', 'vessel', 'constraints', 'boundaryMovement', 'methodology', 'manual2DProfile', 'imported2D'].some(key => state[key] !== previous[key])) {
     useAppStore.getState().markResultsStale();
     if (state.results) {
       const { calculationStatus } = computeExtendedStatus(state.nodes, state.segments, state.anchors);

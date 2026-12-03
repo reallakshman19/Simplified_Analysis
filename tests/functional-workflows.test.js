@@ -728,6 +728,29 @@ test('Phase 2: Carbon steel flange lookup matches local P-T rating and gasket ta
   assert.equal(result.engineeringDataSource.gasketDimension.G_in, 10.625);
 });
 
+test('Phase 2: flange design pressure above the rating fails even with zero vendor loads [SIMULATED]', () => {
+  const vendorNozzleLoads = { F_r: 0, M_l: 0, M_c: 0 };
+  const diagnosticCode = 'FLANGE_DESIGN_PRESSURE_EXCEEDS_RATING';
+
+  for (const [designPress, expectedFlangeStatus, expectedStatus] of [
+    [655, 'PASS', 'PASSED'],
+    [656, 'FAIL', 'FAILED'],
+    [1310, 'FAIL', 'FAILED'],
+  ]) {
+    const result = runExtendedSolver({
+      ...L_Bend_GM,
+      vessel: { ...L_Bend_GM.vessel, designPress, vendorNozzleLoads },
+      methodology: 'FLUOR',
+    });
+
+    assert.equal(result.flange.ratingPsi, 655);
+    assert.equal(result.flange.equivalentLoad, 0);
+    assert.equal(result.mist.status, 'PASS');
+    assert.equal(result.flange.status, expectedFlangeStatus);
+    assert.equal(result.status, expectedStatus);
+    assert.equal(result.diagnostics.some(({ code }) => code === diagnosticCode), designPress > 655);
+  }
+});
 test('Phase 2: Unsupported flange basis returns NOT_QUALIFIED without capacity, flows to Reports, and preserves FAILED precedence and 2D screening [SIMULATED]', () => {
   const zeroLoads = { F_r: 0, M_l: 0, M_c: 0 };
 
@@ -886,6 +909,7 @@ test('Phase 3: project persistence blocks saving while a mock is active until Re
     assert.equal(saved.projectVariant, 'manual-2d');
     assert.equal(saved.extended.manual2DProfile.geometry.Vx, 42);
     assert.equal(useExtendedStore.getState().isMockSession, false);
+    assert.equal(usePipeSolverMockSession.getState().fixture, null);
   } finally {
     resetPhase3Stores();
   }
@@ -945,7 +969,9 @@ test('Phase 3: round-trips every declared field across all 5 enabled project var
       variant: '3d',
       setup: () => {
         useAppStore.getState().setCanonicalGeometry(route);
-        useExtendedStore.getState().importFromCanonicalGeometry(route, 'phase3-3d-test');
+        useExtendedStore.getState().importFromCanonicalGeometry(
+          { ...route, source: 'explicit-viewer-selection' }, 'phase3-3d-test'
+        );
         useExtendedStore.getState().setActiveSubTab('3d');
         useExtendedStore.getState().setMethodology('2D_BUNDLE');
         const extBefore = useExtendedStore.getState();
@@ -971,7 +997,9 @@ test('Phase 3: round-trips every declared field across all 5 enabled project var
         assert.equal(ext.boundaryMovement.x, 0.25);
         assert.equal(ext.constraints.maxStress, 18500);
         // Prevent CalcExtendedTab auto-import effect from overwriting restored anchors.
-        assert.equal(ext.importedCanonicalGeometry === app.activeCanonicalGeometry, true);
+        assert.equal(ext.syncedCanonicalGeometry, app.activeCanonicalGeometry);
+        assert.deepEqual(ext.importedCanonicalGeometry, { ...route, source: 'explicit-viewer-selection' });
+        assert.deepEqual(app.activeCanonicalGeometry, route);
       },
     },
     {
@@ -1111,6 +1139,9 @@ test('Phase 3: round-trips every declared field across all 5 enabled project var
       assert.equal(useAppStore.getState().reportHistory[0].settingsHash, context.settingsHash);
       assert.equal(useAppStore.getState().reportHistory[0].reportStableHash, savedRevision.reportStableHash);
       scenario.assertRestored(imported.project);
+      assert.deepEqual(useRvmWorkspaceStore.getState().workspace, exported.workspace);
+      assert.deepEqual(exportPipeSolverProjectSnapshot().reportEvidence.lastReportContextMeta,
+        exported.reportEvidence.lastReportContextMeta);
 
       // Re-run after reopen creates a fresh runId & sequence while preserving saved history.
       const rerunContext = useAppStore.getState().setActiveReportContext({
@@ -1183,6 +1214,24 @@ test('Phase 3: malformed or unknown-version project imports fail closed and leav
       '{not-valid-json',
       { ...structuredClone(validBase), schemaVersion: 'pipe-solver-project-v99' },
       { ...structuredClone(validBase), settings: { ...validBase.settings, allowableStressPsi: -10 } },
+      { ...structuredClone(validBase), geometry: { ...validBase.geometry, coordinateUnit: 'm' } },
+      { ...structuredClone(validBase), geometry: { ...validBase.geometry, canonicalUnit: 'm' } },
+      { ...structuredClone(validBase), projectVariant: '3d' },
+      {
+        ...structuredClone(validBase),
+        geometry: {
+          ...validBase.geometry,
+          canonicalGeometry: { ...validBase.geometry.canonicalGeometry, schemaVersion: 'canonical-geometry-v9' },
+        },
+      },
+      {
+        ...structuredClone(validBase),
+        extended: { ...validBase.extended, vessel: { ...validBase.extended.vessel, flangeCheckApplicable: 0 } },
+      },
+      {
+        ...structuredClone(validBase),
+        imported2D: { ...validBase.imported2D, specConfirmed: true },
+      },
       { ...structuredClone(validBase), projectVariant: 'imported-2d', imported2D: { ...validBase.imported2D, analysisPayload: null } },
       { ...structuredClone(validBase), projectVariant: 'nested-rack', pipeRack: { ...validBase.pipeRack, lines: [validBase.pipeRack.lines[0]] } },
       {
@@ -1213,6 +1262,74 @@ test('Phase 3: malformed or unknown-version project imports fail closed and leav
       assert.equal(useAppStore.getState().reportHistory[0].revisionId, rev.revisionId);
       assert.equal(useExtendedStore.getState().methodology, '2D_BUNDLE');
     }
+  } finally {
+    resetPhase3Stores();
+  }
+});
+
+test('Phase 3: project files preserve cleared pressure and legacy workspace geometry', () => {
+  resetPhase3Stores();
+  try {
+    useExtendedStore.getState().setActiveSubTab('3d');
+    useExtendedStore.getState().updateVessel('designPress', null);
+    useRvmWorkspaceStore.getState().importWorkspacePackage({
+      schema: 'inputxml-managed-stage/v1',
+      source: 'simulated.rvm',
+      objects: [{ id: 'pipe-1', type: 'PIPE', apos: [0, 0, 0], lpos: [1000, 0, 0] }],
+    }, 'legacy-project-test');
+    const workspace = useRvmWorkspaceStore.getState().workspace;
+    const saved = exportPipeSolverProjectSnapshot();
+    assert.equal(saved.extended.vessel.designPress, null);
+    assert.equal(saved.workspace.geometry.objects[0].id, 'pipe-1');
+    resetPhase3Stores();
+
+    const result = importPipeSolverProjectSnapshot(JSON.stringify(saved));
+    assert.equal(result.ok, true, result.error);
+    assert.equal(useExtendedStore.getState().vessel.designPress, null);
+    assert.deepEqual(useRvmWorkspaceStore.getState().workspace, workspace);
+  } finally {
+    resetPhase3Stores();
+  }
+});
+
+test('Phase 3: a failure during application restores the existing project, mock and reports', () => {
+  resetPhase3Stores();
+  try {
+    const next = exportPipeSolverProjectSnapshot();
+    next.extended.manual2DProfile.geometry.Vx = 99;
+    next.pipeRack.globalSettings.anchorDistanceFt = 410;
+    useExtendedStore.getState().update2DDimension('Vx', 61);
+    const context = useAppStore.getState().setActiveReportContext({
+      moduleId: 'calc-extended',
+      title: 'Existing project report',
+      input: { pressure: 240 },
+      result: { status: 'SCREENING_ONLY' },
+    });
+    assert.ok(context);
+    usePipeSolverMockSession.getState().load('2d', PIPE_SOLVER_MOCKS['2d'][0]);
+    const pastApp = snapshotDataFields(useAppStore.getState());
+    const pastExtended = snapshotDataFields(useExtendedStore.getState());
+    const pastRack = snapshotDataFields(usePipeRackStore.getState());
+    const pastMock = usePipeSolverMockSession.getState();
+
+    const stop = usePipeRackStore.subscribe(state => {
+      if (state.globalSettings.anchorDistanceFt === 410) throw new Error('Simulated apply failure');
+    });
+    try {
+      const result = importPipeSolverProjectSnapshot(JSON.stringify(next));
+      assert.equal(result.ok, false);
+      assert.match(result.error, /Simulated apply failure/);
+    } finally {
+      stop();
+    }
+
+    assert.deepEqual(snapshotDataFields(useAppStore.getState()), pastApp);
+    assert.deepEqual(snapshotDataFields(useExtendedStore.getState()), pastExtended);
+    assert.deepEqual(snapshotDataFields(usePipeRackStore.getState()), pastRack);
+    assert.equal(usePipeSolverMockSession.getState().project, pastMock.project);
+    usePipeSolverMockSession.getState().restore();
+    assert.equal(useAppStore.getState().activeReportContext.runId, context.runId);
+    assert.equal(useExtendedStore.getState().manual2DProfile.geometry.Vx, 61);
   } finally {
     resetPhase3Stores();
   }

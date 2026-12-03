@@ -1,3 +1,4 @@
+import { CANONICAL_GEOMETRY_SCHEMA_VERSION } from '../../core/geometry/geometryTypes.js';
 import { validateCanonicalGeometry } from '../../core/geometry/validateCanonicalGeometry.js';
 import { semanticHash } from '../../benchmarking/tabBenchmarkContracts.js';
 import {
@@ -7,8 +8,8 @@ import {
   normalizeEngineeringDefaults,
 } from '../../data/engineeringDefaults/defaults.js';
 import { resolveEngineeringSettings } from '../../core/settings/resolveEngineeringSettings.js';
-import { readFiniteNumber } from '../../core/solvers/readFiniteNumber.js';
-import { normalizeRvmSelectedGeometryWorkspacePackage } from '../workspace/rvmSelectedGeometryWorkspace.js';
+import { prepareImported2D } from '../solver/imported2DWorkflow.js';
+import { normalizeRvmSelectedGeometryWorkspacePackage, RVM_SELECTED_GEOMETRY_WORKSPACE_PACKAGE_SCHEMA } from '../workspace/rvmSelectedGeometryWorkspace.js';
 import { PIPE_RACK_STATE_SCHEMA_VERSION } from '../../piperack/store/usePipeRackStore.js';
 import { REPORT_ISSUE_STATUS, REPORT_ISSUE_TYPE } from '../../reporting/reportIssueWorkflow.js';
 
@@ -96,6 +97,7 @@ export const PROJECT_REPORT_REVISION_FIELDS = Object.freeze([
 
 const isPlainObject = (value) => Boolean(value) && typeof value === 'object' && !Array.isArray(value);
 
+const CANONICAL_UNITS = ['mm', 'm', 'in', 'ft'];
 const clone = (value) => (value === undefined ? undefined : structuredClone(value));
 
 function assertPlainObject(value, label) {
@@ -106,27 +108,31 @@ function assertPlainObject(value, label) {
 }
 
 function assertPositiveFinite(value, label) {
-  const num = readFiniteNumber(value);
-  if (num === null || !(num > 0)) {
+  if (!Number.isFinite(value) || value <= 0) {
     throw new Error(`${label} must be a finite number greater than zero.`);
   }
-  return num;
+  return value;
 }
 
 function assertNonNegativeFinite(value, label) {
-  const num = readFiniteNumber(value);
-  if (num === null || num < 0) {
+  if (!Number.isFinite(value) || value < 0) {
     throw new Error(`${label} must be a finite non-negative number.`);
   }
-  return num;
+  return value;
 }
 
 function assertFinite(value, label) {
-  const num = readFiniteNumber(value);
-  if (num === null) {
+  if (!Number.isFinite(value)) {
     throw new Error(`${label} must be a finite number.`);
   }
-  return num;
+  return value;
+}
+
+function validateSequence(value, label, minimum = 0) {
+  if (!Number.isSafeInteger(value) || !Number.isSafeInteger(value + 1) || value < minimum) {
+    throw new Error(`${label} must be a safe integer of at least ${minimum}.`);
+  }
+  return value;
 }
 
 export function computeProjectInputHash(input) {
@@ -216,6 +222,19 @@ function validateNodesAndSegments(nodes, segments, labelPrefix) {
   return nodeIds;
 }
 
+function validateProjectGeometry(geometry, label) {
+  assertPlainObject(geometry, label);
+  if (geometry.schemaVersion !== CANONICAL_GEOMETRY_SCHEMA_VERSION) {
+    throw new Error(`${label} must use ${CANONICAL_GEOMETRY_SCHEMA_VERSION}.`);
+  }
+  if (!CANONICAL_UNITS.includes(geometry.unit)) {
+    throw new Error(`${label}.unit must be mm, m, in, or ft.`);
+  }
+  validateNodesAndSegments(geometry.nodes, geometry.segments, label);
+  const check = validateCanonicalGeometry(geometry, { requireKnownUnit: true });
+  if (!check.ok) throw new Error(`${label}: ${check.errors[0].message}`);
+}
+
 function validateExtendedSection(rawExtended, fallbackSettings) {
   const ext = assertPlainObject(rawExtended, 'extended');
   const profile = assertPlainObject(ext.manual2DProfile, 'extended.manual2DProfile');
@@ -223,6 +242,14 @@ function validateExtendedSection(rawExtended, fallbackSettings) {
     throw new Error(`Unsupported extended.manual2DProfile.shape: ${String(profile.shape)}.`);
   }
   const geom = assertPlainObject(profile.geometry, 'extended.manual2DProfile.geometry');
+  const requiredDimensions = {
+    'L-Shape': ['Vx', 'Vy'],
+    'Z-Shape': ['Vx1', 'Vx2', 'Vy'],
+    'U-Loop': ['L', 'W', 'H'],
+  }[profile.shape];
+  for (const key of requiredDimensions) {
+    if (!Object.hasOwn(geom, key)) throw new Error(`extended.manual2DProfile.geometry.${key} is required.`);
+  }
   for (const key of ['Vx', 'Vy', 'Vx1', 'Vx2', 'L', 'W', 'H']) {
     if (geom[key] !== undefined) assertFinite(geom[key], `extended.manual2DProfile.geometry.${key}`);
   }
@@ -249,7 +276,7 @@ function validateExtendedSection(rawExtended, fallbackSettings) {
   if (typeof inputs.schedule !== 'string' || !inputs.schedule.trim()) {
     throw new Error('extended.inputs.schedule must be a non-empty string.');
   }
-  assertFinite(inputs.tInstall ?? fallbackSettings.defaultInstallTemp_F, 'extended.inputs.tInstall');
+  assertFinite(inputs.tInstall ?? fallbackSettings.defaultInstallTemp_F ?? 70, 'extended.inputs.tInstall');
   assertFinite(inputs.tOperate, 'extended.inputs.tOperate');
   assertNonNegativeFinite(inputs.frictionFactor ?? fallbackSettings.rackFrictionFactor, 'extended.inputs.frictionFactor');
   assertNonNegativeFinite(inputs.corrosionAllowance ?? 0, 'extended.inputs.corrosionAllowance');
@@ -257,10 +284,21 @@ function validateExtendedSection(rawExtended, fallbackSettings) {
   if (millTol >= 100) throw new Error('extended.inputs.millTolerance must be below 100.');
 
   const vessel = assertPlainObject(ext.vessel, 'extended.vessel');
-  for (const key of ['vesselOD', 'vesselThk', 'nozzleRad', 'designPress', 'momentArm']) {
+  for (const key of ['vesselOD', 'vesselThk', 'nozzleRad', 'momentArm']) {
     if (vessel[key] !== undefined) assertNonNegativeFinite(vessel[key], `extended.vessel.${key}`);
   }
+  if (vessel.designPress != null) assertNonNegativeFinite(vessel.designPress, 'extended.vessel.designPress');
   if (vessel.flangeClass !== undefined) assertPositiveFinite(vessel.flangeClass, 'extended.vessel.flangeClass');
+  if (vessel.flangeCheckApplicable !== undefined && typeof vessel.flangeCheckApplicable !== 'boolean') {
+    throw new Error('extended.vessel.flangeCheckApplicable must be a boolean.');
+  }
+  if (vessel.F_M != null) assertPositiveFinite(vessel.F_M, 'extended.vessel.F_M');
+  if (vessel.vendorNozzleLoads != null) {
+    const loads = assertPlainObject(vessel.vendorNozzleLoads, 'extended.vessel.vendorNozzleLoads');
+    for (const key of ['F_r', 'M_l', 'M_c']) {
+      if (loads[key] != null) assertFinite(loads[key], `extended.vessel.vendorNozzleLoads.${key}`);
+    }
+  }
 
   const boundary = assertPlainObject(ext.boundaryMovement ?? { x: 0, y: 0, z: 0 }, 'extended.boundaryMovement');
   for (const axis of ['x', 'y', 'z']) {
@@ -271,10 +309,7 @@ function validateExtendedSection(rawExtended, fallbackSettings) {
   assertPositiveFinite(constraints.maxStress, 'extended.constraints.maxStress');
 
   if (ext.importedCanonicalGeometry != null) {
-    const check = validateCanonicalGeometry(ext.importedCanonicalGeometry);
-    if (!check.ok) {
-      throw new Error(`extended.importedCanonicalGeometry is invalid: ${check.errors[0]?.message || 'canonical error'}`);
-    }
+    validateProjectGeometry(ext.importedCanonicalGeometry, 'extended.importedCanonicalGeometry');
   }
 
   return clone({
@@ -286,21 +321,21 @@ function validateExtendedSection(rawExtended, fallbackSettings) {
       material: inputs.material,
       pipeSize: Number(inputs.pipeSize),
       schedule: String(inputs.schedule),
-      tInstall: readFiniteNumber(inputs.tInstall ?? fallbackSettings.defaultInstallTemp_F),
+      tInstall: inputs.tInstall ?? fallbackSettings.defaultInstallTemp_F ?? 70,
       tOperate: Number(inputs.tOperate),
-      frictionFactor: readFiniteNumber(inputs.frictionFactor ?? fallbackSettings.rackFrictionFactor),
-      corrosionAllowance: readFiniteNumber(inputs.corrosionAllowance ?? 0),
+      frictionFactor: inputs.frictionFactor ?? fallbackSettings.rackFrictionFactor,
+      corrosionAllowance: inputs.corrosionAllowance ?? 0,
       millTolerance: millTol,
     },
     vessel: {
-      vesselOD: readFiniteNumber(vessel.vesselOD ?? 0),
-      vesselThk: readFiniteNumber(vessel.vesselThk ?? 0),
-      nozzleRad: readFiniteNumber(vessel.nozzleRad ?? 0),
-      designPress: readFiniteNumber(vessel.designPress ?? 0),
-      flangeClass: readFiniteNumber(vessel.flangeClass ?? 150),
-      momentArm: readFiniteNumber(vessel.momentArm ?? 0),
+      vesselOD: vessel.vesselOD ?? 0,
+      vesselThk: vessel.vesselThk ?? 0,
+      nozzleRad: vessel.nozzleRad ?? 0,
+      designPress: vessel.designPress ?? null,
+      flangeClass: vessel.flangeClass ?? 150,
+      momentArm: vessel.momentArm ?? 0,
       ...(vessel.vendorNozzleLoads !== undefined ? { vendorNozzleLoads: clone(vessel.vendorNozzleLoads) } : {}),
-      ...(vessel.flangeCheckApplicable !== undefined ? { flangeCheckApplicable: Boolean(vessel.flangeCheckApplicable) } : {}),
+      ...(vessel.flangeCheckApplicable !== undefined ? { flangeCheckApplicable: vessel.flangeCheckApplicable } : {}),
       ...(vessel.F_M !== undefined ? { F_M: vessel.F_M } : {}),
     },
     boundaryMovement: {
@@ -324,33 +359,34 @@ function validateImported2DSection(rawImported2D, projectVariant) {
     throw new Error('imported2D.analysisPayload is required for projectVariant "imported-2d".');
   }
   const anchors = assertPlainObject(sec.anchors ?? { anchor1: '', anchor2: '' }, 'imported2D.anchors');
-  const anchor1 = typeof anchors.anchor1 === 'string' ? anchors.anchor1 : '';
-  const anchor2 = typeof anchors.anchor2 === 'string' ? anchors.anchor2 : '';
+  const { anchor1 = '', anchor2 = '' } = anchors;
+  if (typeof anchor1 !== 'string' || typeof anchor2 !== 'string') {
+    throw new Error('Imported 2D anchors must be endpoint IDs or empty strings.');
+  }
   if (typeof sec.specConfirmed !== 'boolean') {
     throw new Error('imported2D.specConfirmed must be a boolean.');
   }
-
-  if (payload !== null) {
+  if (payload === null) {
+    if (anchor1 || anchor2 || sec.specConfirmed) throw new Error('Imported 2D anchors and confirmation require a source route.');
+  } else {
     assertPlainObject(payload, 'imported2D.analysisPayload');
     if (payload.schemaVersion !== 'simplified-2d-v1') {
       throw new Error(`Unsupported imported2D.analysisPayload.schemaVersion: ${String(payload.schemaVersion)}.`);
     }
-    const sourceGeometry = payload.sourceGeometry || payload.canonicalGeometry;
-    if (sourceGeometry != null) {
-      const check = validateCanonicalGeometry(sourceGeometry, { requireKnownUnit: true });
-      if (!check.ok) {
-        throw new Error(`imported2D sourceGeometry is invalid: ${check.errors[0]?.message || 'canonical validation failed'}`);
-      }
-      const routeNodeIds = new Set((sourceGeometry.nodes || []).map((n) => n.id));
-      if (anchor1 && !routeNodeIds.has(anchor1)) {
-        throw new Error(`imported2D.anchors.anchor1 ("${anchor1}") does not exist in imported2D route.`);
-      }
-      if (anchor2 && !routeNodeIds.has(anchor2)) {
-        throw new Error(`imported2D.anchors.anchor2 ("${anchor2}") does not exist in imported2D route.`);
-      }
+    if (!['XY', 'XZ', 'YZ'].includes(payload.plane ?? 'XY')) {
+      throw new Error('Imported 2D route must use an axis-aligned drafting plane.');
     }
-    if (anchor1 && anchor2 && anchor1 === anchor2) {
-      throw new Error('imported2D.anchors.anchor1 and anchor2 must refer to distinct nodes.');
+    const geometry = payload.sourceGeometry || payload.canonicalGeometry;
+    validateProjectGeometry(geometry, 'imported2D source geometry');
+    if (payload.designTemperature_F != null) assertFinite(payload.designTemperature_F, 'imported2D.designTemperature_F');
+    if (anchor1 || anchor2 || sec.specConfirmed) {
+      const route = prepareImported2D(geometry, payload.plane);
+      if (!route.ok) throw new Error(`Invalid imported 2D selection: ${route.reason}`);
+      const endpoints = new Set(route.anchorOptions.map(node => node.id));
+      for (const anchor of [anchor1, anchor2]) {
+        if (anchor && !endpoints.has(anchor)) throw new Error(`Imported 2D anchor ${anchor} is not a route endpoint.`);
+      }
+      if (anchor1 && anchor1 === anchor2) throw new Error('Imported 2D anchors must be distinct.');
     }
   }
 
@@ -373,11 +409,15 @@ function validatePipeRackSection(rawRack, projectVariant) {
 
   const ss = assertPlainObject(rack.structuralSettings, 'pipeRack.structuralSettings');
   assertNonNegativeFinite(ss.bowingMultiplier ?? 0.15, 'pipeRack.structuralSettings.bowingMultiplier');
-  assertFinite(ss.numTiers, 'pipeRack.structuralSettings.numTiers');
-  assertPlainObject(ss.tierElevations_mm ?? {}, 'pipeRack.structuralSettings.tierElevations_mm');
+  validateSequence(ss.numTiers, 'pipeRack.structuralSettings.numTiers', 1);
+  const elevations = assertPlainObject(ss.tierElevations_mm ?? {}, 'pipeRack.structuralSettings.tierElevations_mm');
+  for (const [tier, elevation] of Object.entries(elevations)) {
+    validateSequence(Number(tier), `pipeRack tier "${tier}"`, 1);
+    assertFinite(elevation, `pipeRack tier ${tier} elevation`);
+  }
 
-  if (!Array.isArray(rack.lines) || rack.lines.length === 0) {
-    throw new Error('pipeRack.lines must be a non-empty array.');
+  if (!Array.isArray(rack.lines)) {
+    throw new Error('pipeRack.lines must be an array.');
   }
   if (projectVariant === 'standalone-rack' && rack.lines.length !== 1) {
     throw new Error('Project variant "standalone-rack" must contain exactly one rack line.');
@@ -400,6 +440,10 @@ function validatePipeRackSection(rawRack, projectVariant) {
       throw new Error(`pipeRack.lines[${index}].material must be a non-empty string.`);
     }
     assertFinite(item.tOperate, `pipeRack.lines[${index}].tOperate`);
+    if (item.tier !== undefined) {
+      validateSequence(item.tier, `pipeRack.lines[${index}].tier`, 1);
+      if (item.tier > ss.numTiers) throw new Error(`Rack line ${item.id} references unavailable tier ${item.tier}.`);
+    }
     lineIds.add(item.id);
   });
 
@@ -457,10 +501,27 @@ function validateReportEvidenceSection(rawEvidence) {
       throw new Error(`Saved revision ${rev.revisionId} must carry its rendered markdown content.`);
     }
 
-    const seq = rev.sequence !== undefined ? assertPositiveFinite(rev.sequence, `reportHistory[${index}].sequence`) : index + 1;
+    if (rev.reviewerChecker != null) {
+      const reviewers = assertPlainObject(rev.reviewerChecker, `Saved revision ${rev.revisionId} reviewers`);
+      for (const key of ['preparedBy', 'checkedBy', 'approvedBy', 'checkerNotes']) {
+        if (reviewers[key] != null && typeof reviewers[key] !== 'string') {
+          throw new Error(`Saved revision ${rev.revisionId} has invalid ${key}.`);
+        }
+      }
+    }
+    if (rev.jsonSnapshot != null) {
+      const snapshot = assertPlainObject(rev.jsonSnapshot, `Saved revision ${rev.revisionId} snapshot`);
+      for (const key of ['revisionId', 'runId']) {
+        if (snapshot[key] != null && snapshot[key] !== rev[key]) {
+          throw new Error(`Saved revision ${rev.revisionId} has a conflicting snapshot ${key}.`);
+        }
+      }
+    }
+
+    const seq = rev.sequence !== undefined ? validateSequence(rev.sequence, `reportHistory[${index}].sequence`, 1) : index + 1;
     maxRevisionSeq = Math.max(maxRevisionSeq, seq);
     const runMatch = /^run-(\d+)$/.exec(rev.runId);
-    if (runMatch) maxRunSeq = Math.max(maxRunSeq, Number(runMatch[1]));
+    if (runMatch) maxRunSeq = Math.max(maxRunSeq, validateSequence(Number(runMatch[1]), 'report run number'));
 
     return clone({
       ...rev,
@@ -478,17 +539,17 @@ function validateReportEvidenceSection(rawEvidence) {
         throw new Error('reportEvidence.lastReportContextMeta.runId must be a non-empty string.');
       }
       const match = /^run-(\d+)$/.exec(meta.runId);
-      if (match) maxRunSeq = Math.max(maxRunSeq, Number(match[1]));
+      if (match) maxRunSeq = Math.max(maxRunSeq, validateSequence(Number(match[1]), 'report run number'));
     }
     lastReportContextMeta = clone(meta);
   }
 
   const contextSequence = Math.max(
-    readFiniteNumber(evidence.reportContextSequence) ?? 0,
+    validateSequence(evidence.reportContextSequence ?? 0, 'reportEvidence.reportContextSequence'),
     maxRunSeq
   );
   const revisionSequence = Math.max(
-    readFiniteNumber(evidence.reportRevisionSequence) ?? 0,
+    validateSequence(evidence.reportRevisionSequence ?? 0, 'reportEvidence.reportRevisionSequence'),
     maxRevisionSeq
   );
 
@@ -529,8 +590,10 @@ export function buildPipeSolverProjectSnapshot({
   const activeSubTab = PIPE_SOLVER_VALID_SUBTABS.includes(extendedState?.activeSubTab)
     ? extendedState.activeSubTab
     : '2d';
-  const analysisPayload = appState?.analysisPayload?.schemaVersion === 'simplified-2d-v1'
-    ? clone(appState.analysisPayload)
+  const analysis = appState?.analysisPayload;
+  const analysisPayload = analysis?.schemaVersion === 'simplified-2d-v1' ? analysis : null;
+  const importedSelection = analysisPayload && extendedState?.imported2D?.analysisPayload === analysisPayload
+    ? extendedState.imported2D
     : null;
   const projectVariant = detectPipeSolverProjectVariant({
     activeSubTab,
@@ -544,7 +607,7 @@ export function buildPipeSolverProjectSnapshot({
     .filter((rev) => rev?.jsonSnapshot?.input?.isBenchmarkMock !== true)
     .map((rev) => clone({
       ...rev,
-      inputHash: rev.inputHash ?? computeProjectInputHash(rev.jsonSnapshot?.inputTable ?? rev.jsonSnapshot?.input ?? activeCtx?.input ?? null),
+      inputHash: rev.inputHash ?? computeProjectInputHash(rev.jsonSnapshot?.input ?? rev.jsonSnapshot?.inputTable ?? null),
     }));
 
   const activeInputHash = activeCtx?.input && !activeCtx.input.isBenchmarkMock
@@ -560,7 +623,7 @@ export function buildPipeSolverProjectSnapshot({
         settingsHash: activeCtx.settingsHash ?? hashEngineeringSettings(effectiveSettings),
         inputHash: activeInputHash,
       }
-    : null;
+    : extendedState?.savedReportContextMeta ?? null;
 
   const project = {
     schemaVersion: PIPE_SOLVER_PROJECT_SCHEMA_VERSION,
@@ -591,9 +654,9 @@ export function buildPipeSolverProjectSnapshot({
       importedCanonicalGeometry: extendedState?.importedCanonicalGeometry ? clone(extendedState.importedCanonicalGeometry) : null,
     },
     imported2D: {
-      analysisPayload,
-      anchors: clone(extendedState?.imported2D?.anchors || { anchor1: '', anchor2: '' }),
-      specConfirmed: Boolean(extendedState?.imported2D?.specConfirmed),
+      analysisPayload: clone(analysisPayload),
+      anchors: clone(importedSelection?.anchors || { anchor1: '', anchor2: '' }),
+      specConfirmed: importedSelection?.specConfirmed ?? false,
     },
     pipeRack: {
       schemaVersion: PIPE_RACK_STATE_SCHEMA_VERSION,
@@ -602,7 +665,9 @@ export function buildPipeSolverProjectSnapshot({
       lines: clone(pipeRackState?.lines || []),
       sectionLayout: pipeRackState?.sectionLayout ? clone(pipeRackState.sectionLayout) : null,
     },
-    workspace: rvmWorkspaceState?.workspace ? clone(rvmWorkspaceState.workspace) : null,
+    workspace: rvmWorkspaceState?.workspace
+      ? clone({ ...rvmWorkspaceState.workspace, schema: rvmWorkspaceState.workspace.schema ?? 'json-viewer-selection/v1' })
+      : null,
     reportEvidence: {
       reportHistory,
       lastReportContextMeta,
@@ -646,31 +711,47 @@ export function parseAndValidatePipeSolverProject(rawInput) {
 
   const settings = validateAndNormalizeSettings(root.settings);
 
-  const rawGeom = assertPlainObject(root.geometry ?? { coordinateUnit: 'ft', canonicalUnit: 'mm', canonicalGeometry: null }, 'geometry');
+  const rawGeom = assertPlainObject(root.geometry, 'geometry');
+  if (rawGeom.coordinateUnit !== 'ft') {
+    throw new Error('geometry.coordinateUnit must be ft for Pipe Solver coordinates.');
+  }
+  if (!CANONICAL_UNITS.includes(rawGeom.canonicalUnit)) {
+    throw new Error('geometry.canonicalUnit must be mm, m, in, or ft.');
+  }
   if (rawGeom.canonicalGeometry != null) {
-    const canonCheck = validateCanonicalGeometry(rawGeom.canonicalGeometry);
-    if (!canonCheck.ok) {
-      throw new Error(`geometry.canonicalGeometry is invalid: ${canonCheck.errors[0]?.message || 'invalid geometry'}`);
+    validateProjectGeometry(rawGeom.canonicalGeometry, 'geometry.canonicalGeometry');
+    if (rawGeom.canonicalGeometry.unit !== rawGeom.canonicalUnit) {
+      throw new Error('geometry.canonicalUnit does not match the canonical geometry.');
     }
   }
   const geometry = {
-    coordinateUnit: typeof rawGeom.coordinateUnit === 'string' && rawGeom.coordinateUnit ? rawGeom.coordinateUnit : 'ft',
-    canonicalUnit: typeof rawGeom.canonicalUnit === 'string' && rawGeom.canonicalUnit ? rawGeom.canonicalUnit : 'mm',
-    canonicalGeometry: rawGeom.canonicalGeometry ? clone(rawGeom.canonicalGeometry) : null,
+    coordinateUnit: 'ft',
+    canonicalUnit: rawGeom.canonicalUnit,
+    canonicalGeometry: clone(rawGeom.canonicalGeometry ?? null),
   };
 
   const extended = validateExtendedSection(root.extended, settings);
   const imported2D = validateImported2DSection(root.imported2D, root.projectVariant);
   const pipeRack = validatePipeRackSection(root.pipeRack, root.projectVariant);
+  const variant = detectPipeSolverProjectVariant({
+    activeSubTab: root.activeSubTab,
+    analysisPayload: imported2D.analysisPayload,
+    pipeRackLines: pipeRack.lines,
+  });
+  if (variant !== root.projectVariant) throw new Error('projectVariant does not match the active project inputs.');
 
   let workspace = null;
-  if (root.workspace !== null && root.workspace !== undefined) {
-    assertPlainObject(root.workspace, 'workspace');
-    workspace = normalizeRvmSelectedGeometryWorkspacePackage(
-      root.workspace,
-      root.workspace.importSource || 'project-file',
-      root.workspace.importedAt || 'import-0001'
+  if (root.workspace != null) {
+    const rawWorkspace = assertPlainObject(root.workspace, 'workspace');
+    const schema = rawWorkspace.schema;
+    const supported = [RVM_SELECTED_GEOMETRY_WORKSPACE_PACKAGE_SCHEMA, 'inputxml-managed-stage/v1', 'json-viewer-selection/v1'];
+    if (!supported.includes(schema)) throw new Error(`Unsupported RVM workspace schema: ${String(schema)}.`);
+    const normalized = normalizeRvmSelectedGeometryWorkspacePackage(
+      { ...rawWorkspace, schema: RVM_SELECTED_GEOMETRY_WORKSPACE_PACKAGE_SCHEMA },
+      rawWorkspace.importSource,
+      rawWorkspace.importedAt
     );
+    workspace = Object.freeze({ ...normalized, schema });
   }
 
   const reportEvidence = validateReportEvidenceSection(root.reportEvidence);

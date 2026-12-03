@@ -239,7 +239,7 @@ test('editable Pipe Rack blocks invalid spacing and recovers after correction [S
   await expect(page.getByRole('columnheader', { name: /Loop Width/i })).toBeVisible();
 });
 
-test('Extended 3D publishes a failed flange screening when nozzle loads are absent [SIMULATED]', async ({ page }) => {
+test('Extended 3D reports a failed flange screening when pressure exceeds the rating and nozzle loads are absent [SIMULATED]', async ({ page }) => {
   await page.goto('/Simplified_Analysis/');
   await page.getByTestId('nav-tab-simpAnalysis').click();
   await page.getByText('3D Solver', { exact: true }).click();
@@ -247,10 +247,12 @@ test('Extended 3D publishes a failed flange screening when nozzle loads are abse
   await page.getByTestId('pipe-solver-mock-3d-l').click();
   const calculate = page.getByRole('button', { name: /Run Calculation/i });
   await expect(calculate).toBeEnabled();
-  await page.getByText(/^Design Prs \(/).locator('..').locator('input').fill('100000');
+  await page.getByText(/^Design Prs \(/).locator('..').locator('input').fill('656');
   await calculate.click();
   await expect(page.getByTestId('extended-result-status')).toHaveText('[FAILED]');
   await page.getByTestId('nav-tab-reports').click();
+  await expect(page.getByTestId('report-preview')).toContainText('FAILED');
+  await expect(page.getByTestId('report-preview')).toContainText('FLANGE_DESIGN_PRESSURE_EXCEEDS_RATING');
   const result = await page.evaluate(() => window.useAppStore.getState().activeReportContext.result);
   expect(result.status).toBe('FAILED');
   expect(result.flange.status).toBe('FAIL');
@@ -633,7 +635,7 @@ const phase3ProjectRoundTripCases = [
   {
     variant: 'imported-2d',
     filename: 'imported-2d-project.json',
-    setup: async (page) => {
+    setup: async (page, state) => {
       await page.goto('/Simplified_Analysis/');
       await page.locator('textarea').first().fill([
         'UNITS-CO-ORDS INCH',
@@ -647,13 +649,17 @@ const phase3ProjectRoundTripCases = [
       await page.getByTestId('imported-2d-anchor-1').selectOption({ index: 1 });
       await page.getByTestId('imported-2d-anchor-2').selectOption({ index: 2 });
       await page.getByTestId('imported-2d-confirm-spec').check();
+      await page.getByTestId('run-2d-calculation').click();
+      const importedResult = page.getByTestId('2d-calculation-results');
+      await expect(importedResult).toContainText('Screening Evaluation Results');
+      state.importedResultBeforeSave = await importedResult.innerText();
     },
-    verifyOpen: async (p) => {
+    verifyOpen: async (p, state) => {
       await expect(p.getByTestId('imported-2d-model')).toContainText('3 nodes · 2 segments');
       await expect(p.getByTestId('imported-2d-confirm-spec')).toBeChecked();
       await expect(p.getByTestId('2d-calculation-results')).toHaveCount(0);
       await p.getByTestId('run-2d-calculation').click();
-      await expect(p.getByTestId('2d-calculation-results')).toContainText('SCREENING_ONLY');
+      await expect(p.getByTestId('2d-calculation-results')).toHaveText(state.importedResultBeforeSave, { useInnerText: true });
     },
   },
   {
@@ -673,16 +679,23 @@ const phase3ProjectRoundTripCases = [
       await page.getByTestId('nav-tab-simpAnalysis').click();
       await page.getByTestId('pipe-solver-subtab-3d').click();
       await expect(page.getByTestId('run-3d-calculation')).toBeEnabled();
-      await page.getByText(/^Design Prs \(/).locator('..').locator('input').fill('200');
+      await page.getByText(/^T_Operate \(/).locator('..').locator('input').fill('100');
+      await page.getByText(/^Design Prs \(/).locator('..').locator('input').fill('');
       await page.getByText('Flange Cls (#):', { exact: true }).locator('..').locator('select').selectOption('300');
+    },
+    assertSaved: (saved) => {
+      expect(saved.json.extended.vessel.designPress).toBeNull();
     },
     verifyOpen: async (p) => {
       await expect(p.getByTestId('extended-result-status')).toHaveText('[READY]');
-      await expect(p.getByText(/^Design Prs \(/).locator('..').locator('input')).toHaveValue('200');
+      await expect(p.getByText(/^Design Prs \(/).locator('..').locator('input')).toHaveValue('');
       await expect(p.getByText('Flange Cls (#):', { exact: true }).locator('..').locator('select')).toHaveValue('300');
       await expect(p.getByText('1. PIPING STRESS SCREENING (Global Reactions)')).toHaveCount(0);
       await p.getByTestId('run-3d-calculation').click();
+      await expect(p.getByTestId('extended-result-status')).toHaveText('[NOT_QUALIFIED]');
       await expect(p.getByText('1. PIPING STRESS SCREENING (Global Reactions)')).toBeVisible();
+      await p.getByTestId('nav-tab-reports').click();
+      await expect(p.getByTestId('report-preview')).toContainText('FLANGE_DESIGN_PRESSURE_INVALID');
     },
   },
   {
@@ -723,11 +736,12 @@ const phase3ProjectRoundTripCases = [
 
 for (const entry of phase3ProjectRoundTripCases) {
   test(`Phase 3: UI Save Project and clean-context Open Project round-trips ${entry.variant} variant`, async ({ page, browser }, testInfo) => {
-    await entry.setup(page);
+    const state = {};
+    await entry.setup(page, state);
     const savedPath = testInfo.outputPath(entry.filename);
     const saved = await downloadSavedProject(page, savedPath);
     expect(saved.json.projectVariant).toBe(entry.variant);
     if (entry.assertSaved) entry.assertSaved(saved);
-    await verifyOpenedProjectInCleanContext(browser, savedPath, entry.verifyOpen);
+    await verifyOpenedProjectInCleanContext(browser, savedPath, (p) => entry.verifyOpen(p, state));
   });
 }
