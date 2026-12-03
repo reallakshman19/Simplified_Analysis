@@ -18,50 +18,81 @@ export const DebugConsole = () => {
     }
   }, [debugLog]);
 
-  const height = consoleCollapsed ? '48px' : '200px';
-
   const getColor = (step) => {
-    if (step <= 4) return '#38bdf8'; // Blue
-    if (step <= 6) return '#f8fafc'; // White
-    if (step === 7) return '#10b981'; // Green
-    return '#94a3b8'; // Grey
+    if (step <= 4) return '#38bdf8';
+    if (step <= 6) return '#f8fafc';
+    if (step === 7) return '#4ade80';
+    return '#94a3b8';
   };
 
   return (
-    <div style={{ height, transition: 'height 0.3s ease', display: 'flex', flexDirection: 'column', background: 'transparent' }}>
+    <div className="ws-card">
       <div
-         style={{ height: '36px', padding: '0 16px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', borderBottom: '1px solid #334155', background: 'rgba(30, 41, 59, 0.9)', cursor: 'pointer' }}
-         onClick={toggleConsole}
+        role="button"
+        tabIndex={0}
+        onClick={toggleConsole}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            toggleConsole();
+          }
+        }}
+        className="ws-card-header cursor-pointer select-none"
       >
-        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', color: '#f8fafc', fontWeight: 'bold', fontSize: '12px' }}>
-          <Terminal size={14} /> Engine Debug Console
+        <div className="flex items-center gap-1.5 text-slate-100">
+          <Terminal size={13} className="text-sky-400" aria-hidden="true" />
+          <span>Engine Debug Console</span>
+          <span className="font-mono text-[10px] text-slate-400">({debugLog.length})</span>
         </div>
-        <div style={{ display: 'flex', gap: '16px' }}>
-          {!consoleCollapsed && (
+        <div className="flex items-center gap-1.5">
+          {!consoleCollapsed && debugLog.length > 0 && (
             <>
-              <button onClick={() => navigator.clipboard.writeText(debugLog.map(l => `[Step ${l.step}] ${l.msg}`).join('\n'))} style={{ background: 'transparent', border: 'none', color: '#94a3b8', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '4px' }}>
-                <Copy size={14} /> Copy All
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  navigator.clipboard.writeText(debugLog.map((l) => `[Step ${l.step}] ${l.msg}`).join('\n'));
+                }}
+                className="ws-btn ws-btn-sm ws-btn-ghost py-0.5 px-1.5 text-[10px]"
+              >
+                <Copy size={11} aria-hidden="true" />
+                <span>Copy</span>
               </button>
-              <button onClick={(e) => { e.stopPropagation(); clearLog(); }} style={{ background: 'transparent', border: 'none', color: '#94a3b8', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '4px' }}>
-                <Trash2 size={14} /> Clear
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  clearLog();
+                }}
+                className="ws-btn ws-btn-sm ws-btn-ghost py-0.5 px-1.5 text-[10px]"
+              >
+                <Trash2 size={11} aria-hidden="true" />
+                <span>Clear</span>
               </button>
             </>
           )}
-          <div style={{ color: '#f8fafc', display: 'flex', alignItems: 'center' }}>
-            {consoleCollapsed ? <ChevronUp size={20} /> : <ChevronDown size={20} />}
-          </div>
+          <span className="text-slate-400">
+            {consoleCollapsed ? <ChevronUp size={15} /> : <ChevronDown size={15} />}
+          </span>
         </div>
       </div>
+
       {!consoleCollapsed && (
-        <div ref={logRef} style={{ flex: 1, padding: '16px 24px', overflowY: 'auto', fontFamily: 'monospace', fontSize: '12px' }}>
-          {debugLog.length === 0 ? <div style={{ color: '#64748b' }}>No logs generated yet. Run analysis to see output.</div> : null}
-          {debugLog.map((log, i) => (
-            <div key={i} style={{ color: getColor(log.step), marginBottom: '4px', whiteSpace: 'pre-wrap' }}>
-              <span style={{ color: '#64748b' }}>{formatLogTimestamp(log.timestamp, i)}</span>
-              <span style={{ margin: '0 8px' }}>[Step {log.step}]</span>
-              {log.msg}
-            </div>
-          ))}
+        <div
+          ref={logRef}
+          className="max-h-40 overflow-y-auto p-2.5 bg-[#091020] font-mono text-[11px] leading-relaxed"
+        >
+          {debugLog.length === 0 ? (
+            <div className="text-slate-400">No solver trace yet. Load geometry and run analysis.</div>
+          ) : (
+            debugLog.map((log, i) => (
+              <div key={i} style={{ color: getColor(log.step) }} className="mb-1 whitespace-pre-wrap">
+                <span className="text-slate-500">{formatLogTimestamp(log.timestamp, i)}</span>
+                <span className="mx-1.5 text-slate-400">[Step {log.step}]</span>
+                {log.msg}
+              </div>
+            ))
+          )}
         </div>
       )}
     </div>
