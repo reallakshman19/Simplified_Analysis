@@ -4,11 +4,7 @@ import { AnalysisCanvas } from './AnalysisCanvas';
 import { ComponentPanel } from './ComponentPanel';
 import { DebugConsole } from './DebugConsole';
 import { DebugTable } from './DebugTable';
-import { ConfigPanel } from './ConfigPanel';
-import { Activity } from 'lucide-react';
-import { VERSION_STRING } from '../config/version';
-
-import { ChevronDown, ChevronUp } from 'lucide-react';
+import { Activity, ChevronDown, ChevronUp } from 'lucide-react';
 import { ModelContractPanel } from './ModelContractPanel';
 
 export const AnalysisTab = () => {
@@ -17,18 +13,15 @@ export const AnalysisTab = () => {
   return (
     <div
       data-testid="3d-simplified-analysis-tab"
-      style={{ flex: 1, display: 'flex', flexDirection: 'column', height: 'calc(100vh - 48px)', overflow: 'hidden' }}
+      style={{ flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column', overflow: 'hidden' }}
     >
-      <div style={{ height: '56px', background: '#1e293b', borderBottom: '1px solid #334155', display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0 24px' }}>
+      <div style={{ height: '48px', flexShrink: 0, background: '#1e293b', borderBottom: '1px solid #334155', display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0 20px' }}>
         <div
           data-testid="3d-simplified-analysis-header"
-          style={{ display: 'flex', alignItems: 'center', gap: '16px', color: '#f8fafc', fontWeight: 'bold', fontSize: '18px' }}
+          style={{ display: 'flex', alignItems: 'center', gap: '12px', color: '#f8fafc', fontWeight: 'bold', fontSize: '16px' }}
         >
-          <Activity size={24} color="#3b82f6" />
-          <h2 style={{ margin: 0, fontSize: '18px' }}>3D Simplified Calculation</h2>
-          <span style={{ fontSize: '12px', color: '#94a3b8', fontWeight: 'normal', marginLeft: '8px' }}>
-            {VERSION_STRING}
-          </span>
+          <Activity size={20} color="#3b82f6" />
+          <h2 style={{ margin: 0, fontSize: '16px' }}>3D Simplified Calculation</h2>
         </div>
 
         <div style={{ display: 'flex', gap: '16px', alignItems: 'center' }}>

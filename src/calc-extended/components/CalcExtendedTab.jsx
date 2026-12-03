@@ -17,7 +17,8 @@ const styles = {
   container: {
     display: 'flex',
     flexDirection: 'column',
-    height: 'calc(100vh - 49px)', // Accounting for TopNav
+    flex: 1,
+    minHeight: 0,
     width: '100%',
     backgroundColor: '#020617', // Slate 950
     color: '#e2e8f0',

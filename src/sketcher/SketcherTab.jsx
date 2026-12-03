@@ -937,7 +937,7 @@ export const SketcherTab = () => {
     }, [undo, redo, selectedNodeId, deleteNode]);
 
     return (
-        <div style={{ flex: 1, display: 'flex', flexDirection: 'row', height: 'calc(100vh - 48px)', background: '#0f172a' }}>
+        <div style={{ flex: 1, minHeight: 0, display: 'flex', flexDirection: 'row', overflow: 'hidden', background: '#0f172a' }}>
             <SketcherToolbar />
 
             {/* Main 2D Canvas */}

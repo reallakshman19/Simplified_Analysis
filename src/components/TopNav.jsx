@@ -4,6 +4,7 @@ import { Layers, Activity, Settings, Table, PenTool, Home, FileText, CheckSquare
 import { VERSION_STRING } from '../config/version';
 import { uiTabs } from '../config/uiTabs';
 import { TabQualificationBadge } from '../benchmarking/TabQualificationBadge';
+import { TabQualificationBanner } from '../benchmarking/TabQualificationBanner';
 
 const TAB_ICONS = Object.freeze({
   activity: Activity,
@@ -17,62 +18,79 @@ const TAB_ICONS = Object.freeze({
   wrench: Wrench,
 });
 
-export const TopNav = () => {
-  const { activeTab, setActiveTab } = useAppStore();
+const UTILITY_TAB_IDS = new Set(['benchmarks', 'settings', 'diagnostics']);
 
-  const TabItem = ({ label, title, id, iconId }) => {
-    const isActive = activeTab === id;
-    const Icon = TAB_ICONS[iconId];
-    return (
-      <div
-        data-testid={`nav-tab-${id}`}
-        title={title}
-        onClick={() => setActiveTab(id)}
-        style={{
-          display: 'flex',
-          alignItems: 'center',
-          gap: '8px',
-          flexShrink: 0,
-          minHeight: '48px',
-          padding: '9px 14px',
-          cursor: 'pointer',
-          background: isActive ? 'linear-gradient(180deg, rgba(255,255,255,0.05) 0%, rgba(255,255,255,0) 100%)' : 'transparent',
-          color: isActive ? '#3b82f6' : '#94a3b8',
-          borderBottom: isActive ? '2px solid #3b82f6' : '2px solid transparent',
-          transition: 'all 0.2s ease-in-out',
-          fontWeight: isActive ? '600' : '500',
-          fontSize: '14px',
-          whiteSpace: 'nowrap',
-          userSelect: 'none'
-        }}
-      >
-        <Icon size={16} />
-        {label}
-        <TabQualificationBadge compact tabId={id} />
-      </div>
-    );
-  };
+export const TopNav = ({ activeTab: resolvedActiveTab }) => {
+  const { activeTab: storedActiveTab, setActiveTab } = useAppStore();
+  const activeTab = resolvedActiveTab || storedActiveTab;
 
   return (
-    <div style={{
-      display: 'flex',
-      alignItems: 'center',
-      background: '#0f172a', /* Slate 900 */
-      borderBottom: '1px solid #1e293b', /* Slate 800 */
-      boxShadow: '0 4px 6px -1px rgba(0, 0, 0, 0.1)',
-      minWidth: 0
-    }}>
-      <div style={{ padding: '0 16px', fontWeight: 'bold', fontSize: '15px', color: '#f8fafc', display: 'flex', alignItems: 'center', gap: '8px', whiteSpace: 'nowrap', flexShrink: 0 }}>
-        <div style={{ width: 24, height: 24, borderRadius: 4, background: '#3b82f6', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#fff', fontSize: 12 }}>3D</div>
-        Calc Suite
+    <header
+      className="flex items-center h-[46px] shrink-0 bg-[#0b1120] border-b border-slate-800 px-2 gap-1.5 select-none z-40"
+    >
+      {/* Product Emblem */}
+      <div
+        title={`${VERSION_STRING} — Simplified Analysis Workstation`}
+        className="flex items-center gap-1.5 pr-1 font-bold text-[13px] tracking-tight text-slate-100 whitespace-nowrap shrink-0"
+      >
+        <div className="w-6 h-6 rounded bg-blue-600 border border-blue-400/50 flex items-center justify-center text-white text-[11px] font-extrabold shadow-sm">
+          3D
+        </div>
+        <span>Calc Suite</span>
       </div>
-      <div style={{ width: '1px', height: '24px', background: '#334155', margin: '0 10px', flexShrink: 0 }} />
-      <div style={{ display: 'flex', flex: 1, minWidth: 0, overflowX: 'auto', overflowY: 'hidden' }}>
-        {uiTabs.map((item) => <TabItem key={item.id} {...item} />)}
+
+      <div className="w-px h-5 bg-slate-700/80 shrink-0" aria-hidden="true" />
+
+      {/* Authoritative 9-Tab Navigation Strip */}
+      <nav
+        aria-label="Primary navigation"
+        className="flex items-center flex-1 min-w-0 h-full gap-0.5"
+      >
+        {uiTabs.map((item) => {
+          const isActive = activeTab === item.id;
+          const isUtility = UTILITY_TAB_IDS.has(item.id);
+          const Icon = TAB_ICONS[item.iconId];
+
+          return (
+            <React.Fragment key={item.id}>
+              {item.id === 'benchmarks' && (
+                <div className="w-px h-5 bg-slate-700/70 mx-0.5 shrink-0" aria-hidden="true" />
+              )}
+              <button
+                type="button"
+                data-testid={`nav-tab-${item.id}`}
+                title={item.title}
+                aria-current={isActive ? 'page' : undefined}
+                onClick={() => setActiveTab(item.id)}
+                className={[
+                  'relative flex items-center gap-1 h-full shrink-0 whitespace-nowrap cursor-pointer border-0 border-b-2 transition-colors',
+                  isUtility ? 'px-1.5 2xl:px-2.5 text-[12px]' : 'px-1.5 2xl:px-3 text-[12px] 2xl:text-[13px]',
+                  isActive
+                    ? 'bg-slate-800/70 text-sky-400 border-b-blue-500 font-semibold'
+                    : isUtility
+                      ? 'bg-transparent text-slate-400 hover:text-slate-100 hover:bg-slate-800/40 border-b-transparent font-medium'
+                      : 'bg-transparent text-slate-300 hover:text-white hover:bg-slate-800/40 border-b-transparent font-medium',
+                ].join(' ')}
+              >
+                <Icon size={13} className="shrink-0" aria-hidden="true" />
+                <span>{item.label}</span>
+                <TabQualificationBadge compact tabId={item.id} />
+              </button>
+            </React.Fragment>
+          );
+        })}
+      </nav>
+
+      {/* Right Utility Cluster: Qualification Pill + Version on Wide Viewports */}
+      <div className="flex items-center gap-2 shrink-0">
+        <TabQualificationBanner tabId={activeTab} />
+        <span
+          title={VERSION_STRING}
+          className="hidden 2xl:inline-block font-mono text-[10.5px] text-slate-400 whitespace-nowrap"
+        >
+          {VERSION_STRING}
+        </span>
       </div>
-      <div style={{ padding: '0 16px', fontSize: '11px', color: '#64748b', fontFamily: 'monospace', whiteSpace: 'nowrap', flexShrink: 0 }}>
-        {VERSION_STRING}
-      </div>
-    </div>
+    </header>
   );
 };
