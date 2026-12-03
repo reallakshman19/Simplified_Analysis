@@ -18,7 +18,7 @@ const shortDropLimit_ft = 3;
 const allowableStressPsi = 20000;
 const pipe = L_Bend_GM.inputs;
 const profileDefaults = { Vx: 25, Vy: 16.5, Vx1: 18, Vx2: 14, L: 100, W: 10, H: 16 };
-const noVessel = { vesselOD: 0, vesselThk: 0, nozzleRad: 0, designPress: 0, flangeClass: 150, momentArm: 0 };
+const noVessel = { vesselOD: 0, vesselThk: 0, nozzleRad: 0, designPress: 0, flangeClass: 150, momentArm: 0, flangeCheckApplicable: false };
 
 /** @typedef {[number, number, number]} Coordinate */
 

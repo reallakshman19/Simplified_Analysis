@@ -1,8 +1,11 @@
 import { create } from 'zustand';
-import { useAppStore } from '../../store/appStore';
+import { useAppStore } from '../../store/appStore.js';
+import { resolveEngineeringSettings } from '../../core/settings/resolveEngineeringSettings.js';
 
 export const PIPE_RACK_STATE_SCHEMA_VERSION = 'piperack-state-v1';
 const PIPE_RACK_STORAGE_KEY = 'simplified_calc_piperack_state_v1';
+
+const formatRackSeq = (seq) => `rack-${String(seq).padStart(3, '0')}`;
 
 const sanitizeSnapshot = (snapshot) => {
   if (!snapshot || typeof snapshot !== 'object') return null;
@@ -15,66 +18,88 @@ const sanitizeSnapshot = (snapshot) => {
   };
 };
 
-const initialState = {
-  // Global Rack Settings
-  globalSettings: {
-    anchorDistanceFt: 200, // Distance between anchors (straight run)
-    defaultSpacingFt: 2.5, // Standard spacing step
-    allowableStressPsi: 20000, // SA limit
-  },
+function buildInitialRackState() {
+  const resolved = useAppStore.getState().getResolvedEngineeringSettings();
+  return {
+    // Global Rack Settings
+    globalSettings: {
+      anchorDistanceFt: 200, // Distance between anchors (straight run)
+      defaultSpacingFt: resolved.defaultSpacingFt, // Standard spacing step
+      allowableStressPsi: resolved.allowableStressPsi, // SA limit
+    },
+    isMockSession: false,
 
-  // Advanced Structural Constraints
-  structuralSettings: {
-    bowingMultiplier: 0.15,
-    beamWidth_mm: 300,
-    gussetGap_mm: 100,
-    futureSpacePct: 20,
-    numTiers: 4,
-    tierElevations_mm: {
-      1: 4600,
-      2: 7600,
-      3: 10600,
-      4: 13600
-    }
-  },
+    // Advanced Structural Constraints
+    structuralSettings: {
+      bowingMultiplier: 0.15,
+      beamWidth_mm: 300,
+      gussetGap_mm: 100,
+      futureSpacePct: 20,
+      numTiers: 4,
+      tierElevations_mm: {
+        1: 4600,
+        2: 7600,
+        3: 10600,
+        4: 13600
+      }
+    },
 
-  // UI Control
-  isSectionCreatorOpen: false,
+    // UI Control
+    isSectionCreatorOpen: false,
 
-  // Pipe Lines (Array of line objects)
-  lines: [
-    {
-      id: 'L1',
-      sizeNps: 16,
-      schedule: '40',
-      service: 'Process-Liquid',
-      material: 'Carbon Steel',
-      tOperate: 150,
-      insulationThk: 50, // mm
-      guide_mm: 50,
-      flange: '300#',
-      hasFlange: true,
-      stagger: true,
-      hasVessel: false,
-      vesselData: { R_mm: 800, T_mm: 20, r_n_mm: 100, f_MPa: 138 },
-      tier: 1,
-      slotIndex: 0,
-      loop_order: 0,
-      spacing_override: null,
-      userOrderIndex: null, // null implies auto-berthing
-      color: '#38bdf8',
-      is3DLoop: false
-    }
-  ],
+    // Pipe Lines (Array of line objects)
+    lines: [
+      {
+        id: 'L1',
+        sizeNps: 16,
+        schedule: '40',
+        service: 'Process-Liquid',
+        material: resolved.defaultMaterial,
+        tOperate: 150,
+        insulationThk: 50, // mm
+        guide_mm: 50,
+        flange: '300#',
+        hasFlange: true,
+        stagger: true,
+        hasVessel: false,
+        vesselData: { R_mm: 800, T_mm: 20, r_n_mm: 100, f_MPa: 138 },
+        tier: 1,
+        slotIndex: 0,
+        loop_order: 0,
+        spacing_override: null,
+        userOrderIndex: null, // null implies auto-berthing
+        color: '#38bdf8',
+        is3DLoop: false
+      }
+    ],
 
-  // Calculation Results
-  results: null,
-  sectionLayout: null, // Holds X,Y coords for the Advanced Section Creator
-  logStream: []
-};
+    // Calculation Results
+    results: null,
+    sectionLayout: null, // Holds X,Y coords for the Advanced Section Creator
+    logStream: [],
+    logSequence: 0,
+  };
+}
 
 export const usePipeRackStore = create((set, get) => ({
-  ...initialState,
+  ...buildInitialRackState(),
+
+  /** Synchronize Pipe Rack default settings from appStore unless in a mock session or locally customized. */
+  syncDefaultsFromAppStore: ({ force = false, previousDefaults = null } = {}) => set((state) => {
+    if (state.isMockSession && !force) return state;
+    const next = useAppStore.getState().getResolvedEngineeringSettings();
+    const prev = previousDefaults ? resolveEngineeringSettings(previousDefaults) : null;
+    const pick = (currentVal, prevDefault, nextDefault) => (
+      force || !prev || currentVal === prevDefault ? nextDefault : currentVal
+    );
+    return {
+      globalSettings: {
+        ...state.globalSettings,
+        defaultSpacingFt: pick(state.globalSettings.defaultSpacingFt, prev?.defaultSpacingFt, next.defaultSpacingFt),
+        allowableStressPsi: pick(state.globalSettings.allowableStressPsi, prev?.allowableStressPsi, next.allowableStressPsi),
+      },
+    };
+  }),
 
   toggleSectionCreator: (isOpen) => set({ isSectionCreatorOpen: isOpen }),
 
@@ -98,6 +123,7 @@ export const usePipeRackStore = create((set, get) => ({
 
   addLine: () => set((state) => {
     const newId = `L${state.lines.length + 1}`;
+    const resolved = useAppStore.getState().getResolvedEngineeringSettings();
 
     // Deterministic color assignment keeps engineering snapshots reproducible.
     const colors = ['#f87171', '#fb923c', '#fbbf24', '#a3e635', '#4ade80', '#34d399', '#2dd4bf', '#38bdf8', '#818cf8', '#a78bfa', '#c084fc', '#e879f9', '#f472b6', '#fb7185'];
@@ -108,8 +134,8 @@ export const usePipeRackStore = create((set, get) => ({
       sizeNps: 8,
       schedule: '40',
       service: 'Process-Gas',
-      material: 'Carbon Steel',
-      tOperate: 300,
+      material: resolved.defaultMaterial,
+      tOperate: resolved.defaultOperateTemp_F,
       insulationThk: 0,
       guide_mm: 50,
       flange: '150#',
@@ -171,9 +197,13 @@ export const usePipeRackStore = create((set, get) => ({
       return { ...state };
   }),
 
-  pushLog: (msg) => set(state => ({
-    logStream: [...state.logStream.slice(-99), `[${new Date().toISOString().slice(11,19)}] ${msg}`]
-  })),
+  pushLog: (msg) => set(state => {
+    const seq = state.logSequence || 0;
+    return {
+      logSequence: seq + 1,
+      logStream: [...state.logStream.slice(-99), `[${formatRackSeq(seq)}] ${msg}`],
+    };
+  }),
 
   addTier: () => set(state => {
     const currentNumTiers = parseInt(state.structuralSettings.numTiers, 10);
@@ -268,8 +298,9 @@ export const usePipeRackStore = create((set, get) => ({
       };
     });
 
-    const detailedLogs = updatedLines.map(l =>
-      `[${new Date().toISOString().slice(11,19)}] [SMART_TIER] ${l.id} (${l.service}) -> Tier ${l.tier} | W_s(${l.w_s.toFixed(2)}) + W_t(${l.w_t.toFixed(2)}) = ${l.loop_order.toFixed(2)}`
+    const baseSeq = state.logSequence || 0;
+    const detailedLogs = updatedLines.map((l, idx) =>
+      `[${formatRackSeq(baseSeq + idx + 1)}] [SMART_TIER] ${l.id} (${l.service}) -> Tier ${l.tier} | W_s(${l.w_s.toFixed(2)}) + W_t(${l.w_t.toFixed(2)}) = ${l.loop_order.toFixed(2)}`
     );
 
     return {
@@ -279,18 +310,19 @@ export const usePipeRackStore = create((set, get) => ({
         numTiers: nextNumTiers,
         tierElevations_mm: nextTierElevations
       },
-      logStream: [...state.logStream, `[${new Date().toISOString().slice(11,19)}] [SYSTEM] Applied Smart Tier Fix algorithm.`, ...detailedLogs].slice(-100)
+      logSequence: baseSeq + updatedLines.length + 1,
+      logStream: [...state.logStream, `[${formatRackSeq(baseSeq)}] [SYSTEM] Applied Smart Tier Fix algorithm.`, ...detailedLogs].slice(-100)
     };
   }),
 
   setResults: (results) => set({ results }),
   setSectionLayout: (layout) => set({ sectionLayout: layout }),
 
-  exportState: () => {
+  exportState: ({ timestamp = null } = {}) => {
     const state = get();
     return {
       schemaVersion: PIPE_RACK_STATE_SCHEMA_VERSION,
-      exportedAt: new Date().toISOString(),
+      ...(timestamp ? { exportedAt: timestamp } : {}),
       globalSettings: state.globalSettings,
       structuralSettings: state.structuralSettings,
       lines: state.lines,
@@ -335,7 +367,7 @@ export const usePipeRackStore = create((set, get) => ({
     }
   },
 
-  reset: () => set(initialState)
+  reset: () => set(buildInitialRackState())
 }));
 
 usePipeRackStore.subscribe((state, previous) => {
@@ -348,5 +380,9 @@ usePipeRackStore.subscribe((state, previous) => {
 });
 
 useAppStore.subscribe((state, previous) => {
-  if (state.engineeringDefaults !== previous.engineeringDefaults && usePipeRackStore.getState().results) usePipeRackStore.setState({ results: null });
+  if (state.engineeringDefaults !== previous.engineeringDefaults) {
+    if (usePipeRackStore.getState().isMockSession || state.currentBenchmarkMock) return;
+    usePipeRackStore.getState().syncDefaultsFromAppStore({ previousDefaults: previous.engineeringDefaults });
+    if (usePipeRackStore.getState().results) usePipeRackStore.setState({ results: null });
+  }
 });

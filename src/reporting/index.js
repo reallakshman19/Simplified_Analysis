@@ -34,16 +34,26 @@ export function createEngineeringCalculationReport(payload = {}) {
   const methodId = payload.methodId || payload.result?.methodId || 'UNKNOWN_METHOD';
   const formulaIds = payload.formulaIds || payload.result?.formulaIds || [];
   const unitSystem = payload.unitSystem || payload.result?.unitSystem || 'imperial';
+  const methodology = payload.methodology || payload.input?.methodology || payload.inputs?.methodology || payload.result?.methodology || payload.result?.meta?.methodology;
+  const methodologyLabel = payload.methodologyLabel || payload.result?.meta?.methodologyUsed || payload.result?.methodologyUsed;
   const diagnostics = payload.diagnostics || payload.result?.diagnostics || [];
   const warnings = payload.warnings || payload.result?.warnings || [];
   const benchmarkStatus = payload.benchmarkStatus || 'NOT_RUN';
+  const timestampPolicy = payload.reportTimestampPolicy
+    || payload.settings?.reportTimestampPolicy
+    || 'exclude-from-deterministic-hash';
+  const generatedAt = timestampPolicy === 'omit-header-timestamp'
+    ? undefined
+    : timestampPolicy === 'sequence-tag'
+      ? (payload.generatedAt || payload.createdSequence || payload.substitutions?.createdSequence || payload.runId || 'run-0')
+      : (payload.generatedAt || new Date(0).toISOString());
 
   return {
     schemaVersion: 'calculation-report-v2',
     header: {
       title: payload.title || 'Engineering Calculation Sheet',
       module: payload.module || 'unknown',
-      generatedAt: payload.generatedAt || new Date(0).toISOString()
+      ...(generatedAt !== undefined && { generatedAt }),
     },
     calculationStatus: status,
     statusHeadline: makeStatusHeadline(status),
@@ -57,6 +67,8 @@ export function createEngineeringCalculationReport(payload = {}) {
     engineeringDataSource: payload.engineeringDataSource || {},
     unitSystem,
     methodId,
+    ...(methodology ? { methodology } : {}),
+    ...(methodologyLabel ? { methodologyLabel } : {}),
     formulaIds,
     formulaExpressions: payload.formulaExpressions || [],
     substitutionTable: payload.substitutions || {},
@@ -103,6 +115,12 @@ export function renderMarkdownCalculationSheet(report = {}) {
   lines.push(`Module: ${report.header?.module || 'unknown'}`);
   lines.push(`Unit system: ${formatReportUnitSystem(report.unitSystem)}`);
   lines.push(`Method ID: ${report.methodId || 'UNKNOWN'}`);
+  if (report.methodologyLabel || report.methodology) {
+    const label = report.methodologyLabel && report.methodology && !report.methodologyLabel.includes(report.methodology)
+      ? `${report.methodology} (${report.methodologyLabel})`
+      : (report.methodologyLabel || report.methodology);
+    lines.push(`Methodology: ${label}`);
+  }
   lines.push(`Formula ID(s): ${(report.formulaIds || []).join(', ')}`);
   lines.push(`Benchmark status: ${report.benchmarkStatus || 'NOT_RUN'}`);
   if (report.freshness) lines.push(`Result freshness: ${report.freshness}`);
@@ -110,6 +128,7 @@ export function renderMarkdownCalculationSheet(report = {}) {
   if (report.revisionId) lines.push(`Revision ID: ${report.revisionId}`);
   if (report.issueStatus) lines.push(`Issue status: ${report.issueStatus}`);
   if (report.issueType) lines.push(`Issue type: ${report.issueType}`);
+  if (report.header?.generatedAt) lines.push(`Generated timestamp: ${report.header.generatedAt}`);
   lines.push('');
   lines.push('## Scope / Limitations');
   (report.scopeLimitations || []).forEach((item) => lines.push(`- ${item}`));

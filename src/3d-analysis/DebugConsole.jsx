@@ -3,10 +3,8 @@ import { useAnalysisStore } from './AnalysisStore';
 import { Terminal, ChevronUp, ChevronDown, Trash2, Copy } from 'lucide-react';
 
 const formatLogTimestamp = (timestamp, index) => {
-  if (typeof timestamp === 'string') return timestamp;
-  if (Number.isFinite(timestamp)) {
-    try { return new Date(timestamp).toISOString().split('T')[1].slice(0, 12); } catch { return `log-${index}`; }
-  }
+  if (typeof timestamp === 'string' && timestamp.trim()) return timestamp;
+  if (Number.isFinite(timestamp)) return `log-${String(timestamp).padStart(4, '0')}`;
   return `log-${index}`;
 };
 

@@ -6,7 +6,7 @@
  */
 
 import { create } from 'zustand';
-import { normalizeRvmSelectedGeometryWorkspacePackage } from '../workspace/rvmSelectedGeometryWorkspace';
+import { normalizeRvmSelectedGeometryWorkspacePackage } from '../workspace/rvmSelectedGeometryWorkspace.js';
 
 const initialWorkspaceState = {
   status: 'empty',
@@ -14,13 +14,15 @@ const initialWorkspaceState = {
   summary: null,
   lastError: '',
   lastImportSource: '',
+  importSequence: 0,
 };
 
 export const useRvmWorkspaceStore = create((set) => ({
   ...initialWorkspaceState,
 
-  importWorkspacePackage: (packageJson, importSource) => set(() => {
-    const importedAt = new Date().toISOString();
+  importWorkspacePackage: (packageJson, importSource) => set((state) => {
+    const nextSequence = (state.importSequence || 0) + 1;
+    const importedAt = packageJson?.source?.capturedAt || `import-${String(nextSequence).padStart(4, '0')}`;
     const workspace = normalizeRvmSelectedGeometryWorkspacePackage(packageJson, importSource, importedAt);
     return {
       status: 'ready',
@@ -28,6 +30,7 @@ export const useRvmWorkspaceStore = create((set) => ({
       summary: workspace.summary,
       lastError: '',
       lastImportSource: importSource,
+      importSequence: nextSequence,
     };
   }),
 

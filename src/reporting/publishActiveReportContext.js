@@ -1,5 +1,5 @@
 import { useAppStore } from '../store/appStore.js';
-import { hashEngineeringSettings } from '../data/engineeringDefaults/defaults.js';
+import { hashEngineeringSettings, normalizeEngineeringDefaults } from '../data/engineeringDefaults/defaults.js';
 
 function normalizeFormulaIds(result = {}) {
   if (Array.isArray(result.formulaIds)) return result.formulaIds;
@@ -31,7 +31,7 @@ export function buildActiveReportContext({
   const app = useAppStore.getState();
   const resolved = app.getResolvedEngineeringSettings?.() || app.resolvedEngineeringSettings;
 
-  const effectiveSettings = settings ?? resolved?.settings ?? app.engineeringDefaults;
+  const effectiveSettings = settings ?? (resolved?.settings ?? (resolved ? normalizeEngineeringDefaults(resolved) : app.engineeringDefaults));
   const formulaIds = normalizeFormulaIds(result);
 
   return {

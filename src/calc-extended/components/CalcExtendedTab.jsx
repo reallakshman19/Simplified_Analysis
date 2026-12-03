@@ -1,8 +1,9 @@
-import React, { useEffect, useState } from 'react';
-import { FlaskConical } from 'lucide-react';
+import React, { useEffect, useRef, useState } from 'react';
+import { FlaskConical, FolderOpen, Save } from 'lucide-react';
 import { useExtendedStore } from '../store/useExtendedStore';
 import { usePipeSolverMockSession } from '../store/usePipeSolverMockSession.js';
 import { PIPE_SOLVER_MOCKS, PIPE_SOLVER_DEBUG_MOCKS, PIPE_SOLVER_REGRESSION_MOCKS } from '../mocks/pipeSolverMocks.js';
+import { downloadPipeSolverProjectFile, openPipeSolverProjectFile } from '../project/pipeSolverProjectPersistence.js';
 import { usePipeRackStore } from '../../piperack/store/usePipeRackStore.js';
 import { useAppStore } from '../../store/appStore';
 import DashboardView from './DashboardView';
@@ -67,6 +68,10 @@ export function CalcExtendedTab() {
   const activeCanonicalGeometry = useAppStore(state => state.activeCanonicalGeometry);
   const { fixture, subtab: mockSubTab, load, restore } = usePipeSolverMockSession();
   const [showMocks, setShowMocks] = useState(false);
+  const [projectStatus, setProjectStatus] = useState('');
+  const [projectError, setProjectError] = useState('');
+  const fileInputRef = useRef(null);
+  const isMockActive = Boolean(fixture || currentBenchmarkMock);
   const mockChoices = activeSubTab === 'debug' ? PIPE_SOLVER_DEBUG_MOCKS : [
     ...(PIPE_SOLVER_MOCKS[activeSubTab] ?? []),
     ...PIPE_SOLVER_REGRESSION_MOCKS.filter(item => item.id.startsWith(activeSubTab === 'piperack' ? 'rack-' : `${activeSubTab}-`) && item.id !== '2d-sketcher-l'),
@@ -75,7 +80,38 @@ export function CalcExtendedTab() {
   function selectSubTab(subtab) {
     if (fixture && subtab !== mockSubTab && subtab !== 'debug') restore();
     setShowMocks(false);
+    setProjectError('');
     setActiveSubTab(subtab);
+  }
+
+  function handleSaveProject() {
+    setProjectError('');
+    setProjectStatus('');
+    try {
+      const { filename } = downloadPipeSolverProjectFile();
+      setProjectStatus(`Saved ${filename}`);
+    } catch (error) {
+      setProjectError(error instanceof Error ? error.message : String(error));
+    }
+  }
+
+  async function handleOpenProjectChange(event) {
+    const file = event.target.files?.[0];
+    event.target.value = '';
+    if (!file) return;
+    setProjectError('');
+    setProjectStatus('');
+    try {
+      const result = await openPipeSolverProjectFile(file);
+      if (!result.ok) {
+        setProjectError(result.error || 'Failed to open Pipe Solver project.');
+        return;
+      }
+      setShowMocks(false);
+      setProjectStatus(`Opened ${file.name || 'project file'} (${result.project.projectVariant})`);
+    } catch (error) {
+      setProjectError(error instanceof Error ? error.message : String(error));
+    }
   }
 
   function changeMethodology(event) {
@@ -112,18 +148,61 @@ export function CalcExtendedTab() {
       </div>
 
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center', padding: '8px 16px', background: '#0f172a', color: '#e2e8f0' }}>
+        <button
+          type="button"
+          data-testid="pipe-solver-save-project"
+          disabled={isMockActive}
+          title={isMockActive ? 'Return to project before saving' : 'Save Pipe Solver project file'}
+          onClick={handleSaveProject}
+          style={{
+            ...styles.select,
+            display: 'inline-flex',
+            gap: 6,
+            alignItems: 'center',
+            opacity: isMockActive ? 0.5 : 1,
+            cursor: isMockActive ? 'not-allowed' : 'pointer',
+          }}
+        >
+          <Save size={15} aria-hidden="true" /> Save Project
+        </button>
+        <button
+          type="button"
+          data-testid="pipe-solver-open-project"
+          onClick={() => fileInputRef.current?.click()}
+          style={{ ...styles.select, display: 'inline-flex', gap: 6, alignItems: 'center', cursor: 'pointer' }}
+        >
+          <FolderOpen size={15} aria-hidden="true" /> Open Project
+        </button>
+        <input
+          ref={fileInputRef}
+          type="file"
+          accept=".json,application/json"
+          data-testid="pipe-solver-open-project-input"
+          onChange={handleOpenProjectChange}
+          style={{ display: 'none' }}
+        />
         <button type="button" data-testid="pipe-solver-load-mock" aria-expanded={showMocks}
           onClick={() => setShowMocks(value => !value)} style={{ ...styles.select, display: 'inline-flex', gap: 6, alignItems: 'center' }}>
           <FlaskConical size={15} aria-hidden="true" /> Load mock
         </button>
         {fixture && <>
           <span data-testid="pipe-solver-active-mock" role="status">{fixture.label} · [SIMULATED]</span>
-          <button type="button" data-testid="pipe-solver-return" style={styles.select} onClick={() => { restore(); setShowMocks(false); }}>Return to project</button>
+          <button type="button" data-testid="pipe-solver-return" style={styles.select} onClick={() => { restore(); setShowMocks(false); setProjectError(''); setProjectStatus(''); }}>Return to project</button>
         </>}
         {showMocks && mockChoices.map(mock => (
           <button key={mock.id} type="button" data-testid={`pipe-solver-mock-${mock.id}`} style={styles.select}
-            onClick={() => { load(activeSubTab, mock); setShowMocks(false); }}>{mock.label}</button>
+            onClick={() => { load(activeSubTab, mock); setShowMocks(false); setProjectError(''); setProjectStatus(''); }}>{mock.label}</button>
         ))}
+        {projectStatus && (
+          <span data-testid="pipe-solver-project-status" role="status" style={{ fontSize: '12px', color: '#86efac' }}>
+            {projectStatus}
+          </span>
+        )}
+        {projectError && (
+          <span data-testid="pipe-solver-project-error" role="alert" style={{ fontSize: '12px', color: '#fca5a5' }}>
+            {projectError}
+          </span>
+        )}
       </div>
 
       <div style={{ flex: 1, display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>

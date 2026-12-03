@@ -1,5 +1,6 @@
 import React from 'react';
 import { useAnalysisStore } from './AnalysisStore';
+import { resolveEffectivePipeSection } from '../core/solvers/gc3d/GC3DCalcEngine.js';
 
 const Field = ({ label, value, unit }) => (
   <div style={{ display: 'flex', justifyContent: 'space-between', padding: '2px 0', fontSize: '0.8rem' }}>
@@ -21,6 +22,7 @@ export const ComponentPanel = () => {
   const selectedNodeId = useAnalysisStore(s => s.selectedNodeId);
   const nodes = useAnalysisStore(s => s.nodes);
   const nodeResults = useAnalysisStore(s => s.nodeResults);
+  const globalParams = useAnalysisStore(s => s.params);
 
   if (selectedSegmentIds.size > 0) {
     const firstSegId = Array.from(selectedSegmentIds)[0];
@@ -31,7 +33,7 @@ export const ComponentPanel = () => {
     const handleChange = (e) => {
       const { name, value } = e.target;
       let val = value;
-      if (name === 'od_in' || name === 'wt_in') {
+      if (['od_in', 'wt_in', 'corrosionAllowance_in', 'millTolerance_pct'].includes(name)) {
         if (e.target.validity.badInput) return;
         val = value === '' ? null : Number(value);
       }
@@ -104,21 +106,30 @@ export const ComponentPanel = () => {
             <input id="gc3d-segment-od" type="number" step="any" name="od_in" value={firstSeg.od_in ?? ''} onChange={handleChange} style={inputStyle} />
           </div>
 
-          <div style={{ marginBottom: '16px' }}>
+          <div style={{ marginBottom: '12px' }}>
             <label htmlFor="gc3d-segment-wall" style={{ fontSize: '12px', color: '#94a3b8' }}>Wall Thickness (in)</label>
             <input id="gc3d-segment-wall" type="number" step="any" name="wt_in" value={firstSeg.wt_in ?? ''} onChange={handleChange} style={inputStyle} />
           </div>
 
+          <div style={{ marginBottom: '12px' }}>
+            <label htmlFor="gc3d-segment-ca" style={{ fontSize: '12px', color: '#94a3b8' }}>Corrosion Allowance Override (in)</label>
+            <input id="gc3d-segment-ca" type="number" step="any" min="0" name="corrosionAllowance_in" placeholder={String(globalParams?.corrosionAllowance_in ?? 0)} value={firstSeg.corrosionAllowance_in ?? ''} onChange={handleChange} style={inputStyle} />
+          </div>
+
+          <div style={{ marginBottom: '16px' }}>
+            <label htmlFor="gc3d-segment-mill" style={{ fontSize: '12px', color: '#94a3b8' }}>Mill Tolerance Override (%)</label>
+            <input id="gc3d-segment-mill" type="number" step="0.5" min="0" max="99.9" name="millTolerance_pct" placeholder={String(globalParams?.millTolerance_pct ?? 0)} value={firstSeg.millTolerance_pct ?? ''} onChange={handleChange} style={inputStyle} />
+          </div>
+
           {(() => {
-            if (firstSeg.wt_in > 0 && firstSeg.od_in > 2 * firstSeg.wt_in) {
-              const d_i = firstSeg.od_in - 2 * firstSeg.wt_in;
-              const i = (Math.PI / 64) * (Math.pow(firstSeg.od_in, 4) - Math.pow(d_i, 4));
-              const z = i / (firstSeg.od_in / 2);
+            const effective = resolveEffectivePipeSection(firstSeg, globalParams);
+            if (effective.ok) {
               return (
                 <div style={{ marginBottom: '16px' }}>
                   <div style={{ marginTop: '16px', borderTop: '1px solid #334155', paddingTop: '16px', fontWeight: 'bold', marginBottom: '8px' }}>Calculated Properties</div>
-                  <Field label="Moment of Inertia" value={i.toFixed(4)} unit="in⁴" />
-                  <Field label="Section Modulus" value={z.toFixed(4)} unit="in³" />
+                  <Field label="Effective Wall (t_eff)" value={effective.effectiveWallIn.toFixed(4)} unit="in" />
+                  <Field label="Moment of Inertia" value={effective.I.toFixed(4)} unit="in⁴" />
+                  <Field label="Section Modulus" value={effective.Z.toFixed(4)} unit="in³" />
                 </div>
               );
             }

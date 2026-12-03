@@ -24,6 +24,36 @@ import { isSimplifiedTabId } from '../src/config/uiTabs.js';
 import { inputForDisplay, inputFromDisplay, projectDisplayUnit } from '../src/calc-extended/utils/units.js';
 import { buildReportPayload } from '../src/reporting/buildReportPayload.js';
 import { evaluateReportIssueEligibility, REPORT_ISSUE_STATUS } from '../src/reporting/reportIssueWorkflow.js';
+import { lookupMethod } from '../src/engineering-methods/methodRegistry.js';
+import {
+  createEngineeringCalculationReport,
+  createReportJsonSnapshot,
+  renderMarkdownCalculationSheet,
+} from '../src/reporting/index.js';
+import { renderHtmlPrintCalculationSheet } from '../src/reporting/reportExportUtils.js';
+import { useAppStore } from '../src/store/appStore.js';
+import { useExtendedStore } from '../src/calc-extended/store/useExtendedStore.js';
+import { usePipeRackStore, PIPE_RACK_STATE_SCHEMA_VERSION } from '../src/piperack/store/usePipeRackStore.js';
+import { useRvmWorkspaceStore } from '../src/calc-extended/store/useRvmWorkspaceStore.js';
+import { usePipeSolverMockSession } from '../src/calc-extended/store/usePipeSolverMockSession.js';
+import { PIPE_SOLVER_MOCKS } from '../src/calc-extended/mocks/pipeSolverMocks.js';
+import {
+  normalizeRvmSelectedGeometryWorkspacePackage,
+  RVM_SELECTED_GEOMETRY_WORKSPACE_PACKAGE_SCHEMA,
+} from '../src/calc-extended/workspace/rvmSelectedGeometryWorkspace.js';
+import {
+  PIPE_SOLVER_PROJECT_SCHEMA_VERSION,
+  PIPE_SOLVER_PROJECT_TOP_FIELDS,
+  PROJECT_EXTENDED_FIELDS,
+  PROJECT_IMPORTED_2D_FIELDS,
+  PROJECT_PIPERACK_FIELDS,
+  PROJECT_REPORT_REVISION_FIELDS,
+  parseAndValidatePipeSolverProject,
+} from '../src/calc-extended/project/pipeSolverProjectCodec.js';
+import {
+  exportPipeSolverProjectSnapshot,
+  importPipeSolverProjectSnapshot,
+} from '../src/calc-extended/project/pipeSolverProjectPersistence.js';
 
 const route = {
   schemaVersion: 'canonical-geometry-v1', source: 'sketcher', unit: 'mm',
@@ -65,8 +95,11 @@ test('actual imported route reaches ExtendedSolver with original node IDs, feet 
   const result = runExtendedSolver({
     nodes: input.nodes, segments: input.segments, anchors: input.anchors,
     inputs: { material: 'Carbon Steel', pipeSize: 8, schedule: '40', tOperate: 300, corrosionAllowance: 0, millTolerance: 0, frictionFactor: 0.3 },
-    vessel: {}, boundaryMovement: { x:0,y:0,z:0 }, constraints: { maxStress:20000 }, methodology:'FLUOR',
+    vessel: { flangeCheckApplicable: false }, boundaryMovement: { x:0,y:0,z:0 }, constraints: { maxStress:20000 }, methodology:'FLUOR',
   });
+  assert.equal(result.flange.status, 'NOT_APPLICABLE');
+  assert.equal(result.flange.applicable, false);
+  assert.equal(result.status, 'SCREENING_ONLY');
   close(result.axes.X.netDiff, 10);
   close(result.axes.X.bendingLeg,20);
   close(result.axes.Y.netDiff,20);
@@ -444,6 +477,42 @@ test('Extended 3D checks signed stress magnitude and rejects movement without fl
   assert.ok(blocked.diagnostics.some(({ code }) => code === 'EXT_AXIS_NO_FLEXIBILITY'));
 });
 
+test('Extended solver rejects unsupported specifications and exhausted wall before calculating [SIMULATED]', () => {
+  const run = (overrides, methodology) => runExtendedSolver({
+    ...L_Bend_GM,
+    vessel: { ...L_Bend_GM.vessel, vendorNozzleLoads: { F_r: 0, M_l: 0, M_c: 0 } },
+    inputs: { ...L_Bend_GM.inputs, ...overrides },
+    methodology,
+  });
+
+  for (const methodology of ['FLUOR', '2D_BUNDLE']) {
+    assert.equal(run({}, methodology).status, 'PASSED');
+    for (const tOperate of [70, 700]) {
+      assert.ok(Number.isFinite(run({ tOperate }, methodology).axes.X.force));
+    }
+
+    for (const [overrides, code] of [
+      [{ material: 'Unknown material' }, 'EXT_MATERIAL_UNSUPPORTED'],
+      [{ pipeSize: 999 }, 'EXT_PIPE_SECTION_UNSUPPORTED'],
+      [{ schedule: '999' }, 'EXT_PIPE_SECTION_UNSUPPORTED'],
+      [{ tOperate: 69 }, 'EXT_OPERATING_TEMPERATURE_OUT_OF_RANGE'],
+      [{ tOperate: 5000 }, 'EXT_OPERATING_TEMPERATURE_OUT_OF_RANGE'],
+      [{ tOperate: ' ' }, 'EXT_OPERATING_TEMPERATURE_OUT_OF_RANGE'],
+      [{ corrosionAllowance: -0.1 }, 'EXT_WALL_ADJUSTMENTS_INVALID'],
+      [{ millTolerance: 100 }, 'EXT_WALL_ADJUSTMENTS_INVALID'],
+      [{ corrosionAllowance: 2, millTolerance: undefined }, 'EXT_EFFECTIVE_WALL_INVALID'],
+      [{ corrosionAllowance: 0.322 }, 'EXT_EFFECTIVE_WALL_INVALID'],
+    ]) {
+      const result = run(overrides, methodology);
+      assert.equal(result.status, 'NOT_QUALIFIED', code);
+      assert.equal(result.diagnostics[0].code, code);
+      assert.ok(Object.values(result.axes).every(axis => axis.status === 'NOT_QUALIFIED' && axis.force === null && axis.stress === null));
+      assert.equal(result.mist.status, 'NOT_QUALIFIED');
+      assert.equal(result.flange.status, 'NOT_QUALIFIED');
+    }
+  }
+});
+
 test('rack nozzle screening requires explicit loads and positive allowables [SIMULATED]', () => {
   const { input } = JSON.parse(readFileSync('benchmarks/fixtures/piperack/PR-MIST-FAIL-001.json', 'utf8'));
   for (const [overrides, status] of [
@@ -482,4 +551,669 @@ test('Extended 3D keeps valid zero loads and propagates each governing failure [
   assert.equal(flangeFailure.mist.status, 'NOT_QUALIFIED');
   assert.equal(flangeFailure.flange.status, 'FAIL');
   assert.equal(flangeFailure.status, 'FAILED');
+});
+
+test('Phase 1: Pipe Solver methodologies resolve distinct registered method labels and screening report fields [SIMULATED]', () => {
+  const fluor = runExtendedSolver({ ...L_Bend_GM, methodology: 'FLUOR' });
+  const bundle = runExtendedSolver({ ...L_Bend_GM, methodology: '2D_BUNDLE' });
+  assert.equal(fluor.methodId, 'FLUOR_GUIDED_CANTILEVER_MIST');
+  assert.equal(bundle.methodId, '2D_BUNDLE_GUIDED_CANTILEVER');
+  assert.equal(lookupMethod(fluor.methodId).ok, true);
+  assert.equal(lookupMethod(bundle.methodId).ok, true);
+  assert.match(fluor.meta.methodologyUsed, /Fluor \(Guided Cantilever \+ MIST \+ Koves\)/);
+  assert.match(bundle.meta.methodologyUsed, /Simp\. 2D Bundle Equations \(3EI\/L³ \+ Friction\) \+ MIST \+ Koves/);
+
+  const fluorReport = createEngineeringCalculationReport({
+    title: '3D Pipe Solver Screening Calculation Sheet',
+    module: 'calc-extended',
+    status: fluor.status,
+    methodId: fluor.methodId,
+    formulaIds: fluor.formulaIds,
+    unitSystem: fluor.unitSystem,
+    input: { methodology: 'FLUOR' },
+    result: fluor,
+    benchmarkStatus: 'NOT_RUN',
+  });
+  const bundleMd = renderMarkdownCalculationSheet(createEngineeringCalculationReport({
+    title: '3D Pipe Solver Screening Calculation Sheet',
+    module: 'calc-extended',
+    status: bundle.status,
+    methodId: bundle.methodId,
+    formulaIds: bundle.formulaIds,
+    unitSystem: bundle.unitSystem,
+    input: { methodology: '2D_BUNDLE' },
+    result: bundle,
+    benchmarkStatus: 'NOT_RUN',
+  }));
+  const fluorMd = renderMarkdownCalculationSheet(fluorReport);
+  const fluorHtml = renderHtmlPrintCalculationSheet(fluorReport, fluorMd);
+  assert.match(fluorMd, /Screening Calculation Sheet/);
+  assert.match(fluorMd, /Methodology: .*Fluor \(Guided Cantilever \+ MIST \+ Koves\)/);
+  assert.match(bundleMd, /Methodology: .*Simp\. 2D Bundle Equations \(3EI\/L³ \+ Friction\)/);
+  assert.match(fluorHtml, /<td><strong>Methodology<\/strong><\/td><td>/);
+  assert.match(fluorMd, /Simplified screening\/design-aid calculation/);
+
+  const rpt001 = JSON.parse(readFileSync('benchmarks/fixtures/reporting/RPT-001.json', 'utf8'));
+  const snapshot = createReportJsonSnapshot(rpt001.input);
+  assert.equal(snapshot.stableHash, rpt001.expected.stableHash);
+
+  const soloFluor = solvePipeRack(
+    [{ id: 'L10', sizeNps: 10, schedule: '40', material: 'Carbon Steel', tOperate: 500 }],
+    { anchorDistanceFt: 200, allowableStressPsi: 20000, defaultSpacingFt: 2.5, defaultSpacingSource: 'fixture', constantsSource: 'fixture', strictData: true },
+    'FLUOR',
+    { constantsSource: 'fixture' },
+  );
+  const soloBundle = solvePipeRack(
+    [{ id: 'L10', sizeNps: 10, schedule: '40', material: 'Carbon Steel', tOperate: 500 }],
+    { anchorDistanceFt: 200, allowableStressPsi: 20000, defaultSpacingFt: 2.5, defaultSpacingSource: 'fixture', constantsSource: 'fixture', strictData: true },
+    '2D_BUNDLE',
+    { constantsSource: 'fixture', frictionFactor: 0.3 },
+  );
+  assert.equal(soloFluor.methodologyUsed, 'Fluor Pipe Rack Loop Screening');
+  assert.equal(soloBundle.methodologyUsed, 'Simp. 2D Bundle Equations (Pipe Rack Loop + Friction)');
+});
+
+test('Phase 1: Extended 3D solver rejects branched, cyclic, disconnected, diagonal, and intermediate-anchor routes cleanly [SIMULATED]', () => {
+  const baseSpec = {
+    inputs: L_Bend_GM.inputs,
+    vessel: L_Bend_GM.vessel,
+    boundaryMovement: L_Bend_GM.boundaryMovement,
+    constraints: L_Bend_GM.constraints,
+    methodology: 'FLUOR',
+  };
+  const cases = [
+    [
+      'EXT_UNSUPPORTED_BRANCH',
+      {
+        nodes: [
+          { id: 'n1', x: 0, y: 0, z: 0 },
+          { id: 'n2', x: 20, y: 0, z: 0 },
+          { id: 'n3', x: 40, y: 0, z: 0 },
+          { id: 'n4', x: 20, y: 20, z: 0 },
+        ],
+        segments: [
+          { id: 's1', startNodeId: 'n1', endNodeId: 'n2' },
+          { id: 's2', startNodeId: 'n2', endNodeId: 'n3' },
+          { id: 's3', startNodeId: 'n2', endNodeId: 'n4', type: 'BRANCH' },
+        ],
+        anchors: { anchor1: 'n1', anchor2: 'n3' },
+      },
+    ],
+    [
+      'EXT_UNSUPPORTED_TOPOLOGY',
+      {
+        nodes: [
+          { id: 'n1', x: 0, y: 0, z: 0 },
+          { id: 'n2', x: 20, y: 0, z: 0 },
+          { id: 'n3', x: 20, y: 20, z: 0 },
+          { id: 'n4', x: 0, y: 20, z: 0 },
+        ],
+        segments: [
+          { id: 's1', startNodeId: 'n1', endNodeId: 'n2' },
+          { id: 's2', startNodeId: 'n2', endNodeId: 'n3' },
+          { id: 's3', startNodeId: 'n3', endNodeId: 'n4' },
+          { id: 's4', startNodeId: 'n4', endNodeId: 'n1' },
+        ],
+        anchors: { anchor1: 'n1', anchor2: 'n3' },
+      },
+    ],
+    [
+      'EXT_UNSUPPORTED_TOPOLOGY',
+      {
+        nodes: [
+          { id: 'n1', x: 0, y: 0, z: 0 },
+          { id: 'n2', x: 20, y: 0, z: 0 },
+          { id: 'n3', x: 40, y: 0, z: 0 },
+          { id: 'n4', x: 40, y: 20, z: 0 },
+        ],
+        segments: [
+          { id: 's1', startNodeId: 'n1', endNodeId: 'n2' },
+          { id: 's2', startNodeId: 'n3', endNodeId: 'n4' },
+        ],
+        anchors: { anchor1: 'n1', anchor2: 'n4' },
+      },
+    ],
+    [
+      'EXT_NON_ORTHOGONAL_OR_ZERO',
+      {
+        nodes: [
+          { id: 'n1', x: 0, y: 0, z: 0 },
+          { id: 'n2', x: 20, y: 15, z: 0 },
+          { id: 'n3', x: 20, y: 35, z: 0 },
+        ],
+        segments: [
+          { id: 's1', startNodeId: 'n1', endNodeId: 'n2' },
+          { id: 's2', startNodeId: 'n2', endNodeId: 'n3' },
+        ],
+        anchors: { anchor1: 'n1', anchor2: 'n3' },
+      },
+    ],
+    [
+      'EXT_INTERMEDIATE_ANCHORS',
+      {
+        nodes: L_Bend_GM.nodes,
+        segments: L_Bend_GM.segments,
+        anchors: { anchor1: 'n1', anchor2: 'n2' },
+      },
+    ],
+  ];
+
+  for (const [expectedCode, geometry] of cases) {
+    const blocked = runExtendedSolver({ ...baseSpec, ...geometry });
+    assert.equal(blocked.status, 'NOT_QUALIFIED');
+    assert.equal(blocked.axes.X.force, null);
+    assert.equal(blocked.axes.X.stress, null);
+    assert.equal(blocked.mist.interactionRatio, null);
+    assert.equal(blocked.flange.equivalentLoad, null);
+    assert.ok(blocked.diagnostics.some(({ code }) => code === expectedCode), `expected diagnostic ${expectedCode}`);
+  }
+});
+
+test('Phase 2: Carbon steel flange lookup matches local P-T rating and gasket tables with recorded basis [SIMULATED]', () => {
+  const result = runExtendedSolver({
+    ...L_Bend_GM,
+    vessel: { ...L_Bend_GM.vessel, vendorNozzleLoads: { F_r: 0, M_l: 0, M_c: 0 } },
+    methodology: 'FLUOR',
+  });
+  assert.equal(result.status, 'PASSED');
+  assert.equal(result.flange.status, 'PASS');
+  assert.equal(result.flange.ratingPsi, 655);
+  assert.equal(result.flange.gasketG_in, 10.625);
+  assert.equal(result.flange.basis.materialGroup, 'Carbon Steel (Group 1.1)');
+  assert.equal(result.flange.basis.flangeClass, 300);
+  assert.equal(result.flange.basis.lookupTemperature_F, 300);
+  assert.equal(result.flange.basis.ratingPsi, 655);
+  assert.equal(result.flange.basis.gasketG_in, 10.625);
+  assert.equal(result.engineeringDataSource.flangeRating.ratingPsi, 655);
+  assert.equal(result.engineeringDataSource.gasketDimension.G_in, 10.625);
+});
+
+test('Phase 2: Unsupported flange basis returns NOT_QUALIFIED without capacity, flows to Reports, and preserves FAILED precedence and 2D screening [SIMULATED]', () => {
+  const zeroLoads = { F_r: 0, M_l: 0, M_c: 0 };
+
+  // 1. Stainless Steel (Group 2.1 missing in flange_ratings.json)
+  const ssResult = runExtendedSolver({
+    ...L_Bend_GM,
+    inputs: { ...L_Bend_GM.inputs, material: 'Austenitic Stainless Steel 18 Cr 8 Ni' },
+    vessel: { ...L_Bend_GM.vessel, vendorNozzleLoads: zeroLoads },
+    methodology: 'FLUOR',
+  });
+  assert.equal(ssResult.status, 'NOT_QUALIFIED');
+  assert.equal(ssResult.flange.status, 'NOT_QUALIFIED');
+  assert.equal(ssResult.flange.ratingPsi, null);
+  assert.equal(ssResult.flange.allowableCapacity, null);
+  assert.ok(ssResult.diagnostics.some(({ code }) => code === 'FLANGE_MATERIAL_GROUP_UNSUPPORTED'));
+
+  const report = createEngineeringCalculationReport({
+    title: '3D Pipe Solver Screening Calculation Sheet',
+    module: 'calc-extended',
+    status: ssResult.status,
+    methodId: ssResult.methodId,
+    formulaIds: ssResult.formulaIds,
+    unitSystem: ssResult.unitSystem,
+    engineeringDataSource: ssResult.engineeringDataSource,
+    input: { methodology: 'FLUOR' },
+    result: ssResult,
+    benchmarkStatus: 'NOT_RUN',
+  });
+  const md = renderMarkdownCalculationSheet(report);
+  assert.equal(report.calculationStatus, 'NOT_QUALIFIED');
+  assert.match(md, /NOT_QUALIFIED/);
+  assert.match(md, /FLANGE_MATERIAL_GROUP_UNSUPPORTED/);
+
+  // 2. Missing gasket (Class 600 & NPS 16 Class 300)
+  for (const [pipeSize, flangeClass] of [[8, 600], [16, 300]]) {
+    const res = runExtendedSolver({
+      ...L_Bend_GM,
+      inputs: { ...L_Bend_GM.inputs, pipeSize },
+      vessel: { ...L_Bend_GM.vessel, flangeClass, vendorNozzleLoads: zeroLoads },
+      methodology: 'FLUOR',
+    });
+    assert.equal(res.status, 'NOT_QUALIFIED');
+    assert.equal(res.flange.status, 'NOT_QUALIFIED');
+    assert.equal(res.flange.gasketG_in, null);
+    assert.equal(res.flange.equivalentLoad, null);
+    assert.equal(res.flange.allowableCapacity, null);
+    assert.ok(res.diagnostics.some(({ code }) => code === 'FLANGE_GASKET_MISSING'));
+  }
+
+  // 3. Unsupported flange class & empty unflagged vessel object
+  for (const vessel of [
+    { ...L_Bend_GM.vessel, flangeClass: 900, vendorNozzleLoads: zeroLoads },
+    {},
+  ]) {
+    const res = runExtendedSolver({ ...L_Bend_GM, vessel, methodology: 'FLUOR' });
+    assert.equal(res.status, 'NOT_QUALIFIED');
+    assert.equal(res.flange.status, 'NOT_QUALIFIED');
+    assert.equal(res.flange.ratingPsi, null);
+    assert.equal(res.flange.allowableCapacity, null);
+    assert.ok(res.diagnostics.some(({ code }) => code === 'FLANGE_CLASS_UNSUPPORTED'));
+  }
+
+  // 4. Temperature below flange rating table floor (70 °F vs 100-700 °F) keeps pipe axes finite
+  const cold = runExtendedSolver({
+    ...L_Bend_GM,
+    inputs: { ...L_Bend_GM.inputs, tOperate: 70 },
+    vessel: { ...L_Bend_GM.vessel, vendorNozzleLoads: zeroLoads },
+    methodology: 'FLUOR',
+  });
+  assert.ok(Number.isFinite(cold.axes.X.force));
+  assert.equal(cold.flange.status, 'NOT_QUALIFIED');
+  assert.equal(cold.flange.ratingPsi, null);
+  assert.equal(cold.flange.allowableCapacity, null);
+  assert.equal(cold.status, 'NOT_QUALIFIED');
+  assert.ok(cold.diagnostics.some(({ code }) => code === 'FLANGE_TEMPERATURE_OUT_OF_RANGE'));
+
+  // 5. Existing FAILED precedence preserved when another check fails
+  const axisFailWithBadFlange = runExtendedSolver({
+    ...L_Bend_GM,
+    inputs: { ...L_Bend_GM.inputs, material: 'Austenitic Stainless Steel 18 Cr 8 Ni' },
+    boundaryMovement: { x: -100, y: 0, z: 0 },
+    vessel: { ...L_Bend_GM.vessel, vendorNozzleLoads: zeroLoads },
+    methodology: 'FLUOR',
+  });
+  assert.equal(axisFailWithBadFlange.axes.X.status, 'FAIL');
+  assert.equal(axisFailWithBadFlange.flange.status, 'NOT_QUALIFIED');
+  assert.equal(axisFailWithBadFlange.status, 'FAILED');
+
+  // 6. Placeholder / pipe-only callers stay working without bogus flange errors
+  for (const overrides of [
+    { material: 'Austenitic Stainless Steel 18 Cr 8 Ni' },
+    { pipeSize: 16 },
+    { tOperate: 70 },
+  ]) {
+    const pipeOnly = runExtendedSolver({
+      ...L_Bend_GM,
+      inputs: { ...L_Bend_GM.inputs, ...overrides },
+      vessel: { vesselOD: 0, vesselThk: 0, nozzleRad: 0, designPress: 0, flangeClass: 150, momentArm: 0, flangeCheckApplicable: false },
+      methodology: 'FLUOR',
+    });
+    assert.equal(pipeOnly.flange.status, 'NOT_APPLICABLE');
+    assert.equal(pipeOnly.flange.allowableCapacity, null);
+    assert.equal(pipeOnly.status, 'SCREENING_ONLY');
+    assert.equal(pipeOnly.diagnostics.some(({ code }) => String(code).startsWith('FLANGE_')), false);
+  }
+});
+
+function snapshotDataFields(state) {
+  const data = {};
+  for (const [key, value] of Object.entries(state)) {
+    if (typeof value !== 'function') data[key] = structuredClone(value);
+  }
+  return data;
+}
+
+const INITIAL_APP_DATA = snapshotDataFields(useAppStore.getState());
+const INITIAL_EXTENDED_DATA = snapshotDataFields(useExtendedStore.getState());
+const INITIAL_PIPERACK_DATA = snapshotDataFields(usePipeRackStore.getState());
+
+function resetPhase3Stores() {
+  usePipeSolverMockSession.setState({ fixture: null, subtab: null, project: null, settings: null });
+  useRvmWorkspaceStore.getState().clearWorkspace();
+  useAppStore.setState(structuredClone(INITIAL_APP_DATA));
+  useExtendedStore.setState(structuredClone(INITIAL_EXTENDED_DATA));
+  usePipeRackStore.setState(structuredClone(INITIAL_PIPERACK_DATA));
+}
+
+function makeSampleWorkspacePackage() {
+  return normalizeRvmSelectedGeometryWorkspacePackage({
+    schema: RVM_SELECTED_GEOMETRY_WORKSPACE_PACKAGE_SCHEMA,
+    source: { rvmFile: 'unit-400.rvm', unit: 'mm' },
+    geometry: {
+      objects: [{ id: 'rvm-item-1', label: 'Line-100', type: 'PIPE', apos: [0, 0, 0], lpos: [3048, 0, 0] }],
+      supports: [{ id: 'rvm-sup-1', type: 'GUIDE' }],
+      branches: [],
+    },
+    packageHash: 'rvm-pkg-hash-1',
+  }, 'unit-test-workspace', 'import-0001');
+}
+
+test('Phase 3: project persistence blocks saving while a mock is active until Return to project', () => {
+  resetPhase3Stores();
+  try {
+    useExtendedStore.getState().setActiveSubTab('2d');
+    useExtendedStore.getState().update2DDimension('Vx', 42);
+    usePipeSolverMockSession.getState().load('2d', PIPE_SOLVER_MOCKS['2d'][0]);
+
+    assert.throws(
+      () => exportPipeSolverProjectSnapshot(),
+      /Return to project before saving/
+    );
+
+    usePipeSolverMockSession.getState().restore();
+    const saved = exportPipeSolverProjectSnapshot();
+    assert.equal(saved.schemaVersion, PIPE_SOLVER_PROJECT_SCHEMA_VERSION);
+    assert.equal(saved.projectVariant, 'manual-2d');
+    assert.equal(saved.extended.manual2DProfile.geometry.Vx, 42);
+    assert.equal(useExtendedStore.getState().isMockSession, false);
+  } finally {
+    resetPhase3Stores();
+  }
+});
+
+test('Phase 3: round-trips every declared field across all 5 enabled project variants and keeps legacy formats intact', () => {
+  const scenarios = [
+    {
+      variant: 'manual-2d',
+      setup: () => {
+        useAppStore.getState().setEngineeringDefault('projectUnitSystem', 'metric');
+        useAppStore.getState().setEngineeringDefault('rackFrictionFactor', 0.45);
+        useExtendedStore.getState().setActiveSubTab('2d');
+        useExtendedStore.getState().setMethodology('2D_BUNDLE');
+        useExtendedStore.getState().update2DShape('Z-Shape');
+        useExtendedStore.getState().update2DDimension('Vx1', 18);
+        useExtendedStore.getState().update2DDimension('Vx2', 14);
+        useExtendedStore.getState().update2DDimension('Vy', 22);
+        useExtendedStore.getState().updateInput('tOperate', 360);
+        useRvmWorkspaceStore.getState().importWorkspacePackage(makeSampleWorkspacePackage(), 'unit-400');
+      },
+      assertRestored: (loaded) => {
+        assert.equal(loaded.settings.projectUnitSystem, 'metric');
+        assert.equal(useAppStore.getState().engineeringDefaults.projectUnitSystem, 'metric');
+        assert.equal(useExtendedStore.getState().methodology, '2D_BUNDLE');
+        assert.equal(useExtendedStore.getState().manual2DProfile.shape, 'Z-Shape');
+        assert.equal(useExtendedStore.getState().manual2DProfile.geometry.Vx1, 18);
+        assert.equal(useExtendedStore.getState().inputs.tOperate, 360);
+        assert.equal(useRvmWorkspaceStore.getState().workspace?.schema, RVM_SELECTED_GEOMETRY_WORKSPACE_PACKAGE_SCHEMA);
+      },
+    },
+    {
+      variant: 'imported-2d',
+      setup: () => {
+        const importedRoute = prepareImported2D(route, 'XY');
+        const payload = {
+          schemaVersion: 'simplified-2d-v1',
+          plane: 'XY',
+          sourceGeometry: route,
+          canonicalGeometry: route,
+        };
+        useAppStore.getState().setCanonicalGeometry(route);
+        useAppStore.getState().setAnalysisPayload(payload);
+        useExtendedStore.getState().setActiveSubTab('2d');
+        useExtendedStore.getState().setMethodology('FLUOR');
+        useExtendedStore.getState().syncImported2DFromPayload(payload, importedRoute);
+        useExtendedStore.getState().setImported2DAnchors({ anchor1: 'A', anchor2: 'C' });
+        useExtendedStore.getState().setImported2DSpecConfirmed(true);
+      },
+      assertRestored: () => {
+        assert.equal(useAppStore.getState().analysisPayload?.schemaVersion, 'simplified-2d-v1');
+        assert.deepEqual(useExtendedStore.getState().imported2D.anchors, { anchor1: 'A', anchor2: 'C' });
+        assert.equal(useExtendedStore.getState().imported2D.specConfirmed, true);
+      },
+    },
+    {
+      variant: '3d',
+      setup: () => {
+        useAppStore.getState().setCanonicalGeometry(route);
+        useExtendedStore.getState().importFromCanonicalGeometry(route, 'phase3-3d-test');
+        useExtendedStore.getState().setActiveSubTab('3d');
+        useExtendedStore.getState().setMethodology('2D_BUNDLE');
+        const extBefore = useExtendedStore.getState();
+        const a1 = extBefore.nodes[0].id;
+        const a2 = extBefore.nodes[extBefore.nodes.length - 1].id;
+        useExtendedStore.getState().setAnchor(1, a1);
+        useExtendedStore.getState().setAnchor(2, a2);
+        useExtendedStore.getState().updateVessel('flangeClass', 300);
+        useExtendedStore.getState().updateVessel('designPress', 240);
+        useExtendedStore.getState().updateVessel('momentArm', 2.5);
+        useExtendedStore.getState().updateBoundaryMovement('x', 0.25);
+        useExtendedStore.getState().updateConstraint('maxStress', 18500);
+      },
+      assertRestored: () => {
+        const ext = useExtendedStore.getState();
+        const app = useAppStore.getState();
+        assert.equal(ext.activeSubTab, '3d');
+        assert.equal(ext.methodology, '2D_BUNDLE');
+        assert.equal(ext.nodes.length, 3);
+        assert.deepEqual(ext.anchors, { anchor1: ext.nodes[0].id, anchor2: ext.nodes[2].id });
+        assert.equal(ext.vessel.flangeClass, 300);
+        assert.equal(ext.vessel.designPress, 240);
+        assert.equal(ext.boundaryMovement.x, 0.25);
+        assert.equal(ext.constraints.maxStress, 18500);
+        // Prevent CalcExtendedTab auto-import effect from overwriting restored anchors.
+        assert.equal(ext.importedCanonicalGeometry === app.activeCanonicalGeometry, true);
+      },
+    },
+    {
+      variant: 'standalone-rack',
+      setup: () => {
+        useExtendedStore.getState().setActiveSubTab('piperack');
+        useExtendedStore.getState().setMethodology('FLUOR');
+        usePipeRackStore.setState({
+          globalSettings: { anchorDistanceFt: 110, defaultSpacingFt: 24, allowableStressPsi: 19500 },
+          structuralSettings: { bowingMultiplier: 0.2, numTiers: 2, tierElevations_mm: { 1: 4500, 2: 6500 } },
+          lines: [{ id: 'SOLO-1', sizeNps: 8, service: 'Process-Liquid', material: 'Carbon Steel', tOperate: 325, color: '#38bdf8', stagger: true }],
+          sectionLayout: { width_mm: 5000, columnCount: 2 },
+        });
+      },
+      assertRestored: () => {
+        const rack = usePipeRackStore.getState();
+        assert.equal(rack.lines.length, 1);
+        assert.equal(rack.lines[0].id, 'SOLO-1');
+        assert.equal(rack.globalSettings.anchorDistanceFt, 110);
+        assert.equal(rack.structuralSettings.numTiers, 2);
+        assert.equal(rack.sectionLayout.width_mm, 5000);
+      },
+    },
+    {
+      variant: 'nested-rack',
+      setup: () => {
+        useExtendedStore.getState().setActiveSubTab('piperack');
+        useExtendedStore.getState().setMethodology('2D_BUNDLE');
+        usePipeRackStore.setState({
+          globalSettings: { anchorDistanceFt: 150, defaultSpacingFt: 30, allowableStressPsi: 20500 },
+          structuralSettings: { bowingMultiplier: 0.15, numTiers: 3, tierElevations_mm: { 1: 4500, 2: 6500, 3: 8500 } },
+          lines: [
+            { id: 'NEST-1', sizeNps: 10, service: 'Process-Gas', material: 'Carbon Steel', tOperate: 390, color: '#38bdf8', tier: 1, stagger: true },
+            { id: 'NEST-2', sizeNps: 6, service: 'Utilities', material: 'Carbon Steel', tOperate: 280, color: '#f59e0b', tier: 2, stagger: false },
+          ],
+          sectionLayout: { width_mm: 6500, tiers: 3 },
+        });
+      },
+      assertRestored: () => {
+        const rack = usePipeRackStore.getState();
+        assert.equal(rack.lines.length, 2);
+        assert.deepEqual(rack.lines.map((l) => l.id), ['NEST-1', 'NEST-2']);
+        assert.equal(rack.structuralSettings.numTiers, 3);
+        assert.equal(rack.structuralSettings.tierElevations_mm[3], 8500);
+        assert.equal(rack.sectionLayout.tiers, 3);
+      },
+    },
+  ];
+
+  try {
+    for (const scenario of scenarios) {
+      resetPhase3Stores();
+      scenario.setup();
+
+      const rawEvalResult = runExtendedSolver({
+        ...L_Bend_GM,
+        inputs: { ...useExtendedStore.getState().inputs },
+        constraints: { ...useExtendedStore.getState().constraints },
+        vessel: { ...useExtendedStore.getState().vessel, flangeCheckApplicable: false },
+        methodology: useExtendedStore.getState().methodology,
+      });
+      const evalResult = {
+        ...rawEvalResult,
+        methodId: 'GC_ANCHOR_GUIDE_3EI',
+        formulaIds: rawEvalResult.formulaIds?.length
+          ? rawEvalResult.formulaIds
+          : ['GUIDED_CANTILEVER_F_3EID_OVER_L3', 'CANTILEVER_STRESS_M_OVER_Z'],
+      };
+      const settings = useAppStore.getState().getResolvedEngineeringSettings();
+      const context = useAppStore.getState().setActiveReportContext({
+        moduleId: `phase3-${scenario.variant}`,
+        title: `Phase 3 ${scenario.variant} Report`,
+        methodId: evalResult.methodId,
+        benchmarkStatus: 'NOT_RUN',
+        input: { variant: scenario.variant, inputs: useExtendedStore.getState().inputs },
+        result: evalResult,
+        settings,
+      });
+      const checkEligibility = evaluateReportIssueEligibility({
+        activeReportContext: context,
+        reportPayload: buildReportPayload(context, false),
+        resultsStale: false,
+        targetStatus: REPORT_ISSUE_STATUS.CHECKED,
+        reviewerChecker: { preparedBy: 'Alice', checkedBy: 'Bob', approvedBy: '' },
+      });
+      const targetStatus = checkEligibility.canCheck
+        ? REPORT_ISSUE_STATUS.CHECKED
+        : REPORT_ISSUE_STATUS.DRAFT;
+      useAppStore.getState().updateReportReviewState({
+        preparedBy: 'Alice',
+        checkedBy: 'Bob',
+        issueStatus: targetStatus,
+      }, context.runId);
+      const savedRevision = useAppStore.getState().saveReportRevision(
+        context.runId,
+        ({ revision, reportPayload }) => ({
+          markdown: `# ${scenario.variant}\n\n${evalResult.status}\n`,
+          html: `<pre>${scenario.variant}</pre>`,
+          jsonSnapshot: { ...reportPayload, input: context.input, revisionId: revision.revisionId },
+          pcfxDebug: null,
+        })
+      );
+      assert.ok(savedRevision, `Failed to save report revision for ${scenario.variant}`);
+
+      const exported = exportPipeSolverProjectSnapshot();
+      for (const field of PIPE_SOLVER_PROJECT_TOP_FIELDS) {
+        assert.ok(Object.hasOwn(exported, field), `Missing top-level field ${field} for ${scenario.variant}`);
+      }
+      for (const field of PROJECT_EXTENDED_FIELDS) {
+        assert.ok(Object.hasOwn(exported.extended, field), `Missing extended.${field}`);
+      }
+      for (const field of PROJECT_IMPORTED_2D_FIELDS) {
+        assert.ok(Object.hasOwn(exported.imported2D, field), `Missing imported2D.${field}`);
+      }
+      for (const field of PROJECT_PIPERACK_FIELDS) {
+        assert.ok(Object.hasOwn(exported.pipeRack, field), `Missing pipeRack.${field}`);
+      }
+      assert.equal(exported.projectVariant, scenario.variant);
+      assert.equal(exported.pipeRack.schemaVersion, PIPE_RACK_STATE_SCHEMA_VERSION);
+      assert.equal(exported.reportEvidence.reportHistory.length, 1);
+      for (const field of PROJECT_REPORT_REVISION_FIELDS) {
+        assert.ok(Object.hasOwn(exported.reportEvidence.reportHistory[0], field), `Missing revision.${field}`);
+      }
+      assert.ok(exported.reportEvidence.reportHistory[0].inputHash, `Missing inputHash for ${scenario.variant}`);
+
+      const serializedText = JSON.stringify(exported);
+      resetPhase3Stores();
+      const imported = importPipeSolverProjectSnapshot(serializedText);
+      assert.equal(imported.ok, true, `${scenario.variant} import failed: ${imported.error}`);
+      assert.equal(useAppStore.getState().activeReportContext, null);
+      assert.equal(useAppStore.getState().resultsStale, true);
+      assert.equal(useExtendedStore.getState().results, null);
+      assert.equal(usePipeRackStore.getState().results, null);
+      assert.equal(useAppStore.getState().reportHistory.length, 1);
+      assert.equal(useAppStore.getState().reportHistory[0].revisionId, savedRevision.revisionId);
+      assert.equal(useAppStore.getState().reportHistory[0].runId, context.runId);
+      assert.equal(useAppStore.getState().reportHistory[0].settingsHash, context.settingsHash);
+      assert.equal(useAppStore.getState().reportHistory[0].reportStableHash, savedRevision.reportStableHash);
+      scenario.assertRestored(imported.project);
+
+      // Re-run after reopen creates a fresh runId & sequence while preserving saved history.
+      const rerunContext = useAppStore.getState().setActiveReportContext({
+        moduleId: `phase3-${scenario.variant}`,
+        title: `Phase 3 ${scenario.variant} Fresh Rerun`,
+        methodId: evalResult.methodId,
+        input: { variant: scenario.variant, rerun: true },
+        result: evalResult,
+        settings: useAppStore.getState().getResolvedEngineeringSettings(),
+      });
+      assert.notEqual(rerunContext.runId, context.runId);
+      assert.equal(useAppStore.getState().reportHistory.length, 1);
+    }
+
+    // Legacy Pipe Rack schema export/import still round-trips via original API
+    const legacyRackExport = usePipeRackStore.getState().exportState();
+    assert.equal(legacyRackExport.schemaVersion, PIPE_RACK_STATE_SCHEMA_VERSION);
+    usePipeRackStore.getState().addLine();
+    const expectedLineCount = legacyRackExport.lines.length;
+    usePipeRackStore.getState().importState(legacyRackExport);
+    assert.equal(usePipeRackStore.getState().lines.length, expectedLineCount);
+    assert.match(usePipeRackStore.getState().logStream.at(-1) || '', /Loaded piperack-state-v1 pipe rack snapshot/);
+  } finally {
+    resetPhase3Stores();
+  }
+});
+
+test('Phase 3: malformed or unknown-version project imports fail closed and leave project, settings, mock state, and reports untouched', () => {
+  resetPhase3Stores();
+  try {
+    useExtendedStore.getState().setActiveSubTab('2d');
+    useExtendedStore.getState().setMethodology('2D_BUNDLE');
+    useExtendedStore.getState().update2DDimension('Vx', 55);
+    useAppStore.getState().setEngineeringDefault('allowableStressPsi', 21500);
+    const context = useAppStore.getState().setActiveReportContext({
+      moduleId: 'phase3-existing',
+      title: 'Existing Report',
+      methodId: 'GC_ANCHOR_GUIDE_3EI',
+      input: { keep: true },
+      result: { status: 'SCREENING_ONLY' },
+      settings: useAppStore.getState().getResolvedEngineeringSettings(),
+    });
+    const rev = useAppStore.getState().saveReportRevision(
+      context.runId,
+      ({ revision, reportPayload }) => ({
+        markdown: '# Existing\n',
+        html: '<pre>Existing</pre>',
+        jsonSnapshot: { ...reportPayload, input: { keep: true }, revisionId: revision.revisionId },
+        pcfxDebug: null,
+      })
+    );
+    assert.ok(rev);
+    const validBase = exportPipeSolverProjectSnapshot();
+
+    // Reject bad payloads while active report context & project are open
+    for (const bad of [
+      '{not-valid-json',
+      { ...structuredClone(validBase), schemaVersion: 'pipe-solver-project-v99' },
+    ]) {
+      const outcome = importPipeSolverProjectSnapshot(typeof bad === 'string' ? bad : JSON.stringify(bad));
+      assert.equal(outcome.ok, false);
+      assert.equal(useAppStore.getState().activeReportContext?.runId, context.runId);
+      assert.equal(useAppStore.getState().reportHistory[0].revisionId, rev.revisionId);
+    }
+
+    usePipeSolverMockSession.getState().load('2d', PIPE_SOLVER_MOCKS['2d'][0]);
+    const beforeMock = usePipeSolverMockSession.getState().fixture?.id;
+
+    const badPayloads = [
+      '{not-valid-json',
+      { ...structuredClone(validBase), schemaVersion: 'pipe-solver-project-v99' },
+      { ...structuredClone(validBase), settings: { ...validBase.settings, allowableStressPsi: -10 } },
+      { ...structuredClone(validBase), projectVariant: 'imported-2d', imported2D: { ...validBase.imported2D, analysisPayload: null } },
+      { ...structuredClone(validBase), projectVariant: 'nested-rack', pipeRack: { ...validBase.pipeRack, lines: [validBase.pipeRack.lines[0]] } },
+      {
+        ...structuredClone(validBase),
+        extended: { ...validBase.extended, anchors: { anchor1: 'MISSING_NODE', anchor2: null } },
+      },
+      { ...structuredClone(validBase), workspace: { schema: 'unknown-rvm-schema/v9' } },
+      {
+        ...structuredClone(validBase),
+        reportEvidence: {
+          ...validBase.reportEvidence,
+          reportHistory: [
+            validBase.reportEvidence.reportHistory[0],
+            validBase.reportEvidence.reportHistory[0],
+          ],
+        },
+      },
+    ];
+
+    for (const bad of badPayloads) {
+      assert.throws(() => parseAndValidatePipeSolverProject(bad));
+      const outcome = importPipeSolverProjectSnapshot(typeof bad === 'string' ? bad : JSON.stringify(bad));
+      assert.equal(outcome.ok, false);
+      assert.ok(outcome.error && outcome.error.length > 0);
+      assert.equal(usePipeSolverMockSession.getState().fixture?.id, beforeMock);
+      assert.equal(useAppStore.getState().engineeringDefaults.allowableStressPsi, 21500);
+      assert.equal(useAppStore.getState().reportHistory.length, 1);
+      assert.equal(useAppStore.getState().reportHistory[0].revisionId, rev.revisionId);
+      assert.equal(useExtendedStore.getState().methodology, '2D_BUNDLE');
+    }
+  } finally {
+    resetPhase3Stores();
+  }
 });

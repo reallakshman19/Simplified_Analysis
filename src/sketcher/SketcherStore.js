@@ -1,7 +1,8 @@
 import { create } from 'zustand';
-import { useAppStore } from '../store/appStore';
-import { buildGraphFromComponents, buildComponentsFromGraph } from './GraphTranslator';
-import { sketcherToCanonicalGeometry, canonicalGeometryToSketcher } from '../core/geometry/adapters/sketcherToCanonicalGeometry';
+import { useAppStore } from '../store/appStore.js';
+import { resolveEngineeringSettings } from '../core/settings/resolveEngineeringSettings.js';
+import { buildGraphFromComponents, buildComponentsFromGraph } from './GraphTranslator.js';
+import { sketcherToCanonicalGeometry, canonicalGeometryToSketcher } from '../core/geometry/adapters/sketcherToCanonicalGeometry.js';
 import { convertSelectedNodeToBend, convertSelectedNodeToTee, convertSelectedNodeToOlet, autoConnectPipes as autoConnectPipesCmd, validateSketchCommand } from './commands/professionalDraftingCommands.js';
 import { exportSketchGraphToPCFX, importPCFXToSketchGraph, validatePCFXRoundtrip } from '../core/pcfx/pcfxRoundtripAdapter.js';
 import { serializePCFX, parsePCFXText, downloadTextFile, makePCFXFilename } from '../core/pcfx/pcfxFileUtils.js';
@@ -27,6 +28,40 @@ function sketchGraph({ nodes, segments }) {
 function finiteOrNull(value) {
   const parsed = Number(value);
   return Number.isFinite(parsed) ? parsed : null;
+}
+
+const SKETCH_MATERIAL_MAP = Object.freeze({
+  'CARBON STEEL': 'CARBON STEEL',
+  'STAINLESS STEEL': 'STAINLESS STEEL',
+  'ALLOY STEEL': 'ALLOY STEEL',
+  DUPLEX: 'DUPLEX',
+  COPPER: 'COPPER',
+  PVC: 'PVC',
+});
+
+/** Normalize appStore material names into Sketcher segment material tokens. */
+function toSketcherMaterial(material) {
+  const raw = String(material || '').trim().toUpperCase();
+  if (!raw) return 'CARBON STEEL';
+  if (SKETCH_MATERIAL_MAP[raw]) return SKETCH_MATERIAL_MAP[raw];
+  if (/STAINLESS|SS|304|316|18\s*CR/.test(raw)) return 'STAINLESS STEEL';
+  if (raw.includes('DUPLEX')) return 'DUPLEX';
+  if (raw.includes('ALLOY') || raw.includes('CHROME')) return 'ALLOY STEEL';
+  if (raw.includes('COPPER')) return 'COPPER';
+  if (raw.includes('PVC')) return 'PVC';
+  return 'CARBON STEEL';
+}
+
+/** Build initial Sketcher defaults from a resolved engineering settings snapshot. */
+function buildInitialSketchDefaults(settings = useAppStore.getState().getResolvedEngineeringSettings()) {
+  const resolved = resolveEngineeringSettings(settings);
+  return {
+    designTemperature: resolved.defaultOperateTemp_F,
+    defaultMaterial: toSketcherMaterial(resolved.defaultMaterial),
+    pipeDataSource: resolved.pipeDataSource,
+    materialDataSource: resolved.materialDataSource,
+    projectUnitSystem: resolved.projectUnitSystem,
+  };
 }
 
 function vectorLengthMm(a, b) {
@@ -184,8 +219,21 @@ export const useSketchStore = create((set, get) => ({
   setSnapNodeId: (id) => set({ snapNodeId: id }),
   gridSize: 100,
 
-  designTemperature: 450, // Global default temperature (F)
+  ...buildInitialSketchDefaults(),
   setDesignTemperature: (temp) => set({ designTemperature: temp }),
+  /** Pull global engineering defaults into Sketcher without clobbering manual overrides. */
+  syncDefaultsFromAppStore: ({ force = false, previousDefaults = null } = {}) => set((state) => {
+    const next = buildInitialSketchDefaults(useAppStore.getState().getResolvedEngineeringSettings());
+    const prev = previousDefaults ? buildInitialSketchDefaults(previousDefaults) : null;
+    const pick = (cur, prevVal, nextVal) => (force || !prev || cur === prevVal ? nextVal : cur);
+    return {
+      designTemperature: pick(state.designTemperature, prev?.designTemperature, next.designTemperature),
+      defaultMaterial: pick(state.defaultMaterial, prev?.defaultMaterial, next.defaultMaterial),
+      pipeDataSource: pick(state.pipeDataSource, prev?.pipeDataSource, next.pipeDataSource),
+      materialDataSource: pick(state.materialDataSource, prev?.materialDataSource, next.materialDataSource),
+      projectUnitSystem: pick(state.projectUnitSystem, prev?.projectUnitSystem, next.projectUnitSystem),
+    };
+  }),
 
   componentPlacementRatio: 50,
   setComponentPlacementRatio: (ratio) => set({ componentPlacementRatio: ratio }),
@@ -686,7 +734,7 @@ export const useSketchStore = create((set, get) => ({
 
   createSegment: (startNodeId, endNodeId, properties = {}) => {
       get().saveSnapshot();
-      const { segments } = get();
+      const { segments, defaultMaterial } = get();
 
       let maxNum = 0;
       segments.forEach(seg => {
@@ -698,8 +746,12 @@ export const useSketchStore = create((set, get) => ({
 
       const nextNumStr = String(maxNum + 1).padStart(3, '0');
       const id = `S${nextNumStr}`;
+      const segProps = { ...properties };
+      if ((segProps.type === undefined || segProps.type === 'PIPE') && segProps.material == null) {
+        segProps.material = defaultMaterial || 'CARBON STEEL';
+      }
 
-      set(s => ({ segments: [...s.segments, { id, startNode: startNodeId, endNode: endNodeId, ...properties }] }));
+      set(s => ({ segments: [...s.segments, { id, startNode: startNodeId, endNode: endNodeId, ...segProps }] }));
       return id;
   },
 
@@ -726,7 +778,7 @@ export const useSketchStore = create((set, get) => ({
       set({ nodes: {}, segments: [] });
   },
 
-  exportSketch: () => {
+  exportSketch: (options = {}) => {
       const { nodes, segments, workingPlane, workingElevation } = get();
       const data = { version: 1, workingPlane, workingElevation, nodes, segments };
       const json = JSON.stringify(data, null, 2);
@@ -734,7 +786,10 @@ export const useSketchStore = create((set, get) => ({
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `sketch_${new Date().toISOString().slice(0,19).replace(/[:T]/g,'-')}.json`;
+      const stamp = typeof options?.timestamp === 'string' && options.timestamp
+        ? options.timestamp
+        : `${Object.keys(nodes).length}n-${segments.length}s`;
+      a.download = `sketch_${stamp}.json`;
       document.body.appendChild(a);
       a.click();
       a.remove();
@@ -935,7 +990,7 @@ export const useSketchStore = create((set, get) => ({
               if (targetId && targetId === draftingState.startNodeId) return;
 
               const endId = targetId || createNode(pt3D, 'free');
-              createSegment(draftingState.startNodeId, endId, { type: 'PIPE', bore: 100, material: 'CARBON STEEL' });
+              createSegment(draftingState.startNodeId, endId, { type: 'PIPE', bore: 100, material: state.defaultMaterial || 'CARBON STEEL' });
 
               // Continue drawing from the new end node
               const nextPos = { x: pt3D[0], y: pt3D[1], z: pt3D[2] };
@@ -955,4 +1010,10 @@ useSketchStore.subscribe((state, previous) => {
   const app = useAppStore.getState();
   app.markResultsStale();
   if (app.analysisPayload?.source === 'sketcher') app.setAnalysisPayload(null);
+});
+
+useAppStore.subscribe((state, previous) => {
+  if (state.engineeringDefaults !== previous.engineeringDefaults) {
+    useSketchStore.getState().syncDefaultsFromAppStore({ previousDefaults: previous.engineeringDefaults });
+  }
 });

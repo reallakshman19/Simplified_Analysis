@@ -33,6 +33,85 @@ function renderRevision({ revision, reportPayload, activeReportContext }) {
   };
 }
 
+function ReportHistorySection({ reportHistory, inspectedRevisionId, onToggleInspect, onExportRevision }) {
+  const inspectedRevision = reportHistory.find((rev) => rev.revisionId === inspectedRevisionId) || null;
+  return (
+    <div style={{ marginBottom: 16 }}>
+      <h3 style={{ marginTop: 0, marginBottom: 12 }}>Report History</h3>
+      {reportHistory.length === 0 ? (
+        <div data-testid="report-history-empty" style={{ color: '#cbd5e1', fontSize: 12 }}>
+          No revisions saved yet.
+        </div>
+      ) : (
+        <div data-testid="report-history" style={{ background: '#0f172a', borderRadius: 8, overflow: 'hidden' }}>
+          <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 12 }}>
+            <thead>
+              <tr style={{ background: '#1a1a2e', borderBottom: '1px solid #334155' }}>
+                <th style={{ padding: 8, textAlign: 'left', color: '#94a3b8' }}>Revision</th>
+                <th style={{ padding: 8, textAlign: 'left', color: '#94a3b8' }}>Run ID</th>
+                <th style={{ padding: 8, textAlign: 'left', color: '#94a3b8' }}>Status</th>
+                <th style={{ padding: 8, textAlign: 'left', color: '#94a3b8' }}>Method</th>
+                <th style={{ padding: 8, textAlign: 'left', color: '#94a3b8' }}>Prepared</th>
+                <th style={{ padding: 8, textAlign: 'left', color: '#94a3b8' }}>Checked</th>
+                <th style={{ padding: 8, textAlign: 'left', color: '#94a3b8' }}>Approved</th>
+                <th style={{ padding: 8, textAlign: 'left', color: '#94a3b8' }}>Provenance</th>
+                <th style={{ padding: 8, textAlign: 'left', color: '#94a3b8' }}>Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              {reportHistory.map((rev) => {
+                const isInspected = inspectedRevisionId === rev.revisionId;
+                return (
+                  <tr key={rev.revisionId} data-testid={`report-history-row-${rev.revisionId}`} style={{ borderBottom: '1px solid #334155' }}>
+                    <td style={{ padding: 8, color: '#e2e8f0', fontFamily: 'monospace', fontSize: 11 }}>{rev.revisionId}</td>
+                    <td style={{ padding: 8, color: '#cbd5e1', fontFamily: 'monospace', fontSize: 11 }}>{rev.runId || '-'}</td>
+                    <td style={{ padding: 8, color: '#e2e8f0' }}>{rev.issueStatus}</td>
+                    <td style={{ padding: 8, color: '#e2e8f0' }}>{rev.methodId}</td>
+                    <td style={{ padding: 8, color: '#cbd5e1', fontSize: 11 }}>{rev.reviewerChecker?.preparedBy || '-'}</td>
+                    <td style={{ padding: 8, color: '#cbd5e1', fontSize: 11 }}>{rev.reviewerChecker?.checkedBy || '-'}</td>
+                    <td style={{ padding: 8, color: '#cbd5e1', fontSize: 11 }}>{rev.reviewerChecker?.approvedBy || '-'}</td>
+                    <td style={{ padding: 8, color: '#94a3b8', fontFamily: 'monospace', fontSize: 10 }}>
+                      {[rev.inputHash ? `in:${rev.inputHash}` : null, rev.settingsHash ? `cfg:${rev.settingsHash}` : null, rev.reportStableHash ? `rep:${rev.reportStableHash}` : null].filter(Boolean).join(' ') || '-'}
+                    </td>
+                    <td style={{ padding: 8, display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+                      <button
+                        type="button"
+                        data-testid={`report-history-view-${rev.revisionId}`}
+                        onClick={() => onToggleInspect(rev.revisionId)}
+                        style={{ padding: '4px 8px', borderRadius: 4, border: '1px solid #475569', background: isInspected ? '#1d4ed8' : '#1e293b', color: '#e2e8f0', cursor: 'pointer', fontSize: 11 }}
+                      >
+                        {isInspected ? 'Hide' : 'View'}
+                      </button>
+                      <button
+                        type="button"
+                        data-testid={`report-history-export-json-${rev.revisionId}`}
+                        onClick={() => onExportRevision(rev)}
+                        style={{ padding: '4px 8px', borderRadius: 4, border: '1px solid #334155', background: '#064e3b', color: '#d1fae5', cursor: 'pointer', fontSize: 11 }}
+                      >
+                        Export JSON
+                      </button>
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      )}
+      {inspectedRevision && (
+        <div data-testid="historical-report-viewer" style={{ marginTop: 12 }}>
+          <div style={{ background: '#1e293b', color: '#cbd5e1', padding: '8px 12px', borderRadius: 6, marginBottom: 8, fontSize: 12 }}>
+            Saved Historical Revision <strong>{inspectedRevision.revisionId}</strong> (Read-Only · Run ID: {inspectedRevision.runId || 'N/A'})
+          </div>
+          <pre data-testid="historical-report-preview" style={{ background: '#020617', color: '#e2e8f0', border: '1px solid #334155', borderRadius: 12, padding: 16, whiteSpace: 'pre-wrap' }}>
+            {inspectedRevision.markdown || JSON.stringify(inspectedRevision.jsonSnapshot || inspectedRevision, null, 2)}
+          </pre>
+        </div>
+      )}
+    </div>
+  );
+}
+
 export const ReportsTab = () => {
   const activeReportContext = useAppStore((state) => state.activeReportContext);
   const resultsStale = useAppStore((state) => state.resultsStale);
@@ -40,15 +119,33 @@ export const ReportsTab = () => {
   const updateReview = useAppStore((state) => state.updateReportReviewState);
   const reportHistory = useAppStore((state) => state.reportHistory);
   const saveReportRevision = useAppStore((state) => state.saveReportRevision);
+  const [inspectedRevisionId, setInspectedRevisionId] = React.useState(null);
 
-  // If no active report context, show placeholder
+  const toggleInspectRevision = (revisionId) => {
+    setInspectedRevisionId((current) => (current === revisionId ? null : revisionId));
+  };
+
+  const handleExportHistoricalRevision = (revision) => {
+    const bundle = createReportExportBundle({ revision });
+    downloadTextFile(bundle.json.filename, bundle.json.content, bundle.json.mimeType);
+  };
+
+  // If no active report context, show placeholder while exposing restored report history if present.
   if (!activeReportContext) {
     return (
       <div data-testid="reports-tab" style={{ padding: 24, color: '#fff', overflow: 'auto', height: '100%' }}>
         <h2 style={{ marginTop: 0 }}>Reports</h2>
-        <div data-testid="no-active-report" style={{ color: '#cbd5e1', marginTop: 16 }}>
+        <div data-testid="no-active-report" style={{ color: '#cbd5e1', marginTop: 16, marginBottom: 20 }}>
           No active calculation report is available. Run a calculation first.
         </div>
+        {reportHistory.length > 0 && (
+          <ReportHistorySection
+            reportHistory={reportHistory}
+            inspectedRevisionId={inspectedRevisionId}
+            onToggleInspect={toggleInspectRevision}
+            onExportRevision={handleExportHistoricalRevision}
+          />
+        )}
       </div>
     );
   }
@@ -295,41 +392,12 @@ export const ReportsTab = () => {
       </div>
 
       {/* Report History */}
-      <div style={{ marginBottom: 16 }}>
-        <h3 style={{ marginTop: 0, marginBottom: 12 }}>Report History</h3>
-        {reportHistory.length === 0 ? (
-          <div data-testid="report-history-empty" style={{ color: '#cbd5e1', fontSize: 12 }}>
-            No revisions saved yet.
-          </div>
-        ) : (
-          <div data-testid="report-history" style={{ background: '#0f172a', borderRadius: 8, overflow: 'hidden' }}>
-            <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 12 }}>
-              <thead>
-                <tr style={{ background: '#1a1a2e', borderBottom: '1px solid #334155' }}>
-                  <th style={{ padding: 8, textAlign: 'left', color: '#94a3b8' }}>Revision</th>
-                  <th style={{ padding: 8, textAlign: 'left', color: '#94a3b8' }}>Status</th>
-                  <th style={{ padding: 8, textAlign: 'left', color: '#94a3b8' }}>Method</th>
-                  <th style={{ padding: 8, textAlign: 'left', color: '#94a3b8' }}>Prepared</th>
-                  <th style={{ padding: 8, textAlign: 'left', color: '#94a3b8' }}>Checked</th>
-                  <th style={{ padding: 8, textAlign: 'left', color: '#94a3b8' }}>Approved</th>
-                </tr>
-              </thead>
-              <tbody>
-                {reportHistory.map((rev) => (
-                  <tr key={rev.revisionId} style={{ borderBottom: '1px solid #334155' }}>
-                    <td style={{ padding: 8, color: '#e2e8f0', fontFamily: 'monospace', fontSize: 11 }}>{rev.revisionId}</td>
-                    <td style={{ padding: 8, color: '#e2e8f0' }}>{rev.issueStatus}</td>
-                    <td style={{ padding: 8, color: '#e2e8f0' }}>{rev.methodId}</td>
-                    <td style={{ padding: 8, color: '#cbd5e1', fontSize: 11 }}>{rev.reviewerChecker?.preparedBy || '-'}</td>
-                    <td style={{ padding: 8, color: '#cbd5e1', fontSize: 11 }}>{rev.reviewerChecker?.checkedBy || '-'}</td>
-                    <td style={{ padding: 8, color: '#cbd5e1', fontSize: 11 }}>{rev.reviewerChecker?.approvedBy || '-'}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </div>
+      <ReportHistorySection
+        reportHistory={reportHistory}
+        inspectedRevisionId={inspectedRevisionId}
+        onToggleInspect={toggleInspectRevision}
+        onExportRevision={handleExportHistoricalRevision}
+      />
 
       {/* Report Preview */}
       <div style={{ marginBottom: 16 }}>

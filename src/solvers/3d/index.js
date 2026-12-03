@@ -27,17 +27,21 @@ function contract({ methodId = 'GC_BASIC_12EI', formulaIds, inputs, results, sta
   };
 }
 
-export function calcPipeSection({ od_in, wt_in }) {
-  const props = sectionProperties(Number(od_in), Number(wt_in));
+export function calcPipeSection({ od_in, wt_in, corrosionAllowance_in = 0, millTolerance_pct = 0 }) {
+  const ca = Number(corrosionAllowance_in) || 0;
+  const mill = Number(millTolerance_pct) || 0;
+  const props = sectionProperties(Number(od_in), Number(wt_in), ca, mill);
+  const adjusted = ca !== 0 || mill !== 0;
   return contract({
     moduleId: 'gc3d-core',
     formulaIds: ['PIPE_SECTION_I_HOLLOW_CIRCLE', 'PIPE_SECTION_Z_I_OVER_C'],
-    inputs: { od_in, wt_in },
+    inputs: adjusted ? { od_in, wt_in, corrosionAllowance_in: ca, millTolerance_pct: mill } : { od_in, wt_in },
     results: {
       Di: props.D_i,
       I: props.I,
       Z: props.Z,
-      r2: props.r2
+      r2: props.r2,
+      ...(adjusted ? { t_eff: props.t_eff } : {}),
     }
   });
 }

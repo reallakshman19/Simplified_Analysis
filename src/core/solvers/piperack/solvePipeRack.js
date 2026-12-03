@@ -100,6 +100,15 @@ export function solvePipeRack(lines = [], globalSettings = {}, methodology = 'FL
 
   const overallStatus = getWorstStatus([loopOrderResult.status, spacingStatus, ...rackResults.map((line) => line.status)]);
   const governingLine = rackResults.reduce((best, line) => (!best || line.dimensions.L_req_ft > best.dimensions.L_req_ft ? line : best), null);
+  const hasMistLines = rackResults.some((line) => line.mistResult !== null)
+    || (Array.isArray(lines) && lines.some((line) => Boolean(line?.hasVessel || line?.requiresMistCheck)));
+  const methodologyUsed = methodology === '2D_BUNDLE'
+    ? (hasMistLines
+        ? 'Simp. 2D Bundle Equations (Pipe Rack Loop + Friction) + MIST'
+        : 'Simp. 2D Bundle Equations (Pipe Rack Loop + Friction)')
+    : (hasMistLines
+        ? 'Fluor Pipe Rack Loop Screening + MIST'
+        : 'Fluor Pipe Rack Loop Screening');
 
   return {
     schemaVersion: 'piperack-result-v2',
@@ -146,6 +155,7 @@ export function solvePipeRack(lines = [], globalSettings = {}, methodology = 'FL
     ],
     meta: {
       methodology,
+      methodologyUsed,
       anchorDistanceFt,
       allowableStressPsi: loopOrderResult.summary?.allowableStressPsi ?? null,
       defaultSpacingFt,
@@ -155,7 +165,7 @@ export function solvePipeRack(lines = [], globalSettings = {}, methodology = 'FL
       warningCount: (loopOrderResult.warnings || []).length,
       diagnosticCount: diagnostics.length
     },
-    methodologyUsed: methodology === '2D_BUNDLE' ? 'SIMPLIFIED_RACK_METHOD' : 'KELLOGG_MIST',
+    methodologyUsed,
     governingLine: governingLine ? { id: governingLine.id } : { id: 'None' }
   };
 }

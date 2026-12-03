@@ -1,8 +1,9 @@
 import { create } from 'zustand';
-import { getSIFData } from './GC3DSIFEngine';
-import { getMaterialProperties } from '../utils/materialUtils';
-import { solveGC3D } from '../solvers/3d/solveGC3D.js';
-import { useAppStore } from '../store/appStore';
+import { getSIFData } from './GC3DSIFEngine.js';
+import { getMaterialProperties } from '../utils/materialUtils.js';
+import { solveByTopologyRouterSync } from '../core/solvers/routing/solveByTopologyRouter.js';
+import { resolveEffectivePipeSection } from '../core/solvers/gc3d/GC3DCalcEngine.js';
+import { useAppStore } from '../store/appStore.js';
 import { publishActiveReportContext } from '../reporting/publishActiveReportContext.js';
 import { build3DSimplifiedModelContract, validate3DSimplifiedModelContract, build3DSimplifiedModelSummary, build3DSimplifiedPropertySummary } from './model/3dSimplifiedModelContract.js';
 import { solve3DSimplifiedSupportLoads } from './solvers/supportLoadSolver.js';
@@ -10,13 +11,40 @@ import { create3DSimplifiedReport } from './reporting/create3DSimplifiedReport.j
 import { resolvePipeDimensions } from '../core/geometry/pipeSchedules.js';
 import { canonicalToGC3D } from '../core/geometry/adapters/canonicalToGC3D.js';
 import { readFiniteNumber } from '../core/solvers/readFiniteNumber.js';
+import { resolveEngineeringSettings } from '../core/settings/resolveEngineeringSettings.js';
 
-/** Return SIF data for a valid hollow pipe section in inches. */
-function fittingDataForSegment({ compType, od_in, wt_in }) {
-  if (Number.isFinite(od_in) && Number.isFinite(wt_in) && wt_in > 0 && od_in > 2 * wt_in) {
-    return getSIFData(compType, od_in, wt_in, true, 'LR');
+const toAnalysisMaterial = (material) => {
+  const text = String(material ?? '').trim();
+  if (!text || text === 'Carbon Steel') return 'Carbon steels, C ≤ 0.3%';
+  if (text === 'Austenitic Stainless Steel 18 Cr 8 Ni') return 'Austenitic steels (TP304, 310, 316, 321, 347)';
+  return text;
+};
+
+const toAnalysisUnitSystem = (projectUnitSystem) => (
+  ['metric', 'si'].includes(String(projectUnitSystem).toLowerCase()) ? 'si' : 'imperial'
+);
+
+const computeAllowableSa = (f, Sc_psi, Sh_psi) => f * (1.25 * Sc_psi + 0.25 * Sh_psi);
+
+/** Return SIF data for a valid hollow pipe section in inches, incorporating wall allowances. */
+function fittingDataForSegment({ id, startNode, endNode, compType, od_in, wt_in, length_in = 1, corrosionAllowance_in, millTolerance_pct }, globalParams = {}) {
+  const sec = resolveEffectivePipeSection({ id, startNode, endNode, od_in, wt_in, length_in: length_in || 1, corrosionAllowance_in, millTolerance_pct }, globalParams);
+  if (sec.ok) {
+    return getSIFData(compType, sec.odIn, sec.effectiveWallIn, true, 'LR');
   }
   return null;
+}
+
+function recomputeFittingMap(segments = [], existingFittingData = {}, params = {}) {
+  const next = { ...existingFittingData };
+  for (const seg of segments) {
+    const computed = fittingDataForSegment(seg, params);
+    const prev = existingFittingData[seg.id];
+    if (computed && (!prev || prev.BRLEN_in == null && prev.BRLEN_mm == null && prev.R_e !== undefined)) {
+      next[seg.id] = computed;
+    }
+  }
+  return next;
 }
 
 function finiteOrNull(value) {
@@ -39,40 +67,68 @@ function normalizeSupportRestraint(raw = {}) {
   };
 }
 
+function buildInitialAnalysisState() {
+  const resolved = useAppStore.getState().getResolvedEngineeringSettings();
+  const installTemp_F = resolved.defaultInstallTemp_F;
+  const designTemp_F = resolved.defaultOperateTemp_F !== 300 ? resolved.defaultOperateTemp_F : 450;
+  const Sc_psi = resolved.allowableStressPsi;
+  const Sh_psi = resolved.allowableStressPsi === 20000 ? 19400 : resolved.allowableStressPsi;
+  const f = 1.0;
+
+  return {
+    nodes: {},
+    segments: [],
+    includeSIF: true,
+    activeSolver: 'GC3D',
+    params: {
+      deltaT_F: Math.max(0, designTemp_F - installTemp_F),
+      installTemp_F,
+      designTemp_F,
+      E_psi: 27000000,
+      alpha_in_in_F: 6.72e-6,
+      Sc_psi,
+      Sh_psi,
+      f,
+      Sa_psi: computeAllowableSa(f, Sc_psi, Sh_psi),
+      corrosionAllowance_in: resolved.corrosionAllowance_in,
+      millTolerance_pct: resolved.millTolerance_pct,
+    },
+    fittingData: {},
+    legResults: [],
+    nodeResults: [],
+    criticalNode: null,
+    overallResult: null,
+    solverDiagnostics: [],
+    importDiagnostics: [],
+    debugLog: [],
+    logCounter: 0,
+    splitCounter: 0,
+    selectedSegmentIds: new Set(),
+    selectedNodeId: null,
+    activeSubTab: '3dview',
+    colorMode: 'type', // 'type', 'material', 'od', 'wt'
+    activeTool: 'select', // 'select', 'anchor'
+    snapNodeId: null, // OSnap support for GC3D
+    cameraViewMode: 'auto', // 'auto', 'top', 'iso', 'front', 'selected'
+    unitSystem: toAnalysisUnitSystem(resolved.projectUnitSystem),
+    consoleCollapsed: false,
+    dataGridCollapsed: false,
+    config: {
+      gridSnap_mm: 100,
+      displayPrecision: { stress: 0, sif: 3, length: 1, force: 0 },
+      defaultMaterial: toAnalysisMaterial(resolved.defaultMaterial),
+      sifMinimum: 1.0,
+      shortDropLimit_ft: resolved.shortDropLimit_ft,
+      pipeDataSource: resolved.pipeDataSource,
+      materialDataSource: resolved.materialDataSource,
+    },
+  };
+}
+
 export const useAnalysisStore = create((set, get) => ({
-  nodes: {},
-  segments: [],
-  includeSIF: true,
-  activeSolver: 'GC3D',
-  params: {
-    deltaT_F: 380,
-    installTemp_F: 70,
-    designTemp_F: 450,
-    E_psi: 27000000,
-    alpha_in_in_F: 6.72e-6,
-    Sc_psi: 20000,
-    Sh_psi: 19400,
-    f: 1.0,
-    Sa_psi: 29850,
-  },
-  fittingData: {},
-  legResults: [],
-  nodeResults: [],
-  criticalNode: null,
-  overallResult: null,
-  solverDiagnostics: [],
-  importDiagnostics: [],
-  debugLog: [],
-  logCounter: 0,
-  splitCounter: 0,
-  selectedSegmentIds: new Set(),
-  selectedNodeId: null,
-  activeSubTab: '3dview',
-  colorMode: 'type', // 'type', 'material', 'od', 'wt'
+  ...buildInitialAnalysisState(),
   setColorMode: (mode) => set({ colorMode: mode }),
-  activeTool: 'select', // 'select', 'anchor'
   setActiveTool: (tool) => set({ activeTool: tool, selectedSegmentIds: new Set(), selectedNodeId: null }),
-  snapNodeId: null, // OSnap support for GC3D
   setSnapNodeId: (id) => set({ snapNodeId: id }),
   convertNodeToAnchor: (id) => {
     const { nodes } = get();
@@ -88,18 +144,59 @@ export const useAnalysisStore = create((set, get) => ({
       get().runAnalysis(); // Instantly trigger Pure Solver to recalculate constraints
     }
   },
-  cameraViewMode: 'auto', // 'auto', 'top', 'iso', 'front', 'selected'
   setCameraViewMode: (mode) => set({ cameraViewMode: mode }),
-  unitSystem: 'imperial',
-  consoleCollapsed: false,
-  dataGridCollapsed: false,
+  getUnitSystem: () => toAnalysisUnitSystem(useAppStore.getState().getResolvedEngineeringSettings().projectUnitSystem),
+  syncDefaultsFromAppStore: ({ force = false, previousDefaults = null } = {}) => set((state) => {
+    const next = useAppStore.getState().getResolvedEngineeringSettings();
+    const prev = previousDefaults ? resolveEngineeringSettings(previousDefaults) : null;
+    const prevSc = prev?.allowableStressPsi;
+    const prevSh = prevSc === 20000 ? 19400 : prevSc;
+    const Sc_psi = (force || !prev || state.params.Sc_psi === prevSc) ? next.allowableStressPsi : state.params.Sc_psi;
+    const Sh_psi = (force || !prev || state.params.Sh_psi === prevSh || state.params.Sh_psi === prevSc)
+      ? (next.allowableStressPsi === 20000 ? 19400 : next.allowableStressPsi)
+      : state.params.Sh_psi;
+    const installTemp_F = (force || !prev || state.params.installTemp_F === prev.defaultInstallTemp_F)
+      ? next.defaultInstallTemp_F
+      : state.params.installTemp_F;
+    const designTemp_F = (force || (prev && next.defaultOperateTemp_F !== prev.defaultOperateTemp_F && (state.params.designTemp_F === prev.defaultOperateTemp_F || state.params.designTemp_F === 450)))
+      ? next.defaultOperateTemp_F
+      : state.params.designTemp_F;
+    const corrosionAllowance_in = (force || !prev || state.params.corrosionAllowance_in === prev.corrosionAllowance_in)
+      ? next.corrosionAllowance_in
+      : state.params.corrosionAllowance_in;
+    const millTolerance_pct = (force || !prev || state.params.millTolerance_pct === prev.millTolerance_pct)
+      ? next.millTolerance_pct
+      : state.params.millTolerance_pct;
+    const defaultMaterial = (force || !prev || state.config.defaultMaterial === toAnalysisMaterial(prev.defaultMaterial))
+      ? toAnalysisMaterial(next.defaultMaterial)
+      : state.config.defaultMaterial;
+
+    const nextParams = {
+      ...state.params,
+      Sc_psi,
+      Sh_psi,
+      Sa_psi: computeAllowableSa(state.params.f, Sc_psi, Sh_psi),
+      installTemp_F,
+      designTemp_F,
+      deltaT_F: Math.max(0, designTemp_F - installTemp_F),
+      corrosionAllowance_in,
+      millTolerance_pct,
+    };
+
+    return {
+      unitSystem: toAnalysisUnitSystem(next.projectUnitSystem),
+      params: nextParams,
+      fittingData: recomputeFittingMap(state.segments, state.fittingData, nextParams),
+      config: {
+        ...state.config,
+        defaultMaterial,
+        shortDropLimit_ft: next.shortDropLimit_ft,
+        pipeDataSource: next.pipeDataSource,
+        materialDataSource: next.materialDataSource,
+      },
+    };
+  }),
   toggleDataGrid: () => set(s => ({ dataGridCollapsed: !s.dataGridCollapsed })),
-  config: {
-    gridSnap_mm: 100,
-    displayPrecision: { stress: 0, sif: 3, length: 1, force: 0 },
-    defaultMaterial: 'Carbon steels, C ≤ 0.3%',
-    sifMinimum: 1.0,
-  },
 
   setNodes: (nodes) => {
     set({ nodes, legResults: [], nodeResults: [], criticalNode: null, overallResult: null, solverDiagnostics: [], importDiagnostics: [] });
@@ -108,19 +205,26 @@ export const useAnalysisStore = create((set, get) => ({
   setSegments: (segments) => { set({ segments }); get().runAnalysis(); },
   setIncludeSIF: (val) => { set({ includeSIF: val }); get().runAnalysis(); },
   setActiveSolver: (solver) => {
-    if (solver !== 'GC3D') {
-      get().log('SOLVER_GUARD', `Blocked unsupported 3D solver selection: ${solver}. Phase 1 allows deterministic GC3D only.`);
+    if (!['GC3D', 'BRANCH_SCREENING'].includes(solver)) {
+      get().log('SOLVER_GUARD', `Blocked unsupported 3D solver selection: ${solver}. Topology router allows GC3D and Branch Screening only.`);
       set({ activeSolver: 'GC3D' });
       get().runAnalysis();
       return;
     }
-    set({ activeSolver: 'GC3D' });
+    set({ activeSolver: solver });
     get().runAnalysis();
   },
   setParams: (p) => {
-    set(s => ({ params: { ...s.params, ...p } }));
-    const { f, Sc_psi, Sh_psi } = { ...get().params, ...p };
-    set(s => ({ params: { ...s.params, Sa_psi: f * (1.25 * Sc_psi + 0.25 * Sh_psi) } }));
+    set(s => {
+      const merged = { ...s.params, ...p };
+      const { f, Sc_psi, Sh_psi } = merged;
+      const nextParams = { ...merged, Sa_psi: f * (1.25 * Sc_psi + 0.25 * Sh_psi) };
+      const wallChanged = p && (p.corrosionAllowance_in !== undefined || p.millTolerance_pct !== undefined);
+      return {
+        params: nextParams,
+        ...(wallChanged ? { fittingData: recomputeFittingMap(s.segments, s.fittingData, nextParams) } : {}),
+      };
+    });
     get().runAnalysis();
   },
   toggleSegmentSelection: (id, multi) => set((s) => {
@@ -135,7 +239,10 @@ export const useAnalysisStore = create((set, get) => ({
   setSelectedNode: (id) => set({ selectedNodeId: id, selectedSegmentIds: new Set() }),
   clearSelection: () => set({ selectedSegmentIds: new Set(), selectedNodeId: null }),
   setActiveSubTab: (tab) => set({ activeSubTab: tab }),
-  setUnitSystem: (sys) => set({ unitSystem: sys }),
+  setUnitSystem: (sys) => {
+    const projectUnitSystem = ['si', 'metric'].includes(String(sys).toLowerCase()) ? 'metric' : 'imperial';
+    useAppStore.getState().setEngineeringDefault('projectUnitSystem', projectUnitSystem);
+  },
   toggleConsole: () => set(s => ({ consoleCollapsed: !s.consoleCollapsed })),
   log: (step, msg) => set(s => {
     const sequence = s.logCounter || 0;
@@ -202,13 +309,13 @@ export const useAnalysisStore = create((set, get) => ({
       const seg = newSegments[segIdx];
       newSegments[segIdx] = { ...seg, ...updates };
 
-      if (updates.od_in !== undefined || updates.wt_in !== undefined) {
+      if (updates.od_in !== undefined || updates.wt_in !== undefined || updates.corrosionAllowance_in !== undefined || updates.millTolerance_pct !== undefined) {
         const edited = newSegments[segIdx];
         edited.od_mm = edited.od_in == null ? null : edited.od_in * 25.4;
         edited.wall_mm = edited.wt_in == null ? null : edited.wt_in * 25.4;
         edited.pipe = { ...edited.pipe, od_mm: edited.od_mm, wall_mm: edited.wall_mm };
         edited.pipeSectionSource = 'manual-3d-segment-properties';
-        const data = fittingDataForSegment(edited);
+        const data = fittingDataForSegment(edited, get().params);
         if (data) newFittingData[segId] = data;
         else delete newFittingData[segId];
       }
@@ -230,13 +337,12 @@ export const useAnalysisStore = create((set, get) => ({
         if (props && props.E) {
             const E_psi = parseFloat(props.E) / 0.00689476;
             const alpha_F = parseFloat(props.alpha) / 1.8;
-            const Sa_psi = parseFloat(props.Sa) / 0.00689476;
             set(s => ({
                 params: {
                     ...s.params,
                     E_psi,
                     alpha_in_in_F: alpha_F,
-                    Sa_psi
+                    Sa_psi: computeAllowableSa(s.params.f, s.params.Sc_psi, s.params.Sh_psi),
                 }
             }));
         }
@@ -310,7 +416,7 @@ export const useAnalysisStore = create((set, get) => ({
         newFittingData[seg2.id] = { ...newFittingData[origSeg.id] };
         delete newFittingData[origSeg.id];
     } else {
-        const data = fittingDataForSegment(origSeg);
+        const data = fittingDataForSegment(origSeg, get().params);
         if (data) {
           newFittingData[seg1.id] = data;
           newFittingData[seg2.id] = { ...data };
@@ -324,31 +430,33 @@ export const useAnalysisStore = create((set, get) => ({
   runAnalysis: () => {
     get().clearLog();
     const { nodes, segments, params, includeSIF, fittingData, importDiagnostics } = get();
+    const resolvedSettings = useAppStore.getState().getResolvedEngineeringSettings();
 
-    // Phase 1 safety rule: the active 3D tab is GC3D-only until non-GC3D
-    // methodologies are routed through the vetted calc-extended engine.
     const payload = JSON.parse(JSON.stringify({
         nodes,
         segments,
         params,
         fittingData,
         includeSIF,
-        activeSolver: 'GC3D'
+        shortDropLimit_ft: resolvedSettings.shortDropLimit_ft,
+        pipeDataSource: resolvedSettings.pipeDataSource,
+        materialDataSource: resolvedSettings.materialDataSource,
     }));
 
-    const result = solveGC3D(payload);
+    const result = solveByTopologyRouterSync(payload);
+    const selectedSolver = result.routing?.selectedSolver === 'BRANCH_SCREENING' ? 'BRANCH_SCREENING' : 'GC3D';
     const diagnostics = [...importDiagnostics, ...(result.diagnostics || [])];
     const hasGeometry = segments.length > 0 && Object.keys(nodes).length > 0;
     const model = hasGeometry ? build3DSimplifiedModelContract({ nodes, segments, fittingData, params, source: '3d-analysis-store' }) : null;
     const validation = model ? validate3DSimplifiedModelContract(model) : null;
     // A completed stress check still needs a valid model before it can report a pass.
     const modelBlocksResult = (result.status === 'PASSED' && validation?.status !== 'READY') ||
-        (result.status === 'SCREENING_ONLY' && validation?.status === 'BLOCKED');
+        (['SCREENING_ONLY', 'BRANCH_SCREENING_ONLY'].includes(result.status) && validation?.status === 'BLOCKED');
     const status = modelBlocksResult ? 'NOT_QUALIFIED' : result.status;
 
-    const res = result.results;
+    const res = result.results || {};
     set({
-        activeSolver: 'GC3D',
+        activeSolver: selectedSolver,
         legResults: res.legResults || [],
         nodeResults: res.nodeResults || [],
         criticalNode: res.criticalNode || null,
@@ -371,6 +479,8 @@ export const useAnalysisStore = create((set, get) => ({
       result: {
         ...result, status, results: { ...res, overallResult: status },
         engineeringDataSource: {
+          pipeDataSource: resolvedSettings.pipeDataSource,
+          materialDataSource: resolvedSettings.materialDataSource,
           pipeSections: model.segments.map(({ id, provenance }) => ({ segmentId: id, source: provenance?.pipeSectionSource ?? null })),
         },
         formulaIds: [...new Set([...(result.formulaIds || []), ...report.formulaIds])], report, supportLoads,
@@ -393,14 +503,19 @@ export const useAnalysisStore = create((set, get) => ({
     const material = segments[0].material;
     const props = material ? getMaterialProperties(material, tempC, null, null) : null;
     const materialParams = Number(props?.E) > 0
-      ? { E_psi: Number(props.E) / 0.00689476, alpha_in_in_F: Number(props.alpha) / 1.8, Sa_psi: Number(props.Sa) / 0.00689476 }
+      ? {
+          E_psi: Number(props.E) / 0.00689476,
+          alpha_in_in_F: Number(props.alpha) / 1.8,
+          Sa_psi: computeAllowableSa(params.f, params.Sc_psi, params.Sh_psi),
+        }
       : {};
+    const nextParams = { ...params, ...materialParams };
     set({
       nodes,
       segments,
-      fittingData,
+      fittingData: recomputeFittingMap(segments, fittingData, nextParams),
       importDiagnostics: diagnostics,
-      params: { ...params, ...materialParams },
+      params: nextParams,
       selectedSegmentIds: new Set(),
       selectedNodeId: null,
       snapNodeId: null,
@@ -425,9 +540,14 @@ export const useAnalysisStore = create((set, get) => ({
         n1.pos[2] + (n2.pos[2] - n1.pos[2]) * ratio,
     ];
 
-    const newNodeId = `N_split_${Date.now()}`;
-    const newSeg1Id = `S_${Date.now()}_1`;
-    const newSeg2Id = `S_${Date.now()}_2`;
+    let splitCounter = state.splitCounter || 0;
+    let newNodeId = `N_split_${splitCounter}`;
+    while (state.nodes[newNodeId]) {
+      splitCounter += 1;
+      newNodeId = `N_split_${splitCounter}`;
+    }
+    const newSeg1Id = `S_${splitCounter}_1`;
+    const newSeg2Id = `S_${splitCounter}_2`;
 
     const newNodes = { ...state.nodes, [newNodeId]: { pos: newPos, type: 'free' } };
 
@@ -438,7 +558,7 @@ export const useAnalysisStore = create((set, get) => ({
     newSegments.push({ ...seg, id: newSeg1Id, endNode: newNodeId, length_in: seg.length_in * ratio });
     newSegments.push({ ...seg, id: newSeg2Id, startNode: newNodeId, length_in: seg.length_in * (1 - ratio) });
 
-    set({ nodes: newNodes, segments: newSegments });
+    set({ nodes: newNodes, segments: newSegments, splitCounter: splitCounter + 1 });
     get().runAnalysis();
   },
 
@@ -603,7 +723,7 @@ export const useAnalysisStore = create((set, get) => ({
           };
 
           segments.push(gcSeg);
-          const data = fittingDataForSegment(gcSeg);
+          const data = fittingDataForSegment(gcSeg, get().params);
           if (data) fittingData[gcSeg.id] = data;
       });
 
@@ -622,9 +742,8 @@ export const useAnalysisStore = create((set, get) => ({
       // Apply global settings (Design Temperature)
       const currentParams = { ...get().params };
       if (sketchSettings.designTemperature) {
-          currentParams.deltaT_F = sketchSettings.designTemperature; // Approximation: assuming ambient is 0 for simplicity, or we just override the parameter. Usually deltaT is Design Temp - 70F.
-          // Let's set deltaT to Design Temp - 70
-          currentParams.deltaT_F = sketchSettings.designTemperature - 70;
+          currentParams.designTemp_F = sketchSettings.designTemperature;
+          currentParams.deltaT_F = Math.max(0, sketchSettings.designTemperature - (currentParams.installTemp_F ?? 70));
       }
 
       set({ nodes, segments, fittingData, params: currentParams, importDiagnostics: [] });
@@ -632,6 +751,15 @@ export const useAnalysisStore = create((set, get) => ({
   },
 
 }));
+
+useAppStore.subscribe((state, previous) => {
+  if (state.engineeringDefaults !== previous.engineeringDefaults) {
+    useAnalysisStore.getState().syncDefaultsFromAppStore({ previousDefaults: previous.engineeringDefaults });
+    if (useAnalysisStore.getState().overallResult !== null) {
+      useAnalysisStore.setState({ legResults: [], nodeResults: [], criticalNode: null, overallResult: null });
+    }
+  }
+});
 
 // PLACEHOLDERS
 export function joinSegments(segId1, segId2) { console.warn('[GC3D] PLACEHOLDER: joinSegments() called but not implemented'); return null; }

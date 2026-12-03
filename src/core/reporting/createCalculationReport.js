@@ -35,7 +35,10 @@ export function createCalculationReport({
   input = null,
   result = null,
   diagnostics = [],
-  notes = []
+  notes = [],
+  settings = null,
+  reportTimestampPolicy = undefined,
+  createdSequence = undefined
 } = {}) {
   const warnings = [
     ...(Array.isArray(result?.warnings) ? result.warnings : []),
@@ -51,6 +54,8 @@ export function createCalculationReport({
     module,
     status: normaliseLegacyStatus(result || {}),
     methodId: inferMethodId(module, result || {}),
+    ...(input?.methodology ? { methodology: input.methodology } : {}),
+    ...((result?.meta?.methodologyUsed || result?.methodologyUsed) ? { methodologyLabel: result?.meta?.methodologyUsed || result?.methodologyUsed } : {}),
     formulaIds: inferFormulaIds(module, result || {}),
     unitSystem: result?.unitSystem || 'imperial',
     benchmarkStatus: result?.benchmarkStatus || 'NOT_RUN',
@@ -59,6 +64,9 @@ export function createCalculationReport({
     diagnostics: allDiagnostics,
     warnings,
     notes,
+    ...(settings ? { settings } : {}),
+    ...(reportTimestampPolicy ? { reportTimestampPolicy } : {}),
+    ...(createdSequence ? { createdSequence } : {}),
     engineeringDataSource: result?.engineeringDataSource || result?.dataSource || {},
     formulaExpressions: result?.formulaExpressions || result?.formulas || result?.formulaTrace || [],
     substitutions: result?.substitutions || {},

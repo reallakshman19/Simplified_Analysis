@@ -118,6 +118,40 @@ export const METHOD_REGISTRY = {
     limitations: [],
     benchmarkCaseIds: ['EXT-FLANG-001']
   },
+  FLUOR_GUIDED_CANTILEVER_MIST: {
+    methodId: 'FLUOR_GUIDED_CANTILEVER_MIST',
+    title: 'Fluor 3D guided cantilever (3EI/L³) + MIST + Koves screening',
+    discipline: 'mechanical-piping',
+    qualificationLevel: 'SCREENING',
+    applicableModules: ['calc-extended'],
+    formulaIds: [
+      'GUIDED_CANTILEVER_F_3EID_OVER_L3',
+      'CANTILEVER_STRESS_M_OVER_Z',
+      'MIST_VENDOR_LOAD_SCREENING',
+      'KOVES_EQUIVALENT_LOAD'
+    ],
+    requiredInputs: ['nodes', 'segments', 'anchors', 'inputs'],
+    requiredUnits: { coordinate: 'ft', force: 'lbf', stress: 'psi', moment: 'in-lbf', pressure: 'psi' },
+    limitations: ['Two-anchor orthogonal screening only (Guided Cantilever + MIST + Koves); not a final code-compliance stress analysis.'],
+    benchmarkCaseIds: []
+  },
+  '2D_BUNDLE_GUIDED_CANTILEVER': {
+    methodId: '2D_BUNDLE_GUIDED_CANTILEVER',
+    title: 'Simp. 2D Bundle equations (3EI/L³ with guide friction) + MIST + Koves screening',
+    discipline: 'mechanical-piping',
+    qualificationLevel: 'SCREENING',
+    applicableModules: ['calc-extended'],
+    formulaIds: [
+      'GUIDED_CANTILEVER_F_3EID_OVER_L3',
+      'CANTILEVER_STRESS_M_OVER_Z',
+      'MIST_VENDOR_LOAD_SCREENING',
+      'KOVES_EQUIVALENT_LOAD'
+    ],
+    requiredInputs: ['nodes', 'segments', 'anchors', 'inputs'],
+    requiredUnits: { coordinate: 'ft', force: 'lbf', stress: 'psi', moment: 'in-lbf', pressure: 'psi' },
+    limitations: ['Two-anchor orthogonal screening only (Simp. 2D Bundle friction factor + MIST + Koves); not a final code-compliance stress analysis.'],
+    benchmarkCaseIds: []
+  },
 
   PIPE_DATA_LOOKUP: {
     methodId: 'PIPE_DATA_LOOKUP',
@@ -178,6 +212,133 @@ export const METHOD_REGISTRY = {
     requiredUnits: {},
     limitations: ['Markdown report is a calculation sheet, not a formal signed engineering report.'],
     benchmarkCaseIds: ['RPT-002', 'RPT-003', 'RPT-MISSING-PIPE-DATA-001', 'RPT-NOT-QUALIFIED-VENDOR-LOAD-001', 'RPT-SCREENING-ONLY-001', 'RPT-FAILED-001']
+  },
+  SIMPLIFIED_2D_L_SHAPE: {
+    methodId: 'SIMPLIFIED_2D_L_SHAPE',
+    title: 'Simplified 2D L-shape guided cantilever screening',
+    discipline: 'mechanical-piping',
+    qualificationLevel: 'SCREENING',
+    applicableModules: ['simplified-2d'],
+    formulaIds: ['THERMAL_EXPANSION_ALPHA_L_DT', 'GUIDED_CANTILEVER_M_FL_OVER_2', 'SIMPLIFIED_2D_REQUIRED_LEG'],
+    requiredInputs: ['segments', 'E', 'od', 'Sa'],
+    requiredUnits: { length: 'in', stress: 'psi' },
+    limitations: ['Axis-grouped screening check only; verify elbow SIFs and nozzle loads before final design.'],
+    benchmarkCaseIds: ['SPL2-L-BEND-001']
+  },
+  SIMPLIFIED_2D_Z_SHAPE: {
+    methodId: 'SIMPLIFIED_2D_Z_SHAPE',
+    title: 'Simplified 2D Z-shape series flexural sharing screening',
+    discipline: 'mechanical-piping',
+    qualificationLevel: 'SCREENING',
+    applicableModules: ['simplified-2d'],
+    formulaIds: ['THERMAL_EXPANSION_ALPHA_L_DT', 'SIMPLIFIED_2D_Z_SERIES_SHARING', 'SIMPLIFIED_2D_REQUIRED_LEG'],
+    requiredInputs: ['segments', 'E', 'od', 'Sa'],
+    requiredUnits: { length: 'in', stress: 'psi' },
+    limitations: ['Assumes guided cantilever boundary compliance across parallel legs; not a full 3D flexibility check.'],
+    benchmarkCaseIds: ['SPL2-Z-BEND-002']
+  },
+  SIMPLIFIED_2D_LOOP_OR_MULTI_LEG: {
+    methodId: 'SIMPLIFIED_2D_LOOP_OR_MULTI_LEG',
+    title: 'Simplified 2D Kellogg SPL2 elastic-center loop screening',
+    discipline: 'mechanical-piping',
+    qualificationLevel: 'SCREENING',
+    applicableModules: ['simplified-2d'],
+    formulaIds: ['KELLOGG_LOOP_ELASTIC_CENTER', 'GUIDED_CANTILEVER_M_FL_OVER_2'],
+    requiredInputs: ['segments', 'E', 'od', 't', 'Sa'],
+    requiredUnits: { length: 'ft/in', stress: 'psi', force: 'lbf' },
+    limitations: ['Kellogg 1.5D LR elbow elastic-center loop method when wall thickness t is supplied; otherwise multi-leg fallback.'],
+    benchmarkCaseIds: ['SPL2-U-LOOP-003']
+  },
+  SIMPLIFIED_2D_OFFSET: {
+    methodId: 'SIMPLIFIED_2D_OFFSET',
+    title: 'Simplified 2D sloped/orthogonal offset screening',
+    discipline: 'mechanical-piping',
+    qualificationLevel: 'SCREENING',
+    applicableModules: ['simplified-2d'],
+    formulaIds: ['THERMAL_EXPANSION_ALPHA_L_DT', 'SIMPLIFIED_2D_OFFSET_PROJECTION'],
+    requiredInputs: ['segments', 'E', 'od', 'Sa'],
+    requiredUnits: { length: 'in', stress: 'psi' },
+    limitations: ['Projects thermal demand normal to sloped offset legs for screening; verify miter/elbow bends in detailed analysis.'],
+    benchmarkCaseIds: []
+  },
+  SIMPLIFIED_2D_MULTI_LEG: {
+    methodId: 'SIMPLIFIED_2D_MULTI_LEG',
+    title: 'Simplified 2D multi-leg cubic flexural sharing screening',
+    discipline: 'mechanical-piping',
+    qualificationLevel: 'SCREENING',
+    applicableModules: ['simplified-2d'],
+    formulaIds: ['THERMAL_EXPANSION_ALPHA_L_DT', 'SIMPLIFIED_2D_MULTI_LEG_SHARING'],
+    requiredInputs: ['segments', 'E', 'od', 'Sa'],
+    requiredUnits: { length: 'in', stress: 'psi' },
+    limitations: ['Generalized planar screening using L^3 compliance sharing across perpendicular legs.'],
+    benchmarkCaseIds: []
+  },
+  SIMPLIFIED_2D_SINGLE_LEG: {
+    methodId: 'SIMPLIFIED_2D_SINGLE_LEG',
+    title: 'Simplified 2D single-leg rejection gate',
+    discipline: 'mechanical-piping',
+    qualificationLevel: 'SCREENING',
+    applicableModules: ['simplified-2d'],
+    formulaIds: ['UNSPECIFIED_FORMULA'],
+    requiredInputs: ['segments'],
+    requiredUnits: { length: 'in' },
+    limitations: ['Fail-closed rejection: a single straight segment has no perpendicular flexibility leg.'],
+    benchmarkCaseIds: []
+  },
+  SIMPLIFIED_2D_STRAIGHT_RUN: {
+    methodId: 'SIMPLIFIED_2D_STRAIGHT_RUN',
+    title: 'Simplified 2D collinear straight-run rejection gate',
+    discipline: 'mechanical-piping',
+    qualificationLevel: 'SCREENING',
+    applicableModules: ['simplified-2d'],
+    formulaIds: ['UNSPECIFIED_FORMULA'],
+    requiredInputs: ['segments'],
+    requiredUnits: { length: 'in' },
+    limitations: ['Fail-closed rejection: collinear segments have no perpendicular absorbing leg.'],
+    benchmarkCaseIds: []
+  },
+  SIMPLIFIED_2D_NON_PLANAR: {
+    methodId: 'SIMPLIFIED_2D_NON_PLANAR',
+    title: 'Simplified 2D non-planar 3D rejection gate',
+    discipline: 'mechanical-piping',
+    qualificationLevel: 'SCREENING',
+    applicableModules: ['simplified-2d'],
+    formulaIds: ['UNSPECIFIED_FORMULA'],
+    requiredInputs: ['segments'],
+    requiredUnits: { length: 'in' },
+    limitations: ['Fail-closed rejection: routes spanning X, Y, and Z require 2D plane projection or GC3D.'],
+    benchmarkCaseIds: []
+  },
+  SIMPLIFIED_2D_EMPTY: {
+    methodId: 'SIMPLIFIED_2D_EMPTY',
+    title: 'Simplified 2D empty-geometry rejection gate',
+    discipline: 'mechanical-piping',
+    qualificationLevel: 'SCREENING',
+    applicableModules: ['simplified-2d'],
+    formulaIds: ['UNSPECIFIED_FORMULA'],
+    requiredInputs: ['segments'],
+    requiredUnits: { length: 'in' },
+    limitations: ['Fail-closed rejection: no non-zero segments provided.'],
+    benchmarkCaseIds: []
+  },
+  BRANCH_TOPOLOGY_SCREENING_V1: {
+    methodId: 'BRANCH_TOPOLOGY_SCREENING_V1',
+    title: 'Branch/tee/olet topology & guided cantilever flexibility screening',
+    discipline: 'mechanical-piping',
+    qualificationLevel: 'SCREENING',
+    applicableModules: ['branch-screening', '3d-analysis'],
+    formulaIds: [
+      'BRANCH_TOPOLOGY_CLASSIFICATION',
+      'TEE_MAIN_BRANCH_VECTOR_COLINEARITY',
+      'BRLEN_REQUIRED_GATE',
+      'UNREINFORCED_TEE_SIF_B31_3',
+      'GUIDED_CANTILEVER_F_12EID_OVER_L3',
+      'CANTILEVER_STRESS_M_OVER_Z',
+    ],
+    requiredInputs: ['nodes', 'segments'],
+    requiredUnits: { length: 'in', force: 'lbf', stress: 'psi' },
+    limitations: ['Branch screening checks tee/olet colinearity, BRLEN/C2E rigidity, unreinforced tee SIF, and guided cantilever stresses; not final B31.3 FEA.'],
+    benchmarkCaseIds: []
   }
 };
 

@@ -148,6 +148,69 @@ export const FORMULA_TRACE = {
     inputs: { report: 'object' },
     output: { markdown: 'string' },
     limitations: ['Markdown output must be reviewed before issue.']
+  },
+  SIMPLIFIED_2D_Z_SERIES_SHARING: {
+    id: 'SIMPLIFIED_2D_Z_SERIES_SHARING',
+    expression: 'Sb_offset = 3·E·OD·delta_a / Lb²; delta_bi = delta_b·La_i³/(La1³+La2³); Sb_ai = 3·E·OD·delta_bi / La_i²',
+    inputs: { E: 'psi', OD: 'in', delta_a: 'in', delta_b: 'in', La1: 'in', La2: 'in', Lb: 'in' },
+    output: { S_max: 'psi' },
+    limitations: ['Guided-cantilever Z-bend series flexural distribution across parallel legs.']
+  },
+  KELLOGG_LOOP_ELASTIC_CENTER: {
+    id: 'KELLOGG_LOOP_ELASTIC_CENTER',
+    expression: 'h = t·R / ((D-t)/2)²; k = max(1.65/h, 1); beta = max(0.9/h^(2/3), 1); Ix = AA + BB + CC - Z_bar²·L',
+    inputs: { D: 'in', t: 'in', S: 'ft', G: 'ft', H: 'ft', W: 'ft', E: 'psi', e_100ft: 'in/100ft' },
+    output: { Ix: 'ft³', max_stress: 'psi', Fx: 'lbf', Fz: 'lbf' },
+    limitations: ['Assumes symmetrical/bounded 1.5D LR elbows and linear guide spans per Kellogg SPL2 loop algorithm.']
+  },
+  SIMPLIFIED_2D_OFFSET_PROJECTION: {
+    id: 'SIMPLIFIED_2D_OFFSET_PROJECTION',
+    expression: 'delta_n = |delta_u·dv - delta_v·du| / L_diag; Sb_diag = 3·E·OD·delta_n / L_diag²',
+    inputs: { delta_u: 'in', delta_v: 'in', du: 'in', dv: 'in', L_diag: 'in', E: 'psi', OD: 'in' },
+    output: { Sb_diag: 'psi' },
+    limitations: ['Simplified screening projection onto inclined offset leg using signed thermal displacement vector.']
+  },
+  SIMPLIFIED_2D_MULTI_LEG_SHARING: {
+    id: 'SIMPLIFIED_2D_MULTI_LEG_SHARING',
+    expression: 'Sb_i = 3·E·OD·delta · L_i / sum(L_k³); S_node = sqrt(max(Sb_u)² + max(Sb_v)²)',
+    inputs: { E: 'psi', OD: 'in', delta_u: 'in', delta_v: 'in', legLengths: 'in' },
+    output: { Scalc: 'psi' },
+    limitations: ['Screening-level planar cubic compliance sharing; complex multi-plane piping requires GC3D or detailed analysis.']
+  },
+  SIMPLIFIED_2D_REQUIRED_LEG: {
+    id: 'SIMPLIFIED_2D_REQUIRED_LEG',
+    expression: 'L_req = sqrt((3 * E * OD * δ) / S_allow)',
+    inputs: { E: 'psi', OD: 'in', δ: 'in', S_allow: 'psi' },
+    output: { L_req: 'in' },
+    limitations: ['Required perpendicular absorbing leg length in inches for Simplified 2D guided cantilever screening.']
+  },
+  BRANCH_TOPOLOGY_CLASSIFICATION: {
+    id: 'BRANCH_TOPOLOGY_CLASSIFICATION',
+    expression: 'Validate branch junction connectivity and partition run vs branch legs',
+    inputs: { nodes: 'graph nodes', segments: 'graph segments' },
+    output: { branchDetails: 'classified tee/olet junctions' },
+    limitations: ['Topology screening gate for branch-aware analysis.']
+  },
+  TEE_MAIN_BRANCH_VECTOR_COLINEARITY: {
+    id: 'TEE_MAIN_BRANCH_VECTOR_COLINEARITY',
+    expression: 'main = argmax_{i,j} |u_i · u_j| across 3 connected tee vectors',
+    inputs: { vectors: 'normalized unit vectors at tee node' },
+    output: { mainSegmentIds: 'header legs', branchSegmentId: 'branch leg' },
+    limitations: ['Assumes straight-through header with one perpendicular or inclined branch leg.']
+  },
+  BRLEN_REQUIRED_GATE: {
+    id: 'BRLEN_REQUIRED_GATE',
+    expression: 'L_eff = L_branch - L_rigid where L_rigid = BRLEN_in ?? branchC2E_in',
+    inputs: { L_branch_in: 'in', BRLEN_in: 'in' },
+    output: { L_eff_in: 'in', hasBRLEN: 'boolean' },
+    limitations: ['Missing BRLEN/C2E caps verdict at BRANCH_SCREENING_ONLY.']
+  },
+  UNREINFORCED_TEE_SIF_B31_3: {
+    id: 'UNREINFORCED_TEE_SIF_B31_3',
+    expression: 'h_tee = 4.4·t_eff_header / r2_header; i_i = i_o = max(0.9 / h_tee^(2/3), 1.0)',
+    inputs: { t_eff_header_in: 'in', r2_header_in: 'in' },
+    output: { h: 'dimensionless', i_i: 'SIF', i_o: 'SIF' },
+    limitations: ['Per ASME B31.3 Appendix D unreinforced fabricated tee formula.']
   }
 };
 

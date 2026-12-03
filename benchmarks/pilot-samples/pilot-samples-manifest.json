@@ -1,0 +1,188 @@
+{
+  "schemaVersion": "phase4-pilot-sample-manifest-v1",
+  "inputBasis": "[SIMULATED] SYNTHETIC_SAMPLE_PILOT_AT_USER_REQUEST",
+  "qualificationNote": "Real external customer sanitized project files and independently checked customer references were not available. At user request, synthetic sample cases with pre-run independent closed-form hand calculations are recorded here; real-project Phase 4 qualification remains separate per owner decision.",
+  "signConventionsAndUnits": {
+    "coordinateUnit": "ft (converted from PCF inches when imported)",
+    "displacementUnit": "in (+ thermal expansion demand along positive net axis projection)",
+    "forceUnit": "lbf (signed reaction magnitude per axis; bundle friction amplifies reaction force by 1 + frictionFactor)",
+    "stressUnit": "psi (|S_b| compared against allowable stress S_A = 20000 psi)",
+    "pressureUnit": "psig / psi",
+    "momentUnit": "in-lbf",
+    "rackLengthUnit": "ft (W_ft outer width, H_ft loop height, L_req_ft required loop length)"
+  },
+  "tolerances": {
+    "absTol": 0.0001,
+    "relTol": 0.000001,
+    "formula": "max(absTol, relTol * abs(expected))"
+  },
+  "samples": [
+    {
+      "sampleId": "PILOT-SAMPLE-M2D-001",
+      "workflow": "manual-2d",
+      "sourceFormat": "Pipe Solver Manual 2D Z-Shape UI input",
+      "route": "Z-Shape: Vx1=18 ft, Vx2=12 ft, Vy=24 ft (XY plane)",
+      "methodology": "FLUOR",
+      "methodIdExpected": "GC_ANCHOR_GUIDE_3EI",
+      "confirmedInputs": {
+        "unitSystem": "Imperial",
+        "material": "Carbon Steel",
+        "pipeSizeNps": 6,
+        "schedule": "40",
+        "tInstall_F": 70,
+        "tOperate_F": 400,
+        "allowableStress_psi": 20000,
+        "shape": "Z-Shape",
+        "Vx1_ft": 18,
+        "Vx2_ft": 12,
+        "Vy_ft": 24
+      },
+      "expected": {
+        "overallStatus": "SCREENING_ONLY",
+        "axes.X.delta": 0.81,
+        "axes.X.force": 79.29874128495246,
+        "axes.X.stress": 5376.3427734375,
+        "axes.Y.delta": 0.648,
+        "axes.Y.force": 32.48076443031653,
+        "axes.Y.stress": 2752.6875
+      },
+      "governingEditField": "pipe-solver-profile-Vx1",
+      "governingEditNewValue": "22"
+    },
+    {
+      "sampleId": "PILOT-SAMPLE-I2D-001",
+      "workflow": "imported-2d",
+      "sourceFormat": "PCF -> Sketcher -> Simplified 2D (simplified-2d-v1)",
+      "sourceFile": "benchmarks/pilot-samples/pilot-sample-02-imported-2d.pcf",
+      "route": "L-bend XY plane: (0,0,0) -> (180in,0,0) -> (180in,300in,0) = 15 ft X, 25 ft Y",
+      "methodology": "2D_BUNDLE",
+      "methodIdExpected": "GC_ANCHOR_GUIDE_3EI",
+      "confirmedInputs": {
+        "unitSystem": "Imperial",
+        "material": "Carbon Steel",
+        "pipeSizeNps": 4,
+        "schedule": "40",
+        "tInstall_F": 70,
+        "tOperate_F": 300,
+        "rackFrictionFactor": 0.3,
+        "allowableStress_psi": 20000,
+        "specConfirmed": true
+      },
+      "expected": {
+        "overallStatus": "SCREENING_ONLY",
+        "axes.X.delta": 0.273,
+        "axes.X.force": 8.0713166800443,
+        "axes.X.stress": 1158.885,
+        "axes.Y.delta": 0.455,
+        "axes.Y.force": 62.278678086761566,
+        "axes.Y.stress": 5365.208333333333
+      },
+      "governingEditField": "imported-2d-confirm-spec",
+      "governingEditNewValue": false
+    },
+    {
+      "sampleId": "PILOT-SAMPLE-3D-001",
+      "workflow": "3d",
+      "sourceFormat": "PCF two-anchor 3D route + Dashboard Vessel/Flange inputs",
+      "sourceFile": "benchmarks/pilot-samples/pilot-sample-03-3d.pcf",
+      "route": "3D orthogonal L-Z route: (0,0,0) -> (240in,0,0) -> (240in,180in,0) -> (240in,180in,144in) = 20 ft X, 15 ft Y, 12 ft Z",
+      "methodology": "FLUOR",
+      "methodIdExpected": "FLUOR_GUIDED_CANTILEVER_MIST",
+      "confirmedInputs": {
+        "unitSystem": "Imperial",
+        "material": "Carbon Steel",
+        "pipeSizeNps": 8,
+        "schedule": "40",
+        "tInstall_F": 70,
+        "tOperate_F": 300,
+        "allowableStress_psi": 20000,
+        "vesselOD_in": 48,
+        "vesselThk_in": 0.5,
+        "nozzleRad_in": 4.3125,
+        "designPress_psig": 250,
+        "flangeClass": 300,
+        "momentArm_in": 24
+      },
+      "expected": {
+        "overallStatus": "SCREENING_ONLY",
+        "axes.X.force": 65.86392280274606,
+        "axes.X.stress": 2539.0903635116597,
+        "axes.Y.force": 29.672231884608095,
+        "axes.Y.stress": 1355.7106018066409,
+        "axes.Z.force": 18.14203511407278,
+        "axes.Z.stress": 906.6107142857143,
+        "flange.status": "PASS",
+        "flange.ratingPsi": 655,
+        "flange.gasketG_in": 10.625,
+        "flange.equivalentLoad": 16154.330317133717,
+        "flange.allowableCapacity": 3994317.2337675425,
+        "mist.status": "NOT_QUALIFIED"
+      },
+      "governingEditField": "designPress",
+      "governingEditNewValue": "350"
+    },
+    {
+      "sampleId": "PILOT-SAMPLE-PR1-001",
+      "workflow": "standalone-rack",
+      "sourceFormat": "Pipe Rack Calc UI 1-line standalone configuration",
+      "route": "Standalone expansion loop on 160 ft rack span, 3 ft spacing step",
+      "methodology": "FLUOR",
+      "methodIdExpected": "PIPERACK_LOOP_ORDER",
+      "confirmedInputs": {
+        "unitSystem": "Imperial",
+        "anchorDistanceFt": 160,
+        "defaultSpacingFt": 3,
+        "allowableStressPsi": 20000,
+        "frictionFactor": 0.3,
+        "lines": [
+          { "id": "line-1", "sizeNps": 8, "schedule": "40", "material": "Carbon Steel", "tOperate_F": 400 }
+        ]
+      },
+      "expected": {
+        "overallStatus": "SCREENING_ONLY",
+        "line0.deltaIn": 2.16,
+        "line0.loopOrder": 156.6,
+        "line0.L_req_ft": 23.185191933645925,
+        "line0.W_ft": 3.0,
+        "line0.H_ft": 10.092595966822962
+      },
+      "governingEditField": "Spacing Step",
+      "governingEditNewValue": "4"
+    },
+    {
+      "sampleId": "PILOT-SAMPLE-PRN-001",
+      "workflow": "nested-rack",
+      "sourceFormat": "Pipe Rack Calc UI 2-line nested configuration with Section Designer tiers",
+      "route": "2-line nested expansion loops on 200 ft rack span, 3 ft spacing step, 4 tiers",
+      "methodology": "2D_BUNDLE",
+      "methodIdExpected": "PIPERACK_LOOP_ORDER",
+      "confirmedInputs": {
+        "unitSystem": "Imperial",
+        "anchorDistanceFt": 200,
+        "defaultSpacingFt": 3,
+        "allowableStressPsi": 20000,
+        "frictionFactor": 0.3,
+        "numTiers": 4,
+        "lines": [
+          { "id": "line-outer", "sizeNps": 10, "schedule": "40", "material": "Carbon Steel", "tOperate_F": 500 },
+          { "id": "line-inner", "sizeNps": 6, "schedule": "40", "material": "Carbon Steel", "tOperate_F": 350 }
+        ]
+      },
+      "expected": {
+        "overallStatus": "SCREENING_ONLY",
+        "outer.deltaIn": 3.62,
+        "outer.loopOrder": 582.096,
+        "outer.L_req_ft": 43.246162582650044,
+        "outer.W_ft": 9.0,
+        "outer.H_ft": 17.123081291325022,
+        "inner.deltaIn": 2.26,
+        "inner.loopOrder": 63.506,
+        "inner.L_req_ft": 27.16651393106349,
+        "inner.W_ft": 3.0,
+        "inner.H_ft": 12.083256965531746
+      },
+      "governingEditField": "Anchor Dist",
+      "governingEditNewValue": "220"
+    }
+  ]
+}

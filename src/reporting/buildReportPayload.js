@@ -38,6 +38,8 @@ export function buildReportPayload(activeReportContext, resultsStale) {
   const result = activeReportContext?.result || {};
   const diagnostics = collectReportDiagnostics(activeReportContext);
   const freshness = resultsStale === false ? 'CURRENT' : 'STALE';
+  const methodology = activeReportContext?.input?.methodology || result?.methodology || result?.meta?.methodology;
+  const methodologyLabel = result?.meta?.methodologyUsed || result?.methodologyUsed;
 
   return {
     title: activeReportContext?.title || 'Engineering Calculation Sheet',
@@ -47,6 +49,8 @@ export function buildReportPayload(activeReportContext, resultsStale) {
     resultsStale: freshness === 'STALE',
     runId: activeReportContext?.runId ?? null,
     methodId: activeReportContext?.methodId || result.methodId || 'UNKNOWN_METHOD',
+    ...(methodology ? { methodology } : {}),
+    ...(methodologyLabel ? { methodologyLabel } : {}),
     formulaIds: result.formulaIds || [],
     unitSystem: result.unitSystem || activeReportContext?.settings?.projectUnitSystem || 'imperial',
     benchmarkStatus: activeReportContext?.benchmarkStatus || 'NOT_RUN',
@@ -54,6 +58,8 @@ export function buildReportPayload(activeReportContext, resultsStale) {
     result,
     settings: activeReportContext?.settings || {},
     settingsHash: activeReportContext?.settingsHash || null,
+    reportTimestampPolicy: activeReportContext?.settings?.reportTimestampPolicy || 'exclude-from-deterministic-hash',
+    createdSequence: activeReportContext?.createdSequence || null,
     componentDataStatus: activeReportContext?.componentDataStatus || result.componentDataStatus || null,
     engineeringDataSource: activeReportContext?.engineeringDataSource || result.engineeringDataSource || result.dataStatus || {},
     warnings: [

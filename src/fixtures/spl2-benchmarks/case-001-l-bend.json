@@ -1,23 +1,37 @@
 {
   "schemaVersion": "spl2-benchmark-v1",
   "id": "SPL2-L-BEND-001",
-  "title": "Legacy SPL2 L-bend screening benchmark placeholder",
-  "source": "public/spl2-bundle retained as legacy benchmark oracle; numeric workbook parity to be filled after formal extraction",
+  "title": "SPL2 L-bend axis-grouped screening benchmark [ANALYTICAL_PARITY_SIMULATED]",
+  "source": "Closed-form axis-grouped guided cantilever L-bend check (3*E*OD*delta/L^2 + corner SRSS) normalized from mm/C to in/psi",
   "geometryType": "L_SHAPE",
-  "status": "PENDING_NUMERIC_EXTRACTION",
+  "status": "ANALYTICAL_PARITY_SIMULATED",
   "input": {
     "unit": "mm",
     "segments": [
       { "id": "S1", "start": [0, 0], "end": [6000, 0] },
       { "id": "S2", "start": [6000, 0], "end": [6000, 3000] }
     ],
-    "params": { "OD_mm": 273, "alpha_mm_per_m_C": 0.012, "C": 20 }
+    "params": {
+      "OD_mm": 273,
+      "t_mm": 9.27,
+      "alpha_mm_per_m_C": 0.012,
+      "C": 20,
+      "deltaT_C": 100,
+      "E_psi": 28300000,
+      "Sa_psi": 20000
+    }
   },
   "expected": {
-    "resultStatus": "PENDING",
-    "tolerancePct": 3
+    "methodId": "SIMPLIFIED_2D_L_SHAPE",
+    "resultStatus": "MARGINAL",
+    "Scalc_psi": 18686.459141273932,
+    "Sb_absorbV_psi": 18542.160000000003,
+    "Sb_absorbU_psi": 2317.7700000000004,
+    "Lreq_in": 113.72415076123863,
+    "ratio": 0.9343229570636966,
+    "tolerancePct": 0.001
   },
   "notes": [
-    "Phase 5 creates fixture structure only. Populate expected values from SPL2/workbook before claiming benchmark parity."
+    "Populated with 10-in STD/Sch 40 pipe properties (OD=273 mm, t=9.27 mm) at deltaT=100 C under [ANALYTICAL_PARITY_SIMULATED] status."
   ]
 }

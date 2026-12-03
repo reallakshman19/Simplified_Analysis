@@ -103,7 +103,7 @@ export function ConfigTab() {
                     {entries.length === 0 && <span style={{ color: '#475569' }}>No log entries yet. Run a calculation to see logs here.</span>}
                     {entries.map((e, i) => (
                         <div key={i} style={styles.logEntry}>
-                            <span style={styles.logTs}>{e.ts.slice(11, 19)}</span>
+                            <span style={styles.logTs}>{typeof e.ts === 'string' && e.ts.includes('T') ? e.ts.slice(11, 19) : e.ts}</span>
                             <span style={styles.logLevel(e.level)}>[{e.level.toUpperCase()}]</span>
                             <span style={styles.logCtx}>[{e.context}]</span>
                             <span style={styles.logMsg}>{e.message}</span>

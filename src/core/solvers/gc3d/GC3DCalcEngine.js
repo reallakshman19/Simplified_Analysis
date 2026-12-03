@@ -1,14 +1,83 @@
+import { readFiniteNumber } from '../readFiniteNumber.js';
+
 /**
+ * Compute hollow circular pipe section properties with optional wall allowances.
+ *
  * @param {number} D_o - Outside diameter (inches)
  * @param {number} t_n - Nominal wall thickness (inches)
- * @returns {{ D_i, I, Z, r2 }}
+ * @param {number} [corrosionAllowance=0] - Internal corrosion allowance (inches)
+ * @param {number} [millTolerancePct=0] - Mill under-tolerance (%)
+ * @returns {{ D_i, I, Z, r2, t_eff }}
  */
-export function sectionProperties(D_o, t_n) {
-  const D_i = D_o - 2 * t_n;
+export function sectionProperties(D_o, t_n, corrosionAllowance = 0, millTolerancePct = 0) {
+  const t_eff = t_n * (1 - millTolerancePct / 100) - corrosionAllowance;
+  const D_i = D_o - 2 * t_eff;
   const I = (Math.PI / 64) * (Math.pow(D_o, 4) - Math.pow(D_i, 4));
   const Z = I / (D_o / 2);
-  const r2 = (D_o - t_n) / 2;  // mean radius of pipe
-  return { D_i, I, Z, r2 };
+  const r2 = (D_o - t_eff) / 2;
+  return { D_i, I, Z, r2, t_eff };
+}
+
+/**
+ * Validate a segment's geometric section and apply Gap 10 corrosion/mill wall reduction.
+ * Returns `{ ok: true, ... }` or `{ ok: false, code, message, data }`.
+ */
+export function resolveEffectivePipeSection(segment, globalParams = {}) {
+  const [lengthIn, odIn, wallIn] = [segment?.length_in, segment?.od_in, segment?.wt_in].map(
+    (value) => (typeof value === 'number' || typeof value === 'string' ? Number(value) : NaN),
+  );
+  if (![lengthIn, odIn, wallIn].every(Number.isFinite) || lengthIn <= 0 || wallIn <= 0 || 2 * wallIn >= odIn) {
+    const missingDimensions = segment?.od_in == null || segment?.wt_in == null;
+    return {
+      ok: false,
+      code: missingDimensions ? 'GC3D_PIPE_SECTION_MISSING' : 'GC3D_INVALID_PIPE_SECTION',
+      message: missingDimensions
+        ? `Segment ${segment?.id ?? '?'} is missing an outside diameter or wall thickness. Enter the project dimensions in Segment Properties.`
+        : `Segment ${segment?.id ?? '?'} requires a positive finite length and a wall thickness between zero and half its outside diameter.`,
+      data: { segmentId: segment?.id, length_in: segment?.length_in, od_in: segment?.od_in, wt_in: segment?.wt_in },
+    };
+  }
+
+  const rawCorrosion = segment?.corrosionAllowance_in ?? segment?.corrosionAllowance
+    ?? globalParams?.corrosionAllowance_in ?? globalParams?.corrosionAllowance;
+  const rawMill = segment?.millTolerance_pct ?? segment?.millTolerance
+    ?? globalParams?.millTolerance_pct ?? globalParams?.millTolerance;
+
+  const corrosionAllowance = rawCorrosion === undefined || rawCorrosion === null ? 0 : readFiniteNumber(rawCorrosion);
+  const millTolerance = rawMill === undefined || rawMill === null ? 0 : readFiniteNumber(rawMill);
+
+  if (corrosionAllowance === null || corrosionAllowance < 0 || millTolerance === null || millTolerance < 0 || millTolerance >= 100) {
+    return {
+      ok: false,
+      code: 'GC3D_WALL_ADJUSTMENTS_INVALID',
+      message: `Segment ${segment?.id ?? '?'} requires a non-negative corrosion allowance and a mill tolerance from 0% up to below 100%.`,
+      data: { segmentId: segment?.id, corrosionAllowance, millTolerance },
+    };
+  }
+
+  const { D_i, I, Z, r2, t_eff } = sectionProperties(odIn, wallIn, corrosionAllowance, millTolerance);
+  if (!(t_eff > 0) || 2 * t_eff >= odIn || ![D_i, I, Z, r2].every((v) => Number.isFinite(v) && v > 0)) {
+    return {
+      ok: false,
+      code: 'GC3D_EFFECTIVE_WALL_INVALID',
+      message: `Corrosion allowance (${corrosionAllowance} in) and mill tolerance (${millTolerance}%) leave no positive effective wall thickness for segment ${segment?.id ?? '?'}.`,
+      data: { segmentId: segment?.id, nominalWallIn: wallIn, t_eff, corrosionAllowance, millTolerance },
+    };
+  }
+
+  return {
+    ok: true,
+    lengthIn,
+    odIn,
+    nominalWallIn: wallIn,
+    effectiveWallIn: t_eff,
+    corrosionAllowance,
+    millTolerance,
+    I,
+    Z,
+    r2,
+    D_i,
+  };
 }
 
 /**
@@ -35,7 +104,7 @@ export function gcBasic(E, I, Z, D_o, delta, L) {
   if (L <= 0) return { F_lbf: 0, M_inlbf: 0, Sb_psi: 0 };
   const F = 12 * E * I * delta / Math.pow(L, 3);
   const M = F * L / 2;
-  const Sb = M / Z;  // Equivalent: 3 * E * D_o * delta / L²
+  const Sb = M / Z; // Equivalent: 3 * E * D_o * delta / L²
   return { F_lbf: F, M_inlbf: M, Sb_psi: Sb };
 }
 
