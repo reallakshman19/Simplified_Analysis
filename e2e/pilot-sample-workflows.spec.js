@@ -91,7 +91,7 @@ test.describe.serial('Phase 4 [SIMULATED]: synthetic UI pilot suite across all 5
     await page.getByTestId('pipe-solver-profile-Vx2').fill('12');
     await page.getByTestId('pipe-solver-profile-Vy').fill('24');
     await page.getByText('Size (in - Nominal):').locator('..').locator('input').fill('6');
-    await page.getByText(/^Temp \(/).locator('..').locator('input').fill('400');
+    await page.getByTestId(/^rack-operating-temp-/).fill('400');
     await page.getByTestId('run-2d-calculation').click();
     await expect(page.getByTestId('2d-calculation-results')).toContainText('SCREENING_ONLY');
 
@@ -323,9 +323,9 @@ test.describe.serial('Phase 4 [SIMULATED]: synthetic UI pilot suite across all 5
     await page.getByText(/^Anchor Dist \(/).locator('..').locator('input').fill('200');
     await page.getByText(/^Spacing Step \(/).locator('..').locator('input').fill('3');
     await page.getByText('Size (NPS):').nth(0).locator('..').locator('input').fill('10');
-    await page.getByText(/^Temp \(/).nth(0).locator('..').locator('input').fill('500');
+    await page.getByTestId(/^rack-operating-temp-/).nth(0).fill('500');
     await page.getByText('Size (NPS):').nth(1).locator('..').locator('input').fill('6');
-    await page.getByText(/^Temp \(/).nth(1).locator('..').locator('input').fill('350');
+    await page.getByTestId(/^rack-operating-temp-/).nth(1).fill('350');
     await page.getByTestId('run-pipe-rack-calculation').click();
     await expect(page.getByTestId('pipe-rack-result-status')).toHaveText('SCREENING_ONLY');
 
