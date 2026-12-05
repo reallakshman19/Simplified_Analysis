@@ -29,7 +29,7 @@ export function solveEquipmentProject(geometry,project={}){
     const fs=c.flange,basis=fs?ratingBasis({...fs,...combo.flange}):null;
     const flange=fs?flangeScreen({...imp,G:basis.gasketGIn,P_R:basis.ratingPsi,P_D:combo.flange?.designPressureMPa!==undefined?combo.flange.designPressureMPa/PSI_TO_MPA:fs.designPressureMPa/PSI_TO_MPA,F_M:combo.flange?.F_M??fs.F_M??1,axialCoefficient:fs.axialCoefficient??4,momentCoefficient:fs.momentCoefficient??16}):null;
     const checks={wrench:{status:'CALCULATED'},nozzleTransform:{status:'CALCULATED'},vendor:{status:vendor.status,missing:vendor.missing},shell:{status:mist?.status??'NOT_APPLICABLE'},flange:{status:flange?.legacyStatus??'NOT_APPLICABLE',ratingSource:basis?.ratingSource,gasketSource:basis?.gasketSource},equivalentPressure:{status:flange?.equivalentPressureStatus??'NOT_APPLICABLE'}};
-    const incomplete=Object.entries(checks).filter(([,check])=>['UNDEFINED','PARTIAL'].includes(check.status)).map(([key])=>key);
+    const incomplete=Object.entries(checks).filter(([,check])=>['UNDEFINED','PARTIAL'].includes(check.status)||(check.missing?.length??0)>0).map(([key])=>key);
     if(incomplete.length)warnings.push(c.id+'/'+combo.id+': unavailable or incomplete checks: '+incomplete.join(', '));
     records[combo.id]={id:combo.id,status:incomplete.length?'PARTIAL':'CALCULATED',checks,incomplete,terms:combo.terms,wrench,local,vendor,mist,flange,flangeBasis:basis};
    }catch(e){if(!Object.hasOwn(records,combo.id))records[combo.id]={id:combo.id,status:'UNDEFINED',diagnostic:e.message};warnings.push(c.id+'/'+combo.id+': '+e.message);}

@@ -37,6 +37,7 @@ export function importEngineeringPcf(text){
   segments.push({...d.segment,startNodeId:a,endNodeId:b,length:Math.hypot(c.points[1].x-c.points[0].x,c.points[1].y-c.points[0].y,c.points[1].z-c.points[0].z)});
  }
  const geometry={schemaVersion:'canonical-geometry-v1',source:'engineering-pcf',...root,unit:'mm',nodes:[...nodes.values()],segments};
+ if(root&&!Object.hasOwn(root,'source'))delete geometry.source;
  if(manifest){const actual=captureCalculation({nodes:geometry.nodes.map(n=>n.id).sort(),segments:segments.map(s=>[s.id,s.startNodeId,s.endNodeId]).sort((a,b)=>String(a[0]).localeCompare(String(b[0])))}).revision;if(manifestRows!==components.length||!root||actual!==manifest)throw Error('Engineering PCF member or connectivity manifest mismatch');}
  const v=validateCanonicalGeometry(geometry);if(!v.ok)throw Error('Invalid engineering PCF geometry: '+v.errors.map(x=>x.message).join('; '));geometry.valid=v.ok;geometry.diagnostics=[...(root?.diagnostics??[]),...v.diagnostics];geometry.summary={...root?.summary,...v.summary};
  return {geometry,extension:true,warnings:['SA-ENGINEERING-V1 is app-specific; other PCF consumers may discard it. Junction fittings are centerline idealizations.']};

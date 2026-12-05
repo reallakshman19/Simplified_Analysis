@@ -7,7 +7,8 @@ import {solveSpatialFrame} from '../src/core/solvers/frame/solveSpatialFrame.js'
 import model from '../benchmarks/samples/BM-02/model.json' with {type:'json'};
 import settings from '../benchmarks/samples/BM-02/settings.json' with {type:'json'};
 import large from '../benchmarks/samples/BM-12/project.json' with {type:'json'};
-const projects={'BM-02':{geometry:model,settings},'BM-12':large};
+import coupled from '../benchmarks/samples/BM-13/project.json' with {type:'json'};
+const projects={'BM-02':{geometry:model,settings},'BM-12':large,'BM-13':coupled};
 const median=v=>[...v].sort((a,b)=>a-b)[Math.floor(v.length/2)];
 if(process.argv[2]==='--child'){
  const id=process.argv[3],mode=process.argv[4],p=projects[id];
@@ -33,7 +34,7 @@ if(process.argv[2]==='--child'){
   }
   samples.push({id,nodes:projects[id].geometry.nodes.length,elements:projects[id].geometry.segments.length,modes});
  }
- const report={environment:{node:process.version,platform:process.platform,arch:process.arch,cpu:os.cpus()[0]?.model,ciRevision:process.env.GITHUB_SHA??null},basis:'Separate fresh Node process per trial. Elapsed solver time only; peak RSS includes Node runtime and both loaded input fixtures; not isolated matrix memory. No timing or memory pass thresholds.',trials,samples};
+ const report={environment:{node:process.version,platform:process.platform,arch:process.arch,cpu:os.cpus()[0]?.model,ciRevision:process.env.GITHUB_SHA??null},basis:'Separate fresh Node process per trial. Elapsed solver time only; peak RSS includes Node runtime and loaded input fixtures; not isolated matrix memory. No timing or memory pass thresholds.',trials,samples};
  writeFileSync(new URL('../reports/frame-performance-local.json',import.meta.url),JSON.stringify(report,null,2)+'\n');
  console.log(JSON.stringify(report,null,2));
 }

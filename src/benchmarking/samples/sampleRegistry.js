@@ -1,3 +1,4 @@
+import {loadBM13,loadBM14,compareBM13,compareBM14} from './irSamples.js';
 import {loadBM01,compareBM01} from './bm01.js';
 import {compareBM01Frame} from './bm01Frame.js';
 import {loadBM02,bm02Settings,compareBM02} from './bm02.js';
@@ -17,6 +18,9 @@ const reg={
  'BM-11':{title:'PCF / PCFX geometry round-trip',kind:'exchange',load:()=>{const x=loadBM06();return {geometry:x.geometry,settings:x.project};},compare:compareExchange}
 };
 for(const id of specialistIds)reg[id]={title:loadSpecialist(id).geometry.title,kind:'frame',load:()=>loadSpecialist(id),compare:(g,p)=>compareSpecialist(id,g,p)};
+reg['BM-13']={title:'Coupled supply and return headers (207 elements)',kind:'frame',load:loadBM13,compare:compareBM13};
+reg['BM-14']={title:'Analytical mechanical parity',kind:'frame',load:loadBM14,compare:compareBM14};
+reg['BM-15']={...reg['BM-06'],title:'Integrated save/reopen browser workflow',compare:(g,p)=>({...compareBM06(g,p),id:'BM-15',scope:'BM-06 reference reused for workflow; not a new independent mechanical oracle.'})};
 export const sampleRegistry=Object.freeze(reg);
 export const sampleIds=Object.keys(reg).sort();
 export const loadSample=id=>reg[id].load();
