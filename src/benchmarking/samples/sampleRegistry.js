@@ -22,10 +22,10 @@ export const sampleIds=Object.keys(reg).sort();
 export const loadSample=id=>reg[id].load();
 export const compareSample=(id,g,p,mechanical=false)=>reg[id].compare(g,p,mechanical);
 export function compareExchange(geometry){
- const sketch=canonicalGeometryToSketcher(geometry),source=sketcherToCanonicalGeometry(sketch.nodes,sketch.segments),fx=importPCFXToSketchGraph(JSON.parse(JSON.stringify(exportSketchGraphToPCFX(sketch)))),valid=validatePCFXRoundtrip(sketch,fx),pcf=importEngineeringPcf(exportEngineeringPcf(source)).geometry;
+ const sketch=canonicalGeometryToSketcher(geometry),source=sketcherToCanonicalGeometry(sketch.nodes,sketch.segments),fx=importPCFXToSketchGraph(JSON.parse(JSON.stringify(exportSketchGraphToPCFX(sketch)))),valid=validatePCFXRoundtrip(sketch,fx),pcf=importEngineeringPcf(exportEngineeringPcf(geometry)).geometry;
  const rows=[],put=(key,e,a)=>{const equal=JSON.stringify(e)===JSON.stringify(a);rows.push({key,expected:typeof e==='object'?JSON.stringify(e):e,actual:typeof a==='object'?JSON.stringify(a):a,error:equal?0:1,tolerance:0,passed:equal});};
- for(const n of source.nodes){const a=pcf.nodes.find(x=>x.id===n.id);for(const k of ['x','y','z','restraint','meta'])put('node.'+n.id+'.'+k,n[k],a?.[k]);}
- for(const s of source.segments){const a=pcf.segments.find(x=>x.id===s.id);for(const k of ['startNodeId','endNodeId','type','material','diameter','thickness','meta'])put('segment.'+s.id+'.'+k,s[k],a?.[k]);}
- put('pcfx.graph-preserved',true,valid.ok);const passed=rows.filter(r=>r.passed).length;
+ for(const n of geometry.nodes){const a=pcf.nodes.find(x=>x.id===n.id);for(const k of ['x','y','z','restraint','meta'])put('node.'+n.id+'.'+k,n[k],a?.[k]);}
+ for(const s of geometry.segments){const a=pcf.segments.find(x=>x.id===s.id);for(const k of ['startNodeId','endNodeId','type','material','diameter','thickness','meta'])put('segment.'+s.id+'.'+k,s[k],a?.[k]);}
+ put('pcf.node-count',geometry.nodes.length,pcf.nodes.length);put('pcf.segment-count',geometry.segments.length,pcf.segments.length);put('pcf.source',geometry.source,pcf.source);put('pcf.unit',geometry.unit,pcf.unit);put('pcfx.graph-preserved',true,valid.ok);const passed=rows.filter(r=>r.passed).length;
  return {id:'BM-11',scope:'Round-trip preservation of current graph, not independent engineering or third-party interoperability.',passed,total:rows.length,percent:100*passed/rows.length,rows};
 }

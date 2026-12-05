@@ -1,7 +1,7 @@
 import React,{useState} from 'react';
 import {useSketchStore} from '../../sketcher/SketcherStore.js';
 import {useAppStore} from '../../store/appStore.js';
-const fields=[['material','Material','text'],['schedule','Schedule','text'],['od_mm','OD (mm)'],['wall_mm','Wall (mm)'],['outletOdMm','Reducer outlet OD (mm)'],['outletWallMm','Reducer outlet wall (mm)'],['tInstall','Install °F'],['tOperate','Operate °F'],['massKg','Metal/component mass (kg)'],['stiffnessFactor','Stiffness factor'],['bendingFlexibility','Bending flexibility'],['modulusMPa','Modulus (MPa)'],['thermalStrain','Thermal strain'],['corrosionMm','Corrosion (mm)'],['millTolerance','Mill tolerance (%)'],['fluidDensityKgM3','Fluid density (kg/m³)'],['insulationMm','Insulation (mm)']];
+const fields=[['material','Material','text'],['schedule','Schedule','text'],['od_mm','OD (mm)'],['wall_mm','Wall (mm)'],['outletOdMm','Reducer outlet OD (mm)'],['outletWallMm','Reducer outlet wall (mm)'],['tInstall','Install °F'],['tOperate','Operate °F'],['massKg','Metal/component mass (kg)'],['stiffnessFactor','Stiffness factor'],['bendingFlexibility','Bending flexibility'],['bendingStressFactor','User bending stress factor'],['modulusMPa','Modulus (MPa)'],['thermalStrain','Thermal strain'],['corrosionMm','Corrosion (mm)'],['millTolerance','Mill tolerance (%)'],['fluidDensityKgM3','Fluid density (kg/m³)'],['insulationMm','Insulation (mm)']];
 const keys=['x','y','z','rx','ry','rz'];
 const sync=()=>useAppStore.getState().setSketcherGeometry(useSketchStore.getState().exportToCanonicalGeometry());
 export function FramePropertiesEditor(){

@@ -1,3 +1,5 @@
+import {recoverMemberSections} from './memberRecovery.js';
+import {resolvePressureThrusts} from './pressureThrust.js';
 import {sparseMatrix,addSparse,sparseMultiply,solveSparseSystem} from './sparseStiffness.js';
 import {zeros,matrix,dot,mv,finite,solve,resolveMechanicalProperties,resolveNodalLoads} from './frameCommon.js';
 
@@ -30,7 +32,7 @@ function localLoads(L,q,EA,strain){
  return pl;
 }
 export function solveSpatialFrame(geometry,settings={}){
- const warnings=['Linear elastic 3D Euler–Bernoulli centerline frame; bilateral supports, no contact/friction, pressure or code stress checks. Component stiffness factors are explicit modeling assumptions; no local fitting SIF. Distributed mass loads use consistent beam load vectors.'];
+ const warnings=['Linear elastic 3D Euler–Bernoulli centerline frame; bilateral supports, no contact/friction, pressure membrane stress or code stress checks. Explicit pressure boundary thrusts only when supplied. Component stiffness factors are explicit modeling assumptions; user-supplied bending stress factor is optional, not code SIF. Distributed mass loads use consistent beam load vectors.'];
  try{
   if(geometry?.unit!=='mm')throw Error('Canonical coordinates must be mm.');
   const nodes=geometry.nodes||[],segments=geometry.segments||[];
@@ -39,7 +41,7 @@ export function solveSpatialFrame(geometry,settings={}){
   const index=new Map(nodes.map((n,i)=>[n.id,i]));if(index.size!==nodes.length||new Set(segments.map(s=>s.id)).size!==segments.length)throw Error('Duplicate IDs.');
   const g=settings.accelerationMmS2??[0,0,-9806.65];if(!Array.isArray(g)||g.length!==3||!g.every(finite))throw Error('Invalid acceleration.');
   const nd=6*nodes.length,useSparse=settings.linearSolver==='sparse'||(settings.linearSolver!=='dense'&&nd>=(settings.sparseThresholdDof??240)),K=useSparse?sparseMatrix(nd):matrix(nd),rhs=zeros(nd),mechanical=zeros(nd),fixed=new Map(),spring=zeros(nd),els=[];
-  let massKg=0;
+  let massKg=0;const thrust=resolvePressureThrusts(settings,index,3);warnings.push(...thrust.warnings);
   for(const s of segments){
    const ia=index.get(s.startNodeId),ib=index.get(s.endNodeId);if(ia===undefined||ib===undefined)throw Error('Missing endpoint '+s.id);
    const a=nodes[ia],b=nodes[ib],delta=[b.x-a.x,b.y-a.y,b.z-a.z],L=Math.hypot(...delta);if(!(L>0))throw Error('Zero length '+s.id);
@@ -50,14 +52,14 @@ export function solveSpatialFrame(geometry,settings={}){
    const pl=localLoads(L,q,EA,strain),pg=mv(TT,pl),pm=mv(TT,localLoads(L,q,0,0));
    const ix=[...Array.from({length:6},(_,i)=>6*ia+i),...Array.from({length:6},(_,i)=>6*ib+i)];
    for(let i=0;i<12;i++){rhs[ix[i]]+=pg[i];mechanical[ix[i]]+=pm[i];for(let j=0;j<12;j++){if(useSparse)addSparse(K,ix[i],ix[j],kg[i][j]);else K[ix[i]][ix[j]]+=kg[i][j];}}
-   els.push({s,ix,T,kl,pl,L,sec,mass,E,G,strain,flex});
+   els.push({s,ix,T,kl,pl,L,sec,mass,E,G,strain,flex,distributed:q});
   }
   nodes.forEach((n,i)=>{
    const meta=n.meta||{},o=settings.nodeOverrides?.[n.id]||{},r=restraintOf(n),loads=resolveNodalLoads(meta.loads,o.loads),springs={...meta.springs,...o.springs},movement={...meta.movement,...o.movement};
    const mass=o.massKg??meta.massKg??0;if(!finite(mass)||mass<0)throw Error('Invalid node mass '+n.id);massKg+=mass;
    keys.forEach((key,j)=>{
     const d=6*i+j,lf=loads[key]??0,ks=springs[key]??0;if(!finite(lf)||!finite(ks)||ks<0)throw Error('Invalid support/load '+n.id);
-    const f=lf+(j<3?mass*g[j]/1000:0);rhs[d]+=f;mechanical[d]+=f;spring[d]=ks;
+    const f=lf+(j<3?mass*g[j]/1000+(thrust.loads.get(n.id)?.[j]??0):0);rhs[d]+=f;mechanical[d]+=f;spring[d]=ks;
     if((o.restraint?.[key]??r[key])===true||movement[key]!==undefined){const v=movement[key]??0;if(!finite(v))throw Error('Invalid movement '+n.id);fixed.set(d,v);}
    });
    if(['GUIDE','SUPPORT'].includes(n.restraint)&&!keys.some(k=>(o.restraint?.[k]??r[k])===true||(springs[k]??0)>0))warnings.push(n.id+': no explicit support direction; left free.');
@@ -75,9 +77,10 @@ export function solveSpatialFrame(geometry,settings={}){
   const elementResults=Object.fromEntries(els.map(e=>{
     const q=mv(e.kl,mv(e.T,e.ix.map(i=>u[i]))).map((v,i)=>v-e.pl[i]);
     const vm=off=>{const normal=Math.abs(q[off])/e.sec.A+Math.hypot(q[off+4],q[off+5])/e.sec.Z, shear=Math.abs(q[off+3])/(2*e.sec.Z);return Math.hypot(normal,Math.sqrt(3)*shear);};
-    return [e.s.id,{type:e.s.type,lengthMm:e.L,localEndForces:q,nominalEndEquivalentStressMPa:Math.max(vm(0),vm(6)),areaMm2:e.sec.A,inertiaMm4:e.sec.I,stiffnessFactor:e.sec.factor,bendingFlexibility:e.flex,mass:e.mass,E_MPa:e.E,G_MPa:e.G,strain:e.strain}];
+    const sectionRecovery=recoverMemberSections({lengthMm:e.L,endForces:q,distributedLoad:e.distributed,section:e.sec,bendingStressFactor:e.s.meta?.bendingStressFactor??settings.bendingStressFactors?.[e.s.type]??1});
+    return [e.s.id,{sectionRecovery,nominalMaxEquivalentStressMPa:sectionRecovery.governing.nominalEquivalentStressMPa,governingPositionMm:sectionRecovery.governing.positionMm,type:e.s.type,lengthMm:e.L,localEndForces:q,nominalEndEquivalentStressMPa:Math.max(vm(0),vm(6)),areaMm2:e.sec.A,inertiaMm4:e.sec.I,stiffnessFactor:e.sec.factor,bendingFlexibility:e.flex,mass:e.mass,E_MPa:e.E,G_MPa:e.G,strain:e.strain}];
   }));
   const balance=[0,0,0,0,0,0];nodes.forEach((n,i)=>{const f=mechanical.slice(6*i,6*i+3).map((v,j)=>v+supportReaction[6*i+j]);const moment=cross([n.x,n.y,n.z],f);for(let j=0;j<3;j++){balance[j]+=f[j];balance[j+3]+=moment[j]+mechanical[6*i+j+3]+supportReaction[6*i+j+3];}});
-  return {methodId:'SPATIAL_LINEAR_ELASTIC_FRAME',status:'CALCULATED',units:{length:'mm',force:'N',moment:'N-mm',stress:'MPa'},nodeResults,elementResults,totalMassKg:massKg,freeResidualMax:residual,freeForceResidualN,freeMomentResidualNmm,globalEquilibrium:balance,freeDof:free.length,totalDof:nd,solverStatistics:statistics,warnings:[...new Set(warnings)],settings:structuredClone(settings)};
+  return {methodId:'SPATIAL_LINEAR_ELASTIC_FRAME',status:thrust.warnings.length?'PARTIAL':'CALCULATED',pressureThrusts:thrust.records,units:{length:'mm',force:'N',moment:'N-mm',stress:'MPa'},nodeResults,elementResults,totalMassKg:massKg,freeResidualMax:residual,freeForceResidualN,freeMomentResidualNmm,globalEquilibrium:balance,freeDof:free.length,totalDof:nd,solverStatistics:statistics,warnings:[...new Set(warnings)],settings:structuredClone(settings)};
  }catch(e){return {methodId:'SPATIAL_LINEAR_ELASTIC_FRAME',status:'UNDEFINED',nodeResults:{},elementResults:{},warnings:[...warnings,e.message],settings:structuredClone(settings)};}
 }
