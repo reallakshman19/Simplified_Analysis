@@ -10,9 +10,12 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 const VENDOR_DIR = join(dirname(fileURLToPath(import.meta.url)), '../src/vendors/loadcalc-empirical-span');
 const manifest = JSON.parse(readFileSync(join(VENDOR_DIR, 'VENDOR-MANIFEST.json'), 'utf8'));
 const { solveContinuousSpan } = await import(pathToFileURL(join(VENDOR_DIR, 'src/index.js')).href);
+const CRLF = new RegExp(String.fromCharCode(13, 10), 'g');
+const LF = String.fromCharCode(10);
 
 test('vendored LOADCALC span solver matches its manifest (drift guard)', () => {
-  const bytes = readFileSync(join(VENDOR_DIR, 'src/index.js'));
+  // Hash with LF line ends: a Windows checkout (core.autocrlf) writes CRLF.
+  const bytes = Buffer.from(readFileSync(join(VENDOR_DIR, 'src/index.js'), 'utf8').replace(CRLF, LF), 'utf8');
   assert.equal(createHash('sha256').update(bytes).digest('hex'), manifest.fileHashes['src/index.js']);
   const tree = createHash('sha256').update('src/index.js').update('\0').update(bytes).digest('hex');
   assert.equal(tree, manifest.treeSha256);
