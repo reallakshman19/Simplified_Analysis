@@ -21,7 +21,7 @@ export function exportEngineeringPcf(geometry){
  return serializePcf(components);
 }
 export function importEngineeringPcf(text){
- const components=parsePcf(text);
+ const components=parsePcf(text).filter(c=>c.type!=='MESSAGE-SQUARE'||c.points?.length||c.coOrds||c.centrePoint||c.branch1Point||c.branch2Point||c.branch3Point);
  if(!components.some(c=>c.attributes?.[TAG]))return {geometry:pcfToCanonicalGeometry(components),extension:false,warnings:['Ordinary PCF: app-only mechanical settings may be missing.']};
  if(!components.every(c=>c.attributes?.[TAG]&&c.points?.length===2))throw Error('Incomplete engineering PCF extension; use ordinary PCF or PCFX.');
  const nodes=new Map(),segments=[],ids=new Set();

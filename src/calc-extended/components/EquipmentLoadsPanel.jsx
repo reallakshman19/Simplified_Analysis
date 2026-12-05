@@ -10,6 +10,7 @@ export function EquipmentLoadsPanel(){
  const project=useExtendedStore(s=>s.engineeringProject?.equipment),update=useExtendedStore(s=>s.updateEngineeringProject),loadSequence=useExtendedStore(s=>s.projectLoadSequence);
  const [input,setInput]=useState(()=>pretty(project??{frameSettings:{},frameCases:[],connections:[]})),[result,setResult]=useState(null),[reference,setReference]=useState(null),[error,setError]=useState('');
  useEffect(()=>{setInput(pretty(useExtendedStore.getState().engineeringProject?.equipment??{frameSettings:{},frameCases:[],connections:[]}));setResult(null);setReference(null);},[loadSequence]);
+ useEffect(()=>{setInput(pretty(project??{frameSettings:{},frameCases:[],connections:[]}));},[project]);
  function load(){if(!window.confirm('Replace current Sketcher model with the BM-05 equipment network?'))return;const x=loadBM05();useSketchStore.getState().importFromCanonicalGeometry(x.geometry);useSketchStore.getState().triggerAutoCenter();useAppStore.getState().setSketcherGeometry(useSketchStore.getState().exportToCanonicalGeometry());update({equipment:x.project,frameSettings:x.project.frameSettings});setInput(pretty(x.project));setResult(null);setReference(null);}
  function run(compare){try{const p=JSON.parse(input),g=useSketchStore.getState().exportToCanonicalGeometry();update({equipment:p});const r=compare?compareBM05(g,p):null;setReference(r);setResult(r?.result??solveEquipmentProject(g,p));setError('');}catch(e){setError(e.message);}}
  return <div className="ws-page overflow-y-auto p-3 text-xs space-y-3">

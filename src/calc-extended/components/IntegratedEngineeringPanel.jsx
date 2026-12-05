@@ -17,6 +17,7 @@ export function IntegratedEngineeringPanel(){
  const [draft,setDraft]=useState(()=>pretty(config(current))),[last,setLast]=useState(null),[error,setError]=useState(''),[notice,setNotice]=useState('');
  const file=useRef(null);
  useEffect(()=>{setDraft(pretty(config(useExtendedStore.getState().engineeringProject)));setLast(null);},[seq]);
+ useEffect(()=>{setDraft(pretty(config(current)));},[current]);
  function install(g){useSketchStore.getState().importFromCanonicalGeometry(g);useSketchStore.getState().triggerAutoCenter();useAppStore.getState().setSketcherGeometry(useSketchStore.getState().exportToCanonicalGeometry());}
  function load(){if(!window.confirm('Replace current sketch and rack with BM-06?'))return;const x=loadBM06();install(x.geometry);usePipeRackStore.getState().importState(x.project.rack);useExtendedStore.getState().setMethodology(x.project.rack.globalSettings.methodology);const p={...config(x.project),includeRack:true};useExtendedStore.getState().updateEngineeringProject(p);setDraft(pretty(p));setLast(null);setNotice('BM-06 loaded. Calculate or compare reference.');setError('');}
  function inputs(){const p=JSON.parse(draft);if(!p||typeof p!=='object'||Array.isArray(p))throw Error('Settings must be a JSON object.');const g=useSketchStore.getState().exportToCanonicalGeometry(),r=usePipeRackStore.getState();return {...p,geometry:g,rack:p.includeRack?{lines:r.lines,globalSettings:{...r.globalSettings,methodology:useExtendedStore.getState().methodology},structuralSettings:r.structuralSettings}:null};}
