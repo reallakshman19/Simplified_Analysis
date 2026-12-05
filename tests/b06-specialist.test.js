@@ -15,3 +15,7 @@ test('specialist independent reference and sparse large network',()=>{
  const small=loadSample('BM-02'),dense=compareSample('BM-02',small.geometry,{...small.settings,linearSolver:'dense'}),sparse=compareSample('BM-02',small.geometry,{...small.settings,linearSolver:'sparse'});assert.equal(dense.passed,dense.total);assert.equal(sparse.passed,sparse.total);
  const free=structuredClone(small.geometry);free.nodes.forEach(n=>{n.restraint='FREE';n.meta.sketcherSupport={restraint:{}};});assert.equal(solveSpatialFrame(free,{...small.settings,nodeOverrides:{},linearSolver:'sparse'}).status,'UNDEFINED');
 });
+
+import {resolveFrameSettings} from '../src/core/settings/resolveFrameSettings.js';
+import {runEngineeringAsync} from '../src/core/solvers/runEngineeringAsync.js';
+test('frame settings inheritance and async nonbrowser fallback',async()=>{const r=resolveFrameSettings({defaultOperateTemp_F:300,defaultInstallTemp_F:70,corrosionAllowance_in:.1},{tOperate:0},{tInstall:100});assert.equal(r.values.tOperate,0);assert.equal(r.values.tInstall,100);assert.equal(r.origins.tInstall,'load-case');assert.equal(r.values.corrosionMm,2.54);const x=loadSample('BM-07'),result=await runEngineeringAsync({geometry:x.geometry,frameSettings:x.settings});assert.equal(result.status,'CALCULATED');const c=new AbortController();c.abort();await assert.rejects(runEngineeringAsync({}, {signal:c.signal}),/cancelled/);});

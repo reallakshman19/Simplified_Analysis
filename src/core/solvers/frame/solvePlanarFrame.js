@@ -35,7 +35,7 @@ export function solvePlanarFrame(geometry,settings={}){
    const a=nodes[ia],b=nodes[ib],dx=b.x-a.x,dy=b.y-a.y,L=Math.hypot(dx,dy);
    if(!(L>0))throw Error('Zero-length frame element: '+s.id);
    const sec=sectionFor(s,settings),p=s.meta||{};
-   const thermal=thermalProperties({material:normMaterial(p.material??s.material??settings.material??geometry.material),tInstall:p.tInstall??settings.tInstall??geometry.tInstall??70,tOperate:p.tOperate??settings.tOperate??geometry.tOperate, outside:settings.outside??'clamp'});
+   const thermal=thermalProperties({material:normMaterial(p.material??s.material??settings.material??geometry.material),tInstall:p.tInstall??settings.tInstall??geometry.tInstall??70,tOperate:p.tOperate??settings.tOperate??geometry.tOperate, outside:settings.outside??'clamp',...(settings.expansion?{expansion:settings.expansion}:{}),...(settings.modulus?{modulus:settings.modulus}:{})});
    const E=p.modulusMPa??settings.modulusMPa??(thermal.modulusPsi===null?null:thermal.modulusPsi*PSI_TO_MPA);
    const strain=p.thermalStrain??settings.thermalStrain??thermal.strain;
    if(!(E>0)||!finite(strain))throw Error('Material or thermal input missing: '+s.id);

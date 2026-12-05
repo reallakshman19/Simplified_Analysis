@@ -8,7 +8,7 @@ export function runEngineeringAsync(input,{signal,workerFactory}={}){
   const finish=(error,value)=>{if(done)return;done=true;signal?.removeEventListener('abort',abort);w?.terminate();error?reject(error):resolve(value);};
   const abort=()=>finish(new Error('Calculation cancelled'));
   try{w=workerFactory?workerFactory():new Worker(new URL('./engineeringWorker.js',import.meta.url),{type:'module'});}
-  catch(e){Promise.resolve().then(()=>solveEngineeringProject(input)).then(v=>finish(null,v),e=>finish(e));return;}
+  catch(e){signal?.addEventListener('abort',abort,{once:true});Promise.resolve().then(()=>{if(signal?.aborted)throw Error('Calculation cancelled');return solveEngineeringProject(input);}).then(v=>finish(null,v),e=>finish(e));return;}
   signal?.addEventListener('abort',abort,{once:true});
   w.onmessage=({data})=>{if(data.id===1)finish(data.error?new Error(data.error):null,data.result);};
   w.onerror=e=>finish(new Error(e.message||'Calculation worker failed; retry calculation.'));

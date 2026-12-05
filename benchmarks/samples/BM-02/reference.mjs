@@ -14,7 +14,7 @@ export function independentSpatial(model,settings){
   const a=idx.get(el.startNodeId),b=idx.get(el.endNodeId),p=el.meta,n1=model.nodes[a],n2=model.nodes[b],d=[n2.x-n1.x,n2.y-n1.y,n2.z-n1.z],L=Math.hypot(...d),x=norm(d),y=norm(cross(Math.abs(x[2])<.95?[0,0,1]:[0,1,0],x)),z=cross(x,y),R=[x,y,z];
   const E=p.modulusMPa??defaultE,G=E/(2*(1+(settings.poisson??.3))),eps=p.thermalStrain??defaultEps;
   const s=sect(p.od_mm,p.wall_mm),s2=el.type==='REDUCER'?sect(p.outletOdMm,p.outletWallMm):s;
-  const A=2/(1/s.A+1/s2.A),I=2/(1/s.I+1/s2.I),fac=settings.componentFactors?.[el.type]??p.stiffnessFactor??1;
+  const A=2/(1/s.A+1/s2.A),I=2/(1/s.I+1/s2.I),fac=p.stiffnessFactor??settings.componentFactors?.[el.type]??1;
   const metal=p.massKg??(s.A+s2.A)/2*L*(p.densityKgM3??settings.densityKgM3)/1e9,fluid=(s.bore+s2.bore)/2*L*(p.fluidDensityKgM3??settings.fluidDensityKgM3)/1e9,ins=Math.PI*(p.insulationMm??settings.insulationMm)*(p.od_mm+(p.insulationMm??settings.insulationMm))*L*(p.insulationDensityKgM3??settings.insulationDensityKgM3)/1e9,mass=metal+fluid+ins;totalMass+=mass;
   const q=mv(R,settings.accelerationMmS2.map(g=>g*mass/1000/L));
   const k=mat(12),f=zero(12);

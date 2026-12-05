@@ -35,7 +35,7 @@ export function sectionFor(s,settings){
    if(!b)throw Error('Reducer outlet section missing: '+s.id);
    A=2/(1/A+1/b.area);I=2/(1/I+1/b.inertia);Z=Math.min(Z,b.sectionModulus);
  }
- const factor=settings.componentFactors?.[s.type]??p.stiffnessFactor??1;
+ const factor=p.stiffnessFactor??settings.componentFactors?.[s.type]??1;
  if(!finite(factor)||factor<=0)throw Error('Invalid component stiffness factor: '+s.id);
  return {A,I,Z,factor};
 }
