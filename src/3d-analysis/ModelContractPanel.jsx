@@ -22,6 +22,7 @@ import {
   validate3DSimplifiedModelContract,
 } from './model/3dSimplifiedModelContract.js';
 import { solveSupportLoads, SUPPORT_LOAD_METHODS, VERTICAL_AXES } from './solvers/supportLoadMethods.js';
+import WeightDefaultsPanel from './WeightDefaultsPanel.jsx';
 import {
   create3DSimplifiedReport,
   create3DSimplifiedReportMarkdown,
@@ -47,6 +48,8 @@ export function ModelContractPanel({
   const verticalAxis = useAnalysisStore((state) => state.verticalAxis);
   const setSupportLoadMethod = useAnalysisStore((state) => state.setSupportLoadMethod);
   const setVerticalAxis = useAnalysisStore((state) => state.setVerticalAxis);
+  const weightDefaults = useAnalysisStore((state) => state.weightDefaults);
+  const setWeightDefaults = useAnalysisStore((state) => state.setWeightDefaults);
   const gc3dStatus = useAnalysisStore((state) => state.overallResult);
   const gc3dDiagnostics = useAnalysisStore((state) => state.solverDiagnostics);
   const toggleSegmentSelection = useAnalysisStore((state) => state.toggleSegmentSelection);
@@ -72,8 +75,8 @@ export function ModelContractPanel({
   const summary = useMemo(() => build3DSimplifiedModelSummary(model), [model]);
   const propertySummary = useMemo(() => build3DSimplifiedPropertySummary(model), [model]);
   const supportLoads = useMemo(
-    () => solveSupportLoads(model, { method: supportLoadMethod, verticalAxis }),
-    [model, supportLoadMethod, verticalAxis],
+    () => solveSupportLoads(model, { method: supportLoadMethod, verticalAxis, weightDefaults }),
+    [model, supportLoadMethod, verticalAxis, weightDefaults],
   );
   const methodInfo = SUPPORT_LOAD_METHODS.find((m) => m.id === supportLoadMethod);
 
@@ -419,6 +422,7 @@ export function ModelContractPanel({
               </label>
             )}
             <span className="col-span-2 text-[10px] text-slate-400" title={supportLoads.methodId}>{methodInfo?.note}</span>
+            <WeightDefaultsPanel settings={weightDefaults} onChange={setWeightDefaults} defaultsUsed={supportLoads.defaultsUsed} />
             <span>Total weight N: {supportLoads.summary.totalSegmentWeight_N ?? 'Unresolved'}</span>
             <span>Total reaction N: {supportLoads.summary.totalReaction_N ?? 'Unresolved'}</span>
             <span>Imbalance N: {supportLoads.summary.imbalance_N ?? 'Unresolved'}</span>
@@ -465,6 +469,7 @@ export function ModelContractPanel({
                       <td className="ws-td font-mono">
                         {support.reaction_N ?? 'Unresolved'}
                         {support.released && <span className="ml-1 text-amber-300" title="This rest support would pull down, so it is released (the pipe lifts off it).">lifted off</span>}
+                        {support.notVertical && <span className="ml-1 text-slate-400" title="This support is free in the vertical axis (for example a side guide), so it takes no weight.">not vertical</span>}
                       </td>
                       <td className="ws-td font-mono">{support.reaction_kgf ?? 'Unresolved'}</td>
                     </tr>

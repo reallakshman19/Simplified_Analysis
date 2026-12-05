@@ -16,6 +16,8 @@ const mmToM = (value) => {
 };
 
 function pipeMetalMassKg(segment) {
+  // A whole-body valve or flange weight already includes its metal.
+  if (segment.component?.weightIncludesBody) return 0;
   const od = mmToM(segment.pipe?.od_mm), wall = mmToM(segment.pipe?.wall_mm), length = mmToM(segment.length_mm);
   const density = readFiniteNumber(segment.pipe?.materialDensity_kg_m3);
   if (!(wall > 0 && od > 2 * wall && length > 0 && density > 0)) return null;
