@@ -37,7 +37,7 @@ export const TopNav = ({ activeTab: resolvedActiveTab }) => {
         <div className="w-6 h-6 rounded bg-blue-600 border border-blue-400/50 flex items-center justify-center text-white text-[11px] font-extrabold shadow-sm">
           3D
         </div>
-        <span>Calc Suite</span>
+        <span className="hidden sm:inline">Calc Suite</span>
       </div>
 
       <div className="w-px h-5 bg-slate-700/80 shrink-0" aria-hidden="true" />
@@ -45,7 +45,7 @@ export const TopNav = ({ activeTab: resolvedActiveTab }) => {
       {/* Authoritative 9-Tab Navigation Strip */}
       <nav
         aria-label="Primary navigation"
-        className="flex items-center flex-1 min-w-0 h-full gap-0.5"
+        className="flex items-center flex-1 min-w-0 h-full gap-0.5 overflow-x-auto overflow-y-hidden"
       >
         {uiTabs.map((item) => {
           const isActive = activeTab === item.id;
@@ -83,9 +83,9 @@ export const TopNav = ({ activeTab: resolvedActiveTab }) => {
       </nav>
 
       {/* Right Utility Cluster: Qualification Pill + Version on Wide Viewports */}
-      <div className="flex items-center gap-2 shrink-0">
+      <div className="relative flex items-center gap-1 shrink-0 min-w-0 max-w-[55%]">
         <SampleTool />
-        <TabQualificationBanner tabId={activeTab} />
+        <div className="hidden xl:block min-w-0"><TabQualificationBanner tabId={activeTab} /></div>
         <span
           title={VERSION_STRING}
           className="hidden 2xl:inline-block font-mono text-[10.5px] text-slate-400 whitespace-nowrap"

@@ -35,6 +35,9 @@ const styles = {
     height: '42px',
     flexShrink: 0,
     gap: '4px',
+    minWidth: 0,
+    overflowX: 'auto',
+    overflowY: 'hidden',
   },
   subTab: (isActive) => ({
     padding: '0 14px',
@@ -47,9 +50,11 @@ const styles = {
     fontWeight: isActive ? '600' : '500',
     fontSize: '12.5px',
     userSelect: 'none',
+    flexShrink: 0,
   }),
   toggleWrapper: {
     marginLeft: 'auto',
+    flexShrink: 0,
     display: 'flex',
     alignItems: 'center',
     gap: '8px',
@@ -125,7 +130,7 @@ export function CalcExtendedTab() {
   function changeMethodology(event) {
     if (event.target.value === methodology) return;
     setMethodology(event.target.value);
-    usePipeRackStore.setState({ results: null });
+    usePipeRackStore.setState({ results: null, spatialProjectResult: null });
   }
 
   // Auto-import geometry from the Phase 2/3 canonical geometry store.
