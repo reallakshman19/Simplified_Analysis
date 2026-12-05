@@ -6,7 +6,7 @@ import { resolveEffectivePipeSection } from '../core/solvers/gc3d/GC3DCalcEngine
 import { useAppStore } from '../store/appStore.js';
 import { publishActiveReportContext } from '../reporting/publishActiveReportContext.js';
 import { build3DSimplifiedModelContract, validate3DSimplifiedModelContract, build3DSimplifiedModelSummary, build3DSimplifiedPropertySummary } from './model/3dSimplifiedModelContract.js';
-import { solve3DSimplifiedSupportLoads } from './solvers/supportLoadSolver.js';
+import { solveSupportLoads, DEFAULT_SUPPORT_LOAD_METHOD, SUPPORT_LOAD_METHODS, VERTICAL_AXES } from './solvers/supportLoadMethods.js';
 import { create3DSimplifiedReport } from './reporting/create3DSimplifiedReport.js';
 import { resolvePipeDimensions } from '../core/geometry/pipeSchedules.js';
 import { canonicalToGC3D } from '../core/geometry/adapters/canonicalToGC3D.js';
@@ -80,6 +80,8 @@ function buildInitialAnalysisState() {
     segments: [],
     includeSIF: true,
     activeSolver: 'GC3D',
+    supportLoadMethod: DEFAULT_SUPPORT_LOAD_METHOD,
+    verticalAxis: 'Z',
     params: {
       deltaT_F: Math.max(0, designTemp_F - installTemp_F),
       installTemp_F,
@@ -204,6 +206,14 @@ export const useAnalysisStore = create((set, get) => ({
   },
   setSegments: (segments) => { set({ segments }); get().runAnalysis(); },
   setIncludeSIF: (val) => { set({ includeSIF: val }); get().runAnalysis(); },
+  setSupportLoadMethod: (method) => {
+    if (!SUPPORT_LOAD_METHODS.some((m) => m.id === method)) return;
+    set({ supportLoadMethod: method }); get().runAnalysis();
+  },
+  setVerticalAxis: (axis) => {
+    if (!VERTICAL_AXES.includes(axis)) return;
+    set({ verticalAxis: axis }); get().runAnalysis();
+  },
   setActiveSolver: (solver) => {
     if (!['GC3D', 'BRANCH_SCREENING'].includes(solver)) {
       get().log('SOLVER_GUARD', `Blocked unsupported 3D solver selection: ${solver}. Topology router allows GC3D and Branch Screening only.`);
@@ -468,7 +478,7 @@ export const useAnalysisStore = create((set, get) => ({
       useAppStore.getState().markResultsStale();
       return;
     }
-    const supportLoads = solve3DSimplifiedSupportLoads(model);
+    const supportLoads = solveSupportLoads(model, { method: get().supportLoadMethod, verticalAxis: get().verticalAxis });
     const report = create3DSimplifiedReport({
       model, supportLoads, validation, gc3dStatus: status, gc3dDiagnostics: diagnostics,
       summary: build3DSimplifiedModelSummary(model), propertySummary: build3DSimplifiedPropertySummary(model),

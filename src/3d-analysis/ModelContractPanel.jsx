@@ -21,7 +21,7 @@ import {
   build3DSimplifiedPropertySummary,
   validate3DSimplifiedModelContract,
 } from './model/3dSimplifiedModelContract.js';
-import { solve3DSimplifiedSupportLoads } from './solvers/supportLoadSolver.js';
+import { solveSupportLoads, SUPPORT_LOAD_METHODS, VERTICAL_AXES } from './solvers/supportLoadMethods.js';
 import {
   create3DSimplifiedReport,
   create3DSimplifiedReportMarkdown,
@@ -43,6 +43,10 @@ export function ModelContractPanel({
   const segments = useAnalysisStore((state) => state.segments);
   const fittingData = useAnalysisStore((state) => state.fittingData);
   const params = useAnalysisStore((state) => state.params);
+  const supportLoadMethod = useAnalysisStore((state) => state.supportLoadMethod);
+  const verticalAxis = useAnalysisStore((state) => state.verticalAxis);
+  const setSupportLoadMethod = useAnalysisStore((state) => state.setSupportLoadMethod);
+  const setVerticalAxis = useAnalysisStore((state) => state.setVerticalAxis);
   const gc3dStatus = useAnalysisStore((state) => state.overallResult);
   const gc3dDiagnostics = useAnalysisStore((state) => state.solverDiagnostics);
   const toggleSegmentSelection = useAnalysisStore((state) => state.toggleSegmentSelection);
@@ -67,7 +71,11 @@ export function ModelContractPanel({
   const validation = useMemo(() => validate3DSimplifiedModelContract(model), [model]);
   const summary = useMemo(() => build3DSimplifiedModelSummary(model), [model]);
   const propertySummary = useMemo(() => build3DSimplifiedPropertySummary(model), [model]);
-  const supportLoads = useMemo(() => solve3DSimplifiedSupportLoads(model), [model]);
+  const supportLoads = useMemo(
+    () => solveSupportLoads(model, { method: supportLoadMethod, verticalAxis }),
+    [model, supportLoadMethod, verticalAxis],
+  );
+  const methodInfo = SUPPORT_LOAD_METHODS.find((m) => m.id === supportLoadMethod);
 
   const report = useMemo(
     () =>
@@ -384,9 +392,33 @@ export function ModelContractPanel({
             data-testid="3d-simplified-support-load-summary"
             className="grid grid-cols-2 gap-x-3 gap-y-1 text-[11px] text-slate-300"
           >
-            <span className="col-span-2 font-mono text-[10px] text-slate-400 truncate" title={supportLoads.methodId}>
-              Support-load method: {supportLoads.methodId}
-            </span>
+            <label className="col-span-2 flex items-center gap-2">
+              <span className="text-slate-400">Method</span>
+              <select
+                data-testid="3d-simplified-support-load-method"
+                className="ws-select flex-1 py-1 px-2 text-xs"
+                value={supportLoadMethod}
+                onChange={(e) => setSupportLoadMethod(e.target.value)}
+                onClick={(e) => e.stopPropagation()}
+              >
+                {SUPPORT_LOAD_METHODS.map((m) => <option key={m.id} value={m.id}>{m.label}</option>)}
+              </select>
+            </label>
+            {supportLoadMethod === 'THREE_MOMENT' && (
+              <label className="col-span-2 flex items-center gap-2">
+                <span className="text-slate-400">Vertical axis (up)</span>
+                <select
+                  data-testid="3d-simplified-support-load-vertical-axis"
+                  className="ws-select w-16 py-1 px-2 text-xs"
+                  value={verticalAxis}
+                  onChange={(e) => setVerticalAxis(e.target.value)}
+                >
+                  {VERTICAL_AXES.map((axis) => <option key={axis} value={axis}>{axis}</option>)}
+                </select>
+                <span className="text-[10px] text-slate-500">default Z (PCF up); change if your model is Y-up</span>
+              </label>
+            )}
+            <span className="col-span-2 text-[10px] text-slate-400" title={supportLoads.methodId}>{methodInfo?.note}</span>
             <span>Total weight N: {supportLoads.summary.totalSegmentWeight_N ?? 'Unresolved'}</span>
             <span>Total reaction N: {supportLoads.summary.totalReaction_N ?? 'Unresolved'}</span>
             <span>Imbalance N: {supportLoads.summary.imbalance_N ?? 'Unresolved'}</span>
@@ -430,7 +462,10 @@ export function ModelContractPanel({
                     >
                       <td className="ws-td font-mono text-sky-300">{support.supportId}</td>
                       <td className="ws-td font-mono">{support.nodeId}</td>
-                      <td className="ws-td font-mono">{support.reaction_N ?? 'Unresolved'}</td>
+                      <td className="ws-td font-mono">
+                        {support.reaction_N ?? 'Unresolved'}
+                        {support.released && <span className="ml-1 text-amber-300" title="This rest support would pull down, so it is released (the pipe lifts off it).">lifted off</span>}
+                      </td>
                       <td className="ws-td font-mono">{support.reaction_kgf ?? 'Unresolved'}</td>
                     </tr>
                   ))
