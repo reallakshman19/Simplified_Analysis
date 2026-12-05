@@ -61,8 +61,6 @@
       -10000,
       0
     ],
-    "millTolerancePct": 12.5,
-    "corrosionAllowanceMm": 0.5,
     "pressureThrusts": [
       {
         "nodeId": "B",
@@ -74,7 +72,9 @@
           0
         ]
       }
-    ]
+    ],
+    "millTolerance": 12.5,
+    "corrosionMm": 0.5
   },
   "expected": {
     "areaMm2": 1170.1941760769855,

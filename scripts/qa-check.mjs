@@ -119,7 +119,7 @@ if (!e2eFilesOk) {
 }
 
 if (hasPlaywright) {
-    success &= runCheck('E2E Smoke Tests', 'npm run check:e2e -- e2e/smoke.spec.js e2e/u7-workflow-smoke.spec.js e2e/functional-workflows.spec.js e2e/benchmark-workflow.spec.js e2e/b06-engineering-integration.spec.js');
+    success &= runCheck('E2E Smoke Tests', 'npm run check:e2e -- e2e/smoke.spec.js e2e/u7-workflow-smoke.spec.js e2e/functional-workflows.spec.js e2e/benchmark-workflow.spec.js e2e/b06-engineering-integration.spec.js e2e/bm15-project-roundtrip.spec.js');
 } else {
     console.error('Playwright not installed; browser QA was NOT_RUN.');
     success = false;
