@@ -27,14 +27,15 @@ export function SampleTool(){
    }
    const sample=loadSample(sampleId).geometry,sketch=useSketchStore.getState();
    if(Object.keys(sketch.nodes).length&&!window.confirm('Replace current Sketcher geometry with '+sampleId+'? You can undo the load.'))return;
-   sketch.importFromCanonicalGeometry(sample);
+   usePipeSolverMockSession.getState().restore();useAppStore.getState().clearBenchmarkMock();
+   useSketchStore.getState().importFromCanonicalGeometry(sample);
    useSketchStore.getState().triggerAutoCenter();
    const geometry=useSketchStore.getState().exportToCanonicalGeometry();
    useAppStore.getState().setSketcherGeometry(geometry);
    useAppStore.getState().setActiveTab('sketcher');
    const s=defaults(sampleId);setSettingsText(pretty(s));setError('');
    if(sampleId==='BM-06'){usePipeRackStore.getState().importState(s.rack);useExtendedStore.getState().setMethodology(s.rack.globalSettings.methodology);useExtendedStore.getState().updateEngineeringProject({frameSettings:s.frameSettings,equipment:s.equipment,primaryCase:s.primaryCase,includeRack:true});}
-   else if(sampleId==='BM-05')useExtendedStore.getState().updateEngineeringProject({equipment:s,frameSettings:s.frameSettings,primaryCase:'OPERATING'});
+   else if(sampleId==='BM-05')useExtendedStore.getState().updateEngineeringProject({equipment:s,frameSettings:s.frameSettings,primaryCase:'OPERATING',includeRack:false});
    else useExtendedStore.getState().updateEngineeringProject({frameSettings:s,equipment:null,primaryCase:null,includeRack:false});
    setRecord(compareSample(sampleId,geometry,s));
   }catch(e){setError(e.message);}
