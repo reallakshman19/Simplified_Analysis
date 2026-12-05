@@ -288,7 +288,7 @@ export default function Bundle2DSolverView() {
   const allowableStressPsi =
     Number.isFinite(constraints?.maxStress) && constraints.maxStress > 0
       ? constraints.maxStress
-      : 20000;
+      : null;
 
   const unitSystem = projectDisplayUnit(
     (currentBenchmarkMock ? engineeringDefaults : pulledSettings).projectUnitSystem,
@@ -834,7 +834,7 @@ export default function Bundle2DSolverView() {
                   <div>
                     <span className="text-slate-400">Required Leg: </span>
                     <span className="font-mono text-slate-100">
-                      {formatUnit(unitSystem, 'length', (results.simplified2D.results.stats.Lreq || 0) / 12, 1)}{' '}
+                      {Number.isFinite(results.simplified2D.results.stats.Lreq) ? formatUnit(unitSystem, 'length', results.simplified2D.results.stats.Lreq / 12, 1) : 'Unavailable'}{' '}
                       {getUnitLabel(unitSystem, 'length')}
                     </span>
                   </div>

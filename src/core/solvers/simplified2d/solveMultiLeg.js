@@ -116,15 +116,15 @@ export function solveMultiLeg({
   const maxSb_u = Math.max(...stressesAbsorbingV.map((s) => s.stress_psi));
   const Scalc = Math.hypot(maxSb_v, maxSb_u);
 
-  const Lreq_v = Sa > 0 && deltaU_in > 0 ? Math.sqrt((3 * E * od * deltaU_in) / Sa) : 0;
-  const Lreq_u = Sa > 0 && deltaV_in > 0 ? Math.sqrt((3 * E * od * deltaV_in) / Sa) : 0;
+  const Lreq_v = Sa > 0 ? (deltaU_in > 0 ? Math.sqrt((3 * E * od * deltaU_in) / Sa) : 0) : null;
+  const Lreq_u = Sa > 0 ? (deltaV_in > 0 ? Math.sqrt((3 * E * od * deltaV_in) / Sa) : 0) : null;
   const effectiveV = Math.cbrt(sumCubeV);
   const effectiveU = Math.cbrt(sumCubeU);
-  const Lreq = Math.max(Lreq_v, Lreq_u);
+  const Lreq = Sa > 0 ? Math.max(Lreq_v, Lreq_u) : null;
   const genLeg = Math.max(netU_in, netV_in);
   const absLeg = netU_in >= netV_in ? effectiveV : effectiveU;
   const dx = Math.max(deltaU_in, deltaV_in);
-  const ratio = Sa > 0 && Number.isFinite(Scalc) ? Scalc / Sa : 0;
+  const ratio = Sa > 0 && Number.isFinite(Scalc) ? Scalc / Sa : null;
   const status = evaluateScreeningStatus(ratio);
 
   return {

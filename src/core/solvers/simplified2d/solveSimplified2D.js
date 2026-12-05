@@ -89,7 +89,7 @@ export function solveSimplified2D(input = {}, params = {}) {
       geometryType,
       plane: classification.plane ?? result.plane ?? null,
       status: result.status,
-      ratio: result.stats?.ratio || 0,
+      ratio: result.stats?.ratio ?? null,
     },
   };
 

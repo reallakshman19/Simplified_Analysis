@@ -144,7 +144,7 @@ export function run2DScreeningSolver({
   methodology = 'FLUOR',
 } = {}) {
   const maxStressRaw = readFiniteNumber(constraints?.maxStress === undefined ? 20000 : constraints.maxStress);
-  const maxStress = maxStressRaw !== null && maxStressRaw > 0 ? maxStressRaw : 20000;
+  const maxStress = maxStressRaw !== null && maxStressRaw > 0 ? maxStressRaw : null;
   const methodologyLabel = methodology === '2D_BUNDLE'
     ? 'Simp. 2D Bundle Equations — Simplified 2D Screening'
     : 'Fluor — Simplified 2D Screening';
@@ -291,6 +291,7 @@ export function run2DScreeningSolver({
     t_in: effectiveWall,
     E_psi: E,
     Sa_psi: maxStress,
+    allowMissingAllowable: true,
     e_100ft: Math.abs(e_100ft) > 0 ? Math.abs(e_100ft) : 0,
     ...loopDims,
   };
@@ -315,7 +316,7 @@ export function run2DScreeningSolver({
         engineeringLevel: 'SCREENING',
         results: {
           classification,
-          stats: { Lreq: 0, Scalc: 0, ratio: 0, genLeg: Math.abs(signedNetU_in), absLeg: Math.abs(signedNetV_in), dx: 0, unit: 'in/psi' },
+          stats: { Lreq: maxStress === null ? null : 0, Scalc: 0, ratio: maxStress === null ? null : 0, genLeg: Math.abs(signedNetU_in), absLeg: Math.abs(signedNetV_in), dx: 0, unit: 'in/psi' },
         },
         warnings: ['Zero differential thermal expansion (tOperate = tInstall); zero thermal expansion stress.'],
         assumptions: [`Differential thermal strain e(${temp} °F) - e(${installTemp} °F) = 0.`],
@@ -419,8 +420,9 @@ export function run2DScreeningSolver({
     [wAxis]: { netDiff: 0, bendingLeg: 0, delta: 0, force: 0, stress: 0, maxStress, status: 'PASS' },
   };
 
+  if (maxStress === null) for (const row of Object.values(axes)) row.status = 'UNDEFINED';
   const governingStress = Number.isFinite(stats.Scalc) ? stats.Scalc : Math.max(Math.abs(uRow.stress), Math.abs(vRow.stress));
-  const isOverstressed = governingStress > maxStress || s2d.status === 'FAIL' || Object.values(axes).some((a) => a.status === 'FAIL');
+  const isOverstressed = maxStress !== null && (governingStress > maxStress || s2d.status === 'FAIL' || Object.values(axes).some((a) => a.status === 'FAIL'));
   const status = isOverstressed ? 'FAILED' : 'SCREENING_ONLY';
   const fallbackUsed = s2d.methodId === 'SIMPLIFIED_2D_LOOP_OR_MULTI_LEG' && !Number.isFinite(stats.Ix);
   const methodologyUsed = formatMethodologyUsed(methodology, s2d.methodId, fallbackUsed);
@@ -440,7 +442,7 @@ export function run2DScreeningSolver({
   };
 
   const warnings = [...(s2d.warnings || [])];
-  if (maxStressRaw === null || maxStressRaw <= 0) warnings.push('Invalid explicit allowable stress; displayed comparison uses 20000 psi fallback.');
+  if (maxStressRaw === null || maxStressRaw <= 0) warnings.push('Invalid explicit allowable stress; physical response retained, allowable comparison unavailable.');
   if (e < 0) {
     warnings.push(`Thermal contraction service (tOperate=${temp} °F < tInstall=${installTemp} °F): flexural stress evaluated using contraction magnitude.`);
   }
@@ -486,6 +488,7 @@ export function run2DScreeningSolver({
     ],
     assumptions: [
       ...(s2d.assumptions || []),
+      'Repository guided-cantilever and elastic-center screening correlations; proprietary FLUOR/Kellogg authority and code applicability are not independently established.',
       `Thermal expansion differential e = e(${temp} °F) - e(${installTemp} °F) = ${e_100ft.toFixed(4)} in/100ft.`,
       ...(methodology === '2D_BUNDLE'
         ? [`2D Bundle guide friction multiplier (1 + mu = ${forceMultiplier.toFixed(3)}) scales reaction forces only; flexural bending stress reflects displacement demand.`]
@@ -507,6 +510,7 @@ export function run2DScreeningSolver({
       solverEngine: 'solveSimplified2D',
       methodology,
       methodologyUsed,
+      allowableStatus: maxStress === null ? 'UNDEFINED' : 'AVAILABLE',
       unitSystem: { coordinate: 'ft' },
       tInstall: installTemp,
       tOperate: temp,
