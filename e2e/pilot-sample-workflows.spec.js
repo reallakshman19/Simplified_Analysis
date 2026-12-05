@@ -258,8 +258,8 @@ test.describe.serial('Phase 4 [SIMULATED]: synthetic UI pilot suite across all 5
     await page.getByTestId('nav-tab-simpAnalysis').click();
     await page.getByTestId('pipe-solver-subtab-piperack').click();
     await page.getByTestId('pipe-solver-methodology').selectOption(sample.methodology);
-    while (await page.locator('[data-testid="tab-panel-simpAnalysis"] button:has-text("X")').count() > 1) {
-      await page.locator('[data-testid="tab-panel-simpAnalysis"] button:has-text("X")').last().click();
+    while (await page.locator('[data-testid="tab-panel-simpAnalysis"] button[title^="Remove Line "]').count() > 1) {
+      await page.locator('[data-testid="tab-panel-simpAnalysis"] button[title^="Remove Line "]').last().click();
     }
     await page.getByText(/^Anchor Dist \(/).locator('..').locator('input').fill('160');
     await page.getByText(/^Spacing Step \(/).locator('..').locator('input').fill('3');
@@ -315,8 +315,8 @@ test.describe.serial('Phase 4 [SIMULATED]: synthetic UI pilot suite across all 5
     await page.getByTestId('nav-tab-simpAnalysis').click();
     await page.getByTestId('pipe-solver-subtab-piperack').click();
     await page.getByTestId('pipe-solver-methodology').selectOption(sample.methodology);
-    while (await page.locator('[data-testid="tab-panel-simpAnalysis"] button:has-text("X")').count() > 1) {
-      await page.locator('[data-testid="tab-panel-simpAnalysis"] button:has-text("X")').last().click();
+    while (await page.locator('[data-testid="tab-panel-simpAnalysis"] button[title^="Remove Line "]').count() > 1) {
+      await page.locator('[data-testid="tab-panel-simpAnalysis"] button[title^="Remove Line "]').last().click();
     }
     await page.getByRole('button', { name: '+ Add' }).click();
     await expect(page.getByText('Piping Lines (2)')).toBeVisible();
