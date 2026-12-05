@@ -50,7 +50,7 @@ export function solveRackLayout(lines = [], globalSettings = {}, structSettings 
     const resolved=solveRackLoopOrder([line],{...globalSettings,anchorDistanceFt:runLengthFt,strictData:globalSettings.strictData??false},'FLUOR').lines[0];
     const material = getRackMaterialProps(line.material, line.tOperate);
     const pipe = getRackPipeProps(line.sizeNps, line.schedule);
-    const deltaIn = resolved?.deltaIn ?? 0;
+    const deltaIn = line.rackDesignDeltaIn ?? resolved?.deltaIn ?? 0;
     const loopOrder = line.loop_order !== undefined && line.loop_order !== null ? numeric(line.loop_order, 0) : (resolved?.loopOrder??0);
 
     material.warnings.forEach((message) => warnings.push({ lineId: line.id, severity: 'warn', code: 'RACK_MATERIAL_FALLBACK', message }));

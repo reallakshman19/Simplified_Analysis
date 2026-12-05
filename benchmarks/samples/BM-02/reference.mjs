@@ -6,15 +6,16 @@ export function independentSpatial(model,settings){
  const N=model.nodes.length*6,idx=new Map(model.nodes.map((n,i)=>[n.id,i])),zero=n=>Array(n).fill(0),mat=n=>Array.from({length:n},()=>zero(n));
  const K=mat(N),F=zero(N),es=[],fixed=new Map(),springs=zero(N);
  const dot=(a,b)=>a.reduce((s,v,i)=>s+v*b[i],0),cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],norm=v=>v.map(a=>a/Math.hypot(...v)),mv=(a,b)=>a.map(r=>dot(r,b));
- const E=28300000*.006894757293168,G=E/2.6,eps=1.59/1200;
+ const defaultE=28300000*.006894757293168,defaultEps=1.59/1200;
  const gp=[[-.8611363115940526,.3478548451374538],[-.3399810435848563,.6521451548625461],[.3399810435848563,.6521451548625461],[.8611363115940526,.3478548451374538]];
  const sect=(d,t)=>({A:Math.PI*t*(d-t),I:Math.PI/8*t*(d-t)*(d*d-2*d*t+2*t*t),bore:Math.PI*(d/2-t)**2,Z:Math.PI/4*t*(d-t)*(d*d-2*d*t+2*t*t)/d});
  let totalMass=0;
  for(const el of model.segments){
   const a=idx.get(el.startNodeId),b=idx.get(el.endNodeId),p=el.meta,n1=model.nodes[a],n2=model.nodes[b],d=[n2.x-n1.x,n2.y-n1.y,n2.z-n1.z],L=Math.hypot(...d),x=norm(d),y=norm(cross(Math.abs(x[2])<.95?[0,0,1]:[0,1,0],x)),z=cross(x,y),R=[x,y,z];
+  const E=p.modulusMPa??defaultE,G=E/(2*(1+(settings.poisson??.3))),eps=p.thermalStrain??defaultEps;
   const s=sect(p.od_mm,p.wall_mm),s2=el.type==='REDUCER'?sect(p.outletOdMm,p.outletWallMm):s;
-  const A=2/(1/s.A+1/s2.A),I=2/(1/s.I+1/s2.I),fac=settings.componentFactors[el.type]??p.stiffnessFactor??1;
-  const metal=p.massKg??(s.A+s2.A)/2*L*settings.densityKgM3/1e9,fluid=(s.bore+s2.bore)/2*L*settings.fluidDensityKgM3/1e9,ins=Math.PI*settings.insulationMm*(p.od_mm+settings.insulationMm)*L*settings.insulationDensityKgM3/1e9,mass=metal+fluid+ins;totalMass+=mass;
+  const A=2/(1/s.A+1/s2.A),I=2/(1/s.I+1/s2.I),fac=settings.componentFactors?.[el.type]??p.stiffnessFactor??1;
+  const metal=p.massKg??(s.A+s2.A)/2*L*(p.densityKgM3??settings.densityKgM3)/1e9,fluid=(s.bore+s2.bore)/2*L*(p.fluidDensityKgM3??settings.fluidDensityKgM3)/1e9,ins=Math.PI*(p.insulationMm??settings.insulationMm)*(p.od_mm+(p.insulationMm??settings.insulationMm))*L*(p.insulationDensityKgM3??settings.insulationDensityKgM3)/1e9,mass=metal+fluid+ins;totalMass+=mass;
   const q=mv(R,settings.accelerationMmS2.map(g=>g*mass/1000/L));
   const k=mat(12),f=zero(12);
   const ax=zero(12),tor=zero(12);ax[0]=-1/L;ax[6]=1/L;tor[3]=-1/L;tor[9]=1/L;
@@ -40,7 +41,7 @@ export function independentSpatial(model,settings){
  }
  const keys=['x','y','z','rx','ry','rz'];
  for(let i=0;i<model.nodes.length;i++){
-  const n=model.nodes[i],p=settings.nodeOverrides[n.id]??{},r=n.meta.sketcherSupport?.restraint??{},m=n.meta.massKg??0;totalMass+=m;
+  const n=model.nodes[i],p=settings.nodeOverrides?.[n.id]??{},r=n.meta.sketcherSupport?.restraint??{},m=n.meta.massKg??0;totalMass+=m;
   keys.forEach((key,j)=>{const d=6*i+j;F[d]+=(p.loads?.[key]??0)+(j<3?m*settings.accelerationMmS2[j]/1000:0);springs[d]=p.springs?.[key]??0;if(r[key]||p.movement?.[key]!==undefined)fixed.set(d,p.movement?.[key]??0);});
  }
  const u=zero(N);for(const [i,v] of fixed)u[i]=v;

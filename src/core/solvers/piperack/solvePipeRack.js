@@ -142,7 +142,7 @@ export function solvePipeRack(lines = [], globalSettings = {}, methodology = 'FL
       {
         id: FORMULA_ID,
         name: 'Required loop leg',
-        expression: 'L_req_ft = sqrt(3 * E * OD * delta / (144 * S_allow)) * loopLengthMultiplier',
+        expression: 'L_req_ft = sqrt(3 * E * OD * abs(delta) / (144 * S_allow)) * loopLengthMultiplier',
         values: { loopLengthMultiplier: loopOrderResult.summary.loopLengthMultiplier, lines: loopOrderResult.lineResults },
       }
     ],
