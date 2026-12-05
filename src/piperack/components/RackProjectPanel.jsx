@@ -1,4 +1,4 @@
-import React,{useState} from 'react';
+import React,{useState,useEffect} from 'react';
 import {usePipeRackStore} from '../store/usePipeRackStore.js';
 import {usePipeSolverMockSession} from '../../calc-extended/store/usePipeSolverMockSession.js';
 import {useExtendedStore} from '../../calc-extended/store/useExtendedStore.js';
@@ -8,7 +8,9 @@ import {downloadTextFile} from '../../core/pcfx/pcfxFileUtils.js';
 export function RackProjectPanel(){
  const lines=usePipeRackStore(s=>s.lines),globalSettings=usePipeRackStore(s=>s.globalSettings),structuralSettings=usePipeRackStore(s=>s.structuralSettings);
  const methodology=useExtendedStore(s=>s.methodology);
- const [result,setResult]=useState(null),[record,setRecord]=useState(null),[draft,setDraft]=useState(null),[error,setError]=useState('');
+ const result=usePipeRackStore(s=>s.spatialProjectResult),setResult=usePipeRackStore(s=>s.setSpatialProjectResult);
+ const [record,setRecord]=useState(null),[draft,setDraft]=useState(null),[error,setError]=useState('');
+ useEffect(()=>{setRecord(null);},[lines,globalSettings,structuralSettings,methodology]);
  const project=()=>({lines,globalSettings:{...globalSettings,methodology},structuralSettings});
  function calculate(compare=false){try{const p=project(),r=compare?compareBM03(p):null;setRecord(r);setResult(r?.result??solveRackProject(p));setError('');}catch(e){setError(e.message);}}
  function restore(){if(!window.confirm('Replace the current rack with BM-03?'))return;const p=loadBM03();usePipeSolverMockSession.getState().restore();usePipeRackStore.getState().importState(p);useExtendedStore.getState().setMethodology(p.globalSettings.methodology);setDraft(null);setResult(null);setRecord(null);}

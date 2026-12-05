@@ -75,6 +75,7 @@ function buildInitialRackState() {
 
     // Calculation Results
     results: null,
+    spatialProjectResult:null,
     sectionLayout: null, // Holds X,Y coords for the Advanced Section Creator
     logStream: [],
     logSequence: 0,
@@ -320,6 +321,7 @@ export const usePipeRackStore = create((set, get) => ({
   }),
 
   setResults: (results) => set({ results }),
+  setSpatialProjectResult: spatialProjectResult=>set({spatialProjectResult}),
   setSectionLayout: (layout) => set({ sectionLayout: layout }),
 
   exportState: ({ timestamp = null } = {}) => {
@@ -345,6 +347,7 @@ export const usePipeRackStore = create((set, get) => ({
       structuralSettings: clean.structuralSettings || state.structuralSettings,
       lines: clean.lines || state.lines,
       results: clean.results || null,
+      spatialProjectResult:null,
       sectionLayout: clean.sectionLayout || null,
       logStream: [...state.logStream.slice(-99), `[IMPORT] Loaded ${PIPE_RACK_STATE_SCHEMA_VERSION} pipe rack snapshot.`],
     };
@@ -375,7 +378,8 @@ export const usePipeRackStore = create((set, get) => ({
 }));
 
 usePipeRackStore.subscribe((state, previous) => {
-  if (state.lines !== previous.lines || state.globalSettings !== previous.globalSettings) {
+  if (state.lines !== previous.lines || state.globalSettings !== previous.globalSettings || state.structuralSettings !== previous.structuralSettings) {
+    if(state.spatialProjectResult)usePipeRackStore.setState({spatialProjectResult:null});
     useAppStore.getState().markResultsStale();
     if (state.results && state.results === previous.results) usePipeRackStore.setState({ results: null });
   } else if (state.results && previous.results && state.results !== previous.results) {

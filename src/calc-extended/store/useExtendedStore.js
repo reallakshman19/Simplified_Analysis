@@ -102,6 +102,7 @@ function buildInitialState() {
       specConfirmed: false,
     },
     projectLoadSequence: 0,
+    engineeringProject: null,
   };
 }
 
@@ -155,6 +156,7 @@ export const useExtendedStore = create((set, get) => ({
         }
   )),
   setActiveSubTab: (tab) => set({ activeSubTab: tab }),
+  updateEngineeringProject: (patch) => set(state=>({engineeringProject:{...state.engineeringProject,...structuredClone(patch)}})),
   setActiveView: (view) => set({ activeView: view }),
   setHeatmapMode: (mode) => set({ heatmapMode: mode }),
   update2DShape: (shape) => set(state => ({ manual2DProfile: { ...state.manual2DProfile, shape } })),

@@ -176,10 +176,11 @@ const LoopMesh = ({ line, heatmapMode, useTierElevation }) => {
 };
 
 export default function RackVisualizer() {
-  const { results } = usePipeRackStore();
+  const { results, spatialProjectResult, lines } = usePipeRackStore();
   const [heatmapMode, setHeatmapMode] = useState('MATERIAL');
   const [useTierElevation, setUseTierElevation] = useState(false);
 
+  if(spatialProjectResult && Object.keys(spatialProjectResult.geometries||{}).length)return <ActualRackView result={spatialProjectResult} lines={lines}/>;
   return (
     <div className="w-full h-full flex flex-col items-center justify-center bg-[#020617] text-slate-400 relative">
       {results && (
@@ -248,4 +249,20 @@ export default function RackVisualizer() {
       )}
     </div>
   );
+}
+
+function ActualRackView({result,lines}){
+ const [mode,setMode]=useState('geometry');
+ const entries=Object.entries(result.geometries);
+ const all=entries.flatMap(([,g])=>g.nodes);
+ const x0=Math.min(...all.map(n=>n.x)),x1=Math.max(...all.map(n=>n.x)),scale=.001;
+ const center=(x0+x1)/2,span=Math.max(10,(x1-x0)*scale);
+ const pt=n=>[(n.x-center)*scale,n.z*scale,-n.y*scale];
+ const maxStress=Math.max(1,...Object.values(result.frameResults).flatMap(f=>Object.values(f.elementResults||{}).map(e=>e.nominalEndEquivalentStressMPa||0)));
+ const colors=['#38bdf8','#fb923c','#a78bfa','#4ade80','#f87171','#fbbf24'];
+ return <div className="relative w-full h-full min-h-[280px] bg-slate-950"><div className="absolute z-20 top-2 right-2 flex gap-2"><button className="ws-btn ws-btn-sm" onClick={()=>setMode('geometry')}>Line colors</button><button className="ws-btn ws-btn-sm" onClick={()=>setMode('stress')}>Actual end stress</button></div>
+ <div className="absolute z-10 left-2 top-2 text-xs">{mode==='stress'?'Nominal end stress: 0–'+maxStress.toFixed(1)+' MPa':'Calculated multi-bay geometry (m)'}</div>
+ <Canvas camera={{position:[span*.6,span*.65,span*.65],fov:50}}><ambientLight intensity={.8}/><OrbitControls target={[0,5,0]}/><gridHelper args={[span*1.5,20]}/>
+ {entries.map(([id,g],i)=>{const nodes=new Map(g.nodes.map(n=>[n.id,n])),frame=result.frameResults[id],base=lines.find(l=>l.id===id)?.color??colors[i%colors.length];return <group key={id}>{g.segments.map(s=>{const value=frame?.elementResults?.[s.id]?.nominalEndEquivalentStressMPa;const color=mode==='stress'?(Number.isFinite(value)?new THREE.Color().setHSL(.66*(1-Math.min(1,value/maxStress)),.9,.5):'#64748b'):base;return <Line key={s.id} points={[pt(nodes.get(s.startNodeId)),pt(nodes.get(s.endNodeId))]} color={color} lineWidth={3}/>;})}{g.nodes.filter(n=>n.restraint==='ANCHOR'||n.restraint==='SUPPORT').map(n=><mesh key={n.id} position={pt(n)}><boxGeometry args={[.18,.18,.18]}/><meshStandardMaterial color={n.restraint==='ANCHOR'?'#ef4444':'#f59e0b'}/></mesh>)}{g.nodes[0]&&<Html position={pt(g.nodes[0])}><span className="text-xs whitespace-nowrap">{id}</span></Html>}</group>;})}
+ </Canvas></div>;
 }

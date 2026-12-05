@@ -1,3 +1,5 @@
+import {useSketchStore} from '../../sketcher/SketcherStore.js';
+import {canonicalGeometryToSketcher} from '../../core/geometry/adapters/sketcherToCanonicalGeometry.js';
 import { useAppStore } from '../../store/appStore.js';
 import { deepFreeze } from '../../benchmarking/tabBenchmarkContracts.js';
 import { downloadTextFile, readFileAsText } from '../../core/pcfx/pcfxFileUtils.js';
@@ -30,9 +32,12 @@ function importFailure(error) {
 
 /** Build and validate the current Pipe Solver project snapshot across all stores. */
 export function exportPipeSolverProjectSnapshot() {
+  const extended=useExtendedStore.getState();
+  const engineering=extended.engineeringProject;
+  const geometry=engineering?useSketchStore.getState().exportToCanonicalGeometry():null;
   return buildPipeSolverProjectSnapshot({
     appState: useAppStore.getState(),
-    extendedState: useExtendedStore.getState(),
+    extendedState: engineering?{...extended,engineeringProject:{...engineering,geometry}}:extended,
     pipeRackState: usePipeRackStore.getState(),
     rvmWorkspaceState: useRvmWorkspaceStore.getState(),
     mockSessionState: usePipeSolverMockSession.getState(),
@@ -81,6 +86,7 @@ export function importPipeSolverProjectSnapshot(rawInput) {
       },
       extended: {
         ...extended,
+        engineeringProject: extended.engineeringProject??null,
         activeSubTab: project.activeSubTab,
         methodology: project.methodology,
         isMockSession: false,
@@ -104,6 +110,7 @@ export function importPipeSolverProjectSnapshot(rawInput) {
         sectionLayout,
         isSectionCreatorOpen: false,
         results: null,
+        spatialProjectResult:null,
         logStream: [`[PROJECT] Opened ${PIPE_SOLVER_PROJECT_SCHEMA_VERSION} (${project.projectVariant}).`],
       },
       workspace: workspace ? {
@@ -124,12 +131,14 @@ export function importPipeSolverProjectSnapshot(rawInput) {
     [useExtendedStore, useExtendedStore.getState(), next.extended],
     [usePipeRackStore, usePipeRackStore.getState(), next.rack],
     [useRvmWorkspaceStore, useRvmWorkspaceStore.getState(), next.workspace],
+    ...(next.extended.engineeringProject?.geometry?[ [useSketchStore,useSketchStore.getState(),{...canonicalGeometryToSketcher(next.extended.engineeringProject.geometry), ...(Number.isFinite(next.extended.engineeringProject.geometry.summary?.designTemperature_F)?{designTemperature:next.extended.engineeringProject.geometry.summary.designTemperature_F}:{} )}] ]:[]),
   ];
   const previousMock = usePipeSolverMockSession.getState();
   try {
     // Discard displaced mock snapshots before publishing the project geometry.
     usePipeSolverMockSession.setState({ fixture: null, subtab: null, project: null, settings: null });
     for (const [store, , state] of stores) store.setState(state);
+    if(next.extended.engineeringProject?.geometry){useAppStore.getState().setSketcherGeometry(next.extended.engineeringProject.geometry);useSketchStore.getState().triggerAutoCenter();}
   } catch (error) {
     const restore = (store, state) => {
       try {

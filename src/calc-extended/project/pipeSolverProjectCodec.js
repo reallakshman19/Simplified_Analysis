@@ -22,6 +22,8 @@ export const PIPE_SOLVER_PROJECT_VARIANTS = Object.freeze([
   '3d',
   'standalone-rack',
   'nested-rack',
+  'equipment',
+  'spatial-frame',
 ]);
 
 export const PIPE_SOLVER_VALID_SUBTABS = Object.freeze([
@@ -29,6 +31,8 @@ export const PIPE_SOLVER_VALID_SUBTABS = Object.freeze([
   '2d',
   '3d',
   'piperack',
+  'equipment',
+  'spatial-frame',
   'config',
   'debug',
 ]);
@@ -62,6 +66,7 @@ export const PROJECT_EXTENDED_FIELDS = Object.freeze([
   'importSummary',
   'importDiagnostics',
   'importedCanonicalGeometry',
+  'engineeringProject',
 ]);
 
 export const PROJECT_IMPORTED_2D_FIELDS = Object.freeze([
@@ -161,6 +166,7 @@ export function detectPipeSolverProjectVariant(options = {}) {
     return analysisPayload?.schemaVersion === 'simplified-2d-v1' ? 'imported-2d' : 'manual-2d';
   }
   if (activeSubTab === '3d') return '3d';
+  if (activeSubTab === 'equipment' || activeSubTab === 'spatial-frame') return activeSubTab;
   if (activeSubTab === 'piperack') {
     return Array.isArray(pipeRackLines) && pipeRackLines.length <= 1 ? 'standalone-rack' : 'nested-rack';
   }
@@ -366,7 +372,17 @@ function validateExtendedSection(rawExtended, fallbackSettings) {
     importSummary: ext.importSummary ? clone(ext.importSummary) : null,
     importDiagnostics: Array.isArray(ext.importDiagnostics) ? clone(ext.importDiagnostics) : [],
     importedCanonicalGeometry: ext.importedCanonicalGeometry ? clone(ext.importedCanonicalGeometry) : null,
+    ...(ext.engineeringProject != null ? { engineeringProject: validateEngineeringProject(ext.engineeringProject) } : {}),
   });
+}
+
+// Optional extension: preserve the actual engineering input basis, not solver caches.
+function validateEngineeringProject(raw) {
+  const p=assertPlainObject(raw,'extended.engineeringProject');
+  if(p.geometry!=null)validateProjectGeometry(p.geometry,'extended.engineeringProject.geometry');
+  if(p.frameSettings!=null)assertPlainObject(p.frameSettings,'extended.engineeringProject.frameSettings');
+  if(p.equipment!=null)assertPlainObject(p.equipment,'extended.engineeringProject.equipment');
+  return clone(p);
 }
 
 function validateImported2DSection(rawImported2D, projectVariant) {
@@ -475,6 +491,7 @@ function validatePipeRackSection(rawRack, projectVariant) {
   return clone({
     schemaVersion: PIPE_RACK_STATE_SCHEMA_VERSION,
     globalSettings: {
+      ...gs,
       anchorDistanceFt: Number(gs.anchorDistanceFt),
       defaultSpacingFt: Number(gs.defaultSpacingFt),
       allowableStressPsi: Number(gs.allowableStressPsi),
@@ -680,6 +697,7 @@ export function buildPipeSolverProjectSnapshot({
       importSummary: extendedState?.importSummary ? clone(extendedState.importSummary) : null,
       importDiagnostics: clone(extendedState?.importDiagnostics || []),
       importedCanonicalGeometry: extendedState?.importedCanonicalGeometry ? clone(extendedState.importedCanonicalGeometry) : null,
+      ...(extendedState?.engineeringProject != null ? {engineeringProject:clone(extendedState.engineeringProject)} : {}),
     },
     imported2D: {
       analysisPayload: clone(analysisPayload),
