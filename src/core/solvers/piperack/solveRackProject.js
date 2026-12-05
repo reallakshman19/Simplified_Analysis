@@ -14,8 +14,9 @@ const anchor={x:true,y:true,z:true,rx:true,ry:true,rz:true};
 export function solveRackProject(project={}){
  const lines=project.lines??[],g=project.globalSettings??{},ss=project.structuralSettings??{},bays=g.bays??[{id:'B1',spanFt:g.anchorDistanceFt??200,centerFraction:.5}];
  const warnings=[],bayResults=[],geometries={},frameResults={},supportGroups={},clearancePairs=[];
+ if(!Array.isArray(lines)||!lines.length||!Array.isArray(bays)||!bays.length||bays.some(b=>!finite(b.spanFt)||b.spanFt<=0))return {status:'UNDEFINED',warnings:['Rack needs lines and positive bay spans.'],bayResults,geometries,frameResults,supportGroups,clearancePairs};
  const spanMax=Math.max(...bays.map(b=>b.spanFt));
- if(!Array.isArray(lines)||!lines.length||!bays.length||bays.some(b=>!finite(b.spanFt)||b.spanFt<=0))return {status:'UNDEFINED',warnings:['Rack needs lines and positive bay spans.'],bayResults,geometries,frameResults,supportGroups,clearancePairs};
+ if(new Set(lines.map(l=>l.id)).size!==lines.length||new Set(bays.map(b=>b.id)).size!==bays.length)return {status:'UNDEFINED',warnings:['Duplicate line or bay identifiers; assign distinct IDs.'],bayResults,geometries,frameResults,supportGroups,clearancePairs};
  const sizeBay=bay=>solveRackLoopOrder(lines.map(l=>({...l,...l.bayOverrides?.[bay.id]})),{...g,...bay,anchorDistanceFt:bay.spanFt,expansionLengthFactor:bay.expansionLengthFactor??g.expansionLengthFactor??.5,constantsSource:'project',strictData:true},g.methodology??'FLUOR');
  const sizingByBay=bays.map(sizeBay);
  const layoutLines=lines.map(l=>{
@@ -95,5 +96,5 @@ export function solveRackProject(project={}){
  }
  const mass=Object.values(frameResults).reduce((s,r)=>s+(r.totalMassKg??0),0);
  const force=Object.values(supportGroups).reduce((s,r)=>s.map((v,i)=>v+r.forceN[i]),[0,0,0]);
- return {status:'CALCULATED',layout,bayResults,geometries,frameResults,supportGroups,clearancePairs,totalMassKg:mass,totalSupportForceN:force,warnings:[...new Set(warnings)],assumptions:['Simplified sizing uses effective expansion span; spatial frame uses actual full bay geometry and thermal strain.','Nested loops are axis-aligned, positive lateral direction. Clearance is static pipe/insulation only; flange section envelope checked separately.','Linear bilateral supports; no friction/contact, nonlinear lift-off, structural steel sizing or detailed fitting stress.','Support moments transported to each tier/station origin at lateral coordinate zero; signs are reactions on pipes (opposite signs load the rack steel).']};
+ return {status:Object.values(frameResults).filter(f=>f.status==='CALCULATED').length===lines.length?'CALCULATED':Object.values(frameResults).some(f=>f.status==='CALCULATED')?'PARTIAL':'UNDEFINED',layout,bayResults,geometries,frameResults,supportGroups,clearancePairs,totalMassKg:mass,totalSupportForceN:force,warnings:[...new Set(warnings)],assumptions:['Simplified sizing uses effective expansion span; spatial frame uses actual full bay geometry and thermal strain.','Nested loops are axis-aligned, positive lateral direction. Clearance is static pipe/insulation only; flange section envelope checked separately.','Linear bilateral supports; no friction/contact, nonlinear lift-off, structural steel sizing or detailed fitting stress.','Support moments transported to each tier/station origin at lateral coordinate zero; signs are reactions on pipes (opposite signs load the rack steel).']};
 }

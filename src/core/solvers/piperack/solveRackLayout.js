@@ -95,7 +95,7 @@ export function solveRackLayout(lines = [], globalSettings = {}, structSettings 
       }
       if(row.length)width=Math.max(width,2*Math.max(...row.map(l=>Math.abs(l.x_mm)+rad(l)))+2*numeric(structSettings.gussetGap_mm,100));
     }
-    return {schemaVersion:'piperack-envelope-v1',status:'CALCULATED',layout:out,width_mm:width,cantilever_mm:width,clearanceMm,bowingMultiplier,pairs,warnings,diagnostics,logs,summary:{lineCount:out.length,tierCount:numTiers,futureSlotCount:0}};
+    return {schemaVersion:'piperack-envelope-v1',status:'CALCULATED',layout:out,tiers:Object.fromEntries(groups.map(g=>[g.tier,out.filter(l=>l.tier===g.tier)])),width_mm:width,cantilever_mm:width,clearanceMm,bowingMultiplier,pairs,warnings,diagnostics,logs,summary:{lineCount:out.length,tierCount:numTiers,futureSlotCount:0}};
   }
 
   const tiers = {};

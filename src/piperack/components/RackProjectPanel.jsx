@@ -1,5 +1,6 @@
 import React,{useState} from 'react';
 import {usePipeRackStore} from '../store/usePipeRackStore.js';
+import {usePipeSolverMockSession} from '../../calc-extended/store/usePipeSolverMockSession.js';
 import {useExtendedStore} from '../../calc-extended/store/useExtendedStore.js';
 import {solveRackProject} from '../../core/solvers/piperack/solveRackProject.js';
 import {compareBM03,loadBM03} from '../../benchmarking/samples/bm03.js';
@@ -10,7 +11,7 @@ export function RackProjectPanel(){
  const [result,setResult]=useState(null),[record,setRecord]=useState(null),[draft,setDraft]=useState(null),[error,setError]=useState('');
  const project=()=>({lines,globalSettings:{...globalSettings,methodology},structuralSettings});
  function calculate(compare=false){try{const p=project(),r=compare?compareBM03(p):null;setRecord(r);setResult(r?.result??solveRackProject(p));setError('');}catch(e){setError(e.message);}}
- function restore(){if(!window.confirm('Replace the current rack with BM-03?'))return;const p=loadBM03();usePipeRackStore.getState().importState(p);useExtendedStore.getState().setMethodology(p.globalSettings.methodology);setDraft(null);setResult(null);setRecord(null);}
+ function restore(){if(!window.confirm('Replace the current rack with BM-03?'))return;const p=loadBM03();usePipeSolverMockSession.getState().restore();usePipeRackStore.getState().importState(p);useExtendedStore.getState().setMethodology(p.globalSettings.methodology);setDraft(null);setResult(null);setRecord(null);}
  function apply(){try{const p=JSON.parse(draft);if(!Array.isArray(p.lines)||!p.globalSettings||!p.structuralSettings)throw Error('Provide lines, globalSettings and structuralSettings.');usePipeRackStore.getState().importState(p);if(p.globalSettings.methodology)useExtendedStore.getState().setMethodology(p.globalSettings.methodology);setDraft(null);setResult(null);setRecord(null);setError('');}catch(e){setError(e.message);}}
  return <details className="ws-card p-2 m-2 text-xs shrink-0 max-h-[55vh] overflow-y-auto" open={Boolean(globalSettings.bays?.length)||undefined}>
  <summary className="cursor-pointer font-semibold">Multi-bay rack / spatial loads</summary>

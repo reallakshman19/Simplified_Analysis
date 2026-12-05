@@ -207,6 +207,7 @@ export default function RackInputsDock() {
                   value={line.service}
                   onChange={(e) => updateLine(line.id, 'service', e.target.value)}
                 >
+                  <option value="Process">Process</option>
                   <option value="Process-Liquid">Proc-Liq</option>
                   <option value="Process-Gas">Proc-Gas</option>
                   <option value="Utilities">Utils</option>
