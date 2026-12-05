@@ -62,10 +62,10 @@ function buildInitialRackState() {
         hasFlange: true,
         stagger: true,
         hasVessel: false,
-        vesselData: { R_mm: 800, T_mm: 20, r_n_mm: 100, f_MPa: 138 },
+        vesselData: undefined,
         tier: 1,
         slotIndex: 0,
-        loop_order: 0,
+        loop_order: null,
         spacing_override: null,
         userOrderIndex: null, // null implies auto-berthing
         color: '#38bdf8',
@@ -122,7 +122,11 @@ export const usePipeRackStore = create((set, get) => ({
   })),
 
   addLine: () => set((state) => {
-    const newId = `L${state.lines.length + 1}`;
+    const nextIndex = state.lines.reduce((max, item) => {
+      const match = /^L(\d+)$/.exec(item?.id || '');
+      return match ? Math.max(max, Number(match[1])) : max;
+    }, 0) + 1;
+    const newId = `L${nextIndex}`;
     const resolved = useAppStore.getState().getResolvedEngineeringSettings();
 
     // Deterministic color assignment keeps engineering snapshots reproducible.
@@ -142,10 +146,10 @@ export const usePipeRackStore = create((set, get) => ({
       hasFlange: true,
       stagger: true,
       hasVessel: false,
-      vesselData: { R_mm: 800, T_mm: 20, r_n_mm: 100, f_MPa: 138 },
+      vesselData: undefined,
       tier: 1,
       slotIndex: 0,
-      loop_order: 0,
+      loop_order: null,
       spacing_override: null,
       userOrderIndex: null,
       color,
@@ -283,8 +287,8 @@ export const usePipeRackStore = create((set, get) => ({
       // C = (F - 32) * 5/9
       const tempC = (l.tOperate - 32) * (5/9);
       const w_s = (l.sizeNps || 0) / 10;
-      const w_t = tempC / 240;
-      const w_total = w_s + w_t;
+      const w_t = Math.max(0, tempC / 240);
+      const w_total = w_s * w_t;
 
       return {
         ...l,
@@ -300,7 +304,7 @@ export const usePipeRackStore = create((set, get) => ({
 
     const baseSeq = state.logSequence || 0;
     const detailedLogs = updatedLines.map((l, idx) =>
-      `[${formatRackSeq(baseSeq + idx + 1)}] [SMART_TIER] ${l.id} (${l.service}) -> Tier ${l.tier} | W_s(${l.w_s.toFixed(2)}) + W_t(${l.w_t.toFixed(2)}) = ${l.loop_order.toFixed(2)}`
+      `[${formatRackSeq(baseSeq + idx + 1)}] [SMART_TIER] ${l.id} (${l.service}) -> Tier ${l.tier} | W_s(${l.w_s.toFixed(2)}) * W_t(${l.w_t.toFixed(2)}) = ${l.loop_order.toFixed(2)}`
     );
 
     return {

@@ -23,7 +23,7 @@
       "sourceFormat": "Pipe Solver Manual 2D Z-Shape UI input",
       "route": "Z-Shape: Vx1=18 ft, Vx2=12 ft, Vy=24 ft (XY plane)",
       "methodology": "FLUOR",
-      "methodIdExpected": "GC_ANCHOR_GUIDE_3EI",
+      "methodIdExpected": "SIMPLIFIED_2D_Z_SHAPE",
       "confirmedInputs": {
         "unitSystem": "Imperial",
         "material": "Carbon Steel",
@@ -41,10 +41,10 @@
         "overallStatus": "SCREENING_ONLY",
         "axes.X.delta": 0.81,
         "axes.X.force": 79.29874128495246,
-        "axes.X.stress": 5376.3427734375,
+        "axes.X.stress": 7981.148612550019,
         "axes.Y.delta": 0.648,
-        "axes.Y.force": 32.48076443031653,
-        "axes.Y.stress": 2752.6875
+        "axes.Y.force": 232.00546021654668,
+        "axes.Y.stress": 5898.616071428573
       },
       "governingEditField": "pipe-solver-profile-Vx1",
       "governingEditNewValue": "22"
@@ -56,7 +56,7 @@
       "sourceFile": "benchmarks/pilot-samples/pilot-sample-02-imported-2d.pcf",
       "route": "L-bend XY plane: (0,0,0) -> (180in,0,0) -> (180in,300in,0) = 15 ft X, 25 ft Y",
       "methodology": "2D_BUNDLE",
-      "methodIdExpected": "GC_ANCHOR_GUIDE_3EI",
+      "methodIdExpected": "SIMPLIFIED_2D_L_SHAPE",
       "confirmedInputs": {
         "unitSystem": "Imperial",
         "material": "Carbon Steel",
@@ -111,7 +111,7 @@
         "axes.Y.stress": 1355.7106018066409,
         "axes.Z.force": 18.14203511407278,
         "axes.Z.stress": 906.6107142857143,
-        "flange.status": "PASS",
+        "flange.status": "SCREENING_ONLY",
         "flange.ratingPsi": 655,
         "flange.gasketG_in": 10.625,
         "flange.equivalentLoad": 16154.330317133717,

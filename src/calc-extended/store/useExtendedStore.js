@@ -185,61 +185,6 @@ export const useExtendedStore = create((set, get) => ({
       },
     };
   }),
-  setImported2DSpecConfirmed: (specConfirmed) => set((state) => {
-    const current = state.imported2D || { analysisPayload: null, anchors: { anchor1: '', anchor2: '' }, specConfirmed: false };
-    return {
-      imported2D: {
-        ...current,
-        specConfirmed: Boolean(specConfirmed),
-      },
-    };
-  }),
-  syncImported2DFromPayload: (analysisPayload, importedRoute = null) => set(() => {
-    if (!analysisPayload || analysisPayload?.schemaVersion !== 'simplified-2d-v1') {
-      return {
-        imported2D: {
-          analysisPayload: null,
-          anchors: { anchor1: '', anchor2: '' },
-          specConfirmed: false,
-        },
-      };
-    }
-    return {
-      imported2D: {
-        analysisPayload,
-        anchors: {
-          anchor1: importedRoute?.anchors?.anchor1 || '',
-          anchor2: importedRoute?.anchors?.anchor2 || '',
-        },
-        specConfirmed: false,
-      },
-    };
-  }),
-
-  setImported2DAnchors: (anchorsOrUpdater) => set((state) => {
-    const current = state.imported2D || { analysisPayload: null, anchors: { anchor1: '', anchor2: '' }, specConfirmed: false };
-    const nextAnchors = typeof anchorsOrUpdater === 'function'
-      ? anchorsOrUpdater(current.anchors || {})
-      : (anchorsOrUpdater || {});
-    return {
-      imported2D: {
-        ...current,
-        anchors: {
-          anchor1: nextAnchors?.anchor1 || '',
-          anchor2: nextAnchors?.anchor2 || '',
-        },
-      },
-    };
-  }),
-  setImported2DSpecConfirmed: (specConfirmed) => set((state) => {
-    const current = state.imported2D || { analysisPayload: null, anchors: { anchor1: '', anchor2: '' }, specConfirmed: false };
-    return {
-      imported2D: {
-        ...current,
-        specConfirmed: Boolean(specConfirmed),
-      },
-    };
-  }),
   syncImported2DFromPayload: (analysisPayload, importedRoute = null) => set(() => {
     if (!analysisPayload || analysisPayload?.schemaVersion !== 'simplified-2d-v1') {
       return {

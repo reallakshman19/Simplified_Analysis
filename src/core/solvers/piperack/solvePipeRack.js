@@ -151,12 +151,15 @@ export function solvePipeRack(lines = [], globalSettings = {}, methodology = 'FL
     assumptions: [
       'Pipe rack loop sizing is a simplified loop-order and layout screening method.',
       'Detailed stress/nozzle qualification must be performed in dedicated stress software before final issue.',
-      'Loop ordering by I×δ: higher stiffness × higher displacement pipes placed on lower tiers.'
+      'Loop ordering by I×δ: higher stiffness × higher displacement pipes placed on lower tiers.',
+      `Expansion displacement basis: expansionLengthFactor = ${loopOrderResult.summary?.expansionLengthFactor ?? 0.5} × anchorDistanceFt.`
     ],
     meta: {
       methodology,
       methodologyUsed,
       anchorDistanceFt,
+      expansionLengthFt: loopOrderResult.summary?.expansionLengthFt ?? null,
+      expansionLengthFactor: loopOrderResult.summary?.expansionLengthFactor ?? 0.5,
       allowableStressPsi: loopOrderResult.summary?.allowableStressPsi ?? null,
       defaultSpacingFt,
       defaultSpacingSource: spacingSource,

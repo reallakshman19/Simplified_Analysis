@@ -8,23 +8,35 @@ const expansionCoeffs = [
     { temp_F: 600, expansion_in_per_100ft: 4.6 }, { temp_F: 700, expansion_in_per_100ft: 5.63 }
   ] },
   { material: 'Austenitic Stainless Steel 18 Cr 8 Ni', data: [
-    { temp_F: 70, expansion_in_per_100ft: 0.0 }, { temp_F: 100, expansion_in_per_100ft: 0.29 },
-    { temp_F: 150, expansion_in_per_100ft: 0.75 }, { temp_F: 200, expansion_in_per_100ft: 1.21 },
-    { temp_F: 250, expansion_in_per_100ft: 1.68 }, { temp_F: 300, expansion_in_per_100ft: 2.15 },
-    { temp_F: 400, expansion_in_per_100ft: 3.13 }, { temp_F: 500, expansion_in_per_100ft: 4.12 },
-    { temp_F: 600, expansion_in_per_100ft: 5.15 }, { temp_F: 700, expansion_in_per_100ft: 6.2 }
+    { temp_F: -325, expansion_in_per_100ft: -3.85 }, { temp_F: -300, expansion_in_per_100ft: -3.63 },
+    { temp_F: -275, expansion_in_per_100ft: -3.41 }, { temp_F: -250, expansion_in_per_100ft: -3.19 },
+    { temp_F: -225, expansion_in_per_100ft: -2.96 }, { temp_F: -200, expansion_in_per_100ft: -2.73 },
+    { temp_F: -175, expansion_in_per_100ft: -2.5 }, { temp_F: -150, expansion_in_per_100ft: -2.27 },
+    { temp_F: -125, expansion_in_per_100ft: -2.01 }, { temp_F: -100, expansion_in_per_100ft: -1.75 },
+    { temp_F: -75, expansion_in_per_100ft: -1.5 }, { temp_F: -50, expansion_in_per_100ft: -1.24 },
+    { temp_F: -25, expansion_in_per_100ft: -0.98 }, { temp_F: 0, expansion_in_per_100ft: -0.72 },
+    { temp_F: 25, expansion_in_per_100ft: -0.46 }, { temp_F: 50, expansion_in_per_100ft: -0.21 },
+    { temp_F: 70, expansion_in_per_100ft: 0.0 }, { temp_F: 100, expansion_in_per_100ft: 0.34 },
+    { temp_F: 150, expansion_in_per_100ft: 0.9 }, { temp_F: 200, expansion_in_per_100ft: 1.46 },
+    { temp_F: 250, expansion_in_per_100ft: 2.03 }, { temp_F: 300, expansion_in_per_100ft: 2.61 },
+    { temp_F: 350, expansion_in_per_100ft: 3.2 }, { temp_F: 400, expansion_in_per_100ft: 3.8 },
+    { temp_F: 450, expansion_in_per_100ft: 4.41 }, { temp_F: 500, expansion_in_per_100ft: 5.01 },
+    { temp_F: 550, expansion_in_per_100ft: 5.62 }, { temp_F: 600, expansion_in_per_100ft: 6.24 },
+    { temp_F: 650, expansion_in_per_100ft: 6.87 }, { temp_F: 700, expansion_in_per_100ft: 7.5 }
   ] }
 ];
 
 const modulusElasticity = [
   { material: 'Carbon Steel', data: [
-    { temp_F: 70, modulus_ksi: 29.5 }, { temp_F: 200, modulus_ksi: 28.8 },
+    { temp_F: -325, modulus_ksi: 31.4 }, { temp_F: -200, modulus_ksi: 30.8 }, { temp_F: -100, modulus_ksi: 30.2 },
+  { temp_F: 70, modulus_ksi: 29.5 }, { temp_F: 200, modulus_ksi: 28.8 },
     { temp_F: 300, modulus_ksi: 28.3 }, { temp_F: 400, modulus_ksi: 27.7 },
     { temp_F: 500, modulus_ksi: 27.3 }, { temp_F: 600, modulus_ksi: 26.7 },
     { temp_F: 700, modulus_ksi: 25.5 }
   ] },
   { material: 'Austenitic Stainless Steel 18 Cr 8 Ni', data: [
-    { temp_F: 70, modulus_ksi: 28.3 }, { temp_F: 200, modulus_ksi: 27.6 },
+    { temp_F: -325, modulus_ksi: 30.3 }, { temp_F: -200, modulus_ksi: 29.7 }, { temp_F: -100, modulus_ksi: 29.0 },
+  { temp_F: 70, modulus_ksi: 28.3 }, { temp_F: 200, modulus_ksi: 27.6 },
     { temp_F: 300, modulus_ksi: 27.0 }, { temp_F: 400, modulus_ksi: 26.5 },
     { temp_F: 500, modulus_ksi: 25.8 }, { temp_F: 600, modulus_ksi: 25.3 },
     { temp_F: 700, modulus_ksi: 24.8 }
@@ -45,7 +57,8 @@ const pipeProps = [
   { nominal_size: 8.0, schedule: '80', OD: 8.625, t: 0.5, Am: 12.76, I: 105.7 },
   { nominal_size: 10.0, schedule: '40', OD: 10.75, t: 0.365, Am: 11.91, I: 160.8 },
   { nominal_size: 10.0, schedule: '80', OD: 10.75, t: 0.5, Am: 16.1, I: 212.0 },
-  { nominal_size: 16.0, schedule: '40', OD: 16.0, t: 0.5, Am: 24.3, I: 562.0, note: 'I=562.0 is a benchmark constant (matches 16" STD t=0.375)' }
+  { nominal_size: 16.0, schedule: 'STD', OD: 16.0, t: 0.375, Am: 18.408, I: 562.079 },
+  { nominal_size: 16.0, schedule: '40', OD: 16.0, t: 0.5, Am: 24.347, I: 731.942 }
 ];
 
 export const rackPipeProperties = pipeProps;

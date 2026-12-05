@@ -16,6 +16,7 @@ import { REPORT_ISSUE_STATUS, REPORT_ISSUE_TYPE } from '../../reporting/reportIs
 export const PIPE_SOLVER_PROJECT_SCHEMA_VERSION = 'pipe-solver-project-v1';
 
 export const PIPE_SOLVER_PROJECT_VARIANTS = Object.freeze([
+  'workspace',
   'manual-2d',
   'imported-2d',
   '3d',
@@ -140,7 +141,22 @@ export function computeProjectInputHash(input) {
   return semanticHash(input).replace('fnv1a32-', 'project-input-v1-');
 }
 
-export function detectPipeSolverProjectVariant({ activeSubTab, analysisPayload, pipeRackLines }) {
+export function detectPipeSolverProjectVariant(options = {}) {
+  const activeSubTab = typeof options === 'string'
+    ? options
+    : (options?.activeSubTab
+      ?? options?.subtab
+      ?? options?.subTab
+      ?? options?.extended?.activeSubTab
+      ?? options?.extended?.subtab
+      ?? options?.extended?.subTab);
+  const analysisPayload = typeof options === 'object' && options !== null
+    ? (options.analysisPayload ?? options.analysis?.analysisPayload ?? null)
+    : null;
+  const pipeRackLines = typeof options === 'object' && options !== null
+    ? (options.pipeRackLines ?? options.piperack?.lines ?? null)
+    : null;
+  if (activeSubTab === 'workspace') return 'workspace';
   if (activeSubTab === '2d') {
     return analysisPayload?.schemaVersion === 'simplified-2d-v1' ? 'imported-2d' : 'manual-2d';
   }
@@ -148,6 +164,7 @@ export function detectPipeSolverProjectVariant({ activeSubTab, analysisPayload, 
   if (activeSubTab === 'piperack') {
     return Array.isArray(pipeRackLines) && pipeRackLines.length <= 1 ? 'standalone-rack' : 'nested-rack';
   }
+  if (activeSubTab === 'config' || activeSubTab === 'debug') return null;
   if (analysisPayload?.schemaVersion === 'simplified-2d-v1') return 'imported-2d';
   if (Array.isArray(pipeRackLines) && pipeRackLines.length > 1) return 'nested-rack';
   return 'manual-2d';
@@ -406,6 +423,10 @@ function validatePipeRackSection(rawRack, projectVariant) {
   assertPositiveFinite(gs.anchorDistanceFt, 'pipeRack.globalSettings.anchorDistanceFt');
   assertPositiveFinite(gs.defaultSpacingFt, 'pipeRack.globalSettings.defaultSpacingFt');
   assertPositiveFinite(gs.allowableStressPsi, 'pipeRack.globalSettings.allowableStressPsi');
+  if (gs.expansionLengthFactor !== undefined) {
+    const factor = assertPositiveFinite(gs.expansionLengthFactor, 'pipeRack.globalSettings.expansionLengthFactor');
+    if (factor > 1) throw new Error('pipeRack.globalSettings.expansionLengthFactor must not exceed 1.');
+  }
 
   const ss = assertPlainObject(rack.structuralSettings, 'pipeRack.structuralSettings');
   assertNonNegativeFinite(ss.bowingMultiplier ?? 0.15, 'pipeRack.structuralSettings.bowingMultiplier');
@@ -457,6 +478,7 @@ function validatePipeRackSection(rawRack, projectVariant) {
       anchorDistanceFt: Number(gs.anchorDistanceFt),
       defaultSpacingFt: Number(gs.defaultSpacingFt),
       allowableStressPsi: Number(gs.allowableStressPsi),
+      ...(gs.expansionLengthFactor !== undefined ? { expansionLengthFactor: Number(gs.expansionLengthFactor) } : {}),
     },
     structuralSettings: ss,
     lines: rack.lines,
@@ -599,7 +621,13 @@ export function buildPipeSolverProjectSnapshot({
     activeSubTab,
     analysisPayload,
     pipeRackLines: pipeRackState?.lines,
-  });
+  }) ?? (
+    analysisPayload?.schemaVersion === 'simplified-2d-v1'
+      ? 'imported-2d'
+      : extendedState?.nodes?.length >= 2
+        ? '3d'
+        : (Array.isArray(pipeRackState?.lines) && pipeRackState.lines.length > 1 ? 'nested-rack' : 'manual-2d')
+  );
 
   const activeCtx = appState?.activeReportContext;
   const history = Array.isArray(appState?.reportHistory) ? appState.reportHistory : [];
@@ -737,7 +765,7 @@ export function parseAndValidatePipeSolverProject(rawInput) {
     activeSubTab: root.activeSubTab,
     analysisPayload: imported2D.analysisPayload,
     pipeRackLines: pipeRack.lines,
-  });
+  }) ?? root.projectVariant;
   if (variant !== root.projectVariant) throw new Error('projectVariant does not match the active project inputs.');
 
   let workspace = null;

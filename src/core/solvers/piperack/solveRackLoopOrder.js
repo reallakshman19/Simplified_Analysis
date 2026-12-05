@@ -49,7 +49,8 @@ export function solveRackLoopOrder(lines = [], globalSettings = {}, methodology 
   const { anchorDistanceFt: span = 200, expansionLengthFt: expansionLength, allowableStressPsi: stressLimit = 20000, frictionFactor: defaultFriction = 0.3 } = globalSettings;
   const { frictionFactor: friction = defaultFriction } = globalInputs;
   const anchorDistanceFt = readFiniteNumber(span);
-  const expansionLengthFt = readFiniteNumber(expansionLength === undefined && anchorDistanceFt !== null ? anchorDistanceFt / 2 : expansionLength);
+  const expansionLengthFactor = readFiniteNumber(globalSettings?.expansionLengthFactor === undefined ? 0.5 : globalSettings.expansionLengthFactor);
+const expansionLengthFt = readFiniteNumber(expansionLength === undefined && anchorDistanceFt !== null && expansionLengthFactor !== null ? anchorDistanceFt * expansionLengthFactor : expansionLength);
   const allowableStressPsi = readFiniteNumber(stressLimit);
   const frictionFactor = readFiniteNumber(friction);
   const loopLengthMultiplier = methodology === '2D_BUNDLE' && frictionFactor > 0 ? 1 + frictionFactor : 1;
@@ -60,6 +61,9 @@ export function solveRackLoopOrder(lines = [], globalSettings = {}, methodology 
   const lineStatuses = [];
 
   if (!(anchorDistanceFt > 0)) diagnostics.push({ severity: 'ERROR', code: 'RACK_ANCHOR_DISTANCE_INVALID', message: 'Anchor distance must be finite and greater than zero.' });
+  if (expansionLengthFactor === null || expansionLengthFactor <= 0 || expansionLengthFactor > 1) {
+    diagnostics.push({ severity: 'ERROR', code: 'RACK_EXPANSION_LENGTH_FACTOR_INVALID', message: 'Expansion length factor must be finite and in (0, 1].' });
+  }
   if (!(expansionLengthFt > 0)) diagnostics.push({ severity: 'ERROR', code: 'RACK_EXPANSION_LENGTH_INVALID', message: 'Expansion length must be finite and greater than zero.' });
   if (!(allowableStressPsi > 0)) diagnostics.push({ severity: 'ERROR', code: 'RACK_ALLOWABLE_STRESS_INVALID', message: 'Allowable stress must be finite and greater than zero.' });
   if (frictionFactor === null || frictionFactor < 0) diagnostics.push({ severity: 'ERROR', code: 'RACK_FRICTION_FACTOR_INVALID', message: 'Friction factor must be finite and non-negative.' });
@@ -159,6 +163,7 @@ export function solveRackLoopOrder(lines = [], globalSettings = {}, methodology 
       lineCount: processedLines.length,
       anchorDistanceFt,
       expansionLengthFt,
+      expansionLengthFactor: expansionLengthFactor ?? 0.5,
       allowableStressPsi,
       methodology,
       loopLengthMultiplier,
