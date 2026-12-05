@@ -1,0 +1,5497 @@
+{
+  "sourceRevision": "54bce4165ca5d8bd0b2cd162e2c58267e49cd605",
+  "execution": "V8 actual production and independent reference modules",
+  "passed": 782,
+  "total": 782,
+  "changedReferenceFields": [
+    {
+      "key": "node.N39.reaction.5",
+      "previous": -558943.1501366197,
+      "corrected": -758943.1501366197
+    }
+  ],
+  "globalEquilibrium": [
+    1.1920053566427669e-7,
+    3.840034423774341e-8,
+    -6.039192612661282e-8,
+    0.00017175031825900078,
+    -0.00017959531396627426,
+    0.00021107494831085205
+  ],
+  "rows": [
+    {
+      "key": "totalMassKg",
+      "expected": 2939.6851027040934,
+      "actual": 2939.6851027040925,
+      "passed": true,
+      "tolerance": 0.002939685102704093
+    },
+    {
+      "key": "node.N00.displacement.0",
+      "expected": 0,
+      "actual": 0,
+      "passed": true,
+      "tolerance": 1e-7
+    },
+    {
+      "key": "node.N00.reaction.0",
+      "expected": 1538.244977527298,
+      "actual": 1538.244977697963,
+      "passed": true,
+      "tolerance": 0.002
+    },
+    {
+      "key": "node.N00.displacement.1",
+      "expected": 0,
+      "actual": 0,
+      "passed": true,
+      "tolerance": 1e-7
+    },
+    {
+      "key": "node.N00.reaction.1",
+      "expected": -465.58536240202545,
+      "actual": -465.58536242487537,
+      "passed": true,
+      "tolerance": 0.002
+    },
+    {
+      "key": "node.N00.displacement.2",
+      "expected": 0,
+      "actual": 0,
+      "passed": true,
+      "tolerance": 1e-7
+    },
+    {
+      "key": "node.N00.reaction.2",
+      "expected": 3947.7916648570335,
+      "actual": 3947.7916648898527,
+      "passed": true,
+      "tolerance": 0.003947791664857033
+    },
+    {
+      "key": "node.N00.displacement.3",
+      "expected": 0,
+      "actual": 0,
+      "passed": true,
+      "tolerance": 1e-7
+    },
+    {
+      "key": "node.N00.reaction.3",
+      "expected": -164498.27559838098,
+      "actual": -164498.27559792314,
+      "passed": true,
+      "tolerance": 0.16449827559838098
+    },
+    {
+      "key": "node.N00.displacement.4",
+      "expected": 0,
+      "actual": 0,
+      "passed": true,
+      "tolerance": 1e-7
+    },
+    {
+      "key": "node.N00.reaction.4",
+      "expected": -4244662.101302027,
+      "actual": -4244662.101339497,
+      "passed": true,
+      "tolerance": 4.244662101302026
+    },
+    {
+      "key": "node.N00.displacement.5",
+      "expected": 0,
+      "actual": 0,
+      "passed": true,
+      "tolerance": 1e-7
+    },
+    {
+      "key": "node.N00.reaction.5",
+      "expected": -658673.2034853532,
+      "actual": -658673.2035158972,
+      "passed": true,
+      "tolerance": 0.6586732034853531
+    },
+    {
+      "key": "node.N01.displacement.0",
+      "expected": 3.1765084110250186,
+      "actual": 3.1765084110246318,
+      "passed": true,
+      "tolerance": 0.0000031765084110250185
+    },
+    {
+      "key": "node.N01.displacement.1",
+      "expected": 0.14000893052349414,
+      "actual": 0.1400089305294937,
+      "passed": true,
+      "tolerance": 1.4000893052349413e-7
+    },
+    {
+      "key": "node.N01.displacement.2",
+      "expected": -0.7125932527828086,
+      "actual": -0.7125932527882951,
+      "passed": true,
+      "tolerance": 7.125932527828085e-7
+    },
+    {
+      "key": "node.N01.displacement.3",
+      "expected": 0.00008717703794379342,
+      "actual": 0.00008717703794355088,
+      "passed": true,
+      "tolerance": 1e-7
+    },
+    {
+      "key": "node.N01.displacement.4",
+      "expected": 0.00010102090415793108,
+      "actual": 0.00010102090415715108,
+      "passed": true,
+      "tolerance": 1e-7
+    },
+    {
+      "key": "node.N01.displacement.5",
+      "expected": 0.00004075401845663423,
+      "actual": 0.00004075401845790779,
+      "passed": true,
+      "tolerance": 1e-7
+    },
+    {
+      "key": "node.N02.displacement.0",
+      "expected": 3.3089793144502266,
+      "actual": 3.3089793144498376,
+      "passed": true,
+      "tolerance": 0.0000033089793144502265
+    },
+    {
+      "key": "node.N02.displacement.1",
+      "expected": 0.14400377698304298,
+      "actual": 0.14400377698916575,
+      "passed": true,
+      "tolerance": 1.4400377698304296e-7
+    },
+    {
+      "key": "node.N02.displacement.2",
+      "expected": -0.7221727457039755,
+      "actual": -0.7221727457093774,
+      "passed": true,
+      "tolerance": 7.221727457039755e-7
+    },
+    {
+      "key": "node.N02.displacement.3",
+      "expected": 0.00008790351325999169,
+      "actual": 0.00008790351325974714,
+      "passed": true,
+      "tolerance": 1e-7
+    },
+    {
+      "key": "node.N02.displacement.4",
+      "expected": 0.00009045624865493257,
+      "actual": 0.00009045624865401806,
+      "passed": true,
+      "tolerance": 1e-7
+    },
+    {
+      "key": "node.N02.displacement.5",
+      "expected": 0.000039116549591872706,
+      "actual": 0.000039116549593062124,
+      "passed": true,
+      "tolerance": 1e-7
+    },
+    {
+      "key": "node.N03.displacement.0",
+      "expected": 3.838921121300642,
+      "actual": 3.83892112130025,
+      "passed": true,
+      "tolerance": 0.000003838921121300642
+    },
+    {
+      "key": "node.N03.displacement.1",
+      "expected": 0.15887942024701784,
+      "actual": 0.15887942025357862,
+      "passed": true,
+      "tolerance": 1.5887942024701783e-7
+    },
+    {
+      "key": "node.N03.displacement.2",
+      "expected": -0.753708136023338,
+      "actual": -0.75370813602832,
+      "passed": true,
+      "tolerance": 7.537081360233379e-7
+    },
+    {
+      "key": "node.N03.displacement.3",
+      "expected": 0.00008935646389238821,
+      "actual": 0.00008935646389213966,
+      "passed": true,
+      "tolerance": 1e-7
+    },
+    {
+      "key": "node.N03.displacement.4",
+      "expected": 0.00006663234753617147,
+      "actual": 0.00006663234753499699,
+      "passed": true,
+      "tolerance": 1e-7
+    },
+    {
+      "key": "node.N03.displacement.5",
+      "expected": 0.000035050777588237,
+      "actual": 0.00003505077758923222,
+      "passed": true,
+      "tolerance": 1e-7
+    },
+    {
+      "key": "node.N04.displacement.0",
+      "expected": 3.971392024725849,
+      "actual": 3.9713920247254566,
+      "passed": true,
+      "tolerance": 0.000003971392024725849
+    },
+    {
+      "key": "node.N04.displacement.1",
+      "expected": 0.16226440090602112,
+      "actual": 0.1622644009126762,
+      "passed": true,
+      "tolerance": 1.6226440090602111e-7
+    },
+    {
+      "key": "node.N04.displacement.2",
+      "expected": -0.7597345405252824,
+      "actual": -0.7597345405301419,
+      "passed": true,
+      "tolerance": 7.597345405252824e-7
+    },
+    {
+      "key": "node.N04.displacement.3",
+      "expected": 0.00009008293920858647,
+      "actual": 0.00009008293920833588,
+      "passed": true,
+      "tolerance": 1e-7
+    },
+    {
+      "key": "node.N04.displacement.4",
+      "expected": 0.0000538613592617642,
+      "actual": 0.000053861359260489344,
+      "passed": true,
+      "tolerance": 1e-7
+    },
+    {
+      "key": "node.N04.displacement.5",
+      "expected": 0.00003262247444935708,
+      "actual": 0.000032622474450247346,
+      "passed": true,
+      "tolerance": 1e-7
+    },
+    {
+      "key": "node.N05.displacement.0",
+      "expected": 6.089064298742445,
+      "actual": 6.0890642987420565,
+      "passed": true,
+      "tolerance": 0.0000060890642987424444
+    },
+    {
+      "key": "node.N05.displacement.1",
+      "expected": 0,
+      "actual": 0,
+      "passed": true,
+      "tolerance": 1e-7
+    },
+    {
+      "key": "node.N05.reaction.1",
+      "expected": 916.1461393016272,
+      "actual": 916.146139311938,
+      "passed": true,
+      "tolerance": 0.002
+    },
+    {
+      "key": "node.N05.displacement.2",
+      "expected": 0,
+      "actual": 0,
+      "passed": true,
+      "tolerance": 1e-7
+    },
+    {
+      "key": "node.N05.reaction.2",
+      "expected": 5878.354327367619,
+      "actual": 5878.354327392299,
+      "passed": true,
+      "tolerance": 0.005878354327367619
+    },
+    {
+      "key": "node.N05.displacement.3",
+      "expected": 0.0001482009645044482,
+      "actual": 0.00014820096450403436,
+      "passed": true,
+      "tolerance": 1e-7
+    },
+    {
+      "key": "node.N05.displacement.4",
+      "expected": -0.0009951387382576887,
+      "actual": -0.0009951387382607058,
+      "passed": true,
+      "tolerance": 1e-7
+    },
+    {
+      "key": "node.N05.displacement.5",
+      "expected": -0.0002691952379457749,
+      "actual": -0.0002691952379558226,
+      "passed": true,
+      "tolerance": 1e-7
+    },
+    {
+      "key": "node.N06.displacement.0",
+      "expected": 2.8825516299855707,
+      "actual": 2.8825516299830687,
+      "passed": true,
+      "tolerance": 0.0000028825516299855706
+    },
+    {
+      "key": "node.N06.displacement.1",
+      "expected": -0.25784251923745705,
+      "actual": -0.25784251923673673,
+      "passed": true,
+      "tolerance": 2.57842519237457e-7
+    },
+    {
+      "key": "node.N06.displacement.2",
+      "expected": 2.906263261315319,
+      "actual": 2.9062632613153196,
+      "passed": true,
+      "tolerance": 0.000002906263261315319
+    },
+    {
+      "key": "node.N06.displacement.3",
+      "expected": 0.000024466012168058844,
+      "actual": 0.00002446601216799046,
+      "passed": true,
+      "tolerance": 1e-7
+    },
+    {
+      "key": "node.N06.displacement.4",
+      "expected": -0.0017091042412872525,
+      "actual": -0.0017091042412865768,
+      "passed": true,
+      "tolerance": 1e-7
+    },
+    {
+      "key": "node.N06.displacement.5",
+      "expected": -0.0009896372807784413,
+      "actual": -0.0009896372808125375,
+      "passed": true,
+      "tolerance": 1e-7
+    },
+    {
+      "key": "node.N07.displacement.0",
+      "expected": 0,
+      "actual": 0,
+      "passed": true,
+      "tolerance": 1e-7
+    },
+    {
+      "key": "node.N07.reaction.0",
+      "expected": -1476.9826775751935,
+      "actual": -1476.9826776028349,
+      "passed": true,
+      "tolerance": 0.002
+    },
+    {
+      "key": "node.N07.displacement.1",
+      "expected": 0,
+      "actual": 0,
+      "passed": true,
+      "tolerance": 1e-7
+    },
+    {
+      "key": "node.N07.reaction.1",
+      "expected": 45.45306553482078,
+      "actual": 45.45306552643888,
+      "passed": true,
+      "tolerance": 0.002
+    },
+    {
+      "key": "node.N07.displacement.2",
+      "expected": 5.286741293128724,
+      "actual": 5.286741293128726,
+      "passed": true,
+      "tolerance": 0.000005286741293128724
+    },
+    {
+      "key": "node.N07.displacement.3",
+      "expected": -0.00035228464563953236,
+      "actual": -0.0003522846456385482,
+      "passed": true,
+      "tolerance": 1e-7
+    },
+    {
+      "key": "node.N07.displacement.4",
+      "expected": -0.0013526379152234084,
+      "actual": -0.001352637915221585,
+      "passed": true,
+      "tolerance": 1e-7
+    },
+    {
+      "key": "node.N07.displacement.5",
+      "expected": -0.0015790898612778952,
+      "actual": -0.0015790898613316682,
+      "passed": true,
+      "tolerance": 1e-7
+    },
+    {
+      "key": "node.N08.displacement.0",
+      "expected": 3.260558836515124,
+      "actual": 3.2605588366204685,
+      "passed": true,
+      "tolerance": 0.000003260558836515124
+    },
+    {
+      "key": "node.N08.displacement.1",
+      "expected": 2.3841555913611656,
+      "actual": 2.3841555913611816,
+      "passed": true,
+      "tolerance": 0.0000023841555913611655
+    },
+    {
+      "key": "node.N08.displacement.2",
+      "expected": 4.452407327147605,
+      "actual": 4.452407327150494,
+      "passed": true,
+      "tolerance": 0.000004452407327147605
+    },
+    {
+      "key": "node.N08.displacement.3",
+      "expected": -0.0004674593948702745,
+      "actual": -0.00046745939486813156,
+      "passed": true,
+      "tolerance": 1e-7
+    },
+    {
+      "key": "node.N08.displacement.4",
+      "expected": -0.00033896903846118405,
+      "actual": -0.0003389690384589664,
+      "passed": true,
+      "tolerance": 1e-7
+    },
+    {
+      "key": "node.N08.displacement.5",
+      "expected": -0.0020493724740080882,
+      "actual": -0.0020493724740685477,
+      "passed": true,
+      "tolerance": 1e-7
+    },
+    {
+      "key": "node.N09.displacement.0",
+      "expected": 6.893069335924,
+      "actual": 6.893069336121257,
+      "passed": true,
+      "tolerance": 0.000006893069335924
+    },
+    {
+      "key": "node.N09.displacement.1",
+      "expected": 4.503405005904424,
+      "actual": 4.503405005904455,
+      "passed": true,
+      "tolerance": 0.000004503405005904424
+    },
+    {
+      "key": "node.N09.displacement.2",
+      "expected": 3.8255476988585673,
+      "actual": 3.825547698865434,
+      "passed": true,
+      "tolerance": 0.000003825547698858567
+    },
+    {
+      "key": "node.N09.displacement.3",
+      "expected": -0.0003263729353509431,
+      "actual": -0.00032637293534817403,
+      "passed": true,
+      "tolerance": 1e-7
+    },
+    {
+      "key": "node.N09.displacement.4",
+      "expected": 0.0005620699631052372,
+      "actual": 0.0005620699631078059,
+      "passed": true,
+      "tolerance": 1e-7
+    },
+    {
+      "key": "node.N09.displacement.5",
+      "expected": -0.002495705499025362,
+      "actual": -0.0024957054990775657,
+      "passed": true,
+      "tolerance": 1e-7
+    },
+    {
+      "key": "node.N10.displacement.0",
+      "expected": 7.290547565971754,
+      "actual": 7.290547566169021,
+      "passed": true,
+      "tolerance": 0.000007290547565971754
+    },
+    {
+      "key": "node.N10.displacement.1",
+      "expected": 3.7322575859947107,
+      "actual": 3.7322575859798155,
+      "passed": true,
+      "tolerance": 0.0000037322575859947106
+    },
+    {
+      "key": "node.N10.displacement.2",
+      "expected": 3.620833406732412,
+      "actual": 3.6208334067384937,
+      "passed": true,
+      "tolerance": 0.0000036208334067324116
+    },
+    {
+      "key": "node.N10.displacement.3",
+      "expected": -0.0002977878853062905,
+      "actual": -0.0002977878853033286,
+      "passed": true,
+      "tolerance": 1e-7
+    },
+    {
+      "key": "node.N10.displacement.4",
+      "expected": 0.0008070589631721783,
+      "actual": 0.0008070589631748445,
+      "passed": true,
+      "tolerance": 1e-7
+    },
+    {
+      "key": "node.N10.displacement.5",
+      "expected": -0.0026430177755953225,
+      "actual": -0.002643017775642662,
+      "passed": true,
+      "tolerance": 1e-7
+    },
+    {
+      "key": "node.N11.displacement.0",
+      "expected": 9.54289933811231,
+      "actual": 9.542899338309656,
+      "passed": true,
+      "tolerance": 0.00000954289933811231
+    },
+    {
+      "key": "node.N11.displacement.1",
+      "expected": -1.558378533674962,
+      "actual": -1.558378533741603,
+      "passed": true,
+      "tolerance": 0.000001558378533674962
+    },
+    {
+      "key": "node.N11.displacement.2",
+      "expected": 0,
+      "actual": 0,
+      "passed": true,
+      "tolerance": 1e-7
+    },
+    {
+      "key": "node.N11.reaction.2",
+      "expected": 4993.665963082817,
+      "actual": 4993.6659630760905,
+      "passed": true,
+      "tolerance": 0.004993665963082817
+    },
+    {
+      "key": "node.N11.displacement.3",
+      "expected": -0.00006442242823590263,
+      "actual": -0.00006442242823136564,
+      "passed": true,
+      "tolerance": 1e-7
+    },
+    {
+      "key": "node.N11.displacement.4",
+      "expected": 0.003764106630088265,
+      "actual": 0.0037641066300931284,
+      "passed": true,
+      "tolerance": 1e-7
+    },
+    {
+      "key": "node.N11.displacement.5",
+      "expected": -0.003476729665822972,
+      "actual": -0.0034767296658388927,
+      "passed": true,
+      "tolerance": 1e-7
+    },
+    {
+      "key": "node.N12.displacement.0",
+      "expected": 12.192724952395322,
+      "actual": 12.192724952592755,
+      "passed": true,
+      "tolerance": 0.000012192724952395321
+    },
+    {
+      "key": "node.N12.displacement.1",
+      "expected": -8.834387388427295,
+      "actual": -8.83438738850384,
+      "passed": true,
+      "tolerance": 0.000008834387388427294
+    },
+    {
+      "key": "node.N12.displacement.2",
+      "expected": -10.544364316804808,
+      "actual": -10.5443643168234,
+      "passed": true,
+      "tolerance": 0.000010544364316804808
+    },
+    {
+      "key": "node.N12.displacement.3",
+      "expected": 0.0002101251683174943,
+      "actual": 0.0002101251683238849,
+      "passed": true,
+      "tolerance": 1e-7
+    },
+    {
+      "key": "node.N12.displacement.4",
+      "expected": 0.006019279629105074,
+      "actual": 0.006019279629121277,
+      "passed": true,
+      "tolerance": 1e-7
+    },
+    {
+      "key": "node.N12.displacement.5",
+      "expected": -0.0036546005087516745,
+      "actual": -0.0036546005087489527,
+      "passed": true,
+      "tolerance": 1e-7
+    },
+    {
+      "key": "node.N13.displacement.0",
+      "expected": 14.843501251229892,
+      "actual": 14.843501251427277,
+      "passed": true,
+      "tolerance": 0.000014843501251229891
+    },
+    {
+      "key": "node.N13.displacement.1",
+      "expected": -15.321395528537021,
+      "actual": -15.321395528603219,
+      "passed": true,
+      "tolerance": 0.00001532139552853702
+    },
+    {
+      "key": "node.N13.displacement.2",
+      "expected": -22.497261910889108,
+      "actual": -22.49726191096492,
+      "passed": true,
+      "tolerance": 0.000022497261910889107
+    },
+    {
+      "key": "node.N13.displacement.3",
+      "expected": 0.0024980231049727807,
+      "actual": 0.002498023104987231,
+      "passed": true,
+      "tolerance": 1e-7
+    },
+    {
+      "key": "node.N13.displacement.4",
+      "expected": 0.005492186428229309,
+      "actual": 0.005492186428272371,
+      "passed": true,
+      "tolerance": 1e-7
+    },
+    {
+      "key": "node.N13.displacement.5",
+      "expected": -0.002721522024471121,
+      "actual": -0.0027215220244638087,
+      "passed": true,
+      "tolerance": 1e-7
+    },
+    {
+      "key": "node.N14.displacement.0",
+      "expected": 6.643356994190462,
+      "actual": 6.643356994297029,
+      "passed": true,
+      "tolerance": 0.0000066433569941904616
+    },
+    {
+      "key": "node.N14.displacement.1",
+      "expected": -9.667017727090993,
+      "actual": -9.667017727128531,
+      "passed": true,
+      "tolerance": 0.000009667017727090992
+    },
+    {
+      "key": "node.N14.displacement.2",
+      "expected": -24.750991168363786,
+      "actual": -24.750991168439587,
+      "passed": true,
+      "tolerance": 0.000024750991168363786
+    },
+    {
+      "key": "node.N14.displacement.3",
+      "expected": 0.004234300924174826,
+      "actual": 0.004234300924193867,
+      "passed": true,
+      "tolerance": 1e-7
+    },
+    {
+      "key": "node.N14.displacement.4",
+      "expected": 0.004212514586273991,
+      "actual": 0.004212514586334103,
+      "passed": true,
+      "tolerance": 1e-7
+    },
+    {
+      "key": "node.N14.displacement.5",
+      "expected": -0.0013228845125109316,
+      "actual": -0.0013228845124995867,
+      "passed": true,
+      "tolerance": 1e-7
+    },
+    {
+      "key": "node.N15.displacement.0",
+      "expected": 0,
+      "actual": 0,
+      "passed": true,
+      "tolerance": 1e-7
+    },
+    {
+      "key": "node.N15.reaction.0",
+      "expected": 927.501833225851,
+      "actual": 927.5018332176323,
+      "passed": true,
+      "tolerance": 0.002
+    },
+    {
+      "key": "node.N15.displacement.1",
+      "expected": 0,
+      "actual": 0,
+      "passed": true,
+      "tolerance": 1e-7
+    },
+    {
+      "key": "node.N15.reaction.1",
+      "expected": 26.44400179083459,
+      "actual": 26.444001776864752,
+      "passed": true,
+      "tolerance": 0.002
+    },
+    {
+      "key": "node.N15.displacement.2",
+      "expected": -27.13509402650798,
+      "actual": -27.135094026583772,
+      "passed": true,
+      "tolerance": 0.000027135094026507978
+    },
+    {
+      "key": "node.N15.displacement.3",
+      "expected": 0.006596647225282474,
+      "actual": 0.006596647225304889,
+      "passed": true,
+      "tolerance": 1e-7
+    },
+    {
+      "key": "node.N15.displacement.4",
+      "expected": 0.00323342599642035,
+      "actual": 0.0032334259964745295,
+      "passed": true,
+      "tolerance": 1e-7
+    },
+    {
+      "key": "node.N15.displacement.5",
+      "expected": 0.0001580257942704432,
+      "actual": 0.00015802579428606005,
+      "passed": true,
+      "tolerance": 1e-7
+    },
+    {
+      "key": "node.N16.displacement.0",
+      "expected": -1.0312291869725927,
+      "actual": -1.0312291869997443,
+      "passed": true,
+      "tolerance": 0.0000010312291869725926
+    },
+    {
+      "key": "node.N16.displacement.1",
+      "expected": 2.383958330573209,
+      "actual": 2.3839583305732486,
+      "passed": true,
+      "tolerance": 0.000002383958330573209
+    },
+    {
+      "key": "node.N16.displacement.2",
+      "expected": -13.364701548751604,
+      "actual": -13.364701548786005,
+      "passed": true,
+      "tolerance": 0.000013364701548751603
+    },
+    {
+      "key": "node.N16.displacement.3",
+      "expected": 0.008389319705757344,
+      "actual": 0.00838931970578019,
+      "passed": true,
+      "tolerance": 1e-7
+    },
+    {
+      "key": "node.N16.displacement.4",
+      "expected": 0.0022118987939598765,
+      "actual": 0.0022118987939902897,
+      "passed": true,
+      "tolerance": 1e-7
+    },
+    {
+      "key": "node.N16.displacement.5",
+      "expected": 0.0008330828358564947,
+      "actual": 0.0008330828358688719,
+      "passed": true,
+      "tolerance": 1e-7
+    },
+    {
+      "key": "node.N17.displacement.0",
+      "expected": -2.318598902543306,
+      "actual": -2.318598902580569,
+      "passed": true,
+      "tolerance": 0.0000023185989025433057
+    },
+    {
+      "key": "node.N17.displacement.1",
+      "expected": 4.503032402193839,
+      "actual": 4.503032402193913,
+      "passed": true,
+      "tolerance": 0.000004503032402193839
+    },
+    {
+      "key": "node.N17.displacement.2",
+      "expected": 0,
+      "actual": 0,
+      "passed": true,
+      "tolerance": 1e-7
+    },
+    {
+      "key": "node.N17.reaction.2",
+      "expected": 4282.44642543225,
+      "actual": 4282.446425434113,
+      "passed": true,
+      "tolerance": 0.00428244642543225
+    },
+    {
+      "key": "node.N17.displacement.3",
+      "expected": 0.007912452104246364,
+      "actual": 0.007912452104265942,
+      "passed": true,
+      "tolerance": 1e-7
+    },
+    {
+      "key": "node.N17.displacement.4",
+      "expected": 0.0013038746139950098,
+      "actual": 0.001303874614004299,
+      "passed": true,
+      "tolerance": 1e-7
+    },
+    {
+      "key": "node.N17.displacement.5",
+      "expected": 0.000653895963326591,
+      "actual": 0.0006538959633251345,
+      "passed": true,
+      "tolerance": 1e-7
+    },
+    {
+      "key": "node.N18.displacement.0",
+      "expected": -2.1861175412852543,
+      "actual": -2.1861175413225165,
+      "passed": true,
+      "tolerance": 0.000002186117541285254
+    },
+    {
+      "key": "node.N18.displacement.1",
+      "expected": 4.568086749152065,
+      "actual": 4.568086749151981,
+      "passed": true,
+      "tolerance": 0.000004568086749152065
+    },
+    {
+      "key": "node.N18.reaction.1",
+      "expected": -548.1704098982478,
+      "actual": -548.1704098982377,
+      "passed": true,
+      "tolerance": 0.002
+    },
+    {
+      "key": "node.N18.displacement.2",
+      "expected": -0.12992768515891673,
+      "actual": -0.1299276851598356,
+      "passed": true,
+      "tolerance": 1.2992768515891671e-7
+    },
+    {
+      "key": "node.N18.reaction.2",
+      "expected": 45.474689805620855,
+      "actual": 45.47468980594246,
+      "passed": true,
+      "tolerance": 0.002
+    },
+    {
+      "key": "node.N18.displacement.3",
+      "expected": 0.007883812725710041,
+      "actual": 0.00788381272572954,
+      "passed": true,
+      "tolerance": 1e-7
+    },
+    {
+      "key": "node.N18.displacement.4",
+      "expected": 0.00129445189569206,
+      "actual": 0.001294451895701148,
+      "passed": true,
+      "tolerance": 1e-7
+    },
+    {
+      "key": "node.N18.displacement.5",
+      "expected": 0.0006472502752709156,
+      "actual": 0.0006472502752692148,
+      "passed": true,
+      "tolerance": 1e-7
+    },
+    {
+      "key": "node.N19.displacement.0",
+      "expected": -1.7224001590836635,
+      "actual": -1.7224001591209248,
+      "passed": true,
+      "tolerance": 0.0000017224001590836634
+    },
+    {
+      "key": "node.N19.displacement.1",
+      "expected": 4.792599323965476,
+      "actual": 4.792599323964737,
+      "passed": true,
+      "tolerance": 0.000004792599323965476
+    },
+    {
+      "key": "node.N19.displacement.2",
+      "expected": -0.5794706328463921,
+      "actual": -0.5794706328504302,
+      "passed": true,
+      "tolerance": 5.794706328463921e-7
+    },
+    {
+      "key": "node.N19.displacement.3",
+      "expected": 0.007833693813271472,
+      "actual": 0.007833693813290842,
+      "passed": true,
+      "tolerance": 1e-7
+    },
+    {
+      "key": "node.N19.displacement.4",
+      "expected": 0.0012733128835552903,
+      "actual": 0.0012733128835640272,
+      "passed": true,
+      "tolerance": 1e-7
+    },
+    {
+      "key": "node.N19.displacement.5",
+      "expected": 0.0006355522638959617,
+      "actual": 0.0006355522638939723,
+      "passed": true,
+      "tolerance": 1e-7
+    },
+    {
+      "key": "node.N20.displacement.0",
+      "expected": -1.589918797825611,
+      "actual": -1.589918797862872,
+      "passed": true,
+      "tolerance": 0.000001589918797825611
+    },
+    {
+      "key": "node.N20.displacement.1",
+      "expected": 4.855807417400797,
+      "actual": 4.855807417399857,
+      "passed": true,
+      "tolerance": 0.000004855807417400797
+    },
+    {
+      "key": "node.N20.displacement.2",
+      "expected": -0.7061053817435607,
+      "actual": -0.7061053817484634,
+      "passed": true,
+      "tolerance": 7.061053817435607e-7
+    },
+    {
+      "key": "node.N20.displacement.3",
+      "expected": 0.007805054434735145,
+      "actual": 0.007805054434754443,
+      "passed": true,
+      "tolerance": 1e-7
+    },
+    {
+      "key": "node.N20.displacement.4",
+      "expected": 0.0012592723886461368,
+      "actual": 0.0012592723886546918,
+      "passed": true,
+      "tolerance": 1e-7
+    },
+    {
+      "key": "node.N20.displacement.5",
+      "expected": 0.0006285889583179331,
+      "actual": 0.0006285889583158847,
+      "passed": true,
+      "tolerance": 1e-7
+    },
+    {
+      "key": "node.N21.displacement.0",
+      "expected": 0.3299798933831923,
+      "actual": 0.3299798933459497,
+      "passed": true,
+      "tolerance": 3.299798933831923e-7
+    },
+    {
+      "key": "node.N21.displacement.1",
+      "expected": 5.366525257033732,
+      "actual": 5.366525257028849,
+      "passed": true,
+      "tolerance": 0.000005366525257033732
+    },
+    {
+      "key": "node.N21.displacement.2",
+      "expected": -1.6650265297450904,
+      "actual": -1.6650265297544944,
+      "passed": true,
+      "tolerance": 0.0000016650265297450903
+    },
+    {
+      "key": "node.N21.displacement.3",
+      "expected": 0.005728699490851563,
+      "actual": 0.00572869949086566,
+      "passed": true,
+      "tolerance": 1e-7
+    },
+    {
+      "key": "node.N21.displacement.4",
+      "expected": 0.000013217152756955132,
+      "actual": 0.000013217152755520329,
+      "passed": true,
+      "tolerance": 1e-7
+    },
+    {
+      "key": "node.N21.displacement.5",
+      "expected": 0.00005414481587315029,
+      "actual": 0.00005414481587069898,
+      "passed": true,
+      "tolerance": 1e-7
+    },
+    {
+      "key": "node.N22.displacement.0",
+      "expected": 2.9781160191884384,
+      "actual": 2.9781160191512215,
+      "passed": true,
+      "tolerance": 0.0000029781160191884383
+    },
+    {
+      "key": "node.N22.displacement.1",
+      "expected": 4.510079927712932,
+      "actual": 4.510079927710055,
+      "passed": true,
+      "tolerance": 0.000004510079927712932
+    },
+    {
+      "key": "node.N22.displacement.2",
+      "expected": 0,
+      "actual": 0,
+      "passed": true,
+      "tolerance": 1e-7
+    },
+    {
+      "key": "node.N22.reaction.2",
+      "expected": 1263.5282699450108,
+      "actual": 1263.5282699493728,
+      "passed": true,
+      "tolerance": 0.002
+    },
+    {
+      "key": "node.N22.displacement.3",
+      "expected": 0.0028647616372190388,
+      "actual": 0.0028647616372259586,
+      "passed": true,
+      "tolerance": 1e-7
+    },
+    {
+      "key": "node.N22.displacement.4",
+      "expected": -0.001526916616805007,
+      "actual": -0.0015269166168112407,
+      "passed": true,
+      "tolerance": 1e-7
+    },
+    {
+      "key": "node.N22.displacement.5",
+      "expected": -0.0009518831303118858,
+      "actual": -0.0009518831303056458,
+      "passed": true,
+      "tolerance": 1e-7
+    },
+    {
+      "key": "node.N23.displacement.0",
+      "expected": 0.7781399399505029,
+      "actual": 0.778139939930868,
+      "passed": true,
+      "tolerance": 7.781399399505028e-7
+    },
+    {
+      "key": "node.N23.displacement.1",
+      "expected": 2.257922460444,
+      "actual": 2.257922460441107,
+      "passed": true,
+      "tolerance": 0.000002257922460444
+    },
+    {
+      "key": "node.N23.displacement.2",
+      "expected": -3.2971059206999294,
+      "actual": -3.297105920708277,
+      "passed": true,
+      "tolerance": 0.000003297105920699929
+    },
+    {
+      "key": "node.N23.displacement.3",
+      "expected": 0.0010691108338925098,
+      "actual": 0.001069110833895745,
+      "passed": true,
+      "tolerance": 1e-7
+    },
+    {
+      "key": "node.N23.displacement.4",
+      "expected": -0.002569047732191929,
+      "actual": -0.0025690477321977153,
+      "passed": true,
+      "tolerance": 1e-7
+    },
+    {
+      "key": "node.N23.displacement.5",
+      "expected": -0.0014983340342891646,
+      "actual": -0.001498334034276584,
+      "passed": true,
+      "tolerance": 1e-7
+    },
+    {
+      "key": "node.N24.displacement.0",
+      "expected": -1.7666450264494395,
+      "actual": -1.7666450264494877,
+      "passed": true,
+      "tolerance": 0.0000017666450264494395
+    },
+    {
+      "key": "node.N24.displacement.1",
+      "expected": -0.1267148578407531,
+      "actual": -0.12671485784366174,
+      "passed": true,
+      "tolerance": 1.267148578407531e-7
+    },
+    {
+      "key": "node.N24.displacement.2",
+      "expected": -4.133058894653733,
+      "actual": -4.133058894666027,
+      "passed": true,
+      "tolerance": 0.000004133058894653733
+    },
+    {
+      "key": "node.N24.displacement.3",
+      "expected": 0.00012407168633369873,
+      "actual": 0.0001240716863352234,
+      "passed": true,
+      "tolerance": 1e-7
+    },
+    {
+      "key": "node.N24.displacement.4",
+      "expected": -0.003672480677895729,
+      "actual": -0.0036724806779010423,
+      "passed": true,
+      "tolerance": 1e-7
+    },
+    {
+      "key": "node.N24.displacement.5",
+      "expected": -0.0011745032396479195,
+      "actual": -0.0011745032396408273,
+      "passed": true,
+      "tolerance": 1e-7
+    },
+    {
+      "key": "node.N25.displacement.0",
+      "expected": 0.6166774867752807,
+      "actual": 0.6166774867752564,
+      "passed": true,
+      "tolerance": 6.166774867752806e-7
+    },
+    {
+      "key": "node.N25.displacement.1",
+      "expected": -1.5918838867619403,
+      "actual": -1.5918838867602032,
+      "passed": true,
+      "tolerance": 0.0000015918838867619402
+    },
+    {
+      "key": "node.N25.displacement.2",
+      "expected": 2.4422333990958345,
+      "actual": 2.4422333990920806,
+      "passed": true,
+      "tolerance": 0.0000024422333990958344
+    },
+    {
+      "key": "node.N25.displacement.3",
+      "expected": 0.00006203584316684952,
+      "actual": 0.00006203584316761168,
+      "passed": true,
+      "tolerance": 1e-7
+    },
+    {
+      "key": "node.N25.displacement.4",
+      "expected": -0.0031373210366317894,
+      "actual": -0.0031373210366355837,
+      "passed": true,
+      "tolerance": 1e-7
+    },
+    {
+      "key": "node.N25.displacement.5",
+      "expected": -0.00048690966598770595,
+      "actual": -0.0004869096659882673,
+      "passed": true,
+      "tolerance": 1e-7
+    },
+    {
+      "key": "node.N26.displacement.0",
+      "expected": 3,
+      "actual": 3,
+      "passed": true,
+      "tolerance": 0.000003
+    },
+    {
+      "key": "node.N26.reaction.0",
+      "expected": -654.7853922159411,
+      "actual": -654.7853922065115,
+      "passed": true,
+      "tolerance": 0.002
+    },
+    {
+      "key": "node.N26.displacement.1",
+      "expected": -2,
+      "actual": -2,
+      "passed": true,
+      "tolerance": 0.000002
+    },
+    {
+      "key": "node.N26.reaction.1",
+      "expected": 141.56814388450948,
+      "actual": 141.56814387871782,
+      "passed": true,
+      "tolerance": 0.002
+    },
+    {
+      "key": "node.N26.displacement.2",
+      "expected": 5,
+      "actual": 5,
+      "passed": true,
+      "tolerance": 0.0000049999999999999996
+    },
+    {
+      "key": "node.N26.reaction.2",
+      "expected": 3423.8259384597536,
+      "actual": 3423.8259384613475,
+      "passed": true,
+      "tolerance": 0.0034238259384597536
+    },
+    {
+      "key": "node.N26.displacement.3",
+      "expected": 0,
+      "actual": 0,
+      "passed": true,
+      "tolerance": 1e-7
+    },
+    {
+      "key": "node.N26.reaction.3",
+      "expected": -60593.331503773676,
+      "actual": -60593.33150451807,
+      "passed": true,
+      "tolerance": 0.060593331503773676
+    },
+    {
+      "key": "node.N26.displacement.4",
+      "expected": 0.001,
+      "actual": 0.001,
+      "passed": true,
+      "tolerance": 1e-7
+    },
+    {
+      "key": "node.N26.reaction.4",
+      "expected": 8070067.093910683,
+      "actual": 8070067.093916931,
+      "passed": true,
+      "tolerance": 8.070067093910682
+    },
+    {
+      "key": "node.N26.displacement.5",
+      "expected": 0,
+      "actual": 0,
+      "passed": true,
+      "tolerance": 1e-7
+    },
+    {
+      "key": "node.N26.reaction.5",
+      "expected": 490852.5722535029,
+      "actual": 490852.572259428,
+      "passed": true,
+      "tolerance": 0.4908525722535029
+    },
+    {
+      "key": "node.N27.displacement.0",
+      "expected": 6.679951343638569,
+      "actual": 6.679951343810864,
+      "passed": true,
+      "tolerance": 0.000006679951343638569
+    },
+    {
+      "key": "node.N27.displacement.1",
+      "expected": -10.689793325374405,
+      "actual": -10.689793325450914,
+      "passed": true,
+      "tolerance": 0.000010689793325374405
+    },
+    {
+      "key": "node.N27.displacement.2",
+      "expected": -7.982047335385001,
+      "actual": -7.982047335404611,
+      "passed": true,
+      "tolerance": 0.000007982047335385
+    },
+    {
+      "key": "node.N27.displacement.3",
+      "expected": -0.00375100955959672,
+      "actual": -0.003751009559600825,
+      "passed": true,
+      "tolerance": 1e-7
+    },
+    {
+      "key": "node.N27.displacement.4",
+      "expected": 0.0030982302668286325,
+      "actual": 0.003098230266837942,
+      "passed": true,
+      "tolerance": 1e-7
+    },
+    {
+      "key": "node.N27.displacement.5",
+      "expected": -0.004035057436242232,
+      "actual": -0.004035057436305921,
+      "passed": true,
+      "tolerance": 1e-7
+    },
+    {
+      "key": "node.N28.displacement.0",
+      "expected": 6.276590796529648,
+      "actual": 6.276590796695478,
+      "passed": true,
+      "tolerance": 0.000006276590796529648
+    },
+    {
+      "key": "node.N28.displacement.1",
+      "expected": -10.82229912447365,
+      "actual": -10.822299124550158,
+      "passed": true,
+      "tolerance": 0.00001082229912447365
+    },
+    {
+      "key": "node.N28.displacement.2",
+      "expected": -7.604469567011649,
+      "actual": -7.60446956703084,
+      "passed": true,
+      "tolerance": 0.0000076044695670116484
+    },
+    {
+      "key": "node.N28.displacement.3",
+      "expected": -0.0038002949971660096,
+      "actual": -0.003800294997170318,
+      "passed": true,
+      "tolerance": 1e-7
+    },
+    {
+      "key": "node.N28.displacement.4",
+      "expected": 0.0030565009902246837,
+      "actual": 0.003056500990233895,
+      "passed": true,
+      "tolerance": 1e-7
+    },
+    {
+      "key": "node.N28.displacement.5",
+      "expected": -0.004031963982543729,
+      "actual": -0.0040319639826093285,
+      "passed": true,
+      "tolerance": 1e-7
+    },
+    {
+      "key": "node.N29.displacement.0",
+      "expected": 5.06808141371845,
+      "actual": 5.0680814138641415,
+      "passed": true,
+      "tolerance": 0.00000506808141371845
+    },
+    {
+      "key": "node.N29.displacement.1",
+      "expected": -11.219807823122515,
+      "actual": -11.219807823199027,
+      "passed": true,
+      "tolerance": 0.000011219807823122515
+    },
+    {
+      "key": "node.N29.displacement.2",
+      "expected": -6.453911073330931,
+      "actual": -6.453911073348781,
+      "passed": true,
+      "tolerance": 0.000006453911073330931
+    },
+    {
+      "key": "node.N29.displacement.3",
+      "expected": -0.00386837519290801,
+      "actual": -0.00386837519291268,
+      "passed": true,
+      "tolerance": 1e-7
+    },
+    {
+      "key": "node.N29.displacement.4",
+      "expected": 0.0029939070753187613,
+      "actual": 0.0029939070753278252,
+      "passed": true,
+      "tolerance": 1e-7
+    },
+    {
+      "key": "node.N29.displacement.5",
+      "expected": -0.004023912380931461,
+      "actual": -0.004023912381000154,
+      "passed": true,
+      "tolerance": 1e-7
+    },
+    {
+      "key": "node.N30.displacement.0",
+      "expected": 4.666062800211571,
+      "actual": 4.66606280035029,
+      "passed": true,
+      "tolerance": 0.000004666062800211571
+    },
+    {
+      "key": "node.N30.displacement.1",
+      "expected": -11.35231362222176,
+      "actual": -11.352313622298276,
+      "passed": true,
+      "tolerance": 0.00001135231362222176
+    },
+    {
+      "key": "node.N30.displacement.2",
+      "expected": -6.065042210380697,
+      "actual": -6.065042210398067,
+      "passed": true,
+      "tolerance": 0.000006065042210380696
+    },
+    {
+      "key": "node.N30.displacement.3",
+      "expected": -0.00390848853555766,
+      "actual": -0.0039084885355626505,
+      "passed": true,
+      "tolerance": 1e-7
+    },
+    {
+      "key": "node.N30.displacement.4",
+      "expected": 0.0029521777987148137,
+      "actual": 0.002952177798723779,
+      "passed": true,
+      "tolerance": 1e-7
+    },
+    {
+      "key": "node.N30.displacement.5",
+      "expected": -0.004016270365813647,
+      "actual": -0.004016270365884389,
+      "passed": true,
+      "tolerance": 1e-7
+    },
+    {
+      "key": "node.N31.displacement.0",
+      "expected": 0,
+      "actual": 0,
+      "passed": true,
+      "tolerance": 1e-7
+    },
+    {
+      "key": "node.N31.reaction.0",
+      "expected": 514.8876691892924,
+      "actual": 514.887669138115,
+      "passed": true,
+      "tolerance": 0.002
+    },
+    {
+      "key": "node.N31.displacement.1",
+      "expected": -13.075190563672795,
+      "actual": -13.075190563749302,
+      "passed": true,
+      "tolerance": 0.000013075190563672794
+    },
+    {
+      "key": "node.N31.displacement.2",
+      "expected": 0,
+      "actual": 0,
+      "passed": true,
+      "tolerance": 1e-7
+    },
+    {
+      "key": "node.N31.reaction.2",
+      "expected": 3760.767499032314,
+      "actual": 3760.7674990367377,
+      "passed": true,
+      "tolerance": 0.0037607674990323137
+    },
+    {
+      "key": "node.N31.displacement.3",
+      "expected": -0.004885828404186182,
+      "actual": -0.004885828404206084,
+      "passed": true,
+      "tolerance": 1e-7
+    },
+    {
+      "key": "node.N31.displacement.4",
+      "expected": 0.00023977481945818566,
+      "actual": 0.0002397748194607092,
+      "passed": true,
+      "tolerance": 1e-7
+    },
+    {
+      "key": "node.N31.displacement.5",
+      "expected": -0.0030021405217232795,
+      "actual": -0.0030021405218408122,
+      "passed": true,
+      "tolerance": 1e-7
+    },
+    {
+      "key": "node.N32.displacement.0",
+      "expected": -0.6330501777141878,
+      "actual": -0.6330501777134933,
+      "passed": true,
+      "tolerance": 6.330501777141878e-7
+    },
+    {
+      "key": "node.N32.displacement.1",
+      "expected": -6.252965851772224,
+      "actual": -6.2529658518127,
+      "passed": true,
+      "tolerance": 0.000006252965851772224
+    },
+    {
+      "key": "node.N32.displacement.2",
+      "expected": 1.9793211687222565,
+      "actual": 1.9793211687222543,
+      "passed": true,
+      "tolerance": 0.0000019793211687222565
+    },
+    {
+      "key": "node.N32.displacement.3",
+      "expected": -0.004284434033119422,
+      "actual": -0.004284434033146245,
+      "passed": true,
+      "tolerance": 1e-7
+    },
+    {
+      "key": "node.N32.displacement.4",
+      "expected": -0.0005419208615385515,
+      "actual": -0.0005419208615393502,
+      "passed": true,
+      "tolerance": 1e-7
+    },
+    {
+      "key": "node.N32.displacement.5",
+      "expected": -0.0007602830557314734,
+      "actual": -0.000760283055806076,
+      "passed": true,
+      "tolerance": 1e-7
+    },
+    {
+      "key": "node.N33.displacement.0",
+      "expected": 0,
+      "actual": 0,
+      "passed": true,
+      "tolerance": 1e-7
+    },
+    {
+      "key": "node.N33.reaction.0",
+      "expected": -726.4493465286214,
+      "actual": -726.4493465274572,
+      "passed": true,
+      "tolerance": 0.002
+    },
+    {
+      "key": "node.N33.displacement.1",
+      "expected": 0,
+      "actual": 0,
+      "passed": true,
+      "tolerance": 1e-7
+    },
+    {
+      "key": "node.N33.reaction.1",
+      "expected": -736.1212974320956,
+      "actual": -736.1212974343632,
+      "passed": true,
+      "tolerance": 0.002
+    },
+    {
+      "key": "node.N33.displacement.2",
+      "expected": 3.960111170479006,
+      "actual": 3.9601111704790024,
+      "passed": true,
+      "tolerance": 0.000003960111170479006
+    },
+    {
+      "key": "node.N33.displacement.3",
+      "expected": -0.0041268165906817155,
+      "actual": -0.004126816590707547,
+      "passed": true,
+      "tolerance": 1e-7
+    },
+    {
+      "key": "node.N33.displacement.4",
+      "expected": 0.0019279086266960205,
+      "actual": 0.0019279086266966912,
+      "passed": true,
+      "tolerance": 1e-7
+    },
+    {
+      "key": "node.N33.displacement.5",
+      "expected": 0.0014815744102603316,
+      "actual": 0.0014815744102286605,
+      "passed": true,
+      "tolerance": 1e-7
+    },
+    {
+      "key": "node.N34.displacement.0",
+      "expected": 2.384448522167486,
+      "actual": 2.3844485221674754,
+      "passed": true,
+      "tolerance": 0.000002384448522167486
+    },
+    {
+      "key": "node.N34.displacement.1",
+      "expected": 3.502917501850288,
+      "actual": 3.5029175018217833,
+      "passed": true,
+      "tolerance": 0.000003502917501850288
+    },
+    {
+      "key": "node.N34.displacement.2",
+      "expected": -1.6559249047801665,
+      "actual": -1.6559249047847888,
+      "passed": true,
+      "tolerance": 0.0000016559249047801665
+    },
+    {
+      "key": "node.N34.displacement.3",
+      "expected": -0.00422707938480954,
+      "actual": -0.00422707938482767,
+      "passed": true,
+      "tolerance": 1e-7
+    },
+    {
+      "key": "node.N34.displacement.4",
+      "expected": 0.003154794187192373,
+      "actual": 0.0031547941871964092,
+      "passed": true,
+      "tolerance": 1e-7
+    },
+    {
+      "key": "node.N34.displacement.5",
+      "expected": 0.0018403435700541089,
+      "actual": 0.0018403435700501314,
+      "passed": true,
+      "tolerance": 1e-7
+    },
+    {
+      "key": "node.N35.displacement.0",
+      "expected": 4.76529311647513,
+      "actual": 4.7652931164751084,
+      "passed": true,
+      "tolerance": 0.0000047652931164751295
+    },
+    {
+      "key": "node.N35.displacement.1",
+      "expected": 4.572471573925632,
+      "actual": 4.572471573896992,
+      "passed": true,
+      "tolerance": 0.000004572471573925632
+    },
+    {
+      "key": "node.N35.displacement.2",
+      "expected": -5.993356971043454,
+      "actual": -5.993356971056464,
+      "passed": true,
+      "tolerance": 0.000005993356971043454
+    },
+    {
+      "key": "node.N35.displacement.3",
+      "expected": -0.004327342178937364,
+      "actual": -0.004327342178947793,
+      "passed": true,
+      "tolerance": 1e-7
+    },
+    {
+      "key": "node.N35.displacement.4",
+      "expected": 0.002042028193738589,
+      "actual": 0.0020420281937434492,
+      "passed": true,
+      "tolerance": 1e-7
+    },
+    {
+      "key": "node.N35.displacement.5",
+      "expected": -0.0012221627339340508,
+      "actual": -0.0012221627339341996,
+      "passed": true,
+      "tolerance": 1e-7
+    },
+    {
+      "key": "node.N36.displacement.0",
+      "expected": 0.4876130124320792,
+      "actual": 0.4876130124291004,
+      "passed": true,
+      "tolerance": 4.876130124320792e-7
+    },
+    {
+      "key": "node.N36.displacement.1",
+      "expected": 2.4549553438214975,
+      "actual": 2.4549553437928764,
+      "passed": true,
+      "tolerance": 0.0000024549553438214976
+    },
+    {
+      "key": "node.N36.displacement.2",
+      "expected": 0,
+      "actual": 0,
+      "passed": true,
+      "tolerance": 1e-7
+    },
+    {
+      "key": "node.N36.reaction.2",
+      "expected": 2297.490947799016,
+      "actual": 2297.4909477989677,
+      "passed": true,
+      "tolerance": 0.0022974909477990156
+    },
+    {
+      "key": "node.N36.displacement.3",
+      "expected": -0.002472795859342926,
+      "actual": -0.002472795859349091,
+      "passed": true,
+      "tolerance": 1e-7
+    },
+    {
+      "key": "node.N36.displacement.4",
+      "expected": 0.0023140544989617064,
+      "actual": 0.00231405449896605,
+      "passed": true,
+      "tolerance": 1e-7
+    },
+    {
+      "key": "node.N36.displacement.5",
+      "expected": -0.003454927377933008,
+      "actual": -0.0034549273779346523,
+      "passed": true,
+      "tolerance": 1e-7
+    },
+    {
+      "key": "node.N37.displacement.0",
+      "expected": -3.9680743238460763,
+      "actual": -3.9680743238460563,
+      "passed": true,
+      "tolerance": 0.000003968074323846076
+    },
+    {
+      "key": "node.N37.displacement.1",
+      "expected": 0.469783878098872,
+      "actual": 0.4697838780702687,
+      "passed": true,
+      "tolerance": 4.69783878098872e-7
+    },
+    {
+      "key": "node.N37.displacement.2",
+      "expected": 1.8347637343417784,
+      "actual": 1.834763734349122,
+      "passed": true,
+      "tolerance": 0.0000018347637343417784
+    },
+    {
+      "key": "node.N37.displacement.3",
+      "expected": -0.0005743616824529261,
+      "actual": -0.0005743616824568132,
+      "passed": true,
+      "tolerance": 1e-7
+    },
+    {
+      "key": "node.N37.displacement.4",
+      "expected": 0.002569079160108379,
+      "actual": 0.0025690791601122383,
+      "passed": true,
+      "tolerance": 1e-7
+    },
+    {
+      "key": "node.N37.displacement.5",
+      "expected": -0.0018971130778909135,
+      "actual": -0.0018971130778835975,
+      "passed": true,
+      "tolerance": 1e-7
+    },
+    {
+      "key": "node.N38.displacement.0",
+      "expected": -1.9840371619230384,
+      "actual": -1.9840371619230281,
+      "passed": true,
+      "tolerance": 0.0000019840371619230385
+    },
+    {
+      "key": "node.N38.displacement.1",
+      "expected": -0.4765254651596563,
+      "actual": -0.4765254651712146,
+      "passed": true,
+      "tolerance": 4.765254651596563e-7
+    },
+    {
+      "key": "node.N38.displacement.2",
+      "expected": -1.639691705771312,
+      "actual": -1.6396917057690878,
+      "passed": true,
+      "tolerance": 0.000001639691705771312
+    },
+    {
+      "key": "node.N38.displacement.3",
+      "expected": -0.0002871808412264632,
+      "actual": -0.00028718084122840654,
+      "passed": true,
+      "tolerance": 1e-7
+    },
+    {
+      "key": "node.N38.displacement.4",
+      "expected": 0.0017751120771437952,
+      "actual": 0.0017751120771465011,
+      "passed": true,
+      "tolerance": 1e-7
+    },
+    {
+      "key": "node.N38.displacement.5",
+      "expected": 0.0002393863304232922,
+      "actual": 0.00023938633043576503,
+      "passed": true,
+      "tolerance": 1e-7
+    },
+    {
+      "key": "node.N39.displacement.0",
+      "expected": 0,
+      "actual": 0,
+      "passed": true,
+      "tolerance": 1e-7
+    },
+    {
+      "key": "node.N39.reaction.0",
+      "expected": -922.417063595145,
+      "actual": -922.4170635977061,
+      "passed": true,
+      "tolerance": 0.002
+    },
+    {
+      "key": "node.N39.displacement.1",
+      "expected": 0,
+      "actual": 0,
+      "passed": true,
+      "tolerance": 1e-7
+    },
+    {
+      "key": "node.N39.reaction.1",
+      "expected": -579.734280702685,
+      "actual": -579.7342806980828,
+      "passed": true,
+      "tolerance": 0.002
+    },
+    {
+      "key": "node.N39.displacement.2",
+      "expected": -3,
+      "actual": -3,
+      "passed": true,
+      "tolerance": 0.000003
+    },
+    {
+      "key": "node.N39.reaction.2",
+      "expected": 135.1171865283826,
+      "actual": 135.11718652797697,
+      "passed": true,
+      "tolerance": 0.002
+    },
+    {
+      "key": "node.N39.displacement.3",
+      "expected": 0,
+      "actual": 0,
+      "passed": true,
+      "tolerance": 1e-7
+    },
+    {
+      "key": "node.N39.reaction.3",
+      "expected": 86507.86597545579,
+      "actual": 86507.86597604118,
+      "passed": true,
+      "tolerance": 0.08650786597545579
+    },
+    {
+      "key": "node.N39.displacement.4",
+      "expected": 0,
+      "actual": 0,
+      "passed": true,
+      "tolerance": 1e-7
+    },
+    {
+      "key": "node.N39.reaction.4",
+      "expected": -691612.7658729093,
+      "actual": -691612.7658742737,
+      "passed": true,
+      "tolerance": 0.6916127658729093
+    },
+    {
+      "key": "node.N39.displacement.5",
+      "expected": 0,
+      "actual": 0,
+      "passed": true,
+      "tolerance": 1e-7
+    },
+    {
+      "key": "node.N39.reaction.5",
+      "expected": -758943.1501366197,
+      "actual": -758943.1501449556,
+      "passed": true,
+      "tolerance": 0.7589431501366196
+    },
+    {
+      "key": "element.BM02-S01.localEndForces.0",
+      "expected": 1538.244977527298,
+      "actual": 1538.244977697963,
+      "passed": true,
+      "tolerance": 0.002
+    },
+    {
+      "key": "element.BM02-S01.localEndForces.1",
+      "expected": -465.58536240202545,
+      "actual": -465.58536242487537,
+      "passed": true,
+      "tolerance": 0.002
+    },
+    {
+      "key": "element.BM02-S01.localEndForces.2",
+      "expected": 3947.7916648570335,
+      "actual": 3947.7916648898527,
+      "passed": true,
+      "tolerance": 0.003947791664857033
+    },
+    {
+      "key": "element.BM02-S01.localEndForces.3",
+      "expected": -164498.27559838098,
+      "actual": -164498.27559792314,
+      "passed": true,
+      "tolerance": 0.16449827559838098
+    },
+    {
+      "key": "element.BM02-S01.localEndForces.4",
+      "expected": -4244662.101302027,
+      "actual": -4244662.101339497,
+      "passed": true,
+      "tolerance": 4.244662101302026
+    },
+    {
+      "key": "element.BM02-S01.localEndForces.5",
+      "expected": -658673.2034853532,
+      "actual": -658673.2035158972,
+      "passed": true,
+      "tolerance": 0.6586732034853531
+    },
+    {
+      "key": "element.BM02-S01.localEndForces.6",
+      "expected": -1538.244977527298,
+      "actual": -1538.244977697963,
+      "passed": true,
+      "tolerance": 0.002
+    },
+    {
+      "key": "element.BM02-S01.localEndForces.7",
+      "expected": 465.58536240202545,
+      "actual": 465.58536242487537,
+      "passed": true,
+      "tolerance": 0.002
+    },
+    {
+      "key": "element.BM02-S01.localEndForces.8",
+      "expected": -2096.554032049092,
+      "actual": -2096.554032081911,
+      "passed": true,
+      "tolerance": 0.0020965540320490917
+    },
+    {
+      "key": "element.BM02-S01.localEndForces.9",
+      "expected": 164498.27559838098,
+      "actual": 164498.27559792314,
+      "passed": true,
+      "tolerance": 0.16449827559838098
+    },
+    {
+      "key": "element.BM02-S01.localEndForces.10",
+      "expected": -3008552.7349853218,
+      "actual": -3008552.7350266194,
+      "passed": true,
+      "tolerance": 3.008552734985322
+    },
+    {
+      "key": "element.BM02-S01.localEndForces.11",
+      "expected": -458731.66627950757,
+      "actual": -458731.6663038035,
+      "passed": true,
+      "tolerance": 0.45873166627950757
+    },
+    {
+      "key": "element.BM02-S01.mass.totalKg",
+      "expected": 188.77370282491393,
+      "actual": 188.77370282491387,
+      "passed": true,
+      "tolerance": 0.002
+    },
+    {
+      "key": "element.BM02-S02.localEndForces.0",
+      "expected": 1538.2449775580317,
+      "actual": 1538.2449776735157,
+      "passed": true,
+      "tolerance": 0.002
+    },
+    {
+      "key": "element.BM02-S02.localEndForces.1",
+      "expected": -465.58536240295507,
+      "actual": -465.58536242181435,
+      "passed": true,
+      "tolerance": 0.002
+    },
+    {
+      "key": "element.BM02-S02.localEndForces.2",
+      "expected": 2096.554032075865,
+      "actual": 2096.554032106133,
+      "passed": true,
+      "tolerance": 0.002096554032075865
+    },
+    {
+      "key": "element.BM02-S02.localEndForces.3",
+      "expected": -164498.27559838071,
+      "actual": -164498.2755979225,
+      "passed": true,
+      "tolerance": 0.1644982755983807
+    },
+    {
+      "key": "element.BM02-S02.localEndForces.4",
+      "expected": 3008552.734983805,
+      "actual": 3008552.7350213933,
+      "passed": true,
+      "tolerance": 3.008552734983805
+    },
+    {
+      "key": "element.BM02-S02.localEndForces.5",
+      "expected": 458731.6662797667,
+      "actual": 458731.6663033627,
+      "passed": true,
+      "tolerance": 0.4587316662797667
+    },
+    {
+      "key": "element.BM02-S02.localEndForces.6",
+      "expected": -1538.2449775580317,
+      "actual": -1538.2449776735157,
+      "passed": true,
+      "tolerance": 0.002
+    },
+    {
+      "key": "element.BM02-S02.localEndForces.7",
+      "expected": 465.58536240295507,
+      "actual": 465.58536242181435,
+      "passed": true,
+      "tolerance": 0.002
+    },
+    {
+      "key": "element.BM02-S02.localEndForces.8",
+      "expected": -1884.6150358387326,
+      "actual": -1884.6150358690004,
+      "passed": true,
+      "tolerance": 0.002
+    },
+    {
+      "key": "element.BM02-S02.localEndForces.9",
+      "expected": 164498.27559838071,
+      "actual": 164498.2755979225,
+      "passed": true,
+      "tolerance": 0.1644982755983807
+    },
+    {
+      "key": "element.BM02-S02.localEndForces.10",
+      "expected": -3207611.1883814665,
+      "actual": -3207611.1884226385,
+      "passed": true,
+      "tolerance": 3.2076111883814664
+    },
+    {
+      "key": "element.BM02-S02.localEndForces.11",
+      "expected": -505290.20251946896,
+      "actual": -505290.2025457099,
+      "passed": true,
+      "tolerance": 0.505290202519469
+    },
+    {
+      "key": "element.BM02-S02.mass.totalKg",
+      "expected": 21.61176306252723,
+      "actual": 21.61176306252723,
+      "passed": true,
+      "tolerance": 0.002
+    },
+    {
+      "key": "element.BM02-S03.localEndForces.0",
+      "expected": 1538.244977567345,
+      "actual": 1538.2449776493013,
+      "passed": true,
+      "tolerance": 0.002
+    },
+    {
+      "key": "element.BM02-S03.localEndForces.1",
+      "expected": -465.5853624162264,
+      "actual": -465.5853624282172,
+      "passed": true,
+      "tolerance": 0.002
+    },
+    {
+      "key": "element.BM02-S03.localEndForces.2",
+      "expected": 1884.6150358840491,
+      "actual": 1884.6150358619302,
+      "passed": true,
+      "tolerance": 0.002
+    },
+    {
+      "key": "element.BM02-S03.localEndForces.3",
+      "expected": -164498.27559837513,
+      "actual": -164498.2755979225,
+      "passed": true,
+      "tolerance": 0.16449827559837513
+    },
+    {
+      "key": "element.BM02-S03.localEndForces.4",
+      "expected": 3207611.188379143,
+      "actual": 3207611.1884220284,
+      "passed": true,
+      "tolerance": 3.207611188379143
+    },
+    {
+      "key": "element.BM02-S03.localEndForces.5",
+      "expected": 505290.20251991786,
+      "actual": 505290.20254607685,
+      "passed": true,
+      "tolerance": 0.5052902025199179
+    },
+    {
+      "key": "element.BM02-S03.localEndForces.6",
+      "expected": -1538.244977567345,
+      "actual": -1538.2449776493013,
+      "passed": true,
+      "tolerance": 0.002
+    },
+    {
+      "key": "element.BM02-S03.localEndForces.7",
+      "expected": 465.5853624162264,
+      "actual": 465.5853624282172,
+      "passed": true,
+      "tolerance": 0.002
+    },
+    {
+      "key": "element.BM02-S03.localEndForces.8",
+      "expected": -713.2396009355185,
+      "actual": -713.2396009133995,
+      "passed": true,
+      "tolerance": 0.002
+    },
+    {
+      "key": "element.BM02-S03.localEndForces.9",
+      "expected": 164498.27559837513,
+      "actual": 164498.2755979225,
+      "passed": true,
+      "tolerance": 0.16449827559837513
+    },
+    {
+      "key": "element.BM02-S03.localEndForces.10",
+      "expected": -3727182.11574306,
+      "actual": -3727182.1157767368,
+      "passed": true,
+      "tolerance": 3.72718211574306
+    },
+    {
+      "key": "element.BM02-S03.localEndForces.11",
+      "expected": -691524.3474863879,
+      "actual": -691524.3475173377,
+      "passed": true,
+      "tolerance": 0.6915243474863879
+    },
+    {
+      "key": "element.BM02-S03.mass.totalKg",
+      "expected": 119.44705225010892,
+      "actual": 119.44705225010892,
+      "passed": true,
+      "tolerance": 0.002
+    },
+    {
+      "key": "element.BM02-S04.localEndForces.0",
+      "expected": 1538.244977587834,
+      "actual": 1538.244977613911,
+      "passed": true,
+      "tolerance": 0.002
+    },
+    {
+      "key": "element.BM02-S04.localEndForces.1",
+      "expected": -465.58536243555136,
+      "actual": -465.58536243310664,
+      "passed": true,
+      "tolerance": 0.002
+    },
+    {
+      "key": "element.BM02-S04.localEndForces.2",
+      "expected": 713.239601002139,
+      "actual": 713.2396009589489,
+      "passed": true,
+      "tolerance": 0.002
+    },
+    {
+      "key": "element.BM02-S04.localEndForces.3",
+      "expected": -164498.275598377,
+      "actual": -164498.27559791878,
+      "passed": true,
+      "tolerance": 0.164498275598377
+    },
+    {
+      "key": "element.BM02-S04.localEndForces.4",
+      "expected": 3727182.115743208,
+      "actual": 3727182.1157765645,
+      "passed": true,
+      "tolerance": 3.727182115743208
+    },
+    {
+      "key": "element.BM02-S04.localEndForces.5",
+      "expected": 691524.3474866711,
+      "actual": 691524.3475172594,
+      "passed": true,
+      "tolerance": 0.691524347486671
+    },
+    {
+      "key": "element.BM02-S04.localEndForces.6",
+      "expected": -1538.244977587834,
+      "actual": -1538.244977613911,
+      "passed": true,
+      "tolerance": 0.002
+    },
+    {
+      "key": "element.BM02-S04.localEndForces.7",
+      "expected": 465.58536243555136,
+      "actual": 465.58536243310664,
+      "passed": true,
+      "tolerance": 0.002
+    },
+    {
+      "key": "element.BM02-S04.localEndForces.8",
+      "expected": -501.30060476500637,
+      "actual": -501.3006047218163,
+      "passed": true,
+      "tolerance": 0.002
+    },
+    {
+      "key": "element.BM02-S04.localEndForces.9",
+      "expected": 164498.275598377,
+      "actual": 164498.27559791878,
+      "passed": true,
+      "tolerance": 0.164498275598377
+    },
+    {
+      "key": "element.BM02-S04.localEndForces.10",
+      "expected": -3787909.1260337266,
+      "actual": -3787909.126060474,
+      "passed": true,
+      "tolerance": 3.7879091260337265
+    },
+    {
+      "key": "element.BM02-S04.localEndForces.11",
+      "expected": -738082.8837300614,
+      "actual": -738082.8837609142,
+      "passed": true,
+      "tolerance": 0.7380828837300614
+    },
+    {
+      "key": "element.BM02-S04.mass.totalKg",
+      "expected": 21.61176306252723,
+      "actual": 21.61176306252723,
+      "passed": true,
+      "tolerance": 0.002
+    },
+    {
+      "key": "element.BM02-S05.localEndForces.0",
+      "expected": 1538.2449775827117,
+      "actual": 1538.2449775799178,
+      "passed": true,
+      "tolerance": 0.002
+    },
+    {
+      "key": "element.BM02-S05.localEndForces.1",
+      "expected": -465.58536243766457,
+      "actual": -465.5853624492356,
+      "passed": true,
+      "tolerance": 0.002
+    },
+    {
+      "key": "element.BM02-S05.localEndForces.2",
+      "expected": 501.30060479890733,
+      "actual": 501.30060477431425,
+      "passed": true,
+      "tolerance": 0.002
+    },
+    {
+      "key": "element.BM02-S05.localEndForces.3",
+      "expected": -164498.2755983794,
+      "actual": -164498.2755979172,
+      "passed": true,
+      "tolerance": 0.1644982755983794
+    },
+    {
+      "key": "element.BM02-S05.localEndForces.4",
+      "expected": 3787909.1260314416,
+      "actual": 3787909.1260575214,
+      "passed": true,
+      "tolerance": 3.7879091260314413
+    },
+    {
+      "key": "element.BM02-S05.localEndForces.5",
+      "expected": 738082.8837294844,
+      "actual": 738082.8837604737,
+      "passed": true,
+      "tolerance": 0.7380828837294844
+    },
+    {
+      "key": "element.BM02-S05.localEndForces.6",
+      "expected": -1538.2449775827117,
+      "actual": -1538.2449775799178,
+      "passed": true,
+      "tolerance": 0.002
+    },
+    {
+      "key": "element.BM02-S05.localEndForces.7",
+      "expected": 465.58536243766457,
+      "actual": 465.5853624492356,
+      "passed": true,
+      "tolerance": 0.002
+    },
+    {
+      "key": "element.BM02-S05.localEndForces.8",
+      "expected": 732.8578170730542,
+      "actual": 732.8578170976466,
+      "passed": true,
+      "tolerance": 0.002
+    },
+    {
+      "key": "element.BM02-S05.localEndForces.9",
+      "expected": 164498.2755983794,
+      "actual": 164498.2755979172,
+      "passed": true,
+      "tolerance": 0.1644982755983794
+    },
+    {
+      "key": "element.BM02-S05.localEndForces.10",
+      "expected": -3602663.356212124,
+      "actual": -3602663.3561988603,
+      "passed": true,
+      "tolerance": 3.602663356212124
+    },
+    {
+      "key": "element.BM02-S05.localEndForces.11",
+      "expected": -1483019.4636297477,
+      "actual": -1483019.4636792503,
+      "passed": true,
+      "tolerance": 1.4830194636297476
+    },
+    {
+      "key": "element.BM02-S05.mass.totalKg",
+      "expected": 125.84913521660931,
+      "actual": 125.84913521660924,
+      "passed": true,
+      "tolerance": 0.002
+    },
+    {
+      "key": "element.BM02-S06.localEndForces.0",
+      "expected": 5047.430010294542,
+      "actual": 5047.430010294542,
+      "passed": true,
+      "tolerance": 0.005047430010294542
+    },
+    {
+      "key": "element.BM02-S06.localEndForces.1",
+      "expected": 1538.2449775820005,
+      "actual": 1538.2449775789319,
+      "passed": true,
+      "tolerance": 0.002
+    },
+    {
+      "key": "element.BM02-S06.localEndForces.2",
+      "expected": 450.5607768639628,
+      "actual": 450.56077686270237,
+      "passed": true,
+      "tolerance": 0.002
+    },
+    {
+      "key": "element.BM02-S06.localEndForces.3",
+      "expected": 1483019.4636297487,
+      "actual": 1483019.4636792508,
+      "passed": true,
+      "tolerance": 1.4830194636297487
+    },
+    {
+      "key": "element.BM02-S06.localEndForces.4",
+      "expected": -164498.27559837897,
+      "actual": -164498.27559791703,
+      "passed": true,
+      "tolerance": 0.16449827559837896
+    },
+    {
+      "key": "element.BM02-S06.localEndForces.5",
+      "expected": 3602663.356212124,
+      "actual": 3602663.356198864,
+      "passed": true,
+      "tolerance": 3.602663356212124
+    },
+    {
+      "key": "element.BM02-S06.localEndForces.6",
+      "expected": -3350.462180220755,
+      "actual": -3350.462180220522,
+      "passed": true,
+      "tolerance": 0.003350462180220755
+    },
+    {
+      "key": "element.BM02-S06.localEndForces.7",
+      "expected": -1538.2449775820005,
+      "actual": -1538.2449775789319,
+      "passed": true,
+      "tolerance": 0.002
+    },
+    {
+      "key": "element.BM02-S06.localEndForces.8",
+      "expected": -450.5607768639628,
+      "actual": -450.56077686270237,
+      "passed": true,
+      "tolerance": 0.002
+    },
+    {
+      "key": "element.BM02-S06.localEndForces.9",
+      "expected": -1483019.4636297487,
+      "actual": -1483019.4636792508,
+      "passed": true,
+      "tolerance": 1.4830194636297487
+    },
+    {
+      "key": "element.BM02-S06.localEndForces.10",
+      "expected": -826735.433502339,
+      "actual": -826735.4335000275,
+      "passed": true,
+      "tolerance": 0.8267354335023389
+    },
+    {
+      "key": "element.BM02-S06.localEndForces.11",
+      "expected": -218524.4055317305,
+      "actual": -218524.4055252187,
+      "passed": true,
+      "tolerance": 0.2185244055317305
+    },
+    {
+      "key": "element.BM02-S06.mass.totalKg",
+      "expected": 173.0425609228378,
+      "actual": 173.04256092283774,
+      "passed": true,
+      "tolerance": 0.002
+    },
+    {
+      "key": "element.BM02-S07.localEndForces.0",
+      "expected": 3350.4621802214533,
+      "actual": 3350.462180220755,
+      "passed": true,
+      "tolerance": 0.003350462180221453
+    },
+    {
+      "key": "element.BM02-S07.localEndForces.1",
+      "expected": 1538.2449775820096,
+      "actual": 1538.2449775789428,
+      "passed": true,
+      "tolerance": 0.002
+    },
+    {
+      "key": "element.BM02-S07.localEndForces.2",
+      "expected": 450.560776863962,
+      "actual": 450.56077686270373,
+      "passed": true,
+      "tolerance": 0.002
+    },
+    {
+      "key": "element.BM02-S07.localEndForces.3",
+      "expected": 1483019.4636297477,
+      "actual": 1483019.4636792517,
+      "passed": true,
+      "tolerance": 1.4830194636297476
+    },
+    {
+      "key": "element.BM02-S07.localEndForces.4",
+      "expected": 826735.4335023384,
+      "actual": 826735.4335000273,
+      "passed": true,
+      "tolerance": 0.8267354335023384
+    },
+    {
+      "key": "element.BM02-S07.localEndForces.5",
+      "expected": 218524.40553172678,
+      "actual": 218524.4055252187,
+      "passed": true,
+      "tolerance": 0.21852440553172678
+    },
+    {
+      "key": "element.BM02-S07.localEndForces.6",
+      "expected": -1962.0339556154795,
+      "actual": -1962.033955614781,
+      "passed": true,
+      "tolerance": 0.002
+    },
+    {
+      "key": "element.BM02-S07.localEndForces.7",
+      "expected": -1538.2449775820096,
+      "actual": -1538.2449775789428,
+      "passed": true,
+      "tolerance": 0.002
+    },
+    {
+      "key": "element.BM02-S07.localEndForces.8",
+      "expected": -450.560776863962,
+      "actual": -450.56077686270373,
+      "passed": true,
+      "tolerance": 0.002
+    },
+    {
+      "key": "element.BM02-S07.localEndForces.9",
+      "expected": -1483019.4636297477,
+      "actual": -1483019.4636792517,
+      "passed": true,
+      "tolerance": 1.4830194636297476
+    },
+    {
+      "key": "element.BM02-S07.localEndForces.10",
+      "expected": -1637744.8318574722,
+      "actual": -1637744.8318528933,
+      "passed": true,
+      "tolerance": 1.637744831857472
+    },
+    {
+      "key": "element.BM02-S07.localEndForces.11",
+      "expected": 2550316.5541158803,
+      "actual": 2550316.5541168824,
+      "passed": true,
+      "tolerance": 2.5503165541158803
+    },
+    {
+      "key": "element.BM02-S07.mass.totalKg",
+      "expected": 141.58027711868547,
+      "actual": 141.58027711868544,
+      "passed": true,
+      "tolerance": 0.002
+    },
+    {
+      "key": "element.BM02-S08.localEndForces.0",
+      "expected": 496.0138423987664,
+      "actual": 496.0138423892204,
+      "passed": true,
+      "tolerance": 0.002
+    },
+    {
+      "key": "element.BM02-S08.localEndForces.1",
+      "expected": -61.262300006816076,
+      "actual": -61.2622999761079,
+      "passed": true,
+      "tolerance": 0.002
+    },
+    {
+      "key": "element.BM02-S08.localEndForces.2",
+      "expected": 1863.9674556152872,
+      "actual": 1863.967455614396,
+      "passed": true,
+      "tolerance": 0.002
+    },
+    {
+      "key": "element.BM02-S08.localEndForces.3",
+      "expected": -2550316.5541158835,
+      "actual": -2550316.554116873,
+      "passed": true,
+      "tolerance": 2.5503165541158834
+    },
+    {
+      "key": "element.BM02-S08.localEndForces.4",
+      "expected": -1637744.8318574892,
+      "actual": -1637744.8318528973,
+      "passed": true,
+      "tolerance": 1.6377448318574892
+    },
+    {
+      "key": "element.BM02-S08.localEndForces.5",
+      "expected": 1483019.4636297394,
+      "actual": 1483019.463679256,
+      "passed": true,
+      "tolerance": 1.4830194636297394
+    },
+    {
+      "key": "element.BM02-S08.localEndForces.6",
+      "expected": -496.0138423987664,
+      "actual": -496.0138423892204,
+      "passed": true,
+      "tolerance": 0.002
+    },
+    {
+      "key": "element.BM02-S08.localEndForces.7",
+      "expected": 61.262300006816076,
+      "actual": 61.2622999761079,
+      "passed": true,
+      "tolerance": 0.002
+    },
+    {
+      "key": "element.BM02-S08.localEndForces.8",
+      "expected": -475.5392310093306,
+      "actual": -475.5392310084394,
+      "passed": true,
+      "tolerance": 0.002
+    },
+    {
+      "key": "element.BM02-S08.localEndForces.9",
+      "expected": 2550316.5541158835,
+      "actual": 2550316.554116873,
+      "passed": true,
+      "tolerance": 2.5503165541158834
+    },
+    {
+      "key": "element.BM02-S08.localEndForces.10",
+      "expected": -467811.1861046689,
+      "actual": -467811.1861076688,
+      "passed": true,
+      "tolerance": 0.4678111861046689
+    },
+    {
+      "key": "element.BM02-S08.localEndForces.11",
+      "expected": -1593291.6036420316,
+      "actual": -1593291.6036362462,
+      "passed": true,
+      "tolerance": 1.5932916036420315
+    },
+    {
+      "key": "element.BM02-S08.mass.totalKg",
+      "expected": 141.58027711868547,
+      "actual": 141.58027711868544,
+      "passed": true,
+      "tolerance": 0.002
+    },
+    {
+      "key": "element.BM02-S09.localEndForces.0",
+      "expected": 496.01384239806794,
+      "actual": 496.01384238898754,
+      "passed": true,
+      "tolerance": 0.002
+    },
+    {
+      "key": "element.BM02-S09.localEndForces.1",
+      "expected": -61.26230000681244,
+      "actual": -61.262299976093345,
+      "passed": true,
+      "tolerance": 0.002
+    },
+    {
+      "key": "element.BM02-S09.localEndForces.2",
+      "expected": 475.5392310092583,
+      "actual": 475.53923100842667,
+      "passed": true,
+      "tolerance": 0.002
+    },
+    {
+      "key": "element.BM02-S09.localEndForces.3",
+      "expected": -2550316.5541158826,
+      "actual": -2550316.5541168735,
+      "passed": true,
+      "tolerance": 2.5503165541158825
+    },
+    {
+      "key": "element.BM02-S09.localEndForces.4",
+      "expected": 467811.18610467145,
+      "actual": 467811.18610764237,
+      "passed": true,
+      "tolerance": 0.46781118610467143
+    },
+    {
+      "key": "element.BM02-S09.localEndForces.5",
+      "expected": 1593291.603642039,
+      "actual": 1593291.6036362313,
+      "passed": true,
+      "tolerance": 1.593291603642039
+    },
+    {
+      "key": "element.BM02-S09.localEndForces.6",
+      "expected": -496.01384239806794,
+      "actual": -496.01384238898754,
+      "passed": true,
+      "tolerance": 0.002
+    },
+    {
+      "key": "element.BM02-S09.localEndForces.7",
+      "expected": 61.26230000681244,
+      "actual": 61.262299976093345,
+      "passed": true,
+      "tolerance": 0.002
+    },
+    {
+      "key": "element.BM02-S09.localEndForces.8",
+      "expected": 758.6191908627032,
+      "actual": 758.6191908635342,
+      "passed": true,
+      "tolerance": 0.002
+    },
+    {
+      "key": "element.BM02-S09.localEndForces.9",
+      "expected": 2550316.5541158826,
+      "actual": 2550316.5541168735,
+      "passed": true,
+      "tolerance": 2.5503165541158825
+    },
+    {
+      "key": "element.BM02-S09.localEndForces.10",
+      "expected": -241347.21822192962,
+      "actual": -241347.21822356517,
+      "passed": true,
+      "tolerance": 0.24134721822192962
+    },
+    {
+      "key": "element.BM02-S09.localEndForces.11",
+      "expected": -1691311.283652924,
+      "actual": -1691311.2835979834,
+      "passed": true,
+      "tolerance": 1.6913112836529238
+    },
+    {
+      "key": "element.BM02-S09.mass.totalKg",
+      "expected": 125.84913521660931,
+      "actual": 125.84913521660924,
+      "passed": true,
+      "tolerance": 0.002
+    },
+    {
+      "key": "element.BM02-S10.localEndForces.0",
+      "expected": 61.26230000751093,
+      "actual": 61.262299977010116,
+      "passed": true,
+      "tolerance": 0.002
+    },
+    {
+      "key": "element.BM02-S10.localEndForces.1",
+      "expected": 496.01384239830077,
+      "actual": 496.01384238980245,
+      "passed": true,
+      "tolerance": 0.002
+    },
+    {
+      "key": "element.BM02-S10.localEndForces.2",
+      "expected": -856.6856908642403,
+      "actual": -856.6856908645896,
+      "passed": true,
+      "tolerance": 0.002
+    },
+    {
+      "key": "element.BM02-S10.localEndForces.3",
+      "expected": -241347.21822194476,
+      "actual": -241347.2182235727,
+      "passed": true,
+      "tolerance": 0.24134721822194474
+    },
+    {
+      "key": "element.BM02-S10.localEndForces.4",
+      "expected": -2550316.554115783,
+      "actual": -2550316.554116867,
+      "passed": true,
+      "tolerance": 2.550316554115783
+    },
+    {
+      "key": "element.BM02-S10.localEndForces.5",
+      "expected": 1691311.2836529687,
+      "actual": 1691311.2835982144,
+      "passed": true,
+      "tolerance": 1.6913112836529687
+    },
+    {
+      "key": "element.BM02-S10.localEndForces.6",
+      "expected": -61.26230000751093,
+      "actual": -61.262299977010116,
+      "passed": true,
+      "tolerance": 0.002
+    },
+    {
+      "key": "element.BM02-S10.localEndForces.7",
+      "expected": -496.01384239830077,
+      "actual": -496.01384238980245,
+      "passed": true,
+      "tolerance": 0.002
+    },
+    {
+      "key": "element.BM02-S10.localEndForces.8",
+      "expected": 1060.6041223715692,
+      "actual": 1060.6041223719185,
+      "passed": true,
+      "tolerance": 0.002
+    },
+    {
+      "key": "element.BM02-S10.localEndForces.9",
+      "expected": 241347.21822194476,
+      "actual": 241347.2182235727,
+      "passed": true,
+      "tolerance": 0.24134721822194474
+    },
+    {
+      "key": "element.BM02-S10.localEndForces.10",
+      "expected": 2837910.0261010597,
+      "actual": 2837910.0261022295,
+      "passed": true,
+      "tolerance": 2.8379100261010595
+    },
+    {
+      "key": "element.BM02-S10.localEndForces.11",
+      "expected": -1542507.1309332699,
+      "actual": -1542507.13088125,
+      "passed": true,
+      "tolerance": 1.5425071309332699
+    },
+    {
+      "key": "element.BM02-S10.mass.totalKg",
+      "expected": 20.793893073305245,
+      "actual": 20.793893073305245,
+      "passed": true,
+      "tolerance": 0.002
+    },
+    {
+      "key": "element.BM02-S11.localEndForces.0",
+      "expected": 61.26230000867508,
+      "actual": 61.26229997619521,
+      "passed": true,
+      "tolerance": 0.002
+    },
+    {
+      "key": "element.BM02-S11.localEndForces.1",
+      "expected": 496.01384239927575,
+      "actual": 496.01384238797255,
+      "passed": true,
+      "tolerance": 0.002
+    },
+    {
+      "key": "element.BM02-S11.localEndForces.2",
+      "expected": -1060.604122369557,
+      "actual": -1060.604122371329,
+      "passed": true,
+      "tolerance": 0.002
+    },
+    {
+      "key": "element.BM02-S11.localEndForces.3",
+      "expected": -241347.21822194342,
+      "actual": -241347.2182235723,
+      "passed": true,
+      "tolerance": 0.2413472182219434
+    },
+    {
+      "key": "element.BM02-S11.localEndForces.4",
+      "expected": -2837910.026100844,
+      "actual": -2837910.0261022802,
+      "passed": true,
+      "tolerance": 2.837910026100844
+    },
+    {
+      "key": "element.BM02-S11.localEndForces.5",
+      "expected": 1542507.1309331097,
+      "actual": 1542507.13088125,
+      "passed": true,
+      "tolerance": 1.5425071309331095
+    },
+    {
+      "key": "element.BM02-S11.localEndForces.6",
+      "expected": -61.26230000867508,
+      "actual": -61.26229997619521,
+      "passed": true,
+      "tolerance": 0.002
+    },
+    {
+      "key": "element.BM02-S11.localEndForces.7",
+      "expected": -496.01384239927575,
+      "actual": -496.01384238797255,
+      "passed": true,
+      "tolerance": 0.002
+    },
+    {
+      "key": "element.BM02-S11.localEndForces.8",
+      "expected": 1894.3206740544379,
+      "actual": 1894.3206740562093,
+      "passed": true,
+      "tolerance": 0.002
+    },
+    {
+      "key": "element.BM02-S11.localEndForces.9",
+      "expected": 241347.21822194342,
+      "actual": 241347.2182235723,
+      "passed": true,
+      "tolerance": 0.2413472182219434
+    },
+    {
+      "key": "element.BM02-S11.localEndForces.10",
+      "expected": 5349596.103061238,
+      "actual": 5349596.103065707,
+      "passed": true,
+      "tolerance": 5.349596103061238
+    },
+    {
+      "key": "element.BM02-S11.localEndForces.11",
+      "expected": -699283.5988543294,
+      "actual": -699283.5988217033,
+      "passed": true,
+      "tolerance": 0.6992835988543294
+    },
+    {
+      "key": "element.BM02-S11.mass.totalKg",
+      "expected": 85.01542847811238,
+      "actual": 85.01542847811236,
+      "passed": true,
+      "tolerance": 0.002
+    },
+    {
+      "key": "element.BM02-S12.localEndForces.0",
+      "expected": 61.26230000704527,
+      "actual": 61.26229997712653,
+      "passed": true,
+      "tolerance": 0.002
+    },
+    {
+      "key": "element.BM02-S12.localEndForces.1",
+      "expected": 496.013842399283,
+      "actual": 496.0138423879762,
+      "passed": true,
+      "tolerance": 0.002
+    },
+    {
+      "key": "element.BM02-S12.localEndForces.2",
+      "expected": 3099.3452890283775,
+      "actual": 3099.345289019879,
+      "passed": true,
+      "tolerance": 0.0030993452890283775
+    },
+    {
+      "key": "element.BM02-S12.localEndForces.3",
+      "expected": -241347.21822194295,
+      "actual": -241347.2182235723,
+      "passed": true,
+      "tolerance": 0.24134721822194294
+    },
+    {
+      "key": "element.BM02-S12.localEndForces.4",
+      "expected": -5349596.103061246,
+      "actual": -5349596.103065699,
+      "passed": true,
+      "tolerance": 5.349596103061246
+    },
+    {
+      "key": "element.BM02-S12.localEndForces.5",
+      "expected": 699283.598854321,
+      "actual": 699283.5988217127,
+      "passed": true,
+      "tolerance": 0.699283598854321
+    },
+    {
+      "key": "element.BM02-S12.localEndForces.6",
+      "expected": -61.26230000704527,
+      "actual": -61.26229997712653,
+      "passed": true,
+      "tolerance": 0.002
+    },
+    {
+      "key": "element.BM02-S12.localEndForces.7",
+      "expected": -496.013842399283,
+      "actual": -496.0138423879762,
+      "passed": true,
+      "tolerance": 0.002
+    },
+    {
+      "key": "element.BM02-S12.localEndForces.8",
+      "expected": -2118.502287046165,
+      "actual": -2118.5022870376665,
+      "passed": true,
+      "tolerance": 0.0021185022870461646
+    },
+    {
+      "key": "element.BM02-S12.localEndForces.9",
+      "expected": 241347.21822194295,
+      "actual": 241347.2182235723,
+      "passed": true,
+      "tolerance": 0.24134721822194294
+    },
+    {
+      "key": "element.BM02-S12.localEndForces.10",
+      "expected": 131748.5269866923,
+      "actual": 131748.52700815728,
+      "passed": true,
+      "tolerance": 0.1317485269866923
+    },
+    {
+      "key": "element.BM02-S12.localEndForces.11",
+      "expected": 292744.08594424464,
+      "actual": 292744.0859542452,
+      "passed": true,
+      "tolerance": 0.2927440859442446
+    },
+    {
+      "key": "element.BM02-S12.mass.totalKg",
+      "expected": 100.01815115072047,
+      "actual": 100.01815115072043,
+      "passed": true,
+      "tolerance": 0.002
+    },
+    {
+      "key": "element.BM02-S13.localEndForces.0",
+      "expected": -272.71644100220874,
+      "actual": -272.716440986027,
+      "passed": true,
+      "tolerance": 0.002
+    },
+    {
+      "key": "element.BM02-S13.localEndForces.1",
+      "expected": 380.1582643082802,
+      "actual": 380.158264307207,
+      "passed": true,
+      "tolerance": 0.002
+    },
+    {
+      "key": "element.BM02-S13.localEndForces.2",
+      "expected": 2003.8176173410397,
+      "actual": 2003.8176173340257,
+      "passed": true,
+      "tolerance": 0.0020038176173410396
+    },
+    {
+      "key": "element.BM02-S13.localEndForces.3",
+      "expected": -2011227.9601765992,
+      "actual": -2011227.9601836829,
+      "passed": true,
+      "tolerance": 2.011227960176599
+    },
+    {
+      "key": "element.BM02-S13.localEndForces.4",
+      "expected": -1074510.930362111,
+      "actual": -1074510.930385787,
+      "passed": true,
+      "tolerance": 1.074510930362111
+    },
+    {
+      "key": "element.BM02-S13.localEndForces.5",
+      "expected": -686158.3569558859,
+      "actual": -686158.3569622077,
+      "passed": true,
+      "tolerance": 0.6861583569558859
+    },
+    {
+      "key": "element.BM02-S13.localEndForces.6",
+      "expected": 272.71644100220874,
+      "actual": 272.716440986027,
+      "passed": true,
+      "tolerance": 0.002
+    },
+    {
+      "key": "element.BM02-S13.localEndForces.7",
+      "expected": -380.1582643082802,
+      "actual": -380.158264307207,
+      "passed": true,
+      "tolerance": 0.002
+    },
+    {
+      "key": "element.BM02-S13.localEndForces.8",
+      "expected": -1022.9746153588271,
+      "actual": -1022.9746153518132,
+      "passed": true,
+      "tolerance": 0.002
+    },
+    {
+      "key": "element.BM02-S13.localEndForces.9",
+      "expected": 2011227.9601765992,
+      "actual": 2011227.9601836829,
+      "passed": true,
+      "tolerance": 2.011227960176599
+    },
+    {
+      "key": "element.BM02-S13.localEndForces.10",
+      "expected": -1952281.3023377506,
+      "actual": -1952281.302300036,
+      "passed": true,
+      "tolerance": 1.9522813023377505
+    },
+    {
+      "key": "element.BM02-S13.localEndForces.11",
+      "expected": 1446474.8855724502,
+      "actual": 1446474.8855766207,
+      "passed": true,
+      "tolerance": 1.44647488557245
+    },
+    {
+      "key": "element.BM02-S13.mass.totalKg",
+      "expected": 100.01815115072047,
+      "actual": 100.01815115072043,
+      "passed": true,
+      "tolerance": 0.002
+    },
+    {
+      "key": "element.BM02-S14.localEndForces.0",
+      "expected": -924.9081153564621,
+      "actual": -924.9081153512234,
+      "passed": true,
+      "tolerance": 0.002
+    },
+    {
+      "key": "element.BM02-S14.localEndForces.1",
+      "expected": 272.7164410020523,
+      "actual": 272.7164409846264,
+      "passed": true,
+      "tolerance": 0.002
+    },
+    {
+      "key": "element.BM02-S14.localEndForces.2",
+      "expected": 380.15826430828383,
+      "actual": 380.1582643072252,
+      "passed": true,
+      "tolerance": 0.002
+    },
+    {
+      "key": "element.BM02-S14.localEndForces.3",
+      "expected": 1446474.8855724502,
+      "actual": 1446474.88557662,
+      "passed": true,
+      "tolerance": 1.44647488557245
+    },
+    {
+      "key": "element.BM02-S14.localEndForces.4",
+      "expected": 2011227.960176602,
+      "actual": 2011227.9601836894,
+      "passed": true,
+      "tolerance": 2.011227960176602
+    },
+    {
+      "key": "element.BM02-S14.localEndForces.5",
+      "expected": 1952281.3023377433,
+      "actual": 1952281.3023000285,
+      "passed": true,
+      "tolerance": 1.9522813023377432
+    },
+    {
+      "key": "element.BM02-S14.localEndForces.6",
+      "expected": 91.1915636715712,
+      "actual": 91.19156366644893,
+      "passed": true,
+      "tolerance": 0.002
+    },
+    {
+      "key": "element.BM02-S14.localEndForces.7",
+      "expected": -272.7164410020523,
+      "actual": -272.7164409846264,
+      "passed": true,
+      "tolerance": 0.002
+    },
+    {
+      "key": "element.BM02-S14.localEndForces.8",
+      "expected": -380.15826430828383,
+      "actual": -380.1582643072252,
+      "passed": true,
+      "tolerance": 0.002
+    },
+    {
+      "key": "element.BM02-S14.localEndForces.9",
+      "expected": -1446474.8855724502,
+      "actual": -1446474.88557662,
+      "passed": true,
+      "tolerance": 1.44647488557245
+    },
+    {
+      "key": "element.BM02-S14.localEndForces.10",
+      "expected": -2657497.0095007084,
+      "actual": -2657497.009505961,
+      "passed": true,
+      "tolerance": 2.6574970095007084
+    },
+    {
+      "key": "element.BM02-S14.localEndForces.11",
+      "expected": -1488663.3526342735,
+      "actual": -1488663.3526261412,
+      "passed": true,
+      "tolerance": 1.4886633526342734
+    },
+    {
+      "key": "element.BM02-S14.mass.totalKg",
+      "expected": 85.01542847811238,
+      "actual": 85.01542847811236,
+      "passed": true,
+      "tolerance": 0.002
+    },
+    {
+      "key": "element.BM02-S15.localEndForces.0",
+      "expected": -91.1915636707563,
+      "actual": -91.19156366761308,
+      "passed": true,
+      "tolerance": 0.002
+    },
+    {
+      "key": "element.BM02-S15.localEndForces.1",
+      "expected": 272.7164410020687,
+      "actual": 272.7164409846482,
+      "passed": true,
+      "tolerance": 0.002
+    },
+    {
+      "key": "element.BM02-S15.localEndForces.2",
+      "expected": 380.1582643082984,
+      "actual": 380.1582643072361,
+      "passed": true,
+      "tolerance": 0.002
+    },
+    {
+      "key": "element.BM02-S15.localEndForces.3",
+      "expected": 1446474.8855724486,
+      "actual": 1446474.88557662,
+      "passed": true,
+      "tolerance": 1.4464748855724485
+    },
+    {
+      "key": "element.BM02-S15.localEndForces.4",
+      "expected": 2657497.0095007103,
+      "actual": 2657497.009505948,
+      "passed": true,
+      "tolerance": 2.65749700950071
+    },
+    {
+      "key": "element.BM02-S15.localEndForces.5",
+      "expected": 1488663.3526342744,
+      "actual": 1488663.352626131,
+      "passed": true,
+      "tolerance": 1.4886633526342743
+    },
+    {
+      "key": "element.BM02-S15.localEndForces.6",
+      "expected": -791.5671381133143,
+      "actual": -791.5671381164575,
+      "passed": true,
+      "tolerance": 0.002
+    },
+    {
+      "key": "element.BM02-S15.localEndForces.7",
+      "expected": -272.7164410020687,
+      "actual": -272.7164409846482,
+      "passed": true,
+      "tolerance": 0.002
+    },
+    {
+      "key": "element.BM02-S15.localEndForces.8",
+      "expected": -380.1582643082984,
+      "actual": -380.1582643072361,
+      "passed": true,
+      "tolerance": 0.002
+    },
+    {
+      "key": "element.BM02-S15.localEndForces.9",
+      "expected": -1446474.8855724486,
+      "actual": -1446474.88557662,
+      "passed": true,
+      "tolerance": 1.4464748855724485
+    },
+    {
+      "key": "element.BM02-S15.localEndForces.10",
+      "expected": -3341781.8852556534,
+      "actual": -3341781.88525898,
+      "passed": true,
+      "tolerance": 3.3417818852556533
+    },
+    {
+      "key": "element.BM02-S15.localEndForces.11",
+      "expected": -997773.7588305529,
+      "actual": -997773.7588537615,
+      "passed": true,
+      "tolerance": 0.9977737588305529
+    },
+    {
+      "key": "element.BM02-S15.mass.totalKg",
+      "expected": 90.01633603564841,
+      "actual": 90.01633603564837,
+      "passed": true,
+      "tolerance": 0.002
+    },
+    {
+      "key": "element.BM02-S16.localEndForces.0",
+      "expected": 406.60226609918755,
+      "actual": 406.60226608405355,
+      "passed": true,
+      "tolerance": 0.002
+    },
+    {
+      "key": "element.BM02-S16.localEndForces.1",
+      "expected": -654.7853922237823,
+      "actual": -654.7853922329841,
+      "passed": true,
+      "tolerance": 0.002
+    },
+    {
+      "key": "element.BM02-S16.localEndForces.2",
+      "expected": -889.6336381120959,
+      "actual": -889.6336381151739,
+      "passed": true,
+      "tolerance": 0.002
+    },
+    {
+      "key": "element.BM02-S16.localEndForces.3",
+      "expected": 997773.7588305515,
+      "actual": 997773.7588537638,
+      "passed": true,
+      "tolerance": 0.9977737588305515
+    },
+    {
+      "key": "element.BM02-S16.localEndForces.4",
+      "expected": 3341781.8852556646,
+      "actual": 3341781.885258984,
+      "passed": true,
+      "tolerance": 3.3417818852556644
+    },
+    {
+      "key": "element.BM02-S16.localEndForces.5",
+      "expected": -1446474.8855724507,
+      "actual": -1446474.8855766193,
+      "passed": true,
+      "tolerance": 1.4464748855724507
+    },
+    {
+      "key": "element.BM02-S16.localEndForces.6",
+      "expected": -406.60226609918755,
+      "actual": -406.60226608405355,
+      "passed": true,
+      "tolerance": 0.002
+    },
+    {
+      "key": "element.BM02-S16.localEndForces.7",
+      "expected": 654.7853922237823,
+      "actual": 654.7853922329841,
+      "passed": true,
+      "tolerance": 0.002
+    },
+    {
+      "key": "element.BM02-S16.localEndForces.8",
+      "expected": 1772.3923398960874,
+      "actual": 1772.3923398991649,
+      "passed": true,
+      "tolerance": 0.002
+    },
+    {
+      "key": "element.BM02-S16.localEndForces.9",
+      "expected": -997773.7588305515,
+      "actual": -997773.7588537638,
+      "passed": true,
+      "tolerance": 0.9977737588305515
+    },
+    {
+      "key": "element.BM02-S16.localEndForces.10",
+      "expected": -945958.5050483008,
+      "actual": -945958.5050460806,
+      "passed": true,
+      "tolerance": 0.9459585050483008
+    },
+    {
+      "key": "element.BM02-S16.localEndForces.11",
+      "expected": 267861.1795696439,
+      "actual": 267861.1795572471,
+      "passed": true,
+      "tolerance": 0.2678611795696439
+    },
+    {
+      "key": "element.BM02-S16.mass.totalKg",
+      "expected": 90.01633603564841,
+      "actual": 90.01633603564837,
+      "passed": true,
+      "tolerance": 0.002
+    },
+    {
+      "key": "element.BM02-S17.localEndForces.0",
+      "expected": 406.60226609918755,
+      "actual": 406.6022660844028,
+      "passed": true,
+      "tolerance": 0.002
+    },
+    {
+      "key": "element.BM02-S17.localEndForces.1",
+      "expected": -654.7853922237832,
+      "actual": -654.7853922329873,
+      "passed": true,
+      "tolerance": 0.002
+    },
+    {
+      "key": "element.BM02-S17.localEndForces.2",
+      "expected": -1772.3923398960828,
+      "actual": -1772.3923398991608,
+      "passed": true,
+      "tolerance": 0.002
+    },
+    {
+      "key": "element.BM02-S17.localEndForces.3",
+      "expected": 997773.7588305527,
+      "actual": 997773.7588537638,
+      "passed": true,
+      "tolerance": 0.9977737588305526
+    },
+    {
+      "key": "element.BM02-S17.localEndForces.4",
+      "expected": 945958.5050482795,
+      "actual": 945958.5050460704,
+      "passed": true,
+      "tolerance": 0.9459585050482795
+    },
+    {
+      "key": "element.BM02-S17.localEndForces.5",
+      "expected": -267861.1795696474,
+      "actual": -267861.1795572485,
+      "passed": true,
+      "tolerance": 0.2678611795696474
+    },
+    {
+      "key": "element.BM02-S17.localEndForces.6",
+      "expected": -406.60226609918755,
+      "actual": -406.6022660844028,
+      "passed": true,
+      "tolerance": 0.002
+    },
+    {
+      "key": "element.BM02-S17.localEndForces.7",
+      "expected": 654.7853922237832,
+      "actual": 654.7853922329873,
+      "passed": true,
+      "tolerance": 0.002
+    },
+    {
+      "key": "element.BM02-S17.localEndForces.8",
+      "expected": 2557.066741481853,
+      "actual": 2557.066741484931,
+      "passed": true,
+      "tolerance": 0.002557066741481853
+    },
+    {
+      "key": "element.BM02-S17.localEndForces.9",
+      "expected": -997773.7588305527,
+      "actual": -997773.7588537638,
+      "passed": true,
+      "tolerance": 0.9977737588305526
+    },
+    {
+      "key": "element.BM02-S17.localEndForces.10",
+      "expected": 2517608.760054051,
+      "actual": 2517608.760061196,
+      "passed": true,
+      "tolerance": 2.517608760054051
+    },
+    {
+      "key": "element.BM02-S17.localEndForces.11",
+      "expected": -779795.4479884054,
+      "actual": -779795.4480155306,
+      "passed": true,
+      "tolerance": 0.7797954479884053
+    },
+    {
+      "key": "element.BM02-S17.mass.totalKg",
+      "expected": 80.01452092057637,
+      "actual": 80.01452092057635,
+      "passed": true,
+      "tolerance": 0.002
+    },
+    {
+      "key": "element.BM02-S18.localEndForces.0",
+      "expected": 654.7853922275826,
+      "actual": 654.7853922098875,
+      "passed": true,
+      "tolerance": 0.002
+    },
+    {
+      "key": "element.BM02-S18.localEndForces.1",
+      "expected": 406.6022661458701,
+      "actual": 406.60226604528725,
+      "passed": true,
+      "tolerance": 0.002
+    },
+    {
+      "key": "element.BM02-S18.localEndForces.2",
+      "expected": 1627.3131839504485,
+      "actual": 1627.313183948586,
+      "passed": true,
+      "tolerance": 0.002
+    },
+    {
+      "key": "element.BM02-S18.localEndForces.3",
+      "expected": 2517608.7600542307,
+      "actual": 2517608.760061264,
+      "passed": true,
+      "tolerance": 2.5176087600542307
+    },
+    {
+      "key": "element.BM02-S18.localEndForces.4",
+      "expected": 997773.7588307081,
+      "actual": 997773.7588537155,
+      "passed": true,
+      "tolerance": 0.9977737588307081
+    },
+    {
+      "key": "element.BM02-S18.localEndForces.5",
+      "expected": 779795.4479895234,
+      "actual": 779795.4480127096,
+      "passed": true,
+      "tolerance": 0.7797954479895234
+    },
+    {
+      "key": "element.BM02-S18.localEndForces.6",
+      "expected": -654.7853922275826,
+      "actual": -654.7853922098875,
+      "passed": true,
+      "tolerance": 0.002
+    },
+    {
+      "key": "element.BM02-S18.localEndForces.7",
+      "expected": -406.6022661458701,
+      "actual": -406.60226604528725,
+      "passed": true,
+      "tolerance": 0.002
+    },
+    {
+      "key": "element.BM02-S18.localEndForces.8",
+      "expected": -1488.311493636852,
+      "actual": -1488.3114936349893,
+      "passed": true,
+      "tolerance": 0.002
+    },
+    {
+      "key": "element.BM02-S18.localEndForces.9",
+      "expected": -2517608.7600542307,
+      "actual": -2517608.760061264,
+      "passed": true,
+      "tolerance": 2.5176087600542307
+    },
+    {
+      "key": "element.BM02-S18.localEndForces.10",
+      "expected": -1153554.9927096188,
+      "actual": -1153554.9927327454,
+      "passed": true,
+      "tolerance": 1.1535549927096187
+    },
+    {
+      "key": "element.BM02-S18.localEndForces.11",
+      "expected": -739135.2213801146,
+      "actual": -739135.2214100361,
+      "passed": true,
+      "tolerance": 0.7391352213801146
+    },
+    {
+      "key": "element.BM02-S18.mass.totalKg",
+      "expected": 14.174227724411134,
+      "actual": 14.174227724411134,
+      "passed": true,
+      "tolerance": 0.002
+    },
+    {
+      "key": "element.BM02-S19.localEndForces.0",
+      "expected": 654.7853922378272,
+      "actual": 654.7853922173381,
+      "passed": true,
+      "tolerance": 0.002
+    },
+    {
+      "key": "element.BM02-S19.localEndForces.1",
+      "expected": -141.56814385578036,
+      "actual": -141.5681437959429,
+      "passed": true,
+      "tolerance": 0.002
+    },
+    {
+      "key": "element.BM02-S19.localEndForces.2",
+      "expected": 1533.786183441754,
+      "actual": 1533.7861834410555,
+      "passed": true,
+      "tolerance": 0.002
+    },
+    {
+      "key": "element.BM02-S19.localEndForces.3",
+      "expected": 2517608.760054469,
+      "actual": 2517608.7600609064,
+      "passed": true,
+      "tolerance": 2.517608760054469
+    },
+    {
+      "key": "element.BM02-S19.localEndForces.4",
+      "expected": 1153554.9927096665,
+      "actual": 1153554.9927327335,
+      "passed": true,
+      "tolerance": 1.1535549927096664
+    },
+    {
+      "key": "element.BM02-S19.localEndForces.5",
+      "expected": 739135.2213793248,
+      "actual": 739135.2214093953,
+      "passed": true,
+      "tolerance": 0.7391352213793247
+    },
+    {
+      "key": "element.BM02-S19.localEndForces.6",
+      "expected": -654.7853922378272,
+      "actual": -654.7853922173381,
+      "passed": true,
+      "tolerance": 0.002
+    },
+    {
+      "key": "element.BM02-S19.localEndForces.7",
+      "expected": 141.56814385578036,
+      "actual": 141.5681437959429,
+      "passed": true,
+      "tolerance": 0.002
+    },
+    {
+      "key": "element.BM02-S19.localEndForces.8",
+      "expected": -821.7273173441667,
+      "actual": -821.7273173434683,
+      "passed": true,
+      "tolerance": 0.002
+    },
+    {
+      "key": "element.BM02-S19.localEndForces.9",
+      "expected": -2517608.760054469,
+      "actual": -2517608.7600609064,
+      "passed": true,
+      "tolerance": 2.517608760054469
+    },
+    {
+      "key": "element.BM02-S19.localEndForces.10",
+      "expected": -1565769.8553472161,
+      "actual": -1565769.855369985,
+      "passed": true,
+      "tolerance": 1.5657698553472161
+    },
+    {
+      "key": "element.BM02-S19.localEndForces.11",
+      "expected": -788684.0717295706,
+      "actual": -788684.0717371404,
+      "passed": true,
+      "tolerance": 0.7886840717295706
+    },
+    {
+      "key": "element.BM02-S19.mass.totalKg",
+      "expected": 72.60979703543896,
+      "actual": 72.60979703543896,
+      "passed": true,
+      "tolerance": 0.002
+    },
+    {
+      "key": "element.BM02-S20.localEndForces.0",
+      "expected": 654.7853922126815,
+      "actual": 654.7853922024369,
+      "passed": true,
+      "tolerance": 0.002
+    },
+    {
+      "key": "element.BM02-S20.localEndForces.1",
+      "expected": -141.56814377382398,
+      "actual": -141.5681438734755,
+      "passed": true,
+      "tolerance": 0.002
+    },
+    {
+      "key": "element.BM02-S20.localEndForces.2",
+      "expected": 821.7273173613494,
+      "actual": 821.7273173408603,
+      "passed": true,
+      "tolerance": 0.002
+    },
+    {
+      "key": "element.BM02-S20.localEndForces.3",
+      "expected": 2517608.7600545883,
+      "actual": 2517608.7600609064,
+      "passed": true,
+      "tolerance": 2.5176087600545882
+    },
+    {
+      "key": "element.BM02-S20.localEndForces.4",
+      "expected": 1565769.8553486287,
+      "actual": 1565769.8553706824,
+      "passed": true,
+      "tolerance": 1.5657698553486286
+    },
+    {
+      "key": "element.BM02-S20.localEndForces.5",
+      "expected": 788684.0717380941,
+      "actual": 788684.0717390478,
+      "passed": true,
+      "tolerance": 0.7886840717380941
+    },
+    {
+      "key": "element.BM02-S20.localEndForces.6",
+      "expected": -654.7853922126815,
+      "actual": -654.7853922024369,
+      "passed": true,
+      "tolerance": 0.002
+    },
+    {
+      "key": "element.BM02-S20.localEndForces.7",
+      "expected": 141.56814377382398,
+      "actual": 141.5681438734755,
+      "passed": true,
+      "tolerance": 0.002
+    },
+    {
+      "key": "element.BM02-S20.localEndForces.8",
+      "expected": -682.7256270477528,
+      "actual": -682.7256270272637,
+      "passed": true,
+      "tolerance": 0.002
+    },
+    {
+      "key": "element.BM02-S20.localEndForces.9",
+      "expected": -2517608.7600545883,
+      "actual": -2517608.7600609064,
+      "passed": true,
+      "tolerance": 2.5176087600545882
+    },
+    {
+      "key": "element.BM02-S20.localEndForces.10",
+      "expected": -1640992.502567631,
+      "actual": -1640992.5025874197,
+      "passed": true,
+      "tolerance": 1.6409925025676309
+    },
+    {
+      "key": "element.BM02-S20.localEndForces.11",
+      "expected": -802840.8861067891,
+      "actual": -802840.8861201406,
+      "passed": true,
+      "tolerance": 0.802840886106789
+    },
+    {
+      "key": "element.BM02-S20.mass.totalKg",
+      "expected": 14.174227724411134,
+      "actual": 14.174227724411134,
+      "passed": true,
+      "tolerance": 0.002
+    },
+    {
+      "key": "element.BM02-S21.localEndForces.0",
+      "expected": 654.7853922152426,
+      "actual": 654.785392206395,
+      "passed": true,
+      "tolerance": 0.002
+    },
+    {
+      "key": "element.BM02-S21.localEndForces.1",
+      "expected": -141.5681438850118,
+      "actual": -141.5681438788891,
+      "passed": true,
+      "tolerance": 0.002
+    },
+    {
+      "key": "element.BM02-S21.localEndForces.2",
+      "expected": 682.7256270513963,
+      "actual": 682.7256270454515,
+      "passed": true,
+      "tolerance": 0.002
+    },
+    {
+      "key": "element.BM02-S21.localEndForces.3",
+      "expected": 2517608.760054469,
+      "actual": 2517608.760060773,
+      "passed": true,
+      "tolerance": 2.517608760054469
+    },
+    {
+      "key": "element.BM02-S21.localEndForces.4",
+      "expected": 1640992.5025680223,
+      "actual": 1640992.5025880802,
+      "passed": true,
+      "tolerance": 1.6409925025680223
+    },
+    {
+      "key": "element.BM02-S21.localEndForces.5",
+      "expected": 802840.8861129528,
+      "actual": 802840.8861180249,
+      "passed": true,
+      "tolerance": 0.8028408861129528
+    },
+    {
+      "key": "element.BM02-S21.localEndForces.6",
+      "expected": -654.7853922152426,
+      "actual": -654.785392206395,
+      "passed": true,
+      "tolerance": 0.002
+    },
+    {
+      "key": "element.BM02-S21.localEndForces.7",
+      "expected": 141.5681438850118,
+      "actual": 141.5681438788891,
+      "passed": true,
+      "tolerance": 0.002
+    },
+    {
+      "key": "element.BM02-S21.localEndForces.8",
+      "expected": 28.38554938570809,
+      "actual": 28.38554939165249,
+      "passed": true,
+      "tolerance": 0.002
+    },
+    {
+      "key": "element.BM02-S21.localEndForces.9",
+      "expected": -2517608.760054469,
+      "actual": -2517608.760060773,
+      "passed": true,
+      "tolerance": 2.517608760054469
+    },
+    {
+      "key": "element.BM02-S21.localEndForces.10",
+      "expected": -2115389.0588756497,
+      "actual": -2115389.0588870826,
+      "passed": true,
+      "tolerance": 2.1153890588756497
+    },
+    {
+      "key": "element.BM02-S21.localEndForces.11",
+      "expected": -1008114.6947462219,
+      "actual": -1008114.6947424107,
+      "passed": true,
+      "tolerance": 1.0081146947462218
+    },
+    {
+      "key": "element.BM02-S21.mass.totalKg",
+      "expected": 72.51315958427233,
+      "actual": 72.5131595842723,
+      "passed": true,
+      "tolerance": 0.002
+    },
+    {
+      "key": "element.BM02-S22.localEndForces.0",
+      "expected": 654.7853922152426,
+      "actual": 654.7853922062786,
+      "passed": true,
+      "tolerance": 0.002
+    },
+    {
+      "key": "element.BM02-S22.localEndForces.1",
+      "expected": -141.56814388497742,
+      "actual": -141.56814387886516,
+      "passed": true,
+      "tolerance": 0.002
+    },
+    {
+      "key": "element.BM02-S22.localEndForces.2",
+      "expected": -28.385549385706724,
+      "actual": -28.38554939165499,
+      "passed": true,
+      "tolerance": 0.002
+    },
+    {
+      "key": "element.BM02-S22.localEndForces.3",
+      "expected": 2517608.760054467,
+      "actual": 2517608.7600607746,
+      "passed": true,
+      "tolerance": 2.5176087600544665
+    },
+    {
+      "key": "element.BM02-S22.localEndForces.4",
+      "expected": 2115389.058875653,
+      "actual": 2115389.058887084,
+      "passed": true,
+      "tolerance": 2.1153890588756528
+    },
+    {
+      "key": "element.BM02-S22.localEndForces.5",
+      "expected": 1008114.6947462186,
+      "actual": 1008114.6947423955,
+      "passed": true,
+      "tolerance": 1.0081146947462185
+    },
+    {
+      "key": "element.BM02-S22.localEndForces.6",
+      "expected": -654.7853922152426,
+      "actual": -654.7853922062786,
+      "passed": true,
+      "tolerance": 0.002
+    },
+    {
+      "key": "element.BM02-S22.localEndForces.7",
+      "expected": 141.56814388497742,
+      "actual": 141.56814387886516,
+      "passed": true,
+      "tolerance": 0.002
+    },
+    {
+      "key": "element.BM02-S22.localEndForces.8",
+      "expected": 1009.2285513679194,
+      "actual": 1009.2285513738674,
+      "passed": true,
+      "tolerance": 0.002
+    },
+    {
+      "key": "element.BM02-S22.localEndForces.9",
+      "expected": -2517608.760054467,
+      "actual": -2517608.7600607746,
+      "passed": true,
+      "tolerance": 2.5176087600544665
+    },
+    {
+      "key": "element.BM02-S22.localEndForces.10",
+      "expected": -1077774.958122025,
+      "actual": -1077774.9581215624,
+      "passed": true,
+      "tolerance": 1.077774958122025
+    },
+    {
+      "key": "element.BM02-S22.localEndForces.11",
+      "expected": -1291250.9825161686,
+      "actual": -1291250.9825001266,
+      "passed": true,
+      "tolerance": 1.2912509825161687
+    },
+    {
+      "key": "element.BM02-S22.mass.totalKg",
+      "expected": 100.01815115072047,
+      "actual": 100.01815115072043,
+      "passed": true,
+      "tolerance": 0.002
+    },
+    {
+      "key": "element.BM02-S23.localEndForces.0",
+      "expected": 141.56814388511702,
+      "actual": 141.56814387871418,
+      "passed": true,
+      "tolerance": 0.002
+    },
+    {
+      "key": "element.BM02-S23.localEndForces.1",
+      "expected": 654.7853922154,
+      "actual": 654.7853922065569,
+      "passed": true,
+      "tolerance": 0.002
+    },
+    {
+      "key": "element.BM02-S23.localEndForces.2",
+      "expected": 156.2332185770905,
+      "actual": 156.2332185755061,
+      "passed": true,
+      "tolerance": 0.002
+    },
+    {
+      "key": "element.BM02-S23.localEndForces.3",
+      "expected": -1077774.958122026,
+      "actual": -1077774.958121563,
+      "passed": true,
+      "tolerance": 1.077774958122026
+    },
+    {
+      "key": "element.BM02-S23.localEndForces.4",
+      "expected": 2517608.7600544677,
+      "actual": 2517608.7600607728,
+      "passed": true,
+      "tolerance": 2.5176087600544674
+    },
+    {
+      "key": "element.BM02-S23.localEndForces.5",
+      "expected": 1291250.9825161705,
+      "actual": 1291250.9825001247,
+      "passed": true,
+      "tolerance": 1.2912509825161704
+    },
+    {
+      "key": "element.BM02-S23.localEndForces.6",
+      "expected": -141.56814388511702,
+      "actual": -141.56814387871418,
+      "passed": true,
+      "tolerance": 0.002
+    },
+    {
+      "key": "element.BM02-S23.localEndForces.7",
+      "expected": -654.7853922154,
+      "actual": -654.7853922065569,
+      "passed": true,
+      "tolerance": 0.002
+    },
+    {
+      "key": "element.BM02-S23.localEndForces.8",
+      "expected": 677.4833331077901,
+      "actual": 677.4833331093744,
+      "passed": true,
+      "tolerance": 0.002
+    },
+    {
+      "key": "element.BM02-S23.localEndForces.9",
+      "expected": 1077774.958122026,
+      "actual": 1077774.958121563,
+      "passed": true,
+      "tolerance": 1.077774958122026
+    },
+    {
+      "key": "element.BM02-S23.localEndForces.10",
+      "expected": -2074546.162703379,
+      "actual": -2074546.1627069789,
+      "passed": true,
+      "tolerance": 2.074546162703379
+    },
+    {
+      "key": "element.BM02-S23.localEndForces.11",
+      "expected": -178115.81574998796,
+      "actual": -178115.81574898586,
+      "passed": true,
+      "tolerance": 0.17811581574998794
+    },
+    {
+      "key": "element.BM02-S23.mass.totalKg",
+      "expected": 85.01542847811238,
+      "actual": 85.01542847811236,
+      "passed": true,
+      "tolerance": 0.002
+    },
+    {
+      "key": "element.BM02-S24.localEndForces.0",
+      "expected": 141.56814388441853,
+      "actual": 141.56814387871418,
+      "passed": true,
+      "tolerance": 0.002
+    },
+    {
+      "key": "element.BM02-S24.localEndForces.1",
+      "expected": 654.7853922154027,
+      "actual": 654.7853922065542,
+      "passed": true,
+      "tolerance": 0.002
+    },
+    {
+      "key": "element.BM02-S24.localEndForces.2",
+      "expected": -677.4833331077873,
+      "actual": -677.4833331093728,
+      "passed": true,
+      "tolerance": 0.002
+    },
+    {
+      "key": "element.BM02-S24.localEndForces.3",
+      "expected": -1077774.9581220262,
+      "actual": -1077774.9581215638,
+      "passed": true,
+      "tolerance": 1.0777749581220262
+    },
+    {
+      "key": "element.BM02-S24.localEndForces.4",
+      "expected": 2074546.162703376,
+      "actual": 2074546.1627069793,
+      "passed": true,
+      "tolerance": 2.074546162703376
+    },
+    {
+      "key": "element.BM02-S24.localEndForces.5",
+      "expected": 178115.81574997958,
+      "actual": 178115.81574898493,
+      "passed": true,
+      "tolerance": 0.17811581574997956
+    },
+    {
+      "key": "element.BM02-S24.localEndForces.6",
+      "expected": -141.56814388441853,
+      "actual": -141.56814387871418,
+      "passed": true,
+      "tolerance": 0.002
+    },
+    {
+      "key": "element.BM02-S24.localEndForces.7",
+      "expected": -654.7853922154027,
+      "actual": -654.7853922065542,
+      "passed": true,
+      "tolerance": 0.002
+    },
+    {
+      "key": "element.BM02-S24.localEndForces.8",
+      "expected": 1560.2420348917788,
+      "actual": 1560.2420348933638,
+      "passed": true,
+      "tolerance": 0.002
+    },
+    {
+      "key": "element.BM02-S24.localEndForces.9",
+      "expected": 1077774.9581220262,
+      "actual": 1077774.9581215638,
+      "passed": true,
+      "tolerance": 1.0777749581220262
+    },
+    {
+      "key": "element.BM02-S24.localEndForces.10",
+      "expected": -60593.331503774796,
+      "actual": -60593.33150451392,
+      "passed": true,
+      "tolerance": 0.06059333150377479
+    },
+    {
+      "key": "element.BM02-S24.localEndForces.11",
+      "expected": 1000497.890237743,
+      "actual": 1000497.8902228102,
+      "passed": true,
+      "tolerance": 1.000497890237743
+    },
+    {
+      "key": "element.BM02-S24.mass.totalKg",
+      "expected": 90.01633603564841,
+      "actual": 90.01633603564837,
+      "passed": true,
+      "tolerance": 0.002
+    },
+    {
+      "key": "element.BM02-S25.localEndForces.0",
+      "expected": 654.7853922155919,
+      "actual": 654.7853922065115,
+      "passed": true,
+      "tolerance": 0.002
+    },
+    {
+      "key": "element.BM02-S25.localEndForces.1",
+      "expected": -141.56814388450948,
+      "actual": -141.568143878716,
+      "passed": true,
+      "tolerance": 0.002
+    },
+    {
+      "key": "element.BM02-S25.localEndForces.2",
+      "expected": -1658.3085348917589,
+      "actual": -1658.308534893367,
+      "passed": true,
+      "tolerance": 0.002
+    },
+    {
+      "key": "element.BM02-S25.localEndForces.3",
+      "expected": 60593.331503773385,
+      "actual": 60593.3315045181,
+      "passed": true,
+      "tolerance": 0.060593331503773384
+    },
+    {
+      "key": "element.BM02-S25.localEndForces.4",
+      "expected": 1077774.9581220371,
+      "actual": 1077774.958121552,
+      "passed": true,
+      "tolerance": 1.077774958122037
+    },
+    {
+      "key": "element.BM02-S25.localEndForces.5",
+      "expected": -1000497.8902377426,
+      "actual": -1000497.8902228097,
+      "passed": true,
+      "tolerance": 1.0004978902377426
+    },
+    {
+      "key": "element.BM02-S25.localEndForces.6",
+      "expected": -654.7853922155919,
+      "actual": -654.7853922065115,
+      "passed": true,
+      "tolerance": 0.002
+    },
+    {
+      "key": "element.BM02-S25.localEndForces.7",
+      "expected": 141.56814388450948,
+      "actual": 141.568143878716,
+      "passed": true,
+      "tolerance": 0.002
+    },
+    {
+      "key": "element.BM02-S25.localEndForces.8",
+      "expected": 2541.0672366757503,
+      "actual": 2541.067236677358,
+      "passed": true,
+      "tolerance": 0.0025410672366757503
+    },
+    {
+      "key": "element.BM02-S25.localEndForces.9",
+      "expected": -60593.331503773385,
+      "actual": -60593.3315045181,
+      "passed": true,
+      "tolerance": 0.060593331503773384
+    },
+    {
+      "key": "element.BM02-S25.localEndForces.10",
+      "expected": 2701663.236288723,
+      "actual": 2701663.236292096,
+      "passed": true,
+      "tolerance": 2.7016632362887227
+    },
+    {
+      "key": "element.BM02-S25.localEndForces.11",
+      "expected": 745675.231245623,
+      "actual": 745675.2312411182,
+      "passed": true,
+      "tolerance": 0.745675231245623
+    },
+    {
+      "key": "element.BM02-S25.mass.totalKg",
+      "expected": 90.01633603564841,
+      "actual": 90.01633603564837,
+      "passed": true,
+      "tolerance": 0.002
+    },
+    {
+      "key": "element.BM02-S26.localEndForces.0",
+      "expected": 654.7853922159411,
+      "actual": 654.7853922065115,
+      "passed": true,
+      "tolerance": 0.002
+    },
+    {
+      "key": "element.BM02-S26.localEndForces.1",
+      "expected": -141.56814388450948,
+      "actual": -141.56814387871782,
+      "passed": true,
+      "tolerance": 0.002
+    },
+    {
+      "key": "element.BM02-S26.localEndForces.2",
+      "expected": -2541.067236675762,
+      "actual": -2541.067236677357,
+      "passed": true,
+      "tolerance": 0.002541067236675762
+    },
+    {
+      "key": "element.BM02-S26.localEndForces.3",
+      "expected": 60593.331503773676,
+      "actual": 60593.33150451807,
+      "passed": true,
+      "tolerance": 0.060593331503773676
+    },
+    {
+      "key": "element.BM02-S26.localEndForces.4",
+      "expected": -2701663.236288715,
+      "actual": -2701663.236292099,
+      "passed": true,
+      "tolerance": 2.701663236288715
+    },
+    {
+      "key": "element.BM02-S26.localEndForces.5",
+      "expected": -745675.2312456183,
+      "actual": -745675.2312411182,
+      "passed": true,
+      "tolerance": 0.7456752312456183
+    },
+    {
+      "key": "element.BM02-S26.localEndForces.6",
+      "expected": -654.7853922159411,
+      "actual": -654.7853922065115,
+      "passed": true,
+      "tolerance": 0.002
+    },
+    {
+      "key": "element.BM02-S26.localEndForces.7",
+      "expected": 141.56814388450948,
+      "actual": 141.56814387871782,
+      "passed": true,
+      "tolerance": 0.002
+    },
+    {
+      "key": "element.BM02-S26.localEndForces.8",
+      "expected": 3423.8259384597536,
+      "actual": 3423.8259384613475,
+      "passed": true,
+      "tolerance": 0.0034238259384597536
+    },
+    {
+      "key": "element.BM02-S26.localEndForces.9",
+      "expected": -60593.331503773676,
+      "actual": -60593.33150451807,
+      "passed": true,
+      "tolerance": 0.060593331503773676
+    },
+    {
+      "key": "element.BM02-S26.localEndForces.10",
+      "expected": 8070067.093910683,
+      "actual": 8070067.093916931,
+      "passed": true,
+      "tolerance": 8.070067093910682
+    },
+    {
+      "key": "element.BM02-S26.localEndForces.11",
+      "expected": 490852.5722535029,
+      "actual": 490852.572259428,
+      "passed": true,
+      "tolerance": 0.4908525722535029
+    },
+    {
+      "key": "element.BM02-S26.mass.totalKg",
+      "expected": 90.01633603564841,
+      "actual": 90.01633603564837,
+      "passed": true,
+      "tolerance": 0.002
+    },
+    {
+      "key": "element.BM02-S27.localEndForces.0",
+      "expected": -115.85557809052989,
+      "actual": -115.85557808028534,
+      "passed": true,
+      "tolerance": 0.002
+    },
+    {
+      "key": "element.BM02-S27.localEndForces.1",
+      "expected": 333.97874100795616,
+      "actual": 333.97874096290525,
+      "passed": true,
+      "tolerance": 0.002
+    },
+    {
+      "key": "element.BM02-S27.localEndForces.2",
+      "expected": -32.41508029485382,
+      "actual": -32.415080296346275,
+      "passed": true,
+      "tolerance": 0.002
+    },
+    {
+      "key": "element.BM02-S27.localEndForces.3",
+      "expected": -942762.4033754249,
+      "actual": -942762.40337765,
+      "passed": true,
+      "tolerance": 0.9427624033754248
+    },
+    {
+      "key": "element.BM02-S27.localEndForces.4",
+      "expected": 1769880.7419546577,
+      "actual": 1769880.7419601055,
+      "passed": true,
+      "tolerance": 1.7698807419546576
+    },
+    {
+      "key": "element.BM02-S27.localEndForces.5",
+      "expected": 393414.2710116445,
+      "actual": 393414.27100797044,
+      "passed": true,
+      "tolerance": 0.3934142710116445
+    },
+    {
+      "key": "element.BM02-S27.localEndForces.6",
+      "expected": 115.85557809052989,
+      "actual": 115.85557808028534,
+      "passed": true,
+      "tolerance": 0.002
+    },
+    {
+      "key": "element.BM02-S27.localEndForces.7",
+      "expected": -333.97874100795616,
+      "actual": -333.97874096290525,
+      "passed": true,
+      "tolerance": 0.002
+    },
+    {
+      "key": "element.BM02-S27.localEndForces.8",
+      "expected": 397.59286689005927,
+      "actual": 397.59286689155175,
+      "passed": true,
+      "tolerance": 0.002
+    },
+    {
+      "key": "element.BM02-S27.localEndForces.9",
+      "expected": 942762.4033754249,
+      "actual": 942762.40337765,
+      "passed": true,
+      "tolerance": 0.9427624033754248
+    },
+    {
+      "key": "element.BM02-S27.localEndForces.10",
+      "expected": -1468875.1789252204,
+      "actual": -1468875.1789285778,
+      "passed": true,
+      "tolerance": 1.4688751789252203
+    },
+    {
+      "key": "element.BM02-S27.localEndForces.11",
+      "expected": 74155.96639950108,
+      "actual": 74155.96634010319,
+      "passed": true,
+      "tolerance": 0.07415596639950107
+    },
+    {
+      "key": "element.BM02-S27.mass.totalKg",
+      "expected": 37.2377709610525,
+      "actual": 37.2377709610525,
+      "passed": true,
+      "tolerance": 0.002
+    },
+    {
+      "key": "element.BM02-S28.localEndForces.0",
+      "expected": -115.85557812685147,
+      "actual": -115.85557806678116,
+      "passed": true,
+      "tolerance": 0.002
+    },
+    {
+      "key": "element.BM02-S28.localEndForces.1",
+      "expected": 333.9787409286946,
+      "actual": 333.9787409333512,
+      "passed": true,
+      "tolerance": 0.002
+    },
+    {
+      "key": "element.BM02-S28.localEndForces.2",
+      "expected": -397.59286693778427,
+      "actual": -397.5928668558279,
+      "passed": true,
+      "tolerance": 0.002
+    },
+    {
+      "key": "element.BM02-S28.localEndForces.3",
+      "expected": -942762.403375417,
+      "actual": -942762.4033776224,
+      "passed": true,
+      "tolerance": 0.942762403375417
+    },
+    {
+      "key": "element.BM02-S28.localEndForces.4",
+      "expected": 1468875.1789250984,
+      "actual": 1468875.178929539,
+      "passed": true,
+      "tolerance": 1.4688751789250982
+    },
+    {
+      "key": "element.BM02-S28.localEndForces.5",
+      "expected": -74155.96639493108,
+      "actual": -74155.96633815765,
+      "passed": true,
+      "tolerance": 0.07415596639493108
+    },
+    {
+      "key": "element.BM02-S28.localEndForces.6",
+      "expected": 115.85557812685147,
+      "actual": 115.85557806678116,
+      "passed": true,
+      "tolerance": 0.002
+    },
+    {
+      "key": "element.BM02-S28.localEndForces.7",
+      "expected": -333.9787409286946,
+      "actual": -333.9787409333512,
+      "passed": true,
+      "tolerance": 0.002
+    },
+    {
+      "key": "element.BM02-S28.localEndForces.8",
+      "expected": 486.3660170276037,
+      "actual": 486.3660169456473,
+      "passed": true,
+      "tolerance": 0.002
+    },
+    {
+      "key": "element.BM02-S28.localEndForces.9",
+      "expected": 942762.403375417,
+      "actual": 942762.4033776224,
+      "passed": true,
+      "tolerance": 0.942762403375417
+    },
+    {
+      "key": "element.BM02-S28.localEndForces.10",
+      "expected": -1424677.234730871,
+      "actual": -1424677.2347372486,
+      "passed": true,
+      "tolerance": 1.424677234730871
+    },
+    {
+      "key": "element.BM02-S28.localEndForces.11",
+      "expected": 107553.84048932791,
+      "actual": 107553.84043502808,
+      "passed": true,
+      "tolerance": 0.10755384048932791
+    },
+    {
+      "key": "element.BM02-S28.mass.totalKg",
+      "expected": 9.052342042371192,
+      "actual": 9.052342042371192,
+      "passed": true,
+      "tolerance": 0.002
+    },
+    {
+      "key": "element.BM02-S29.localEndForces.0",
+      "expected": -115.85557806957513,
+      "actual": -115.85557812824845,
+      "passed": true,
+      "tolerance": 0.002
+    },
+    {
+      "key": "element.BM02-S29.localEndForces.1",
+      "expected": 333.9787409470882,
+      "actual": 333.97874093195423,
+      "passed": true,
+      "tolerance": 0.002
+    },
+    {
+      "key": "element.BM02-S29.localEndForces.2",
+      "expected": -486.3660169967306,
+      "actual": -486.3660169818294,
+      "passed": true,
+      "tolerance": 0.002
+    },
+    {
+      "key": "element.BM02-S29.localEndForces.3",
+      "expected": -942762.4033754095,
+      "actual": -942762.4033776224,
+      "passed": true,
+      "tolerance": 0.9427624033754095
+    },
+    {
+      "key": "element.BM02-S29.localEndForces.4",
+      "expected": 1424677.2347306574,
+      "actual": 1424677.2347356344,
+      "passed": true,
+      "tolerance": 1.4246772347306573
+    },
+    {
+      "key": "element.BM02-S29.localEndForces.5",
+      "expected": -107553.84048980474,
+      "actual": -107553.8404313922,
+      "passed": true,
+      "tolerance": 0.10755384048980474
+    },
+    {
+      "key": "element.BM02-S29.localEndForces.6",
+      "expected": 115.85557806957513,
+      "actual": 115.85557812824845,
+      "passed": true,
+      "tolerance": 0.002
+    },
+    {
+      "key": "element.BM02-S29.localEndForces.7",
+      "expected": -333.9787409470882,
+      "actual": -333.97874093195423,
+      "passed": true,
+      "tolerance": 0.002
+    },
+    {
+      "key": "element.BM02-S29.localEndForces.8",
+      "expected": 860.5586172661888,
+      "actual": 860.5586172512877,
+      "passed": true,
+      "tolerance": 0.002
+    },
+    {
+      "key": "element.BM02-S29.localEndForces.9",
+      "expected": 942762.4033754095,
+      "actual": 942762.4033776224,
+      "passed": true,
+      "tolerance": 0.9427624033754095
+    },
+    {
+      "key": "element.BM02-S29.localEndForces.10",
+      "expected": -1222638.5395914281,
+      "actual": -1222638.5396005476,
+      "passed": true,
+      "tolerance": 1.222638539591428
+    },
+    {
+      "key": "element.BM02-S29.localEndForces.11",
+      "expected": 207747.4627739191,
+      "actual": 207747.46271073818,
+      "passed": true,
+      "tolerance": 0.2077474627739191
+    },
+    {
+      "key": "element.BM02-S29.mass.totalKg",
+      "expected": 38.157026127113575,
+      "actual": 38.157026127113575,
+      "passed": true,
+      "tolerance": 0.002
+    },
+    {
+      "key": "element.BM02-S30.localEndForces.0",
+      "expected": -115.85557809704915,
+      "actual": -115.85557815618813,
+      "passed": true,
+      "tolerance": 0.002
+    },
+    {
+      "key": "element.BM02-S30.localEndForces.1",
+      "expected": 333.97874094638973,
+      "actual": 333.9787409491837,
+      "passed": true,
+      "tolerance": 0.002
+    },
+    {
+      "key": "element.BM02-S30.localEndForces.2",
+      "expected": -860.5586173116842,
+      "actual": -860.558617189681,
+      "passed": true,
+      "tolerance": 0.002
+    },
+    {
+      "key": "element.BM02-S30.localEndForces.3",
+      "expected": -942762.4033753946,
+      "actual": -942762.4033776149,
+      "passed": true,
+      "tolerance": 0.9427624033753946
+    },
+    {
+      "key": "element.BM02-S30.localEndForces.4",
+      "expected": 1222638.5395929231,
+      "actual": 1222638.5395954265,
+      "passed": true,
+      "tolerance": 1.2226385395929231
+    },
+    {
+      "key": "element.BM02-S30.localEndForces.5",
+      "expected": -207747.4627711475,
+      "actual": -207747.46271127462,
+      "passed": true,
+      "tolerance": 0.20774746277114747
+    },
+    {
+      "key": "element.BM02-S30.localEndForces.6",
+      "expected": 115.85557809704915,
+      "actual": 115.85557815618813,
+      "passed": true,
+      "tolerance": 0.002
+    },
+    {
+      "key": "element.BM02-S30.localEndForces.7",
+      "expected": -333.97874094638973,
+      "actual": -333.9787409491837,
+      "passed": true,
+      "tolerance": 0.002
+    },
+    {
+      "key": "element.BM02-S30.localEndForces.8",
+      "expected": 949.3317674015036,
+      "actual": 949.3317672795004,
+      "passed": true,
+      "tolerance": 0.002
+    },
+    {
+      "key": "element.BM02-S30.localEndForces.9",
+      "expected": 942762.4033753946,
+      "actual": 942762.4033776149,
+      "passed": true,
+      "tolerance": 0.9427624033753946
+    },
+    {
+      "key": "element.BM02-S30.localEndForces.10",
+      "expected": -1132144.020357044,
+      "actual": -1132144.020373018,
+      "passed": true,
+      "tolerance": 1.1321440203570439
+    },
+    {
+      "key": "element.BM02-S30.localEndForces.11",
+      "expected": 241145.33686691523,
+      "actual": 241145.3368064165,
+      "passed": true,
+      "tolerance": 0.24114533686691522
+    },
+    {
+      "key": "element.BM02-S30.mass.totalKg",
+      "expected": 9.052342042371192,
+      "actual": 9.052342042371192,
+      "passed": true,
+      "tolerance": 0.002
+    },
+    {
+      "key": "element.BM02-S31.localEndForces.0",
+      "expected": -115.85557813569903,
+      "actual": -115.85557813337073,
+      "passed": true,
+      "tolerance": 0.002
+    },
+    {
+      "key": "element.BM02-S31.localEndForces.1",
+      "expected": 333.97874093456994,
+      "actual": 333.9787409869987,
+      "passed": true,
+      "tolerance": 0.002
+    },
+    {
+      "key": "element.BM02-S31.localEndForces.2",
+      "expected": -949.3317674076701,
+      "actual": -949.3317674114917,
+      "passed": true,
+      "tolerance": 0.002
+    },
+    {
+      "key": "element.BM02-S31.localEndForces.3",
+      "expected": -942762.4033754014,
+      "actual": -942762.4033776404,
+      "passed": true,
+      "tolerance": 0.9427624033754014
+    },
+    {
+      "key": "element.BM02-S31.localEndForces.4",
+      "expected": 1132144.0203576726,
+      "actual": 1132144.020366889,
+      "passed": true,
+      "tolerance": 1.1321440203576725
+    },
+    {
+      "key": "element.BM02-S31.localEndForces.5",
+      "expected": -241145.33686505305,
+      "actual": -241145.33680983586,
+      "passed": true,
+      "tolerance": 0.24114533686505304
+    },
+    {
+      "key": "element.BM02-S31.localEndForces.6",
+      "expected": 115.85557813569903,
+      "actual": 115.85557813337073,
+      "passed": true,
+      "tolerance": 0.002
+    },
+    {
+      "key": "element.BM02-S31.localEndForces.7",
+      "expected": -333.97874093456994,
+      "actual": -333.9787409869987,
+      "passed": true,
+      "tolerance": 0.002
+    },
+    {
+      "key": "element.BM02-S31.localEndForces.8",
+      "expected": 1288.4254263889322,
+      "actual": 1288.425426392754,
+      "passed": true,
+      "tolerance": 0.002
+    },
+    {
+      "key": "element.BM02-S31.localEndForces.9",
+      "expected": 942762.4033754014,
+      "actual": 942762.4033776404,
+      "passed": true,
+      "tolerance": 0.9427624033754014
+    },
+    {
+      "key": "element.BM02-S31.localEndForces.10",
+      "expected": 322398.15561012324,
+      "actual": 322398.15560586523,
+      "passed": true,
+      "tolerance": 0.32239815561012325
+    },
+    {
+      "key": "element.BM02-S31.localEndForces.11",
+      "expected": 675317.7000799952,
+      "actual": 675317.7000929276,
+      "passed": true,
+      "tolerance": 0.6753177000799951
+    },
+    {
+      "key": "element.BM02-S31.mass.totalKg",
+      "expected": 34.57793017812017,
+      "actual": 34.57793017812018,
+      "passed": true,
+      "tolerance": 0.002
+    },
+    {
+      "key": "element.BM02-S32.localEndForces.0",
+      "expected": 2374.275572643499,
+      "actual": 2374.275572644081,
+      "passed": true,
+      "tolerance": 0.002374275572643499
+    },
+    {
+      "key": "element.BM02-S32.localEndForces.1",
+      "expected": 848.8664101238626,
+      "actual": 848.8664101251137,
+      "passed": true,
+      "tolerance": 0.002
+    },
+    {
+      "key": "element.BM02-S32.localEndForces.2",
+      "expected": 115.85557813479863,
+      "actual": 115.85557813273408,
+      "passed": true,
+      "tolerance": 0.002
+    },
+    {
+      "key": "element.BM02-S32.localEndForces.3",
+      "expected": -675317.7000799975,
+      "actual": -675317.7000929295,
+      "passed": true,
+      "tolerance": 0.6753177000799975
+    },
+    {
+      "key": "element.BM02-S32.localEndForces.4",
+      "expected": -322398.1556101227,
+      "actual": -322398.15560586285,
+      "passed": true,
+      "tolerance": 0.3223981556101227
+    },
+    {
+      "key": "element.BM02-S32.localEndForces.5",
+      "expected": 942762.4033754012,
+      "actual": 942762.4033776404,
+      "passed": true,
+      "tolerance": 0.9427624033754011
+    },
+    {
+      "key": "element.BM02-S32.localEndForces.6",
+      "expected": -1983.0136584343854,
+      "actual": -1983.013658434851,
+      "passed": true,
+      "tolerance": 0.002
+    },
+    {
+      "key": "element.BM02-S32.localEndForces.7",
+      "expected": -848.8664101238626,
+      "actual": -848.8664101251137,
+      "passed": true,
+      "tolerance": 0.002
+    },
+    {
+      "key": "element.BM02-S32.localEndForces.8",
+      "expected": -115.85557813479863,
+      "actual": -115.85557813273408,
+      "passed": true,
+      "tolerance": 0.002
+    },
+    {
+      "key": "element.BM02-S32.localEndForces.9",
+      "expected": 675317.7000799975,
+      "actual": 675317.7000929295,
+      "passed": true,
+      "tolerance": 0.6753177000799975
+    },
+    {
+      "key": "element.BM02-S32.localEndForces.10",
+      "expected": 148614.78840792365,
+      "actual": 148614.78840676323,
+      "passed": true,
+      "tolerance": 0.14861478840792364
+    },
+    {
+      "key": "element.BM02-S32.localEndForces.11",
+      "expected": 330537.2118103923,
+      "actual": 330537.2118100298,
+      "passed": true,
+      "tolerance": 0.3305372118103923
+    },
+    {
+      "key": "element.BM02-S32.mass.totalKg",
+      "expected": 39.89761174398482,
+      "actual": 39.89761174398482,
+      "passed": true,
+      "tolerance": 0.002
+    },
+    {
+      "key": "element.BM02-S33.localEndForces.0",
+      "expected": 1983.013658434269,
+      "actual": 1983.0136584346183,
+      "passed": true,
+      "tolerance": 0.002
+    },
+    {
+      "key": "element.BM02-S33.localEndForces.1",
+      "expected": 848.8664101238633,
+      "actual": 848.8664101251134,
+      "passed": true,
+      "tolerance": 0.002
+    },
+    {
+      "key": "element.BM02-S33.localEndForces.2",
+      "expected": 115.85557813478954,
+      "actual": 115.85557813273317,
+      "passed": true,
+      "tolerance": 0.002
+    },
+    {
+      "key": "element.BM02-S33.localEndForces.3",
+      "expected": -675317.7000799973,
+      "actual": -675317.7000929296,
+      "passed": true,
+      "tolerance": 0.6753177000799973
+    },
+    {
+      "key": "element.BM02-S33.localEndForces.4",
+      "expected": -148614.78840792086,
+      "actual": -148614.78840676742,
+      "passed": true,
+      "tolerance": 0.14861478840792086
+    },
+    {
+      "key": "element.BM02-S33.localEndForces.5",
+      "expected": -330537.2118103923,
+      "actual": -330537.21181003004,
+      "passed": true,
+      "tolerance": 0.3305372118103923
+    },
+    {
+      "key": "element.BM02-S33.localEndForces.6",
+      "expected": -1591.7517442251556,
+      "actual": -1591.7517442253884,
+      "passed": true,
+      "tolerance": 0.002
+    },
+    {
+      "key": "element.BM02-S33.localEndForces.7",
+      "expected": -848.8664101238633,
+      "actual": -848.8664101251134,
+      "passed": true,
+      "tolerance": 0.002
+    },
+    {
+      "key": "element.BM02-S33.localEndForces.8",
+      "expected": -115.85557813478954,
+      "actual": -115.85557813273317,
+      "passed": true,
+      "tolerance": 0.002
+    },
+    {
+      "key": "element.BM02-S33.localEndForces.9",
+      "expected": 675317.7000799973,
+      "actual": 675317.7000929296,
+      "passed": true,
+      "tolerance": 0.6753177000799973
+    },
+    {
+      "key": "element.BM02-S33.localEndForces.10",
+      "expected": -25168.578794266097,
+      "actual": -25168.57879233733,
+      "passed": true,
+      "tolerance": 0.025168578794266098
+    },
+    {
+      "key": "element.BM02-S33.localEndForces.11",
+      "expected": 1603836.8269961874,
+      "actual": 1603836.8269977006,
+      "passed": true,
+      "tolerance": 1.6038368269961873
+    },
+    {
+      "key": "element.BM02-S33.mass.totalKg",
+      "expected": 39.89761174398482,
+      "actual": 39.89761174398482,
+      "passed": true,
+      "tolerance": 0.002
+    },
+    {
+      "key": "element.BM02-S34.localEndForces.0",
+      "expected": 122.41706359526142,
+      "actual": 122.41706359770615,
+      "passed": true,
+      "tolerance": 0.002
+    },
+    {
+      "key": "element.BM02-S34.localEndForces.1",
+      "expected": -620.2657192973061,
+      "actual": -620.26571930163,
+      "passed": true,
+      "tolerance": 0.002
+    },
+    {
+      "key": "element.BM02-S34.localEndForces.2",
+      "expected": 1493.685244225092,
+      "actual": 1493.6852442255517,
+      "passed": true,
+      "tolerance": 0.002
+    },
+    {
+      "key": "element.BM02-S34.localEndForces.3",
+      "expected": 25168.57879426703,
+      "actual": 25168.578792333486,
+      "passed": true,
+      "tolerance": 0.025168578794267028
+    },
+    {
+      "key": "element.BM02-S34.localEndForces.4",
+      "expected": -1603836.8269961863,
+      "actual": -1603836.8269977022,
+      "passed": true,
+      "tolerance": 1.6038368269961862
+    },
+    {
+      "key": "element.BM02-S34.localEndForces.5",
+      "expected": -675317.7000799987,
+      "actual": -675317.7000929296,
+      "passed": true,
+      "tolerance": 0.6753177000799987
+    },
+    {
+      "key": "element.BM02-S34.localEndForces.6",
+      "expected": -122.41706359526142,
+      "actual": -122.41706359770615,
+      "passed": true,
+      "tolerance": 0.002
+    },
+    {
+      "key": "element.BM02-S34.localEndForces.7",
+      "expected": 620.2657192973061,
+      "actual": 620.26571930163,
+      "passed": true,
+      "tolerance": 0.002
+    },
+    {
+      "key": "element.BM02-S34.localEndForces.8",
+      "expected": -1024.1709471741133,
+      "actual": -1024.170947174573,
+      "passed": true,
+      "tolerance": 0.002
+    },
+    {
+      "key": "element.BM02-S34.localEndForces.9",
+      "expected": -25168.57879426703,
+      "actual": -25168.578792333486,
+      "passed": true,
+      "tolerance": 0.025168578794267028
+    },
+    {
+      "key": "element.BM02-S34.localEndForces.10",
+      "expected": -662233.7452630933,
+      "actual": -662233.7452624129,
+      "passed": true,
+      "tolerance": 0.6622337452630932
+    },
+    {
+      "key": "element.BM02-S34.localEndForces.11",
+      "expected": -441160.5946551496,
+      "actual": -441160.5946500059,
+      "passed": true,
+      "tolerance": 0.4411605946551496
+    },
+    {
+      "key": "element.BM02-S34.mass.totalKg",
+      "expected": 47.87713409278179,
+      "actual": 47.87713409278179,
+      "passed": true,
+      "tolerance": 0.002
+    },
+    {
+      "key": "element.BM02-S35.localEndForces.0",
+      "expected": 922.4170635954943,
+      "actual": 922.417063597939,
+      "passed": true,
+      "tolerance": 0.002
+    },
+    {
+      "key": "element.BM02-S35.localEndForces.1",
+      "expected": -620.2657192973047,
+      "actual": -620.2657193016312,
+      "passed": true,
+      "tolerance": 0.002
+    },
+    {
+      "key": "element.BM02-S35.localEndForces.2",
+      "expected": -175.82905282588726,
+      "actual": -175.82905282542796,
+      "passed": true,
+      "tolerance": 0.002
+    },
+    {
+      "key": "element.BM02-S35.localEndForces.3",
+      "expected": 25168.578794266796,
+      "actual": 25168.578792333836,
+      "passed": true,
+      "tolerance": 0.025168578794266795
+    },
+    {
+      "key": "element.BM02-S35.localEndForces.4",
+      "expected": 662233.745263098,
+      "actual": 662233.7452624139,
+      "passed": true,
+      "tolerance": 0.662233745263098
+    },
+    {
+      "key": "element.BM02-S35.localEndForces.5",
+      "expected": 441160.5946551487,
+      "actual": 441160.594650005,
+      "passed": true,
+      "tolerance": 0.4411605946551487
+    },
+    {
+      "key": "element.BM02-S35.localEndForces.6",
+      "expected": -922.4170635954943,
+      "actual": -922.417063597939,
+      "passed": true,
+      "tolerance": 0.002
+    },
+    {
+      "key": "element.BM02-S35.localEndForces.7",
+      "expected": 620.2657192973047,
+      "actual": 620.2657193016312,
+      "passed": true,
+      "tolerance": 0.002
+    },
+    {
+      "key": "element.BM02-S35.localEndForces.8",
+      "expected": 645.3433498768658,
+      "actual": 645.3433498764065,
+      "passed": true,
+      "tolerance": 0.002
+    },
+    {
+      "key": "element.BM02-S35.localEndForces.9",
+      "expected": -25168.578794266796,
+      "actual": -25168.578792333836,
+      "passed": true,
+      "tolerance": 0.025168578794266795
+    },
+    {
+      "key": "element.BM02-S35.localEndForces.10",
+      "expected": 76821.41716938406,
+      "actual": 76821.41716923735,
+      "passed": true,
+      "tolerance": 0.07682141716938405
+    },
+    {
+      "key": "element.BM02-S35.localEndForces.11",
+      "expected": -1557638.889390297,
+      "actual": -1557638.8893929413,
+      "passed": true,
+      "tolerance": 1.5576388893902968
+    },
+    {
+      "key": "element.BM02-S35.mass.totalKg",
+      "expected": 47.87713409278179,
+      "actual": 47.87713409278179,
+      "passed": true,
+      "tolerance": 0.002
+    },
+    {
+      "key": "element.BM02-S36.localEndForces.0",
+      "expected": 620.2657192972256,
+      "actual": 620.2657193016494,
+      "passed": true,
+      "tolerance": 0.002
+    },
+    {
+      "key": "element.BM02-S36.localEndForces.1",
+      "expected": 922.4170635953615,
+      "actual": 922.4170635979799,
+      "passed": true,
+      "tolerance": 0.002
+    },
+    {
+      "key": "element.BM02-S36.localEndForces.2",
+      "expected": -743.4098498768624,
+      "actual": -743.4098498764054,
+      "passed": true,
+      "tolerance": 0.002
+    },
+    {
+      "key": "element.BM02-S36.localEndForces.3",
+      "expected": 76821.41716938268,
+      "actual": 76821.41716923681,
+      "passed": true,
+      "tolerance": 0.07682141716938268
+    },
+    {
+      "key": "element.BM02-S36.localEndForces.4",
+      "expected": 25168.578794266243,
+      "actual": 25168.578792333727,
+      "passed": true,
+      "tolerance": 0.02516857879426624
+    },
+    {
+      "key": "element.BM02-S36.localEndForces.5",
+      "expected": 1557638.889390295,
+      "actual": 1557638.8893929394,
+      "passed": true,
+      "tolerance": 1.5576388893902948
+    },
+    {
+      "key": "element.BM02-S36.localEndForces.6",
+      "expected": -620.2657192972256,
+      "actual": -620.2657193016494,
+      "passed": true,
+      "tolerance": 0.002
+    },
+    {
+      "key": "element.BM02-S36.localEndForces.7",
+      "expected": -922.4170635953615,
+      "actual": -922.4170635979799,
+      "passed": true,
+      "tolerance": 0.002
+    },
+    {
+      "key": "element.BM02-S36.localEndForces.8",
+      "expected": 1160.7558916999544,
+      "actual": 1160.7558916994974,
+      "passed": true,
+      "tolerance": 0.002
+    },
+    {
+      "key": "element.BM02-S36.localEndForces.9",
+      "expected": -76821.41716938268,
+      "actual": -76821.41716923681,
+      "passed": true,
+      "tolerance": 0.07682141716938268
+    },
+    {
+      "key": "element.BM02-S36.localEndForces.10",
+      "expected": 1498164.0144671847,
+      "actual": 1498164.014468385,
+      "passed": true,
+      "tolerance": 1.4981640144671846
+    },
+    {
+      "key": "element.BM02-S36.localEndForces.11",
+      "expected": -81771.58763772063,
+      "actual": -81771.5876361737,
+      "passed": true,
+      "tolerance": 0.08177158763772062
+    },
+    {
+      "key": "element.BM02-S36.mass.totalKg",
+      "expected": 42.557452526917146,
+      "actual": 42.557452526917146,
+      "passed": true,
+      "tolerance": 0.002
+    },
+    {
+      "key": "element.BM02-S37.localEndForces.0",
+      "expected": 620.265719297342,
+      "actual": 620.2657193018822,
+      "passed": true,
+      "tolerance": 0.002
+    },
+    {
+      "key": "element.BM02-S37.localEndForces.1",
+      "expected": 922.4170635953619,
+      "actual": 922.4170635979817,
+      "passed": true,
+      "tolerance": 0.002
+    },
+    {
+      "key": "element.BM02-S37.localEndForces.2",
+      "expected": 1136.7350560990615,
+      "actual": 1136.7350560994698,
+      "passed": true,
+      "tolerance": 0.002
+    },
+    {
+      "key": "element.BM02-S37.localEndForces.3",
+      "expected": 76821.41716938268,
+      "actual": 76821.4171692367,
+      "passed": true,
+      "tolerance": 0.07682141716938268
+    },
+    {
+      "key": "element.BM02-S37.localEndForces.4",
+      "expected": -1498164.014467187,
+      "actual": -1498164.0144683851,
+      "passed": true,
+      "tolerance": 1.4981640144671868
+    },
+    {
+      "key": "element.BM02-S37.localEndForces.5",
+      "expected": 81771.5876377162,
+      "actual": 81771.58763617137,
+      "passed": true,
+      "tolerance": 0.0817715876377162
+    },
+    {
+      "key": "element.BM02-S37.localEndForces.6",
+      "expected": -620.265719297342,
+      "actual": -620.2657193018822,
+      "passed": true,
+      "tolerance": 0.002
+    },
+    {
+      "key": "element.BM02-S37.localEndForces.7",
+      "expected": -922.4170635953619,
+      "actual": -922.4170635979817,
+      "passed": true,
+      "tolerance": 0.002
+    },
+    {
+      "key": "element.BM02-S37.localEndForces.8",
+      "expected": -745.4731418899128,
+      "actual": -745.4731418903211,
+      "passed": true,
+      "tolerance": 0.002
+    },
+    {
+      "key": "element.BM02-S37.localEndForces.9",
+      "expected": -76821.41716938268,
+      "actual": -76821.4171692367,
+      "passed": true,
+      "tolerance": 0.07682141716938268
+    },
+    {
+      "key": "element.BM02-S37.localEndForces.10",
+      "expected": 86507.86597545561,
+      "actual": 86507.86597604139,
+      "passed": true,
+      "tolerance": 0.08650786597545561
+    },
+    {
+      "key": "element.BM02-S37.localEndForces.11",
+      "expected": 1301854.0077553247,
+      "actual": 1301854.0077607976,
+      "passed": true,
+      "tolerance": 1.3018540077553247
+    },
+    {
+      "key": "element.BM02-S37.mass.totalKg",
+      "expected": 39.89761174398482,
+      "actual": 39.89761174398482,
+      "passed": true,
+      "tolerance": 0.002
+    },
+    {
+      "key": "element.BM02-S38.localEndForces.0",
+      "expected": 922.4170635953778,
+      "actual": 922.4170635977061,
+      "passed": true,
+      "tolerance": 0.002
+    },
+    {
+      "key": "element.BM02-S38.localEndForces.1",
+      "expected": -620.2657192973154,
+      "actual": -620.2657193019177,
+      "passed": true,
+      "tolerance": 0.002
+    },
+    {
+      "key": "element.BM02-S38.localEndForces.2",
+      "expected": 647.4066418899118,
+      "actual": 647.4066418903188,
+      "passed": true,
+      "tolerance": 0.002
+    },
+    {
+      "key": "element.BM02-S38.localEndForces.3",
+      "expected": -86507.8659754557,
+      "actual": -86507.86597604121,
+      "passed": true,
+      "tolerance": 0.08650786597545569
+    },
+    {
+      "key": "element.BM02-S38.localEndForces.4",
+      "expected": -76821.41716938217,
+      "actual": -76821.41716923597,
+      "passed": true,
+      "tolerance": 0.07682141716938216
+    },
+    {
+      "key": "element.BM02-S38.localEndForces.5",
+      "expected": -1301854.0077553252,
+      "actual": -1301854.0077607972,
+      "passed": true,
+      "tolerance": 1.3018540077553251
+    },
+    {
+      "key": "element.BM02-S38.localEndForces.6",
+      "expected": -922.4170635953778,
+      "actual": -922.4170635977061,
+      "passed": true,
+      "tolerance": 0.002
+    },
+    {
+      "key": "element.BM02-S38.localEndForces.7",
+      "expected": 620.2657192973154,
+      "actual": 620.2657193019177,
+      "passed": true,
+      "tolerance": 0.002
+    },
+    {
+      "key": "element.BM02-S38.localEndForces.8",
+      "expected": -256.14472768076314,
+      "actual": -256.14472768117014,
+      "passed": true,
+      "tolerance": 0.002
+    },
+    {
+      "key": "element.BM02-S38.localEndForces.9",
+      "expected": 86507.8659754557,
+      "actual": 86507.86597604121,
+      "passed": true,
+      "tolerance": 0.08650786597545569
+    },
+    {
+      "key": "element.BM02-S38.localEndForces.10",
+      "expected": -600842.1100086217,
+      "actual": -600842.1100093789,
+      "passed": true,
+      "tolerance": 0.6008421100086216
+    },
+    {
+      "key": "element.BM02-S38.localEndForces.11",
+      "expected": 371455.42880935216,
+      "actual": 371455.4288079197,
+      "passed": true,
+      "tolerance": 0.3714554288093521
+    },
+    {
+      "key": "element.BM02-S38.mass.totalKg",
+      "expected": 39.89761174398482,
+      "actual": 39.89761174398482,
+      "passed": true,
+      "tolerance": 0.002
+    },
+    {
+      "key": "element.BM02-S39.localEndForces.0",
+      "expected": 922.417063595145,
+      "actual": 922.4170635977061,
+      "passed": true,
+      "tolerance": 0.002
+    },
+    {
+      "key": "element.BM02-S39.localEndForces.1",
+      "expected": -620.265719297315,
+      "actual": -620.2657193019172,
+      "passed": true,
+      "tolerance": 0.002
+    },
+    {
+      "key": "element.BM02-S39.localEndForces.2",
+      "expected": 256.1447276807661,
+      "actual": 256.14472768117173,
+      "passed": true,
+      "tolerance": 0.002
+    },
+    {
+      "key": "element.BM02-S39.localEndForces.3",
+      "expected": -86507.86597545579,
+      "actual": -86507.86597604118,
+      "passed": true,
+      "tolerance": 0.08650786597545579
+    },
+    {
+      "key": "element.BM02-S39.localEndForces.4",
+      "expected": 600842.1100086236,
+      "actual": 600842.1100093789,
+      "passed": true,
+      "tolerance": 0.6008421100086235
+    },
+    {
+      "key": "element.BM02-S39.localEndForces.5",
+      "expected": -371455.4288093526,
+      "actual": -371455.42880791984,
+      "passed": true,
+      "tolerance": 0.3714554288093526
+    },
+    {
+      "key": "element.BM02-S39.localEndForces.6",
+      "expected": -922.417063595145,
+      "actual": -922.4170635977061,
+      "passed": true,
+      "tolerance": 0.002
+    },
+    {
+      "key": "element.BM02-S39.localEndForces.7",
+      "expected": 620.265719297315,
+      "actual": 620.2657193019172,
+      "passed": true,
+      "tolerance": 0.002
+    },
+    {
+      "key": "element.BM02-S39.localEndForces.8",
+      "expected": 135.1171865283826,
+      "actual": 135.11718652797697,
+      "passed": true,
+      "tolerance": 0.002
+    },
+    {
+      "key": "element.BM02-S39.localEndForces.9",
+      "expected": 86507.86597545579,
+      "actual": 86507.86597604118,
+      "passed": true,
+      "tolerance": 0.08650786597545579
+    },
+    {
+      "key": "element.BM02-S39.localEndForces.10",
+      "expected": -691612.7658729093,
+      "actual": -691612.7658742737,
+      "passed": true,
+      "tolerance": 0.6916127658729093
+    },
+    {
+      "key": "element.BM02-S39.localEndForces.11",
+      "expected": -558943.1501366197,
+      "actual": -558943.1501449556,
+      "passed": true,
+      "tolerance": 0.5589431501366197
+    },
+    {
+      "key": "element.BM02-S39.mass.totalKg",
+      "expected": 39.89761174398482,
+      "actual": 39.89761174398482,
+      "passed": true,
+      "tolerance": 0.002
+    }
+  ]
+}
