@@ -97,7 +97,8 @@ const expansionLengthFt = readFiniteNumber(expansionLength === undefined && anch
     lineStatuses.push(RESULT_STATUSES.SCREENING_ONLY);
   }
 
-  const processedLines = lines.map((line, inputIndex) => {
+  const processedLines = lines.map((rawLine, inputIndex) => {
+    const line={...rawLine,material:rawLine.material??globalSettings.material,tInstall:rawLine.tInstall??globalSettings.tInstall??70,tOperate:rawLine.tOperate??globalSettings.tOperate};
     const material = resolveMaterial(line, strictData);
     const pipe = resolvePipe(line, strictData);
     material.warnings.forEach((message) => diagnostics.push({ lineId: line.id, severity: material.missing ? 'ERROR' : 'WARNING', code: material.missing ? 'RACK_MATERIAL_MISSING' : 'RACK_MATERIAL_WARNING', message }));
@@ -108,7 +109,7 @@ const expansionLengthFt = readFiniteNumber(expansionLength === undefined && anch
 
     const lineLength = readFiniteNumber(line.expansionLengthFt ?? (line.expansionLengthFactor == null ? expansionLengthFt : anchorDistanceFt * line.expansionLengthFactor));
     const lineAllowable = readFiniteNumber(line.allowableStressPsi ?? allowableStressPsi);
-    const validLine = !material.missing && !pipe.missing && lineLength > 0 && lineAllowable > 0;
+    const validLine = !material.missing && !pipe.missing && lineLength > 0 && lineAllowable > 0 && Number.isFinite(material.expansionInPerFt) && material.modulusPsi>0 && pipe.OD>0 && pipe.I>0;
     const deltaIn = validLine ? lineLength * numeric(material.expansionInPerFt, 0) : null;
     const loopOrder = validLine ? numeric(pipe.I, 0) * Math.abs(deltaIn) : null;
     const L_req_base_ft = validLine ? Math.sqrt(Math.max((3 * numeric(material.modulusPsi, 0) * numeric(pipe.OD, 0) * Math.abs(deltaIn)) / (144 * lineAllowable), 0)) : null;

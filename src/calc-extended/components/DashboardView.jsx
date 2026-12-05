@@ -119,7 +119,7 @@ export default function DashboardView() {
       nodes,
       segments,
       anchors,
-      inputs: { ...inputs, frictionFactor: pulledSettings.rackFrictionFactor },
+      inputs: { ...inputs, frictionFactor: inputs.frictionFactor ?? pulledSettings.rackFrictionFactor },
       vessel,
       boundaryMovement,
       constraints,
@@ -212,7 +212,7 @@ export default function DashboardView() {
               className={`${dockInput} ${methodology === 'FLUOR' ? 'opacity-50' : ''}`}
               disabled={methodology === 'FLUOR'}
               title={methodology === 'FLUOR' ? 'Only applicable in 2D Bundle Method' : ''}
-              value={pulledSettings.rackFrictionFactor}
+              value={inputs.frictionFactor ?? pulledSettings.rackFrictionFactor}
               readOnly
             />
           </div>

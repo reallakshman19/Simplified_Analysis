@@ -52,7 +52,7 @@ export function solvePlanarFrame(geometry,settings={}){
   }
   nodes.forEach((n,i)=>{
    const r=constraints(n),p=settings.nodeOverrides?.[n.id]||{},m=n.meta||{};
-   const loads=p.loads??m.loads??{},springs=p.springs??m.springs??{},movement=p.movement??m.movement??{};
+   const loads={...m.loads,...p.loads},springs={...m.springs,...p.springs},movement={...m.movement,...p.movement};
    ['x','y','rz'].forEach((key,j)=>{
     const dof=3*i+j,lf=loads[key]??0,ks=springs[key]??0;
     if(!finite(lf)||!finite(ks)||ks<0)throw Error('Invalid load/spring: '+n.id);
@@ -72,7 +72,8 @@ export function solvePlanarFrame(geometry,settings={}){
   const reduced=free.map(i=>free.map(j=>K[i][j])),fr=free.map(i=>rhs[i]-[...fixed].reduce((sum,[j,v])=>sum+K[i][j]*v,0));
   solve(reduced,fr).forEach((v,i)=>u[free[i]]=v);
   const r=mv(physicalK,u).map((v,i)=>v-rhs[i]),residual=free.reduce((max,i)=>Math.max(max,Math.abs(r[i]+spring[i]*u[i])),0);
-  const nodeResults=Object.fromEntries(nodes.map((n,i)=>[n.id,{uxMm:u[3*i],uyMm:u[3*i+1],rzRad:u[3*i+2],fxN:r[3*i],fyN:r[3*i+1],mzNmm:r[3*i+2],fixed:['x','y','rz'].filter((_,j)=>fixed.has(3*i+j))}]));
+  const supportReaction=r.map((v,i)=>fixed.has(i)?v:-spring[i]*u[i]);
+  const nodeResults=Object.fromEntries(nodes.map((n,i)=>[n.id,{uxMm:u[3*i],uyMm:u[3*i+1],rzRad:u[3*i+2],fxN:supportReaction[3*i],fyN:supportReaction[3*i+1],mzNmm:supportReaction[3*i+2],fixed:['x','y','rz'].filter((_,j)=>fixed.has(3*i+j))}]));
   const elementResults=Object.fromEntries(elements.map(e=>{
    const local=mv(e.T,e.ix.map(i=>u[i])),q=mv(e.kl,local).map((v,i)=>v-e.pl[i]);
    const stress=Math.max(Math.abs(q[0])/e.sec.A+Math.abs(q[2])/e.sec.Z,Math.abs(q[3])/e.sec.A+Math.abs(q[5])/e.sec.Z);

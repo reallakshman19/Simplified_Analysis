@@ -26,7 +26,7 @@ export const getRackMaterialProps = (material, tempF = 70, options = {}) => {
   const allowFallback = options.allowFallback !== false;
   const explicit = options.explicit || {};
 
-  if (explicit && Number.isFinite(Number(explicit.expansionInPer100ft)) && Number.isFinite(Number(explicit.modulusPsi))) {
+  if (explicit.expansionInPer100ft != null && explicit.modulusPsi != null && Number.isFinite(Number(explicit.expansionInPer100ft)) && Number(explicit.modulusPsi)>0 && Number.isFinite(Number(explicit.modulusPsi))) {
     const expansionInPer100ft = Number(explicit.expansionInPer100ft);
     return {
       material: String(material || explicit.material || 'explicit-material'),
@@ -58,19 +58,21 @@ export const getRackMaterialProps = (material, tempF = 70, options = {}) => {
 
   if (!mappedMaterial) warnings.push(`Material '${material}' missing; used fallback '${materialKey}'.`);
 
-  const expansion = interpolateRows(expMat?.data || [], toNumber(tempF, 70), 'expansion_in_per_100ft');
-  const modulus = interpolateRows(modMat?.data || [], toNumber(tempF, 70), 'modulus_ksi');
+  const temperature=tempF==null||tempF===''?null:Number(tempF);
+  const expansion = interpolateRows(expMat?.data || [], temperature, 'expansion_in_per_100ft');
+  const modulus = interpolateRows(modMat?.data || [], temperature, 'modulus_ksi');
   if (expansion.warning) warnings.push(expansion.warning);
   if (modulus.warning) warnings.push(modulus.warning);
 
-  const expansionInPerFt = expansion.value / 100;
+  const missing=expansion.value===null||modulus.value===null||!(modulus.value>0);
+  const expansionInPerFt = missing?null:expansion.value / 100;
   return {
     material: materialKey,
     expansionInPer100ft: expansion.value,
     expansionInPerFt,
-    modulusPsi: modulus.value * 1000000,
+    modulusPsi: missing?null:modulus.value * 1000000,
     warnings,
-    missing: false,
+    missing,
     dataSource: mappedMaterial ? 'db' : 'fallback'
   };
 };
@@ -78,7 +80,7 @@ export const getRackMaterialProps = (material, tempF = 70, options = {}) => {
 export const getRackPipeProps = (sizeNps, schedule = '40', options = {}) => {
   const allowFallback = options.allowFallback !== false;
   const explicit = options.explicit || {};
-  if (explicit && Number.isFinite(Number(explicit.OD)) && Number.isFinite(Number(explicit.I))) {
+  if (explicit.OD != null && explicit.I != null && Number(explicit.OD)>0 && Number(explicit.I)>0 && Number.isFinite(Number(explicit.OD)) && Number.isFinite(Number(explicit.I))) {
     return {
       nominal_size: Number(sizeNps || explicit.nominal_size || 0),
       schedule: String(schedule || explicit.schedule || 'explicit'),

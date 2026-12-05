@@ -31,7 +31,7 @@ export default function RackInputsDock() {
   const handleRun = () => {
     const inputs = {
       ...(fixture ? fixture.inputs.globalInputs : globalInputs),
-      frictionFactor: engineeringDefaults.rackFrictionFactor,
+      frictionFactor: globalSettings.frictionFactor ?? engineeringDefaults.rackFrictionFactor,
     };
     const rackSettings = fixture
       ? { ...globalSettings }
@@ -252,6 +252,8 @@ export default function RackInputsDock() {
               <div className="flex justify-between items-center gap-1">
                 <span>Operate ({getUnitLabel(unitSystem, 'temp')}):</span>
                 <input
+                  aria-label={`Operating temperature ${line.id}`}
+                  data-testid={`rack-operating-temp-${line.id}`}
                   type="number"
                   className="ws-input w-14 py-0.5 px-1.5 font-mono text-[11px]"
                   value={
@@ -271,7 +273,7 @@ export default function RackInputsDock() {
                 />
               </div>
 
-              <div className="flex justify-between items-center gap-1"><span>Install ({getUnitLabel(unitSystem,'temp')}):</span><input type="number" className="ws-input w-14" value={unitSystem==='Imperial'?(line.tInstall??70):formatUnit(unitSystem,'temp',line.tInstall??70,1)} onChange={e=>updateLine(line.id,'tInstall',unitSystem==='Imperial'?Number(e.target.value):MetricToImperial.C_to_F(Number(e.target.value)))}/></div>
+              <div className="flex justify-between items-center gap-1"><span>Install ({getUnitLabel(unitSystem,'temp')}):</span><input type="number" className="ws-input w-14" value={unitSystem==='Imperial'?(line.tInstall??globalSettings.tInstall??engineeringDefaults.defaultInstallTemp_F):formatUnit(unitSystem,'temp',line.tInstall??globalSettings.tInstall??engineeringDefaults.defaultInstallTemp_F,1)} onChange={e=>updateLine(line.id,'tInstall',unitSystem==='Imperial'?Number(e.target.value):MetricToImperial.C_to_F(Number(e.target.value)))}/></div>
               <div className="flex justify-between items-center gap-1"><span>Schedule:</span><input className="ws-input w-14" value={line.schedule??'40'} onChange={e=>updateLine(line.id,'schedule',e.target.value)}/></div>
               <div className="flex justify-between items-center gap-1">
                 <span>Insulation (mm):</span>

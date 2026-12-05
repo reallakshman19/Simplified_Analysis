@@ -26,11 +26,14 @@ function buildInitialRackState() {
       anchorDistanceFt: 200, // Distance between anchors (straight run)
       defaultSpacingFt: resolved.defaultSpacingFt, // Standard spacing step
       allowableStressPsi: resolved.allowableStressPsi, // SA limit
+      tInstall: resolved.defaultInstallTemp_F,
+      frictionFactor: resolved.rackFrictionFactor,
     },
     isMockSession: false,
 
     // Advanced Structural Constraints
     structuralSettings: {
+      rackSpacingMargin: resolved.rackSpacingMargin,
       bowingMultiplier: 0.15,
       beamWidth_mm: 300,
       gussetGap_mm: 100,
@@ -91,14 +94,18 @@ export const usePipeRackStore = create((set, get) => ({
     const next = useAppStore.getState().getResolvedEngineeringSettings();
     const prev = previousDefaults ? resolveEngineeringSettings(previousDefaults) : null;
     const pick = (currentVal, prevDefault, nextDefault) => (
-      force || !prev || currentVal === prevDefault ? nextDefault : currentVal
+      force || currentVal == null || (prev && currentVal === prevDefault) ? nextDefault : currentVal
     );
     return {
       globalSettings: {
         ...state.globalSettings,
         defaultSpacingFt: pick(state.globalSettings.defaultSpacingFt, prev?.defaultSpacingFt, next.defaultSpacingFt),
         allowableStressPsi: pick(state.globalSettings.allowableStressPsi, prev?.allowableStressPsi, next.allowableStressPsi),
+        tInstall: pick(state.globalSettings.tInstall, prev?.defaultInstallTemp_F, next.defaultInstallTemp_F),
+        frictionFactor: pick(state.globalSettings.frictionFactor, prev?.rackFrictionFactor, next.rackFrictionFactor),
       },
+      structuralSettings:{...state.structuralSettings,rackSpacingMargin:pick(state.structuralSettings.rackSpacingMargin,prev?.rackSpacingMargin,next.rackSpacingMargin)},
+      lines:state.lines.map(line=>({...line,...(line.inheritMaterial?{material:next.defaultMaterial}:{}),...(line.inheritOperateTemp?{tOperate:next.defaultOperateTemp_F}:{})})),
     };
   }),
 
@@ -141,6 +148,8 @@ export const usePipeRackStore = create((set, get) => ({
       service: 'Process-Gas',
       material: resolved.defaultMaterial,
       tOperate: resolved.defaultOperateTemp_F,
+      inheritMaterial: true,
+      inheritOperateTemp: true,
       insulationThk: 0,
       guide_mm: 50,
       flange: '150#',
@@ -164,7 +173,7 @@ export const usePipeRackStore = create((set, get) => ({
   })),
 
   updateLine: (id, key, value) => set((state) => ({
-    lines: state.lines.map(l => l.id === id ? { ...l, [key]: value } : l)
+    lines: state.lines.map(l => l.id === id ? { ...l, [key]: value, ...(key==='material'?{inheritMaterial:false}:key==='tOperate'?{inheritOperateTemp:false}:{}) } : l)
   })),
 
   updateLineOverride: (id, dimKey, value) => set((state) => {

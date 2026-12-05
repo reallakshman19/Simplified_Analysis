@@ -264,7 +264,7 @@ test.describe.serial('Phase 4 [SIMULATED]: synthetic UI pilot suite across all 5
     await page.getByText(/^Anchor Dist \(/).locator('..').locator('input').fill('160');
     await page.getByText(/^Spacing Step \(/).locator('..').locator('input').fill('3');
     await page.getByText('Size (NPS):').first().locator('..').locator('input').fill('8');
-    await page.getByText(/^Temp \(/).first().locator('..').locator('input').fill('400');
+    await page.getByTestId(/^rack-operating-temp-/).first().fill('400');
     await page.getByTestId('run-pipe-rack-calculation').click();
     await expect(page.getByTestId('pipe-rack-result-status')).toHaveText('SCREENING_ONLY');
 

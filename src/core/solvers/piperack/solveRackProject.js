@@ -39,7 +39,7 @@ export function solveRackProject(project={}){
    let prev=null;
    for(const pos of ordered){
     const line=sized.lines.find(l=>l.id===pos.id);if(!line||!finite(line.L_req_ft)||!(line.props.wallIn>0)){warnings.push(bay.id+'/'+pos.id+': section or sizing unavailable');continue;}
-    const effective={...line,...line.bayOverrides?.[bay.id]},override=effective.loopDimensions??{};
+    const effective=line,override=effective.loopDimensions??{};
     const separation=prev?Math.max(nesting,prev.envelopeRadiusMm+pos.envelopeRadiusMm+clearance):0;
     const w=override.widthMm??Math.max(minWidth,prev?prev.widthMm+2*separation:0);
     const h=override.heightMm??Math.max(minHeight,(line.L_req_ft*FT-w)/2,prev?prev.topMm+separation-pos.x_mm:0);
@@ -70,7 +70,7 @@ export function solveRackProject(project={}){
  for(const id of ids){
   const model=geometries[id];
   if(model.incomplete||model.nodes[0]?.x!==0||model.nodes.at(-1)?.x!==start){warnings.push(id+': incomplete geometry; spatial result undefined.');continue;}
-  const result=solveSpatialFrame(model,{tInstall:70,tOperate:70,accelerationMmS2:g.accelerationMmS2??[0,0,-9806.65],poisson:g.poisson??.3});
+  const result=solveSpatialFrame(model,{tInstall:70,tOperate:70,accelerationMmS2:g.accelerationMmS2??[0,0,-9806.65],poisson:g.poisson??.3,...(g.frameSettings??{})});
   frameResults[id]=result;
   if(result.status!=='CALCULATED'){warnings.push(...result.warnings);continue;}
   for(const n of model.nodes){

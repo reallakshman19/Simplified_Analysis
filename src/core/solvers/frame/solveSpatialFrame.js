@@ -78,7 +78,7 @@ export function solveSpatialFrame(geometry,settings={}){
    els.push({s,ix,T,kl,pl,L,sec,mass,E,G,strain,flex});
   }
   nodes.forEach((n,i)=>{
-   const meta=n.meta||{},o=settings.nodeOverrides?.[n.id]||{},r=restraintOf(n),loads=o.loads??meta.loads??{},springs=o.springs??meta.springs??{},movement=o.movement??meta.movement??{};
+   const meta=n.meta||{},o=settings.nodeOverrides?.[n.id]||{},r=restraintOf(n),loads={...meta.loads,...o.loads},springs={...meta.springs,...o.springs},movement={...meta.movement,...o.movement};
    const mass=o.massKg??meta.massKg??0;if(!finite(mass)||mass<0)throw Error('Invalid node mass '+n.id);massKg+=mass;
    keys.forEach((key,j)=>{
     const d=6*i+j,lf=loads[key]??0,ks=springs[key]??0;if(!finite(lf)||!finite(ks)||ks<0)throw Error('Invalid support/load '+n.id);
