@@ -1,0 +1,444 @@
+{
+  "id": "BM-01",
+  "scope": "Geometry, inline component inventory and free thermal expansion only; constrained stress, reactions and component flexibility not yet compared.",
+  "recordedAt": "2026-12-05T10:08:23.007Z",
+  "settings": {
+    "material": "Carbon Steel",
+    "tInstall": 100,
+    "tOperate": 300
+  },
+  "tolerance": {
+    "abs": 0.000001,
+    "rel": 1e-9
+  },
+  "passed": 41,
+  "total": 41,
+  "percent": 100,
+  "geometryDiagnostics": [],
+  "rows": [
+    {
+      "key": "nodeCount",
+      "expected": 20,
+      "actual": 20,
+      "error": 0,
+      "tolerance": 0.000001,
+      "passed": true
+    },
+    {
+      "key": "segmentCount",
+      "expected": 19,
+      "actual": 19,
+      "error": 0,
+      "tolerance": 0.000001,
+      "passed": true
+    },
+    {
+      "key": "totalLengthMm",
+      "expected": 28500,
+      "actual": 28500,
+      "error": 0,
+      "tolerance": 0.0000285,
+      "passed": true
+    },
+    {
+      "key": "mainSpanXmm",
+      "expected": 18000,
+      "actual": 18000,
+      "error": 0,
+      "tolerance": 0.000018,
+      "passed": true
+    },
+    {
+      "key": "mainSpanYmm",
+      "expected": 3000,
+      "actual": 3000,
+      "error": 0,
+      "tolerance": 0.000003,
+      "passed": true
+    },
+    {
+      "key": "anchorCount",
+      "expected": 3,
+      "actual": 3,
+      "error": 0,
+      "tolerance": 0.000001,
+      "passed": true
+    },
+    {
+      "key": "guideCount",
+      "expected": 3,
+      "actual": 3,
+      "error": 0,
+      "tolerance": 0.000001,
+      "passed": true
+    },
+    {
+      "key": "supportCount",
+      "expected": 1,
+      "actual": 1,
+      "error": 0,
+      "tolerance": 0.000001,
+      "passed": true
+    },
+    {
+      "key": "teeCount",
+      "expected": 1,
+      "actual": 1,
+      "error": 0,
+      "tolerance": 0.000001,
+      "passed": true
+    },
+    {
+      "key": "elbowCount",
+      "expected": 3,
+      "actual": 3,
+      "error": 0,
+      "tolerance": 0.000001,
+      "passed": true
+    },
+    {
+      "key": "valveCount",
+      "expected": 2,
+      "actual": 2,
+      "error": 0,
+      "tolerance": 0.000001,
+      "passed": true
+    },
+    {
+      "key": "flangeCount",
+      "expected": 4,
+      "actual": 4,
+      "error": 0,
+      "tolerance": 0.000001,
+      "passed": true
+    },
+    {
+      "key": "reducerCount",
+      "expected": 1,
+      "actual": 1,
+      "error": 0,
+      "tolerance": 0.000001,
+      "passed": true
+    },
+    {
+      "key": "pipeCount",
+      "expected": 12,
+      "actual": 12,
+      "error": 0,
+      "tolerance": 0.000001,
+      "passed": true
+    },
+    {
+      "key": "teeDegree",
+      "expected": 3,
+      "actual": 3,
+      "error": 0,
+      "tolerance": 0.000001,
+      "passed": true
+    },
+    {
+      "key": "componentMassKg",
+      "expected": 204,
+      "actual": 204,
+      "error": 0,
+      "tolerance": 0.000001,
+      "passed": true
+    },
+    {
+      "key": "expansionInPer100ft",
+      "expected": 1.59,
+      "actual": 1.59,
+      "error": 0,
+      "tolerance": 0.000001,
+      "passed": true
+    },
+    {
+      "key": "freeExpansionXmm",
+      "expected": 23.85,
+      "actual": 23.85,
+      "error": 0,
+      "tolerance": 0.000001,
+      "passed": true
+    },
+    {
+      "key": "freeExpansionYmm",
+      "expected": 3.975,
+      "actual": 3.975,
+      "error": 0,
+      "tolerance": 0.000001,
+      "passed": true
+    },
+    {
+      "key": "modulusPsi",
+      "expected": 28300000,
+      "actual": 28300000,
+      "error": 0,
+      "tolerance": 0.028300000000000002,
+      "passed": true
+    },
+    {
+      "key": "routeA1A2mm",
+      "expected": 21000,
+      "actual": 21000,
+      "error": 0,
+      "tolerance": 0.000021000000000000002,
+      "passed": true
+    },
+    {
+      "key": "routeA1A3mm",
+      "expected": 16500,
+      "actual": 16500,
+      "error": 0,
+      "tolerance": 0.0000165,
+      "passed": true
+    },
+    {
+      "key": "length.BM01-S01",
+      "expected": 2500,
+      "actual": 2500,
+      "error": 0,
+      "tolerance": 0.0000025,
+      "passed": true
+    },
+    {
+      "key": "length.BM01-S02",
+      "expected": 1500,
+      "actual": 1500,
+      "error": 0,
+      "tolerance": 0.0000015,
+      "passed": true
+    },
+    {
+      "key": "length.BM01-S03",
+      "expected": 100,
+      "actual": 100,
+      "error": 0,
+      "tolerance": 0.000001,
+      "passed": true
+    },
+    {
+      "key": "length.BM01-S04",
+      "expected": 400,
+      "actual": 400,
+      "error": 0,
+      "tolerance": 0.000001,
+      "passed": true
+    },
+    {
+      "key": "length.BM01-S05",
+      "expected": 100,
+      "actual": 100,
+      "error": 0,
+      "tolerance": 0.000001,
+      "passed": true
+    },
+    {
+      "key": "length.BM01-S06",
+      "expected": 1500,
+      "actual": 1500,
+      "error": 0,
+      "tolerance": 0.0000015,
+      "passed": true
+    },
+    {
+      "key": "length.BM01-S07",
+      "expected": 300,
+      "actual": 300,
+      "error": 0,
+      "tolerance": 0.000001,
+      "passed": true
+    },
+    {
+      "key": "length.BM01-S08",
+      "expected": 2600,
+      "actual": 2600,
+      "error": 0,
+      "tolerance": 0.0000026,
+      "passed": true
+    },
+    {
+      "key": "length.BM01-S09",
+      "expected": 3000,
+      "actual": 3000,
+      "error": 0,
+      "tolerance": 0.000003,
+      "passed": true
+    },
+    {
+      "key": "length.BM01-S10",
+      "expected": 3000,
+      "actual": 3000,
+      "error": 0,
+      "tolerance": 0.000003,
+      "passed": true
+    },
+    {
+      "key": "length.BM01-S11",
+      "expected": 3000,
+      "actual": 3000,
+      "error": 0,
+      "tolerance": 0.000003,
+      "passed": true
+    },
+    {
+      "key": "length.BM01-S12",
+      "expected": 3000,
+      "actual": 3000,
+      "error": 0,
+      "tolerance": 0.000003,
+      "passed": true
+    },
+    {
+      "key": "length.BM01-S13",
+      "expected": 1800,
+      "actual": 1800,
+      "error": 0,
+      "tolerance": 0.0000018000000000000001,
+      "passed": true
+    },
+    {
+      "key": "length.BM01-S14",
+      "expected": 100,
+      "actual": 100,
+      "error": 0,
+      "tolerance": 0.000001,
+      "passed": true
+    },
+    {
+      "key": "length.BM01-S15",
+      "expected": 300,
+      "actual": 300,
+      "error": 0,
+      "tolerance": 0.000001,
+      "passed": true
+    },
+    {
+      "key": "length.BM01-S16",
+      "expected": 100,
+      "actual": 100,
+      "error": 0,
+      "tolerance": 0.000001,
+      "passed": true
+    },
+    {
+      "key": "length.BM01-S17",
+      "expected": 1000,
+      "actual": 1000,
+      "error": 0,
+      "tolerance": 0.0000010000000000000002,
+      "passed": true
+    },
+    {
+      "key": "length.BM01-S18",
+      "expected": 1200,
+      "actual": 1200,
+      "error": 0,
+      "tolerance": 0.0000012000000000000002,
+      "passed": true
+    },
+    {
+      "key": "length.BM01-S19",
+      "expected": 3000,
+      "actual": 3000,
+      "error": 0,
+      "tolerance": 0.000003,
+      "passed": true
+    }
+  ],
+  "sourceRevision": "616775318c5cd33d64ca8dc4902bcbf79a7bf42f",
+  "executionEnvironment": "V8 source-module harness: retrieved committed source and JSON dependencies, resolved static imports/exports; actual production pure functions executed. Not Node test runner or browser.",
+  "additionalFoundationChecks": [
+    {
+      "key": "hot.differentialInPer100ft",
+      "expected": 1.59,
+      "actual": 1.59,
+      "error": 0,
+      "passed": true
+    },
+    {
+      "key": "hot.strain",
+      "expected": 0.001325,
+      "actual": 0.001325,
+      "error": 0,
+      "passed": true
+    },
+    {
+      "key": "coldRack.deltaIn",
+      "expected": -1.15,
+      "actual": -1.15,
+      "error": 0,
+      "passed": true
+    },
+    {
+      "key": "coldRack.requiredLegFt",
+      "expected": 17.664295733201477,
+      "actual": 17.664295733201477,
+      "error": 0,
+      "passed": true
+    },
+    {
+      "key": "coldRack.loopOrder",
+      "expected": 83.375,
+      "actual": 83.375,
+      "error": 0,
+      "passed": true
+    },
+    {
+      "key": "NPS16Sch40.inertia",
+      "expected": 731.9420009012094,
+      "actual": 731.9420009012094,
+      "error": 0,
+      "passed": true
+    }
+  ],
+  "negativeControl": {
+    "description": "Move node 220 +100 mm along X",
+    "passed": 36,
+    "total": 41,
+    "detected": true,
+    "changedRows": [
+      {
+        "key": "totalLengthMm",
+        "expected": 28500,
+        "actual": 28600,
+        "error": 100,
+        "tolerance": 0.0000285,
+        "passed": false
+      },
+      {
+        "key": "mainSpanXmm",
+        "expected": 18000,
+        "actual": 18100,
+        "error": 100,
+        "tolerance": 0.000018,
+        "passed": false
+      },
+      {
+        "key": "freeExpansionXmm",
+        "expected": 23.85,
+        "actual": 23.9825,
+        "error": 0.13250000000000028,
+        "tolerance": 0.000001,
+        "passed": false
+      },
+      {
+        "key": "routeA1A2mm",
+        "expected": 21000,
+        "actual": 21100,
+        "error": 100,
+        "tolerance": 0.000021000000000000002,
+        "passed": false
+      },
+      {
+        "key": "length.BM01-S12",
+        "expected": 3000,
+        "actual": 3100,
+        "error": 100,
+        "tolerance": 0.000003,
+        "passed": false
+      }
+    ]
+  },
+  "fullNetworkStressStatus": "NOT_IMPLEMENTED_IN_THIS_BATCH",
+  "browserStatus": "NOT_RUN"
+}
