@@ -1,0 +1,671 @@
+{
+  "id": "BM-06",
+  "frameSettings": {
+    "tInstall": 100,
+    "tOperate": 300,
+    "poisson": 0.3,
+    "densityKgM3": 7850,
+    "fluidDensityKgM3": 998,
+    "insulationMm": 40,
+    "insulationDensityKgM3": 120,
+    "accelerationMmS2": [
+      0,
+      0,
+      -9806.65
+    ],
+    "componentFactors": {
+      "VALVE": 10,
+      "FLANGE": 5
+    },
+    "nodeOverrides": {
+      "N26": {
+        "movement": {
+          "x": 1.5,
+          "z": 2
+        }
+      },
+      "N39": {
+        "loads": {
+          "y": 500
+        }
+      },
+      "N18": {
+        "springs": {
+          "z": 100
+        }
+      }
+    }
+  },
+  "equipment": {
+    "id": "BM-05",
+    "title": "Three equipment nozzles on BM-02 spatial process line",
+    "frameSettings": {
+      "tInstall": 100,
+      "tOperate": 300,
+      "poisson": 0.3,
+      "densityKgM3": 7850,
+      "fluidDensityKgM3": 998,
+      "insulationMm": 40,
+      "insulationDensityKgM3": 120,
+      "accelerationMmS2": [
+        0,
+        0,
+        -9806.65
+      ],
+      "componentFactors": {
+        "VALVE": 10,
+        "FLANGE": 5
+      },
+      "nodeOverrides": {
+        "N26": {
+          "movement": {
+            "x": 1.5,
+            "z": 2
+          }
+        },
+        "N39": {
+          "loads": {
+            "y": 500
+          }
+        },
+        "N18": {
+          "springs": {
+            "z": 100
+          }
+        }
+      }
+    },
+    "frameCases": [
+      {
+        "id": "OPERATING",
+        "settings": {}
+      },
+      {
+        "id": "THERMAL",
+        "settings": {
+          "accelerationMmS2": [
+            0,
+            0,
+            0
+          ],
+          "nodeOverrides": {
+            "N26": {
+              "movement": {
+                "x": 1.5,
+                "z": 2
+              }
+            },
+            "N18": {
+              "springs": {
+                "z": 100
+              }
+            }
+          }
+        }
+      }
+    ],
+    "connections": [
+      {
+        "id": "E1",
+        "nodeId": "N00",
+        "pointMm": [
+          100,
+          0,
+          50
+        ],
+        "orientation": {
+          "radial": [
+            1,
+            0,
+            0
+          ],
+          "longitudinal": [
+            0,
+            0,
+            1
+          ]
+        },
+        "allowables": {
+          "F_r": {
+            "positive": 5000,
+            "negative": 4000
+          },
+          "F_l": 6000,
+          "F_c": 4500,
+          "M_r": 3000000,
+          "M_l": 5000000,
+          "M_c": 4000000
+        },
+        "interactionMethod": "max",
+        "shell": {
+          "radiusMm": 1000,
+          "wallMm": 18,
+          "nozzleRadiusMm": 101.6,
+          "designStressMPa": 138
+        },
+        "flange": {
+          "materialGroup": "Carbon Steel (Group 1.1)",
+          "nps": 8,
+          "class": 300,
+          "temperatureF": 300,
+          "designPressureMPa": 1.2,
+          "F_M": 1
+        },
+        "combinations": [
+          {
+            "id": "OPERATING",
+            "terms": [
+              {
+                "frameCase": "OPERATING",
+                "factor": 1
+              }
+            ]
+          },
+          {
+            "id": "THERMAL",
+            "terms": [
+              {
+                "frameCase": "THERMAL",
+                "factor": 1
+              }
+            ]
+          },
+          {
+            "id": "UPSET",
+            "interactionMethod": "srss",
+            "terms": [
+              {
+                "frameCase": "OPERATING",
+                "factor": 1
+              },
+              {
+                "frameCase": "THERMAL",
+                "factor": -0.25
+              },
+              {
+                "factor": 1,
+                "wrench": {
+                  "pointMm": [
+                    100,
+                    0,
+                    50
+                  ],
+                  "forceN": [
+                    200,
+                    -300,
+                    500
+                  ],
+                  "momentNmm": [
+                    100000,
+                    -200000,
+                    350000
+                  ],
+                  "source": "MANUAL_INCREMENT"
+                }
+              }
+            ],
+            "flange": {
+              "designPressureMPa": 1.5
+            }
+          },
+          {
+            "id": "VENDOR_CASE",
+            "interactionMethod": "linear",
+            "terms": [
+              {
+                "factor": 1,
+                "wrench": {
+                  "pointMm": [
+                    100,
+                    0,
+                    50
+                  ],
+                  "forceN": [
+                    5000,
+                    -2500,
+                    1000
+                  ],
+                  "momentNmm": [
+                    1500000,
+                    -3500000,
+                    2500000
+                  ],
+                  "source": "STIPULATED_VENDOR_CASE"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "E2",
+        "nodeId": "N26",
+        "pointMm": [
+          18200,
+          3450,
+          425
+        ],
+        "orientation": {
+          "radial": [
+            3,
+            4,
+            0
+          ],
+          "longitudinal": [
+            0,
+            0,
+            1
+          ]
+        },
+        "allowables": {
+          "F_r": {
+            "positive": 5000,
+            "negative": 4000
+          },
+          "F_l": 6000,
+          "F_c": 4500,
+          "M_r": 3000000,
+          "M_l": 5000000,
+          "M_c": 4000000
+        },
+        "interactionMethod": "max",
+        "shell": {
+          "radiusMm": 1000,
+          "wallMm": 18,
+          "nozzleRadiusMm": 76.19999999999999,
+          "designStressMPa": 138
+        },
+        "flange": {
+          "materialGroup": "Carbon Steel (Group 1.1)",
+          "nps": 6,
+          "class": 150,
+          "temperatureF": 300,
+          "designPressureMPa": 1.2,
+          "F_M": 1
+        },
+        "combinations": [
+          {
+            "id": "OPERATING",
+            "terms": [
+              {
+                "frameCase": "OPERATING",
+                "factor": 1
+              }
+            ]
+          },
+          {
+            "id": "THERMAL",
+            "terms": [
+              {
+                "frameCase": "THERMAL",
+                "factor": 1
+              }
+            ]
+          },
+          {
+            "id": "UPSET",
+            "interactionMethod": "srss",
+            "terms": [
+              {
+                "frameCase": "OPERATING",
+                "factor": 1
+              },
+              {
+                "frameCase": "THERMAL",
+                "factor": -0.25
+              },
+              {
+                "factor": 1,
+                "wrench": {
+                  "pointMm": [
+                    18200,
+                    3450,
+                    425
+                  ],
+                  "forceN": [
+                    200,
+                    -300,
+                    500
+                  ],
+                  "momentNmm": [
+                    100000,
+                    -200000,
+                    350000
+                  ],
+                  "source": "MANUAL_INCREMENT"
+                }
+              }
+            ],
+            "flange": {
+              "designPressureMPa": 1.5
+            }
+          },
+          {
+            "id": "VENDOR_CASE",
+            "interactionMethod": "linear",
+            "terms": [
+              {
+                "factor": 1,
+                "wrench": {
+                  "pointMm": [
+                    18200,
+                    3450,
+                    425
+                  ],
+                  "forceN": [
+                    5000,
+                    -2500,
+                    1000
+                  ],
+                  "momentNmm": [
+                    1500000,
+                    -3500000,
+                    2500000
+                  ],
+                  "source": "STIPULATED_VENDOR_CASE"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "E3",
+        "nodeId": "N39",
+        "pointMm": [
+          15080,
+          -2850,
+          7000
+        ],
+        "orientation": {
+          "radial": [
+            0,
+            0,
+            1
+          ],
+          "longitudinal": [
+            1,
+            0,
+            0
+          ]
+        },
+        "allowables": {
+          "F_r": {
+            "positive": 5000,
+            "negative": 4000
+          },
+          "F_l": 6000,
+          "F_c": 4500,
+          "M_r": 3000000,
+          "M_l": 5000000,
+          "M_c": 4000000
+        },
+        "interactionMethod": "max",
+        "shell": {
+          "radiusMm": 1000,
+          "wallMm": 18,
+          "nozzleRadiusMm": 50.8,
+          "designStressMPa": 138
+        },
+        "flange": {
+          "materialGroup": "Carbon Steel (Group 1.1)",
+          "nps": 4,
+          "class": 300,
+          "temperatureF": 300,
+          "designPressureMPa": 1.2,
+          "F_M": 1
+        },
+        "combinations": [
+          {
+            "id": "OPERATING",
+            "terms": [
+              {
+                "frameCase": "OPERATING",
+                "factor": 1
+              }
+            ]
+          },
+          {
+            "id": "THERMAL",
+            "terms": [
+              {
+                "frameCase": "THERMAL",
+                "factor": 1
+              }
+            ]
+          },
+          {
+            "id": "UPSET",
+            "interactionMethod": "srss",
+            "terms": [
+              {
+                "frameCase": "OPERATING",
+                "factor": 1
+              },
+              {
+                "frameCase": "THERMAL",
+                "factor": -0.25
+              },
+              {
+                "factor": 1,
+                "wrench": {
+                  "pointMm": [
+                    15080,
+                    -2850,
+                    7000
+                  ],
+                  "forceN": [
+                    200,
+                    -300,
+                    500
+                  ],
+                  "momentNmm": [
+                    100000,
+                    -200000,
+                    350000
+                  ],
+                  "source": "MANUAL_INCREMENT"
+                }
+              }
+            ],
+            "flange": {
+              "designPressureMPa": 1.5
+            }
+          },
+          {
+            "id": "VENDOR_CASE",
+            "interactionMethod": "linear",
+            "terms": [
+              {
+                "factor": 1,
+                "wrench": {
+                  "pointMm": [
+                    15080,
+                    -2850,
+                    7000
+                  ],
+                  "forceN": [
+                    5000,
+                    -2500,
+                    1000
+                  ],
+                  "momentNmm": [
+                    1500000,
+                    -3500000,
+                    2500000
+                  ],
+                  "source": "STIPULATED_VENDOR_CASE"
+                }
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "primaryCase": "OPERATING",
+  "rack": {
+    "id": "BM-03",
+    "title": "Six-line, three-tier, two-bay expansion rack",
+    "globalSettings": {
+      "anchorDistanceFt": 120,
+      "defaultSpacingFt": 2.5,
+      "allowableStressPsi": 20000,
+      "expansionLengthFactor": 0.5,
+      "methodology": "FLUOR",
+      "orderBy": "flexuralDemand",
+      "bays": [
+        {
+          "id": "B1",
+          "spanFt": 120,
+          "centerFraction": 0.45
+        },
+        {
+          "id": "B2",
+          "spanFt": 150,
+          "centerFraction": 0.6
+        }
+      ],
+      "densityKgM3": 7850,
+      "insulationDensityKgM3": 120,
+      "accelerationMmS2": [
+        0,
+        0,
+        -9806.65
+      ]
+    },
+    "structuralSettings": {
+      "numTiers": 3,
+      "tierElevations_mm": {
+        "1": 4600,
+        "2": 7600,
+        "3": 10600
+      },
+      "rackSpacingMargin": 100,
+      "bowingMultiplier": 0.15,
+      "gussetGap_mm": 100,
+      "futureSpacePct": 0,
+      "spacingMethod": "envelope",
+      "loopNestingStepMm": 1200,
+      "minLoopWidthMm": 2500,
+      "minLoopHeightMm": 2000
+    },
+    "lines": [
+      {
+        "id": "L16",
+        "sizeNps": 16,
+        "schedule": "STD",
+        "material": "Carbon Steel",
+        "tInstall": 100,
+        "tOperate": 500,
+        "insulationThk": 60,
+        "tier": 1,
+        "flangeOdMm": 560,
+        "fluidDensityKgM3": 900,
+        "service": "Process",
+        "guide_mm": 50,
+        "hasFlange": true,
+        "userOrderIndex": 0,
+        "color": "#38bdf8",
+        "bayOverrides": {
+          "B2": {
+            "expansionLengthFactor": 0.6666666666666666
+          }
+        }
+      },
+      {
+        "id": "L10",
+        "sizeNps": 10,
+        "schedule": "40",
+        "material": "Carbon Steel",
+        "tInstall": 70,
+        "tOperate": 300,
+        "insulationThk": 50,
+        "tier": 1,
+        "flangeOdMm": 400,
+        "fluidDensityKgM3": 850,
+        "service": "Process",
+        "guide_mm": 50,
+        "hasFlange": true,
+        "userOrderIndex": 1,
+        "color": "#fb923c"
+      },
+      {
+        "id": "L8",
+        "sizeNps": 8,
+        "schedule": "40",
+        "material": "Austenitic Stainless Steel 18 Cr 8 Ni",
+        "tInstall": 70,
+        "tOperate": -100,
+        "insulationThk": 70,
+        "tier": 2,
+        "flangeOdMm": 340,
+        "fluidDensityKgM3": 700,
+        "service": "Process",
+        "guide_mm": 50,
+        "hasFlange": true,
+        "userOrderIndex": 0,
+        "color": "#a78bfa"
+      },
+      {
+        "id": "L6",
+        "sizeNps": 6,
+        "schedule": "80",
+        "material": "Carbon Steel",
+        "tInstall": 100,
+        "tOperate": 400,
+        "insulationThk": 40,
+        "tier": 2,
+        "flangeOdMm": 280,
+        "fluidDensityKgM3": 800,
+        "service": "Process",
+        "guide_mm": 50,
+        "hasFlange": true,
+        "userOrderIndex": 1,
+        "color": "#4ade80",
+        "bayOverrides": {
+          "B2": {
+            "loopDimensions": {
+              "widthMm": 7600,
+              "heightMm": 10500
+            }
+          }
+        }
+      },
+      {
+        "id": "L4",
+        "sizeNps": 4,
+        "schedule": "40",
+        "material": "Austenitic Stainless Steel 18 Cr 8 Ni",
+        "tInstall": 100,
+        "tOperate": 300,
+        "insulationThk": 30,
+        "tier": 3,
+        "flangeOdMm": 230,
+        "fluidDensityKgM3": 998,
+        "service": "Process",
+        "guide_mm": 50,
+        "hasFlange": true,
+        "userOrderIndex": 0,
+        "color": "#f87171"
+      },
+      {
+        "id": "L2",
+        "sizeNps": 2,
+        "schedule": "80",
+        "material": "Carbon Steel",
+        "tInstall": 70,
+        "tOperate": 200,
+        "insulationThk": 25,
+        "tier": 3,
+        "flangeOdMm": 160,
+        "fluidDensityKgM3": 0,
+        "service": "Process",
+        "guide_mm": 50,
+        "hasFlange": true,
+        "userOrderIndex": 1,
+        "color": "#fbbf24"
+      }
+    ]
+  }
+}
