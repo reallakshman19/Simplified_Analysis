@@ -2,7 +2,7 @@
   "schemaVersion": "phase4-pilot-sample-results-v1",
   "inputBasis": "[SIMULATED] SYNTHETIC_SAMPLE_PILOT_AT_USER_REQUEST",
   "qualificationStatus": "SAMPLE_PILOT_PASSED_REAL_PROJECT_NOT_RUN",
-  "candidateBaseSha": "b93a32a3170dcf1d2a4da9d28c5bdbe52d364ef2",
+  "candidateBaseSha": "27c43ab9fff2c7aa20d2ec1c7932752d06e0e741",
   "tolerances": {
     "absTol": 0.0001,
     "relTol": 0.000001,
@@ -15,9 +15,9 @@
       "methodology": "FLUOR",
       "sourceFormat": "Pipe Solver Manual 2D Z-Shape UI input",
       "sourceSha256": "8bb1b3c56f2229fc8f7f3432187bc559fe3f1de21e707777c89b10ae712841eb",
-      "savedProjectSha256": "1bc1ab1c376e7e5fdf50a5536184e45fe202e8c336afcaa6f4e625eb86875ebc",
-      "exportedReportSha256": "4625df90711d118fb4954ec73cfef61da7d2fbd0e8b29e149c7dee867d2754f2",
-      "savedRevisionId": "rpt-cc7215ec",
+      "savedProjectSha256": "e2721f43723a9aa4772e01e7087573babd3e483c7e681aa97eb65d1caf6fa58f",
+      "exportedReportSha256": "c815d2fc02d48f1b643046a0ca4d05f64c809cba261b0fc9af533dcd9dabf6a3",
+      "savedRevisionId": "rpt-bc9f69f9",
       "comparisons": [
         {
           "field": "overallStatus",
@@ -39,8 +39,8 @@
         },
         {
           "field": "axes.X.stress",
-          "expected": 5376.3427734375,
-          "actual": 5376.3427734375,
+          "expected": 7981.148612550019,
+          "actual": 7981.148612550019,
           "passed": true
         },
         {
@@ -51,14 +51,14 @@
         },
         {
           "field": "axes.Y.force",
-          "expected": 32.48076443031653,
-          "actual": 32.48076443031653,
+          "expected": 232.00546021654668,
+          "actual": 232.00546021654668,
           "passed": true
         },
         {
           "field": "axes.Y.stress",
-          "expected": 2752.6875,
-          "actual": 2752.6875000000005,
+          "expected": 5898.616071428573,
+          "actual": 5898.616071428573,
           "passed": true
         }
       ],
@@ -70,10 +70,10 @@
       "workflow": "imported-2d",
       "methodology": "2D_BUNDLE",
       "sourceFormat": "PCF -> Sketcher -> Simplified 2D (simplified-2d-v1)",
-      "sourceSha256": "89da04fdb34c92e98a13bc698d3eb0a0b82cff741768772a90569b7aa7f7fd45",
-      "savedProjectSha256": "acfde761642335b257d1b31fa6d5684f3684e510b5d48eb71756a003761250f9",
-      "exportedReportSha256": "c98e47a1dab5aa4247c6276fec3a113ca1ee0ec3d6f9082929292de3d1f8fe9a",
-      "savedRevisionId": "rpt-5b942aaf",
+      "sourceSha256": "f5c687551edbfd6985a7be77d6d4c39d5dfb80e9de0a5bcb48d6767c048439fa",
+      "savedProjectSha256": "ca926fe8ce01b5350808062c82282beccab9747607c60bbb7ae8834c71bb79e8",
+      "exportedReportSha256": "b982cdf1e4cdd0158070da88051af6f33af05b29e94d5fc6e3e7866dac72636f",
+      "savedRevisionId": "rpt-eeab335c",
       "comparisons": [
         {
           "field": "overallStatus",
@@ -96,25 +96,25 @@
         {
           "field": "axes.X.stress",
           "expected": 1158.885,
-          "actual": 1158.8850000046355,
+          "actual": 1158.8850000046352,
           "passed": true
         },
         {
           "field": "axes.Y.delta",
           "expected": 0.455,
-          "actual": 0.45499999999818,
+          "actual": 0.4549999999981801,
           "passed": true
         },
         {
           "field": "axes.Y.force",
           "expected": 62.278678086761566,
-          "actual": 62.278678087259784,
+          "actual": 62.27867808725981,
           "passed": true
         },
         {
           "field": "axes.Y.stress",
           "expected": 5365.208333333333,
-          "actual": 5365.208333354794,
+          "actual": 5365.208333354796,
           "passed": true
         }
       ],
@@ -126,10 +126,10 @@
       "workflow": "3d",
       "methodology": "FLUOR",
       "sourceFormat": "PCF two-anchor 3D route + Dashboard Vessel/Flange inputs",
-      "sourceSha256": "f676de3da08e129b75a60b9edce4e0d68a9d346450f06abc4dce14192d98139b",
-      "savedProjectSha256": "3fce1ac73cf60fe56fb79bdc9e5c1548d74a0576c01d0c64fb73906f5b3b48d7",
-      "exportedReportSha256": "4d156bca50327ae5a7c2eef7fd1557256b2e1ccf7c6d04ff4ff5ec1395c5b397",
-      "savedRevisionId": "rpt-a9d13aca",
+      "sourceSha256": "c0d3febc2a443a7fd3aba2860695e0af2586853d8208117d1b27988844ef8d17",
+      "savedProjectSha256": "19aff0eca564457c64daeed3c7f08b78f4e473cf7740780ae2cdf6a63b0c8de0",
+      "exportedReportSha256": "eee2d0d0f00b2bf8a59c9da9a3dea3d95bb8dc8257363f23adebe0f63cf9fa45",
+      "savedRevisionId": "rpt-05fba4b6",
       "comparisons": [
         {
           "field": "overallStatus",
@@ -175,8 +175,8 @@
         },
         {
           "field": "flange.status",
-          "expected": "PASS",
-          "actual": "PASS",
+          "expected": "SCREENING_ONLY",
+          "actual": "SCREENING_ONLY",
           "passed": true
         },
         {
@@ -219,9 +219,9 @@
       "methodology": "FLUOR",
       "sourceFormat": "Pipe Rack Calc UI 1-line standalone configuration",
       "sourceSha256": "a5ea66f5ede9b2d2fc5bca5da091eefa11e097cbee820d23415af31201b97d30",
-      "savedProjectSha256": "bf7cb3ec73be958820a70c56b6ef8f5d3739c7f75f216f8eed0f9d9339215e11",
-      "exportedReportSha256": "53a66b83af13bb7701ba1988ae57002735af3d42e3883ee30b5ff9bf3d5ea8b9",
-      "savedRevisionId": "rpt-c7b84b72",
+      "savedProjectSha256": "f5a0f62b5154443677d99163e0c17de9f78c23cf699c83773b8c18f7d89348f5",
+      "exportedReportSha256": "91003174f62b1490d49dec08534e8aee14feb7df59c64af34b452dd72d9a477d",
+      "savedRevisionId": "rpt-2229d23b",
       "comparisons": [
         {
           "field": "overallStatus",
@@ -269,9 +269,9 @@
       "methodology": "2D_BUNDLE",
       "sourceFormat": "Pipe Rack Calc UI 2-line nested configuration with Section Designer tiers",
       "sourceSha256": "1c2576b2fc6b6159c10c9ae4b63b0b02dd18adfc816dac5a6d4790cccfcf5d7f",
-      "savedProjectSha256": "4ec612ee60da7c2d0877a4222ef067aac23c7f6ab75e945da2983f6017f10c5d",
-      "exportedReportSha256": "d18b53ea661605534d2eb885bfa061a8ee40452541d45ba1d634b3b3e35cdf7f",
-      "savedRevisionId": "rpt-b980c8b3",
+      "savedProjectSha256": "545b1daffa545f431c9e2d799f018ce7955b2246c3c16f6f86017ac5a1201e57",
+      "exportedReportSha256": "15c45426dc33933ca4bf42c42fa1901c6d17e5319709fbd1ac79cb1f6e396c47",
+      "savedRevisionId": "rpt-c7c36f9c",
       "comparisons": [
         {
           "field": "overallStatus",
