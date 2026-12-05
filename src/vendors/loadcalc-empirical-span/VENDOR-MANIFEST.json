@@ -1,0 +1,11 @@
+{
+  "package": "loadcalc-empirical-span",
+  "upstreamRepo": "reallakshman19/LOADCALC",
+  "upstreamPath": "src/core/empirical-continuous-span/index.js",
+  "upstreamCommit": "e420801b5a56fd7d285bd078e92f638a19970b97",
+  "upstreamTests": "tests/empirical-continuous-span.test.mjs",
+  "fileHashes": {
+    "src/index.js": "29234d8775a4d3ce67620d9b1c62c9406067440cc59de2911d8b6021e1a69955"
+  },
+  "treeSha256": "9f2e4d637aeb0f21df6e30888b68dde00830eed32040b537a34ea696863e7142"
+}
