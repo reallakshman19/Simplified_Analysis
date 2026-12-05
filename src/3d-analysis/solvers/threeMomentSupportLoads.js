@@ -28,7 +28,7 @@ function solveOrder(routes, branches) {
 export function solveThreeMomentSupportLoads(model = {}, { verticalAxis = 'Z' } = {}) {
   const { routes, branches, diagnostics } = buildSupportRoutes(model, { verticalAxis });
   const vKey = verticalAxis.toLowerCase();
-  const supportMap = new Map((model.supports || []).map((s) => [s.nodeId, { supportId: s.id, nodeId: s.nodeId, type: s.type, restraint: s.restraint, frictionFactor: s.frictionFactor, knownReaction_N: 0, incomplete: false, released: false, assignedSegments: [], routeIds: [] }]));
+  const supportMap = new Map((model.supports || []).map((s) => [s.nodeId, { supportId: s.id, nodeId: s.nodeId, type: s.type, restraint: s.restraint, frictionFactor: s.frictionFactor, knownReaction_N: 0, incomplete: false, released: false, notVertical: s.restraint?.[verticalAxis.toLowerCase()] === false, assignedSegments: [], routeIds: [] }]));
   const vertical = (support) => support.restraint?.[vKey] !== false;
   const branchEndOf = new Set(branches.map((b) => `${b.branchRouteId}|${b.nodeId}`));
   const transfers = new Map(); // host routeId -> [{chainageMm, forceN, incomplete}]
@@ -80,7 +80,7 @@ export function solveThreeMomentSupportLoads(model = {}, { verticalAxis = 'Z' } 
     upstreamMethod: `LOADCALC ${THREE_MOMENT_LIFTOFF_V1}`,
     verticalAxis,
     assumptions: [
-      'Vertical support load only, from weight.',
+      'Vertical support load only, from weight. A support free in the vertical axis (a side guide) takes none and is marked not vertical.',
       `Vertical axis is ${verticalAxis}; span length is the plan (horizontal) length, so a riser's weight lands where it meets the horizontal pipe.`,
       'Each route is a continuous beam with uniform EI over pinned vertical supports (Clapeyron three-moment equation).',
       'A rest support that would pull down is released (lift-off); anchors and branch ends held at their tee are two-way.',

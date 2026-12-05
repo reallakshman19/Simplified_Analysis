@@ -79,3 +79,12 @@ test('missing weights stay unresolved; known parts and the reason are shown', ()
   assert.ok(r.diagnostics.some((d) => d.code === 'SUPPORT_LOAD_MASS_UNRESOLVED'));
   assert.throws(() => solveSupportLoads(twoSpans, { method: 'NOPE' }), /Unknown support-load method/u);
 });
+
+test('a side guide (free in Z) takes no weight and is marked not vertical; the span runs past it', () => {
+  const w = W(6000);
+  const guide = { id: 'SUP-B', nodeId: 'B', type: 'guide', restraint: { x: false, y: true, z: false } };
+  const r = solveSupportLoads({ ...twoSpans, supports: [rest('A'), guide, rest('C')] }, { method: 'THREE_MOMENT' });
+  near(reaction(r, 'B'), 0, 'guide'); near(reaction(r, 'A'), w, 'A'); near(reaction(r, 'C'), w, 'C');
+  assert.equal(r.supportReactions.find((s) => s.nodeId === 'B').notVertical, true);
+  assert.equal(r.supportReactions.find((s) => s.nodeId === 'A').notVertical, false);
+});
