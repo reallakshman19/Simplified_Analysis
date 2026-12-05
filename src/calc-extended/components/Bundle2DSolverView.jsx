@@ -659,7 +659,7 @@ export default function Bundle2DSolverView() {
               </div>
               <div className={dockRow}>
                 <span>Temp ({getUnitLabel(unitSystem, 'temp')}):</span>
-                <input
+                <input data-testid="pipe-solver-2d-operating-temp" aria-label="2D operating temperature"
                   type="number"
                   className={dockInput}
                   value={

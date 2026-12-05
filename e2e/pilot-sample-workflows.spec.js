@@ -91,11 +91,16 @@ test.describe.serial('Phase 4 [SIMULATED]: synthetic UI pilot suite across all 5
     await page.getByTestId('pipe-solver-profile-Vx2').fill('12');
     await page.getByTestId('pipe-solver-profile-Vy').fill('24');
     await page.getByText('Size (in - Nominal):').locator('..').locator('input').fill('6');
-    await page.getByTestId(/^rack-operating-temp-/).fill('400');
+    await page.getByTestId('pipe-solver-2d-operating-temp').fill('300');
+    await page.getByTestId('run-2d-calculation').click();
+    const beforeTemperatureChange = await page.evaluate(() => window.useAppStore.getState().activeReportContext.result.axes.X.delta);
+    await page.getByTestId('pipe-solver-2d-operating-temp').fill('400');
+    await expect(page.getByTestId('pipe-solver-2d-operating-temp')).toHaveValue('400');
     await page.getByTestId('run-2d-calculation').click();
     await expect(page.getByTestId('2d-calculation-results')).toContainText('SCREENING_ONLY');
 
     const ctx = await page.evaluate(() => window.useAppStore.getState().activeReportContext);
+    expect(ctx.result.axes.X.delta).not.toBeCloseTo(beforeTemperatureChange, 8);
     const comparisons = buildComparisons(
       { overallStatus: ctx.result.status, axes: ctx.result.axes },
       sample.expected,
