@@ -1,0 +1,101 @@
+{
+  "sourceRevision": "935cc50ed8b6b6b919b5191b9a980686ecf88d92",
+  "runId": 47515278171,
+  "runUrl": "https://github.com/reallakshman19/Simplified_Analysis/actions/runs/47515278171",
+  "scope": "Native Node all-registered benchmark and independent specialist tests, full repository checks, existing browser QA and production build. Subsequent editor/worker browser changes not covered by this run.",
+  "benchmarks": [
+    {
+      "id": "BM-01 foundation",
+      "passed": 41,
+      "total": 41
+    },
+    {
+      "id": "BM-01 mechanical",
+      "passed": 35,
+      "total": 35
+    },
+    {
+      "id": "BM-02",
+      "passed": 781,
+      "total": 781
+    },
+    {
+      "id": "BM-03",
+      "passed": 587,
+      "total": 587
+    },
+    {
+      "id": "BM-04",
+      "passed": 781,
+      "total": 781
+    },
+    {
+      "id": "BM-05",
+      "passed": 396,
+      "total": 396
+    },
+    {
+      "id": "BM-06",
+      "passed": 2892,
+      "total": 2892
+    },
+    {
+      "id": "BM-07",
+      "passed": 252,
+      "total": 252
+    },
+    {
+      "id": "BM-08",
+      "passed": 368,
+      "total": 368
+    },
+    {
+      "id": "BM-09",
+      "passed": 781,
+      "total": 781
+    },
+    {
+      "id": "BM-10",
+      "passed": 782,
+      "total": 782
+    },
+    {
+      "id": "BM-11 PCF + PCFX",
+      "passed": 762,
+      "total": 762
+    },
+    {
+      "id": "BM-12",
+      "passed": 4953,
+      "total": 4953
+    }
+  ],
+  "nativeTests": {
+    "passed": 74,
+    "total": 74
+  },
+  "existingBrowserQa": {
+    "passed": 27,
+    "total": 27
+  },
+  "productionBuild": "success",
+  "largeModel": {
+    "nodes": 253,
+    "elements": 252,
+    "dof": 1518,
+    "assembledNonzeros": 7678,
+    "peakReducedNonzeros": 6380,
+    "factorNonzeros": 5424,
+    "denseEquivalentEntries": 2304324,
+    "massKg": 15949.252627056558,
+    "freeForceResidualN": 9.991799743147567e-8,
+    "freeMomentResidualNmm": 0.000008702278137207031
+  },
+  "limitations": [
+    "No Windows D: host run. Nonzero counts are structural coefficient counts, not measured RAM usage or elapsed-time speedup.",
+    "BM-11 is a preservation check, not an independent engineering reference.",
+    "Separate benchmark reference bases are repository screening data, not verified standards."
+  ],
+  "passed": 13411,
+  "total": 13411
+}

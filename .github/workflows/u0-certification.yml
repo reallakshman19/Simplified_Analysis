@@ -42,3 +42,28 @@ jobs:
 
       - name: Build production bundle
         run: npm run build
+
+      - name: Measure frame solver performance (informational)
+        if: ${{ always() }}
+        continue-on-error: true
+        run: npm run benchmark:performance
+
+      - name: Upload measured frame performance
+        if: ${{ always() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: frame-performance
+          path: reports/frame-performance-local.json
+          if-no-files-found: warn
+
+      - name: Run consolidated engineering references
+        if: ${{ always() }}
+        run: npm run benchmark:all
+
+      - name: Upload consolidated engineering references
+        if: ${{ always() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: engineering-benchmarks
+          path: reports/all-engineering-benchmarks-local.json
+          if-no-files-found: warn

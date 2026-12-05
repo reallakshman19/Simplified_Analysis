@@ -49,7 +49,7 @@ test('inch PCF route reaches 2D and Reports with normalized dimensions [SIMULATE
   await page.getByTestId('nav-tab-reports').click();
   await expect(page.getByText('STALE — Recalculate before issue.', { exact: true }).first()).toBeVisible();
   await expect(page.getByTestId('report-preview')).toContainText('2D Simplified Calculation');
-  await expect(page.getByTestId('report-preview')).toContainText('GC_ANCHOR_GUIDE_3EI');
+  await expect(page.getByTestId('report-preview')).toContainText('SIMPLIFIED_2D_L_SHAPE');
   const report = await page.evaluate(() => window.useAppStore.getState().activeReportContext);
   expect(report.input.nodes).toHaveLength(3);
   expect(report.input.segments.map(({ diameter }) => diameter)).toEqual([100, 100]);
@@ -291,19 +291,19 @@ test('Pipe Solver identifies FLUOR and 2D_BUNDLE methodologies and screening wor
   await page.getByTestId('pipe-solver-methodology').selectOption('FLUOR');
   await page.getByTestId('run-2d-calculation').click();
   await expect(page.getByTestId('2d-calculation-results')).toContainText('Screening Evaluation Results');
-  await expect(page.getByTestId('2d-calculation-results')).toContainText('Fluor Guided Cantilever (3EI/L³)');
+  await expect(page.getByTestId('2d-calculation-results')).toContainText('Fluor — Simplified 2D L-Shape');
   await page.getByTestId('nav-tab-reports').click();
   await expect(page.getByTestId('report-preview')).toContainText('2D Simplified Calculation (Screening)');
-  await expect(page.getByTestId('report-preview')).toContainText('GC_ANCHOR_GUIDE_3EI');
-  await expect(page.getByTestId('report-preview')).toContainText('Fluor Guided Cantilever (3EI/L³)');
+  await expect(page.getByTestId('report-preview')).toContainText('SIMPLIFIED_2D_L_SHAPE');
+  await expect(page.getByTestId('report-preview')).toContainText('Fluor — Simplified 2D L-Shape');
   await expect(page.getByTestId('report-preview')).toContainText('Simplified screening/design-aid calculation');
 
   await page.getByTestId('nav-tab-simpAnalysis').click();
   await page.getByTestId('pipe-solver-methodology').selectOption('2D_BUNDLE');
   await page.getByTestId('run-2d-calculation').click();
-  await expect(page.getByTestId('2d-calculation-results')).toContainText('Simp. 2D Bundle Equations (3EI/L³ + Friction)');
+  await expect(page.getByTestId('2d-calculation-results')).toContainText('Simp. 2D Bundle Equations — Simplified 2D L-Shape (+ Friction)');
   await page.getByTestId('nav-tab-reports').click();
-  await expect(page.getByTestId('report-preview')).toContainText('Simp. 2D Bundle Equations (3EI/L³ + Friction)');
+  await expect(page.getByTestId('report-preview')).toContainText('Simp. 2D Bundle Equations — Simplified 2D L-Shape (+ Friction)');
 
   // 2. 3D Solver (FLUOR then 2D_BUNDLE)
   await page.getByTestId('nav-tab-simpAnalysis').click();
@@ -611,8 +611,8 @@ async function openSingleLinePipeRackSubtab(page) {
   await page.goto('/Simplified_Analysis/');
   await page.getByTestId('nav-tab-simpAnalysis').click();
   await page.getByTestId('pipe-solver-subtab-piperack').click();
-  while (await page.locator('[data-testid="tab-panel-simpAnalysis"] button:has-text("X")').count() > 1) {
-    await page.locator('[data-testid="tab-panel-simpAnalysis"] button:has-text("X")').last().click();
+  while (await page.locator('[data-testid="tab-panel-simpAnalysis"] button[title^="Remove Line "]').count() > 1) {
+    await page.locator('[data-testid="tab-panel-simpAnalysis"] button[title^="Remove Line "]').last().click();
   }
   await expect(page.getByText('Piping Lines (1)')).toBeVisible();
 }

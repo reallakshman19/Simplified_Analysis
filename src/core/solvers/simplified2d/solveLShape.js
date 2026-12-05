@@ -72,19 +72,26 @@ export function solveLShape({
   const Sb_absorbU = (3 * E * od * deltaV_in) / (Lu_in * Lu_in);
   const S_node = Math.hypot(Sb_absorbV, Sb_absorbU);
 
-  const Lreq_v = Sa > 0 && deltaU_in > 0 ? Math.sqrt((3 * E * od * deltaU_in) / Sa) : 0;
-  const Lreq_u = Sa > 0 && deltaV_in > 0 ? Math.sqrt((3 * E * od * deltaV_in) / Sa) : 0;
-  const Lreq = Math.max(Lreq_v, Lreq_u);
+  const Lreq_v = Sa > 0 ? (deltaU_in > 0 ? Math.sqrt((3 * E * od * deltaU_in) / Sa) : 0) : null;
+  const Lreq_u = Sa > 0 ? (deltaV_in > 0 ? Math.sqrt((3 * E * od * deltaV_in) / Sa) : 0) : null;
+  const Lreq = Sa > 0 ? Math.max(Lreq_v, Lreq_u) : null;
 
   const genLeg = Math.max(netU_in, netV_in);
   const absLeg = Math.min(Lu_in, Lv_in);
   const dx = genLeg * strain;
   const Scalc = S_node;
-  const ratio = Sa > 0 && Number.isFinite(Scalc) ? Scalc / Sa : 0;
+  const ratio = Sa > 0 && Number.isFinite(Scalc) ? Scalc / Sa : null;
   const status = evaluateScreeningStatus(ratio);
 
   const uAxis = classification.uAxis || 'X';
   const vAxis = classification.vAxis || 'Y';
+  const signedU = legs.reduce((sum,leg)=>sum+leg.du_in,0)*strain;
+  const signedV = legs.reduce((sum,leg)=>sum+leg.dv_in,0)*strain;
+  const I = resolved.I_in4;
+  const axisReactions = I === null ? null : {
+    [uAxis]: { delta:signedU, force:3*E*I*signedU/Lv_in**3, bendingLegIn:Lv_in, stress:Sb_absorbV },
+    [vAxis]: { delta:signedV, force:3*E*I*signedV/Lu_in**3, bendingLegIn:Lu_in, stress:Sb_absorbU },
+  };
 
   return {
     status,
@@ -94,6 +101,7 @@ export function solveLShape({
       Lreq,
       Lreq_u,
       Lreq_v,
+      axisReactions,
       Scalc,
       S_node,
       Sb_absorbU,
@@ -139,7 +147,7 @@ export function solveLShape({
         id: 'SIMPLIFIED_2D_REQUIRED_LEG',
         name: 'Required perpendicular absorbing leg',
         expression: 'Lreq = max(sqrt(3·E·OD·delta_u / Sa), sqrt(3·E·OD·delta_v / Sa))',
-        substitution: `Lreq = ${Lreq.toFixed(2)} in (ratio = ${ratio.toFixed(4)})`,
+        substitution: `Lreq = ${Lreq?.toFixed(2) ?? 'unavailable'} in (ratio = ${ratio?.toFixed(4) ?? 'unavailable'})`,
         values: { Lreq_u, Lreq_v, Lreq, Sa, ratio },
         units: 'in',
         result: Lreq,

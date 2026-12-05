@@ -23,7 +23,7 @@
       "sourceFormat": "Pipe Solver Manual 2D Z-Shape UI input",
       "route": "Z-Shape: Vx1=18 ft, Vx2=12 ft, Vy=24 ft (XY plane)",
       "methodology": "FLUOR",
-      "methodIdExpected": "GC_ANCHOR_GUIDE_3EI",
+      "methodIdExpected": "SIMPLIFIED_2D_Z_SHAPE",
       "confirmedInputs": {
         "unitSystem": "Imperial",
         "material": "Carbon Steel",
@@ -41,10 +41,10 @@
         "overallStatus": "SCREENING_ONLY",
         "axes.X.delta": 0.81,
         "axes.X.force": 79.29874128495246,
-        "axes.X.stress": 5376.3427734375,
+        "axes.X.stress": 7981.148612550019,
         "axes.Y.delta": 0.648,
-        "axes.Y.force": 32.48076443031653,
-        "axes.Y.stress": 2752.6875
+        "axes.Y.force": 116.00273010827334,
+        "axes.Y.stress": 5898.616071428573
       },
       "governingEditField": "pipe-solver-profile-Vx1",
       "governingEditNewValue": "22"
@@ -56,7 +56,7 @@
       "sourceFile": "benchmarks/pilot-samples/pilot-sample-02-imported-2d.pcf",
       "route": "L-bend XY plane: (0,0,0) -> (180in,0,0) -> (180in,300in,0) = 15 ft X, 25 ft Y",
       "methodology": "2D_BUNDLE",
-      "methodIdExpected": "GC_ANCHOR_GUIDE_3EI",
+      "methodIdExpected": "SIMPLIFIED_2D_L_SHAPE",
       "confirmedInputs": {
         "unitSystem": "Imperial",
         "material": "Carbon Steel",
@@ -111,7 +111,7 @@
         "axes.Y.stress": 1355.7106018066409,
         "axes.Z.force": 18.14203511407278,
         "axes.Z.stress": 906.6107142857143,
-        "flange.status": "PASS",
+        "flange.status": "SCREENING_ONLY",
         "flange.ratingPsi": 655,
         "flange.gasketG_in": 10.625,
         "flange.equivalentLoad": 16154.330317133717,
@@ -135,7 +135,13 @@
         "allowableStressPsi": 20000,
         "frictionFactor": 0.3,
         "lines": [
-          { "id": "line-1", "sizeNps": 8, "schedule": "40", "material": "Carbon Steel", "tOperate_F": 400 }
+          {
+            "id": "line-1",
+            "sizeNps": 8,
+            "schedule": "40",
+            "material": "Carbon Steel",
+            "tOperate_F": 400
+          }
         ]
       },
       "expected": {
@@ -143,7 +149,7 @@
         "line0.deltaIn": 2.16,
         "line0.loopOrder": 156.6,
         "line0.L_req_ft": 23.185191933645925,
-        "line0.W_ft": 3.0,
+        "line0.W_ft": 3,
         "line0.H_ft": 10.092595966822962
       },
       "governingEditField": "Spacing Step",
@@ -164,8 +170,20 @@
         "frictionFactor": 0.3,
         "numTiers": 4,
         "lines": [
-          { "id": "line-outer", "sizeNps": 10, "schedule": "40", "material": "Carbon Steel", "tOperate_F": 500 },
-          { "id": "line-inner", "sizeNps": 6, "schedule": "40", "material": "Carbon Steel", "tOperate_F": 350 }
+          {
+            "id": "line-outer",
+            "sizeNps": 10,
+            "schedule": "40",
+            "material": "Carbon Steel",
+            "tOperate_F": 500
+          },
+          {
+            "id": "line-inner",
+            "sizeNps": 6,
+            "schedule": "40",
+            "material": "Carbon Steel",
+            "tOperate_F": 350
+          }
         ]
       },
       "expected": {
@@ -173,12 +191,12 @@
         "outer.deltaIn": 3.62,
         "outer.loopOrder": 582.096,
         "outer.L_req_ft": 43.246162582650044,
-        "outer.W_ft": 9.0,
+        "outer.W_ft": 9,
         "outer.H_ft": 17.123081291325022,
         "inner.deltaIn": 2.26,
         "inner.loopOrder": 63.506,
         "inner.L_req_ft": 27.16651393106349,
-        "inner.W_ft": 3.0,
+        "inner.W_ft": 3,
         "inner.H_ft": 12.083256965531746
       },
       "governingEditField": "Anchor Dist",

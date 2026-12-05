@@ -1,3 +1,4 @@
+import {radialMomentInteraction} from '../equipment/equipmentLoads.js';
 import { solveRackLoopOrder } from './solveRackLoopOrder.js';
 import { readFiniteNumber } from '../readFiniteNumber.js';
 import { getWorstStatus } from '../../../engineering-methods/statusSeverity.js';
@@ -22,9 +23,7 @@ function evaluateMist(line) {
       diagnostics: [{ severity: 'ERROR', code: 'MIST_VENDOR_LOADS_MISSING', message: `Line ${line.id} requires finite radial and moment loads and positive, finite allowables for both.` }]
     };
   }
-  const radialRatio = Math.abs(radialLoad) / radialAllowable;
-  const momentRatio = Math.abs(momentLoad) / momentAllowable;
-  const interactionRatio = radialRatio + momentRatio;
+  const interactionRatio = radialMomentInteraction({radial:radialLoad,moment:momentLoad,radialAllowable,momentAllowable});
   return {
     methodId: 'MIST_NOZZLE_SCREENING',
     formulaIds: ['MIST_VENDOR_LOAD_SCREENING'],
@@ -142,7 +141,7 @@ export function solvePipeRack(lines = [], globalSettings = {}, methodology = 'FL
       {
         id: FORMULA_ID,
         name: 'Required loop leg',
-        expression: 'L_req_ft = sqrt(3 * E * OD * delta / (144 * S_allow)) * loopLengthMultiplier',
+        expression: 'L_req_ft = sqrt(3 * E * OD * abs(delta) / (144 * S_allow)) * loopLengthMultiplier',
         values: { loopLengthMultiplier: loopOrderResult.summary.loopLengthMultiplier, lines: loopOrderResult.lineResults },
       }
     ],
@@ -151,12 +150,15 @@ export function solvePipeRack(lines = [], globalSettings = {}, methodology = 'FL
     assumptions: [
       'Pipe rack loop sizing is a simplified loop-order and layout screening method.',
       'Detailed stress/nozzle qualification must be performed in dedicated stress software before final issue.',
-      'Loop ordering by I×δ: higher stiffness × higher displacement pipes placed on lower tiers.'
+      'Loop ordering by I×δ: higher stiffness × higher displacement pipes placed on lower tiers.',
+      `Expansion displacement basis: expansionLengthFactor = ${loopOrderResult.summary?.expansionLengthFactor ?? 0.5} × anchorDistanceFt.`
     ],
     meta: {
       methodology,
       methodologyUsed,
       anchorDistanceFt,
+      expansionLengthFt: loopOrderResult.summary?.expansionLengthFt ?? null,
+      expansionLengthFactor: loopOrderResult.summary?.expansionLengthFactor ?? 0.5,
       allowableStressPsi: loopOrderResult.summary?.allowableStressPsi ?? null,
       defaultSpacingFt,
       defaultSpacingSource: spacingSource,

@@ -16,6 +16,8 @@ export const PIPE_SOLVER_METHODS = Object.freeze(['FLUOR', '2D_BUNDLE']);
 const frictionFactor = 0.3;
 const shortDropLimit_ft = 3;
 const allowableStressPsi = 20000;
+const hotModulusPsi = 28_300_000;
+const expansionInPerFt = 0.0182;
 const pipe = L_Bend_GM.inputs;
 const profileDefaults = { Vx: 25, Vy: 16.5, Vx1: 18, Vx2: 14, L: 100, W: 10, H: 16 };
 const noVessel = { vesselOD: 0, vesselThk: 0, nozzleRad: 0, designPress: 0, flangeClass: 150, momentArm: 0, flangeCheckApplicable: false };
@@ -34,8 +36,6 @@ function route(coordinates) {
 
 /** @param {Coordinate} net Absolute anchor separations in feet. @param {Coordinate} bending Perpendicular lengths in feet. */
 function guidedAxes(net, bending, multiplier) {
-  const hotModulusPsi = 28_300_000;
-  const expansionInPerFt = 0.0182;
   const odIn = 8.625;
   const idIn = 7.981;
   const inertiaIn4 = Math.PI * (odIn ** 4 - idIn ** 4) / 64;
@@ -54,7 +54,86 @@ function expectationsByMethod(build) {
   return { FLUOR: build('FLUOR', 1), '2D_BUNDLE': build('2D_BUNDLE', 1.3) };
 }
 
-function configure2D(id, label, geometry, reference, net, bending, status) {
+function simplified2DAxes(shape, geometry, multiplier) {
+  const odIn = 8.625;
+  const idIn = 7.981;
+  const wtIn = (odIn - idIn) / 2;
+  const inertiaIn4 = Math.PI * (odIn ** 4 - idIn ** 4) / 64;
+  const strain = expansionInPerFt / 12;
+  const E = hotModulusPsi;
+  const maxStress = allowableStressPsi;
+  const zeroRow = { netDiff: 0, bendingLeg: 0, delta: 0, force: 0, stress: 0, maxStress, status: 'PASS' };
+
+  if (shape === 'L-Shape') {
+    const Vx = 25;
+    const Vy = 16.5;
+    const dX = Vx * 12 * strain;
+    const dY = Vy * 12 * strain;
+    const Lv = Vy * 12;
+    const Lu = Vx * 12;
+    const fX = multiplier * 3 * E * inertiaIn4 * dX / Lv ** 3;
+    const sX = 3 * E * odIn * dX / Lv ** 2;
+    const fY = multiplier * 3 * E * inertiaIn4 * dY / Lu ** 3;
+    const sY = 3 * E * odIn * dY / Lu ** 2;
+    return {
+      X: { netDiff: Vx, bendingLeg: Vy, delta: dX, force: fX, stress: sX, maxStress, status: sX <= maxStress ? 'PASS' : 'FAIL' },
+      Y: { netDiff: Vy, bendingLeg: Vx, delta: dY, force: fY, stress: sY, maxStress, status: sY <= maxStress ? 'PASS' : 'FAIL' },
+      Z: { ...zeroRow },
+    };
+  }
+  if (shape === 'Z-Shape') {
+    const Vx1 = 18;
+    const Vx2 = 14;
+    const Vy = geometry.Vy ?? 20;
+    const La1 = Vx1 * 12;
+    const La2 = Vx2 * 12;
+    const Lb = Vy * 12;
+    const dA = (La1 + La2) * strain;
+    const dB = Lb * strain;
+    const denom = La1 ** 3 + La2 ** 3;
+    const dB1 = dB * (La1 ** 3) / denom;
+    const dB2 = dB * (La2 ** 3) / denom;
+    const sbOff = 3 * E * odIn * dA / Lb ** 2;
+    const sb1 = 3 * E * odIn * dB1 / La1 ** 2;
+    const sb2 = 3 * E * odIn * dB2 / La2 ** 2;
+    const sMaxX = Math.max(Math.hypot(sbOff, sb1), Math.hypot(sbOff, sb2));
+    const sMaxY = Math.max(sb1, sb2);
+    const fX = multiplier * 3 * E * inertiaIn4 * dA / Lb ** 3;
+    const fY = multiplier * 3 * E * inertiaIn4 * dB / denom;
+    return {
+      X: { netDiff: Vx1 + Vx2, bendingLeg: Vy, delta: dA, force: fX, stress: sMaxX, maxStress, status: sMaxX <= maxStress ? 'PASS' : 'FAIL' },
+      Y: { netDiff: Vy, bendingLeg: Vx1 + Vx2, delta: dB, force: fY, stress: sMaxY, maxStress, status: sMaxY <= maxStress ? 'PASS' : 'FAIL' },
+      Z: { ...zeroRow },
+    };
+  }
+  const S = geometry.L ?? 100;
+  const G = geometry.L ?? 100;
+  const H = geometry.H ?? 16;
+  const W = geometry.W ?? 10;
+  const R = 1.5 * odIn;
+  const Rft = R / 12;
+  const h = (wtIn * R) / (((odIn - wtIn) / 2) ** 2);
+  const k = Math.max(1.65 / h, 1.0);
+  const beta = Math.max(0.9 / (h ** (2 / 3)), 1.0);
+  const Lloop = 2 * Math.PI * Rft * k + 2 * H + G - 8 * Rft;
+  const Zbar = (Math.PI * Rft * k + W + H - 4 * Rft) * H / Lloop;
+  const AA = (2 * W + H - 6 * Rft) * (H ** 2) / 2;
+  const BB = ((H - 2 * Rft) ** 3) / 6;
+  const CC = (((H ** 2) + 3 * (Rft ** 2) - 2 * H * Rft) * Math.PI / 4 + H * Rft - 2 * (Rft ** 2)) * 4 * Rft * k;
+  const Ix = AA + BB + CC - (Zbar ** 2) * Lloop;
+  const deltaX = S * expansionInPerFt;
+  const Zsec = inertiaIn4 / (odIn / 2);
+  const Fx = E * inertiaIn4 * deltaX / (Ix * 1728);
+  const Fz = G === 0 ? 0 : (Fx * Zbar) / G;
+  const stressLoop = Math.max(((H - Zbar) * 12 * Fx) * beta / Zsec, (Zbar * 12 * Fx) * beta / Zsec);
+  return {
+    X: { netDiff: S, bendingLeg: 2 * H, delta: deltaX, force: multiplier * Fx, stress: stressLoop, maxStress, status: stressLoop <= maxStress ? 'PASS' : 'FAIL' },
+    Y: { ...zeroRow, force: multiplier * Fz },
+    Z: { ...zeroRow },
+  };
+}
+
+function configure2D(id, label, geometry, reference, status) {
   return {
     id, label, subtab: '2d',
     inputs: { shape: label, geometry: { ...profileDefaults, ...geometry }, pipe, frictionFactor, shortDropLimit_ft },
@@ -68,15 +147,14 @@ function configure2D(id, label, geometry, reference, net, bending, status) {
     },
     expectations: expectationsByMethod((method, multiplier) => ({
       status,
-      axes: guidedAxes(net, bending, multiplier),
-      meta: { shortDropsIgnored: 0 },
+      axes: simplified2DAxes(label, { ...profileDefaults, ...geometry }, multiplier),
     })),
   };
 }
 
-const l2D = configure2D('2d-l', 'L-Shape', {}, route([[0, 0, 0], [25, 0, 0], [25, 16.5, 0]]), [25, 16.5, 0], [16.5, 25, 41.5], 'SCREENING_ONLY');
-const z2D = configure2D('2d-z', 'Z-Shape', { Vy: 20 }, route([[0, 0, 0], [18, 0, 0], [18, 20, 0], [32, 20, 0]]), [32, 20, 0], [20, 32, 52], 'SCREENING_ONLY');
-const u2D = configure2D('2d-u', 'U-Loop', {}, route([[0, 0, 0], [45, 0, 0], [45, 16, 0], [55, 16, 0], [55, 0, 0], [100, 0, 0]]), [100, 0, 0], [32, 100, 132], 'SCREENING_ONLY');
+const l2D = configure2D('2d-l', 'L-Shape', {}, route([[0, 0, 0], [25, 0, 0], [25, 16.5, 0]]), 'SCREENING_ONLY');
+const z2D = configure2D('2d-z', 'Z-Shape', { Vy: 20 }, route([[0, 0, 0], [18, 0, 0], [18, 20, 0], [32, 20, 0]]), 'SCREENING_ONLY');
+const u2D = configure2D('2d-u', 'U-Loop', {}, route([[0, 0, 0], [45, 0, 0], [45, 16, 0], [55, 16, 0], [55, 0, 0], [100, 0, 0]]), 'SCREENING_ONLY');
 
 const missingMist = {
   interactionRatio: null,
@@ -98,15 +176,15 @@ function configure3D(id, label, reference, net, bending, shortDropsIgnored, stat
   };
 }
 
-const l3D = configure3D('3d-l', 'L-bend', L_Bend_GM, [16.5, 25, 0], [25, 16.5, 41.5], 0, 'SCREENING_ONLY', missingMist, { status: 'PASS' });
+const l3D = configure3D('3d-l', 'L-bend', L_Bend_GM, [16.5, 25, 0], [25, 16.5, 41.5], 0, 'SCREENING_ONLY', missingMist, { status: 'SCREENING_ONLY' });
 const z3D = configure3D('3d-z', 'Z-offset', {
   ...L_Bend_GM,
   ...route([[0, 0, 0], [18, 0, 0], [18, 0, 20], [32, 0, 20]]),
-}, [32, 0, 20], [20, 52, 32], 0, 'SCREENING_ONLY', missingMist, { status: 'PASS' });
+}, [32, 0, 20], [20, 52, 32], 0, 'SCREENING_ONLY', missingMist, { status: 'SCREENING_ONLY' });
 const u3D = configure3D('3d-u', 'U-Loop', {
   ...L_Bend_GM,
   ...route([[0, 0, 0], [45, 0, 0], [45, 0, 16], [55, 0, 16], [55, 0, 0], [100, 0, 0]]),
-}, [100, 0, 0], [32, 132, 100], 0, 'SCREENING_ONLY', missingMist, { status: 'PASS' });
+}, [100, 0, 0], [32, 132, 100], 0, 'SCREENING_ONLY', missingMist, { status: 'SCREENING_ONLY' });
 const multiplane3D = configure3D('3d-ten-leg', 'Ten-leg multiplane', {
   ...MultiPlane_10Leg_GM,
   vessel: { ...MultiPlane_10Leg_GM.vessel, vendorNozzleLoads: { F_r: 1000, M_l: 2000, M_c: 3000 } },
@@ -214,7 +292,7 @@ export const PIPE_SOLVER_MOCKS = Object.freeze({
   debug: [PIPE_SOLVER_DEBUG_MOCKS.find(({ id }) => id === 'debug-trace')],
 });
 
-const overstress2D = configure2D('2d-u-overstress', 'U-Loop', { H: 10 }, route([[0, 0, 0], [45, 0, 0], [45, 10, 0], [55, 10, 0], [55, 0, 0], [100, 0, 0]]), [100, 0, 0], [20, 100, 120], 'FAILED');
+const overstress2D = configure2D('2d-u-overstress', 'U-Loop', { H: 5 }, route([[0, 0, 0], [45, 0, 0], [45, 5, 0], [55, 5, 0], [55, 0, 0], [100, 0, 0]]), 'FAILED');
 
 export const PIPE_SOLVER_REGRESSION_MOCKS = Object.freeze([
   { ...overstress2D, label: 'U-Loop overstress' },

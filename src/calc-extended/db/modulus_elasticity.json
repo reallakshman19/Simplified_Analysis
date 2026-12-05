@@ -3,6 +3,9 @@
     "material": "Carbon Steel",
     "carbon_content": "<= 0.30%",
     "data": [
+      { "temp_F": -325, "modulus_ksi": 31.4 },
+      { "temp_F": -200, "modulus_ksi": 30.8 },
+      { "temp_F": -100, "modulus_ksi": 30.2 },
       { "temp_F": 70, "modulus_ksi": 29.5 },
       { "temp_F": 200, "modulus_ksi": 28.8 },
       { "temp_F": 300, "modulus_ksi": 28.3 },
@@ -15,6 +18,9 @@
   {
     "material": "Austenitic Stainless Steel 18 Cr 8 Ni",
     "data": [
+      { "temp_F": -325, "modulus_ksi": 30.3 },
+      { "temp_F": -200, "modulus_ksi": 29.7 },
+      { "temp_F": -100, "modulus_ksi": 29.0 },
       { "temp_F": 70, "modulus_ksi": 28.3 },
       { "temp_F": 200, "modulus_ksi": 27.6 },
       { "temp_F": 300, "modulus_ksi": 27.0 },

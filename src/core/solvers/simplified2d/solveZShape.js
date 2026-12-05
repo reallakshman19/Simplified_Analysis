@@ -96,7 +96,7 @@ export function solveZShape({
   // Axial demand absorbed by transverse middle leg Lb
   const deltaA_in = axialSpan_in * strain;
   const Sb_offset = (3 * E * od * deltaA_in) / (Lb * Lb);
-  const Lreq_offset = Sa > 0 && deltaA_in > 0 ? Math.sqrt((3 * E * od * deltaA_in) / Sa) : 0;
+  const Lreq_offset = Sa > 0 ? (deltaA_in > 0 ? Math.sqrt((3 * E * od * deltaA_in) / Sa) : 0) : null;
 
   // Transverse expansion deltaB shared across La1 & La2 under common shear F_b
   const deltaB_in = Lb * strain;
@@ -110,11 +110,19 @@ export function solveZShape({
   const S_corner2 = Math.hypot(Sb_offset, Sb_leg2);
   const Scalc = Math.max(S_corner1, S_corner2);
   const Lreq = Lreq_offset;
-  const ratio = Sa > 0 && Number.isFinite(Scalc) ? Scalc / Sa : 0;
+  const ratio = Sa > 0 && Number.isFinite(Scalc) ? Scalc / Sa : null;
   const status = evaluateScreeningStatus(ratio);
 
   const axialAxis = legA1.axis;
   const transAxis = legTrans.axis;
+  const signedA = (netA1 + netA2) * strain;
+  const signedB = (transAxis === legTrans.uAxis ? legTrans.du_in : legTrans.dv_in) * strain;
+  const I = resolved.I_in4;
+  // One common shear in the two series-compliant end legs, not their sum.
+  const axisReactions = I === null ? null : {
+    [axialAxis]: { delta: signedA, force: 3*E*I*signedA/Lb**3, bendingLegIn: Lb, stress: Scalc },
+    [transAxis]: { delta: signedB, force: 3*E*I*signedB/cubeSum, bendingLegIn: La1+La2, stress: Math.max(Sb_leg1,Sb_leg2) },
+  };
 
   return {
     status,
@@ -134,6 +142,7 @@ export function solveZShape({
       deltaB_in,
       deltaB1_in,
       deltaB2_in,
+      axialAxis, transverseAxis: transAxis, axisReactions,
       Sb_offset,
       Sb_leg1,
       Sb_leg2,
@@ -172,7 +181,7 @@ export function solveZShape({
         id: 'SIMPLIFIED_2D_REQUIRED_LEG',
         name: 'Required Z-bend offset leg length',
         expression: 'Lreq_offset = sqrt((3·E·OD·delta_a) / Sa)',
-        substitution: `Lreq_offset = ${Lreq_offset.toFixed(2)} in`,
+        substitution: `Lreq_offset = ${Lreq_offset?.toFixed(2) ?? 'unavailable'} in`,
         values: { E, od, deltaA_in, Sa, Lreq_offset },
         units: 'in',
         result: Lreq_offset,

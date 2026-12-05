@@ -11,9 +11,9 @@ import React from 'react';
 import { getTabQualificationStatus } from './tabBenchmarkSnapshot';
 
 const STATUS_STYLES = Object.freeze({
-  QUALIFIED: { background: '#14532d', borderColor: '#22c55e', color: '#dcfce7', label: 'Qualified' },
-  FAILED: { background: '#7f1d1d', borderColor: '#ef4444', color: '#fee2e2', label: 'Failed' },
-  NOT_RUN: { background: '#422006', borderColor: '#f59e0b', color: '#fef3c7', label: 'Not Run' },
+  QUALIFIED: { background: '#052e16', borderColor: '#22c55e', color: '#bbf7d0', label: 'Qualified', shortLabel: 'Q' },
+  FAILED: { background: '#450a0a', borderColor: '#ef4444', color: '#fecaca', label: 'Failed', shortLabel: 'F' },
+  NOT_RUN: { background: '#422006', borderColor: '#f59e0b', color: '#fde68a', label: 'Not Run', shortLabel: 'N' },
 });
 
 export function TabQualificationBadge({ tabId, compact }) {
@@ -24,20 +24,27 @@ export function TabQualificationBadge({ tabId, compact }) {
       data-testid={`tab-qualification-${tabId}`}
       data-status={status}
       title={`Benchmark qualification: ${presentation.label}`}
+      aria-label={`Benchmark qualification: ${presentation.label}`}
       style={{
+        display: 'inline-flex',
+        alignItems: 'center',
+        justifyContent: 'center',
         background: presentation.background,
         border: `1px solid ${presentation.borderColor}`,
         borderRadius: 999,
         color: presentation.color,
-        fontSize: compact ? 8 : 11,
+        fontSize: compact ? 8 : 10.5,
         fontWeight: 800,
-        letterSpacing: compact ? 0 : '0.03em',
+        letterSpacing: compact ? 0 : '0.04em',
         lineHeight: 1,
-        padding: compact ? '2px 4px' : '5px 8px',
+        minWidth: compact ? 15 : undefined,
+        height: compact ? 15 : undefined,
+        padding: compact ? '0 3px' : '4px 8px',
         textTransform: 'uppercase',
+        flexShrink: 0,
       }}
     >
-      {compact ? presentation.label.slice(0, 1) : presentation.label}
+      {compact ? presentation.shortLabel : presentation.label}
     </span>
   );
 }

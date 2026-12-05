@@ -104,7 +104,7 @@ export function solveOffset({
     const L = leg.length_in;
     const normalDisp = L > 0 ? Math.abs(signedDeltaU_in * leg.dv_in - signedDeltaV_in * leg.du_in) / L : 0;
     const Sb_diag = L > 0 ? (3 * E * od * normalDisp) / (L * L) : 0;
-    const Lreq_diag = Sa > 0 && normalDisp > 0 ? Math.sqrt((3 * E * od * normalDisp) / Sa) : 0;
+    const Lreq_diag = Sa > 0 ? (normalDisp > 0 ? Math.sqrt((3 * E * od * normalDisp) / Sa) : 0) : null;
     if (Sb_diag >= maxDiagStress) {
       maxDiagStress = Sb_diag;
       governingNormalDisp = normalDisp;
@@ -129,11 +129,11 @@ export function solveOffset({
   const Sb_orthoV = sumCubeV > 0 ? Math.max(...orthoV.map((l) => (3 * E * od * deltaU_in * l.length_in) / sumCubeV)) : 0;
 
   const Scalc = Math.max(maxDiagStress, Math.hypot(maxDiagStress, Math.max(Sb_orthoU, Sb_orthoV)));
-  const Lreq = Math.max(LreqDiagMax, Sa > 0 && deltaU_in > 0 && totalV_in > 0 ? Math.sqrt((3 * E * od * deltaU_in) / Sa) : 0);
+  const Lreq = Sa > 0 ? Math.max(LreqDiagMax, Sa > 0 && deltaU_in > 0 && totalV_in > 0 ? Math.sqrt((3 * E * od * deltaU_in) / Sa) : 0) : null;
   const genLeg = Math.max(totalU_in, totalV_in);
   const absLeg = governingDiagLen || Math.min(totalU_in, totalV_in);
   const dx = Math.max(deltaU_in, deltaV_in);
-  const ratio = Sa > 0 && Number.isFinite(Scalc) ? Scalc / Sa : 0;
+  const ratio = Sa > 0 && Number.isFinite(Scalc) ? Scalc / Sa : null;
   const status = evaluateScreeningStatus(ratio);
 
   return {

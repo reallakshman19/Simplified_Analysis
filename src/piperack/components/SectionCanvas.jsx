@@ -237,7 +237,7 @@ const PipeCrossSection = ({ line, onStartDrag }) => {
                     }}>
                         <div style={{ color: '#020617', marginBottom: '2px', fontSize: '11px', borderBottom: '1px solid #1e293b', paddingBottom: '2px' }}>{line.id}</div>
                         <div style={{ fontSize: '9px', color: '#f1f5f9', lineHeight: '1.3' }}>{line.sizeNps}" {line.service ? line.service.split('-')[0] : 'Proc'}</div>
-                        <div style={{ fontSize: '8px', color: '#e2e8f0', lineHeight: '1.3' }}>Ins: {line.insulationThk || 0}mm | Gd: {line.guide_mm || 0}mm</div>
+                        <div style={{ fontSize: '8px', color: '#e2e8f0', lineHeight: '1.3' }}>Ins: {line.insulationThk || 0}mm | Gd: {line.guide_mm ?? 0}mm</div>
                         <div style={{ fontSize: '8px', color: '#e2e8f0', lineHeight: '1.3' }}>Stg: {line.stagger ? 'Y' : 'N'} | Flg: {hasFlange ? 'Y' : 'N'}</div>
                     </div>
                 </Html>

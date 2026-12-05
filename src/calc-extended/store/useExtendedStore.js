@@ -1,3 +1,4 @@
+import {inheritedValue} from '../../core/settings/resolveFrameSettings.js';
 import { create } from 'zustand';
 import { useAppStore } from '../../store/appStore.js';
 import { useSketchStore } from '../../sketcher/SketcherStore.js';
@@ -38,6 +39,7 @@ function buildInitialState() {
     methodology: 'FLUOR', // 'FLUOR' | '2D_BUNDLE'
     activeSubTab: 'workspace', // 'workspace' | '2d' | '3d' | 'piperack' | 'config'
     isMockSession: false,
+    legacyOverrides: [],
     pulledSettings,
 
     // UI State
@@ -102,6 +104,7 @@ function buildInitialState() {
       specConfirmed: false,
     },
     projectLoadSequence: 0,
+    engineeringProject: null,
   };
 }
 
@@ -118,23 +121,22 @@ export const useExtendedStore = create((set, get) => ({
     );
     const next = resolveEngineeringSettings(pulledSettings);
     const prev = previousSnapshot ? resolveEngineeringSettings(previousSnapshot) : null;
-    const pick = (currentVal, prevDefault, nextDefault) => (
-      force || !prev || currentVal === prevDefault ? nextDefault : currentVal
-    );
+    const pick=(key,current,previous,next)=>inheritedValue({current,previous,next,explicit:state.legacyOverrides?.includes(key),force});
     return {
       pulledSettings,
+      legacyOverrides:force?[]:state.legacyOverrides??[],
       inputs: {
         ...state.inputs,
-        material: pick(state.inputs.material, prev?.defaultMaterial, next.defaultMaterial),
-        tInstall: pick(state.inputs.tInstall, prev?.defaultInstallTemp_F, next.defaultInstallTemp_F),
-        tOperate: pick(state.inputs.tOperate, prev?.defaultOperateTemp_F, next.defaultOperateTemp_F),
-        frictionFactor: pick(state.inputs.frictionFactor, prev?.rackFrictionFactor, next.rackFrictionFactor),
-        corrosionAllowance: pick(state.inputs.corrosionAllowance, prev?.corrosionAllowance_in, next.corrosionAllowance_in),
-        millTolerance: pick(state.inputs.millTolerance, prev?.millTolerance_pct, next.millTolerance_pct),
+        material: pick('material',state.inputs.material, prev?.defaultMaterial, next.defaultMaterial),
+        tInstall: pick('tInstall',state.inputs.tInstall, prev?.defaultInstallTemp_F, next.defaultInstallTemp_F),
+        tOperate: pick('tOperate',state.inputs.tOperate, prev?.defaultOperateTemp_F, next.defaultOperateTemp_F),
+        frictionFactor: pick('frictionFactor',state.inputs.frictionFactor, prev?.rackFrictionFactor, next.rackFrictionFactor),
+        corrosionAllowance: pick('corrosionAllowance',state.inputs.corrosionAllowance, prev?.corrosionAllowance_in, next.corrosionAllowance_in),
+        millTolerance: pick('millTolerance',state.inputs.millTolerance, prev?.millTolerance_pct, next.millTolerance_pct),
       },
       constraints: {
         ...state.constraints,
-        maxStress: pick(state.constraints.maxStress, prev?.allowableStressPsi, next.allowableStressPsi),
+        maxStress: pick('maxStress',state.constraints.maxStress, prev?.allowableStressPsi, next.allowableStressPsi),
       },
       imported2D: force
         ? state.imported2D
@@ -155,67 +157,13 @@ export const useExtendedStore = create((set, get) => ({
         }
   )),
   setActiveSubTab: (tab) => set({ activeSubTab: tab }),
+  updateEngineeringProject: (patch) => set(state=>({engineeringProject:{...state.engineeringProject,...structuredClone(patch)}})),
   setActiveView: (view) => set({ activeView: view }),
   setHeatmapMode: (mode) => set({ heatmapMode: mode }),
   update2DShape: (shape) => set(state => ({ manual2DProfile: { ...state.manual2DProfile, shape } })),
   update2DDimension: (key, value) => set(state => ({
     manual2DProfile: { ...state.manual2DProfile, geometry: { ...state.manual2DProfile.geometry, [key]: value } },
   })),
-  setImported2DAnchors: (anchorsOrUpdater) => set((state) => {
-    const current = state.imported2D || { analysisPayload: null, anchors: { anchor1: '', anchor2: '' }, specConfirmed: false };
-    const nextAnchors = typeof anchorsOrUpdater === 'function'
-      ? anchorsOrUpdater(current.anchors || {})
-      : (anchorsOrUpdater || {});
-    return {
-      imported2D: {
-        ...current,
-        anchors: {
-          anchor1: nextAnchors?.anchor1 || '',
-          anchor2: nextAnchors?.anchor2 || '',
-        },
-      },
-    };
-  }),
-  setImported2DSpecConfirmed: (specConfirmed) => set((state) => {
-    const current = state.imported2D || { analysisPayload: null, anchors: { anchor1: '', anchor2: '' }, specConfirmed: false };
-    return {
-      imported2D: {
-        ...current,
-        specConfirmed: Boolean(specConfirmed),
-      },
-    };
-  }),
-  setImported2DSpecConfirmed: (specConfirmed) => set((state) => {
-    const current = state.imported2D || { analysisPayload: null, anchors: { anchor1: '', anchor2: '' }, specConfirmed: false };
-    return {
-      imported2D: {
-        ...current,
-        specConfirmed: Boolean(specConfirmed),
-      },
-    };
-  }),
-  syncImported2DFromPayload: (analysisPayload, importedRoute = null) => set(() => {
-    if (!analysisPayload || analysisPayload?.schemaVersion !== 'simplified-2d-v1') {
-      return {
-        imported2D: {
-          analysisPayload: null,
-          anchors: { anchor1: '', anchor2: '' },
-          specConfirmed: false,
-        },
-      };
-    }
-    return {
-      imported2D: {
-        analysisPayload,
-        anchors: {
-          anchor1: importedRoute?.anchors?.anchor1 || '',
-          anchor2: importedRoute?.anchors?.anchor2 || '',
-        },
-        specConfirmed: false,
-      },
-    };
-  }),
-
   setImported2DAnchors: (anchorsOrUpdater) => set((state) => {
     const current = state.imported2D || { analysisPayload: null, anchors: { anchor1: '', anchor2: '' }, specConfirmed: false };
     const nextAnchors = typeof anchorsOrUpdater === 'function'
@@ -264,6 +212,7 @@ export const useExtendedStore = create((set, get) => ({
 
   updateInput: (key, value) => set((state) => ({
     inputs: { ...state.inputs, [key]: value },
+    legacyOverrides:[...new Set([...(state.legacyOverrides??[]),key])],
     imported2D: state.imported2D
       ? { ...state.imported2D, specConfirmed: false }
       : { analysisPayload: null, anchors: { anchor1: '', anchor2: '' }, specConfirmed: false },
@@ -278,7 +227,8 @@ export const useExtendedStore = create((set, get) => ({
   })),
 
   updateConstraint: (key, value) => set((state) => ({
-    constraints: { ...state.constraints, [key]: value }
+    constraints: { ...state.constraints, [key]: value },
+    legacyOverrides:[...new Set([...(state.legacyOverrides??[]),key])]
   })),
 
   // One-way hydration from canonical geometry.
@@ -426,7 +376,7 @@ export const useExtendedStore = create((set, get) => ({
 
 // Invalidate only on calculation inputs, not on navigation or rendering.
 useExtendedStore.subscribe((state, previous) => {
-  if (['nodes', 'segments', 'anchors', 'inputs', 'vessel', 'constraints', 'boundaryMovement', 'methodology', 'manual2DProfile', 'imported2D'].some(key => state[key] !== previous[key])) {
+  if (['nodes', 'segments', 'anchors', 'inputs', 'vessel', 'constraints', 'boundaryMovement', 'methodology', 'manual2DProfile', 'imported2D','engineeringProject'].some(key => state[key] !== previous[key])) {
     useAppStore.getState().markResultsStale();
     if (state.results) {
       const { calculationStatus } = computeExtendedStatus(state.nodes, state.segments, state.anchors);

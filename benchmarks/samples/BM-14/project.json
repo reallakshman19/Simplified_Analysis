@@ -1,0 +1,90 @@
+{
+  "geometry": {
+    "unit": "mm",
+    "source": "BM-14 analytical beam",
+    "title": "Corroded flexible beam with gravity and pressure thrust",
+    "nodes": [
+      {
+        "id": "A",
+        "x": 0,
+        "y": 0,
+        "z": 0,
+        "meta": {
+          "sketcherSupport": {
+            "restraint": {
+              "x": true,
+              "y": true,
+              "z": true,
+              "rx": true
+            }
+          }
+        }
+      },
+      {
+        "id": "B",
+        "x": 1000,
+        "y": 0,
+        "z": 0,
+        "meta": {
+          "sketcherSupport": {
+            "restraint": {
+              "y": true,
+              "z": true
+            }
+          }
+        }
+      }
+    ],
+    "segments": [
+      {
+        "id": "P",
+        "startNodeId": "A",
+        "endNodeId": "B",
+        "type": "PIPE",
+        "material": "Carbon Steel",
+        "diameter": 100,
+        "thickness": 5,
+        "meta": {
+          "od_mm": 100,
+          "wall_mm": 5,
+          "modulusMPa": 200000,
+          "thermalStrain": -0.0005,
+          "massKg": 100,
+          "bendingFlexibility": 2
+        }
+      }
+    ]
+  },
+  "settings": {
+    "accelerationMmS2": [
+      0,
+      -10000,
+      0
+    ],
+    "pressureThrusts": [
+      {
+        "nodeId": "B",
+        "pressureMPa": 2,
+        "effectiveAreaMm2": 500,
+        "direction": [
+          1,
+          0,
+          0
+        ]
+      }
+    ],
+    "millTolerance": 12.5,
+    "corrosionMm": 0.5
+  },
+  "expected": {
+    "areaMm2": 1170.1941760769855,
+    "inertiaMm4": 1353772.958520063,
+    "uxMm": -0.4957272048500854,
+    "fxN": -1000,
+    "fyN": 500,
+    "rotationRad": 0.00030778179165446206,
+    "maxMomentNmm": 125000,
+    "governingPositionMm": 500,
+    "nominalMaxEquivalentStressMPa": 5.47128590479984
+  }
+}

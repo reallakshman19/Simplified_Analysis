@@ -1,32 +1,35 @@
 import React from 'react';
+import { Sliders, X } from 'lucide-react';
 import { useAnalysisStore } from './AnalysisStore';
 import { resolveEffectivePipeSection } from '../core/solvers/gc3d/GC3DCalcEngine.js';
+import { StatusBadge } from '../ui';
 
 const Field = ({ label, value, unit }) => (
-  <div style={{ display: 'flex', justifyContent: 'space-between', padding: '2px 0', fontSize: '0.8rem' }}>
-    <span style={{ color: '#94a3b8' }}>{label}</span>
-    <span style={{ color: '#f1f5f9', fontFamily: 'monospace' }}>
+  <div className="flex justify-between items-center py-0.5 text-xs">
+    <span className="text-slate-400">{label}</span>
+    <span className="font-mono text-slate-100">
       {value != null ? value : '—'}
-      {unit && <span style={{ color: '#64748b', marginLeft: '4px' }}>{unit}</span>}
+      {unit && <span className="text-slate-500 ml-1">{unit}</span>}
     </span>
   </div>
 );
 
-/** Edit project pipe dimensions in inches for the active segment selection. */
+/** Edit project pipe dimensions and view selected segment/node properties inside the dock. */
 export const ComponentPanel = () => {
-  const selectedSegmentIds = useAnalysisStore(s => s.selectedSegmentIds);
-  const segments = useAnalysisStore(s => s.segments);
-  const fittingData = useAnalysisStore(s => s.fittingData);
-  const updateSegmentProperty = useAnalysisStore(s => s.updateSegmentProperty);
+  const selectedSegmentIds = useAnalysisStore((s) => s.selectedSegmentIds);
+  const segments = useAnalysisStore((s) => s.segments);
+  const fittingData = useAnalysisStore((s) => s.fittingData);
+  const updateSegmentProperty = useAnalysisStore((s) => s.updateSegmentProperty);
+  const clearSelection = useAnalysisStore((s) => s.clearSelection);
 
-  const selectedNodeId = useAnalysisStore(s => s.selectedNodeId);
-  const nodes = useAnalysisStore(s => s.nodes);
-  const nodeResults = useAnalysisStore(s => s.nodeResults);
-  const globalParams = useAnalysisStore(s => s.params);
+  const selectedNodeId = useAnalysisStore((s) => s.selectedNodeId);
+  const nodes = useAnalysisStore((s) => s.nodes);
+  const nodeResults = useAnalysisStore((s) => s.nodeResults);
+  const globalParams = useAnalysisStore((s) => s.params);
 
   if (selectedSegmentIds.size > 0) {
     const firstSegId = Array.from(selectedSegmentIds)[0];
-    const firstSeg = segments.find(s => s.id === firstSegId);
+    const firstSeg = segments.find((s) => s.id === firstSegId);
     if (!firstSeg) return null;
     const data = fittingData[firstSeg.id];
 
@@ -40,109 +43,188 @@ export const ComponentPanel = () => {
       updateSegmentProperty([...selectedSegmentIds], { [name]: val });
     };
 
-    const inputStyle = {
-      width: '100%',
-      background: '#0f172a',
-      border: '1px solid #334155',
-      color: '#f8fafc',
-      padding: '4px 8px',
-      borderRadius: '4px',
-      marginTop: '4px',
-      fontSize: '12px'
-    };
+    const effective = resolveEffectivePipeSection(firstSeg, globalParams);
 
     return (
-      <div style={{ width: '300px', background: '#1e293b', borderLeft: '1px solid #334155', display: 'flex', flexDirection: 'column', color: '#f8fafc' }}>
-        <div style={{ padding: '16px', borderBottom: '1px solid #334155', fontWeight: 'bold' }}>Segment Properties {selectedSegmentIds.size > 1 ? `(${selectedSegmentIds.size} selected)` : ''}</div>
-        <div style={{ padding: '16px', flex: 1, overflowY: 'auto' }}>
-          {selectedSegmentIds.size === 1 && (
-             <>
-                <p style={{ marginBottom: '8px' }}>ID: <span style={{ color: '#38bdf8' }}>{firstSeg.id}</span></p>
-                <p style={{ marginBottom: '8px' }}>Type: {firstSeg.compType}</p>
-                <Field label="Length" value={firstSeg.length_in?.toFixed(1)} unit="in" />
-                <p style={{ marginBottom: '16px', marginTop: '8px' }}>Axis: {firstSeg.axis}</p>
+      <div className="ws-card" data-testid="3d-simplified-properties-panel">
+        <div className="ws-card-header">
+          <span className="flex items-center gap-1.5">
+            <Sliders size={13} className="text-sky-400" aria-hidden="true" />
+            <span>
+              Segment Properties {selectedSegmentIds.size > 1 ? `(${selectedSegmentIds.size} selected)` : ''}
+            </span>
+          </span>
+          <button
+            type="button"
+            onClick={clearSelection}
+            title="Clear selection"
+            className="ws-btn ws-btn-sm ws-btn-ghost p-1"
+          >
+            <X size={12} aria-hidden="true" />
+          </button>
+        </div>
 
-                {/* Editable Deltas */}
-                <div style={{ marginBottom: '16px', background: '#0f172a', padding: '8px', borderRadius: '4px', border: '1px solid #334155' }}>
-                  <div style={{ fontSize: '11px', color: '#94a3b8', marginBottom: '8px' }}>Adjust End Node relative to Start (mm)</div>
+        <div className="p-3 space-y-3 text-xs">
+          {selectedSegmentIds.size === 1 && (
+            <>
+              <div className="grid grid-cols-2 gap-1.5">
+                <div className="ws-kpi">
+                  <span className="ws-kpi-label">Segment ID</span>
+                  <span className="ws-kpi-value text-xs text-sky-300 truncate">{firstSeg.id}</span>
+                </div>
+                <div className="ws-kpi">
+                  <span className="ws-kpi-label">Type / Axis</span>
+                  <span className="ws-kpi-value text-xs">
+                    {firstSeg.compType} · {firstSeg.axis || '—'}
+                  </span>
+                </div>
+              </div>
+              <Field label="Length" value={firstSeg.length_in?.toFixed(1)} unit="in" />
+
+              <div className="rounded-md bg-slate-950/80 border border-slate-800 p-2">
+                <div className="text-[11px] font-semibold text-slate-400 mb-1.5">
+                  Adjust End Node relative to Start (mm)
+                </div>
+                <div className="grid grid-cols-3 gap-1.5">
                   {['x', 'y', 'z'].map((axis, i) => {
-                     const startNode = nodes[firstSeg.startNode];
-                     const endNode = nodes[firstSeg.endNode];
-                     const val = startNode && endNode && startNode.pos && endNode.pos ? (endNode.pos[i] - startNode.pos[i]) : 0;
-                     return (
-                       <div key={axis} style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '4px' }}>
-                         <label style={{ width: '20px', color: '#cbd5e1', fontSize: '12px' }}>d{axis.toUpperCase()}</label>
-                         <input
-                           type="number"
-                           value={(val || 0).toFixed(1)}
-                           onChange={(e) => {
-                             const newVal = parseFloat(e.target.value);
-                             if (isNaN(newVal)) return;
-                             const currentPos = startNode.pos;
-                             const currentDeltas = [
-                               endNode.pos[0] - currentPos[0],
-                               endNode.pos[1] - currentPos[1],
-                               endNode.pos[2] - currentPos[2]
-                             ];
-                             currentDeltas[i] = newVal;
-                             useAnalysisStore.getState().adjustSegmentDelta(firstSeg.id, currentDeltas[0], currentDeltas[1], currentDeltas[2]);
-                           }}
-                           style={{ flex: 1, background: '#1e293b', border: '1px solid #475569', color: '#fff', padding: '2px 4px', fontSize: '12px' }}
-                         />
-                       </div>
-                     );
+                    const startNode = nodes[firstSeg.startNode];
+                    const endNode = nodes[firstSeg.endNode];
+                    const val =
+                      startNode && endNode && startNode.pos && endNode.pos
+                        ? endNode.pos[i] - startNode.pos[i]
+                        : 0;
+                    return (
+                      <label key={axis} className="flex flex-col gap-0.5 text-[10px] text-slate-400">
+                        <span>d{axis.toUpperCase()}</span>
+                        <input
+                          type="number"
+                          value={(val || 0).toFixed(1)}
+                          onChange={(e) => {
+                            const newVal = parseFloat(e.target.value);
+                            if (Number.isNaN(newVal)) return;
+                            const currentPos = startNode.pos;
+                            const currentDeltas = [
+                              endNode.pos[0] - currentPos[0],
+                              endNode.pos[1] - currentPos[1],
+                              endNode.pos[2] - currentPos[2],
+                            ];
+                            currentDeltas[i] = newVal;
+                            useAnalysisStore
+                              .getState()
+                              .adjustSegmentDelta(
+                                firstSeg.id,
+                                currentDeltas[0],
+                                currentDeltas[1],
+                                currentDeltas[2],
+                              );
+                          }}
+                          className="ws-input w-full py-1 px-1.5 font-mono text-[11px]"
+                        />
+                      </label>
+                    );
                   })}
                 </div>
-             </>
+              </div>
+            </>
           )}
 
-          <div style={{ marginBottom: '12px' }}>
-            <label style={{ fontSize: '12px', color: '#94a3b8' }}>Material</label>
-            <input name="material" value={firstSeg.material || ''} onChange={handleChange} style={inputStyle} />
+          <div className="grid grid-cols-1 gap-2">
+            <div>
+              <label className="ws-label block mb-1">Material</label>
+              <input
+                name="material"
+                value={firstSeg.material || ''}
+                onChange={handleChange}
+                className="ws-input w-full"
+              />
+            </div>
+
+            <div className="grid grid-cols-2 gap-2">
+              <div>
+                <label htmlFor="gc3d-segment-od" className="ws-label block mb-1">
+                  Outside Diameter (in)
+                </label>
+                <input
+                  id="gc3d-segment-od"
+                  type="number"
+                  step="any"
+                  name="od_in"
+                  value={firstSeg.od_in ?? ''}
+                  onChange={handleChange}
+                  className="ws-input w-full font-mono"
+                />
+              </div>
+
+              <div>
+                <label htmlFor="gc3d-segment-wall" className="ws-label block mb-1">
+                  Wall Thickness (in)
+                </label>
+                <input
+                  id="gc3d-segment-wall"
+                  type="number"
+                  step="any"
+                  name="wt_in"
+                  value={firstSeg.wt_in ?? ''}
+                  onChange={handleChange}
+                  className="ws-input w-full font-mono"
+                />
+              </div>
+            </div>
+
+            <div className="grid grid-cols-2 gap-2">
+              <div>
+                <label htmlFor="gc3d-segment-ca" className="ws-label block mb-1">
+                  Corrosion Allowance Override (in)
+                </label>
+                <input
+                  id="gc3d-segment-ca"
+                  type="number"
+                  step="any"
+                  min="0"
+                  name="corrosionAllowance_in"
+                  placeholder={String(globalParams?.corrosionAllowance_in ?? 0)}
+                  value={firstSeg.corrosionAllowance_in ?? ''}
+                  onChange={handleChange}
+                  className="ws-input w-full font-mono"
+                />
+              </div>
+
+              <div>
+                <label htmlFor="gc3d-segment-mill" className="ws-label block mb-1">
+                  Mill Tolerance Override (%)
+                </label>
+                <input
+                  id="gc3d-segment-mill"
+                  type="number"
+                  step="0.5"
+                  min="0"
+                  max="99.9"
+                  name="millTolerance_pct"
+                  placeholder={String(globalParams?.millTolerance_pct ?? 0)}
+                  value={firstSeg.millTolerance_pct ?? ''}
+                  onChange={handleChange}
+                  className="ws-input w-full font-mono"
+                />
+              </div>
+            </div>
           </div>
 
-          <div style={{ marginBottom: '12px' }}>
-            <label htmlFor="gc3d-segment-od" style={{ fontSize: '12px', color: '#94a3b8' }}>Outside Diameter (in)</label>
-            <input id="gc3d-segment-od" type="number" step="any" name="od_in" value={firstSeg.od_in ?? ''} onChange={handleChange} style={inputStyle} />
-          </div>
-
-          <div style={{ marginBottom: '12px' }}>
-            <label htmlFor="gc3d-segment-wall" style={{ fontSize: '12px', color: '#94a3b8' }}>Wall Thickness (in)</label>
-            <input id="gc3d-segment-wall" type="number" step="any" name="wt_in" value={firstSeg.wt_in ?? ''} onChange={handleChange} style={inputStyle} />
-          </div>
-
-          <div style={{ marginBottom: '12px' }}>
-            <label htmlFor="gc3d-segment-ca" style={{ fontSize: '12px', color: '#94a3b8' }}>Corrosion Allowance Override (in)</label>
-            <input id="gc3d-segment-ca" type="number" step="any" min="0" name="corrosionAllowance_in" placeholder={String(globalParams?.corrosionAllowance_in ?? 0)} value={firstSeg.corrosionAllowance_in ?? ''} onChange={handleChange} style={inputStyle} />
-          </div>
-
-          <div style={{ marginBottom: '16px' }}>
-            <label htmlFor="gc3d-segment-mill" style={{ fontSize: '12px', color: '#94a3b8' }}>Mill Tolerance Override (%)</label>
-            <input id="gc3d-segment-mill" type="number" step="0.5" min="0" max="99.9" name="millTolerance_pct" placeholder={String(globalParams?.millTolerance_pct ?? 0)} value={firstSeg.millTolerance_pct ?? ''} onChange={handleChange} style={inputStyle} />
-          </div>
-
-          {(() => {
-            const effective = resolveEffectivePipeSection(firstSeg, globalParams);
-            if (effective.ok) {
-              return (
-                <div style={{ marginBottom: '16px' }}>
-                  <div style={{ marginTop: '16px', borderTop: '1px solid #334155', paddingTop: '16px', fontWeight: 'bold', marginBottom: '8px' }}>Calculated Properties</div>
-                  <Field label="Effective Wall (t_eff)" value={effective.effectiveWallIn.toFixed(4)} unit="in" />
-                  <Field label="Moment of Inertia" value={effective.I.toFixed(4)} unit="in⁴" />
-                  <Field label="Section Modulus" value={effective.Z.toFixed(4)} unit="in³" />
-                </div>
-              );
-            }
-            return null;
-          })()}
+          {effective.ok && (
+            <div className="pt-2 border-t border-slate-800 space-y-1">
+              <div className="text-[11px] font-semibold text-slate-300 mb-1">Calculated Section Properties</div>
+              <Field label="Effective Wall (t_eff)" value={effective.effectiveWallIn.toFixed(4)} unit="in" />
+              <Field label="Moment of Inertia" value={effective.I.toFixed(4)} unit="in⁴" />
+              <Field label="Section Modulus" value={effective.Z.toFixed(4)} unit="in³" />
+            </div>
+          )}
 
           {data && selectedSegmentIds.size === 1 && (
-            <>
-              <div style={{ marginTop: '16px', borderTop: '1px solid #334155', paddingTop: '16px', fontWeight: 'bold', marginBottom: '8px' }}>SIF Data</div>
+            <div className="pt-2 border-t border-slate-800 space-y-1">
+              <div className="text-[11px] font-semibold text-slate-300 mb-1">SIF & Flexibility</div>
               <Field label="Flexibility h" value={data.h?.toFixed(3)} unit="" />
               <Field label="SIF i_i" value={data.i_i?.toFixed(3)} unit="" />
               <Field label="Flex. Factor k" value={data.k?.toFixed(3)} unit="" />
-            </>
+            </div>
           )}
         </div>
       </div>
@@ -152,24 +234,39 @@ export const ComponentPanel = () => {
   if (selectedNodeId) {
     const n = nodes[selectedNodeId];
     if (!n) return null;
-    const res = nodeResults.find(r => r.nodeId === selectedNodeId);
+    const res = nodeResults.find((r) => r.nodeId === selectedNodeId);
 
     return (
-      <div style={{ width: '300px', background: '#1e293b', borderLeft: '1px solid #334155', display: 'flex', flexDirection: 'column', color: '#f8fafc' }}>
-        <div style={{ padding: '16px', borderBottom: '1px solid #334155', fontWeight: 'bold' }}>Node Properties</div>
-        <div style={{ padding: '16px', flex: 1, overflowY: 'auto' }}>
-          <p>ID: <span style={{ color: '#38bdf8' }}>{selectedNodeId}</span></p>
-          <p>Type: {n.type}</p>
-          <p>Pos: [{n.pos.map(p => (p || 0).toFixed(1)).join(', ')}] mm</p>
+      <div className="ws-card" data-testid="3d-simplified-properties-panel">
+        <div className="ws-card-header">
+          <span className="flex items-center gap-1.5">
+            <Sliders size={13} className="text-sky-400" aria-hidden="true" />
+            <span>Node Properties</span>
+          </span>
+          <button
+            type="button"
+            onClick={clearSelection}
+            title="Clear selection"
+            className="ws-btn ws-btn-sm ws-btn-ghost p-1"
+          >
+            <X size={12} aria-hidden="true" />
+          </button>
+        </div>
+        <div className="p-3 space-y-2 text-xs">
+          <Field label="Node ID" value={selectedNodeId} />
+          <Field label="Type" value={n.type} />
+          <Field label="Position (mm)" value={`[${n.pos.map((p) => (p || 0).toFixed(1)).join(', ')}]`} />
 
           {res && (
-            <>
-              <div style={{ marginTop: '16px', borderTop: '1px solid #334155', paddingTop: '16px', fontWeight: 'bold' }}>Analysis Result</div>
-              <p>Combined Stress SE: {(res.SE_psi || 0).toFixed(0)} psi</p>
-              <p>Allowable SA: {(res.SA_psi || 0).toFixed(0)} psi</p>
-              <p>Ratio: {(res.ratio || 0).toFixed(3)}</p>
-              <p>Status: <span style={{ color: res.result === 'PASS' ? '#10b981' : '#ef4444', fontWeight: 'bold' }}>{res.result || 'UNKNOWN'}</span></p>
-            </>
+            <div className="pt-2 border-t border-slate-800 space-y-1.5">
+              <div className="flex items-center justify-between">
+                <span className="text-[11px] font-semibold text-slate-300">Analysis Result</span>
+                <StatusBadge status={res.result || 'UNKNOWN'} />
+              </div>
+              <Field label="Combined Stress SE" value={(res.SE_psi || 0).toFixed(0)} unit="psi" />
+              <Field label="Allowable SA" value={(res.SA_psi || 0).toFixed(0)} unit="psi" />
+              <Field label="Ratio" value={(res.ratio || 0).toFixed(3)} />
+            </div>
           )}
         </div>
       </div>
@@ -177,8 +274,16 @@ export const ComponentPanel = () => {
   }
 
   return (
-    <div style={{ width: '300px', background: '#1e293b', borderLeft: '1px solid #334155', display: 'flex', flexDirection: 'column', color: '#f8fafc', padding: '16px' }}>
-      <p style={{ color: '#94a3b8' }}>Select a segment or node to view properties.</p>
+    <div className="ws-card" data-testid="3d-simplified-properties-panel">
+      <div className="ws-card-header">
+        <span className="flex items-center gap-1.5">
+          <Sliders size={13} className="text-slate-400" aria-hidden="true" />
+          <span>Properties Inspector</span>
+        </span>
+      </div>
+      <div className="p-3 text-xs text-slate-400">
+        Select a segment or node in the 3D viewport or results table to inspect and edit properties.
+      </div>
     </div>
   );
 };

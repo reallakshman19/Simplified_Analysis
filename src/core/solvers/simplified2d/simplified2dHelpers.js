@@ -211,7 +211,7 @@ export function resolveSimplified2DParams(params = {}, input = {}) {
   if (unitInfo.scaleToIn === null) {
     diagnostics.push({ severity: 'ERROR', code: 'SIMPLIFIED_2D_UNSUPPORTED_UNIT', message: `Unsupported geometry length unit "${unitInfo.unit}". Use in, ft, mm, or m.` });
   }
-  if (E_psi === null || E_psi <= 0 || od_in === null || od_in <= 0 || Sa_psi === null || Sa_psi <= 0) {
+  if (E_psi === null || E_psi <= 0 || od_in === null || od_in <= 0 || (!params.allowMissingAllowable && (Sa_psi === null || Sa_psi <= 0))) {
     diagnostics.push({ severity: 'ERROR', code: 'SIMPLIFIED_2D_INVALID_PARAMS', message: 'Positive E (psi), pipe OD (in), and allowable stress Sa (psi) are required.' });
   }
   if (t_in !== null && (t_in <= 0 || (od_in !== null && 2 * t_in >= od_in))) {
@@ -233,7 +233,7 @@ export function resolveSimplified2DParams(params = {}, input = {}) {
     Z_in3,
     E_psi,
     E_msi: E_psi !== null ? E_psi / 1e6 : null,
-    Sa_psi,
+    Sa_psi: Sa_psi > 0 ? Sa_psi : null,
     alpha_per_F,
     deltaT_F,
     strain,
@@ -267,6 +267,7 @@ export function projectDirectionsToInches(directions = [], plane = 'XY', scaleTo
 
 /** Standard Simplified 2D screening status threshold from stress ratio `Scalc / Sa`. */
 export function evaluateScreeningStatus(ratio) {
+  if (ratio === null) return 'SCREENING_ONLY';
   if (!Number.isFinite(ratio) || ratio < 0) return 'NOT_QUALIFIED';
   if (ratio > 1.0) return 'FAIL';
   if (ratio > 0.85) return 'MARGINAL';

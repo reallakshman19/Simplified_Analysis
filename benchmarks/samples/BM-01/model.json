@@ -1,0 +1,617 @@
+{
+  "id": "BM-01",
+  "title": "Complex process piping — three-anchor network",
+  "unit": "mm",
+  "basis": "Designed engineering reference inputs, not manufacturer-certified or customer data. Fitting centerline junctions; no tangent deduction.",
+  "tInstall": 100,
+  "tOperate": 300,
+  "material": "Carbon Steel",
+  "nodes": [
+    {
+      "id": "100",
+      "x": 0,
+      "y": 0,
+      "z": 0,
+      "restraint": "ANCHOR",
+      "meta": {
+        "sketcherType": "anchor",
+        "sketcherSupport": {
+          "supportType": "anchor",
+          "supportTag": "anchor-100",
+          "restraint": {
+            "x": true,
+            "y": true,
+            "z": true,
+            "rx": true,
+            "ry": true,
+            "rz": true
+          },
+          "frictionFactor": 0.3
+        }
+      }
+    },
+    {
+      "id": "110",
+      "x": 2500,
+      "y": 0,
+      "z": 0,
+      "restraint": "GUIDE",
+      "meta": {
+        "sketcherType": "guide",
+        "sketcherSupport": {
+          "supportType": "guide",
+          "supportTag": "guide-110",
+          "restraint": {
+            "y": true,
+            "x": false,
+            "z": false
+          },
+          "frictionFactor": 0.3
+        }
+      }
+    },
+    {
+      "id": "120",
+      "x": 4000,
+      "y": 0,
+      "z": 0,
+      "restraint": "FREE",
+      "meta": {
+        "sketcherType": "free"
+      }
+    },
+    {
+      "id": "130",
+      "x": 4100,
+      "y": 0,
+      "z": 0,
+      "restraint": "FREE",
+      "meta": {
+        "sketcherType": "free"
+      }
+    },
+    {
+      "id": "140",
+      "x": 4500,
+      "y": 0,
+      "z": 0,
+      "restraint": "FREE",
+      "meta": {
+        "sketcherType": "free"
+      }
+    },
+    {
+      "id": "150",
+      "x": 4600,
+      "y": 0,
+      "z": 0,
+      "restraint": "FREE",
+      "meta": {
+        "sketcherType": "free"
+      }
+    },
+    {
+      "id": "160",
+      "x": 6100,
+      "y": 0,
+      "z": 0,
+      "restraint": "SUPPORT",
+      "meta": {
+        "sketcherType": "support",
+        "sketcherSupport": {
+          "supportType": "support",
+          "supportTag": "support-160",
+          "restraint": {
+            "z": true
+          },
+          "frictionFactor": 0.3
+        }
+      }
+    },
+    {
+      "id": "170",
+      "x": 6400,
+      "y": 0,
+      "z": 0,
+      "restraint": "FREE",
+      "meta": {
+        "sketcherType": "free"
+      }
+    },
+    {
+      "id": "180",
+      "x": 9000,
+      "y": 0,
+      "z": 0,
+      "restraint": "FREE",
+      "meta": {
+        "sketcherType": "tee",
+        "runNps": 6,
+        "branchNps": 4,
+        "massKg": 15
+      }
+    },
+    {
+      "id": "190",
+      "x": 12000,
+      "y": 0,
+      "z": 0,
+      "restraint": "FREE",
+      "meta": {
+        "sketcherType": "elbow",
+        "bendAngleDeg": 90,
+        "radiusMm": 228.6,
+        "massKg": 10
+      }
+    },
+    {
+      "id": "200",
+      "x": 12000,
+      "y": 3000,
+      "z": 0,
+      "restraint": "FREE",
+      "meta": {
+        "sketcherType": "elbow",
+        "bendAngleDeg": 90,
+        "radiusMm": 228.6,
+        "massKg": 10
+      }
+    },
+    {
+      "id": "210",
+      "x": 15000,
+      "y": 3000,
+      "z": 0,
+      "restraint": "GUIDE",
+      "meta": {
+        "sketcherType": "guide",
+        "sketcherSupport": {
+          "supportType": "guide",
+          "supportTag": "guide-210",
+          "restraint": {
+            "y": true,
+            "x": false,
+            "z": false
+          },
+          "frictionFactor": 0.3
+        }
+      }
+    },
+    {
+      "id": "220",
+      "x": 18000,
+      "y": 3000,
+      "z": 0,
+      "restraint": "ANCHOR",
+      "meta": {
+        "sketcherType": "anchor",
+        "sketcherSupport": {
+          "supportType": "anchor",
+          "supportTag": "anchor-220",
+          "restraint": {
+            "x": true,
+            "y": true,
+            "z": true,
+            "rx": true,
+            "ry": true,
+            "rz": true
+          },
+          "frictionFactor": 0.3
+        }
+      }
+    },
+    {
+      "id": "310",
+      "x": 9000,
+      "y": -1800,
+      "z": 0,
+      "restraint": "GUIDE",
+      "meta": {
+        "sketcherType": "guide",
+        "sketcherSupport": {
+          "supportType": "guide",
+          "supportTag": "guide-310",
+          "restraint": {
+            "y": false,
+            "x": true,
+            "z": false
+          },
+          "frictionFactor": 0.3
+        }
+      }
+    },
+    {
+      "id": "320",
+      "x": 9000,
+      "y": -1900,
+      "z": 0,
+      "restraint": "FREE",
+      "meta": {
+        "sketcherType": "free"
+      }
+    },
+    {
+      "id": "330",
+      "x": 9000,
+      "y": -2200,
+      "z": 0,
+      "restraint": "FREE",
+      "meta": {
+        "sketcherType": "free"
+      }
+    },
+    {
+      "id": "340",
+      "x": 9000,
+      "y": -2300,
+      "z": 0,
+      "restraint": "FREE",
+      "meta": {
+        "sketcherType": "free"
+      }
+    },
+    {
+      "id": "345",
+      "x": 9000,
+      "y": -3300,
+      "z": 0,
+      "restraint": "FREE",
+      "meta": {
+        "sketcherType": "free"
+      }
+    },
+    {
+      "id": "350",
+      "x": 9000,
+      "y": -4500,
+      "z": 0,
+      "restraint": "FREE",
+      "meta": {
+        "sketcherType": "elbow",
+        "bendAngleDeg": 90,
+        "radiusMm": 152.4,
+        "massKg": 10
+      }
+    },
+    {
+      "id": "360",
+      "x": 12000,
+      "y": -4500,
+      "z": 0,
+      "restraint": "ANCHOR",
+      "meta": {
+        "sketcherType": "anchor",
+        "sketcherSupport": {
+          "supportType": "anchor",
+          "supportTag": "anchor-360",
+          "restraint": {
+            "x": true,
+            "y": true,
+            "z": true,
+            "rx": true,
+            "ry": true,
+            "rz": true
+          },
+          "frictionFactor": 0.3
+        }
+      }
+    }
+  ],
+  "segments": [
+    {
+      "id": "BM01-S01",
+      "startNodeId": "100",
+      "endNodeId": "110",
+      "type": "PIPE",
+      "diameter": 200,
+      "thickness": 8.1788,
+      "material": "CARBON STEEL",
+      "meta": {
+        "nps": 8,
+        "schedule": "40",
+        "od_mm": 219.075,
+        "wall_mm": 8.1788
+      }
+    },
+    {
+      "id": "BM01-S02",
+      "startNodeId": "110",
+      "endNodeId": "120",
+      "type": "PIPE",
+      "diameter": 200,
+      "thickness": 8.1788,
+      "material": "CARBON STEEL",
+      "meta": {
+        "nps": 8,
+        "schedule": "40",
+        "od_mm": 219.075,
+        "wall_mm": 8.1788
+      }
+    },
+    {
+      "id": "BM01-S03",
+      "startNodeId": "120",
+      "endNodeId": "130",
+      "type": "FLANGE",
+      "diameter": 200,
+      "thickness": 8.1788,
+      "material": "CARBON STEEL",
+      "meta": {
+        "nps": 8,
+        "schedule": "40",
+        "od_mm": 219.075,
+        "wall_mm": 8.1788,
+        "massKg": 18,
+        "rating": 150,
+        "stiffnessFactor": 5
+      }
+    },
+    {
+      "id": "BM01-S04",
+      "startNodeId": "130",
+      "endNodeId": "140",
+      "type": "VALVE",
+      "diameter": 200,
+      "thickness": 8.1788,
+      "material": "CARBON STEEL",
+      "meta": {
+        "nps": 8,
+        "schedule": "40",
+        "od_mm": 219.075,
+        "wall_mm": 8.1788,
+        "massKg": 105,
+        "rating": 150,
+        "valveType": "GATE",
+        "rigid": true,
+        "stiffnessFactor": 10
+      }
+    },
+    {
+      "id": "BM01-S05",
+      "startNodeId": "140",
+      "endNodeId": "150",
+      "type": "FLANGE",
+      "diameter": 200,
+      "thickness": 8.1788,
+      "material": "CARBON STEEL",
+      "meta": {
+        "nps": 8,
+        "schedule": "40",
+        "od_mm": 219.075,
+        "wall_mm": 8.1788,
+        "massKg": 18,
+        "rating": 150,
+        "stiffnessFactor": 5
+      }
+    },
+    {
+      "id": "BM01-S06",
+      "startNodeId": "150",
+      "endNodeId": "160",
+      "type": "PIPE",
+      "diameter": 200,
+      "thickness": 8.1788,
+      "material": "CARBON STEEL",
+      "meta": {
+        "nps": 8,
+        "schedule": "40",
+        "od_mm": 219.075,
+        "wall_mm": 8.1788
+      }
+    },
+    {
+      "id": "BM01-S07",
+      "startNodeId": "160",
+      "endNodeId": "170",
+      "type": "REDUCER",
+      "diameter": 200,
+      "thickness": 8.1788,
+      "material": "CARBON STEEL",
+      "meta": {
+        "nps": 8,
+        "schedule": "40",
+        "od_mm": 219.075,
+        "wall_mm": 8.1788,
+        "massKg": 12,
+        "outletNps": 6,
+        "outletOdMm": 168.275,
+        "outletWallMm": 7.112
+      }
+    },
+    {
+      "id": "BM01-S08",
+      "startNodeId": "170",
+      "endNodeId": "180",
+      "type": "PIPE",
+      "diameter": 150,
+      "thickness": 7.112,
+      "material": "CARBON STEEL",
+      "meta": {
+        "nps": 6,
+        "schedule": "40",
+        "od_mm": 168.275,
+        "wall_mm": 7.112
+      }
+    },
+    {
+      "id": "BM01-S09",
+      "startNodeId": "180",
+      "endNodeId": "190",
+      "type": "PIPE",
+      "diameter": 150,
+      "thickness": 7.112,
+      "material": "CARBON STEEL",
+      "meta": {
+        "nps": 6,
+        "schedule": "40",
+        "od_mm": 168.275,
+        "wall_mm": 7.112
+      }
+    },
+    {
+      "id": "BM01-S10",
+      "startNodeId": "190",
+      "endNodeId": "200",
+      "type": "PIPE",
+      "diameter": 150,
+      "thickness": 7.112,
+      "material": "CARBON STEEL",
+      "meta": {
+        "nps": 6,
+        "schedule": "40",
+        "od_mm": 168.275,
+        "wall_mm": 7.112
+      }
+    },
+    {
+      "id": "BM01-S11",
+      "startNodeId": "200",
+      "endNodeId": "210",
+      "type": "PIPE",
+      "diameter": 150,
+      "thickness": 7.112,
+      "material": "CARBON STEEL",
+      "meta": {
+        "nps": 6,
+        "schedule": "40",
+        "od_mm": 168.275,
+        "wall_mm": 7.112
+      }
+    },
+    {
+      "id": "BM01-S12",
+      "startNodeId": "210",
+      "endNodeId": "220",
+      "type": "PIPE",
+      "diameter": 150,
+      "thickness": 7.112,
+      "material": "CARBON STEEL",
+      "meta": {
+        "nps": 6,
+        "schedule": "40",
+        "od_mm": 168.275,
+        "wall_mm": 7.112
+      }
+    },
+    {
+      "id": "BM01-S13",
+      "startNodeId": "180",
+      "endNodeId": "310",
+      "type": "PIPE",
+      "diameter": 100,
+      "thickness": 6.0198,
+      "material": "CARBON STEEL",
+      "meta": {
+        "nps": 4,
+        "schedule": "40",
+        "od_mm": 114.3,
+        "wall_mm": 6.0198
+      }
+    },
+    {
+      "id": "BM01-S14",
+      "startNodeId": "310",
+      "endNodeId": "320",
+      "type": "FLANGE",
+      "diameter": 100,
+      "thickness": 6.0198,
+      "material": "CARBON STEEL",
+      "meta": {
+        "nps": 4,
+        "schedule": "40",
+        "od_mm": 114.3,
+        "wall_mm": 6.0198,
+        "massKg": 8,
+        "rating": 150,
+        "stiffnessFactor": 5
+      }
+    },
+    {
+      "id": "BM01-S15",
+      "startNodeId": "320",
+      "endNodeId": "330",
+      "type": "VALVE",
+      "diameter": 100,
+      "thickness": 6.0198,
+      "material": "CARBON STEEL",
+      "meta": {
+        "nps": 4,
+        "schedule": "40",
+        "od_mm": 114.3,
+        "wall_mm": 6.0198,
+        "massKg": 35,
+        "rating": 150,
+        "valveType": "GATE",
+        "rigid": true,
+        "stiffnessFactor": 10
+      }
+    },
+    {
+      "id": "BM01-S16",
+      "startNodeId": "330",
+      "endNodeId": "340",
+      "type": "FLANGE",
+      "diameter": 100,
+      "thickness": 6.0198,
+      "material": "CARBON STEEL",
+      "meta": {
+        "nps": 4,
+        "schedule": "40",
+        "od_mm": 114.3,
+        "wall_mm": 6.0198,
+        "massKg": 8,
+        "rating": 150,
+        "stiffnessFactor": 5
+      }
+    },
+    {
+      "id": "BM01-S17",
+      "startNodeId": "340",
+      "endNodeId": "345",
+      "type": "PIPE",
+      "diameter": 100,
+      "thickness": 6.0198,
+      "material": "CARBON STEEL",
+      "meta": {
+        "nps": 4,
+        "schedule": "40",
+        "od_mm": 114.3,
+        "wall_mm": 6.0198
+      }
+    },
+    {
+      "id": "BM01-S18",
+      "startNodeId": "345",
+      "endNodeId": "350",
+      "type": "PIPE",
+      "diameter": 100,
+      "thickness": 6.0198,
+      "material": "CARBON STEEL",
+      "meta": {
+        "nps": 4,
+        "schedule": "40",
+        "od_mm": 114.3,
+        "wall_mm": 6.0198
+      }
+    },
+    {
+      "id": "BM01-S19",
+      "startNodeId": "350",
+      "endNodeId": "360",
+      "type": "PIPE",
+      "diameter": 100,
+      "thickness": 6.0198,
+      "material": "CARBON STEEL",
+      "meta": {
+        "nps": 4,
+        "schedule": "40",
+        "od_mm": 114.3,
+        "wall_mm": 6.0198
+      }
+    }
+  ],
+  "summary": {
+    "designTemperature_F": 300,
+    "plane": "XY"
+  }
+}

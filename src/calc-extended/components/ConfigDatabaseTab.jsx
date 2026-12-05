@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { Database, Sliders } from 'lucide-react';
 import { useAppStore } from '../../store/appStore';
 import { usePipeSolverMockSession } from '../store/usePipeSolverMockSession.js';
 import { projectDisplayUnit } from '../utils/units';
@@ -9,134 +10,243 @@ import modulusElasticity from '../db/modulus_elasticity.json' with { type: 'json
 import pipeProps from '../db/pipe_properties.json' with { type: 'json' };
 import flangeRatings from '../db/flange_ratings.json' with { type: 'json' };
 import designStress from '../db/design_stress.json' with { type: 'json' };
-
-const thStyle = { background: '#1e293b', padding: '8px', textAlign: 'left', fontSize: '11px', color: '#94a3b8', borderBottom: '1px solid #334155' };
-const tdStyle = { padding: '8px', borderBottom: '1px solid #1e293b', fontSize: '12px', color: '#cbd5e1' };
-const tableStyle = { width: '100%', borderCollapse: 'collapse', marginTop: '12px', background: '#0f172a', borderRadius: '8px', overflow: 'hidden' };
+import gasketDimensions from '../db/gasket_dimensions.json' with { type: 'json' };
 
 export default function ConfigDatabaseTab() {
-  const projectUnit = useAppStore(state => projectDisplayUnit(state.engineeringDefaults.projectUnitSystem));
-  const fixture = usePipeSolverMockSession(state => state.subtab === 'config' ? state.fixture : null);
+  const projectUnit = useAppStore((state) => projectDisplayUnit(state.engineeringDefaults.projectUnitSystem));
+  const fixture = usePipeSolverMockSession((state) => (state.subtab === 'config' ? state.fixture : null));
   const [mockUnit, setMockUnit] = useState('Imperial');
   const [activeDb, setActiveDb] = useState('pipe_properties');
+
   useEffect(() => {
     if (!fixture) return;
     setMockUnit(projectDisplayUnit(fixture.inputs.units));
     setActiveDb(fixture.inputs.database);
   }, [fixture]);
+
   const unitSystem = fixture ? mockUnit : projectUnit;
-  const toggleUnitSystem = unit => {
+  const toggleUnitSystem = (unit) => {
     if (fixture) setMockUnit(unit);
     else useAppStore.getState().setEngineeringDefault('projectUnitSystem', unit.toLowerCase());
   };
-  const sections = fixture ? pipeProps.filter(row => row.nominal_size === fixture.inputs.pipe.pipeSize && row.schedule === fixture.inputs.pipe.schedule) : pipeProps;
+
+  const sections = fixture
+    ? pipeProps.filter(
+        (row) => row.nominal_size === fixture.inputs.pipe.pipeSize && row.schedule === fixture.inputs.pipe.schedule,
+      )
+    : pipeProps;
 
   return (
-    <div style={{ flex: 1, padding: '24px', display: 'flex', flexDirection: 'column', gap: '24px', overflowY: 'auto' }}>
-
-      <div style={{ background: '#0f172a', padding: '16px', borderRadius: '8px', border: '1px solid #1e293b' }}>
-        <h2 style={{ fontSize: '16px', color: '#f8fafc', marginBottom: '16px', borderBottom: '1px solid #334155', paddingBottom: '8px' }}>Global Configuration</h2>
-
-        <div style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
-          <span style={{ color: '#94a3b8' }}>Unit System:</span>
+    <div className="ws-page custom-scrollbar flex flex-col gap-4">
+      <section className="ws-card shrink-0">
+        <div className="ws-card-header">
+          <span className="flex items-center gap-1.5">
+            <Sliders size={14} className="text-sky-400" aria-hidden="true" />
+            <span>Global Configuration</span>
+          </span>
+        </div>
+        <div className="p-4 flex flex-wrap items-center gap-4 text-xs">
+          <span className="text-slate-300 font-semibold">Unit System:</span>
           <select
             aria-label="Unit System"
             data-testid="pipe-solver-config-unit"
             value={unitSystem}
-            onChange={e => toggleUnitSystem(e.target.value)}
-            style={{ background: '#1e293b', border: '1px solid #334155', color: '#fff', padding: '6px 12px', borderRadius: '4px' }}
+            onChange={(e) => toggleUnitSystem(e.target.value)}
+            className="ws-select"
           >
             <option value="Imperial">Imperial (in, lbs, PSI, °F)</option>
             <option value="Metric">Metric (mm, N, MPa, °C)</option>
           </select>
-          <span style={{ color: '#f59e0b', fontSize: '12px' }}>
+          <span className="text-amber-300 text-xs">
             Note: The solver engine inherently calculates in Imperial. Setting to Metric uses pre/post processors.
           </span>
         </div>
-      </div>
+      </section>
 
-      <div style={{ background: '#0f172a', padding: '16px', borderRadius: '8px', border: '1px solid #1e293b', flex: 1, display: 'flex', flexDirection: 'column' }}>
-        <h2 style={{ fontSize: '16px', color: '#f8fafc', marginBottom: '16px', borderBottom: '1px solid #334155', paddingBottom: '8px' }}>Database Viewer</h2>
-
-        <div style={{ display: 'flex', gap: '8px', marginBottom: '16px' }}>
-          {['pipe_properties', 'expansion_coefficients', 'modulus_elasticity', 'flange_ratings', 'design_stress'].map(db => (
-            <button
-              key={db}
-              onClick={() => setActiveDb(db)}
-              style={{
-                background: activeDb === db ? '#3b82f6' : '#1e293b',
-                color: '#fff', border: 'none', padding: '6px 12px', borderRadius: '4px', cursor: 'pointer', fontSize: '12px'
-              }}
-            >
-              {db}.json
-            </button>
-          ))}
+      <section className="ws-card flex-1 min-h-0 flex flex-col">
+        <div className="ws-card-header">
+          <span className="flex items-center gap-1.5">
+            <Database size={14} className="text-sky-400" aria-hidden="true" />
+            <span>Database Viewer</span>
+          </span>
         </div>
 
-        <div style={{ flex: 1, overflowY: 'auto', border: '1px solid #1e293b', borderRadius: '8px', background: '#020617', padding: '12px' }}>
-          {activeDb === 'pipe_properties' && (
-            <table style={tableStyle}>
-              <thead><tr><th style={thStyle}>NPS</th><th style={thStyle}>Schedule</th><th style={thStyle}>OD (in)</th><th style={thStyle}>Thickness (in)</th><th style={thStyle}>Area (sq in)</th><th style={thStyle}>Moment of Inertia (in^4)</th></tr></thead>
-              <tbody>{sections.map((p, i) => <tr key={i}><td style={tdStyle}>{p.nominal_size}</td><td style={tdStyle}>{p.schedule}</td><td style={tdStyle}>{p.OD.toFixed(3)}</td><td style={tdStyle}>{p.t.toFixed(3)}</td><td style={tdStyle}>{p.Am.toFixed(2)}</td><td style={tdStyle}>{p.I.toFixed(2)}</td></tr>)}</tbody>
-            </table>
-          )}
+        <div className="p-4 flex-1 min-h-0 flex flex-col gap-3">
+          <div className="flex flex-wrap gap-1.5 shrink-0">
+            {['pipe_properties', 'expansion_coefficients', 'modulus_elasticity', 'flange_ratings', 'gasket_dimensions', 'design_stress'].map(
+              (db) => (
+                <button
+                  key={db}
+                  type="button"
+                  onClick={() => setActiveDb(db)}
+                  className={`ws-btn ws-btn-sm font-mono ${activeDb === db ? 'ws-btn-primary' : ''}`}
+                >
+                  {db}.json
+                </button>
+              ),
+            )}
+          </div>
 
-          {activeDb === 'expansion_coefficients' && (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
-              {expansionCoeffs.map(mat => (
-                <div key={mat.material}>
-                  <div style={{ color: '#38bdf8', fontWeight: 'bold', fontSize: '14px', marginBottom: '8px' }}>{mat.material}</div>
-                  <table style={tableStyle}>
-                    <thead><tr><th style={thStyle}>Temp (°F)</th><th style={thStyle}>Expansion (in/100ft)</th></tr></thead>
-                    <tbody>{mat.data.map((d, i) => <tr key={i}><td style={tdStyle}>{d.temp_F}</td><td style={tdStyle}>{d.expansion_in_per_100ft.toFixed(2)}</td></tr>)}</tbody>
-                  </table>
-                </div>
-              ))}
-            </div>
-          )}
-
-          {activeDb === 'modulus_elasticity' && (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
-              {modulusElasticity.map(mat => (
-                <div key={mat.material}>
-                  <div style={{ color: '#38bdf8', fontWeight: 'bold', fontSize: '14px', marginBottom: '8px' }}>{mat.material}</div>
-                  <table style={tableStyle}>
-                    <thead><tr><th style={thStyle}>Temp (°F)</th><th style={thStyle}>Modulus (Mpsi)</th></tr></thead>
-                    <tbody>{mat.data.map((d, i) => <tr key={i}><td style={tdStyle}>{d.temp_F}</td><td style={tdStyle}>{d.modulus_ksi.toFixed(1)}</td></tr>)}</tbody>
-                  </table>
-                </div>
-              ))}
-            </div>
-          )}
-
-          {activeDb === 'flange_ratings' && (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
-              {flangeRatings.map(group => (
-                <div key={group.material_group}>
-                  <div style={{ color: '#a78bfa', fontWeight: 'bold', fontSize: '14px', marginBottom: '8px' }}>{group.material_group}</div>
-                  {group.data.map(cl => (
-                    <div key={cl.class} style={{ marginTop: '12px', marginLeft: '12px' }}>
-                      <div style={{ color: '#cbd5e1', fontSize: '13px' }}>Class {cl.class}#</div>
-                      <table style={{...tableStyle, width: '50%'}}>
-                        <thead><tr><th style={thStyle}>Temp (°F)</th><th style={thStyle}>Max Pressure (PSI)</th></tr></thead>
-                        <tbody>{cl.ratings.map((r, i) => <tr key={i}><td style={tdStyle}>{r.temp_F}</td><td style={tdStyle}>{r.psi}</td></tr>)}</tbody>
-                      </table>
-                    </div>
+          <div className="ws-table-wrap flex-1 min-h-0 p-3 bg-[#020617] custom-scrollbar">
+            {activeDb === 'pipe_properties' && (
+              <table className="ws-table">
+                <thead>
+                  <tr>
+                    <th className="ws-th">NPS</th>
+                    <th className="ws-th">Schedule</th>
+                    <th className="ws-th">OD (in)</th>
+                    <th className="ws-th">Thickness (in)</th>
+                    <th className="ws-th">Area (sq in)</th>
+                    <th className="ws-th">Moment of Inertia (in^4)</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {sections.map((p, i) => (
+                    <tr key={i} className="hover:bg-slate-800/40">
+                      <td className="ws-td font-mono">{p.nominal_size}</td>
+                      <td className="ws-td font-mono">{p.schedule}</td>
+                      <td className="ws-td font-mono">{p.OD.toFixed(3)}</td>
+                      <td className="ws-td font-mono">{p.t.toFixed(3)}</td>
+                      <td className="ws-td font-mono">{p.Am.toFixed(2)}</td>
+                      <td className="ws-td font-mono">{p.I.toFixed(2)}</td>
+                    </tr>
                   ))}
-                </div>
-              ))}
-            </div>
-          )}
+                </tbody>
+              </table>
+            )}
 
-          {activeDb === 'design_stress' && (
-             <table style={tableStyle}>
-               <thead><tr><th style={thStyle}>Material</th><th style={thStyle}>Allowable Stress 'f' (PSI)</th></tr></thead>
-               <tbody>{designStress.map((s, i) => <tr key={i}><td style={tdStyle}>{s.material}</td><td style={tdStyle}>{s.f_psi}</td></tr>)}</tbody>
-             </table>
-          )}
+            {activeDb === 'expansion_coefficients' && (
+              <div className="space-y-5">
+                {expansionCoeffs.map((mat) => (
+                  <div key={mat.material}>
+                    <div className="text-sky-300 font-bold text-xs mb-2">{mat.material}</div>
+                    <table className="ws-table">
+                      <thead>
+                        <tr>
+                          <th className="ws-th">Temp (°F)</th>
+                          <th className="ws-th">Expansion (in/100ft)</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {mat.data.map((d, i) => (
+                          <tr key={i}>
+                            <td className="ws-td font-mono">{d.temp_F}</td>
+                            <td className="ws-td font-mono">{d.expansion_in_per_100ft.toFixed(2)}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                ))}
+              </div>
+            )}
+
+            {activeDb === 'modulus_elasticity' && (
+              <div className="space-y-5">
+                <p className="m-0 text-xs text-slate-400">
+                  Values shown and multiplied by 10⁶ psi are in Mpsi (ASME B31.3 Table C-6; legacy JSON key name <code className="text-slate-300">modulus_ksi</code>).
+                </p>
+                {modulusElasticity.map((mat) => (
+                  <div key={mat.material}>
+                    <div className="text-sky-300 font-bold text-xs mb-2">{mat.material}</div>
+                    <table className="ws-table">
+                      <thead>
+                        <tr>
+                          <th className="ws-th">Temp (°F)</th>
+                          <th className="ws-th">Modulus (Mpsi)</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {mat.data.map((d, i) => (
+                          <tr key={i}>
+                            <td className="ws-td font-mono">{d.temp_F}</td>
+                            <td className="ws-td font-mono">{d.modulus_ksi.toFixed(1)}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                ))}
+              </div>
+            )}
+
+            {activeDb === 'flange_ratings' && (
+              <div className="space-y-5">
+                {flangeRatings.map((group) => (
+                  <div key={group.material_group} className="space-y-3">
+                    <div className="text-violet-300 font-bold text-xs">{group.material_group}</div>
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                      {group.data.map((cl) => (
+                        <div key={cl.class} className="ws-card">
+                          <div className="ws-card-header">Class {cl.class}#</div>
+                          <table className="ws-table">
+                            <thead>
+                              <tr>
+                                <th className="ws-th">Temp (°F)</th>
+                                <th className="ws-th">Max Pressure (PSI)</th>
+                              </tr>
+                            </thead>
+                            <tbody>
+                              {cl.ratings.map((r, i) => (
+                                <tr key={i}>
+                                  <td className="ws-td font-mono">{r.temp_F}</td>
+                                  <td className="ws-td font-mono">{r.psi}</td>
+                                </tr>
+                              ))}
+                            </tbody>
+                          </table>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+
+            {activeDb === 'design_stress' && (
+              <table className="ws-table">
+                <thead>
+                  <tr>
+                    <th className="ws-th">Material</th>
+                    <th className="ws-th">Allowable Stress &apos;f&apos; (PSI)</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {designStress.map((s, i) => (
+                    <tr key={i}>
+                      <td className="ws-td">{s.material}</td>
+                      <td className="ws-td font-mono">{s.f_psi}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            )}
+
+            {activeDb === 'gasket_dimensions' && (
+              <table className="ws-table">
+                <thead>
+                  <tr>
+                    <th className="ws-th">Nominal Size (NPS)</th>
+                    <th className="ws-th">Flange Class (#)</th>
+                    <th className="ws-th">Gasket Effective Diameter G (in)</th>
+                    <th className="ws-th">Notes</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {gasketDimensions.map((g, i) => (
+                    <tr key={i}>
+                      <td className="ws-td font-mono">{g.nominal_size}</td>
+                      <td className="ws-td font-mono">{g.class}</td>
+                      <td className="ws-td font-mono">{g.G_in}</td>
+                      <td className="ws-td text-slate-400">{g.note || '—'}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            )}
+          </div>
         </div>
-      </div>
-
+      </section>
     </div>
   );
 }

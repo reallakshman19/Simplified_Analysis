@@ -1,0 +1,3 @@
+# BM-15 — native integrated project workflow
+
+Reuse the BM-06 mechanical fixture and independent expected values. Browser test e2e/bm15-project-roundtrip.spec.js edits one component's mass, solves through the real worker, saves a project, opens in a clean browser context, compares displacement and reaction results, edits again, verifies historical JSON/CSV/Markdown export and recalculates. The +1 kg difference is an explicit mass perturbation, not a generated expected result. BM-15 registry comparisons are repeated BM-06 comparisons and must not be counted as additional independent numerical evidence.

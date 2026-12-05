@@ -82,8 +82,8 @@ export function evaluateKelloggElasticCenterLoop({
     Sa: Sa_corner,
     Sb: Sb_top,
     max_stress,
-    ratio: Sa_psi > 0 ? max_stress / Sa_psi : 0,
-    withinAllowable: max_stress <= Sa_psi,
+    ratio: Sa_psi > 0 ? max_stress / Sa_psi : null,
+    withinAllowable: Sa_psi > 0 ? max_stress <= Sa_psi : null,
   };
 }
 
@@ -236,11 +236,11 @@ export function solveLoop({
   }
 
   const Scalc = kellogg.max_stress;
-  const ratio = resolved.Sa_psi > 0 ? Scalc / resolved.Sa_psi : 0;
+  const ratio = resolved.Sa_psi > 0 ? Scalc / resolved.Sa_psi : null;
   const status = evaluateScreeningStatus(ratio);
   const Lreq = resolved.Sa_psi > 0 && kellogg.delta_Lx > 0
     ? Math.sqrt((3 * resolved.E_psi * resolved.od_in * kellogg.delta_Lx) / resolved.Sa_psi)
-    : 0;
+    : resolved.Sa_psi > 0 ? 0 : null;
 
   const extraWarnings = [...warnings];
   if (loopGeom.asymmetricHeight) {
