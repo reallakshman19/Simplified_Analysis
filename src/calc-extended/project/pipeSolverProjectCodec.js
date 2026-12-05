@@ -372,7 +372,7 @@ function validateExtendedSection(rawExtended, fallbackSettings) {
     importSummary: ext.importSummary ? clone(ext.importSummary) : null,
     importDiagnostics: Array.isArray(ext.importDiagnostics) ? clone(ext.importDiagnostics) : [],
     importedCanonicalGeometry: ext.importedCanonicalGeometry ? clone(ext.importedCanonicalGeometry) : null,
-    ...(ext.engineeringProject != null ? { engineeringProject: validateEngineeringProject(ext.engineeringProject) } : {}),
+    engineeringProject: ext.engineeringProject != null ? validateEngineeringProject(ext.engineeringProject) : null,
   });
 }
 
@@ -697,7 +697,7 @@ export function buildPipeSolverProjectSnapshot({
       importSummary: extendedState?.importSummary ? clone(extendedState.importSummary) : null,
       importDiagnostics: clone(extendedState?.importDiagnostics || []),
       importedCanonicalGeometry: extendedState?.importedCanonicalGeometry ? clone(extendedState.importedCanonicalGeometry) : null,
-      ...(extendedState?.engineeringProject != null ? {engineeringProject:clone(extendedState.engineeringProject)} : {}),
+      engineeringProject: extendedState?.engineeringProject != null ? clone(extendedState.engineeringProject) : null,
     },
     imported2D: {
       analysisPayload: clone(analysisPayload),
