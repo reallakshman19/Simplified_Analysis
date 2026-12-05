@@ -138,7 +138,7 @@ export function importPipeSolverProjectSnapshot(rawInput) {
     // Discard displaced mock snapshots before publishing the project geometry.
     usePipeSolverMockSession.setState({ fixture: null, subtab: null, project: null, settings: null });
     for (const [store, , state] of stores) store.setState(state);
-    if(next.extended.engineeringProject?.geometry){useAppStore.getState().setSketcherGeometry(next.extended.engineeringProject.geometry);useSketchStore.getState().triggerAutoCenter();}
+    if(next.extended.engineeringProject?.geometry){useAppStore.setState({sketcherGeometry:next.extended.engineeringProject.geometry,...(['equipment','spatial-frame'].includes(project.activeSubTab)?{activeCanonicalGeometry:next.extended.engineeringProject.geometry,geometryDiagnostics:next.extended.engineeringProject.geometry.diagnostics??[]}:{} )});useSketchStore.getState().triggerAutoCenter();}
   } catch (error) {
     const restore = (store, state) => {
       try {

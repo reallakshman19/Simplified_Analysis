@@ -69,11 +69,12 @@
     "ci:v14": "npm run ci:v13 && npm run check:v14 && npm run check:v14:behavior && npm run check:benchmarks && npm run build",
     "ci:v15": "npm run ci:v14 && npm run check:v15 && npm run check:v15:behavior && npm run check:benchmarks && npm run build",
     "ci:v16": "npm run ci:v15 && npm run check:v16 && npm run check:v16:behavior && npm run check:qa && npm run check:benchmarks && npm run build",
-    "check:workflows": "node --test tests/functional-workflows.test.js tests/pipe-solver-gaps.test.js src/calc-extended/solver/ExtendedSolver.test.js src/piperack/solver/PipeRackSolver.test.js tests/bm01-foundation.test.js tests/bm01-frame.test.js tests/bm02-spatial.test.js tests/bm03-rack.test.js tests/bm05-equipment.test.js",
+    "check:workflows": "node --test tests/functional-workflows.test.js tests/pipe-solver-gaps.test.js src/calc-extended/solver/ExtendedSolver.test.js src/piperack/solver/PipeRackSolver.test.js tests/bm01-foundation.test.js tests/bm01-frame.test.js tests/bm02-spatial.test.js tests/bm03-rack.test.js tests/bm05-equipment.test.js tests/bm06-integration.test.js",
     "benchmark:bm01": "node scripts/run-bm01.mjs",
     "benchmark:bm02": "node scripts/run-bm02.mjs",
     "benchmark:bm03": "node scripts/run-bm03.mjs",
-    "benchmark:bm05": "node scripts/run-bm05.mjs"
+    "benchmark:bm05": "node scripts/run-bm05.mjs",
+    "benchmark:bm06": "node scripts/run-bm06.mjs"
   },
   "dependencies": {
     "@react-spring/three": "^10.0.3",

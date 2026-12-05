@@ -1,0 +1,41 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {loadBM06,compareBM06} from '../src/benchmarking/samples/bm06.js';
+import {canonicalGeometryToSketcher,sketcherToCanonicalGeometry} from '../src/core/geometry/adapters/sketcherToCanonicalGeometry.js';
+import {exportSketchGraphToPCFX,importPCFXToSketchGraph,validatePCFXRoundtrip} from '../src/core/pcfx/pcfxRoundtripAdapter.js';
+import {exportEngineeringPcf,importEngineeringPcf} from '../src/core/pcfx/engineeringPcf.js';
+import {createIntegratedEngineeringReport} from '../src/core/reporting/createIntegratedEngineeringReport.js';
+import {useAppStore} from '../src/store/appStore.js';
+import {useSketchStore} from '../src/sketcher/SketcherStore.js';
+import {useExtendedStore} from '../src/calc-extended/store/useExtendedStore.js';
+import {usePipeRackStore} from '../src/piperack/store/usePipeRackStore.js';
+import {exportPipeSolverProjectSnapshot,importPipeSolverProjectSnapshot} from '../src/calc-extended/project/pipeSolverProjectPersistence.js';
+
+test('BM06 actual integrated project, PCFX and engineering PCF roundtrip',()=>{
+ const {geometry,project}=loadBM06(),sketch=canonicalGeometryToSketcher(geometry),g=sketcherToCanonicalGeometry(sketch.nodes,sketch.segments);
+ const result=compareBM06(g,project);assert.equal(result.total,2892);assert.equal(result.passed,result.total,JSON.stringify(result.rows.filter(x=>!x.passed).slice(0,4)));
+ assert.equal(result.result.frame,result.result.equipment.frames.OPERATING);
+ assert.equal(Object.keys(result.result.rack.frameResults).length,6);
+ const doc=JSON.parse(JSON.stringify(exportSketchGraphToPCFX(sketch))),reopened=importPCFXToSketchGraph(doc);
+ assert.ok(validatePCFXRoundtrip(sketch,reopened).ok);
+ const pcfx=compareBM06(sketcherToCanonicalGeometry(reopened.nodes,reopened.segments),project);assert.equal(pcfx.passed,pcfx.total);
+ const pcf=importEngineeringPcf(exportEngineeringPcf(g));assert.ok(pcf.extension);assert.equal(pcf.geometry.nodes.length,64);assert.equal(pcf.geometry.segments.length,63);
+ const round=compareBM06(pcf.geometry,project);assert.equal(round.passed,round.total,JSON.stringify(round.rows.filter(x=>!x.passed).slice(0,4)));
+ const report=createIntegratedEngineeringReport({...project,geometry:g},result.result);assert.equal(report.rows.filter(x=>x.kind==='nozzle').length,12);assert.ok(report.csv.includes('Mx_Nmm'));assert.ok(report.markdown.includes('Integrated engineering calculations'));
+});
+test('existing project codec persists frame/equipment configuration, live Sketcher geometry and rack bay overrides',()=>{
+ const {geometry,project}=loadBM06();
+ useSketchStore.getState().importFromCanonicalGeometry(geometry);
+ useAppStore.getState().setSketcherGeometry(useSketchStore.getState().exportToCanonicalGeometry());
+ useExtendedStore.getState().setActiveSubTab('spatial-frame');useExtendedStore.getState().updateEngineeringProject({frameSettings:project.frameSettings,equipment:project.equipment,primaryCase:project.primaryCase,includeRack:true});
+ usePipeRackStore.getState().importState(project.rack);useExtendedStore.getState().setMethodology(project.rack.globalSettings.methodology);
+ const saved=JSON.parse(JSON.stringify(exportPipeSolverProjectSnapshot()));
+ assert.deepEqual(saved.pipeRack.globalSettings.bays,project.rack.globalSettings.bays);
+ assert.deepEqual(saved.extended.engineeringProject.equipment,project.equipment);
+ useSketchStore.setState({nodes:{},segments:[]});useExtendedStore.setState({engineeringProject:null});usePipeRackStore.getState().reset();
+ const opened=importPipeSolverProjectSnapshot(saved);assert.ok(opened.ok,opened.error);
+ const p=useExtendedStore.getState().engineeringProject,rack=usePipeRackStore.getState();
+ assert.equal(useExtendedStore.getState().activeSubTab,'spatial-frame');assert.equal(Object.keys(useSketchStore.getState().nodes).length,64);
+ const r=compareBM06(useSketchStore.getState().exportToCanonicalGeometry(),{...p,rack:{lines:rack.lines,globalSettings:rack.globalSettings,structuralSettings:rack.structuralSettings}});
+ assert.equal(r.passed,r.total,JSON.stringify(r.rows.filter(x=>!x.passed).slice(0,4)));
+});
