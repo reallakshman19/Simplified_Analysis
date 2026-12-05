@@ -99,7 +99,7 @@ function simplified2DAxes(shape, geometry, multiplier) {
     const sMaxX = Math.max(Math.hypot(sbOff, sb1), Math.hypot(sbOff, sb2));
     const sMaxY = Math.max(sb1, sb2);
     const fX = multiplier * 3 * E * inertiaIn4 * dA / Lb ** 3;
-    const fY = multiplier * 3 * E * inertiaIn4 * (dB1 / La1 ** 3 + dB2 / La2 ** 3);
+    const fY = multiplier * 3 * E * inertiaIn4 * dB / denom;
     return {
       X: { netDiff: Vx1 + Vx2, bendingLeg: Vy, delta: dA, force: fX, stress: sMaxX, maxStress, status: sMaxX <= maxStress ? 'PASS' : 'FAIL' },
       Y: { netDiff: Vy, bendingLeg: Vx1 + Vx2, delta: dB, force: fY, stress: sMaxY, maxStress, status: sMaxY <= maxStress ? 'PASS' : 'FAIL' },

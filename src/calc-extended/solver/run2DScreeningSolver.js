@@ -378,60 +378,15 @@ export function run2DScreeningSolver({
     };
     uRow = uIsLoopAxis ? loopRow : guideRow;
     vRow = uIsLoopAxis ? guideRow : loopRow;
-  } else if (s2d.methodId === 'SIMPLIFIED_2D_Z_SHAPE') {
-    const axialIsU = Math.abs(Math.abs(signedNetU_in) - (stats.genLeg ?? -1)) < 1e-3;
-    const axialDelta = strainSign * (stats.deltaA_in ?? Math.abs(axialIsU ? deltaU_in : deltaV_in));
-    const transDelta = strainSign * (stats.deltaB_in ?? Math.abs(axialIsU ? deltaV_in : deltaU_in));
-    const Lb = stats.Lb_in || 1;
-    const La1 = stats.La1_in || 1;
-    const La2 = stats.La2_in || 1;
-    const axialForce = forceSign(axialDelta) * ((3 * E * I_eff * Math.abs(axialDelta)) / Math.pow(Lb, 3)) * forceMultiplier;
-    const transForce = forceSign(transDelta) * (3 * E * I_eff * ((stats.deltaB1_in / Math.pow(La1, 3)) + (stats.deltaB2_in / Math.pow(La2, 3)))) * forceMultiplier;
-    const axialStress = stats.Scalc ?? 0;
-    const transStress = Math.max(stats.Sb_leg1 ?? 0, stats.Sb_leg2 ?? 0);
-    const axialRow = {
-      netDiff: axialIsU ? signedNetU_ft : signedNetV_ft,
-      bendingLeg: Lb / 12,
-      delta: axialDelta,
-      force: axialForce,
-      stress: axialStress,
-      maxStress,
-      status: axialStress <= maxStress ? 'PASS' : 'FAIL',
+  } else if (stats.axisReactions && stats.axisReactions[uAxis] && stats.axisReactions[vAxis]) {
+    const row = (axis, netDiff) => {
+      const r = stats.axisReactions[axis];
+      return { netDiff, bendingLeg: r.bendingLegIn/12, delta: r.delta*strainSign,
+        force: r.force*strainSign*forceMultiplier, stress:r.stress, maxStress,
+        status:r.stress<=maxStress?'PASS':'FAIL' };
     };
-    const transRow = {
-      netDiff: axialIsU ? signedNetV_ft : signedNetU_ft,
-      bendingLeg: (La1 + La2) / 12,
-      delta: transDelta,
-      force: transForce,
-      stress: transStress,
-      maxStress,
-      status: transStress <= maxStress ? 'PASS' : 'FAIL',
-    };
-    uRow = axialIsU ? axialRow : transRow;
-    vRow = axialIsU ? transRow : axialRow;
-  } else if (s2d.methodId === 'SIMPLIFIED_2D_L_SHAPE') {
-    const Lv = stats.Lv_in || totalAbsV_in || 1;
-    const Lu = stats.Lu_in || totalAbsU_in || 1;
-    const sU = (3 * E * OD * Math.abs(deltaU_in)) / Math.pow(Lv, 2);
-    const sV = (3 * E * OD * Math.abs(deltaV_in)) / Math.pow(Lu, 2);
-    uRow = {
-      netDiff: signedNetU_ft,
-      bendingLeg: Lv / 12,
-      delta: deltaU_in,
-      force: forceSign(deltaU_in) * ((3 * E * I_eff * Math.abs(deltaU_in)) / Math.pow(Lv, 3)) * forceMultiplier,
-      stress: sU,
-      maxStress,
-      status: sU <= maxStress ? 'PASS' : 'FAIL',
-    };
-    vRow = {
-      netDiff: signedNetV_ft,
-      bendingLeg: Lu / 12,
-      delta: deltaV_in,
-      force: forceSign(deltaV_in) * ((3 * E * I_eff * Math.abs(deltaV_in)) / Math.pow(Lu, 3)) * forceMultiplier,
-      stress: sV,
-      maxStress,
-      status: sV <= maxStress ? 'PASS' : 'FAIL',
-    };
+    uRow = row(uAxis,signedNetU_ft);
+    vRow = row(vAxis,signedNetV_ft);
   } else {
     const legV = totalAbsV_in || 1;
     const legU = totalAbsU_in || 1;
@@ -485,6 +440,7 @@ export function run2DScreeningSolver({
   };
 
   const warnings = [...(s2d.warnings || [])];
+  if (maxStressRaw === null || maxStressRaw <= 0) warnings.push('Invalid explicit allowable stress; displayed comparison uses 20000 psi fallback.');
   if (e < 0) {
     warnings.push(`Thermal contraction service (tOperate=${temp} °F < tInstall=${installTemp} °F): flexural stress evaluated using contraction magnitude.`);
   }

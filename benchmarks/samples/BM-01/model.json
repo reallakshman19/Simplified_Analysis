@@ -342,7 +342,8 @@
         "od_mm": 219.075,
         "wall_mm": 8.1788,
         "massKg": 18,
-        "rating": 150
+        "rating": 150,
+        "stiffnessFactor": 5
       }
     },
     {
@@ -361,7 +362,8 @@
         "massKg": 105,
         "rating": 150,
         "valveType": "GATE",
-        "rigid": true
+        "rigid": true,
+        "stiffnessFactor": 10
       }
     },
     {
@@ -378,7 +380,8 @@
         "od_mm": 219.075,
         "wall_mm": 8.1788,
         "massKg": 18,
-        "rating": 150
+        "rating": 150,
+        "stiffnessFactor": 5
       }
     },
     {
@@ -519,7 +522,8 @@
         "od_mm": 114.3,
         "wall_mm": 6.0198,
         "massKg": 8,
-        "rating": 150
+        "rating": 150,
+        "stiffnessFactor": 5
       }
     },
     {
@@ -538,7 +542,8 @@
         "massKg": 35,
         "rating": 150,
         "valveType": "GATE",
-        "rigid": true
+        "rigid": true,
+        "stiffnessFactor": 10
       }
     },
     {
@@ -555,7 +560,8 @@
         "od_mm": 114.3,
         "wall_mm": 6.0198,
         "massKg": 8,
-        "rating": 150
+        "rating": 150,
+        "stiffnessFactor": 5
       }
     },
     {

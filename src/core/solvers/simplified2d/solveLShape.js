@@ -85,6 +85,13 @@ export function solveLShape({
 
   const uAxis = classification.uAxis || 'X';
   const vAxis = classification.vAxis || 'Y';
+  const signedU = legs.reduce((sum,leg)=>sum+leg.du_in,0)*strain;
+  const signedV = legs.reduce((sum,leg)=>sum+leg.dv_in,0)*strain;
+  const I = resolved.I_in4;
+  const axisReactions = I === null ? null : {
+    [uAxis]: { delta:signedU, force:3*E*I*signedU/Lv_in**3, bendingLegIn:Lv_in, stress:Sb_absorbV },
+    [vAxis]: { delta:signedV, force:3*E*I*signedV/Lu_in**3, bendingLegIn:Lu_in, stress:Sb_absorbU },
+  };
 
   return {
     status,
@@ -94,6 +101,7 @@ export function solveLShape({
       Lreq,
       Lreq_u,
       Lreq_v,
+      axisReactions,
       Scalc,
       S_node,
       Sb_absorbU,

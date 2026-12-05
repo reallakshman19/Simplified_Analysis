@@ -115,6 +115,14 @@ export function solveZShape({
 
   const axialAxis = legA1.axis;
   const transAxis = legTrans.axis;
+  const signedA = (netA1 + netA2) * strain;
+  const signedB = (transAxis === legTrans.uAxis ? legTrans.du_in : legTrans.dv_in) * strain;
+  const I = resolved.I_in4;
+  // One common shear in the two series-compliant end legs, not their sum.
+  const axisReactions = I === null ? null : {
+    [axialAxis]: { delta: signedA, force: 3*E*I*signedA/Lb**3, bendingLegIn: Lb, stress: Scalc },
+    [transAxis]: { delta: signedB, force: 3*E*I*signedB/cubeSum, bendingLegIn: La1+La2, stress: Math.max(Sb_leg1,Sb_leg2) },
+  };
 
   return {
     status,
@@ -134,6 +142,7 @@ export function solveZShape({
       deltaB_in,
       deltaB1_in,
       deltaB2_in,
+      axialAxis, transverseAxis: transAxis, axisReactions,
       Sb_offset,
       Sb_leg1,
       Sb_leg2,
