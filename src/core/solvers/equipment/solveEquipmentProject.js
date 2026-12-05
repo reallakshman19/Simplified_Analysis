@@ -1,3 +1,4 @@
+import {mergeEngineeringSettings} from '../../settings/resolveFrameSettings.js';
 import {solveSpatialFrame} from '../frame/solveSpatialFrame.js';
 import {fromFrameReaction,combineWrenches,toNozzleLoads,vendorInteraction,mistShell,flangeScreen,N_PER_LBF,NMM_PER_INLBF,PSI_TO_MPA} from './equipmentLoads.js';
 import ratings from '../../../calc-extended/db/flange_ratings.json' with {type:'json'};
@@ -13,7 +14,7 @@ function ratingBasis(spec){
 export function solveEquipmentProject(geometry,project={}){
  const frames=Object.create(null),results=Object.create(null),warnings=[];
  const cases=project.frameCases??[],connections=project.connections??[];
- for(const c of cases){if(!c.id||Object.hasOwn(frames,c.id)){warnings.push('Duplicate or missing frame case ID');continue;}frames[c.id]=solveSpatialFrame(geometry,{...project.frameSettings,...c.settings});}
+ for(const c of cases){if(!c.id||Object.hasOwn(frames,c.id)){warnings.push('Duplicate or missing frame case ID');continue;}frames[c.id]=solveSpatialFrame(geometry,mergeEngineeringSettings(project.frameSettings,c.settings));}
  for(const c of connections){
   if(!c.id||Object.hasOwn(results,c.id)){warnings.push('Duplicate or missing equipment ID');continue;}
   const records=Object.create(null);results[c.id]={id:c.id,nodeId:c.nodeId,records};

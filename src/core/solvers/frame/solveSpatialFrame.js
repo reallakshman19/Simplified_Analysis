@@ -1,6 +1,5 @@
 import {sparseMatrix,addSparse,sparseMultiply,solveSparseSystem} from './sparseStiffness.js';
-import {thermalProperties,circularSection} from '../../engineering-data/screeningProperties.js';
-import {PSI_TO_MPA,zeros,matrix,dot,mv,add,finite,normMaterial,solve,sectionFor,resolveNodalLoads} from './frameCommon.js';
+import {zeros,matrix,dot,mv,finite,solve,resolveMechanicalProperties,resolveNodalLoads} from './frameCommon.js';
 
 const keys=['x','y','z','rx','ry','rz'];
 const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
@@ -21,23 +20,6 @@ function localStiffness(L,EA,EI,GJ){
  for(const [idx,sign] of [[[1,5,7,11],[1,1,1,1]],[[2,4,8,10],[1,-1,1,-1]]])
   for(let i=0;i<4;i++)for(let j=0;j<4;j++)k[idx[i]][idx[j]]+=kb[i][j]*sign[i]*sign[j];
  return k;
-}
-function massFor(s,L,settings){
- const p=s.meta||{},pipe=p.pipe||{},od=pipe.od_mm??p.od_mm,wall=pipe.wall_mm??p.wall_mm??s.thickness;
- const raw=circularSection({od,wall});if(!raw)throw Error('Missing nominal section: '+s.id);
- let area=raw.area,bore=Math.PI/4*raw.id**2;
- if(s.type==='REDUCER'){
-   const end=circularSection({od:p.outletOdMm,wall:p.outletWallMm});if(!end)throw Error('Missing reducer outlet: '+s.id);
-   area=(area+end.area)/2;bore=(bore+Math.PI/4*end.id**2)/2;
- }
- const density=p.densityKgM3??settings.densityKgM3??7850,fluid=p.fluidDensityKgM3??settings.fluidDensityKgM3??0;
- const ins=p.insulationMm??settings.insulationMm??0,insDensity=p.insulationDensityKgM3??settings.insulationDensityKgM3??0;
- const explicit=p.massKg;
- if(![density,fluid,ins,insDensity].every(v=>finite(v)&&v>=0)||(explicit!==undefined&&(!finite(explicit)||explicit<0)))throw Error('Invalid mass input '+s.id);
- const metal=explicit??area*L*density/1e9;
- const fluidKg=bore*L*fluid/1e9;
- const insulationKg=(p.insulated===false?0:Math.PI/4*((od+2*ins)**2-od**2)*L*insDensity/1e9);
- return {metalKg:metal,fluidKg,insulationKg,totalKg:metal+fluidKg+insulationKg};
 }
 function restraintOf(n){return n.meta?.sketcherSupport?.restraint??(n.restraint==='ANCHOR'?Object.fromEntries(keys.map(k=>[k,true])):{});}
 function localLoads(L,q,EA,strain){
@@ -61,16 +43,9 @@ export function solveSpatialFrame(geometry,settings={}){
   for(const s of segments){
    const ia=index.get(s.startNodeId),ib=index.get(s.endNodeId);if(ia===undefined||ib===undefined)throw Error('Missing endpoint '+s.id);
    const a=nodes[ia],b=nodes[ib],delta=[b.x-a.x,b.y-a.y,b.z-a.z],L=Math.hypot(...delta);if(!(L>0))throw Error('Zero length '+s.id);
-   const p=s.meta||{},sec=sectionFor(s,settings);
-   const thermal=thermalProperties({material:normMaterial(p.material??s.material??settings.material??geometry.material),tInstall:p.tInstall??settings.tInstall??geometry.tInstall??70,tOperate:p.tOperate??settings.tOperate??geometry.tOperate,outside:settings.outside??'clamp',...(settings.expansion?{expansion:settings.expansion}:{}),...(settings.modulus?{modulus:settings.modulus}:{})});
-   const E=p.modulusMPa??settings.modulusMPa??(thermal.modulusPsi===null?null:thermal.modulusPsi*PSI_TO_MPA),strain=p.thermalStrain??settings.thermalStrain??thermal.strain;
-   const nu=p.poisson??settings.poisson??.3,G=p.shearModulusMPa??settings.shearModulusMPa??E/(2*(1+nu));
-   const flex=p.bendingFlexibility??settings.bendingFlexibility?.[s.type]??1;
-   if(!(E>0&&G>0&&flex>0&&nu> -1&&nu<.5)||![E,G,strain,flex,nu].every(finite))throw Error('Invalid material/flexibility '+s.id);
-   warnings.push(...thermal.warnings.map(w=>s.id+': '+w));
-   const EA=E*sec.A*sec.factor,EI=E*sec.I*sec.factor/flex,GJ=G*2*sec.I*sec.factor;
+   const {sec,E,G,strain,flex,EA,EI,GJ,mass,warnings:propertyWarnings}=resolveMechanicalProperties(s,L,geometry,settings);warnings.push(...propertyWarnings);
    const {R,T}=axes(delta),TT=transpose(T),kl=localStiffness(L,EA,EI,GJ),kg=mm(mm(TT,kl),T);
-   const mass=massFor(s,L,settings);massKg+=mass.totalKg;
+   massKg+=mass.totalKg;
    const q=mv(R,g.map(v=>v*mass.totalKg/(1000*L)));
    const pl=localLoads(L,q,EA,strain),pg=mv(TT,pl),pm=mv(TT,localLoads(L,q,0,0));
    const ix=[...Array.from({length:6},(_,i)=>6*ia+i),...Array.from({length:6},(_,i)=>6*ib+i)];

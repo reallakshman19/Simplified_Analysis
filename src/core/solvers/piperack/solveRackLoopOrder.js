@@ -1,4 +1,5 @@
 import { getRackMaterialProps, getRackPipeProps, numeric } from './dbUtils.js';
+import { circularSection } from '../../engineering-data/screeningProperties.js';
 import { readFiniteNumber } from '../readFiniteNumber.js';
 
 const METHOD_ID = 'PIPERACK_LOOP_ORDER';
@@ -98,9 +99,11 @@ const expansionLengthFt = readFiniteNumber(expansionLength === undefined && anch
   }
 
   const processedLines = lines.map((rawLine, inputIndex) => {
-    const line={...rawLine,material:rawLine.material??globalSettings.material,tInstall:rawLine.tInstall??globalSettings.tInstall??70,tOperate:rawLine.tOperate??globalSettings.tOperate};
+    const line={...rawLine,material:rawLine.material??globalSettings.material,tInstall:rawLine.tInstall??globalSettings.tInstall??70,tOperate:rawLine.tOperate??globalSettings.tOperate,corrosionMm:rawLine.corrosionMm??globalSettings.corrosionMm??globalSettings.frameSettings?.corrosionMm??0,millTolerance:rawLine.millTolerance??globalSettings.millTolerance??globalSettings.frameSettings?.millTolerance??0,insulationThk:rawLine.insulationThk??globalSettings.insulationThk??0};
     const material = resolveMaterial(line, strictData);
     const pipe = resolvePipe(line, strictData);
+    const section=circularSection({od:Number(pipe.OD),wall:Number(pipe.t),corrosion:line.corrosionMm/25.4,millTolerance:line.millTolerance});
+    const sizingI=section&&(line.corrosionMm!==0||line.millTolerance!==0)?section.inertia:pipe.I;
     material.warnings.forEach((message) => diagnostics.push({ lineId: line.id, severity: material.missing ? 'ERROR' : 'WARNING', code: material.missing ? 'RACK_MATERIAL_MISSING' : 'RACK_MATERIAL_WARNING', message }));
     pipe.warnings.forEach((message) => diagnostics.push({ lineId: line.id, severity: pipe.missing ? 'ERROR' : 'WARNING', code: pipe.missing ? 'RACK_PIPE_MISSING' : 'RACK_PIPE_WARNING', message }));
 
@@ -109,9 +112,9 @@ const expansionLengthFt = readFiniteNumber(expansionLength === undefined && anch
 
     const lineLength = readFiniteNumber(line.expansionLengthFt ?? (line.expansionLengthFactor == null ? expansionLengthFt : anchorDistanceFt * line.expansionLengthFactor));
     const lineAllowable = readFiniteNumber(line.allowableStressPsi ?? allowableStressPsi);
-    const validLine = !material.missing && !pipe.missing && lineLength > 0 && lineAllowable > 0 && Number.isFinite(material.expansionInPerFt) && material.modulusPsi>0 && pipe.OD>0 && pipe.I>0;
+    const validLine = !material.missing && !pipe.missing && lineLength > 0 && lineAllowable > 0 && Number.isFinite(material.expansionInPerFt) && material.modulusPsi>0 && pipe.OD>0 && sizingI>0 && Boolean(section);
     const deltaIn = validLine ? lineLength * numeric(material.expansionInPerFt, 0) : null;
-    const loopOrder = validLine ? numeric(pipe.I, 0) * Math.abs(deltaIn) : null;
+    const loopOrder = validLine ? numeric(sizingI, 0) * Math.abs(deltaIn) : null;
     const L_req_base_ft = validLine ? Math.sqrt(Math.max((3 * numeric(material.modulusPsi, 0) * numeric(pipe.OD, 0) * Math.abs(deltaIn)) / (144 * lineAllowable), 0)) : null;
     const L_req_ft = validLine ? L_req_base_ft * loopLengthMultiplier : null;
     if (!validLine) status = RESULT_STATUSES.MISSING_DATA;
@@ -132,8 +135,9 @@ const expansionLengthFt = readFiniteNumber(expansionLength === undefined && anch
         expansionInPer100ft: material.expansionInPer100ft,
         E: material.modulusPsi,
         OD: numeric(pipe.OD, 0),
-        I: numeric(pipe.I, 0),
-        wallIn: pipe.t,
+        I: numeric(sizingI, 0),
+        nominalTableIIn4:pipe.I,mechanicalSectionIn:section,
+        wallIn: pipe.t,effectiveWallIn:section?.effectiveWall??null,corrosionMm:line.corrosionMm,millTolerance:line.millTolerance,
         expansionLengthFt: lineLength,
         allowableStressPsi: lineAllowable,
         material: material.material,

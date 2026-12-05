@@ -1,3 +1,5 @@
+import {mergeEngineeringSettings} from '../../settings/resolveFrameSettings.js';
+import {estimateFlangeRadiusIn} from './dbUtils.js';
 import {solveRackLoopOrder} from './solveRackLoopOrder.js';
 import {solveRackLayout} from './solveRackLayout.js';
 import {solveSpatialFrame} from '../frame/solveSpatialFrame.js';
@@ -17,13 +19,15 @@ export function solveRackProject(project={}){
  if(!Array.isArray(lines)||!lines.length||!Array.isArray(bays)||!bays.length||bays.some(b=>!finite(b.spanFt)||b.spanFt<=0))return {status:'UNDEFINED',warnings:['Rack needs lines and positive bay spans.'],bayResults,geometries,frameResults,supportGroups,clearancePairs};
  const spanMax=Math.max(...bays.map(b=>b.spanFt));
  if(new Set(lines.map(l=>l.id)).size!==lines.length||new Set(bays.map(b=>b.id)).size!==bays.length)return {status:'UNDEFINED',warnings:['Duplicate line or bay identifiers; assign distinct IDs.'],bayResults,geometries,frameResults,supportGroups,clearancePairs};
- const sizeBay=bay=>solveRackLoopOrder(lines.map(l=>({...l,...l.bayOverrides?.[bay.id]})),{...g,...bay,anchorDistanceFt:bay.spanFt,expansionLengthFactor:bay.expansionLengthFactor??g.expansionLengthFactor??.5,constantsSource:'project',strictData:true},g.methodology??'FLUOR');
+ const sizeBay=bay=>solveRackLoopOrder(lines.map(l=>mergeEngineeringSettings(l,l.bayOverrides?.[bay.id])),{...g,...bay,anchorDistanceFt:bay.spanFt,expansionLengthFactor:bay.expansionLengthFactor??g.expansionLengthFactor??.5,constantsSource:'project',strictData:true},g.methodology??'FLUOR');
  const sizingByBay=bays.map(sizeBay);
  const layoutLines=lines.map(l=>{
   const candidates=sizingByBay.map(b=>b.lines.find(x=>x.id===l.id)).filter(x=>x&&finite(x.deltaIn));
   const worst=candidates.reduce((a,b)=>!a||Math.abs(b.deltaIn)>Math.abs(a.deltaIn)?b:a,null);
   if(!worst){warnings.push(l.id+': section or material undefined; input retained, omitted from numerical layout.');return null;}
-  return {...l,rackDesignDeltaIn:worst.deltaIn,loop_order:l.loop_order??Math.max(...candidates.map(x=>x.loopOrder))};
+  const envelope=c=>Math.max(c.props.OD*12.7+(c.insulationThk??0),c.hasFlange===false?0:c.flangeOdMm!=null?c.flangeOdMm/2:estimateFlangeRadiusIn(c.sizeNps,c.flange)*25.4);
+   const governingRadius=Math.max(...candidates.map(envelope));
+   return {...l,rackDesignDeltaIn:worst.deltaIn,rackDesignEnvelopeRadiusMm:governingRadius,loop_order:l.loop_order??Math.max(...candidates.map(x=>x.loopOrder))};
  }).filter(Boolean);
  const layout=solveRackLayout(layoutLines,{...g,anchorDistanceFt:spanMax},{...ss,spacingMethod:'envelope'});
  warnings.push(...layout.diagnostics.map(x=>x.message),...layout.warnings.map(x=>x.message));
@@ -39,12 +43,12 @@ export function solveRackProject(project={}){
    let prev=null;
    for(const pos of ordered){
     const line=sized.lines.find(l=>l.id===pos.id);if(!line||!finite(line.L_req_ft)||!(line.props.wallIn>0)){warnings.push(bay.id+'/'+pos.id+': section or sizing unavailable');continue;}
-    const effective=line,override=effective.loopDimensions??{};
+    const effective=line,override=effective.loopDimensions??{},localEnvelopeRadiusMm=Math.max(line.props.OD*12.7+(line.insulationThk??0),line.hasFlange===false?0:line.flangeOdMm!=null?line.flangeOdMm/2:estimateFlangeRadiusIn(line.sizeNps,line.flange)*25.4);
     const separation=prev?Math.max(nesting,prev.envelopeRadiusMm+pos.envelopeRadiusMm+clearance):0;
     const w=override.widthMm??Math.max(minWidth,prev?prev.widthMm+2*separation:0);
     const h=override.heightMm??Math.max(minHeight,(line.L_req_ft*FT-w)/2,prev?prev.topMm+separation-pos.x_mm:0);
     const x1=center-w/2,x2=center+w/2,top=pos.x_mm+h;
-    const item={id:line.id,bayId:bay.id,tier,deltaIn:line.deltaIn,requiredLengthFt:line.L_req_ft,loopOrder:line.loopOrder,widthMm:w,heightMm:h,topMm:top,baselineMm:pos.x_mm,elevationMm:pos.y_mm,startMm:start,endMm:start+span,centerMm:center,envelopeRadiusMm:pos.envelopeRadiusMm,section:line.props,geometryDefined:finite(w)&&finite(h)&&w>0&&h>0&&x1>start&&x2<start+span};
+    const item={id:line.id,bayId:bay.id,tier,deltaIn:line.deltaIn,requiredLengthFt:line.L_req_ft,loopOrder:line.loopOrder,widthMm:w,heightMm:h,topMm:top,baselineMm:pos.x_mm,elevationMm:pos.y_mm,startMm:start,endMm:start+span,centerMm:center,envelopeRadiusMm:pos.envelopeRadiusMm,localEnvelopeRadiusMm,section:line.props,geometryDefined:finite(w)&&finite(h)&&w>0&&h>0&&x1>start&&x2<start+span};
     results.push(item);prev=item;
     if(!item.geometryDefined){warnings.push(bay.id+'/'+line.id+': loop exceeds anchor bay; edit dimensions or center.');continue;}
     if(2*h+w<line.L_req_ft*FT)warnings.push(bay.id+'/'+line.id+': explicit dimensions below simplified required length.');
@@ -54,7 +58,7 @@ export function solveRackProject(project={}){
     const xyz=(x,y)=>[x,y,pos.y_mm];
     const leftSupport=start+Math.min(span*.1,(x1-start)/2),rightSupport=start+span-Math.min(span*.1,(start+span-x2)/2);
     const points=[[start,pos.x_mm,'ANCHOR','A-'+start],[leftSupport,pos.x_mm,'SUPPORT','S-'+leftSupport],[x1,pos.x_mm,'FREE'],[x1,top,'FREE'],[x2,top,'FREE'],[x2,pos.x_mm,'FREE'],[rightSupport,pos.x_mm,'SUPPORT','S-'+rightSupport],[start+span,pos.x_mm,'ANCHOR','A-'+(start+span)]];
-    const props={od_mm:line.props.OD*25.4,wall_mm:line.props.wallIn*25.4,thermalStrain:line.props.expansionInPer100ft/1200,modulusMPa:line.props.E*.006894757293168,fluidDensityKgM3:effective.fluidDensityKgM3??g.fluidDensityKgM3??0,densityKgM3:effective.densityKgM3??g.densityKgM3??7850,insulationMm:effective.insulationThk??0,insulationDensityKgM3:effective.insulationDensityKgM3??g.insulationDensityKgM3??120};
+    const props={od_mm:line.props.OD*25.4,wall_mm:line.props.wallIn*25.4,corrosionMm:line.props.corrosionMm,millTolerance:line.props.millTolerance,thermalStrain:line.props.expansionInPer100ft/1200,modulusMPa:line.props.E*.006894757293168,fluidDensityKgM3:effective.fluidDensityKgM3??g.fluidDensityKgM3??0,densityKgM3:effective.densityKgM3??g.densityKgM3??7850,insulationMm:effective.insulationThk??0,insulationDensityKgM3:effective.insulationDensityKgM3??g.insulationDensityKgM3??120,...Object.fromEntries(['stiffnessFactor','bendingFlexibility','shearModulusMPa','poisson'].filter(k=>effective[k]!==undefined).map(k=>[k,effective[k]]))};
     let prior=null;
     points.forEach(([x,y,restraint,tag],i)=>{
      const id=i===0&&first?first.id:prefix+'-N'+i;

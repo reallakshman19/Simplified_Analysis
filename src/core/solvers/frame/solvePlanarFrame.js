@@ -1,6 +1,4 @@
-import { thermalProperties } from '../../engineering-data/screeningProperties.js';
-
-import {PSI_TO_MPA,zeros,matrix,dot,mv,add,finite,normMaterial,solve,sectionFor,resolveNodalLoads} from './frameCommon.js';
+import {zeros,matrix,dot,mv,add,finite,solve,resolveMechanicalProperties,resolveNodalLoads} from './frameCommon.js';
 
 function localMatrix(L,EA,EI){
  const a=EA/L,b=12*EI/L**3,c=6*EI/L**2,d=4*EI/L,e=2*EI/L;
@@ -29,34 +27,28 @@ export function solvePlanarFrame(geometry,settings={}){
   const index=new Map(nodes.map((n,i)=>[n.id,i]));
   if(index.size!==nodes.length||new Set(segments.map(s=>s.id)).size!==segments.length)throw Error('Duplicate frame IDs.');
   const nd=3*nodes.length,K=matrix(nd),F=zeros(nd),elements=[],fixed=new Map(),spring=zeros(nd),load=zeros(nd);
+  const g=settings.accelerationMmS2??[0,0];if(!Array.isArray(g)||g.length!==2||!g.every(finite))throw Error('Planar acceleration must contain two finite components.');let massKg=0;
   for(const s of segments){
    const ia=index.get(s.startNodeId),ib=index.get(s.endNodeId);
    if(ia===undefined||ib===undefined)throw Error('Missing element endpoint: '+s.id);
    const a=nodes[ia],b=nodes[ib],dx=b.x-a.x,dy=b.y-a.y,L=Math.hypot(dx,dy);
    if(!(L>0))throw Error('Zero-length frame element: '+s.id);
-   const sec=sectionFor(s,settings),p=s.meta||{};
-   const thermal=thermalProperties({material:normMaterial(p.material??s.material??settings.material??geometry.material),tInstall:p.tInstall??settings.tInstall??geometry.tInstall??70,tOperate:p.tOperate??settings.tOperate??geometry.tOperate, outside:settings.outside??'clamp',...(settings.expansion?{expansion:settings.expansion}:{}),...(settings.modulus?{modulus:settings.modulus}:{})});
-   const E=p.modulusMPa??settings.modulusMPa??(thermal.modulusPsi===null?null:thermal.modulusPsi*PSI_TO_MPA);
-   const strain=p.thermalStrain??settings.thermalStrain??thermal.strain;
-   if(!(E>0)||!finite(strain))throw Error('Material or thermal input missing: '+s.id);
-   warnings.push(...thermal.warnings.map(w=>s.id+': '+w));
-   const EA=E*sec.A*sec.factor,EI=E*sec.I*sec.factor;
+   const {sec,E,G,strain,flex,EA,EI,mass,warnings:propertyWarnings}=resolveMechanicalProperties(s,L,geometry,settings);warnings.push(...propertyWarnings);massKg+=mass.totalKg;
    const kl=localMatrix(L,EA,EI),T=transformation(dx/L,dy/L),TT=transpose(T),kg=mm(mm(TT,kl),T);
-   const pl=[-EA*strain,0,0,EA*strain,0,0],pg=mv(TT,pl),ix=[3*ia,3*ia+1,3*ia+2,3*ib,3*ib+1,3*ib+2];
-   for(let i=0;i<6;i++){F[ix[i]]+=pg[i];for(let j=0;j<6;j++)K[ix[i]][ix[j]]+=kg[i][j];}
-   elements.push({id:s.id,type:s.type,ix,T,kl,pl,L,sec,E,strain});
-   // Optional component lumped mass inertial load in the XY plane. Pipe distributed weight not implied.
-   const g=settings.accelerationMmS2??[0,0],mass=p.massKg??0;
-   if(!Array.isArray(g)||g.length!==2||!g.every(finite)||!finite(mass)||mass<0)throw Error('Invalid component mass or acceleration.');
-   for(const j of [ia,ib])for(let k=0;k<2;k++)load[3*j+k]+=mass*g[k]/2000;
+   const [qx,qy]=mv(T,[g[0]*mass.totalKg/(1000*L),g[1]*mass.totalKg/(1000*L),0,0,0,0]);
+   const distributed=[qx*L/2,qy*L/2,qy*L**2/12,qx*L/2,qy*L/2,-qy*L**2/12];
+   const thermal=[-EA*strain,0,0,EA*strain,0,0],pl=add(thermal,distributed),pg=mv(TT,pl),pm=mv(TT,distributed),ix=[3*ia,3*ia+1,3*ia+2,3*ib,3*ib+1,3*ib+2];
+   for(let j=0;j<6;j++){F[ix[j]]+=pg[j]-pm[j];load[ix[j]]+=pm[j];for(let k=0;k<6;k++)K[ix[j]][ix[k]]+=kg[j][k];}
+   elements.push({id:s.id,type:s.type,ix,T,kl,pl,L,sec,E,G,strain,flex,mass});
   }
   nodes.forEach((n,i)=>{
    const r=constraints(n),p=settings.nodeOverrides?.[n.id]||{},m=n.meta||{};
    const loads=resolveNodalLoads(m.loads,p.loads),springs={...m.springs,...p.springs},movement={...m.movement,...p.movement};
+    const mass=p.massKg??m.massKg??0;if(!finite(mass)||mass<0)throw Error('Invalid node mass '+n.id);massKg+=mass;
    ['x','y','rz'].forEach((key,j)=>{
     const dof=3*i+j,lf=loads[key]??0,ks=springs[key]??0;
     if(!finite(lf)||!finite(ks)||ks<0)throw Error('Invalid load/spring: '+n.id);
-    load[dof]+=lf;spring[dof]=ks;
+    load[dof]+=lf+(j<2?mass*g[j]/1000:0);spring[dof]=ks;
     const restraint=p.restraint?.[key]??r[key];
     if(restraint===true||movement[key]!==undefined){
       const val=movement[key]??0;if(!finite(val))throw Error('Invalid prescribed movement: '+n.id);fixed.set(dof,val);
@@ -77,8 +69,8 @@ export function solvePlanarFrame(geometry,settings={}){
   const elementResults=Object.fromEntries(elements.map(e=>{
    const local=mv(e.T,e.ix.map(i=>u[i])),q=mv(e.kl,local).map((v,i)=>v-e.pl[i]);
    const stress=Math.max(Math.abs(q[0])/e.sec.A+Math.abs(q[2])/e.sec.Z,Math.abs(q[3])/e.sec.A+Math.abs(q[5])/e.sec.Z);
-   return [e.id,{type:e.type,lengthMm:e.L,areaMm2:e.sec.A,inertiaMm4:e.sec.I,sectionModulusMm3:e.sec.Z,stiffnessFactor:e.sec.factor,E_MPa:e.E,strain:e.strain,n1:q[0],v1:q[1],m1:q[2],n2:q[3],v2:q[4],m2:q[5],nominalSectionStressMPa:stress}];
+   return [e.id,{type:e.type,lengthMm:e.L,areaMm2:e.sec.A,inertiaMm4:e.sec.I,sectionModulusMm3:e.sec.Z,stiffnessFactor:e.sec.factor,bendingFlexibility:e.flex,mass:e.mass,E_MPa:e.E,G_MPa:e.G,strain:e.strain,n1:q[0],v1:q[1],m1:q[2],n2:q[3],v2:q[4],m2:q[5],nominalSectionStressMPa:stress}];
   }));
-  return {methodId:'PLANAR_LINEAR_ELASTIC_FRAME',status:'CALCULATED',units:{length:'mm',force:'N',moment:'N-mm',stress:'MPa'},nodeResults,elementResults,freeResidualMax:residual,warnings:[...new Set(warnings)],settings:structuredClone(settings)};
+  return {methodId:'PLANAR_LINEAR_ELASTIC_FRAME',status:'CALCULATED',units:{length:'mm',force:'N',moment:'N-mm',stress:'MPa'},nodeResults,elementResults,totalMassKg:massKg,freeResidualMax:residual,warnings:[...new Set(warnings)],settings:structuredClone(settings)};
  }catch(err){return {methodId:'PLANAR_LINEAR_ELASTIC_FRAME',status:'UNDEFINED',nodeResults:{},elementResults:{},warnings:[...warnings,err.message],settings:structuredClone(settings)};}
 }

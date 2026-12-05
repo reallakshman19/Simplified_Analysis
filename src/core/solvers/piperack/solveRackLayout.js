@@ -74,7 +74,7 @@ export function solveRackLayout(lines = [], globalSettings = {}, structSettings 
   if(structSettings.spacingMethod==='envelope'){
     const groups=Array.from({length:numTiers},(_,i)=>({tier:i+1,lines:[]}));
     const out=[],pairs=[],reserve=Math.max(0,numeric(structSettings.futureSpacePct,0))/100;
-    const rad=l=>Math.max(l.OD_in*12.7+numeric(l.insulationThk,0),l.flgRad_in*25.4);
+    const rad=l=>l.rackDesignEnvelopeRadiusMm??Math.max(l.OD_in*12.7+numeric(l.insulationThk,0),l.flgRad_in*25.4);
     const required=(a,b)=>rad(a)+rad(b)+Math.max(clearanceMm,(numeric(a.guide_mm,50)+numeric(b.guide_mm,50))/2)+numeric(structSettings.bracketAllowanceMm,0)+Math.max(Math.abs(a.delta_in),Math.abs(b.delta_in))*25.4*bowingMultiplier;
     let width=0;
     for(const l of processed)groups[l.tier-1].lines.push(l);
