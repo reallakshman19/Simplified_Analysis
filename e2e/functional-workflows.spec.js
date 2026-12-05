@@ -611,8 +611,8 @@ async function openSingleLinePipeRackSubtab(page) {
   await page.goto('/Simplified_Analysis/');
   await page.getByTestId('nav-tab-simpAnalysis').click();
   await page.getByTestId('pipe-solver-subtab-piperack').click();
-  while (await page.locator('[data-testid="tab-panel-simpAnalysis"] button:has-text("X")').count() > 1) {
-    await page.locator('[data-testid="tab-panel-simpAnalysis"] button:has-text("X")').last().click();
+  while (await page.locator('[data-testid="tab-panel-simpAnalysis"] button[title^="Remove Line "]').count() > 1) {
+    await page.locator('[data-testid="tab-panel-simpAnalysis"] button[title^="Remove Line "]').last().click();
   }
   await expect(page.getByText('Piping Lines (1)')).toBeVisible();
 }
