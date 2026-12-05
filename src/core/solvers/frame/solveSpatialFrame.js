@@ -91,13 +91,16 @@ export function solveSpatialFrame(geometry,settings={}){
   const reduced=free.map(i=>free.map(j=>K[i][j])),fr=free.map(i=>rhs[i]-[...fixed].reduce((s,[j,v])=>s+K[i][j]*v,0));
   solve(reduced,fr).forEach((v,i)=>u[free[i]]=v);
   const reaction=mv(physical,u).map((v,i)=>v-rhs[i]),residual=free.reduce((m,i)=>Math.max(m,Math.abs(reaction[i]+spring[i]*u[i])),0);
-  const nodeResults=Object.fromEntries(nodes.map((n,i)=>[n.id,{displacement:u.slice(6*i,6*i+6),reaction:reaction.slice(6*i,6*i+6),fixed:keys.filter((_,j)=>fixed.has(6*i+j)),springs:spring.slice(6*i,6*i+6)}]));
+  const supportReaction=reaction.map((v,i)=>fixed.has(i)?v:-spring[i]*u[i]);
+  const freeForceResidualN=free.filter(i=>i%6<3).reduce((m,i)=>Math.max(m,Math.abs(reaction[i]+spring[i]*u[i])),0);
+  const freeMomentResidualNmm=free.filter(i=>i%6>=3).reduce((m,i)=>Math.max(m,Math.abs(reaction[i]+spring[i]*u[i])),0);
+  const nodeResults=Object.fromEntries(nodes.map((n,i)=>[n.id,{displacement:u.slice(6*i,6*i+6),reaction:supportReaction.slice(6*i,6*i+6),fixed:keys.filter((_,j)=>fixed.has(6*i+j)),springs:spring.slice(6*i,6*i+6)}]));
   const elementResults=Object.fromEntries(els.map(e=>{
     const q=mv(e.kl,mv(e.T,e.ix.map(i=>u[i]))).map((v,i)=>v-e.pl[i]);
     const vm=off=>{const normal=Math.abs(q[off])/e.sec.A+Math.hypot(q[off+4],q[off+5])/e.sec.Z, shear=Math.abs(q[off+3])/(2*e.sec.Z);return Math.hypot(normal,Math.sqrt(3)*shear);};
     return [e.s.id,{type:e.s.type,lengthMm:e.L,localEndForces:q,nominalEndEquivalentStressMPa:Math.max(vm(0),vm(6)),areaMm2:e.sec.A,inertiaMm4:e.sec.I,stiffnessFactor:e.sec.factor,bendingFlexibility:e.flex,mass:e.mass,E_MPa:e.E,G_MPa:e.G,strain:e.strain}];
   }));
-  const balance=[0,0,0,0,0,0];nodes.forEach((n,i)=>{const f=mechanical.slice(6*i,6*i+3).map((v,j)=>v+reaction[6*i+j]);const moment=cross([n.x,n.y,n.z],f);for(let j=0;j<3;j++){balance[j]+=f[j];balance[j+3]+=moment[j]+mechanical[6*i+j+3]+reaction[6*i+j+3];}});
-  return {methodId:'SPATIAL_LINEAR_ELASTIC_FRAME',status:'CALCULATED',units:{length:'mm',force:'N',moment:'N-mm',stress:'MPa'},nodeResults,elementResults,totalMassKg:massKg,freeResidualMax:residual,globalEquilibrium:balance,freeDof:free.length,totalDof:nd,warnings:[...new Set(warnings)],settings:structuredClone(settings)};
+  const balance=[0,0,0,0,0,0];nodes.forEach((n,i)=>{const f=mechanical.slice(6*i,6*i+3).map((v,j)=>v+supportReaction[6*i+j]);const moment=cross([n.x,n.y,n.z],f);for(let j=0;j<3;j++){balance[j]+=f[j];balance[j+3]+=moment[j]+mechanical[6*i+j+3]+supportReaction[6*i+j+3];}});
+  return {methodId:'SPATIAL_LINEAR_ELASTIC_FRAME',status:'CALCULATED',units:{length:'mm',force:'N',moment:'N-mm',stress:'MPa'},nodeResults,elementResults,totalMassKg:massKg,freeResidualMax:residual,freeForceResidualN,freeMomentResidualNmm,globalEquilibrium:balance,freeDof:free.length,totalDof:nd,warnings:[...new Set(warnings)],settings:structuredClone(settings)};
  }catch(e){return {methodId:'SPATIAL_LINEAR_ELASTIC_FRAME',status:'UNDEFINED',nodeResults:{},elementResults:{},warnings:[...warnings,e.message],settings:structuredClone(settings)};}
 }

@@ -251,15 +251,18 @@ export const buildComponentsFromGraph = (nodes, segments) => {
 
         components.push({
             id: seg.id || `P-${idCounter++}`,
-            type: 'PIPE',
+            type: ['VALVE','FLANGE','REDUCER'].includes(seg.properties?.type ?? seg.type) ? (seg.properties?.type ?? seg.type) : 'PIPE',
             points: [
                 { x: n1.pos[0], y: n1.pos[1], z: n1.pos[2] },
                 { x: n2.pos[0], y: n2.pos[1], z: n2.pos[2] }
             ],
             bore: readSketchSegmentBore(seg),
             attributes: {
-                MATERIAL: readSketchSegmentMaterial(seg)
-            }
+                MATERIAL: readSketchSegmentMaterial(seg),
+                ...(seg.properties?.rating != null ? { RATING: String(seg.properties.rating) } : {}),
+                ...(seg.properties?.massKg != null ? { WEIGHT: String(seg.properties.massKg) } : {})
+            },
+            canonicalMeta: structuredClone(seg.properties || {})
         });
     });
 

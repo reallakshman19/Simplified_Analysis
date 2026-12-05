@@ -87,7 +87,9 @@
             "y": true,
             "z": true
           }
-        }
+        },
+        "fittingType": "elbow",
+        "massKg": 10
       }
     },
     {
@@ -115,7 +117,9 @@
             "x": true,
             "y": true
           }
-        }
+        },
+        "fittingType": "elbow",
+        "massKg": 10
       }
     },
     {
@@ -125,8 +129,7 @@
       "z": 4000,
       "restraint": "FREE",
       "meta": {
-        "sketcherType": "elbow",
-        "massKg": 10
+        "sketcherType": "free"
       }
     },
     {
@@ -137,6 +140,7 @@
       "restraint": "FREE",
       "meta": {
         "sketcherType": "elbow",
+        "fittingType": "elbow",
         "massKg": 10
       }
     },
@@ -188,6 +192,7 @@
       "restraint": "FREE",
       "meta": {
         "sketcherType": "elbow",
+        "fittingType": "elbow",
         "massKg": 10
       }
     },
@@ -216,7 +221,9 @@
             "x": true,
             "y": true
           }
-        }
+        },
+        "fittingType": "elbow",
+        "massKg": 10
       }
     },
     {
@@ -226,8 +233,7 @@
       "z": 500,
       "restraint": "FREE",
       "meta": {
-        "sketcherType": "elbow",
-        "massKg": 10
+        "sketcherType": "free"
       }
     },
     {
@@ -244,7 +250,9 @@
           "restraint": {
             "z": true
           }
-        }
+        },
+        "fittingType": "elbow",
+        "massKg": 10
       }
     },
     {
@@ -301,7 +309,9 @@
           "restraint": {
             "z": true
           }
-        }
+        },
+        "fittingType": "elbow",
+        "massKg": 10
       }
     },
     {
@@ -311,8 +321,7 @@
       "z": 500,
       "restraint": "FREE",
       "meta": {
-        "sketcherType": "elbow",
-        "massKg": 10
+        "sketcherType": "free"
       }
     },
     {
@@ -323,6 +332,7 @@
       "restraint": "FREE",
       "meta": {
         "sketcherType": "elbow",
+        "fittingType": "elbow",
         "massKg": 10
       }
     },
@@ -413,7 +423,9 @@
             "x": true,
             "z": true
           }
-        }
+        },
+        "fittingType": "elbow",
+        "massKg": 10
       }
     },
     {
@@ -423,8 +435,7 @@
       "z": 5500,
       "restraint": "FREE",
       "meta": {
-        "sketcherType": "elbow",
-        "massKg": 10
+        "sketcherType": "free"
       }
     },
     {
@@ -442,7 +453,9 @@
             "x": true,
             "y": true
           }
-        }
+        },
+        "fittingType": "elbow",
+        "massKg": 10
       }
     },
     {
@@ -452,8 +465,7 @@
       "z": 7000,
       "restraint": "FREE",
       "meta": {
-        "sketcherType": "elbow",
-        "massKg": 10
+        "sketcherType": "free"
       }
     },
     {
@@ -464,6 +476,7 @@
       "restraint": "FREE",
       "meta": {
         "sketcherType": "elbow",
+        "fittingType": "elbow",
         "massKg": 10
       }
     },
@@ -492,6 +505,7 @@
       "restraint": "FREE",
       "meta": {
         "sketcherType": "elbow",
+        "fittingType": "elbow",
         "massKg": 10
       }
     },
