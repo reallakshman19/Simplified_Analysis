@@ -249,7 +249,7 @@ export default function RackInputsDock() {
               </div>
 
               <div className="flex justify-between items-center gap-1">
-                <span>Temp ({getUnitLabel(unitSystem, 'temp')}):</span>
+                <span>Operate ({getUnitLabel(unitSystem, 'temp')}):</span>
                 <input
                   type="number"
                   className="ws-input w-14 py-0.5 px-1.5 font-mono text-[11px]"
@@ -270,6 +270,8 @@ export default function RackInputsDock() {
                 />
               </div>
 
+              <div className="flex justify-between items-center gap-1"><span>Install ({getUnitLabel(unitSystem,'temp')}):</span><input type="number" className="ws-input w-14" value={unitSystem==='Imperial'?(line.tInstall??70):formatUnit(unitSystem,'temp',line.tInstall??70,1)} onChange={e=>updateLine(line.id,'tInstall',unitSystem==='Imperial'?Number(e.target.value):MetricToImperial.C_to_F(Number(e.target.value)))}/></div>
+              <div className="flex justify-between items-center gap-1"><span>Schedule:</span><input className="ws-input w-14" value={line.schedule??'40'} onChange={e=>updateLine(line.id,'schedule',e.target.value)}/></div>
               <div className="flex justify-between items-center gap-1">
                 <span>Insulation (mm):</span>
                 <input
