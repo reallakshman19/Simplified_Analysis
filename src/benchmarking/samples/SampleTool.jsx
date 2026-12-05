@@ -1,45 +1,58 @@
 import React,{useState} from 'react';
-import { FlaskConical, Download, X } from 'lucide-react';
-import { useSketchStore } from '../../sketcher/SketcherStore.js';
-import { useAppStore } from '../../store/appStore.js';
-import { loadBM01,compareBM01 } from './bm01.js';
-import { compareBM01Frame } from './bm01Frame.js';
-import { sketcherToCanonicalGeometry } from '../../core/geometry/adapters/sketcherToCanonicalGeometry.js';
-import { downloadTextFile } from '../../core/pcfx/pcfxFileUtils.js';
+import {FlaskConical,Download,X} from 'lucide-react';
+import {useSketchStore} from '../../sketcher/SketcherStore.js';
+import {useAppStore} from '../../store/appStore.js';
+import {loadBM01,compareBM01} from './bm01.js';
+import {compareBM01Frame} from './bm01Frame.js';
+import {loadBM02,bm02Settings,compareBM02} from './bm02.js';
+import {sketcherToCanonicalGeometry} from '../../core/geometry/adapters/sketcherToCanonicalGeometry.js';
+import {downloadTextFile} from '../../core/pcfx/pcfxFileUtils.js';
 
+const defaults01={tInstall:100,tOperate:300,componentFactors:{VALVE:10,FLANGE:5}};
+const defaults=id=>id==='BM-02'?bm02Settings():structuredClone(defaults01);
+const pretty=s=>JSON.stringify(s,null,2);
 export function SampleTool(){
- const [open,setOpen]=useState(false),[record,setRecord]=useState(null),[error,setError]=useState(''),[tInstall,setInstall]=useState(100),[tOperate,setOperate]=useState(300),[valve,setValve]=useState(10),[flange,setFlange]=useState(5);
+ const [open,setOpen]=useState(false),[sampleId,setSampleId]=useState('BM-01'),[record,setRecord]=useState(null),[error,setError]=useState(''),[settingsText,setSettingsText]=useState(pretty(defaults01)),[filter,setFilter]=useState(''),[differencesOnly,setDifferencesOnly]=useState(false);
+ function settings(){const s=JSON.parse(settingsText);if(!s||typeof s!=='object'||Array.isArray(s))throw Error('Settings must be a JSON object.');return s;}
+ function changeSample(id){setSampleId(id);setSettingsText(pretty(defaults(id)));setRecord(null);setError('');setFilter('');}
  function load(){
   try {
-   const sample=loadBM01(), sketch=useSketchStore.getState();
-   if(Object.keys(sketch.nodes).length && !window.confirm('Replace current Sketcher geometry with BM-01? You can undo the load.'))return;
+   const sample=sampleId==='BM-02'?loadBM02():loadBM01(),sketch=useSketchStore.getState();
+   if(Object.keys(sketch.nodes).length&&!window.confirm('Replace current Sketcher geometry with '+sampleId+'? You can undo the load.'))return;
    sketch.importFromCanonicalGeometry(sample);
    useSketchStore.getState().triggerAutoCenter();
    const geometry=useSketchStore.getState().exportToCanonicalGeometry();
    useAppStore.getState().setSketcherGeometry(geometry);
    useAppStore.getState().setActiveTab('sketcher');
-   setInstall(sample.tInstall);setOperate(sample.tOperate);
-   setRecord(compareBM01(geometry,{tInstall:sample.tInstall,tOperate:sample.tOperate}));setError('');
+   const s=defaults(sampleId);setSettingsText(pretty(s));setError('');
+   setRecord(sampleId==='BM-02'?compareBM02(geometry,s):compareBM01(geometry,s));
   }catch(e){setError(e.message);}
  }
- function compare(){
-  try{
-   const s=useSketchStore.getState();
-   setRecord(compareBM01(sketcherToCanonicalGeometry(s.nodes,s.segments),{tInstall:Number(tInstall),tOperate:Number(tOperate)}));setError('');
+ function calculate(frame=false){
+  try{const s=useSketchStore.getState(),g=sketcherToCanonicalGeometry(s.nodes,s.segments),p=settings();
+   setRecord(sampleId==='BM-02'?compareBM02(g,p):frame?compareBM01Frame(g,p):compareBM01(g,p));setError('');
   }catch(e){setError(e.message);}
  }
- function frame(){
-  try{const s=useSketchStore.getState();setRecord(compareBM01Frame(sketcherToCanonicalGeometry(s.nodes,s.segments),{tInstall:Number(tInstall),tOperate:Number(tOperate),componentFactors:{VALVE:Number(valve),FLANGE:Number(flange)}}));setError('');}catch(e){setError(e.message);}
- }
+ function updateSetting(key,value){try{setSettingsText(pretty({...settings(),[key]:Number(value)}));setError('');}catch(e){setError(e.message);}}
+ let preview;try{preview=settings();}catch{preview={};}
+ const rows=(record?.rows||[]).filter(r=>(!differencesOnly||!r.passed)&&r.key.toLowerCase().includes(filter.toLowerCase()));
  return <div className="shrink-0"><button type="button" title="Load engineering sample / benchmark" aria-label="Load engineering sample" data-testid="load-engineering-sample" onClick={()=>setOpen(v=>!v)} className="ws-btn ws-btn-sm"><FlaskConical size={15}/><span>Sample</span></button>
- {open&&<section className="fixed right-3 top-12 z-50 w-[min(680px,95vw)] max-h-[85vh] overflow-auto bg-slate-900 border border-slate-600 rounded-md p-3 shadow-xl text-slate-100 text-xs" data-testid="engineering-sample-panel">
- <div className="flex justify-between items-center"><strong>BM-01 — Complex process piping</strong><button className="ws-btn ws-btn-sm" aria-label="Close sample panel" onClick={()=>setOpen(false)}><X size={14}/></button></div>
- <p>20 nodes, 19 segments, reducer, tee, valves, flanges, anchors and guides. Loads a real editable Sketcher model.</p>
- <div className="flex gap-2 flex-wrap items-center"><button className="ws-btn ws-btn-sm ws-btn-primary" data-testid="sample-bm01-load" onClick={load}>Load / restore BM-01</button><button className="ws-btn ws-btn-sm" onClick={compare}>Compare current sketch</button><button className="ws-btn ws-btn-sm" data-testid="sample-frame-calculate" onClick={frame}>Calculate planar frame</button></div>
- <div className="flex gap-2 py-2"><label>Install °F <input className="ws-input w-20" type="number" value={tInstall} onChange={e=>setInstall(e.target.value)}/></label><label>Operate °F <input className="ws-input w-20" type="number" value={tOperate} onChange={e=>setOperate(e.target.value)}/></label></div>
- <div className="flex gap-2 flex-wrap"><label>Valve stiffness factor <input type="number" className="ws-input w-20" value={valve} onChange={e=>setValve(e.target.value)}/></label><label>Flange stiffness factor <input type="number" className="ws-input w-20" value={flange} onChange={e=>setFlange(e.target.value)}/></label></div>
+ {open&&<section className="fixed right-3 top-12 z-50 w-[min(760px,95vw)] max-h-[85vh] overflow-auto bg-slate-900 border border-slate-600 rounded-md p-3 shadow-xl text-slate-100 text-xs" data-testid="engineering-sample-panel">
+ <div className="flex justify-between items-center"><strong>Engineering sample and reference comparison</strong><button className="ws-btn ws-btn-sm" aria-label="Close sample panel" onClick={()=>setOpen(false)}><X size={14}/></button></div>
+ <select aria-label="Engineering sample" value={sampleId} onChange={e=>changeSample(e.target.value)} className="ws-input my-2"><option value="BM-01">BM-01 — complex planar piping</option><option value="BM-02">BM-02 — spatial piping, gravity and movement</option></select>
+ <p>{sampleId==='BM-02'?'40 nodes, 39 elements, three anchors, mixed sizes and three flanged valves.':'20 nodes, 19 segments, reducer, tee, valves, flanges, anchors and guides.'} Loads an editable production Sketcher graph.</p>
+ <div className="flex gap-2 flex-wrap items-center">
+ <button className="ws-btn ws-btn-sm ws-btn-primary" data-testid={sampleId==='BM-02'?'sample-bm02-load':'sample-bm01-load'} onClick={load}>Load / restore {sampleId}</button>
+ <button className="ws-btn ws-btn-sm" onClick={()=>calculate(false)}>Compare current sketch</button>
+ {sampleId==='BM-01'?<button className="ws-btn ws-btn-sm" data-testid="sample-frame-calculate" onClick={()=>calculate(true)}>Calculate planar frame</button>:<button className="ws-btn ws-btn-sm" data-testid="sample-spatial-calculate" onClick={()=>calculate(true)}>Calculate spatial frame</button>}
+ </div>
+ <div className="flex gap-2 py-2 flex-wrap">{[['tInstall','Install °F'],['tOperate','Operate °F'],...(sampleId==='BM-02'?[['fluidDensityKgM3','Fluid kg/m³'],['insulationMm','Insulation mm']]:[])].map(([k,label])=><label key={k}>{label} <input className="ws-input w-24" type="number" value={preview[k]??''} onChange={e=>updateSetting(k,e.target.value)}/></label>)}</div>
+ <details><summary>Open calculation settings (JSON)</summary><p>Edit material overrides, component stiffness, acceleration, density, support springs, movements and nodal loads. Values are in N/mm/MPa and kg/m³; acceleration mm/s².</p><textarea aria-label="Open calculation settings" rows={12} className="w-full font-mono bg-slate-950 border border-slate-700 p-2" value={settingsText} onChange={e=>setSettingsText(e.target.value)}/><div className="flex gap-2"><button className="ws-btn ws-btn-sm" onClick={()=>setSettingsText(pretty(defaults(sampleId)))}>Restore settings</button><button className="ws-btn ws-btn-sm" onClick={()=>downloadTextFile(sampleId+'-settings.json',settingsText,'application/json')}>Export settings</button></div></details>
  {error&&<p role="alert">{error}</p>}
- {record&&<><p data-testid="sample-validation-summary">{record.passed}/{record.total} comparisons passed ({record.percent.toFixed(1)}%). Snapshot of last comparison.</p><p>{record.scope}</p>{record.result&&<details><summary>Frame assumptions and diagnostics</summary>{record.result.warnings.map((w,i)=><p key={i}>{w}</p>)}<p>Free DOF residual: {record.result.freeResidualMax??'—'}</p></details>}<button className="ws-btn ws-btn-sm" onClick={()=>downloadTextFile('BM-01-validation.json',JSON.stringify(record,null,2),'application/json')}><Download size={12}/> Export record</button>
- <div className="ws-table-wrap max-h-80"><table className="ws-table"><thead><tr><th>Parameter</th><th>Expected</th><th>Actual</th><th>Error</th><th>Result</th></tr></thead><tbody>{record.rows.map(r=><tr key={r.key}><td>{r.key}</td><td>{r.expected}</td><td>{r.actual??'—'}</td><td>{r.error?.toPrecision(3)??'—'}</td><td>{r.passed?'PASS':'DIFFERENCE'}</td></tr>)}</tbody></table></div></>}
+ {record&&<><p data-testid="sample-validation-summary">{record.passed}/{record.total} comparisons passed ({record.percent.toFixed(1)}%). Snapshot of last comparison against fixed sample reference.</p><p>{record.scope}</p>
+ {record.result&&<details><summary>Calculation results and assumptions</summary>{record.result.warnings.map((w,i)=><p key={i}>{w}</p>)}<p>Solver: {record.result.status}; total mass (kg): {record.result.totalMassKg??'—'}; free DOF residual: {record.result.freeResidualMax??'—'}</p>{record.result.globalEquilibrium&&<p>Global equilibrium residual: {record.result.globalEquilibrium.map(v=>v.toExponential(3)).join(', ')}</p>}</details>}
+ <button className="ws-btn ws-btn-sm" onClick={()=>downloadTextFile(record.id+'-validation.json',JSON.stringify(record,null,2),'application/json')}><Download size={12}/> Export complete record</button>
+ <div className="flex gap-2 items-center my-2"><input aria-label="Filter comparison rows" className="ws-input" value={filter} onChange={e=>setFilter(e.target.value)} placeholder="Filter by node, element or result"/><label><input type="checkbox" checked={differencesOnly} onChange={e=>setDifferencesOnly(e.target.checked)}/> Differences only</label></div>
+ <div className="ws-table-wrap max-h-80"><table className="ws-table"><thead><tr><th>Parameter</th><th>Expected</th><th>Actual</th><th>Error</th><th>Result</th></tr></thead><tbody>{rows.map(r=><tr key={r.key}><td>{r.key}</td><td>{r.expected}</td><td>{r.actual??'—'}</td><td>{r.error?.toPrecision(3)??'—'}</td><td>{r.passed?'PASS':'DIFFERENCE'}</td></tr>)}</tbody></table></div></>}
  </section>}</div>;
 }
