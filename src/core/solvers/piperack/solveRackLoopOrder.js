@@ -103,13 +103,19 @@ const expansionLengthFt = readFiniteNumber(expansionLength === undefined && anch
     material.warnings.forEach((message) => diagnostics.push({ lineId: line.id, severity: material.missing ? 'ERROR' : 'WARNING', code: material.missing ? 'RACK_MATERIAL_MISSING' : 'RACK_MATERIAL_WARNING', message }));
     pipe.warnings.forEach((message) => diagnostics.push({ lineId: line.id, severity: pipe.missing ? 'ERROR' : 'WARNING', code: pipe.missing ? 'RACK_PIPE_MISSING' : 'RACK_PIPE_WARNING', message }));
 
-    const status = (material.missing || pipe.missing) ? RESULT_STATUSES.MISSING_DATA : (constantsSource === 'hardcoded-default' ? RESULT_STATUSES.SCREENING_ONLY : RESULT_STATUSES.PASSED);
-    lineStatuses.push(status);
+    let status = (material.missing || pipe.missing) ? RESULT_STATUSES.MISSING_DATA : (constantsSource === 'hardcoded-default' ? RESULT_STATUSES.SCREENING_ONLY : RESULT_STATUSES.PASSED);
 
-    const deltaIn = expansionLengthFt * numeric(material.expansionInPerFt, 0);
-    const loopOrder = numeric(pipe.I, 0) * Math.abs(deltaIn);
-    const L_req_base_ft = Math.sqrt(Math.max((3 * numeric(material.modulusPsi, 0) * numeric(pipe.OD, 0) * Math.abs(deltaIn)) / (144 * allowableStressPsi), 0));
-    const L_req_ft = L_req_base_ft * loopLengthMultiplier;
+
+    const lineLength = readFiniteNumber(line.expansionLengthFt ?? (line.expansionLengthFactor == null ? expansionLengthFt : anchorDistanceFt * line.expansionLengthFactor));
+    const lineAllowable = readFiniteNumber(line.allowableStressPsi ?? allowableStressPsi);
+    const validLine = !material.missing && !pipe.missing && lineLength > 0 && lineAllowable > 0;
+    const deltaIn = validLine ? lineLength * numeric(material.expansionInPerFt, 0) : null;
+    const loopOrder = validLine ? numeric(pipe.I, 0) * Math.abs(deltaIn) : null;
+    const L_req_base_ft = validLine ? Math.sqrt(Math.max((3 * numeric(material.modulusPsi, 0) * numeric(pipe.OD, 0) * Math.abs(deltaIn)) / (144 * lineAllowable), 0)) : null;
+    const L_req_ft = validLine ? L_req_base_ft * loopLengthMultiplier : null;
+    if (!validLine) status = RESULT_STATUSES.MISSING_DATA;
+    lineStatuses.push(status);
+    if (!validLine) diagnostics.push({lineId:line.id,severity:'WARNING',code:'RACK_LINE_UNDEFINED',message:'Line sizing input missing or nonpositive; no numerical size available.'});
 
     return {
       ...line,
@@ -126,6 +132,9 @@ const expansionLengthFt = readFiniteNumber(expansionLength === undefined && anch
         E: material.modulusPsi,
         OD: numeric(pipe.OD, 0),
         I: numeric(pipe.I, 0),
+        wallIn: pipe.t,
+        expansionLengthFt: lineLength,
+        allowableStressPsi: lineAllowable,
         material: material.material,
         materialDataSource: material.dataSource,
         pipeDataSource: pipe.dataSource,
@@ -150,7 +159,10 @@ const expansionLengthFt = readFiniteNumber(expansionLength === undefined && anch
         status
       }
     };
-  }).sort((a, b) => b.loopOrder - a.loopOrder || a.inputIndex - b.inputIndex);
+  });
+  const mode=globalSettings.orderBy??'flexuralDemand';
+  const score=line=>mode==='requiredLength'?line.L_req_ft:mode==='diameter'?line.props.OD:mode==='temperature'?line.tOperate:mode==='manual'?(line.userOrderIndex??line.inputIndex):line.loopOrder;
+  processedLines.sort((a,b)=>(mode==='manual'?1:-1)*((score(a)??-Infinity)-(score(b)??-Infinity))||a.inputIndex-b.inputIndex);
 
   const status = worstStatus(lineStatuses);
   const sortedLineIds = processedLines.map((line) => line.id);

@@ -1,3 +1,4 @@
+import { solveRackLoopOrder } from './solveRackLoopOrder.js';
 import { estimateFlangeRadiusIn, getRackMaterialProps, getRackPipeProps, numeric } from './dbUtils.js';
 import { DEFAULT_ENGINEERING_SETTINGS } from '../../../data/engineeringDefaults/defaults.js';
 import { readFiniteNumber } from '../readFiniteNumber.js';
@@ -25,7 +26,7 @@ export function calculateRackPipeSpacing(previous, current, clearanceMm, bowingM
   const currentFlange = numeric(current.flgRad_in, 0) * 25.4;
   const flangeAllowance = previous.stagger && current.stagger
     ? Math.max(previousFlange, currentFlange) : previousFlange + currentFlange;
-  const bowing = Math.max(numeric(previous.delta_in, 0), numeric(current.delta_in, 0)) * 25.4 * bowingMultiplier;
+  const bowing = Math.max(Math.abs(numeric(previous.delta_in, 0)), Math.abs(numeric(current.delta_in, 0))) * 25.4 * bowingMultiplier;
   const guideWidth = (numeric(previous.guide_mm, 50) + numeric(current.guide_mm, 50)) / 2;
   const bracketAllowanceMm = 25;
   const standardGap = Math.max(clearanceMm, guideWidth) + bracketAllowanceMm;
@@ -46,10 +47,11 @@ export function solveRackLayout(lines = [], globalSettings = {}, structSettings 
   const logs = ['[SOLVER] Initializing canonical pipe rack layout solver.'];
 
   const processed = (Array.isArray(lines) ? lines : []).map((line, inputIndex) => {
+    const resolved=solveRackLoopOrder([line],{...globalSettings,anchorDistanceFt:runLengthFt,strictData:globalSettings.strictData??false},'FLUOR').lines[0];
     const material = getRackMaterialProps(line.material, line.tOperate);
     const pipe = getRackPipeProps(line.sizeNps, line.schedule);
-    const deltaIn = material.expansionInPerFt * runLengthFt;
-    const loopOrder = line.loop_order !== undefined && line.loop_order !== null ? numeric(line.loop_order, 0) : numeric(pipe.I, 0) * deltaIn;
+    const deltaIn = resolved?.deltaIn ?? 0;
+    const loopOrder = line.loop_order !== undefined && line.loop_order !== null ? numeric(line.loop_order, 0) : (resolved?.loopOrder??0);
 
     material.warnings.forEach((message) => warnings.push({ lineId: line.id, severity: 'warn', code: 'RACK_MATERIAL_FALLBACK', message }));
     pipe.warnings.forEach((message) => warnings.push({ lineId: line.id, severity: 'warn', code: 'RACK_PIPE_FALLBACK', message }));
@@ -61,11 +63,40 @@ export function solveRackLayout(lines = [], globalSettings = {}, structSettings 
       I: numeric(pipe.I, 1),
       loopOrder,
       tier: getSmartTier(line, numTiers),
-      OD_in: numeric(pipe.OD, numeric(line.sizeNps, 1)),
-      flgRad_in: line.hasFlange !== false ? estimateFlangeRadiusIn(line.sizeNps, line.flange) : 0,
+      OD_in: resolved?.props.OD??numeric(pipe.OD, numeric(line.sizeNps, 1)),
+      flgRad_in: line.hasFlange !== false ? (line.flangeOdMm!=null?line.flangeOdMm/50.8:estimateFlangeRadiusIn(line.sizeNps, line.flange)) : 0,
       pipeFallback: Boolean(pipe.fallback),
     };
   });
+
+  // Physical envelope method: no double counting of the pipe radius and flange radius.
+  // Keep the legacy spacing method available for old projects.
+  if(structSettings.spacingMethod==='envelope'){
+    const groups=Array.from({length:numTiers},(_,i)=>({tier:i+1,lines:[]}));
+    const out=[],pairs=[],reserve=Math.max(0,numeric(structSettings.futureSpacePct,0))/100;
+    const rad=l=>Math.max(l.OD_in*12.7+numeric(l.insulationThk,0),l.flgRad_in*25.4);
+    const required=(a,b)=>rad(a)+rad(b)+Math.max(clearanceMm,(numeric(a.guide_mm,50)+numeric(b.guide_mm,50))/2)+numeric(structSettings.bracketAllowanceMm,0)+Math.max(Math.abs(a.delta_in),Math.abs(b.delta_in))*25.4*bowingMultiplier;
+    let width=0;
+    for(const l of processed)groups[l.tier-1].lines.push(l);
+    for(const group of groups){
+      const ls=group.lines.sort((a,b)=>(a.userOrderIndex??Infinity)-(b.userOrderIndex??Infinity)||b.loopOrder-a.loopOrder||a.inputIndex-b.inputIndex);
+      if(!ls.length)continue;
+      let positions=[rad(ls[0])];
+      for(let i=1;i<ls.length;i++)positions.push(positions[i-1]+required(ls[i-1],ls[i]));
+      const span=positions.at(-1)+rad(ls.at(-1));
+      const future=span*reserve;
+      positions=positions.map((v,i)=>v+(i>=Math.ceil(ls.length/2)?future:0)-(span+(ls.length>1?future:0))/2);
+      const row=ls.map((l,i)=>({...l,x_mm:l.spacing_override==null?positions[i]:Number(l.spacing_override),y_mm:structSettings.tierElevations_mm?.[group.tier]??4600+(group.tier-1)*3000,envelopeRadiusMm:rad(l)}));
+      out.push(...row);
+      for(let i=0;i<row.length;i++)for(let j=i+1;j<row.length;j++){
+        const a=row[i],b=row[j],distance=Math.abs(b.x_mm-a.x_mm),need=required(a,b);
+        const pair={tier:group.tier,a:a.id,b:b.id,distanceMm:distance,requiredMm:need,clearanceMm:distance-rad(a)-rad(b)};pairs.push(pair);
+        if(distance+1e-8<need)diagnostics.push({severity:'WARNING',code:'RACK_ENVELOPE_CONFLICT',message:a.id+' / '+b.id+' spacing below requested envelope',data:pair});
+      }
+      if(row.length)width=Math.max(width,2*Math.max(...row.map(l=>Math.abs(l.x_mm)+rad(l)))+2*numeric(structSettings.gussetGap_mm,100));
+    }
+    return {schemaVersion:'piperack-envelope-v1',status:'CALCULATED',layout:out,width_mm:width,cantilever_mm:width,clearanceMm,bowingMultiplier,pairs,warnings,diagnostics,logs,summary:{lineCount:out.length,tierCount:numTiers,futureSlotCount:0}};
+  }
 
   const tiers = {};
   for (let t = 1; t <= numTiers; t += 1) tiers[t] = [];
