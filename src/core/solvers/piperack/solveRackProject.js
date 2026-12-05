@@ -22,8 +22,9 @@ export function solveRackProject(project={}){
  const layoutLines=lines.map(l=>{
   const candidates=sizingByBay.map(b=>b.lines.find(x=>x.id===l.id)).filter(x=>x&&finite(x.deltaIn));
   const worst=candidates.reduce((a,b)=>!a||Math.abs(b.deltaIn)>Math.abs(a.deltaIn)?b:a,null);
-  return worst?{...l,rackDesignDeltaIn:worst.deltaIn,loop_order:l.loop_order??Math.max(...candidates.map(x=>x.loopOrder))}:l;
- });
+  if(!worst){warnings.push(l.id+': section or material undefined; input retained, omitted from numerical layout.');return null;}
+  return {...l,rackDesignDeltaIn:worst.deltaIn,loop_order:l.loop_order??Math.max(...candidates.map(x=>x.loopOrder))};
+ }).filter(Boolean);
  const layout=solveRackLayout(layoutLines,{...g,anchorDistanceFt:spanMax},{...ss,spacingMethod:'envelope'});
  warnings.push(...layout.diagnostics.map(x=>x.message),...layout.warnings.map(x=>x.message));
  const clearance=ss.rackSpacingMargin??100,nesting=ss.loopNestingStepMm??1200,minWidth=ss.minLoopWidthMm??2500,minHeight=ss.minLoopHeightMm??2000;
