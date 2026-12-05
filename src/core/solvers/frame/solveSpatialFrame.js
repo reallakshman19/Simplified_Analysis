@@ -1,6 +1,6 @@
 import {sparseMatrix,addSparse,sparseMultiply,solveSparseSystem} from './sparseStiffness.js';
 import {thermalProperties,circularSection} from '../../engineering-data/screeningProperties.js';
-import {PSI_TO_MPA,zeros,matrix,dot,mv,add,finite,normMaterial,solve,sectionFor} from './frameCommon.js';
+import {PSI_TO_MPA,zeros,matrix,dot,mv,add,finite,normMaterial,solve,sectionFor,resolveNodalLoads} from './frameCommon.js';
 
 const keys=['x','y','z','rx','ry','rz'];
 const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
@@ -78,7 +78,7 @@ export function solveSpatialFrame(geometry,settings={}){
    els.push({s,ix,T,kl,pl,L,sec,mass,E,G,strain,flex});
   }
   nodes.forEach((n,i)=>{
-   const meta=n.meta||{},o=settings.nodeOverrides?.[n.id]||{},r=restraintOf(n),loads={...meta.loads,...o.loads},springs={...meta.springs,...o.springs},movement={...meta.movement,...o.movement};
+   const meta=n.meta||{},o=settings.nodeOverrides?.[n.id]||{},r=restraintOf(n),loads=resolveNodalLoads(meta.loads,o.loads),springs={...meta.springs,...o.springs},movement={...meta.movement,...o.movement};
    const mass=o.massKg??meta.massKg??0;if(!finite(mass)||mass<0)throw Error('Invalid node mass '+n.id);massKg+=mass;
    keys.forEach((key,j)=>{
     const d=6*i+j,lf=loads[key]??0,ks=springs[key]??0;if(!finite(lf)||!finite(ks)||ks<0)throw Error('Invalid support/load '+n.id);

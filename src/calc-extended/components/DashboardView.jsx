@@ -213,7 +213,7 @@ export default function DashboardView() {
               disabled={methodology === 'FLUOR'}
               title={methodology === 'FLUOR' ? 'Only applicable in 2D Bundle Method' : ''}
               value={inputs.frictionFactor ?? pulledSettings.rackFrictionFactor}
-              readOnly
+              onChange={e=>useExtendedStore.getState().updateInput('frictionFactor',Number(e.target.value))}
             />
           </div>
           <div className={dockRow}>

@@ -1,6 +1,6 @@
 import { thermalProperties } from '../../engineering-data/screeningProperties.js';
 
-import {PSI_TO_MPA,zeros,matrix,dot,mv,add,finite,normMaterial,solve,sectionFor} from './frameCommon.js';
+import {PSI_TO_MPA,zeros,matrix,dot,mv,add,finite,normMaterial,solve,sectionFor,resolveNodalLoads} from './frameCommon.js';
 
 function localMatrix(L,EA,EI){
  const a=EA/L,b=12*EI/L**3,c=6*EI/L**2,d=4*EI/L,e=2*EI/L;
@@ -52,7 +52,7 @@ export function solvePlanarFrame(geometry,settings={}){
   }
   nodes.forEach((n,i)=>{
    const r=constraints(n),p=settings.nodeOverrides?.[n.id]||{},m=n.meta||{};
-   const loads={...m.loads,...p.loads},springs={...m.springs,...p.springs},movement={...m.movement,...p.movement};
+   const loads=resolveNodalLoads(m.loads,p.loads),springs={...m.springs,...p.springs},movement={...m.movement,...p.movement};
    ['x','y','rz'].forEach((key,j)=>{
     const dof=3*i+j,lf=loads[key]??0,ks=springs[key]??0;
     if(!finite(lf)||!finite(ks)||ks<0)throw Error('Invalid load/spring: '+n.id);

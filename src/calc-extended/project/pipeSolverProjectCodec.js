@@ -67,6 +67,7 @@ export const PROJECT_EXTENDED_FIELDS = Object.freeze([
   'importDiagnostics',
   'importedCanonicalGeometry',
   'engineeringProject',
+  'legacyOverrides',
 ]);
 
 export const PROJECT_IMPORTED_2D_FIELDS = Object.freeze([
@@ -373,6 +374,7 @@ function validateExtendedSection(rawExtended, fallbackSettings) {
     importDiagnostics: Array.isArray(ext.importDiagnostics) ? clone(ext.importDiagnostics) : [],
     importedCanonicalGeometry: ext.importedCanonicalGeometry ? clone(ext.importedCanonicalGeometry) : null,
     engineeringProject: ext.engineeringProject != null ? validateEngineeringProject(ext.engineeringProject) : null,
+    legacyOverrides: Array.isArray(ext.legacyOverrides)?ext.legacyOverrides.filter(k=>typeof k==='string'):[],
   });
 }
 
@@ -698,6 +700,7 @@ export function buildPipeSolverProjectSnapshot({
       importDiagnostics: clone(extendedState?.importDiagnostics || []),
       importedCanonicalGeometry: extendedState?.importedCanonicalGeometry ? clone(extendedState.importedCanonicalGeometry) : null,
       engineeringProject: extendedState?.engineeringProject != null ? clone(extendedState.engineeringProject) : null,
+      legacyOverrides:clone(extendedState?.legacyOverrides??[]),
     },
     imported2D: {
       analysisPayload: clone(analysisPayload),

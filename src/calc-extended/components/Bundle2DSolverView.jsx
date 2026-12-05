@@ -376,7 +376,7 @@ export default function Bundle2DSolverView() {
       return;
     }
 
-    const engineInputs = { ...globalInputs, frictionFactor: pulledSettings.rackFrictionFactor };
+    const engineInputs = { ...globalInputs, frictionFactor: globalInputs.frictionFactor ?? pulledSettings.rackFrictionFactor };
     if (imported && Number.isFinite(analysisPayload.designTemperature_F)) {
       engineInputs.tOperate = analysisPayload.designTemperature_F;
     }

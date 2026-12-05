@@ -1,3 +1,4 @@
+import {inheritedValue} from '../../core/settings/resolveFrameSettings.js';
 import { create } from 'zustand';
 import { useAppStore } from '../../store/appStore.js';
 import { useSketchStore } from '../../sketcher/SketcherStore.js';
@@ -38,6 +39,7 @@ function buildInitialState() {
     methodology: 'FLUOR', // 'FLUOR' | '2D_BUNDLE'
     activeSubTab: 'workspace', // 'workspace' | '2d' | '3d' | 'piperack' | 'config'
     isMockSession: false,
+    legacyOverrides: [],
     pulledSettings,
 
     // UI State
@@ -119,23 +121,22 @@ export const useExtendedStore = create((set, get) => ({
     );
     const next = resolveEngineeringSettings(pulledSettings);
     const prev = previousSnapshot ? resolveEngineeringSettings(previousSnapshot) : null;
-    const pick = (currentVal, prevDefault, nextDefault) => (
-      force || !prev || currentVal === prevDefault ? nextDefault : currentVal
-    );
+    const pick=(key,current,previous,next)=>inheritedValue({current,previous,next,explicit:state.legacyOverrides?.includes(key),force});
     return {
       pulledSettings,
+      legacyOverrides:force?[]:state.legacyOverrides??[],
       inputs: {
         ...state.inputs,
-        material: pick(state.inputs.material, prev?.defaultMaterial, next.defaultMaterial),
-        tInstall: pick(state.inputs.tInstall, prev?.defaultInstallTemp_F, next.defaultInstallTemp_F),
-        tOperate: pick(state.inputs.tOperate, prev?.defaultOperateTemp_F, next.defaultOperateTemp_F),
-        frictionFactor: pick(state.inputs.frictionFactor, prev?.rackFrictionFactor, next.rackFrictionFactor),
-        corrosionAllowance: pick(state.inputs.corrosionAllowance, prev?.corrosionAllowance_in, next.corrosionAllowance_in),
-        millTolerance: pick(state.inputs.millTolerance, prev?.millTolerance_pct, next.millTolerance_pct),
+        material: pick('material',state.inputs.material, prev?.defaultMaterial, next.defaultMaterial),
+        tInstall: pick('tInstall',state.inputs.tInstall, prev?.defaultInstallTemp_F, next.defaultInstallTemp_F),
+        tOperate: pick('tOperate',state.inputs.tOperate, prev?.defaultOperateTemp_F, next.defaultOperateTemp_F),
+        frictionFactor: pick('frictionFactor',state.inputs.frictionFactor, prev?.rackFrictionFactor, next.rackFrictionFactor),
+        corrosionAllowance: pick('corrosionAllowance',state.inputs.corrosionAllowance, prev?.corrosionAllowance_in, next.corrosionAllowance_in),
+        millTolerance: pick('millTolerance',state.inputs.millTolerance, prev?.millTolerance_pct, next.millTolerance_pct),
       },
       constraints: {
         ...state.constraints,
-        maxStress: pick(state.constraints.maxStress, prev?.allowableStressPsi, next.allowableStressPsi),
+        maxStress: pick('maxStress',state.constraints.maxStress, prev?.allowableStressPsi, next.allowableStressPsi),
       },
       imported2D: force
         ? state.imported2D
@@ -211,6 +212,7 @@ export const useExtendedStore = create((set, get) => ({
 
   updateInput: (key, value) => set((state) => ({
     inputs: { ...state.inputs, [key]: value },
+    legacyOverrides:[...new Set([...(state.legacyOverrides??[]),key])],
     imported2D: state.imported2D
       ? { ...state.imported2D, specConfirmed: false }
       : { analysisPayload: null, anchors: { anchor1: '', anchor2: '' }, specConfirmed: false },
@@ -225,7 +227,8 @@ export const useExtendedStore = create((set, get) => ({
   })),
 
   updateConstraint: (key, value) => set((state) => ({
-    constraints: { ...state.constraints, [key]: value }
+    constraints: { ...state.constraints, [key]: value },
+    legacyOverrides:[...new Set([...(state.legacyOverrides??[]),key])]
   })),
 
   // One-way hydration from canonical geometry.
@@ -373,7 +376,7 @@ export const useExtendedStore = create((set, get) => ({
 
 // Invalidate only on calculation inputs, not on navigation or rendering.
 useExtendedStore.subscribe((state, previous) => {
-  if (['nodes', 'segments', 'anchors', 'inputs', 'vessel', 'constraints', 'boundaryMovement', 'methodology', 'manual2DProfile', 'imported2D'].some(key => state[key] !== previous[key])) {
+  if (['nodes', 'segments', 'anchors', 'inputs', 'vessel', 'constraints', 'boundaryMovement', 'methodology', 'manual2DProfile', 'imported2D','engineeringProject'].some(key => state[key] !== previous[key])) {
     useAppStore.getState().markResultsStale();
     if (state.results) {
       const { calculationStatus } = computeExtendedStatus(state.nodes, state.segments, state.anchors);

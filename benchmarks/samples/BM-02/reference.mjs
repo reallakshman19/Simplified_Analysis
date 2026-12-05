@@ -42,7 +42,7 @@ export function independentSpatial(model,settings){
  const keys=['x','y','z','rx','ry','rz'];
  for(let i=0;i<model.nodes.length;i++){
   const n=model.nodes[i],p=settings.nodeOverrides?.[n.id]??{},r=n.meta.sketcherSupport?.restraint??{},m=n.meta.massKg??0;totalMass+=m;
-  keys.forEach((key,j)=>{const d=6*i+j;F[d]+=(p.loads?.[key]??0)+(j<3?m*settings.accelerationMmS2[j]/1000:0);springs[d]=p.springs?.[key]??0;if(r[key]||p.movement?.[key]!==undefined)fixed.set(d,p.movement?.[key]??0);});
+  keys.forEach((key,j)=>{const d=6*i+j;F[d]+=(p.loads?.[key]??(j>=3?p.loads?.['m'+key[1]]:undefined)??0)+(j<3?m*settings.accelerationMmS2[j]/1000:0);springs[d]=p.springs?.[key]??0;if(r[key]||p.movement?.[key]!==undefined)fixed.set(d,p.movement?.[key]??0);});
  }
  const u=zero(N);for(const [i,v] of fixed)u[i]=v;
  const free=Array.from({length:N},(_,i)=>i).filter(i=>!fixed.has(i)),scale=free.map(i=>Math.sqrt(K[i][i]+springs[i]));

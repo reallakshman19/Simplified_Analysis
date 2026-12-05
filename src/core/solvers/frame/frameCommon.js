@@ -39,3 +39,10 @@ export function sectionFor(s,settings){
  if(!finite(factor)||factor<=0)throw Error('Invalid component stiffness factor: '+s.id);
  return {A,I,Z,factor};
 }
+
+// Rotational DOFs use rx/ry/rz; applied moments may use mx/my/mz.
+// Normalize each source independently, then let an explicit case override the node.
+export function resolveNodalLoads(nodeLoads={},caseLoads={}){
+ const normalize=source=>{const out={...source};for(const [m,r] of [['mx','rx'],['my','ry'],['mz','rz']])if(Object.hasOwn(out,m)){if(Object.hasOwn(out,r)&&out[r]!==out[m])throw Error('Conflicting moment inputs '+m+' / '+r);out[r]=out[m];delete out[m];}return out;};
+ return {...normalize(nodeLoads??{}),...normalize(caseLoads??{})};
+}

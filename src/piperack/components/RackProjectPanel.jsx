@@ -1,3 +1,4 @@
+import {publishActiveReportContext} from '../../reporting/publishActiveReportContext.js';
 import React,{useState,useEffect} from 'react';
 import {usePipeRackStore} from '../store/usePipeRackStore.js';
 import {usePipeSolverMockSession} from '../../calc-extended/store/usePipeSolverMockSession.js';
@@ -12,7 +13,7 @@ export function RackProjectPanel(){
  const [record,setRecord]=useState(null),[draft,setDraft]=useState(null),[error,setError]=useState('');
  useEffect(()=>{setRecord(null);},[lines,globalSettings,structuralSettings,methodology]);
  const project=()=>({lines,globalSettings:{...globalSettings,methodology},structuralSettings});
- function calculate(compare=false){try{const p=project(),r=compare?compareBM03(p):null;setRecord(r);setResult(r?.result??solveRackProject(p));setError('');}catch(e){setError(e.message);}}
+ function calculate(compare=false){try{const p=project(),r=compare?compareBM03(p):null;setRecord(r);const result=r?.result??solveRackProject(p);setResult(result);publishActiveReportContext({moduleId:'piperack-spatial',title:'Multi-bay rack spatial calculation',input:p,result:{...result,methodId:'MULTIBAY_RACK_SPATIAL',calculationExecutionStatus:result.status,status:result.status==='UNDEFINED'?'MISSING_DATA':'SCREENING_ONLY'}});setError('');}catch(e){setError(e.message);}}
  function restore(){if(!window.confirm('Replace the current rack with BM-03?'))return;const p=loadBM03();usePipeSolverMockSession.getState().restore();usePipeRackStore.getState().importState(p);useExtendedStore.getState().setMethodology(p.globalSettings.methodology);setDraft(null);setResult(null);setRecord(null);}
  function apply(){try{const p=JSON.parse(draft);if(!Array.isArray(p.lines)||!p.globalSettings||!p.structuralSettings)throw Error('Provide lines, globalSettings and structuralSettings.');usePipeRackStore.getState().importState(p);if(p.globalSettings.methodology)useExtendedStore.getState().setMethodology(p.globalSettings.methodology);setDraft(null);setResult(null);setRecord(null);setError('');}catch(e){setError(e.message);}}
  return <details className="ws-card p-2 m-2 text-xs shrink-0 max-h-[55vh] overflow-y-auto" open={Boolean(globalSettings.bays?.length)||undefined}>

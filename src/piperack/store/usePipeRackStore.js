@@ -1,3 +1,4 @@
+import {inheritedValue} from '../../core/settings/resolveFrameSettings.js';
 import { create } from 'zustand';
 import { useAppStore } from '../../store/appStore.js';
 import { resolveEngineeringSettings } from '../../core/settings/resolveEngineeringSettings.js';
@@ -93,18 +94,16 @@ export const usePipeRackStore = create((set, get) => ({
     if (state.isMockSession && !force) return state;
     const next = useAppStore.getState().getResolvedEngineeringSettings();
     const prev = previousDefaults ? resolveEngineeringSettings(previousDefaults) : null;
-    const pick = (currentVal, prevDefault, nextDefault) => (
-      force || currentVal == null || (prev && currentVal === prevDefault) ? nextDefault : currentVal
-    );
+    const pick=(key,current,previous,next,structural=false)=>inheritedValue({current,previous,next,explicit:(structural?state.structuralSettings:state.globalSettings).defaultOverrides?.includes(key),force});
     return {
       globalSettings: {
         ...state.globalSettings,
-        defaultSpacingFt: pick(state.globalSettings.defaultSpacingFt, prev?.defaultSpacingFt, next.defaultSpacingFt),
-        allowableStressPsi: pick(state.globalSettings.allowableStressPsi, prev?.allowableStressPsi, next.allowableStressPsi),
-        tInstall: pick(state.globalSettings.tInstall, prev?.defaultInstallTemp_F, next.defaultInstallTemp_F),
-        frictionFactor: pick(state.globalSettings.frictionFactor, prev?.rackFrictionFactor, next.rackFrictionFactor),
+        defaultSpacingFt: pick('defaultSpacingFt',state.globalSettings.defaultSpacingFt, prev?.defaultSpacingFt, next.defaultSpacingFt),
+        allowableStressPsi: pick('allowableStressPsi',state.globalSettings.allowableStressPsi, prev?.allowableStressPsi, next.allowableStressPsi),
+        tInstall: pick('tInstall',state.globalSettings.tInstall, prev?.defaultInstallTemp_F, next.defaultInstallTemp_F),
+        frictionFactor: pick('frictionFactor',state.globalSettings.frictionFactor, prev?.rackFrictionFactor, next.rackFrictionFactor),
       },
-      structuralSettings:{...state.structuralSettings,rackSpacingMargin:pick(state.structuralSettings.rackSpacingMargin,prev?.rackSpacingMargin,next.rackSpacingMargin)},
+      structuralSettings:{...state.structuralSettings,rackSpacingMargin:pick('rackSpacingMargin',state.structuralSettings.rackSpacingMargin,prev?.rackSpacingMargin,next.rackSpacingMargin,true)},
       lines:state.lines.map(line=>({...line,...(line.inheritMaterial?{material:next.defaultMaterial}:{}),...(line.inheritOperateTemp?{tOperate:next.defaultOperateTemp_F}:{})})),
     };
   }),
@@ -112,11 +111,11 @@ export const usePipeRackStore = create((set, get) => ({
   toggleSectionCreator: (isOpen) => set({ isSectionCreatorOpen: isOpen }),
 
   updateGlobalSetting: (key, value) => set((state) => ({
-    globalSettings: { ...state.globalSettings, [key]: value }
+    globalSettings: { ...state.globalSettings, [key]: value,defaultOverrides:[...new Set([...(state.globalSettings.defaultOverrides??[]),key])] }
   })),
 
   updateStructuralSetting: (key, value) => set((state) => ({
-    structuralSettings: { ...state.structuralSettings, [key]: value }
+    structuralSettings: { ...state.structuralSettings, [key]: value,defaultOverrides:[...new Set([...(state.structuralSettings.defaultOverrides??[]),key])] }
   })),
 
   updateTierElevation: (tierNum, elev_mm) => set((state) => ({

@@ -6,3 +6,9 @@ export function resolveFrameSettings(defaults={},project={},loadCase={}){
  overlay(values,base,'application',origins);overlay(values,project,'project',origins);overlay(values,loadCase,'load-case',origins);
  return {values,origins};
 }
+
+// Legacy stores keep concrete display values, but distinguish explicit overrides from inherited
+// values. A legacy saved file without override provenance migrates using the old default comparison.
+export function inheritedValue({current,previous,next,explicit=false,force=false}){
+ return force||current==null||(!explicit&&previous!==undefined&&current===previous)?next:current;
+}
