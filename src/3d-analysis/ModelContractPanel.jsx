@@ -1,5 +1,19 @@
 import React, { useMemo, useState } from 'react';
-import { AlertTriangle, ChevronDown, ChevronUp, ClipboardList, Download, FileCode2, FileText, Table } from 'lucide-react';
+import {
+  AlertTriangle,
+  ChevronDown,
+  ChevronUp,
+  ClipboardList,
+  Download,
+  Eye,
+  FileCode2,
+  FileText,
+  FolderOpen,
+  PenTool,
+  Table,
+  X,
+} from 'lucide-react';
+import { useAppStore } from '../store/appStore';
 import { useAnalysisStore } from './AnalysisStore';
 import {
   build3DSimplifiedModelContract,
@@ -18,7 +32,13 @@ import {
 } from './reporting/download3DSimplifiedReport.js';
 import { StatusBadge } from '../ui';
 
-export function ModelContractPanel({ onJumpToProperties, sectionRefs = {} }) {
+export function ModelContractPanel({
+  onJumpToProperties,
+  sectionRefs = {},
+  propertiesSection = null,
+  stressSection = null,
+}) {
+  const setActiveTab = useAppStore((state) => state.setActiveTab);
   const nodes = useAnalysisStore((state) => state.nodes);
   const segments = useAnalysisStore((state) => state.segments);
   const fittingData = useAnalysisStore((state) => state.fittingData);
@@ -27,6 +47,8 @@ export function ModelContractPanel({ onJumpToProperties, sectionRefs = {} }) {
   const gc3dDiagnostics = useAnalysisStore((state) => state.solverDiagnostics);
   const toggleSegmentSelection = useAnalysisStore((state) => state.toggleSegmentSelection);
   const [previewsExpanded, setPreviewsExpanded] = useState(false);
+  const [previewModalOpen, setPreviewModalOpen] = useState(false);
+  const [supportsOpen, setSupportsOpen] = useState(true);
 
   const missingSection = gc3dDiagnostics.find(({ code }) => code === 'GC3D_PIPE_SECTION_MISSING');
 
@@ -82,16 +104,175 @@ export function ModelContractPanel({ onJumpToProperties, sectionRefs = {} }) {
     });
   };
 
-  const statusGuidance =
-    summary.segments === 0
-      ? 'Awaiting piping model — import from Home/Viewer, Sketcher, or PCF.'
-      : missingSection
-        ? 'Action required — enter outside diameter and wall thickness for highlighted segments.'
-        : 'Geometry and model contract loaded for screening.';
+  const isEmpty = summary.segments === 0;
+  const statusGuidance = isEmpty
+    ? 'Awaiting piping model — import from Home/Viewer, Sketcher, or PCF.'
+    : missingSection
+      ? 'Action required — enter outside diameter and wall thickness for highlighted segments.'
+      : 'Geometry and model contract loaded for screening.';
+
+  const reportJsonString = useMemo(
+    () =>
+      JSON.stringify(
+        {
+          schemaVersion: report.schemaVersion,
+          reportId: report.reportId,
+          status: report.status,
+          gc3dStatus: report.gc3dStatus,
+          methodIds: report.methodIds,
+          formulaIds: report.formulaIds,
+          supportLoadSummary: report.supportLoadSummary,
+          masterDbProvenance: report.masterDbProvenance,
+          componentPlacementTable: report.componentPlacementTable,
+          diagnostics: report.diagnostics,
+          supportLoadTable: report.supportLoadTable,
+        },
+        null,
+        2,
+      ),
+    [report],
+  );
+
+  const contractJsonString = useMemo(
+    () =>
+      JSON.stringify(
+        {
+          schemaVersion: model.schemaVersion,
+          summary,
+          propertySummary,
+          supportLoadSummary: supportLoads.summary,
+          reportSummary: {
+            reportId: report.reportId,
+            schemaVersion: report.schemaVersion,
+            methodIds: report.methodIds,
+            formulaIds: report.formulaIds,
+            masterDbRows: report.masterDbProvenance.length,
+          },
+          status: validation.status,
+          segments: model.segments.map((s) => ({
+            id: s.id,
+            provenance: s.provenance,
+            pipe: s.pipe,
+            contents: s.contents,
+            insulation: s.insulation,
+            operating: s.operating,
+            lineClass: s.lineClass,
+            component: s.component,
+          })),
+        },
+        null,
+        2,
+      ),
+    [model, summary, propertySummary, supportLoads.summary, report, validation.status],
+  );
+
+  if (isEmpty) {
+    return (
+      <div data-testid="3d-simplified-model-contract-panel" className="space-y-3 text-xs text-slate-200">
+        <section ref={sectionRefs.summaryRef} className="ws-card">
+          <div className="ws-card-header">
+            <span className="flex items-center gap-1.5">
+              <ClipboardList size={13} className="text-sky-400" aria-hidden="true" />
+              <span>Model Intake Guide</span>
+            </span>
+            <StatusBadge status="NOT_RUN" label="Awaiting Model" />
+          </div>
+          <div className="p-3 space-y-3">
+            <p className="m-0 text-[11.5px] text-slate-300 leading-relaxed">
+              Import piping geometry from <strong className="text-slate-100">Home/Viewer</strong>, draw in{' '}
+              <strong className="text-slate-100">Sketcher</strong>, or load a <strong className="text-slate-100">PCF</strong> file to run 3D guided-cantilever screening and support reactions.
+            </p>
+            <div className="flex flex-wrap gap-1.5">
+              <button
+                type="button"
+                onClick={() => setActiveTab('home')}
+                className="ws-btn ws-btn-sm ws-btn-primary"
+              >
+                <FolderOpen size={12} aria-hidden="true" />
+                <span>Home / Viewer</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setActiveTab('sketcher')}
+                className="ws-btn ws-btn-sm"
+              >
+                <PenTool size={12} aria-hidden="true" />
+                <span>Sketcher</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setActiveTab('pcf')}
+                className="ws-btn ws-btn-sm"
+              >
+                <Table size={12} aria-hidden="true" />
+                <span>PCF Table</span>
+              </button>
+            </div>
+            <div
+              data-testid="3d-simplified-imported-model-summary"
+              className="grid grid-cols-2 gap-1.5 pt-2 border-t border-slate-800"
+            >
+              <div className="ws-kpi">
+                <span className="ws-kpi-value text-xs font-semibold text-slate-300">Nodes: 0</span>
+              </div>
+              <div className="ws-kpi">
+                <span className="ws-kpi-value text-xs font-semibold text-slate-300">Segments: 0</span>
+              </div>
+              <div className="ws-kpi">
+                <span className="ws-kpi-value text-xs font-semibold text-slate-300">Components: 0</span>
+              </div>
+              <div className="ws-kpi">
+                <span className="ws-kpi-value text-xs font-semibold text-slate-300">Supports: 0</span>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {propertiesSection}
+        {stressSection}
+
+        {/* Quiet collapsed contract details when no model is loaded */}
+        <details className="ws-card">
+          <summary className="ws-card-header cursor-pointer select-none list-none">
+            <span className="text-slate-400">Schema &amp; Contract Placeholders (No Model)</span>
+            <ChevronDown size={13} className="text-slate-400" />
+          </summary>
+          <div className="p-3 space-y-2 text-[11px] text-slate-400">
+            <div className="flex items-center gap-1.5 flex-wrap">
+              <StatusBadge
+                data-testid="3d-simplified-gc3d-status"
+                status={report.gc3dStatus}
+                label={`GC3D: ${report.gc3dStatus}`}
+              />
+              <StatusBadge
+                data-testid="3d-simplified-model-validation-status"
+                status={validation.status}
+                label={validation.status}
+              />
+            </div>
+            <div data-testid="3d-simplified-property-contract-summary" className="grid grid-cols-2 gap-1">
+              <span>Pipe segments: {propertySummary.pipeSegments}</span>
+              <span>Component segments: {propertySummary.componentSegments}</span>
+            </div>
+            <div data-testid="3d-simplified-support-load-summary" ref={sectionRefs.supportRef}>
+              <span>Support-load method: {supportLoads.methodId}</span>
+            </div>
+            <div data-testid="3d-simplified-support-load-table" />
+            <div ref={sectionRefs.reportRef} data-testid="3d-simplified-report-panel">
+              <div data-testid="3d-simplified-report-summary">Report ID: {report.reportId}</div>
+              <pre data-testid="3d-simplified-report-markdown" className="hidden">{reportMarkdown}</pre>
+              <pre data-testid="3d-simplified-report-json" className="hidden">{reportJsonString}</pre>
+              <pre data-testid="3d-simplified-model-contract-json" className="hidden">{contractJsonString}</pre>
+            </div>
+          </div>
+        </details>
+      </div>
+    );
+  }
 
   return (
     <div data-testid="3d-simplified-model-contract-panel" className="space-y-3 text-xs text-slate-200">
-      {/* Status & Model Summary Card */}
+      {/* 1. Status & Model Summary Card */}
       <section ref={sectionRefs.summaryRef} className="ws-card">
         <div className="ws-card-header flex-wrap">
           <span className="flex items-center gap-1.5 whitespace-nowrap">
@@ -172,24 +353,38 @@ export function ModelContractPanel({ onJumpToProperties, sectionRefs = {} }) {
         </div>
       </section>
 
-      {/* Support Reactions Card */}
+      {/* 2. Support Reactions Card */}
       <section ref={sectionRefs.supportRef} className="ws-card">
-        <div className="ws-card-header">
+        <div
+          role="button"
+          tabIndex={0}
+          onClick={() => setSupportsOpen((prev) => !prev)}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter' || e.key === ' ') {
+              e.preventDefault();
+              setSupportsOpen((prev) => !prev);
+            }
+          }}
+          className="ws-card-header cursor-pointer select-none"
+        >
           <span className="flex items-center gap-1.5">
             <Table size={13} className="text-sky-400" aria-hidden="true" />
             <span>Support Reactions</span>
           </span>
-          <span className="font-mono text-[10px] text-slate-400">
-            {supportLoads.supportReactions.length} support{supportLoads.supportReactions.length === 1 ? '' : 's'}
-          </span>
+          <div className="flex items-center gap-2">
+            <span className="font-mono text-[10px] text-slate-400">
+              {supportLoads.supportReactions.length} support{supportLoads.supportReactions.length === 1 ? '' : 's'}
+            </span>
+            {supportsOpen ? <ChevronUp size={14} className="text-slate-400" /> : <ChevronDown size={14} className="text-slate-400" />}
+          </div>
         </div>
 
-        <div className="p-3 space-y-2.5">
+        <div className={supportsOpen ? 'p-3 space-y-2.5' : 'px-3 py-2'}>
           <div
             data-testid="3d-simplified-support-load-summary"
             className="grid grid-cols-2 gap-x-3 gap-y-1 text-[11px] text-slate-300"
           >
-            <span className="col-span-2 font-mono text-[10.5px] text-slate-400 truncate" title={supportLoads.methodId}>
+            <span className="col-span-2 font-mono text-[10px] text-slate-400 truncate" title={supportLoads.methodId}>
               Support-load method: {supportLoads.methodId}
             </span>
             <span>Total weight N: {supportLoads.summary.totalSegmentWeight_N ?? 'Unresolved'}</span>
@@ -207,7 +402,10 @@ export function ModelContractPanel({ onJumpToProperties, sectionRefs = {} }) {
             )}
           </div>
 
-          <div data-testid="3d-simplified-support-load-table" className="ws-table-wrap max-h-44">
+          <div
+            data-testid="3d-simplified-support-load-table"
+            className={`ws-table-wrap ${supportsOpen ? 'max-h-44' : 'max-h-0 border-0 overflow-hidden'}`}
+          >
             <table className="ws-table">
               <thead>
                 <tr>
@@ -243,14 +441,18 @@ export function ModelContractPanel({ onJumpToProperties, sectionRefs = {} }) {
         </div>
       </section>
 
-      {/* Report & Export Card */}
+      {/* 3. Properties & Nodal Stress (docked cleanly before Export & Console) */}
+      {propertiesSection}
+      {stressSection}
+
+      {/* 4. Report & Export Card */}
       <section ref={sectionRefs.reportRef} data-testid="3d-simplified-report-panel" className="ws-card">
         <div className="ws-card-header flex-wrap">
           <span className="flex items-center gap-1.5">
             <FileText size={13} className="text-sky-400" aria-hidden="true" />
             <span>3D Simplified Report</span>
           </span>
-          <div className="flex items-center gap-1.5">
+          <div className="flex items-center gap-1.5 flex-wrap">
             <button
               type="button"
               data-testid="3d-simplified-report-download-md"
@@ -268,6 +470,15 @@ export function ModelContractPanel({ onJumpToProperties, sectionRefs = {} }) {
             >
               <Download size={11} aria-hidden="true" />
               <span>Export JSON</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setPreviewModalOpen(true)}
+              title="Open full-screen report preview"
+              className="ws-btn ws-btn-sm"
+            >
+              <Eye size={11} aria-hidden="true" />
+              <span>Preview</span>
             </button>
             <StatusBadge
               data-testid="3d-simplified-report-status"
@@ -319,7 +530,7 @@ export function ModelContractPanel({ onJumpToProperties, sectionRefs = {} }) {
             <div className="flex items-center justify-between px-2.5 py-1.5 bg-slate-900 border-b border-slate-800">
               <span className="flex items-center gap-1.5 text-[11px] font-semibold text-slate-300">
                 <FileCode2 size={12} className="text-slate-400" aria-hidden="true" />
-                <span>Report & Schema Payloads</span>
+                <span>Report &amp; Schema Payloads</span>
               </span>
               <button
                 type="button"
@@ -347,23 +558,7 @@ export function ModelContractPanel({ onJumpToProperties, sectionRefs = {} }) {
                   previewsExpanded ? 'max-h-36' : 'max-h-12'
                 }`}
               >
-                {JSON.stringify(
-                  {
-                    schemaVersion: report.schemaVersion,
-                    reportId: report.reportId,
-                    status: report.status,
-                    gc3dStatus: report.gc3dStatus,
-                    methodIds: report.methodIds,
-                    formulaIds: report.formulaIds,
-                    supportLoadSummary: report.supportLoadSummary,
-                    masterDbProvenance: report.masterDbProvenance,
-                    componentPlacementTable: report.componentPlacementTable,
-                    diagnostics: report.diagnostics,
-                    supportLoadTable: report.supportLoadTable,
-                  },
-                  null,
-                  2,
-                )}
+                {reportJsonString}
               </pre>
 
               <pre
@@ -372,39 +567,52 @@ export function ModelContractPanel({ onJumpToProperties, sectionRefs = {} }) {
                   previewsExpanded ? 'max-h-36' : 'max-h-12'
                 }`}
               >
-                {JSON.stringify(
-                  {
-                    schemaVersion: model.schemaVersion,
-                    summary,
-                    propertySummary,
-                    supportLoadSummary: supportLoads.summary,
-                    reportSummary: {
-                      reportId: report.reportId,
-                      schemaVersion: report.schemaVersion,
-                      methodIds: report.methodIds,
-                      formulaIds: report.formulaIds,
-                      masterDbRows: report.masterDbProvenance.length,
-                    },
-                    status: validation.status,
-                    segments: model.segments.map((s) => ({
-                      id: s.id,
-                      provenance: s.provenance,
-                      pipe: s.pipe,
-                      contents: s.contents,
-                      insulation: s.insulation,
-                      operating: s.operating,
-                      lineClass: s.lineClass,
-                      component: s.component,
-                    })),
-                  },
-                  null,
-                  2,
-                )}
+                {contractJsonString}
               </pre>
             </div>
           </div>
         </div>
       </section>
+
+      {/* Report Preview Modal */}
+      {previewModalOpen && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="3D Simplified Calculation Report Preview"
+          className="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4"
+        >
+          <div className="ws-card w-full max-w-4xl max-h-[85vh] flex flex-col shadow-2xl">
+            <div className="ws-card-header">
+              <span className="flex items-center gap-2">
+                <FileText size={14} className="text-sky-400" />
+                <span>3D Simplified Calculation Report Preview</span>
+              </span>
+              <div className="flex items-center gap-2">
+                <button type="button" onClick={handleDownloadMarkdown} className="ws-btn ws-btn-sm ws-btn-primary">
+                  <Download size={12} /> Export MD
+                </button>
+                <button type="button" onClick={handleDownloadJson} className="ws-btn ws-btn-sm ws-btn-success">
+                  <Download size={12} /> Export JSON
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setPreviewModalOpen(false)}
+                  aria-label="Close preview"
+                  className="ws-btn ws-btn-sm ws-btn-ghost p-1"
+                >
+                  <X size={14} />
+                </button>
+              </div>
+            </div>
+            <div className="flex-1 min-h-0 overflow-y-auto p-4 bg-[#091020] space-y-4 custom-scrollbar">
+              <pre className="m-0 rounded-lg border border-slate-800 bg-slate-950 p-4 font-mono text-xs text-slate-200 whitespace-pre-wrap">
+                {reportMarkdown}
+              </pre>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

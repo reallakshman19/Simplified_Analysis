@@ -7,32 +7,38 @@ import RackVisualizer from './RackVisualizer';
 import RackResultsGrid from './RackResultsGrid';
 import SectionCreatorTab from './SectionCreatorTab';
 
-const styles = {
-  container: { display: 'flex', flexDirection: 'column', height: '100%', width: '100%', backgroundColor: '#020617', color: '#e2e8f0', overflow: 'hidden' },
-  topHalf: { display: 'flex', flex: 1, borderBottom: '1px solid #1e293b', overflow: 'hidden' },
-  leftDock: { width: '360px', borderRight: '1px solid #1e293b', background: '#0f172a', overflowY: 'auto' },
-  rightViewport: { flex: 1, position: 'relative' }
-};
-
 export default function PipeRackTab() {
   const [expanded, setExpanded] = useState(true);
-  const mock = useAppStore(state => state.currentBenchmarkMock);
-  const workflowMock = usePipeSolverMockSession(state => state.subtab === 'piperack');
-  if (!workflowMock && mock?.launchMode === 'rack') return <BenchmarkFixturePanel mock={mock} />;
+  const mock = useAppStore((state) => state.currentBenchmarkMock);
+  const workflowMock = usePipeSolverMockSession((state) => state.subtab === 'piperack');
+
+  if (!workflowMock && mock?.launchMode === 'rack') {
+    return (
+      <div className="ws-page custom-scrollbar">
+        <BenchmarkFixturePanel mock={mock} />
+      </div>
+    );
+  }
 
   return (
-    <div style={styles.container}>
-      <div style={styles.topHalf}>
-        <div style={styles.leftDock}>
+    <div className="flex flex-1 min-h-0 flex-col w-full bg-[#020617] text-slate-200 overflow-hidden relative">
+      <div className="flex flex-1 min-h-0 border-b border-slate-800 overflow-hidden">
+        <aside className="w-[340px] shrink-0 border-r border-slate-800 bg-[#0f172a] overflow-y-auto custom-scrollbar">
           <RackInputsDock />
-        </div>
-        <div style={styles.rightViewport}>
+        </aside>
+        <div className="flex-1 min-w-0 relative bg-[#020617]">
           <RackVisualizer />
         </div>
       </div>
-      <div style={{ height: expanded ? '30%' : '45px', minHeight: expanded ? '250px' : '45px', background: '#0f172a', overflow: 'hidden', padding: '16px', transition: 'all 0.2s ease-in-out' }}>
+
+      <div
+        className={`bg-[#0f172a] overflow-hidden shrink-0 transition-all ${
+          expanded ? 'h-[32%] min-h-[200px] p-3.5' : 'h-11 px-3.5 py-2'
+        }`}
+      >
         <RackResultsGrid expanded={expanded} onToggle={() => setExpanded(!expanded)} />
       </div>
+
       <SectionCreatorTab />
     </div>
   );

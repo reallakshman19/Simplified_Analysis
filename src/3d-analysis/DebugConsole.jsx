@@ -1,4 +1,4 @@
-import React, { useRef, useEffect } from 'react';
+import React, { useRef, useEffect, useState } from 'react';
 import { useAnalysisStore } from './AnalysisStore';
 import { Terminal, ChevronUp, ChevronDown, Trash2, Copy } from 'lucide-react';
 
@@ -9,14 +9,15 @@ const formatLogTimestamp = (timestamp, index) => {
 };
 
 export const DebugConsole = () => {
-  const { debugLog, consoleCollapsed, toggleConsole, clearLog } = useAnalysisStore();
+  const { debugLog, clearLog } = useAnalysisStore();
+  const [open, setOpen] = useState(false);
   const logRef = useRef(null);
 
   useEffect(() => {
-    if (logRef.current) {
+    if (open && logRef.current) {
       logRef.current.scrollTop = logRef.current.scrollHeight;
     }
-  }, [debugLog]);
+  }, [debugLog, open]);
 
   const getColor = (step) => {
     if (step <= 4) return '#38bdf8';
@@ -30,11 +31,11 @@ export const DebugConsole = () => {
       <div
         role="button"
         tabIndex={0}
-        onClick={toggleConsole}
+        onClick={() => setOpen((prev) => !prev)}
         onKeyDown={(e) => {
           if (e.key === 'Enter' || e.key === ' ') {
             e.preventDefault();
-            toggleConsole();
+            setOpen((prev) => !prev);
           }
         }}
         className="ws-card-header cursor-pointer select-none"
@@ -45,7 +46,7 @@ export const DebugConsole = () => {
           <span className="font-mono text-[10px] text-slate-400">({debugLog.length})</span>
         </div>
         <div className="flex items-center gap-1.5">
-          {!consoleCollapsed && debugLog.length > 0 && (
+          {open && debugLog.length > 0 && (
             <>
               <button
                 type="button"
@@ -72,12 +73,12 @@ export const DebugConsole = () => {
             </>
           )}
           <span className="text-slate-400">
-            {consoleCollapsed ? <ChevronUp size={15} /> : <ChevronDown size={15} />}
+            {open ? <ChevronUp size={15} /> : <ChevronDown size={15} />}
           </span>
         </div>
       </div>
 
-      {!consoleCollapsed && (
+      {open && (
         <div
           ref={logRef}
           className="max-h-40 overflow-y-auto p-2.5 bg-[#091020] font-mono text-[11px] leading-relaxed"

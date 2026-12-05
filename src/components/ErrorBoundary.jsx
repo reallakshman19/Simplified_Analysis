@@ -1,4 +1,5 @@
 import React from 'react';
+import { AlertTriangle, RefreshCw } from 'lucide-react';
 
 export class ErrorBoundary extends React.Component {
   constructor(props) {
@@ -11,16 +12,26 @@ export class ErrorBoundary extends React.Component {
   }
 
   componentDidCatch(error, info) {
-    console.error("Caught by ErrorBoundary:", error, info);
+    console.error('Caught by ErrorBoundary:', error, info);
   }
 
   render() {
     if (this.state.hasError) {
       return (
-        <div style={{ padding: '20px', background: '#7f1d1d', color: '#fca5a5', borderRadius: '8px' }}>
-          <h2>Application panel error</h2>
-          <p>{this.state.error?.toString()}</p>
-          <button onClick={() => window.location.reload()}>Reload Engine</button>
+        <div className="p-5 m-4 rounded-lg bg-red-950/80 border border-red-500/70 text-red-100 space-y-3 text-xs">
+          <div className="flex items-center gap-2 font-bold text-sm text-red-200">
+            <AlertTriangle size={16} aria-hidden="true" />
+            <span>Application panel error</span>
+          </div>
+          <p className="m-0 font-mono text-red-200">{this.state.error?.toString()}</p>
+          <button
+            type="button"
+            onClick={() => window.location.reload()}
+            className="ws-btn ws-btn-sm ws-btn-danger"
+          >
+            <RefreshCw size={12} aria-hidden="true" />
+            <span>Reload Engine</span>
+          </button>
         </div>
       );
     }

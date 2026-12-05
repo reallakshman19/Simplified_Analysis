@@ -157,7 +157,7 @@ export const AnalysisCanvas = () => {
     <div className="flex-1 relative min-w-0 min-h-0 bg-[#020617] overflow-hidden">
       {/* Unified CAD Viewport HUD Toolbar */}
       <div
-        className="absolute top-3 left-3 z-10 flex flex-wrap items-center gap-1 rounded-lg bg-slate-900/90 backdrop-blur-md px-2 py-1.5 border border-slate-700/90"
+        className="absolute top-3 left-3 z-20 flex flex-wrap items-center gap-1 rounded-lg bg-slate-900/90 backdrop-blur-md px-2 py-1.5 border border-slate-700/90"
         style={{ boxShadow: 'var(--ws-shadow-hud)' }}
       >
         <button
@@ -241,7 +241,7 @@ export const AnalysisCanvas = () => {
       {isEmpty && (
         <div
           data-testid="3d-simplified-empty-state"
-          className="absolute inset-0 z-10 flex items-center justify-center p-6 pointer-events-none"
+          className="absolute inset-0 z-20 flex items-center justify-center p-6 pointer-events-none"
         >
           <div
             className="pointer-events-auto max-w-md w-full rounded-xl bg-slate-900/95 backdrop-blur-md border border-slate-700 p-5 text-center"

@@ -1,8 +1,18 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Activity, ChevronDown, ChevronUp, PanelRightClose, PanelRightOpen, Play } from 'lucide-react';
+import {
+  Activity,
+  ChevronDown,
+  ChevronUp,
+  PanelRightClose,
+  PanelRightOpen,
+  Play,
+  SlidersHorizontal,
+  X,
+} from 'lucide-react';
 import { useAnalysisStore } from './AnalysisStore';
 import { AnalysisCanvas } from './AnalysisCanvas';
 import { ComponentPanel } from './ComponentPanel';
+import { ConfigPanel } from './ConfigPanel';
 import { DebugConsole } from './DebugConsole';
 import { DebugTable } from './DebugTable';
 import { ModelContractPanel } from './ModelContractPanel';
@@ -14,6 +24,7 @@ const MAX_DOCK_WIDTH = 560;
 export const AnalysisTab = () => {
   const {
     segments,
+    nodeResults,
     overallResult,
     includeSIF,
     setIncludeSIF,
@@ -27,6 +38,7 @@ export const AnalysisTab = () => {
   } = useAnalysisStore();
 
   const [dockCollapsed, setDockCollapsed] = useState(false);
+  const [paramsOpen, setParamsOpen] = useState(false);
   const [dockWidth, setDockWidth] = useState(() =>
     typeof window !== 'undefined' && window.innerWidth >= 1400 ? 420 : 380,
   );
@@ -66,13 +78,58 @@ export const AnalysisTab = () => {
     };
   }, []);
 
+  useEffect(() => {
+    if (!paramsOpen) return undefined;
+    const onKeyDown = (event) => {
+      if (event.key === 'Escape') setParamsOpen(false);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [paramsOpen]);
+
   const hasGeometry = segments.length > 0;
   const headerBadgeStatus = overallResult || (hasGeometry ? 'READY' : 'NOT_RUN');
+
+  const propertiesSection = (
+    <div ref={propertiesRef}>
+      <ComponentPanel />
+    </div>
+  );
+
+  const stressSection = (
+    <section ref={stressRef} className="ws-card">
+      <div
+        role="button"
+        tabIndex={0}
+        onClick={toggleDataGrid}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            toggleDataGrid();
+          }
+        }}
+        className="ws-card-header cursor-pointer select-none"
+      >
+        <span className="flex items-center gap-1.5">
+          <span>Nodal Stress Summary</span>
+          {nodeResults.length > 0 && (
+            <span className="font-mono text-[10px] text-slate-400">({nodeResults.length})</span>
+          )}
+        </span>
+        {dataGridCollapsed ? <ChevronDown size={15} /> : <ChevronUp size={15} />}
+      </div>
+      {!dataGridCollapsed && (
+        <div className="p-2">
+          <DebugTable />
+        </div>
+      )}
+    </section>
+  );
 
   return (
     <div
       data-testid="3d-simplified-analysis-tab"
-      className="flex flex-1 min-h-0 flex-col overflow-hidden bg-[#020617] text-slate-100"
+      className="flex flex-1 min-h-0 flex-col overflow-hidden bg-[#020617] text-slate-100 relative"
     >
       {/* Unified Action & Analysis Toolbar */}
       <div className="ws-toolbar justify-between">
@@ -90,7 +147,7 @@ export const AnalysisTab = () => {
           />
         </div>
 
-        <div className="flex items-center gap-3 shrink-0">
+        <div className="flex items-center gap-2.5 shrink-0">
           <button
             type="button"
             onClick={runAnalysis}
@@ -128,6 +185,17 @@ export const AnalysisTab = () => {
 
           <button
             type="button"
+            data-testid="3d-simplified-params-toggle"
+            onClick={() => setParamsOpen((prev) => !prev)}
+            title="Edit process, material, and corrosion parameters"
+            className={`ws-btn ws-btn-sm ${paramsOpen ? 'ws-btn-primary' : ''}`}
+          >
+            <SlidersHorizontal size={13} aria-hidden="true" />
+            <span>Params</span>
+          </button>
+
+          <button
+            type="button"
             onClick={() => setDockCollapsed((prev) => !prev)}
             title={dockCollapsed ? 'Expand Inspector Dock' : 'Collapse Inspector Dock'}
             className="ws-btn ws-btn-sm"
@@ -139,7 +207,7 @@ export const AnalysisTab = () => {
       </div>
 
       {/* True CAD Split Workspace: Viewport (Left/Center) + Docked Inspector (Right) */}
-      <div className="flex-1 min-h-0 flex flex-row overflow-hidden">
+      <div className="flex-1 min-h-0 flex flex-row overflow-hidden relative">
         <AnalysisCanvas />
 
         {!dockCollapsed && (
@@ -207,34 +275,9 @@ export const AnalysisTab = () => {
                 <ModelContractPanel
                   onJumpToProperties={() => scrollToSection(propertiesRef)}
                   sectionRefs={{ summaryRef, supportRef, reportRef }}
+                  propertiesSection={propertiesSection}
+                  stressSection={stressSection}
                 />
-
-                <div ref={propertiesRef}>
-                  <ComponentPanel />
-                </div>
-
-                <section ref={stressRef} className="ws-card">
-                  <div
-                    role="button"
-                    tabIndex={0}
-                    onClick={toggleDataGrid}
-                    onKeyDown={(e) => {
-                      if (e.key === 'Enter' || e.key === ' ') {
-                        e.preventDefault();
-                        toggleDataGrid();
-                      }
-                    }}
-                    className="ws-card-header cursor-pointer select-none"
-                  >
-                    <span>Results Summary</span>
-                    {dataGridCollapsed ? <ChevronUp size={15} /> : <ChevronDown size={15} />}
-                  </div>
-                  {!dataGridCollapsed && (
-                    <div className="p-2">
-                      <DebugTable />
-                    </div>
-                  )}
-                </section>
 
                 <div ref={consoleRef}>
                   <DebugConsole />
@@ -243,6 +286,34 @@ export const AnalysisTab = () => {
             </>
           )}
         </aside>
+
+        {/* Solver Parameters Slide-Over Drawer */}
+        {paramsOpen && (
+          <div
+            role="dialog"
+            aria-label="3D Solver Process and Material Parameters"
+            className="absolute top-3 right-3 z-30 w-96 max-w-[calc(100%-24px)] max-h-[calc(100%-24px)] ws-card flex flex-col shadow-2xl"
+            style={{ boxShadow: 'var(--ws-shadow-popover)' }}
+          >
+            <div className="ws-card-header">
+              <span className="flex items-center gap-1.5">
+                <SlidersHorizontal size={13} className="text-sky-400" />
+                <span>3D Solver Parameters</span>
+              </span>
+              <button
+                type="button"
+                onClick={() => setParamsOpen(false)}
+                aria-label="Close parameters"
+                className="ws-btn ws-btn-sm ws-btn-ghost p-1"
+              >
+                <X size={13} />
+              </button>
+            </div>
+            <div className="flex-1 min-h-0 overflow-y-auto p-3 custom-scrollbar">
+              <ConfigPanel compact />
+            </div>
+          </div>
+        )}
       </div>
     </div>
   );

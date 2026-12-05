@@ -1,12 +1,35 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useAppStore } from '../store/appStore';
 import { useSketchStore } from './SketcherStore';
 import { Canvas } from '@react-three/fiber';
 import { ErrorBoundary } from '../components/ErrorBoundary';
-import { OrthographicCamera, PerspectiveCamera, OrbitControls, Grid } from '@react-three/drei';
+import { OrthographicCamera, PerspectiveCamera, OrbitControls } from '@react-three/drei';
 import { useThree } from '@react-three/fiber';
 import * as THREE from 'three';
-import { MousePointer2, PenTool, Triangle, Axis3D, DownloadCloud, UploadCloud, Trash2, Focus, EyeOff, Eye, Type, ZoomIn, ZoomOut, ArrowRight, Save, FolderOpen, FileJson, Repeat } from 'lucide-react';
+import {
+  Activity,
+  ArrowRight,
+  Box,
+  ChevronDown,
+  ChevronUp,
+  DownloadCloud,
+  Eye,
+  EyeOff,
+  FileJson,
+  Focus,
+  FolderOpen,
+  MousePointer2,
+  PenTool,
+  Repeat,
+  Save,
+  Sliders,
+  Trash2,
+  Triangle,
+  Type,
+  UploadCloud,
+  ZoomIn,
+  ZoomOut,
+} from 'lucide-react';
 import NodeEditorPanel from './NodeEditorPanel';
 import SegmentEditorPanel from './SegmentEditorPanel';
 import SketcherAnnotations from './SketcherAnnotations';
@@ -16,7 +39,6 @@ import { DraggableNode } from './DraggableNode';
 import { canonicalToSimplified2D } from '../core/geometry/adapters/canonicalToSimplified2D';
 import { useAnalysisStore } from '../3d-analysis';
 import { useExtendedStore } from '../calc-extended/store/useExtendedStore';
-import { Activity } from 'lucide-react';
 import TopologyDiagnosticsPanel from './TopologyDiagnosticsPanel';
 
 const SketcherToolbar = () => {
@@ -152,190 +174,174 @@ const SketcherToolbar = () => {
         }
     };
 
-    const btnStyle = (active) => ({
-        padding: '6px 10px',
-        background: active ? '#1d4ed8' : '#1e293b',
-        color: active ? '#eff6ff' : '#cbd5e1',
-        border: active ? '1px solid #3b82f6' : '1px solid #334155',
-        borderRadius: '6px',
-        cursor: 'pointer',
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'flex-start',
-        gap: '8px',
-        width: '100%',
-        flexShrink: 0,
-    });
+    const toolBtn = (active) =>
+        `ws-btn ws-btn-sm w-full justify-start ${active ? 'ws-btn-primary' : ''}`;
+
+    const compactBtn = 'ws-btn ws-btn-sm w-full justify-center text-[11px] px-1.5 py-1';
 
     return (
-        <div
-          className="custom-scrollbar"
-          style={{
-            width: '176px',
-            flexShrink: 0,
-            background: '#0f172a',
-            borderRight: '1px solid #334155',
-            display: 'flex',
-            flexDirection: 'column',
-            padding: '8px',
-            gap: '6px',
-            alignItems: 'flex-start',
-            overflowY: 'auto',
-            minHeight: 0,
-          }}
+        <aside
+          className="w-[196px] shrink-0 bg-[#0f172a] border-r border-slate-700/90 flex flex-col p-2 gap-1.5 overflow-y-auto min-h-0 custom-scrollbar text-xs"
         >
-            <button title="Select / Edit" style={btnStyle(activeTool === 'select')} onClick={() => setActiveTool('select')}>
-                <MousePointer2 size={18} />
-                <span style={{ fontSize: '12px' }}>Select / Edit</span>
+            <button type="button" title="Select / Edit" className={toolBtn(activeTool === 'select')} onClick={() => setActiveTool('select')}>
+                <MousePointer2 size={14} aria-hidden="true" />
+                <span>Select / Edit</span>
             </button>
-            <button title="Draw Pipe" style={btnStyle(activeTool === 'draw_pipe')} onClick={() => setActiveTool('draw_pipe')}>
-                <PenTool size={18} />
-                <span style={{ fontSize: '12px' }}>Draw Pipe</span>
+            <button type="button" title="Draw Pipe" className={toolBtn(activeTool === 'draw_pipe')} onClick={() => setActiveTool('draw_pipe')}>
+                <PenTool size={14} aria-hidden="true" />
+                <span>Draw Pipe</span>
             </button>
-            <button title="Place Anchor" style={btnStyle(activeTool === 'add_node')} onClick={() => setActiveTool('add_node')}>
-                <Triangle size={18} />
-                <span style={{ fontSize: '12px' }}>Place Anchor</span>
+            <button type="button" title="Place Anchor" className={toolBtn(activeTool === 'add_node')} onClick={() => setActiveTool('add_node')}>
+                <Triangle size={14} aria-hidden="true" />
+                <span>Place Anchor</span>
             </button>
-            
-            <div style={{ height: '1px', background: '#334155', width: '100%', margin: '4px 0' }} />
-            
-            <button title="Working Plane" style={btnStyle(false)} onClick={() => {
+
+            <button type="button" title="Working Plane" className={toolBtn(false)} onClick={() => {
                 let next = 'XY';
                 if (workingPlane === 'XY') next = 'XZ';
                 else if (workingPlane === 'XZ') next = 'YZ';
                 setWorkingPlane(next);
             }}>
-                <span style={{ fontSize: '12px', fontWeight: 'bold' }}>Plane: {workingPlane}</span>
+                <span className="font-bold text-sky-300">Plane: {workingPlane}</span>
             </button>
 
-            <div style={{ height: '1px', background: '#334155', width: '100%', margin: '4px 0' }} />
+            <div className="h-px bg-slate-800 my-0.5 shrink-0" />
 
             {/* View & Annotation Toggles */}
-            <div style={{ display: 'flex', gap: '4px', width: '100%', flexDirection: 'column' }}>
-                <span style={{ fontSize: '10px', color: '#94a3b8', textTransform: 'uppercase' }}>Annotations</span>
+            <div className="flex flex-col gap-1 w-full">
+                <span className="text-[10px] font-bold tracking-wider uppercase text-slate-400">Annotations</span>
 
-                <button title="Toggle Node Labels" style={btnStyle(useSketchStore(s => s.showNodeLabels))} onClick={() => useSketchStore.getState().toggleNodeLabels()}>
-                    {useSketchStore(s => s.showNodeLabels) ? <Eye size={14} /> : <EyeOff size={14} color="#94a3b8" />}
-                    <span style={{ fontSize: '10px' }}>Nodes</span>
-                </button>
-
-                <button title="Toggle Length Labels" style={btnStyle(useSketchStore(s => s.showLengthLabels))} onClick={() => useSketchStore.getState().toggleLengthLabels()}>
-                    {useSketchStore(s => s.showLengthLabels) ? <Eye size={14} /> : <EyeOff size={14} color="#94a3b8" />}
-                    <span style={{ fontSize: '10px' }}>Lengths</span>
-                </button>
-
-                <div style={{ display: 'flex', gap: '4px', marginTop: '4px' }}>
-                    <button title="Increase Font Size" style={{ ...btnStyle(false), flex: 1, padding: '4px', justifyContent: 'center' }} onClick={() => useSketchStore.getState().setAnnotationScale(useSketchStore.getState().annotationScale * 1.2)}>
-                        <Type size={14} /> <ZoomIn size={12} />
+                <div className="grid grid-cols-2 gap-1">
+                    <button type="button" title="Toggle Node Labels" className={`ws-btn ws-btn-sm justify-start px-2 ${useSketchStore(s => s.showNodeLabels) ? 'ws-btn-primary' : ''}`} onClick={() => useSketchStore.getState().toggleNodeLabels()}>
+                        {useSketchStore(s => s.showNodeLabels) ? <Eye size={12} /> : <EyeOff size={12} className="text-slate-400" />}
+                        <span>Nodes</span>
                     </button>
-                    <button title="Decrease Font Size" style={{ ...btnStyle(false), flex: 1, padding: '4px', justifyContent: 'center' }} onClick={() => useSketchStore.getState().setAnnotationScale(useSketchStore.getState().annotationScale / 1.2)}>
-                        <Type size={14} /> <ZoomOut size={12} />
+
+                    <button type="button" title="Toggle Length Labels" className={`ws-btn ws-btn-sm justify-start px-2 ${useSketchStore(s => s.showLengthLabels) ? 'ws-btn-primary' : ''}`} onClick={() => useSketchStore.getState().toggleLengthLabels()}>
+                        {useSketchStore(s => s.showLengthLabels) ? <Eye size={12} /> : <EyeOff size={12} className="text-slate-400" />}
+                        <span>Lengths</span>
+                    </button>
+                </div>
+
+                <div className="grid grid-cols-2 gap-1">
+                    <button type="button" title="Increase Font Size" className={compactBtn} onClick={() => useSketchStore.getState().setAnnotationScale(useSketchStore.getState().annotationScale * 1.2)}>
+                        <Type size={12} /> <ZoomIn size={11} />
+                    </button>
+                    <button type="button" title="Decrease Font Size" className={compactBtn} onClick={() => useSketchStore.getState().setAnnotationScale(useSketchStore.getState().annotationScale / 1.2)}>
+                        <Type size={12} /> <ZoomOut size={11} />
                     </button>
                 </div>
             </div>
 
-            <div style={{ height: '1px', background: '#334155', width: '100%', margin: '4px 0' }} />
+            <div className="h-px bg-slate-800 my-0.5 shrink-0" />
 
-            <div style={{ display: 'flex', flexDirection: 'column', width: '100%', gap: '4px' }}>
-                <span style={{ fontSize: '10px', color: '#94a3b8', textTransform: 'uppercase' }}>Global Settings</span>
-                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '4px' }}>
-                    <span style={{ fontSize: '11px', color: '#cbd5e1' }}>Design Temp (°F)</span>
-                    <input 
-                        type="number" step="10"
-                        style={{ width: '60px', background: '#1e293b', border: '1px solid #334155', color: '#fff', padding: '4px', borderRadius: '4px', fontSize: '11px' }}
-                        value={useSketchStore(s => s.designTemperature)}
-                        onChange={(e) => useSketchStore.getState().setDesignTemperature(Number(e.target.value))}
-                    />
-                </div>
+            <div className="flex items-center justify-between gap-2 w-full">
+                <span className="text-[11px] text-slate-300">Design Temp (°F)</span>
+                <input
+                    type="number"
+                    step="10"
+                    className="ws-input w-16 py-1 px-1.5 font-mono text-[11px]"
+                    value={useSketchStore(s => s.designTemperature)}
+                    onChange={(e) => useSketchStore.getState().setDesignTemperature(Number(e.target.value))}
+                />
             </div>
 
-            <div style={{ flex: 1 }} />
+            <div className="h-px bg-slate-800 my-0.5 shrink-0" />
 
-            <button title="Auto Center" style={btnStyle(false)} onClick={() => {
-                useSketchStore.getState().triggerAutoCenter();
-            }}>
-                <Focus size={18} color="#f59e0b" />
-                <span style={{ fontSize: '12px' }}>Auto Center</span>
-            </button>
+            <div className="grid grid-cols-2 gap-1 w-full">
+                <button type="button" title="Auto Center" className={compactBtn} onClick={() => useSketchStore.getState().triggerAutoCenter()}>
+                    <Focus size={13} className="text-amber-400" />
+                    <span>Center</span>
+                </button>
+                <button type="button" title="Clear Sketch" className={compactBtn} onClick={() => { if(window.confirm('Clear sketch?')) clearSketch(); }}>
+                    <Trash2 size={13} className="text-red-400" />
+                    <span>Clear</span>
+                </button>
+                <button type="button" title="Save Sketch to JSON" className={compactBtn} onClick={() => exportSketch()}>
+                    <Save size={13} className="text-sky-400" />
+                    <span>Save</span>
+                </button>
+                <label title="Load Sketch from JSON" className={`${compactBtn} cursor-pointer`}>
+                    <FolderOpen size={13} className="text-violet-400" />
+                    <span>Load</span>
+                    <input type="file" accept=".json" className="hidden" onChange={(e) => {
+                        const file = e.target.files[0];
+                        if (!file) return;
+                        const reader = new FileReader();
+                        reader.onload = (evt) => importSketch(evt.target.result);
+                        reader.readAsText(file);
+                        e.target.value = '';
+                    }} />
+                </label>
+            </div>
 
-            <button title="Clear Sketch" style={btnStyle(false)} onClick={() => { if(window.confirm('Clear sketch?')) clearSketch(); }}>
-                <Trash2 size={18} color="#ef4444" />
-                <span style={{ fontSize: '12px' }}>Clear</span>
-            </button>
-            <button title="Save Sketch to JSON" style={btnStyle(false)} onClick={() => exportSketch()}>
-                <Save size={18} color="#38bdf8" />
-                <span style={{ fontSize: '12px' }}>Save Sketch</span>
-            </button>
-            <label title="Load Sketch from JSON" style={{ ...btnStyle(false), cursor: 'pointer' }}>
-                <FolderOpen size={18} color="#a78bfa" />
-                <span style={{ fontSize: '12px' }}>Load Sketch</span>
-                <input type="file" accept=".json" style={{ display: 'none' }} onChange={(e) => {
-                    const file = e.target.files[0];
-                    if (!file) return;
-                    const reader = new FileReader();
-                    reader.onload = (evt) => importSketch(evt.target.result);
-                    reader.readAsText(file);
-                    e.target.value = '';
-                }} />
-            </label>
-            <button title="Pull from 3D Viewer" style={btnStyle(false)} onClick={handleImport}>
-                <DownloadCloud size={18} color="#10b981" />
-                <span style={{ fontSize: '12px' }}>Import 3D</span>
-            </button>
-            <button title="Send Sketcher graph to Simplified 2D" style={btnStyle(false)} onClick={handleAnalyze2D}>
-                <ArrowRight size={18} color="#f59e0b" />
-                <span style={{ fontSize: '12px' }}>Analyze 2D</span>
-            </button>
-            <button
-                data-testid="sketcher-push-to-3d-simplified"
-                title="Push sketch to 3D Simplified Calculation"
-                style={btnStyle(false)}
-                onClick={handlePushTo3DSimplified}
-            >
-                <Activity size={18} color="#38bdf8" />
-                <span style={{ fontSize: '12px' }}>Push 3D Calc</span>
-            </button>
-            <div style={{ height: '1px', background: '#334155', width: '100%', margin: '4px 0' }} />
+            <div className="flex flex-col gap-1 w-full">
+                <button type="button" title="Pull from 3D Viewer" className={toolBtn(false)} onClick={handleImport}>
+                    <DownloadCloud size={14} className="text-emerald-400" />
+                    <span>Import 3D</span>
+                </button>
+                <button type="button" title="Send Sketcher graph to Simplified 2D" className={toolBtn(false)} onClick={handleAnalyze2D}>
+                    <ArrowRight size={14} className="text-amber-400" />
+                    <span>Analyze 2D</span>
+                </button>
+                <button
+                    type="button"
+                    data-testid="sketcher-push-to-3d-simplified"
+                    title="Push sketch to 3D Simplified Calculation"
+                    className="ws-btn ws-btn-sm ws-btn-primary w-full justify-start"
+                    onClick={handlePushTo3DSimplified}
+                >
+                    <Activity size={14} aria-hidden="true" />
+                    <span>Push 3D Calc</span>
+                </button>
+                <button type="button" title="Sync to 3D Viewer" className={toolBtn(false)} onClick={handleSync}>
+                    <UploadCloud size={14} className="text-sky-400" />
+                    <span>Sync 3D</span>
+                </button>
+            </div>
 
-            <div style={{ display: 'flex', flexDirection: 'column', width: '100%', gap: '4px' }}>
-                <span style={{ fontSize: '10px', color: '#94a3b8', textTransform: 'uppercase' }}>
+            <div className="h-px bg-slate-800 my-0.5 shrink-0" />
+
+            <div className="flex flex-col gap-1 w-full">
+                <span className="text-[10px] font-bold tracking-wider uppercase text-slate-400">
                     Insert Component
                 </span>
-
+                <div className="grid grid-cols-2 gap-1">
+                    <button
+                        type="button"
+                        data-testid="sketcher-insert-component-valve"
+                        title="Insert valve data from Master DB onto selected segment"
+                        className={compactBtn}
+                        onClick={() => handleInsertMasterComponent('MDB-VALVE-4IN-150-CS-001')}
+                    >
+                        Insert Valve
+                    </button>
+                    <button
+                        type="button"
+                        data-testid="sketcher-insert-component-flange"
+                        title="Insert flange data from Master DB onto selected segment"
+                        className={compactBtn}
+                        onClick={() => handleInsertMasterComponent('MDB-FLANGE-4IN-150-CS-001')}
+                    >
+                        Insert Flange
+                    </button>
+                </div>
                 <button
-                    data-testid="sketcher-insert-component-valve"
-                    title="Insert valve data from Master DB onto selected segment"
-                    style={{ ...btnStyle(false), fontSize: '11px' }}
-                    onClick={() => handleInsertMasterComponent('MDB-VALVE-4IN-150-CS-001')}
-                >
-                    Insert Valve
-                </button>
-
-                <button
-                    data-testid="sketcher-insert-component-flange"
-                    title="Insert flange data from Master DB onto selected segment"
-                    style={{ ...btnStyle(false), fontSize: '11px' }}
-                    onClick={() => handleInsertMasterComponent('MDB-FLANGE-4IN-150-CS-001')}
-                >
-                    Insert Flange
-                </button>
-
-                <button
+                    type="button"
                     data-testid="sketcher-insert-component-vfv"
                     title="Insert flange-valve-flange assembly data from Master DB onto selected segment"
-                    style={{ ...btnStyle(false), fontSize: '11px' }}
+                    className={compactBtn}
                     onClick={() => handleInsertMasterComponent('MDB-VFV-4IN-150-CS-001')}
                 >
                     Insert F-V-F
                 </button>
 
-                <div style={{ display: 'flex', flexDirection: 'column', width: '100%', gap: '4px', marginTop: '4px' }}>
-                    <span style={{ fontSize: '10px', color: '#94a3b8', textTransform: 'uppercase' }}>
+                <div className="flex items-center justify-between gap-1 mt-1">
+                    <span className="text-[10px] font-bold tracking-wider uppercase text-slate-400">
                         Place / Split
                     </span>
-
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
-                        <span style={{ fontSize: '11px', color: '#cbd5e1' }}>Component position %</span>
+                    <label className="flex items-center gap-1 text-[10px] text-slate-300">
+                        <span>Component position %</span>
                         <input
                             data-testid="sketcher-component-placement-ratio"
                             type="number"
@@ -344,91 +350,86 @@ const SketcherToolbar = () => {
                             step="1"
                             value={componentPlacementRatio}
                             onChange={(e) => setComponentPlacementRatio(Number(e.target.value))}
-                            style={{
-                                width: '40px',
-                                background: '#0f172a',
-                                border: '1px solid #334155',
-                                color: '#fff',
-                                padding: '2px 4px',
-                                fontSize: '11px',
-                                borderRadius: '4px',
-                            }}
+                            className="ws-input w-11 py-0.5 px-1 font-mono text-[10px]"
                         />
-                    </div>
+                    </label>
+                </div>
 
+                <div className="grid grid-cols-2 gap-1">
                     <button
+                        type="button"
                         data-testid="sketcher-place-component-valve"
                         title="Split selected pipe and place valve from Master DB"
-                        style={{ ...btnStyle(false), fontSize: '11px' }}
+                        className={compactBtn}
                         onClick={() => handlePlaceMasterComponent('MDB-VALVE-4IN-150-CS-001')}
                     >
                         Place Valve
                     </button>
-
                     <button
+                        type="button"
                         data-testid="sketcher-place-component-flange"
                         title="Split selected pipe and place flange from Master DB"
-                        style={{ ...btnStyle(false), fontSize: '11px' }}
+                        className={compactBtn}
                         onClick={() => handlePlaceMasterComponent('MDB-FLANGE-4IN-150-CS-001')}
                     >
                         Place Flange
                     </button>
+                </div>
+                <button
+                    type="button"
+                    data-testid="sketcher-place-component-vfv"
+                    title="Split selected pipe and place flange-valve-flange assembly from Master DB"
+                    className={compactBtn}
+                    onClick={() => handlePlaceMasterComponent('MDB-VFV-4IN-150-CS-001')}
+                >
+                    Place F-V-F
+                </button>
+            </div>
 
-                    <button
-                        data-testid="sketcher-place-component-vfv"
-                        title="Split selected pipe and place flange-valve-flange assembly from Master DB"
-                        style={{ ...btnStyle(false), fontSize: '11px' }}
-                        onClick={() => handlePlaceMasterComponent('MDB-VFV-4IN-150-CS-001')}
-                    >
-                        Place F-V-F
+            <div className="h-px bg-slate-800 my-0.5 shrink-0" />
+
+            <div className="flex flex-col gap-1 w-full">
+                <span className="text-[10px] font-bold tracking-wider uppercase text-slate-400">Drafting Commands</span>
+                <div className="grid grid-cols-2 gap-1">
+                    <button type="button" data-testid="sketcher-convert-bend" title="Convert to Bend" className={compactBtn} onClick={() => useSketchStore.getState().convertSelectedToBend()}>
+                        Convert Bend
+                    </button>
+                    <button type="button" data-testid="sketcher-convert-tee" title="Convert to Tee" className={compactBtn} onClick={() => useSketchStore.getState().convertSelectedToTee()}>
+                        Convert Tee
+                    </button>
+                    <button type="button" data-testid="sketcher-convert-olet" title="Convert to Olet" className={compactBtn} onClick={() => useSketchStore.getState().convertSelectedToOlet()}>
+                        Convert Olet
+                    </button>
+                    <button type="button" data-testid="sketcher-auto-connect" title="Auto Connect" className={compactBtn} onClick={() => useSketchStore.getState().autoConnectPipes()}>
+                        Auto Connect
                     </button>
                 </div>
-            </div>
-            <button title="Sync to 3D Viewer" style={btnStyle(false)} onClick={handleSync}>
-                <UploadCloud size={18} color="#3b82f6" />
-                <span style={{ fontSize: '12px' }}>Sync 3D</span>
-            </button>
-
-            <div style={{ height: '1px', background: '#334155', width: '100%', margin: '4px 0' }} />
-
-            <div style={{ display: 'flex', flexDirection: 'column', width: '100%', gap: '4px' }}>
-                <span style={{ fontSize: '10px', color: '#94a3b8', textTransform: 'uppercase' }}>Drafting Commands</span>
-                <button data-testid="sketcher-convert-bend" title="Convert to Bend" style={{ ...btnStyle(false), fontSize: '11px' }} onClick={() => useSketchStore.getState().convertSelectedToBend()}>
-                    Convert Bend
-                </button>
-                <button data-testid="sketcher-convert-tee" title="Convert to Tee" style={{ ...btnStyle(false), fontSize: '11px' }} onClick={() => useSketchStore.getState().convertSelectedToTee()}>
-                    Convert Tee
-                </button>
-                <button data-testid="sketcher-convert-olet" title="Convert to Olet" style={{ ...btnStyle(false), fontSize: '11px' }} onClick={() => useSketchStore.getState().convertSelectedToOlet()}>
-                    Convert Olet
-                </button>
-                <button data-testid="sketcher-auto-connect" title="Auto Connect" style={{ ...btnStyle(false), fontSize: '11px' }} onClick={() => useSketchStore.getState().autoConnectPipes()}>
-                    Auto Connect
-                </button>
-                <button data-testid="sketcher-validate-topology" title="Validate Topology" style={{ ...btnStyle(false), fontSize: '11px' }} onClick={() => useSketchStore.getState().validateTopology()}>
+                <button type="button" data-testid="sketcher-validate-topology" title="Validate Topology" className={compactBtn} onClick={() => useSketchStore.getState().validateTopology()}>
                     Validate
                 </button>
             </div>
 
-            <div style={{ height: '1px', background: '#334155', width: '100%', margin: '4px 0' }} />
+            <div className="h-px bg-slate-800 my-0.5 shrink-0" />
 
-            <div style={{ display: 'flex', flexDirection: 'column', width: '100%', gap: '4px' }}>
-                <span style={{ fontSize: '10px', color: '#94a3b8', textTransform: 'uppercase' }}>PCFX Import/Export</span>
-                <button data-testid="sketcher-export-pcfx" title="Export PCFX" style={{ ...btnStyle(false), fontSize: '11px' }} onClick={() => useSketchStore.getState().exportToPCFXFile()}>
-                    <FileJson size={14} />
-                    Export PCFX
-                </button>
-                <button data-testid="sketcher-import-pcfx" title="Import PCFX" style={{ ...btnStyle(false), fontSize: '11px' }} onClick={() => document.getElementById('pcfx-file-input')?.click()}>
-                    <FileJson size={14} />
-                    Import PCFX
-                </button>
-                <input id="pcfx-file-input" data-testid="sketcher-import-pcfx-input" type="file" accept=".json,.pcfx,.pcfx.json,application/json" style={{display:'none'}} onChange={async (e) => { const file = e.target.files?.[0]; if (file) { const text = await file.text(); useSketchStore.getState().importFromPCFXText(text); e.target.value = ''; } }} />
-                <button data-testid="sketcher-roundtrip-pcfx" title="Roundtrip Check" style={{ ...btnStyle(false), fontSize: '11px' }} onClick={() => useSketchStore.getState().runPCFXRoundtripCheck()}>
-                    <Repeat size={14} />
-                    Roundtrip Check
+            <div className="flex flex-col gap-1 w-full">
+                <span className="text-[10px] font-bold tracking-wider uppercase text-slate-400">PCFX Import/Export</span>
+                <div className="grid grid-cols-2 gap-1">
+                    <button type="button" data-testid="sketcher-export-pcfx" title="Export PCFX" className={compactBtn} onClick={() => useSketchStore.getState().exportToPCFXFile()}>
+                        <FileJson size={12} />
+                        <span>Export</span>
+                    </button>
+                    <button type="button" data-testid="sketcher-import-pcfx" title="Import PCFX" className={compactBtn} onClick={() => document.getElementById('pcfx-file-input')?.click()}>
+                        <FileJson size={12} />
+                        <span>Import</span>
+                    </button>
+                </div>
+                <input id="pcfx-file-input" data-testid="sketcher-import-pcfx-input" type="file" accept=".json,.pcfx,.pcfx.json,application/json" className="hidden" onChange={async (e) => { const file = e.target.files?.[0]; if (file) { const text = await file.text(); useSketchStore.getState().importFromPCFXText(text); e.target.value = ''; } }} />
+                <button type="button" data-testid="sketcher-roundtrip-pcfx" title="Roundtrip Check" className={compactBtn} onClick={() => useSketchStore.getState().runPCFXRoundtripCheck()}>
+                    <Repeat size={12} />
+                    <span>Roundtrip Check</span>
                 </button>
             </div>
-        </div>
+        </aside>
     );
 };
 
@@ -906,7 +907,9 @@ export const SketcherTab = () => {
     const topologyValidationSummary = useSketchStore(s => s.topologyValidationSummary);
     const setShowTopologyDiagnostics = useSketchStore(s => s.setShowTopologyDiagnostics);
 
-    const [isAltHeld, setIsAltHeld] = React.useState(false);
+    const selectedSegmentId = useSketchStore(s => s.selectedSegmentId);
+    const [isAltHeld, setIsAltHeld] = useState(false);
+    const [preview3DOpen, setPreview3DOpen] = useState(true);
 
     useEffect(() => {
         const handleKeyDown = (e) => {
@@ -953,32 +956,38 @@ export const SketcherTab = () => {
     }, [undo, redo, selectedNodeId, deleteNode]);
 
     return (
-        <div style={{ flex: 1, minHeight: 0, display: 'flex', flexDirection: 'row', overflow: 'hidden', background: '#020617' }}>
+        <div className="flex flex-1 min-h-0 flex-row overflow-hidden bg-[#020617]">
             <SketcherToolbar />
 
             {/* Main 2D Canvas */}
-            <div style={{ flex: 1, minWidth: 0, position: 'relative' }}>
+            <div className="flex-1 min-w-0 min-h-0 relative overflow-hidden">
                 {/* Mode Indicator */}
-                <div style={{ position: 'absolute', top: 12, left: 12, zIndex: 10, background: 'rgba(15, 23, 42, 0.92)', backdropFilter: 'blur(6px)', padding: '6px 12px', borderRadius: '6px', border: '1px solid #334155', color: '#f8fafc', fontSize: '12px', fontWeight: 600 }}>
+                <div
+                    className="absolute top-3 left-3 z-20 rounded-md bg-slate-900/90 backdrop-blur-md px-3 py-1.5 border border-slate-700/90 text-slate-100 text-xs font-semibold"
+                    style={{ boxShadow: 'var(--ws-shadow-hud)' }}
+                >
                     2D Orthographic Mode: {workingPlane} Plane | Tool: {activeTool.replace('_', ' ').toUpperCase()}
                 </div>
 
                 {/* Import Warnings UI Toast */}
                 {importWarnings.length > 0 && (
-                    <div style={{ position: 'absolute', top: 60, left: 16, zIndex: 10, background: 'rgba(239, 68, 68, 0.8)', padding: '6px 12px', borderRadius: '4px', border: '1px solid #991b1b', color: '#fef2f2', fontSize: '12px', fontWeight: 'bold', cursor: 'pointer' }} onClick={() => clearWarnings()}>
+                    <div
+                        className="absolute top-12 left-3 z-20 rounded-md bg-red-950/90 border border-red-500/70 px-3 py-1.5 text-red-100 text-xs font-semibold cursor-pointer"
+                        onClick={() => clearWarnings()}
+                    >
                         Import Warnings: {importWarnings.length} components skipped (Click to clear)
                     </div>
                 )}
 
-                <NodeEditorPanel />
-                <SegmentEditorPanel />
                 {showTopologyDiagnostics && (
-                    <TopologyDiagnosticsPanel
-                        diagnostics={topologyDiagnostics}
-                        lastCommand={lastDraftingCommand}
-                        summary={topologyValidationSummary}
-                        onClose={() => setShowTopologyDiagnostics(false)}
-                    />
+                    <div className="absolute bottom-3 left-3 z-20 max-w-[calc(100%-24px)]">
+                        <TopologyDiagnosticsPanel
+                            diagnostics={topologyDiagnostics}
+                            lastCommand={lastDraftingCommand}
+                            summary={topologyValidationSummary}
+                            onClose={() => setShowTopologyDiagnostics(false)}
+                        />
+                    </div>
                 )}
 
                 <ErrorBoundary>
@@ -997,26 +1006,65 @@ export const SketcherTab = () => {
                         <GraphRenderer is3D={false} />
                     </Canvas>
                 </ErrorBoundary>
-
-                {/* PiP 3D Container (Top Right) */}
-                <div style={{ 
-                    position: 'absolute', top: 16, right: 16, width: '300px', height: '300px', 
-                    background: '#1e293b', border: '2px solid #3b82f6', borderRadius: '8px', 
-                    overflow: 'hidden', boxShadow: '0 10px 15px -3px rgba(0, 0, 0, 0.5)' 
-                }}>
-                    <div style={{ position: 'absolute', top: 4, left: 8, zIndex: 10, color: '#38bdf8', fontSize: '10px', fontWeight: 'bold', textShadow: '1px 1px 2px black' }}>3D VERIFICATION VIEW</div>
-                    <ErrorBoundary>
-                        <Canvas>
-                            <PerspectiveCamera makeDefault position={[5000, 5000, 5000]} fov={50} />
-                            <OrbitControls makeDefault />
-                            <ambientLight intensity={0.5} />
-                            <directionalLight position={[10, 10, 5]} intensity={1} />
-                            <VerificationViewBounds />
-                            <GraphRenderer is3D={true} />
-                        </Canvas>
-                    </ErrorBoundary>
-                </div>
             </div>
+
+            {/* Right Dock: 3D Verification Preview + Node/Segment Properties (Zero PiP Overlap) */}
+            <aside className="w-[296px] xl:w-[316px] shrink-0 flex flex-col min-h-0 bg-[#0f172a] border-l border-slate-700/90 overflow-hidden">
+                {/* Collapsible 3D Verification View */}
+                <div className="border-b border-slate-700/90 shrink-0 bg-[#091020]">
+                    <div
+                        role="button"
+                        tabIndex={0}
+                        onClick={() => setPreview3DOpen((prev) => !prev)}
+                        onKeyDown={(e) => {
+                            if (e.key === 'Enter' || e.key === ' ') {
+                                e.preventDefault();
+                                setPreview3DOpen((prev) => !prev);
+                            }
+                        }}
+                        className="ws-card-header cursor-pointer select-none"
+                    >
+                        <span className="flex items-center gap-1.5 text-[11px] uppercase tracking-wider text-sky-300 font-bold">
+                            <Box size={13} aria-hidden="true" />
+                            <span>3D Verification View</span>
+                        </span>
+                        {preview3DOpen ? <ChevronUp size={14} className="text-slate-400" /> : <ChevronDown size={14} className="text-slate-400" />}
+                    </div>
+                    {preview3DOpen && (
+                        <div className="h-[196px] w-full relative bg-[#020617]">
+                            <ErrorBoundary>
+                                <Canvas>
+                                    <PerspectiveCamera makeDefault position={[5000, 5000, 5000]} fov={50} />
+                                    <OrbitControls makeDefault />
+                                    <ambientLight intensity={0.5} />
+                                    <directionalLight position={[10, 10, 5]} intensity={1} />
+                                    <VerificationViewBounds />
+                                    <GraphRenderer is3D={true} />
+                                </Canvas>
+                            </ErrorBoundary>
+                        </div>
+                    )}
+                </div>
+
+                {/* Scrollable Selection Inspector */}
+                <div className="flex-1 min-h-0 overflow-y-auto p-3 space-y-3 custom-scrollbar">
+                    <NodeEditorPanel />
+                    <SegmentEditorPanel />
+                    {!selectedNodeId && !selectedSegmentId && (
+                        <div className="ws-card">
+                            <div className="ws-card-header">
+                                <span className="flex items-center gap-1.5 text-slate-300">
+                                    <Sliders size={13} className="text-slate-400" aria-hidden="true" />
+                                    <span>Selection Inspector</span>
+                                </span>
+                            </div>
+                            <div className="p-3 text-xs text-slate-400 leading-relaxed">
+                                Select a node or pipe segment in the 2D canvas to edit coordinates, supports, pipe schedule, or Master DB components.
+                            </div>
+                        </div>
+                    )}
+                </div>
+            </aside>
         </div>
     );
 };
