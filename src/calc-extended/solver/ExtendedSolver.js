@@ -661,13 +661,9 @@ export function calcMistNozzleQualification({ vendorLoads }) {
 }
 
 export function calcKovesFlange({ M_E, F_E, G, P_D, P_R, F_M = 1 }) {
-  const mAbs = Math.abs(Number(M_E));
-  const fAbs = Math.abs(Number(F_E));
-  const equivalentLoad = (16 * mAbs) + (4 * fAbs * Number(G));
-  const allowableCapacity = Math.PI * Math.pow(Number(G), 3) * ((Number(P_R) - Number(P_D)) + (Number(F_M) * Number(P_R)));
-  const status = (!Number.isFinite(equivalentLoad) || !Number.isFinite(allowableCapacity) || Number(P_D) > Number(P_R))
-    ? 'FAILED'
-    : (equivalentLoad <= allowableCapacity ? 'PASSED' : 'FAILED');
+  const calculation=flangeScreen({M_l:Number(M_E),M_c:0,F_r:Number(F_E),G:Number(G),P_D:Number(P_D),P_R:Number(P_R),F_M:Number(F_M)});
+  const {equivalentLoad,allowableCapacity}=calculation;
+  const status=calculation.legacyStatus==='WITHIN'?'PASSED':'FAILED';
   return extendedContract({
     methodId: 'KOVES_FLANGE_SCREENING',
     formulaIds: ['KOVES_EQUIVALENT_LOAD'],

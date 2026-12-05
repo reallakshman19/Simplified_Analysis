@@ -36,5 +36,5 @@ export function compareBM01(geometry,settings={},tolerance=reference.tolerance) 
     return {key,expected,actual:Number.isFinite(value)?value:null,error,tolerance:limit,passed:error!==null&&error<=limit};
   });
   const passed=rows.filter(r=>r.passed).length;
-  return {id:model.id,scope:'Geometry, inline component inventory and free thermal expansion only; constrained stress, reactions and component flexibility not yet compared.',recordedAt:new Date().toISOString(),settings:{material:settings.material??model.material,tInstall:settings.tInstall??model.tInstall,tOperate:settings.tOperate??model.tOperate},tolerance,passed,total:rows.length,percent:100*passed/rows.length,geometryDiagnostics:validateCanonicalGeometry(geometry).diagnostics,rows};
+  return {id:model.id,scope:'Geometry, inline component inventory and free thermal expansion only; constrained stress, reactions and component flexibility not yet compared.',settings:{material:settings.material??model.material,tInstall:settings.tInstall??model.tInstall,tOperate:settings.tOperate??model.tOperate},tolerance,passed,total:rows.length,percent:100*passed/rows.length,geometryDiagnostics:validateCanonicalGeometry(geometry).diagnostics,rows};
 }

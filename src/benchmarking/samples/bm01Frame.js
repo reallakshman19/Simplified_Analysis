@@ -10,5 +10,5 @@ export function compareBM01Frame(geometry,settings={}){
   return {key,expected,actual:actual??null,error,tolerance,passed:error!==null&&error<=tolerance};
  });
  const passed=rows.filter(r=>r.passed).length;
- return {id:'BM-01-FRAME',scope:reference.basis,recordedAt:new Date().toISOString(),passed,total:rows.length,percent:100*passed/rows.length,rows,result};
+ return {id:'BM-01-FRAME',scope:reference.basis,passed,total:rows.length,percent:100*passed/rows.length,rows,result};
 }

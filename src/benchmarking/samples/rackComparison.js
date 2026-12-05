@@ -12,5 +12,5 @@ export function rackComparisonValue(r,k){
 export function compareRackReference(r,reference){
  const rows=Object.entries(reference.expected).map(([key,expected])=>{const actual=rackComparisonValue(r,key),error=Number.isFinite(actual)?Math.abs(actual-expected):null,tolerance=Math.max(key.includes("displacement")?reference.tolerance.displacementAbs:reference.tolerance.abs,Math.abs(expected)*reference.tolerance.relative);return {key,expected,actual:actual??null,error,tolerance,passed:error!==null&&error<=tolerance}});
  const passed=rows.filter(x=>x.passed).length;
- return {id:reference.id,scope:reference.basis,recordedAt:new Date().toISOString(),passed,total:rows.length,percent:100*passed/rows.length,rows,result:r};
+ return {id:reference.id,scope:reference.basis,passed,total:rows.length,percent:100*passed/rows.length,rows,result:r};
 }

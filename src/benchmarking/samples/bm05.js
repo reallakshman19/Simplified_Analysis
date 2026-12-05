@@ -12,5 +12,5 @@ export function compareBM05(geometry,settings){
   return {key,expected,actual:actual??null,error,tolerance,passed:error!==null&&error<=tolerance};
  });
  const passed=rows.filter(x=>x.passed).length;
- return {id:reference.id,scope:reference.basis,recordedAt:new Date().toISOString(),passed,total:rows.length,percent:100*passed/rows.length,rows,result};
+ return {id:reference.id,scope:reference.basis,passed,total:rows.length,percent:100*passed/rows.length,rows,result};
 }
