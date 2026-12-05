@@ -1,3 +1,4 @@
+import {radialMomentInteraction} from '../equipment/equipmentLoads.js';
 import { solveRackLoopOrder } from './solveRackLoopOrder.js';
 import { readFiniteNumber } from '../readFiniteNumber.js';
 import { getWorstStatus } from '../../../engineering-methods/statusSeverity.js';
@@ -22,9 +23,7 @@ function evaluateMist(line) {
       diagnostics: [{ severity: 'ERROR', code: 'MIST_VENDOR_LOADS_MISSING', message: `Line ${line.id} requires finite radial and moment loads and positive, finite allowables for both.` }]
     };
   }
-  const radialRatio = Math.abs(radialLoad) / radialAllowable;
-  const momentRatio = Math.abs(momentLoad) / momentAllowable;
-  const interactionRatio = radialRatio + momentRatio;
+  const interactionRatio = radialMomentInteraction({radial:radialLoad,moment:momentLoad,radialAllowable,momentAllowable});
   return {
     methodId: 'MIST_NOZZLE_SCREENING',
     formulaIds: ['MIST_VENDOR_LOAD_SCREENING'],

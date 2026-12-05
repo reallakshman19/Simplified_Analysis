@@ -1,3 +1,4 @@
+import {mistShell,flangeScreen} from '../../core/solvers/equipment/equipmentLoads.js';
 import { circularSection, interpolateProperty } from '../../core/engineering-data/screeningProperties.js';
 /* AGENT HANDOFF: 1-EXT → 2-DB / 3-UI / 4-QA
  * Date: 2026-04-27
@@ -367,16 +368,8 @@ export const runExtendedSolver = (payload) => {
   const r_n = readFiniteNumber(vessel?.nozzleRad);
   const f = materialStress.f_psi;
 
-  const shellBasisValid = [R, T, r_n, f].every((value) => Number.isFinite(value) && value > 0);
-  const shellFactor = shellBasisValid ? (Math.pow((r_n * T), 2) * f) / Math.sqrt(R * T) : null;
-  const K = Number.isFinite(shellFactor) && shellFactor > 0 ? shellFactor : null;
-  const canUseShellData = K !== null && vendorLoads !== null;
-  const stress_radial = canUseShellData ? 3.0 * r_n * Math.abs(F_r) : null;
-  const stress_long = canUseShellData ? 1.5 * Math.abs(M_l) : null;
-  const stress_circ = canUseShellData ? 1.15 * Math.sqrt(r_n / 10) * Math.abs(M_c) : null;
-
-  const ratio = canUseShellData ? (stress_radial + stress_long + stress_circ) / (Math.PI * K) : null;
-  const interactionRatio = Number.isFinite(ratio) ? ratio : null;
+  const shell = mistShell({R,T,r:r_n,f,F_r:vendorLoads?F_r:null,M_l:vendorLoads?M_l:null,M_c:vendorLoads?M_c:null});
+  const {K,stress_radial,stress_long,stress_circ,interactionRatio}=shell;
   const mistQualified = interactionRatio !== null;
   const mistStatus = mistQualified ? (interactionRatio <= 1.0 ? 'PASS' : 'FAIL') : 'NOT_QUALIFIED';
   const mistDiagnostic = vendorLoads === null ? MIST_LOADS_REQUIRED
@@ -439,8 +432,6 @@ export const runExtendedSolver = (payload) => {
     diagnostics.push(...flangeDiagnostics);
 
     const flangeLoadsAvailable = [F_r, M_l, M_c].every(Number.isFinite);
-    const M_E = flangeLoadsAvailable ? Math.sqrt(Math.pow(M_l, 2) + Math.pow(M_c, 2)) : null;
-    const F_E = flangeLoadsAvailable ? Math.abs(F_r) : null;
     const G = gasketResult.ok ? gasketResult.gasketG_in : null;
     // Per ASME Code Case 2901 §3(b): F_M = ratio of moments during upset to
     // moments during normal operation. Conservative default = 1.0 (equal moments).
@@ -448,10 +439,7 @@ export const runExtendedSolver = (payload) => {
     const F_M_DEFAULT = 1.0; // ASME Code Case 2901 §3(b) conservative default
     const F_M = (vessel?.F_M != null && vessel.F_M > 0) ? vessel.F_M : F_M_DEFAULT;
 
-    const equivalentLoad = (flangeLoadsAvailable && G !== null) ? (16 * M_E) + (4 * F_E * G) : null;
-    const allowableCapacity = (G !== null && P_R !== null && pressureValid)
-      ? Math.PI * Math.pow(G, 3) * ((P_R - P_D) + (F_M * P_R))
-      : null;
+    const {M_E,F_E,equivalentLoad,allowableCapacity}=flangeScreen({F_r,M_l,M_c,G,P_D,P_R,F_M});
     const basisComplete = ratingResult.ok && gasketResult.ok && pressureValid;
     const flangeLoadSource = vendorLoads ? 'VENDOR_NOZZLE_LOADS' : 'PIPING_FLEXIBILITY_SCREENING';
     let flangeStatus = 'NOT_QUALIFIED';
