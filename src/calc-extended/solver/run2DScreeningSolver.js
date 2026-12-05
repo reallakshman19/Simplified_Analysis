@@ -1,3 +1,4 @@
+import { circularSection, interpolateProperty } from '../../core/engineering-data/screeningProperties.js';
 import pipeProps from '../db/pipe_properties.json' with { type: 'json' };
 import expansionCoeffs from '../db/expansion_coefficients.json' with { type: 'json' };
 import modulusData from '../db/modulus_elasticity.json' with { type: 'json' };
@@ -7,22 +8,7 @@ import { classifySimplified2DGeometry } from '../../core/solvers/simplified2d/cl
 import { PLANE_AXES, mergeConsecutiveMacroLegs, projectDirectionsToInches } from '../../core/solvers/simplified2d/simplified2dHelpers.js';
 import { buildManual2DProfile } from './buildManual2DProfile.js';
 
-function interpolateDB(rows, temp, key) {
-  if (!Array.isArray(rows) || rows.length === 0) return NaN;
-  const sorted = [...rows].sort((a, b) => a.temp_F - b.temp_F);
-  if (temp <= sorted[0].temp_F) return sorted[0][key];
-  if (temp >= sorted[sorted.length - 1].temp_F) return sorted[sorted.length - 1][key];
-  for (let i = 0; i < sorted.length - 1; i += 1) {
-    const a = sorted[i];
-    const b = sorted[i + 1];
-    if (temp >= a.temp_F && temp <= b.temp_F) {
-      if (b.temp_F === a.temp_F) return a[key];
-      const frac = (temp - a.temp_F) / (b.temp_F - a.temp_F);
-      return a[key] + frac * (b[key] - a[key]);
-    }
-  }
-  return sorted[0][key];
-}
+const interpolateDB = (data,temp,key) => interpolateProperty(data,temp,key).value;
 
 function buildNotQualified2DResult({ code, message, methodology, methodologyLabel, maxStress = 20000 }) {
   const blockedAxis = {
@@ -260,7 +246,7 @@ export function run2DScreeningSolver({
   const forceMultiplier = methodology === '2D_BUNDLE' ? 1 + friction : 1;
 
   const OD = pipe.OD;
-  const I_eff = (Math.PI / 64) * (Math.pow(OD, 4) - Math.pow(innerDia, 4));
+  const I_eff = circularSection({ od: OD, wall: pipe.t, corrosion: allowance, millTolerance: tolerance }).inertia;
   const eOperate = interpolateDB(expansion.data, temp, 'expansion_in_per_100ft') / 100;
   const eInstall = interpolateDB(expansion.data, installTemp, 'expansion_in_per_100ft') / 100;
   const e = eOperate - eInstall;

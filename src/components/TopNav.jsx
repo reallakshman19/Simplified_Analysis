@@ -1,4 +1,5 @@
 import React from 'react';
+import { SampleTool } from '../benchmarking/samples/SampleTool.jsx';
 import { useAppStore } from '../store/appStore';
 import { Layers, Activity, Settings, Table, PenTool, Home, FileText, CheckSquare, Wrench } from 'lucide-react';
 import { VERSION_STRING } from '../config/version';
@@ -83,6 +84,7 @@ export const TopNav = ({ activeTab: resolvedActiveTab }) => {
 
       {/* Right Utility Cluster: Qualification Pill + Version on Wide Viewports */}
       <div className="flex items-center gap-2 shrink-0">
+        <SampleTool />
         <TabQualificationBanner tabId={activeTab} />
         <span
           title={VERSION_STRING}

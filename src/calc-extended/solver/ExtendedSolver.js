@@ -1,3 +1,4 @@
+import { circularSection, interpolateProperty } from '../../core/engineering-data/screeningProperties.js';
 /* AGENT HANDOFF: 1-EXT → 2-DB / 3-UI / 4-QA
  * Date: 2026-04-27
  * Changes:
@@ -60,20 +61,7 @@ function readVendorNozzleLoads(loads) {
 }
 
 // DB Lookups with Interpolation
-const interpolateDB = (data, temp, valueKey) => {
-  const sorted = [...data].sort((a, b) => a.temp_F - b.temp_F);
-  if (temp <= sorted[0].temp_F) return sorted[0][valueKey];
-  if (temp >= sorted[sorted.length - 1].temp_F) return sorted[sorted.length - 1][valueKey];
-
-  for (let i = 0; i < sorted.length - 1; i++) {
-    const p1 = sorted[i];
-    const p2 = sorted[i + 1];
-    if (temp >= p1.temp_F && temp <= p2.temp_F) {
-      const ratio = (temp - p1.temp_F) / (p2.temp_F - p1.temp_F);
-      return p1[valueKey] + ratio * (p2[valueKey] - p1[valueKey]);
-    }
-  }
-};
+const interpolateDB = (data,temp,valueKey) => interpolateProperty(data,temp,valueKey).value;
 
 function rejectExtendedInput(code, message, methodology = 'FLUOR') {
   const blockedAxis = { netDiff: null, bendingLeg: null, delta: null, force: null, stress: null, maxStress: null, status: 'NOT_QUALIFIED' };
@@ -326,7 +314,7 @@ export const runExtendedSolver = (payload) => {
   const e = eOperate - eInstall;
   const E = interpolateDB(modulus.data, temperature, 'modulus_ksi') * 1000000;
   const innerDiameter = OD - (2 * effectiveWall);
-  const I_eff = (Math.PI / 64) * (Math.pow(OD, 4) - Math.pow(innerDiameter, 4));
+  const I_eff = circularSection({ od: OD, wall: nominalWall, corrosion: allowance, millTolerance: tolerance }).inertia;
 
   const warnings = [];
   const diagnostics = [];

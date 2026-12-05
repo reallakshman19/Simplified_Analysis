@@ -20,7 +20,7 @@ const getConstantsSource = (globalSettings = {}, globalInputs = {}) => (
 );
 
 function resolveMaterial(line, strictData) {
-  return getRackMaterialProps(line.material, line.tOperate, {
+  const operating = getRackMaterialProps(line.material, line.tOperate, {
     allowFallback: !strictData,
     explicit: {
       expansionInPer100ft: line.expansionInPer100ft ?? line.materialProps?.expansionInPer100ft,
@@ -28,6 +28,11 @@ function resolveMaterial(line, strictData) {
       material: line.material
     }
   });
+  // Explicit legacy expansion overrides are differential inputs, not absolute table values.
+  if (operating.dataSource === 'explicit' || operating.missing) return operating;
+  const installed = getRackMaterialProps(line.material, line.tInstall ?? 70, { allowFallback: !strictData });
+  const differential = operating.expansionInPer100ft - installed.expansionInPer100ft;
+  return { ...operating, expansionInPer100ft: differential, expansionInPerFt: differential / 100, warnings: [...operating.warnings, ...installed.warnings], missing: operating.missing || installed.missing };
 }
 
 function resolvePipe(line, strictData) {
@@ -102,8 +107,8 @@ const expansionLengthFt = readFiniteNumber(expansionLength === undefined && anch
     lineStatuses.push(status);
 
     const deltaIn = expansionLengthFt * numeric(material.expansionInPerFt, 0);
-    const loopOrder = numeric(pipe.I, 0) * deltaIn;
-    const L_req_base_ft = Math.sqrt(Math.max((3 * numeric(material.modulusPsi, 0) * numeric(pipe.OD, 0) * deltaIn) / (144 * allowableStressPsi), 0));
+    const loopOrder = numeric(pipe.I, 0) * Math.abs(deltaIn);
+    const L_req_base_ft = Math.sqrt(Math.max((3 * numeric(material.modulusPsi, 0) * numeric(pipe.OD, 0) * Math.abs(deltaIn)) / (144 * allowableStressPsi), 0));
     const L_req_ft = L_req_base_ft * loopLengthMultiplier;
 
     return {
