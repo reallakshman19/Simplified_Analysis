@@ -6,17 +6,17 @@ import {interpolateProperty} from '../../engineering-data/screeningProperties.js
 const positive=x=>typeof x==='number'&&Number.isFinite(x)&&x>0;
 function ratingBasis(spec){
  const table=ratings.find(x=>x.material_group===spec.materialGroup)?.data.find(x=>x.class===spec.class)?.ratings;
- const value=typeof spec.ratingPsi==='number'?spec.ratingPsi:interpolateProperty(table,spec.temperatureF,'psi','none').value;
- const G=typeof spec.gasketDiameterMm==='number'?spec.gasketDiameterMm/25.4:gaskets.find(x=>x.nominal_size===spec.nps&&x.class===spec.class)?.G_in;
+ const value=spec.ratingPsi!==undefined?spec.ratingPsi:interpolateProperty(table,spec.temperatureF,'psi','none').value;
+ const G=spec.gasketDiameterMm!==undefined?(typeof spec.gasketDiameterMm==='number'?spec.gasketDiameterMm/25.4:null):gaskets.find(x=>x.nominal_size===spec.nps&&x.class===spec.class)?.G_in;
  return {ratingPsi:positive(value)?value:null,gasketGIn:positive(G)?G:null,ratingSource:spec.ratingPsi!==undefined?'USER_OVERRIDE':'REPOSITORY_TABLE',gasketSource:spec.gasketDiameterMm!==undefined?'USER_OVERRIDE':'REPOSITORY_TABLE'};
 }
 export function solveEquipmentProject(geometry,project={}){
- const frames={},results={},warnings=[];
+ const frames=Object.create(null),results=Object.create(null),warnings=[];
  const cases=project.frameCases??[],connections=project.connections??[];
  for(const c of cases){if(!c.id||Object.hasOwn(frames,c.id)){warnings.push('Duplicate or missing frame case ID');continue;}frames[c.id]=solveSpatialFrame(geometry,{...project.frameSettings,...c.settings});}
  for(const c of connections){
   if(!c.id||Object.hasOwn(results,c.id)){warnings.push('Duplicate or missing equipment ID');continue;}
-  const records={};results[c.id]={id:c.id,nodeId:c.nodeId,records};
+  const records=Object.create(null);results[c.id]={id:c.id,nodeId:c.nodeId,records};
   for(const combo of c.combinations??[]){
    try{
     if(!combo.id||Object.hasOwn(records,combo.id))throw Error('Duplicate or missing combination ID');
@@ -31,5 +31,6 @@ export function solveEquipmentProject(geometry,project={}){
    }catch(e){if(!Object.hasOwn(records,combo.id))records[combo.id]={id:combo.id,status:'UNDEFINED',diagnostic:e.message};warnings.push(c.id+'/'+combo.id+': '+e.message);}
   }
  }
- return {status:'CALCULATED',frames,connections:results,warnings,assumptions:['Frame loads are pipe-on-equipment, opposite support reactions. Wrenches are transferred to the nozzle reference point before rotation.','Signed linear combinations are explicit factors; avoid double counting gravity and thermal loads.','Existing MIST and Koves-style screening equations retained; not independent validation against licensed standards or vendor acceptance. Equivalent pressure is a separate configurable screening criterion.','No pressure thrust, bolt/gasket leakage mechanics or omitted shear/torsion in shell/flange equations; all six components available for vendor comparisons.']};
+ const all=Object.values(results).flatMap(c=>Object.values(c.records)),calculated=all.filter(c=>c.status==='CALCULATED').length;
+ return {status:calculated===0?'UNDEFINED':calculated===all.length?'CALCULATED':'PARTIAL',frames,connections:results,warnings,assumptions:['Frame loads are pipe-on-equipment, opposite support reactions. Wrenches are transferred to the nozzle reference point before rotation.','Signed linear combinations are explicit factors; avoid double counting gravity and thermal loads.','Existing MIST and Koves-style screening equations retained; not independent validation against licensed standards or vendor acceptance. Equivalent pressure is a separate configurable screening criterion.','No pressure thrust, bolt/gasket leakage mechanics or omitted shear/torsion in shell/flange equations; all six components available for vendor comparisons.']};
 }
