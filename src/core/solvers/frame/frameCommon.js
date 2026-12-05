@@ -1,0 +1,41 @@
+import { circularSection } from '../../engineering-data/screeningProperties.js';
+export const PSI_TO_MPA=0.006894757293168;
+export const zeros=n=>Array(n).fill(0);
+export const matrix=n=>Array.from({length:n},()=>zeros(n));
+export const dot=(a,b)=>a.reduce((s,v,i)=>s+v*b[i],0);
+export const mv=(a,x)=>a.map(row=>dot(row,x));
+export const add=(a,b)=>a.map((v,i)=>v+b[i]);
+export const finite=(v)=>typeof v==='number'&&Number.isFinite(v);
+export const normMaterial=name=>/stainless|austenitic/i.test(name)?'Austenitic Stainless Steel 18 Cr 8 Ni':/carbon|a106/i.test(name)?'Carbon Steel':name;
+
+// Scaled symmetric-system elimination with pivoting. Singular mechanisms are reported,
+// never hidden by artificial supports or stiffness.
+export function solve(K,f){
+ const n=f.length;if(!n)return [];
+ const d=K.map((r,i)=>Math.sqrt(r[i]));
+ if(d.some(v=>!(v>0)))throw Error('Unrestrained or zero-stiffness DOF.');
+ const a=K.map((r,i)=>[...r.map((v,j)=>v/d[i]/d[j]),f[i]/d[i]]);
+ for(let i=0;i<n;i++){
+  let p=i;for(let j=i+1;j<n;j++)if(Math.abs(a[j][i])>Math.abs(a[p][i]))p=j;
+  if(Math.abs(a[p][i])<1e-13)throw Error('Singular or ill-conditioned frame: check physical supports.');
+  [a[p],a[i]]=[a[i],a[p]];
+  for(let j=i+1;j<n;j++){const q=a[j][i]/a[i][i];for(let k=i;k<=n;k++)a[j][k]-=q*a[i][k];}
+ }
+ const x=zeros(n);for(let i=n-1;i>=0;i--){let v=a[i][n];for(let j=i+1;j<n;j++)v-=a[i][j]*x[j];x[i]=v/a[i][i];}
+ return x.map((v,i)=>v/d[i]);
+}
+export function sectionFor(s,settings){
+ const p=s.meta||{}, pipe=p.pipe||{};
+ const od=pipe.od_mm??p.od_mm,wall=pipe.wall_mm??p.wall_mm??s.thickness;
+ const a=circularSection({od,wall,corrosion:p.corrosionMm??settings.corrosionMm??0,millTolerance:p.millTolerance??settings.millTolerance??0});
+ if(!a)throw Error('Invalid or missing section: '+s.id);
+ let A=a.area,I=a.inertia,Z=a.sectionModulus;
+ if(s.type==='REDUCER'){
+   const b=circularSection({od:p.outletOdMm,wall:p.outletWallMm,corrosion:p.corrosionMm??settings.corrosionMm??0,millTolerance:p.millTolerance??settings.millTolerance??0});
+   if(!b)throw Error('Reducer outlet section missing: '+s.id);
+   A=2/(1/A+1/b.area);I=2/(1/I+1/b.inertia);Z=Math.min(Z,b.sectionModulus);
+ }
+ const factor=settings.componentFactors?.[s.type]??p.stiffnessFactor??1;
+ if(!finite(factor)||factor<=0)throw Error('Invalid component stiffness factor: '+s.id);
+ return {A,I,Z,factor};
+}
