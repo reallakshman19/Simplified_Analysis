@@ -1,0 +1,96 @@
+{
+  "sourceRevision": "d7658e228d20c6f14b40e4d3ee8406a7b2bdd1e6",
+  "environment": "V8 source module harness; one warm-up per mode; three timed synchronous solves; Date.now millisecond clock; no RAM API. Not Windows or browser.",
+  "samples": [
+    {
+      "id": "BM-02",
+      "nodes": 40,
+      "elements": 39,
+      "modes": {
+        "dense": {
+          "timesMs": [
+            245,
+            246,
+            226
+          ],
+          "medianMs": 245,
+          "totalDof": 240,
+          "statistics": {
+            "algorithm": "dense-pivoted",
+            "denseEquivalentEntries": 57600
+          },
+          "freeForceResidualN": 3.3942842492251657e-7,
+          "freeMomentResidualNmm": 0.00001233816146850586
+        },
+        "sparse": {
+          "timesMs": [
+            17,
+            19,
+            14
+          ],
+          "medianMs": 17,
+          "totalDof": 240,
+          "statistics": {
+            "algorithm": "sparse-scaled-LDL-min-degree",
+            "assembledNonzeros": 1212,
+            "peakReducedNonzeros": 964,
+            "factorNonzeros": 737,
+            "denseEquivalentEntries": 57600
+          },
+          "freeForceResidualN": 1.9084154700976796e-7,
+          "freeMomentResidualNmm": 0.000008046627044677734,
+          "agreement": {
+            "maxDisplacementError": 8.024390041327933e-10,
+            "maxReactionError": 0.00007849186658859253,
+            "maxEndForceError": 0.00017460715025663376
+          }
+        }
+      }
+    },
+    {
+      "id": "BM-12",
+      "nodes": 253,
+      "elements": 252,
+      "modes": {
+        "dense": {
+          "timesMs": [
+            64080,
+            61634,
+            63046
+          ],
+          "medianMs": 63046,
+          "totalDof": 1518,
+          "statistics": {
+            "algorithm": "dense-pivoted",
+            "denseEquivalentEntries": 2304324
+          },
+          "freeForceResidualN": 1.8812716007232666e-7,
+          "freeMomentResidualNmm": 0.000018537044525146484
+        },
+        "sparse": {
+          "timesMs": [
+            167,
+            171,
+            144
+          ],
+          "medianMs": 167,
+          "totalDof": 1518,
+          "statistics": {
+            "algorithm": "sparse-scaled-LDL-min-degree",
+            "assembledNonzeros": 7678,
+            "peakReducedNonzeros": 6380,
+            "factorNonzeros": 5424,
+            "denseEquivalentEntries": 2304324
+          },
+          "freeForceResidualN": 9.991799743147567e-8,
+          "freeMomentResidualNmm": 0.000008702278137207031,
+          "agreement": {
+            "maxDisplacementError": 5.9142450936633395e-9,
+            "maxReactionError": 0.00031457049772143364,
+            "maxEndForceError": 0.0006014565005898476
+          }
+        }
+      }
+    }
+  ]
+}
