@@ -1,5 +1,5 @@
 // A precise JS translation of Kellogg simplified loop algorithm
-// from "005-20 Calculations\005-207 Master spreadsheets\5900R-GL-L-CA-0000_A00.Loop Calculations.xlsm"
+// from the original loop calculation spreadsheet (not in this repo)
 
 export function calcLoopFromSpreadsheet(S, G, H, W, D, t, E_msi, e_100ft, SA) {
     // V variables map:
