@@ -5,6 +5,7 @@ import {loadBM02,bm02Settings,compareBM02} from './bm02.js';
 import {loadBM03,compareBM03} from './bm03.js';
 import {loadBM05,compareBM05} from './bm05.js';
 import {loadBM06,compareBM06} from './bm06.js';
+import {loadTwoSpan,compareTwoSpan} from './twoSpanSupportLoads.js';
 import {specialistIds,loadSpecialist,compareSpecialist} from './specialistSamples.js';
 import {canonicalGeometryToSketcher,sketcherToCanonicalGeometry} from '../../core/geometry/adapters/sketcherToCanonicalGeometry.js';
 import {exportSketchGraphToPCFX,importPCFXToSketchGraph,validatePCFXRoundtrip} from '../../core/pcfx/pcfxRoundtripAdapter.js';
@@ -21,6 +22,7 @@ for(const id of specialistIds)reg[id]={title:loadSpecialist(id).geometry.title,k
 reg['BM-13']={title:'Coupled supply and return headers (207 elements)',kind:'frame',load:loadBM13,compare:compareBM13};
 reg['BM-14']={title:'Analytical mechanical parity',kind:'frame',load:loadBM14,compare:compareBM14};
 reg['BM-15']={...reg['BM-06'],title:'Integrated save/reopen browser workflow',compare:(g,p)=>({...compareBM06(g,p),id:'BM-15',scope:'BM-06 reference reused for workflow; not a new independent mechanical oracle.'})};
+reg['BM-16']={title:'Two-span support loads (LOADCALC hand case)',kind:'frame',load:loadTwoSpan,compare:compareTwoSpan};
 export const sampleRegistry=Object.freeze(reg);
 export const sampleIds=Object.keys(reg).sort();
 export const loadSample=id=>reg[id].load();

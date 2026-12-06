@@ -6,7 +6,7 @@ import {specialistReference} from '../benchmarks/samples/specialistReference.mjs
 import unit from '../benchmarks/samples/BM-06/model.json' with {type:'json'};
 import unitSettings from '../benchmarks/samples/BM-02/settings.json' with {type:'json'};
 test('all fifteen registered samples calculate against fixed references',()=>{
- assert.equal(sampleIds.length,15);
+ assert.equal(sampleIds.length,16);
  for(const id of sampleIds){const x=loadSample(id),r=compareSample(id,x.geometry,id==='BM-03'?x.rack:x.settings);assert.ok(r.total>0,id);assert.equal(r.passed,r.total,id+' '+JSON.stringify(r.rows.filter(x=>!x.passed).slice(0,3)));if(id==='BM-01'){const f=compareSample(id,x.geometry,x.settings,true);assert.equal(f.passed,f.total);}}
 });
 test('specialist independent reference and sparse large network',()=>{

@@ -1,0 +1,111 @@
+import { solveSpatialFrame } from '../../core/solvers/frame/solveSpatialFrame.js';
+import { segmentMass, segmentLoadRow, MASS_FORMULAS, GRAVITY_M_S2 } from './segmentMass.js';
+import { finishSupportLoads } from './supportLoadResult.js';
+
+export const FRAME_METHOD_ID = 'SL-F-SPATIAL-FRAME-WEIGHT';
+const AXES = ['x', 'y', 'z'];
+const ROT = ['rx', 'ry', 'rz'];
+const E_MPA = 203000; // weight case only: E scales deflection, not reactions, on a uniform-E model
+const SOFT_ROTATION_NMM_PER_RAD = 1000; // 1 N·m/rad: only when the model would otherwise spin freely
+const COINCIDENT_MM = 1e-6;
+
+function point(node) { const p = node?.point || {}; return [p.x_mm, p.y_mm, p.z_mm].map(Number); }
+
+/** Merges the two ends of every zero-length segment (a point component) into one frame node. */
+function collapseCoincident(model) {
+  const parent = new Map(Object.keys(model.nodes || {}).map((id) => [id, id]));
+  const find = (id) => { while (parent.get(id) !== id) id = parent.get(id); return id; };
+  const pointSegments = [];
+  for (const s of model.segments || []) {
+    const a = point(model.nodes[s.startNode]), b = point(model.nodes[s.endNode]);
+    if (Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]) <= COINCIDENT_MM) { parent.set(find(s.endNode), find(s.startNode)); pointSegments.push(s); }
+  }
+  return { find, pointSegments: new Set(pointSegments.map((s) => s.id)) };
+}
+
+function buildGeometry(model, verticalAxis, supportMap, find, pointSegments, masses) {
+  const nodeMass = new Map(), restraintOf = new Map();
+  for (const s of model.segments || []) if (pointSegments.has(s.id)) nodeMass.set(find(s.startNode), (nodeMass.get(find(s.startNode)) || 0) + masses.get(s.id).knownMass_kg);
+  for (const support of supportMap.values()) {
+    const id = find(support.nodeId), held = restraintOf.get(id) || {};
+    for (const k of [...AXES, ...ROT]) if (support.restraint?.[k] === true) held[k] = true;
+    restraintOf.set(id, held);
+  }
+  const ids = [...new Set(Object.keys(model.nodes || {}).map(find))];
+  const nodes = ids.map((id) => { const [x, y, z] = point(model.nodes[id]); return { id, x, y, z, meta: { sketcherSupport: { restraint: restraintOf.get(id) || {} }, massKg: nodeMass.get(id) || 0 } }; });
+  const segments = (model.segments || []).filter((s) => !pointSegments.has(s.id)).map((s) => ({
+    id: s.id, type: 'PIPE', startNodeId: find(s.startNode), endNodeId: find(s.endNode),
+    meta: { pipe: { od_mm: s.pipe?.od_mm, wall_mm: s.pipe?.wall_mm }, massKg: masses.get(s.id).knownMass_kg, fluidDensityKgM3: 0, insulationMm: 0 },
+  }));
+  const acceleration = [0, 0, 0]; acceleration[AXES.indexOf(verticalAxis.toLowerCase())] = -GRAVITY_M_S2 * 1000;
+  return { geometry: { unit: 'mm', material: 'Carbon Steel', tInstall: 70, tOperate: 70, nodes, segments }, acceleration, supportedIds: [...restraintOf.keys()] };
+}
+
+function solve(geometry, acceleration, springsAt) {
+  const springs = Object.fromEntries(ROT.map((k) => [k, SOFT_ROTATION_NMM_PER_RAD]));
+  const nodeOverrides = Object.fromEntries(springsAt.map((id) => [id, { springs }]));
+  return solveSpatialFrame(geometry, { accelerationMmS2: acceleration, modulusMPa: E_MPA, thermalStrain: 0, fluidDensityKgM3: 0, insulationMm: 0, linearSolver: 'dense', nodeOverrides });
+}
+
+/**
+ * Vertical support loads from a linear 3D frame (stiffness) solve of the weight case,
+ * using the same segment weights as the other methods. Supports are two-way (a support
+ * may pull down; it is flagged, not released) and hold only the directions they declare.
+ */
+export function solveFrameSupportLoads(model = {}, { verticalAxis = 'Z' } = {}) {
+  const v = verticalAxis.toLowerCase(), vIndex = AXES.indexOf(v);
+  const diagnostics = [];
+  const supportMap = new Map((model.supports || []).map((s) => [s.nodeId, { supportId: s.id, nodeId: s.nodeId, type: s.type, restraint: s.restraint, frictionFactor: s.frictionFactor, knownReaction_N: 0, incomplete: false, released: false, pullsDown: false, notVertical: s.restraint?.[v] === false, assignedSegments: [], routeIds: [] }]));
+  const masses = new Map((model.segments || []).map((s) => [s.id, segmentMass(s)]));
+  const incomplete = [...masses.values()].some((m) => m.incomplete);
+  const { find, pointSegments } = collapseCoincident(model);
+  const missingSection = (model.segments || []).filter((s) => !pointSegments.has(s.id) && !(s.pipe?.od_mm > 0 && s.pipe?.wall_mm > 0));
+  const { geometry, acceleration, supportedIds } = buildGeometry(model, verticalAxis, supportMap, find, pointSegments, masses);
+
+  let result = { status: 'UNDEFINED', warnings: [] }, softSprings = false;
+  if (missingSection.length) diagnostics.push({ severity: 'warn', code: 'SUPPORT_LOAD_FRAME_SECTION_MISSING', message: `${missingSection.length} segment(s) have no pipe size, so the frame cannot be built. Set OD and wall (or turn on weight defaults).`, data: { segmentIds: missingSection.map((s) => s.id) } });
+  else {
+    result = solve(geometry, acceleration, []);
+    if (result.status === 'UNDEFINED' && /Singular|zero-stiffness/u.test(result.warnings.at(-1) || '')) { result = solve(geometry, acceleration, supportedIds); softSprings = result.status !== 'UNDEFINED'; }
+    if (result.status === 'UNDEFINED') diagnostics.push({ severity: 'warn', code: 'SUPPORT_LOAD_FRAME_NOT_SOLVED', message: `The frame could not be solved: ${result.warnings.at(-1)}`, data: {} });
+  }
+
+  const solved = result.status !== 'UNDEFINED';
+  const sharing = new Map();
+  for (const support of supportMap.values()) sharing.set(find(support.nodeId), (sharing.get(find(support.nodeId)) || 0) + 1);
+  let maxSpringMomentNmm = 0;
+  for (const support of supportMap.values()) {
+    const id = find(support.nodeId), r = solved ? result.nodeResults[id] : null;
+    support.incomplete = incomplete || !solved;
+    if (!r) continue;
+    support.knownReaction_N = r.reaction[vIndex] / sharing.get(id);
+    support.pullsDown = support.knownReaction_N < -0.5;
+    support.assignedSegments = (model.segments || []).filter((s) => find(s.startNode) === id || find(s.endNode) === id).map((s) => s.id);
+    if (softSprings) maxSpringMomentNmm = Math.max(maxSpringMomentNmm, ...r.reaction.slice(3).map(Math.abs));
+  }
+  for (const support of supportMap.values()) if (support.pullsDown) diagnostics.push({ severity: 'warn', code: 'SUPPORT_LOAD_FRAME_PULLS_DOWN', message: `Support ${support.supportId} pulls the pipe down (${Math.round(-support.knownReaction_N)} N). The frame keeps it two-way; a rest support would lift off (compare three-moment).`, data: { supportId: support.supportId } });
+  if (softSprings && maxSpringMomentNmm > 1000) diagnostics.push({ severity: 'warn', code: 'SUPPORT_LOAD_FRAME_MECHANISM', message: `The supports let the pipe rotate freely; the soft rotation springs carry up to ${(maxSpringMomentNmm / 1000).toFixed(1)} N·m, so these loads are not reliable. Add an anchor or a rotation restraint.`, data: { maxSpringMoment_Nmm: maxSpringMomentNmm } });
+  for (const w of solved ? result.warnings.slice(1) : []) diagnostics.push({ severity: 'info', code: 'SUPPORT_LOAD_FRAME_NOTE', message: w, data: {} });
+
+  const supportNodeIds = solved ? [...supportMap.values()].filter((s) => !s.notVertical).map((s) => s.nodeId) : [];
+  const segmentLoads = (model.segments || []).map((s) => ({ ...segmentLoadRow(s, masses.get(s.id)), supportNodeIds, reactionShare_N: null, knownReactionShare_N: null, formulaIds: [...MASS_FORMULAS.map((f) => f.id), FRAME_METHOD_ID] }));
+  for (const s of model.segments || []) if (masses.get(s.id).incomplete) diagnostics.push({ severity: 'warn', code: 'SUPPORT_LOAD_MASS_UNRESOLVED', message: `Segment ${s.id} has unresolved mass terms. Review its dimensions, densities and component weight.`, data: { segmentId: s.id, missingMassTerms: masses.get(s.id).missingMassTerms } });
+
+  return {
+    ...finishSupportLoads({
+      methodId: FRAME_METHOD_ID,
+      upstreamMethod: 'Simplified SPATIAL_LINEAR_ELASTIC_FRAME',
+      verticalAxis,
+      assumptions: [
+        'Vertical support load from a linear elastic 3D frame (stiffness) solve of the weight case only: no thermal, pressure, friction, wind or seismic load.',
+        'Same segment weights as the other methods, applied as uniform load along each pipe; a zero-length component\'s weight is a point load at its node.',
+        `Every pipe has its own OD and wall; E = ${E_MPA} MPa throughout. Valves and flanges are as stiff as the pipe.`,
+        'Supports are two-way and hold only the directions they declare; a support that pulls down is flagged, not released.',
+        softSprings ? 'The supports alone let the pipe spin about its own axis, so a very soft rotation spring (1 N·m/rad) was added at each support; it carries almost nothing.' : 'No artificial springs were needed.',
+      ],
+      formulas: [...MASS_FORMULAS, { id: FRAME_METHOD_ID, expression: 'K·u = F (12-DOF Euler–Bernoulli frame elements); support reaction = K·u − F at held DOF' }],
+      segmentLoads, supportMap, routes: [], diagnostics,
+    }),
+    frame: { status: result.status, softRotationSprings: softSprings, freeForceResidualN: result.freeForceResidualN ?? null },
+  };
+}

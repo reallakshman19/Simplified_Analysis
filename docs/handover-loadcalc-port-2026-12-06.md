@@ -260,6 +260,19 @@ Each step is one small PR. It starts only on the owner's yes, and ends with a re
 
 ### Step 2: Frame solver as a third support-load method in 3D Calc (M)
 
+**Built 2026-12-06 (branch `step2-frame-support-loads`):**
+- `solvers/frameSupportLoads.js`, method `FRAME` (`SL-F-SPATIAL-FRAME-WEIGHT`).
+  - It runs `solveSpatialFrame` on the weight case, with the same segment weights as the other methods.
+  - Supports are two-way and hold only the directions they declare. One that pulls down is flagged "pulls down", not released.
+  - A zero-length component becomes a point load at its node.
+  - When the supports alone would let the pipe spin about its own axis (a straight line on pins), a 1 N·m/rad rotation spring is added at each support. This is stated in the assumptions, and a warning is given if a spring carries more than 1 N·m.
+- `solvers/supportLoadCompare.js` + `SupportLoadCompareTable.jsx`: "Compare the three methods" under Support Reactions.
+  - A row is flagged when it is outside 10 % of max(|frame|, 500 N).
+- Sample **BM-16** (`samples/twoSpanSupportLoads.js`): equal share 3,000 / 6,000 / 3,000 N; three-moment and frame 2,250 / 7,500 / 2,250 N. All 9 values pass.
+- **BM-01, defaults on:** every method totals 15,340 N.
+  - Three-moment differs from the frame by −42 % to +17 % at the four vertical supports.
+  - The frame holds rotation at anchors (fixed ends); three-moment treats every support as a pin, and works route by route.
+
 - **Do:**
   - Add `FRAME` (PR #5's `solveSpatialFrame`, a stiffness solve) beside equal share and three-moment.
   - It uses the same weights (with defaults), applied as uniform loads along each segment.
