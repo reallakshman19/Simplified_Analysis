@@ -1,3 +1,5 @@
+import {mistShell,flangeScreen} from '../../core/solvers/equipment/equipmentLoads.js';
+import { circularSection, interpolateProperty } from '../../core/engineering-data/screeningProperties.js';
 /* AGENT HANDOFF: 1-EXT → 2-DB / 3-UI / 4-QA
  * Date: 2026-04-27
  * Changes:
@@ -60,20 +62,7 @@ function readVendorNozzleLoads(loads) {
 }
 
 // DB Lookups with Interpolation
-const interpolateDB = (data, temp, valueKey) => {
-  const sorted = [...data].sort((a, b) => a.temp_F - b.temp_F);
-  if (temp <= sorted[0].temp_F) return sorted[0][valueKey];
-  if (temp >= sorted[sorted.length - 1].temp_F) return sorted[sorted.length - 1][valueKey];
-
-  for (let i = 0; i < sorted.length - 1; i++) {
-    const p1 = sorted[i];
-    const p2 = sorted[i + 1];
-    if (temp >= p1.temp_F && temp <= p2.temp_F) {
-      const ratio = (temp - p1.temp_F) / (p2.temp_F - p1.temp_F);
-      return p1[valueKey] + ratio * (p2[valueKey] - p1[valueKey]);
-    }
-  }
-};
+const interpolateDB = (data,temp,valueKey) => interpolateProperty(data,temp,valueKey).value;
 
 function rejectExtendedInput(code, message, methodology = 'FLUOR') {
   const blockedAxis = { netDiff: null, bendingLeg: null, delta: null, force: null, stress: null, maxStress: null, status: 'NOT_QUALIFIED' };
@@ -283,7 +272,7 @@ export const runExtendedSolver = (payload) => {
     return rejectExtendedInput(routeCheck.code, routeCheck.reason, methodMeta.methodology);
   }
 
-  const { material, pipeSize, schedule, tOperate, corrosionAllowance = 0, millTolerance = 0, frictionFactor } = inputs ?? {};
+  const { material, pipeSize, schedule, tInstall, tOperate, corrosionAllowance = 0, millTolerance = 0, frictionFactor } = inputs ?? {};
   const expansion = expansionCoeffs.find(row => row.material === material);
   const modulus = modulusElasticity.find(row => row.material === material);
   const materialStress = designStress.find(row => row.material === material);
@@ -297,12 +286,16 @@ export const runExtendedSolver = (payload) => {
   }
 
   const temperature = readFiniteNumber(tOperate);
+  const installTemp = readFiniteNumber(tInstall === undefined ? 70 : tInstall);
   const expansionTemperatures = expansion.data.map(row => row.temp_F);
   const modulusTemperatures = modulus.data.map(row => row.temp_F);
   const minimumTemperature = Math.max(Math.min(...expansionTemperatures), Math.min(...modulusTemperatures));
   const maximumTemperature = Math.min(Math.max(...expansionTemperatures), Math.max(...modulusTemperatures));
   if (temperature === null || temperature < minimumTemperature || temperature > maximumTemperature) {
     return rejectExtendedInput('EXT_OPERATING_TEMPERATURE_OUT_OF_RANGE', `Enter an operating temperature between ${minimumTemperature} °F and ${maximumTemperature} °F for ${material}.`, methodMeta.methodology);
+  }
+  if (installTemp === null || installTemp < minimumTemperature || installTemp > maximumTemperature) {
+    return rejectExtendedInput('EXT_INSTALL_TEMPERATURE_OUT_OF_RANGE', `Enter an installation temperature between ${minimumTemperature} °F and ${maximumTemperature} °F for ${material}.`, methodMeta.methodology);
   }
 
   const allowance = readFiniteNumber(corrosionAllowance);
@@ -317,12 +310,12 @@ export const runExtendedSolver = (payload) => {
     return rejectExtendedInput('EXT_EFFECTIVE_WALL_INVALID', 'Corrosion allowance and mill tolerance leave no positive pipe wall. Check both inputs and the selected pipe schedule.', methodMeta.methodology);
   }
 
-  const e = interpolateDB(expansion.data, temperature, 'expansion_in_per_100ft') / 100;
+  const eOperate = interpolateDB(expansion.data, temperature, 'expansion_in_per_100ft') / 100;
+  const eInstall = interpolateDB(expansion.data, installTemp, 'expansion_in_per_100ft') / 100;
+  const e = eOperate - eInstall;
   const E = interpolateDB(modulus.data, temperature, 'modulus_ksi') * 1000000;
   const innerDiameter = OD - (2 * effectiveWall);
-  const I_eff = inputs?.corrosionAllowance === undefined && inputs?.millTolerance === undefined
-    ? I
-    : (Math.PI / 64) * (Math.pow(OD, 4) - Math.pow(innerDiameter, 4));
+  const I_eff = circularSection({ od: OD, wall: nominalWall, corrosion: allowance, millTolerance: tolerance }).inertia;
 
   const warnings = [];
   const diagnostics = [];
@@ -375,16 +368,8 @@ export const runExtendedSolver = (payload) => {
   const r_n = readFiniteNumber(vessel?.nozzleRad);
   const f = materialStress.f_psi;
 
-  const shellBasisValid = [R, T, r_n, f].every((value) => Number.isFinite(value) && value > 0);
-  const shellFactor = shellBasisValid ? (Math.pow((r_n * T), 2) * f) / Math.sqrt(R * T) : null;
-  const K = Number.isFinite(shellFactor) && shellFactor > 0 ? shellFactor : null;
-  const canUseShellData = K !== null && vendorLoads !== null;
-  const stress_radial = canUseShellData ? 3.0 * r_n * F_r : null;
-  const stress_long = canUseShellData ? 1.5 * M_l : null;
-  const stress_circ = canUseShellData ? 1.15 * Math.sqrt(r_n / 10) * M_c : null;
-
-  const ratio = canUseShellData ? (stress_radial + stress_long + stress_circ) / (Math.PI * K) : null;
-  const interactionRatio = Number.isFinite(ratio) ? ratio : null;
+  const shell = mistShell({R,T,r:r_n,f,F_r:vendorLoads?F_r:null,M_l:vendorLoads?M_l:null,M_c:vendorLoads?M_c:null});
+  const {K,stress_radial,stress_long,stress_circ,interactionRatio}=shell;
   const mistQualified = interactionRatio !== null;
   const mistStatus = mistQualified ? (interactionRatio <= 1.0 ? 'PASS' : 'FAIL') : 'NOT_QUALIFIED';
   const mistDiagnostic = vendorLoads === null ? MIST_LOADS_REQUIRED
@@ -447,8 +432,6 @@ export const runExtendedSolver = (payload) => {
     diagnostics.push(...flangeDiagnostics);
 
     const flangeLoadsAvailable = [F_r, M_l, M_c].every(Number.isFinite);
-    const M_E = flangeLoadsAvailable ? Math.sqrt(Math.pow(M_l, 2) + Math.pow(M_c, 2)) : null;
-    const F_E = F_r;
     const G = gasketResult.ok ? gasketResult.gasketG_in : null;
     // Per ASME Code Case 2901 §3(b): F_M = ratio of moments during upset to
     // moments during normal operation. Conservative default = 1.0 (equal moments).
@@ -456,16 +439,20 @@ export const runExtendedSolver = (payload) => {
     const F_M_DEFAULT = 1.0; // ASME Code Case 2901 §3(b) conservative default
     const F_M = (vessel?.F_M != null && vessel.F_M > 0) ? vessel.F_M : F_M_DEFAULT;
 
-    const equivalentLoad = (flangeLoadsAvailable && G !== null) ? (16 * M_E) + (4 * F_E * G) : null;
-    const allowableCapacity = (G !== null && P_R !== null && pressureValid)
-      ? Math.PI * Math.pow(G, 3) * ((P_R - P_D) + (F_M * P_R))
-      : null;
+    const {M_E,F_E,equivalentLoad,allowableCapacity}=flangeScreen({F_r,M_l,M_c,G,P_D,P_R,F_M});
     const basisComplete = ratingResult.ok && gasketResult.ok && pressureValid;
+    const flangeLoadSource = vendorLoads ? 'VENDOR_NOZZLE_LOADS' : 'PIPING_FLEXIBILITY_SCREENING';
     let flangeStatus = 'NOT_QUALIFIED';
     if (pressureExceedsRating) {
       flangeStatus = 'FAIL';
     } else if (basisComplete && flangeLoadsAvailable && Number.isFinite(equivalentLoad) && Number.isFinite(allowableCapacity)) {
-      flangeStatus = equivalentLoad <= allowableCapacity ? 'PASS' : 'FAIL';
+      if (equivalentLoad > allowableCapacity) {
+        flangeStatus = 'FAIL';
+      } else if (!vendorLoads) {
+        flangeStatus = 'SCREENING_ONLY';
+      } else {
+        flangeStatus = 'PASS';
+      }
     }
     const flangeDiagnostic = flangeDiagnostics.map(diag => diag.message).join(' ')
       || (!flangeLoadsAvailable ? 'Flange interface loads could not be determined from piping flexibility or vendor nozzle loads.' : null);
@@ -521,17 +508,23 @@ export const runExtendedSolver = (payload) => {
       },
     });
 
+    const flangeScreenNote = flangeStatus === 'SCREENING_ONLY'
+      ? 'Screening reactions only: Koves flange check uses unverified piping flexibility loads (SCREENING_ONLY). Enter vendor F_r, M_l, M_c to qualify.'
+      : null;
+
     flangeResult = {
       methodId: 'KOVES_FLANGE_SCREENING',
       formulaIds: ['KOVES_EQUIVALENT_LOAD'],
       unitSystem: { force: 'lbf', moment: 'in-lbf', pressure: 'psi', length: 'in' },
       applicable: true,
-      basis: flangeBasis,
+      isQualified: flangeStatus === 'PASS',
+      loadSource: flangeLoadSource,
+      basis: { ...flangeBasis, loadSource: flangeLoadSource },
       ratingPsi: P_R,
       gasketG_in: G,
       equivalentLoad,
       allowableCapacity,
-      diagnostic: flangeDiagnostic,
+      diagnostic: flangeDiagnostic || flangeScreenNote,
       status: flangeStatus,
     };
   }
@@ -539,7 +532,11 @@ export const runExtendedSolver = (payload) => {
   const axisStatuses = [xRes.status, yRes.status, zRes.status];
   const hasFailedCheck = [...axisStatuses, mistStatus, flangeResult.status].includes('FAIL');
   const hasUnqualifiedCheck = axisStatuses.includes('NOT_QUALIFIED') || flangeResult.status === 'NOT_QUALIFIED';
-  const nozzleStatus = mistQualified ? 'PASSED' : vendorNozzleLoads == null ? 'SCREENING_ONLY' : 'NOT_QUALIFIED';
+  const nozzleStatus = (!mistQualified && vendorNozzleLoads != null)
+    ? 'NOT_QUALIFIED'
+    : (!mistQualified || (flangeResult.applicable && flangeResult.status === 'SCREENING_ONLY'))
+      ? 'SCREENING_ONLY'
+      : 'PASSED';
   if (mistDiagnostic && vendorNozzleLoads != null) {
     diagnostics.push({ severity: 'ERROR', code: vendorLoads === null ? 'MIST_VENDOR_LOADS_MISSING' : 'MIST_SHELL_DATA_INVALID', message: mistDiagnostic });
   }
@@ -553,7 +550,11 @@ export const runExtendedSolver = (payload) => {
     assumptions: [
       'Calc Extended remains a simplified screening/design-aid calculation and is not a final code-compliance stress analysis.',
       `Material datasets resolved as expansion=${expansion.material}, modulus=${modulus.material}.`,
-      'Current geometry parser treats converted canonical coordinates as feet in Calc Extended formulas.'
+      `Thermal expansion differential e = e(${temperature} °F) - e(${installTemp} °F) = ${(e * 100).toFixed(4)} in/100ft.`,
+      'Current geometry parser treats converted canonical coordinates as feet in Calc Extended formulas.',
+      ...(methodology === '2D_BUNDLE'
+        ? [`2D Bundle guide friction multiplier (1 + mu = ${forceMultiplier.toFixed(3)}) scales reaction forces only; flexural bending stress depends on thermal displacement delta.`]
+        : [])
     ],
     methodology: methodMeta.methodology,
     methodId: methodMeta.methodId,
@@ -573,6 +574,10 @@ export const runExtendedSolver = (payload) => {
       shortDropsIgnored,
       shortDropLimit_ft,
       unitSystem: { coordinate: 'ft' },
+      tInstall: installTemp,
+      tOperate: temperature,
+      eOperate,
+      eInstall,
       e,
       E,
       I_eff,
@@ -656,9 +661,9 @@ export function calcMistNozzleQualification({ vendorLoads }) {
 }
 
 export function calcKovesFlange({ M_E, F_E, G, P_D, P_R, F_M = 1 }) {
-  const equivalentLoad = (16 * Number(M_E)) + (4 * Number(F_E) * Number(G));
-  const allowableCapacity = Math.PI * Math.pow(Number(G), 3) * ((Number(P_R) - Number(P_D)) + (Number(F_M) * Number(P_R)));
-  const status = equivalentLoad <= allowableCapacity ? 'PASSED' : 'FAILED';
+  const calculation=flangeScreen({M_l:Number(M_E),M_c:0,F_r:Number(F_E),G:Number(G),P_D:Number(P_D),P_R:Number(P_R),F_M:Number(F_M)});
+  const {equivalentLoad,allowableCapacity}=calculation;
+  const status=calculation.legacyStatus==='WITHIN'?'PASSED':'FAILED';
   return extendedContract({
     methodId: 'KOVES_FLANGE_SCREENING',
     formulaIds: ['KOVES_EQUIVALENT_LOAD'],

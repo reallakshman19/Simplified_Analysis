@@ -125,9 +125,11 @@ export function pcfToCanonicalGeometry(components, options = {}) {
       sourceComponentUid,
       length,
       diameter: readFiniteNumber(nominalBore) || undefined,
-      material: component?.attributes?.MATERIAL || component?.attributes?.['ITEM-CODE'] || component?.attributes?.['COMPONENT-ATTRIBUTE3'],
+      thickness: readFiniteNumber(component?.canonicalMeta?.wall_mm ?? component?.properties?.wall_mm) ?? undefined,
+      material: component?.canonicalMeta?.material || component?.attributes?.MATERIAL || component?.attributes?.['ITEM-CODE'] || component?.attributes?.['COMPONENT-ATTRIBUTE3'],
       meta: {
         ...structuredClone(component?.properties || {}),
+        ...structuredClone(component?.canonicalMeta || {}),
         rawPcfAttributes: structuredClone(component?.attributes || {}),
         sourceType: type,
         sourceIndex: index,

@@ -13,6 +13,7 @@ import { stableStringify } from '../src/benchmarking/tabBenchmarkContracts.js';
 import { PIPE_SOLVER_METHODS, PIPE_SOLVER_MOCKS, PIPE_SOLVER_REGRESSION_MOCKS } from '../src/calc-extended/mocks/pipeSolverMocks.js';
 import { buildManual2DProfile } from '../src/calc-extended/solver/buildManual2DProfile.js';
 import { runExtendedSolver } from '../src/calc-extended/solver/ExtendedSolver.js';
+import { run2DScreeningSolver } from '../src/calc-extended/solver/run2DScreeningSolver.js';
 import { solvePipeRack } from '../src/core/solvers/piperack/solvePipeRack.js';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
@@ -39,7 +40,13 @@ export function evaluatePipeSolverAnalytical() {
       } else if (subtab === '2d') {
         const geometry = buildManual2DProfile(inputs.shape, inputs.geometry);
         const { nodes, segments, anchors, ...engineSettings } = fixture.engineInput;
-        result = runExtendedSolver({ ...engineSettings, ...geometry, methodology });
+        result = run2DScreeningSolver({
+          shape: inputs.shape,
+          geometry: inputs.geometry,
+          ...engineSettings,
+          ...geometry,
+          methodology,
+        });
         differences = [
           ...compareValues({ nodes, segments, anchors }, geometry, 'profile'),
           ...compareValues(expectedResult, result, 'result'),

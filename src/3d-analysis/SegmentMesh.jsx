@@ -88,8 +88,8 @@ export const SegmentMesh = ({ id, startPos, endPos, compType, length_in }) => {
         <meshStandardMaterial color={color} roughness={0.3} metalness={0.2} />
       </mesh>
       {isSelected && (
-        <Html position={[0, 0, radius + 50]} center zIndexRange={[100, 0]}>
-          <div style={{ color: '#fff', background: 'rgba(0,0,0,0.8)', padding: '4px 8px', borderRadius: '4px', fontSize: '12px', pointerEvents: 'none', whiteSpace: 'nowrap' }}>
+        <Html position={[0, 0, radius + 50]} center zIndexRange={[5, 0]}>
+          <div style={{ color: '#fff', background: 'rgba(2, 6, 23, 0.88)', border: '1px solid rgba(51, 65, 85, 0.85)', padding: '4px 8px', borderRadius: '4px', fontSize: '12px', pointerEvents: 'none', whiteSpace: 'nowrap' }}>
             L={((length_in || 0) * 25.4).toFixed(0)}mm ({(length_in || 0).toFixed(1)}in)
           </div>
         </Html>

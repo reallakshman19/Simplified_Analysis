@@ -1,0 +1,3 @@
+# BM-13 — coupled headers
+
+128 nodes, 207 elements, two end anchors only. Interconnected lower headers and elevated return network, directional supports, rotational springs, applied moments and imposed movement. Valve and flange masses and stiffness multipliers are stipulated synthetic inputs, not catalog data. Reducers use the shared harmonic section idealization. No friction/contact/pressure membrane or code stress claim. Both operating and movement cases use independently evaluated Hermite energy quadrature and scaled Cholesky from BM-02. Expected numbers are fixed, generated without production solver imports. Both production modes must compare independently.

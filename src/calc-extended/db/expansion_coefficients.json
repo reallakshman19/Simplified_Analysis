@@ -3,6 +3,70 @@
     "material": "Carbon Steel",
     "data": [
       {
+        "temp_F": -325,
+        "expansion_in_per_100ft": -2.37
+      },
+      {
+        "temp_F": -300,
+        "expansion_in_per_100ft": -2.24
+      },
+      {
+        "temp_F": -275,
+        "expansion_in_per_100ft": -2.11
+      },
+      {
+        "temp_F": -250,
+        "expansion_in_per_100ft": -1.98
+      },
+      {
+        "temp_F": -225,
+        "expansion_in_per_100ft": -1.85
+      },
+      {
+        "temp_F": -200,
+        "expansion_in_per_100ft": -1.71
+      },
+      {
+        "temp_F": -175,
+        "expansion_in_per_100ft": -1.58
+      },
+      {
+        "temp_F": -150,
+        "expansion_in_per_100ft": -1.45
+      },
+      {
+        "temp_F": -125,
+        "expansion_in_per_100ft": -1.3
+      },
+      {
+        "temp_F": -100,
+        "expansion_in_per_100ft": -1.15
+      },
+      {
+        "temp_F": -75,
+        "expansion_in_per_100ft": -1.0
+      },
+      {
+        "temp_F": -50,
+        "expansion_in_per_100ft": -0.84
+      },
+      {
+        "temp_F": -25,
+        "expansion_in_per_100ft": -0.68
+      },
+      {
+        "temp_F": 0,
+        "expansion_in_per_100ft": -0.49
+      },
+      {
+        "temp_F": 25,
+        "expansion_in_per_100ft": -0.32
+      },
+      {
+        "temp_F": 50,
+        "expansion_in_per_100ft": -0.14
+      },
+      {
         "temp_F": 70,
         "expansion_in_per_100ft": 0.0
       },
@@ -55,6 +119,70 @@
   {
     "material": "Austenitic Stainless Steel 18 Cr 8 Ni",
     "data": [
+      {
+        "temp_F": -325,
+        "expansion_in_per_100ft": -3.85
+      },
+      {
+        "temp_F": -300,
+        "expansion_in_per_100ft": -3.63
+      },
+      {
+        "temp_F": -275,
+        "expansion_in_per_100ft": -3.41
+      },
+      {
+        "temp_F": -250,
+        "expansion_in_per_100ft": -3.19
+      },
+      {
+        "temp_F": -225,
+        "expansion_in_per_100ft": -2.96
+      },
+      {
+        "temp_F": -200,
+        "expansion_in_per_100ft": -2.73
+      },
+      {
+        "temp_F": -175,
+        "expansion_in_per_100ft": -2.5
+      },
+      {
+        "temp_F": -150,
+        "expansion_in_per_100ft": -2.27
+      },
+      {
+        "temp_F": -125,
+        "expansion_in_per_100ft": -2.01
+      },
+      {
+        "temp_F": -100,
+        "expansion_in_per_100ft": -1.75
+      },
+      {
+        "temp_F": -75,
+        "expansion_in_per_100ft": -1.5
+      },
+      {
+        "temp_F": -50,
+        "expansion_in_per_100ft": -1.24
+      },
+      {
+        "temp_F": -25,
+        "expansion_in_per_100ft": -0.98
+      },
+      {
+        "temp_F": 0,
+        "expansion_in_per_100ft": -0.72
+      },
+      {
+        "temp_F": 25,
+        "expansion_in_per_100ft": -0.46
+      },
+      {
+        "temp_F": 50,
+        "expansion_in_per_100ft": -0.21
+      },
       {
         "temp_F": 70,
         "expansion_in_per_100ft": 0.0

@@ -58,8 +58,8 @@ export const NodeMesh = ({ id, pos, type, label }) => {
         emissiveIntensity={0.3}
       />
       {isSelected && <Outlines color="white" thickness={0.1} />}
-      <Html position={[0, radius + 50, 0]} center>
-        <div style={{ color: '#fff', background: 'rgba(0,0,0,0.7)', padding: '2px 6px', borderRadius: '4px', fontSize: '10px', pointerEvents: 'none' }}>
+      <Html position={[0, radius + 50, 0]} center zIndexRange={[5, 0]}>
+        <div style={{ color: '#fff', background: 'rgba(2, 6, 23, 0.85)', border: '1px solid rgba(51, 65, 85, 0.8)', padding: '2px 6px', borderRadius: '4px', fontSize: '10px', pointerEvents: 'none', whiteSpace: 'nowrap' }}>
           {label || id}
         </div>
       </Html>

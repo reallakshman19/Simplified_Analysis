@@ -1,109 +1,319 @@
-import React from 'react';
+import React, { useEffect, useRef, useState } from 'react';
+import {
+  Activity,
+  ChevronDown,
+  ChevronUp,
+  PanelRightClose,
+  PanelRightOpen,
+  Play,
+  SlidersHorizontal,
+  X,
+} from 'lucide-react';
 import { useAnalysisStore } from './AnalysisStore';
 import { AnalysisCanvas } from './AnalysisCanvas';
 import { ComponentPanel } from './ComponentPanel';
+import { ConfigPanel } from './ConfigPanel';
 import { DebugConsole } from './DebugConsole';
 import { DebugTable } from './DebugTable';
-import { ConfigPanel } from './ConfigPanel';
-import { Activity } from 'lucide-react';
-import { VERSION_STRING } from '../config/version';
-
-import { ChevronDown, ChevronUp } from 'lucide-react';
 import { ModelContractPanel } from './ModelContractPanel';
+import { StatusBadge } from '../ui';
+
+const MIN_DOCK_WIDTH = 340;
+const MAX_DOCK_WIDTH = 560;
 
 export const AnalysisTab = () => {
-  const { includeSIF, setIncludeSIF, colorMode, setColorMode, dataGridCollapsed, toggleDataGrid } = useAnalysisStore();
+  const {
+    segments,
+    nodeResults,
+    overallResult,
+    includeSIF,
+    setIncludeSIF,
+    colorMode,
+    setColorMode,
+    dataGridCollapsed,
+    toggleDataGrid,
+    runAnalysis,
+    selectedSegmentIds,
+    selectedNodeId,
+  } = useAnalysisStore();
+
+  const [dockCollapsed, setDockCollapsed] = useState(false);
+  const [paramsOpen, setParamsOpen] = useState(false);
+  const [dockWidth, setDockWidth] = useState(() =>
+    typeof window !== 'undefined' && window.innerWidth >= 1400 ? 420 : 380,
+  );
+  const resizingRef = useRef(false);
+
+  const summaryRef = useRef(null);
+  const supportRef = useRef(null);
+  const propertiesRef = useRef(null);
+  const stressRef = useRef(null);
+  const reportRef = useRef(null);
+  const consoleRef = useRef(null);
+
+  const scrollToSection = (ref) => {
+    if (dockCollapsed) setDockCollapsed(false);
+    requestAnimationFrame(() => {
+      ref?.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
+  };
+
+  useEffect(() => {
+    const handleMouseMove = (event) => {
+      if (!resizingRef.current) return;
+      const nextWidth = Math.min(
+        MAX_DOCK_WIDTH,
+        Math.max(MIN_DOCK_WIDTH, window.innerWidth - event.clientX),
+      );
+      setDockWidth(nextWidth);
+    };
+    const handleMouseUp = () => {
+      resizingRef.current = false;
+    };
+    window.addEventListener('mousemove', handleMouseMove);
+    window.addEventListener('mouseup', handleMouseUp);
+    return () => {
+      window.removeEventListener('mousemove', handleMouseMove);
+      window.removeEventListener('mouseup', handleMouseUp);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!paramsOpen) return undefined;
+    const onKeyDown = (event) => {
+      if (event.key === 'Escape') setParamsOpen(false);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [paramsOpen]);
+
+  const hasGeometry = segments.length > 0;
+  const headerBadgeStatus = overallResult || (hasGeometry ? 'READY' : 'NOT_RUN');
+
+  const propertiesSection = (
+    <div ref={propertiesRef}>
+      <ComponentPanel />
+    </div>
+  );
+
+  const stressSection = (
+    <section ref={stressRef} className="ws-card">
+      <div
+        role="button"
+        tabIndex={0}
+        onClick={toggleDataGrid}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            toggleDataGrid();
+          }
+        }}
+        className="ws-card-header cursor-pointer select-none"
+      >
+        <span className="flex items-center gap-1.5">
+          <span>Nodal Stress Summary</span>
+          {nodeResults.length > 0 && (
+            <span className="font-mono text-[10px] text-slate-400">({nodeResults.length})</span>
+          )}
+        </span>
+        {dataGridCollapsed ? <ChevronDown size={15} /> : <ChevronUp size={15} />}
+      </div>
+      {!dataGridCollapsed && (
+        <div className="p-2">
+          <DebugTable />
+        </div>
+      )}
+    </section>
+  );
 
   return (
     <div
       data-testid="3d-simplified-analysis-tab"
-      style={{ flex: 1, display: 'flex', flexDirection: 'column', height: 'calc(100vh - 48px)', overflow: 'hidden' }}
+      className="flex flex-1 min-h-0 flex-col overflow-hidden bg-[#020617] text-slate-100 relative"
     >
-      <div style={{ height: '56px', background: '#1e293b', borderBottom: '1px solid #334155', display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0 24px' }}>
+      {/* Unified Action & Analysis Toolbar */}
+      <div className="ws-toolbar justify-between">
         <div
           data-testid="3d-simplified-analysis-header"
-          style={{ display: 'flex', alignItems: 'center', gap: '16px', color: '#f8fafc', fontWeight: 'bold', fontSize: '18px' }}
+          className="flex items-center gap-2.5 min-w-0"
         >
-          <Activity size={24} color="#3b82f6" />
-          <h2 style={{ margin: 0, fontSize: '18px' }}>3D Simplified Calculation</h2>
-          <span style={{ fontSize: '12px', color: '#94a3b8', fontWeight: 'normal', marginLeft: '8px' }}>
-            {VERSION_STRING}
-          </span>
+          <Activity size={18} className="text-sky-400 shrink-0" aria-hidden="true" />
+          <h2 className="m-0 text-sm font-bold tracking-tight text-slate-100 whitespace-nowrap">
+            3D Simplified Calculation
+          </h2>
+          <StatusBadge
+            status={headerBadgeStatus}
+            label={overallResult || (hasGeometry ? 'Model Loaded' : 'Awaiting Model')}
+          />
         </div>
 
-        <div style={{ display: 'flex', gap: '16px', alignItems: 'center' }}>
-            <label style={{ display: 'flex', alignItems: 'center', gap: '8px', color: '#f8fafc', fontSize: '12px' }}>
-                <span style={{ color: '#94a3b8' }}>Color Mode:</span>
-                <select
-                    data-testid="3d-simplified-color-mode"
-                    value={colorMode}
-                    onChange={e => setColorMode(e.target.value)}
-                    style={{ background: '#0f172a', color: '#f8fafc', border: '1px solid #334155', borderRadius: '4px', padding: '4px' }}
-                >
-                    <option value="type">Component Type</option>
-                    <option value="stress">Stress Heatmap</option>
-                </select>
-            </label>
-            <label style={{ display: 'flex', alignItems: 'center', gap: '8px', color: '#f8fafc', cursor: 'pointer', fontSize: '12px' }}>
-                <input
-                  data-testid="3d-simplified-include-sif"
-                  type="checkbox"
-                  checked={includeSIF}
-                  onChange={e => setIncludeSIF(e.target.checked)}
-                />
-                Include SIF & k
-            </label>
+        <div className="flex items-center gap-2.5 shrink-0">
+          <button
+            type="button"
+            onClick={runAnalysis}
+            disabled={!hasGeometry}
+            className="ws-btn ws-btn-sm ws-btn-primary"
+            title={hasGeometry ? 'Run 3D guided cantilever & support load screening' : 'Load piping geometry first'}
+          >
+            <Play size={12} aria-hidden="true" />
+            <span>Run</span>
+          </button>
+
+          <label className="flex items-center gap-1.5 text-xs text-slate-200">
+            <span className="text-slate-400">Color Mode:</span>
+            <select
+              data-testid="3d-simplified-color-mode"
+              value={colorMode}
+              onChange={(e) => setColorMode(e.target.value)}
+              className="ws-select py-1 px-2 text-xs"
+            >
+              <option value="type">Component Type</option>
+              <option value="stress">Stress Heatmap</option>
+            </select>
+          </label>
+
+          <label className="flex items-center gap-1.5 text-xs text-slate-200 cursor-pointer select-none">
+            <input
+              data-testid="3d-simplified-include-sif"
+              type="checkbox"
+              checked={includeSIF}
+              onChange={(e) => setIncludeSIF(e.target.checked)}
+              className="accent-blue-500 cursor-pointer"
+            />
+            <span>Include SIF &amp; k</span>
+          </label>
+
+          <button
+            type="button"
+            data-testid="3d-simplified-params-toggle"
+            onClick={() => setParamsOpen((prev) => !prev)}
+            title="Edit process, material, and corrosion parameters"
+            className={`ws-btn ws-btn-sm ${paramsOpen ? 'ws-btn-primary' : ''}`}
+          >
+            <SlidersHorizontal size={13} aria-hidden="true" />
+            <span>Params</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setDockCollapsed((prev) => !prev)}
+            title={dockCollapsed ? 'Expand Inspector Dock' : 'Collapse Inspector Dock'}
+            className="ws-btn ws-btn-sm"
+          >
+            {dockCollapsed ? <PanelRightOpen size={14} /> : <PanelRightClose size={14} />}
+            <span className="hidden lg:inline">{dockCollapsed ? 'Show Dock' : 'Hide Dock'}</span>
+          </button>
         </div>
       </div>
 
-      <div style={{ flex: 1, display: 'flex', overflow: 'hidden', flexDirection: 'column', position: 'relative' }}>
-        <div style={{ flex: 1, display: 'flex', overflow: 'hidden', position: 'relative' }}>
-          <div style={{ flex: 1, minWidth: 0, display: 'flex', position: 'relative' }}>
-            <AnalysisCanvas />
+      {/* True CAD Split Workspace: Viewport (Left/Center) + Docked Inspector (Right) */}
+      <div className="flex-1 min-h-0 flex flex-row overflow-hidden relative">
+        <AnalysisCanvas />
 
-            {/* Right-side Collapsible Results & Debug Panel */}
-            <div
-              data-testid="3d-simplified-results-panel"
-              style={{
-              position: 'absolute',
-              top: '16px',
-              right: '16px',
-              width: 'min(450px, calc(100% - 32px))',
-              maxHeight: 'calc(100% - 32px)',
-              background: 'rgba(15, 23, 42, 0.9)',
-              backdropFilter: 'blur(8px)',
-              border: '1px solid #334155',
-              borderRadius: '8px',
-              display: 'flex',
-              flexDirection: 'column',
-              boxShadow: '0 10px 15px -3px rgba(0, 0, 0, 0.5)',
-              overflow: 'hidden',
-              zIndex: 10
-            }}>
-                <ModelContractPanel />
+        {!dockCollapsed && (
+          <div
+            role="separator"
+            aria-orientation="vertical"
+            aria-label="Resize Inspector Dock"
+            onMouseDown={() => {
+              resizingRef.current = true;
+            }}
+            title="Drag to resize Inspector Dock"
+            className="w-1.5 shrink-0 cursor-col-resize bg-slate-800/80 hover:bg-blue-500/70 transition-colors"
+          />
+        )}
 
-                <div style={{ display: 'flex', flexDirection: 'column', flex: dataGridCollapsed ? '0 0 auto' : '1', transition: 'flex 0.3s' }}>
-                    <div
-                       style={{ padding: '8px 16px', background: 'rgba(30, 41, 59, 0.9)', borderBottom: '1px solid #334155', fontSize: '12px', fontWeight: 'bold', color: '#cbd5e1', display: 'flex', justifyContent: 'space-between', alignItems: 'center', cursor: 'pointer' }}
-                       onClick={toggleDataGrid}
+        <aside
+          data-testid="3d-simplified-results-panel"
+          style={{ width: dockCollapsed ? 40 : dockWidth }}
+          className="shrink-0 flex flex-col min-h-0 bg-[#0f172a] border-l border-slate-700/90 overflow-hidden"
+        >
+          {dockCollapsed ? (
+            <div className="flex flex-col items-center py-3 gap-3">
+              <button
+                type="button"
+                onClick={() => setDockCollapsed(false)}
+                title="Expand 3D Calc Inspector"
+                className="ws-btn ws-btn-sm ws-btn-ghost p-1.5"
+              >
+                <PanelRightOpen size={15} />
+              </button>
+            </div>
+          ) : (
+            <>
+              {/* Sticky Dock Jump Bar */}
+              <div className="flex items-center justify-between gap-0.5 px-2 py-1.5 bg-[#0b1120] border-b border-slate-800 shrink-0">
+                {[
+                  ['Summary', summaryRef],
+                  ['Supports', supportRef],
+                  ['Properties', propertiesRef],
+                  ['Stress', stressRef],
+                  ['Export', reportRef],
+                  ['Console', consoleRef],
+                ].map(([label, targetRef]) => {
+                  const isPropsActive =
+                    label === 'Properties' && (selectedSegmentIds.size > 0 || Boolean(selectedNodeId));
+                  return (
+                    <button
+                      key={label}
+                      type="button"
+                      onClick={() => scrollToSection(targetRef)}
+                      className={`px-1.5 py-1 rounded text-[11px] font-semibold whitespace-nowrap cursor-pointer transition-colors ${
+                        isPropsActive
+                          ? 'bg-blue-600/30 text-sky-300 border border-blue-500/50'
+                          : 'text-slate-300 hover:text-white hover:bg-slate-800 border border-transparent'
+                      }`}
                     >
-                        Results Summary
-                        {dataGridCollapsed ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
-                    </div>
-                    {!dataGridCollapsed && (
-                      <div style={{ flex: 1, overflow: 'auto', background: 'transparent' }}>
-                          <DebugTable />
-                      </div>
-                    )}
-                </div>
+                      {label}
+                    </button>
+                  );
+                })}
+              </div>
 
-                <div style={{ display: 'flex', flexDirection: 'column', flex: 1, borderTop: '1px solid #334155', background: 'rgba(15, 23, 42, 0.95)' }}>
-                     <DebugConsole />
+              {/* Scrollable Inspector Stack */}
+              <div className="flex-1 min-h-0 overflow-y-auto p-3 space-y-3 custom-scrollbar">
+                <ModelContractPanel
+                  onJumpToProperties={() => scrollToSection(propertiesRef)}
+                  sectionRefs={{ summaryRef, supportRef, reportRef }}
+                  propertiesSection={propertiesSection}
+                  stressSection={stressSection}
+                />
+
+                <div ref={consoleRef}>
+                  <DebugConsole />
                 </div>
+              </div>
+            </>
+          )}
+        </aside>
+
+        {/* Solver Parameters Slide-Over Drawer */}
+        {paramsOpen && (
+          <div
+            role="dialog"
+            aria-label="3D Solver Process and Material Parameters"
+            className="absolute top-3 right-3 z-30 w-96 max-w-[calc(100%-24px)] max-h-[calc(100%-24px)] ws-card flex flex-col shadow-2xl"
+            style={{ boxShadow: 'var(--ws-shadow-popover)' }}
+          >
+            <div className="ws-card-header">
+              <span className="flex items-center gap-1.5">
+                <SlidersHorizontal size={13} className="text-sky-400" />
+                <span>3D Solver Parameters</span>
+              </span>
+              <button
+                type="button"
+                onClick={() => setParamsOpen(false)}
+                aria-label="Close parameters"
+                className="ws-btn ws-btn-sm ws-btn-ghost p-1"
+              >
+                <X size={13} />
+              </button>
+            </div>
+            <div className="flex-1 min-h-0 overflow-y-auto p-3 custom-scrollbar">
+              <ConfigPanel compact />
             </div>
           </div>
-          <ComponentPanel />
-        </div>
+        )}
       </div>
     </div>
   );

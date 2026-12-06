@@ -1,39 +1,79 @@
 import React from 'react';
+import { AlertTriangle, CheckCircle2, X } from 'lucide-react';
+import { StatusBadge } from '../ui';
 
 export default function TopologyDiagnosticsPanel({ diagnostics, lastCommand, summary, onClose }) {
   if (!diagnostics && !lastCommand) return null;
 
-  const errorCount = summary?.errorCount ?? (diagnostics || []).filter(d => d.severity === 'error').length;
-  const warnCount = summary?.warningCount ?? (diagnostics || []).filter(d => d.severity === 'warn').length;
+  const errorCount = summary?.errorCount ?? (diagnostics || []).filter((d) => d.severity === 'error').length;
+  const warnCount = summary?.warningCount ?? (diagnostics || []).filter((d) => d.severity === 'warn').length;
   const status = errorCount === 0 ? 'PASSED' : 'ISSUES FOUND';
 
   return (
-    <div data-testid="topology-diagnostics-panel" className="border rounded p-3 bg-yellow-50 text-sm mt-2">
-      <div className="flex justify-between items-center mb-1">
-        <strong data-testid="topology-diagnostics-summary">
-          {lastCommand && <span>{lastCommand} — </span>}
-          <span>{status}</span>
+    <div
+      data-testid="topology-diagnostics-panel"
+      className="ws-card text-xs text-slate-200 max-w-lg w-full"
+      style={{ boxShadow: 'var(--ws-shadow-popover)' }}
+    >
+      <div className="ws-card-header">
+        <strong data-testid="topology-diagnostics-summary" className="flex items-center gap-2 min-w-0 flex-wrap">
+          {errorCount === 0 ? (
+            <CheckCircle2 size={14} className="text-emerald-400 shrink-0" aria-hidden="true" />
+          ) : (
+            <AlertTriangle size={14} className="text-amber-400 shrink-0" aria-hidden="true" />
+          )}
+          <span className="truncate">
+            {lastCommand && <span>{lastCommand} — </span>}
+            <span>{status}</span>
+          </span>
+          <StatusBadge
+            status={errorCount === 0 ? 'PASSED' : 'FAILED'}
+            label={status}
+          />
           {summary && (
-            <span className="ml-2 text-gray-500">
+            <span className="font-mono text-[10.5px] font-normal text-slate-400">
               Nodes: {summary.nodeCount} | Segs: {summary.segmentCount} | Errors: {errorCount} | Warnings: {warnCount}
             </span>
           )}
         </strong>
         {onClose && (
-          <button data-testid="topology-diagnostics-close" onClick={onClose} className="text-gray-500 hover:text-gray-800">✕</button>
+          <button
+            type="button"
+            data-testid="topology-diagnostics-close"
+            onClick={onClose}
+            aria-label="Close topology diagnostics"
+            className="ws-btn ws-btn-sm ws-btn-ghost p-1 shrink-0"
+          >
+            <X size={13} aria-hidden="true" />
+          </button>
         )}
       </div>
-      {(!diagnostics || diagnostics.length === 0) ? (
-        <div data-testid="topology-diagnostics-empty" className="text-green-600">No issues found.</div>
-      ) : (
-        <ul>
-          {diagnostics.map((d, i) => (
-            <li key={i} data-testid="topology-diagnostic-item" className={d.severity === 'error' ? 'text-red-600' : d.severity === 'warn' ? 'text-yellow-600' : 'text-gray-600'}>
-              [{d.severity?.toUpperCase()}] {d.code}: {d.message}
-            </li>
-          ))}
-        </ul>
-      )}
+
+      <div className="p-3 max-h-44 overflow-y-auto custom-scrollbar">
+        {!diagnostics || diagnostics.length === 0 ? (
+          <div data-testid="topology-diagnostics-empty" className="text-emerald-300 font-medium">
+            No issues found.
+          </div>
+        ) : (
+          <ul className="m-0 pl-4 space-y-1">
+            {diagnostics.map((d, i) => (
+              <li
+                key={i}
+                data-testid="topology-diagnostic-item"
+                className={
+                  d.severity === 'error'
+                    ? 'text-red-300'
+                    : d.severity === 'warn'
+                      ? 'text-amber-300'
+                      : 'text-slate-300'
+                }
+              >
+                <span className="font-mono">[{d.severity?.toUpperCase()}] {d.code}:</span> {d.message}
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
     </div>
   );
 }

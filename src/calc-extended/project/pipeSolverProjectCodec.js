@@ -16,11 +16,14 @@ import { REPORT_ISSUE_STATUS, REPORT_ISSUE_TYPE } from '../../reporting/reportIs
 export const PIPE_SOLVER_PROJECT_SCHEMA_VERSION = 'pipe-solver-project-v1';
 
 export const PIPE_SOLVER_PROJECT_VARIANTS = Object.freeze([
+  'workspace',
   'manual-2d',
   'imported-2d',
   '3d',
   'standalone-rack',
   'nested-rack',
+  'equipment',
+  'spatial-frame',
 ]);
 
 export const PIPE_SOLVER_VALID_SUBTABS = Object.freeze([
@@ -28,6 +31,8 @@ export const PIPE_SOLVER_VALID_SUBTABS = Object.freeze([
   '2d',
   '3d',
   'piperack',
+  'equipment',
+  'spatial-frame',
   'config',
   'debug',
 ]);
@@ -61,6 +66,8 @@ export const PROJECT_EXTENDED_FIELDS = Object.freeze([
   'importSummary',
   'importDiagnostics',
   'importedCanonicalGeometry',
+  'engineeringProject',
+  'legacyOverrides',
 ]);
 
 export const PROJECT_IMPORTED_2D_FIELDS = Object.freeze([
@@ -140,14 +147,31 @@ export function computeProjectInputHash(input) {
   return semanticHash(input).replace('fnv1a32-', 'project-input-v1-');
 }
 
-export function detectPipeSolverProjectVariant({ activeSubTab, analysisPayload, pipeRackLines }) {
+export function detectPipeSolverProjectVariant(options = {}) {
+  const activeSubTab = typeof options === 'string'
+    ? options
+    : (options?.activeSubTab
+      ?? options?.subtab
+      ?? options?.subTab
+      ?? options?.extended?.activeSubTab
+      ?? options?.extended?.subtab
+      ?? options?.extended?.subTab);
+  const analysisPayload = typeof options === 'object' && options !== null
+    ? (options.analysisPayload ?? options.analysis?.analysisPayload ?? null)
+    : null;
+  const pipeRackLines = typeof options === 'object' && options !== null
+    ? (options.pipeRackLines ?? options.piperack?.lines ?? null)
+    : null;
+  if (activeSubTab === 'workspace') return 'workspace';
   if (activeSubTab === '2d') {
     return analysisPayload?.schemaVersion === 'simplified-2d-v1' ? 'imported-2d' : 'manual-2d';
   }
   if (activeSubTab === '3d') return '3d';
+  if (activeSubTab === 'equipment' || activeSubTab === 'spatial-frame') return activeSubTab;
   if (activeSubTab === 'piperack') {
     return Array.isArray(pipeRackLines) && pipeRackLines.length <= 1 ? 'standalone-rack' : 'nested-rack';
   }
+  if (activeSubTab === 'config' || activeSubTab === 'debug') return null;
   if (analysisPayload?.schemaVersion === 'simplified-2d-v1') return 'imported-2d';
   if (Array.isArray(pipeRackLines) && pipeRackLines.length > 1) return 'nested-rack';
   return 'manual-2d';
@@ -349,7 +373,18 @@ function validateExtendedSection(rawExtended, fallbackSettings) {
     importSummary: ext.importSummary ? clone(ext.importSummary) : null,
     importDiagnostics: Array.isArray(ext.importDiagnostics) ? clone(ext.importDiagnostics) : [],
     importedCanonicalGeometry: ext.importedCanonicalGeometry ? clone(ext.importedCanonicalGeometry) : null,
+    engineeringProject: ext.engineeringProject != null ? validateEngineeringProject(ext.engineeringProject) : null,
+    legacyOverrides: Array.isArray(ext.legacyOverrides)?ext.legacyOverrides.filter(k=>typeof k==='string'):[],
   });
+}
+
+// Optional extension: preserve the actual engineering input basis, not solver caches.
+function validateEngineeringProject(raw) {
+  const p=assertPlainObject(raw,'extended.engineeringProject');
+  if(p.geometry!=null)validateProjectGeometry(p.geometry,'extended.engineeringProject.geometry');
+  if(p.frameSettings!=null)assertPlainObject(p.frameSettings,'extended.engineeringProject.frameSettings');
+  if(p.equipment!=null)assertPlainObject(p.equipment,'extended.engineeringProject.equipment');
+  return clone(p);
 }
 
 function validateImported2DSection(rawImported2D, projectVariant) {
@@ -406,6 +441,10 @@ function validatePipeRackSection(rawRack, projectVariant) {
   assertPositiveFinite(gs.anchorDistanceFt, 'pipeRack.globalSettings.anchorDistanceFt');
   assertPositiveFinite(gs.defaultSpacingFt, 'pipeRack.globalSettings.defaultSpacingFt');
   assertPositiveFinite(gs.allowableStressPsi, 'pipeRack.globalSettings.allowableStressPsi');
+  if (gs.expansionLengthFactor !== undefined) {
+    const factor = assertPositiveFinite(gs.expansionLengthFactor, 'pipeRack.globalSettings.expansionLengthFactor');
+    if (factor > 1) throw new Error('pipeRack.globalSettings.expansionLengthFactor must not exceed 1.');
+  }
 
   const ss = assertPlainObject(rack.structuralSettings, 'pipeRack.structuralSettings');
   assertNonNegativeFinite(ss.bowingMultiplier ?? 0.15, 'pipeRack.structuralSettings.bowingMultiplier');
@@ -454,9 +493,11 @@ function validatePipeRackSection(rawRack, projectVariant) {
   return clone({
     schemaVersion: PIPE_RACK_STATE_SCHEMA_VERSION,
     globalSettings: {
+      ...gs,
       anchorDistanceFt: Number(gs.anchorDistanceFt),
       defaultSpacingFt: Number(gs.defaultSpacingFt),
       allowableStressPsi: Number(gs.allowableStressPsi),
+      ...(gs.expansionLengthFactor !== undefined ? { expansionLengthFactor: Number(gs.expansionLengthFactor) } : {}),
     },
     structuralSettings: ss,
     lines: rack.lines,
@@ -599,7 +640,13 @@ export function buildPipeSolverProjectSnapshot({
     activeSubTab,
     analysisPayload,
     pipeRackLines: pipeRackState?.lines,
-  });
+  }) ?? (
+    analysisPayload?.schemaVersion === 'simplified-2d-v1'
+      ? 'imported-2d'
+      : extendedState?.nodes?.length >= 2
+        ? '3d'
+        : (Array.isArray(pipeRackState?.lines) && pipeRackState.lines.length > 1 ? 'nested-rack' : 'manual-2d')
+  );
 
   const activeCtx = appState?.activeReportContext;
   const history = Array.isArray(appState?.reportHistory) ? appState.reportHistory : [];
@@ -652,6 +699,8 @@ export function buildPipeSolverProjectSnapshot({
       importSummary: extendedState?.importSummary ? clone(extendedState.importSummary) : null,
       importDiagnostics: clone(extendedState?.importDiagnostics || []),
       importedCanonicalGeometry: extendedState?.importedCanonicalGeometry ? clone(extendedState.importedCanonicalGeometry) : null,
+      engineeringProject: extendedState?.engineeringProject != null ? clone(extendedState.engineeringProject) : null,
+      legacyOverrides:clone(extendedState?.legacyOverrides??[]),
     },
     imported2D: {
       analysisPayload: clone(analysisPayload),
@@ -737,7 +786,7 @@ export function parseAndValidatePipeSolverProject(rawInput) {
     activeSubTab: root.activeSubTab,
     analysisPayload: imported2D.analysisPayload,
     pipeRackLines: pipeRack.lines,
-  });
+  }) ?? root.projectVariant;
   if (variant !== root.projectVariant) throw new Error('projectVariant does not match the active project inputs.');
 
   let workspace = null;

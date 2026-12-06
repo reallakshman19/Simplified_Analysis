@@ -1,4 +1,5 @@
 import React from 'react';
+import { AlertTriangle, Settings as SettingsIcon } from 'lucide-react';
 import { useAppStore } from '../store/appStore';
 import {
   DEFAULT_ENGINEERING_SETTINGS,
@@ -8,9 +9,7 @@ import {
 } from '../data/engineeringDefaults/defaults';
 import { readFiniteNumber } from '../core/solvers/readFiniteNumber.js';
 
-
 const fieldGroups = {
-
   'Project basis': ['projectUnitSystem', 'defaultMaterial', 'allowableStressPsi'],
   'Unit system': ['defaultLengthUnit', 'defaultForceUnit', 'defaultStressUnit'],
   'Pipe database source': ['pipeDataSource'],
@@ -19,7 +18,7 @@ const fieldGroups = {
   'Guided cantilever defaults': ['shortDropLimit_ft', 'defaultInstallTemp_F', 'defaultOperateTemp_F', 'corrosionAllowance_in', 'millTolerance_pct'],
   'MIST/nozzle data source': ['allowPlaceholderLoads'],
   'Report options': ['reportTimestampPolicy'],
-  'Benchmark certification status': ['benchmarkCertificationRequired']
+  'Benchmark certification status': ['benchmarkCertificationRequired'],
 };
 
 function Field({ name, value, onChange }) {
@@ -30,12 +29,25 @@ function Field({ name, value, onChange }) {
   const invalidSpacing = isRackSpacing && (spacing == null || spacing < 0);
   const testId = `settings-field-${name}`;
   return (
-    <label style={{ display: 'grid', gap: 6, color: '#cbd5e1', fontSize: 13 }}>
-      <span>{isRackSpacing ? 'Rack spacing margin (mm)' : name}</span>
-      {name === "projectUnitSystem" ? (
-          <select data-testid={testId} value={value} onChange={e => onChange(name, e.target.value)} style={inputStyle}><option value="imperial">Imperial</option><option value="metric">Metric</option></select>
-        ) : name === 'defaultMaterial' ? (
-        <select data-testid={testId} value={value ?? 'Carbon Steel'} onChange={(e) => onChange(name, e.target.value)} style={inputStyle}>
+    <label className="grid gap-1.5 text-xs text-slate-300">
+      <span className="ws-label">{isRackSpacing ? 'Rack spacing margin (mm)' : name}</span>
+      {name === 'projectUnitSystem' ? (
+        <select
+          data-testid={testId}
+          value={value}
+          onChange={(e) => onChange(name, e.target.value)}
+          className="ws-select w-full"
+        >
+          <option value="imperial">Imperial</option>
+          <option value="metric">Metric</option>
+        </select>
+      ) : name === 'defaultMaterial' ? (
+        <select
+          data-testid={testId}
+          value={value ?? 'Carbon Steel'}
+          onChange={(e) => onChange(name, e.target.value)}
+          className="ws-select w-full"
+        >
           <option value="Carbon Steel">Carbon Steel</option>
           <option value="Austenitic Stainless Steel 18 Cr 8 Ni">Austenitic Stainless Steel 18 Cr 8 Ni</option>
         </select>
@@ -44,28 +56,53 @@ function Field({ name, value, onChange }) {
           data-testid={testId}
           value={REPORT_TIMESTAMP_POLICIES.includes(value) ? value : DEFAULT_ENGINEERING_SETTINGS.reportTimestampPolicy}
           onChange={(e) => onChange(name, e.target.value)}
-          style={inputStyle}
+          className="ws-select w-full"
         >
           {REPORT_TIMESTAMP_POLICIES.map((policy) => (
-            <option key={policy} value={policy}>{policy}</option>
+            <option key={policy} value={policy}>
+              {policy}
+            </option>
           ))}
         </select>
       ) : isBoolean ? (
-        <select data-testid={testId} value={String(value)} onChange={(e) => onChange(name, e.target.value === 'true')} style={inputStyle}>
+        <select
+          data-testid={testId}
+          value={String(value)}
+          onChange={(e) => onChange(name, e.target.value === 'true')}
+          className="ws-select w-full"
+        >
           <option value="true">true</option>
           <option value="false">false</option>
         </select>
       ) : (
-        <input data-testid={testId} value={value ?? ''} type={isNumber ? 'number' : 'text'} step="any"
-          min={isRackSpacing ? 0 : undefined} aria-invalid={invalidSpacing}
-          onChange={(e) => onChange(name, isRackSpacing ? readFiniteNumber(e.target.value) : isNumber ? Number(e.target.value) : e.target.value)} style={inputStyle} />
+        <input
+          data-testid={testId}
+          value={value ?? ''}
+          type={isNumber ? 'number' : 'text'}
+          step="any"
+          min={isRackSpacing ? 0 : undefined}
+          aria-invalid={invalidSpacing}
+          onChange={(e) =>
+            onChange(
+              name,
+              isRackSpacing
+                ? readFiniteNumber(e.target.value)
+                : isNumber
+                  ? Number(e.target.value)
+                  : e.target.value,
+            )
+          }
+          className="ws-input w-full font-mono"
+        />
       )}
-      {invalidSpacing && <span role="alert" style={{ color: '#fca5a5' }}>Enter a finite, non-negative clearance in millimeters.</span>}
+      {invalidSpacing && (
+        <span role="alert" className="text-red-300 text-[11px]">
+          Enter a finite, non-negative clearance in millimeters.
+        </span>
+      )}
     </label>
   );
 }
-
-const inputStyle = { background: '#0f172a', color: '#f8fafc', border: '1px solid #334155', borderRadius: 8, padding: 8 };
 
 /** Edit persisted project defaults. Rack clearance is stored in millimeters. */
 export const SettingsTab = () => {
@@ -76,24 +113,52 @@ export const SettingsTab = () => {
   const contractHash = hashEngineeringSettings(engineeringDefaults);
 
   return (
-    <div style={{ padding: 24, color: '#fff', overflow: 'auto', height: '100%' }}>
-      <h2 style={{ marginTop: 0 }}>Settings / Defaults</h2>
-      <p style={{ color: '#cbd5e1' }}>Changing settings marks current results stale/recalculation required.</p>
-      <div data-testid="settings-contract-hash" style={{ color: '#94a3b8', fontSize: 12, marginBottom: 16 }}>
-        Contract Hash: {contractHash}
-      </div>
-      {resultsStale && <div data-testid="settings-results-stale-banner" style={{ background: '#422006', border: '1px solid #f59e0b', color: '#fde68a', borderRadius: 10, padding: 12, marginBottom: 16 }}>Current results are stale. Recalculate before issuing a report.</div>}
-      <div style={{ display: 'grid', gap: 18 }}>
-        {SETTINGS_GROUPS.map((group) => (
-          <section key={group} style={{ background: '#111827', border: '1px solid #334155', borderRadius: 12, padding: 16 }}>
-            <h3 style={{ marginTop: 0 }}>{group}</h3>
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(230px, 1fr))', gap: 12 }}>
-              {(fieldGroups[group] || []).map((field) => (
-                <Field key={field} name={field} value={engineeringDefaults[field]} onChange={setEngineeringDefault} />
-              ))}
-            </div>
-          </section>
-        ))}
+    <div className="ws-page custom-scrollbar">
+      <div className="max-w-5xl space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-3">
+          <div>
+            <h2 className="m-0 text-lg font-bold text-slate-100 flex items-center gap-2">
+              <SettingsIcon size={18} className="text-sky-400" aria-hidden="true" />
+              <span>Settings / Defaults</span>
+            </h2>
+            <p className="m-0 mt-1 text-xs text-slate-300">
+              Changing settings marks current results stale/recalculation required.
+            </p>
+          </div>
+          <div data-testid="settings-contract-hash" className="font-mono text-[11px] text-slate-400 bg-[#091020] border border-slate-800 rounded px-2.5 py-1">
+            Contract Hash: {contractHash}
+          </div>
+        </div>
+
+        {resultsStale && (
+          <div
+            data-testid="settings-results-stale-banner"
+            className="rounded-lg bg-amber-950/60 border border-amber-500/70 text-amber-100 px-3.5 py-2.5 text-xs font-semibold flex items-center gap-2"
+          >
+            <AlertTriangle size={15} className="text-amber-400 shrink-0" aria-hidden="true" />
+            <span>Current results are stale. Recalculate before issuing a report.</span>
+          </div>
+        )}
+
+        <div className="grid gap-3.5">
+          {SETTINGS_GROUPS.map((group) => (
+            <section key={group} className="ws-card">
+              <div className="ws-card-header">
+                <span>{group}</span>
+              </div>
+              <div className="p-4 grid grid-cols-[repeat(auto-fit,minmax(230px,1fr))] gap-3">
+                {(fieldGroups[group] || []).map((field) => (
+                  <Field
+                    key={field}
+                    name={field}
+                    value={engineeringDefaults[field]}
+                    onChange={setEngineeringDefault}
+                  />
+                ))}
+              </div>
+            </section>
+          ))}
+        </div>
       </div>
     </div>
   );

@@ -23,6 +23,7 @@ export const getUnitLabel = (unitSystem, type) => {
       case 'length': return 'ft';
       case 'shortLength': return 'in';
       case 'force': return 'lbs';
+      case 'moment': return 'in-lbf';
       case 'pressure': return 'PSI';
       case 'temp': return '°F';
       default: return '';
@@ -32,6 +33,7 @@ export const getUnitLabel = (unitSystem, type) => {
       case 'length': return 'm';
       case 'shortLength': return 'mm';
       case 'force': return 'N';
+      case 'moment': return 'N·m';
       case 'pressure': return 'MPa';
       case 'temp': return '°C';
       default: return '';
@@ -52,6 +54,7 @@ export const formatUnit = (unitSystem, type, value, decimals = 2) => {
     case 'length': converted = ImperialToMetric.ft_to_m(value); break;
     case 'shortLength': converted = ImperialToMetric.in_to_mm(value); break;
     case 'force': converted = ImperialToMetric.lbs_to_N(value); break;
+    case 'moment': converted = ImperialToMetric.lbs_in_to_Nm(value); break;
     case 'pressure': converted = ImperialToMetric.psi_to_MPa(value); break;
     case 'temp': converted = ImperialToMetric.F_to_C(value); break;
     default: break;
@@ -66,12 +69,12 @@ export const projectDisplayUnit = (projectUnitSystem) =>
 export function inputFromDisplay(unitSystem, type, value) {
   const n = Number(value);
   if (unitSystem !== 'Metric') return n;
-  const conversions = { length: MetricToImperial.m_to_ft, shortLength: MetricToImperial.mm_to_in, temp: MetricToImperial.C_to_F, pressure: MetricToImperial.MPa_to_psi };
+  const conversions = { length: MetricToImperial.m_to_ft, shortLength: MetricToImperial.mm_to_in, temp: MetricToImperial.C_to_F, pressure: MetricToImperial.MPa_to_psi, force: MetricToImperial.N_to_lbs, moment: MetricToImperial.Nm_to_lbs_in };
   return conversions[type]?.(n) ?? n;
 }
 
 export function inputForDisplay(unitSystem, type, value) {
   if (unitSystem !== 'Metric') return value;
-  const conversions = { length: ImperialToMetric.ft_to_m, shortLength: ImperialToMetric.in_to_mm, temp: ImperialToMetric.F_to_C, pressure: ImperialToMetric.psi_to_MPa };
+  const conversions = { length: ImperialToMetric.ft_to_m, shortLength: ImperialToMetric.in_to_mm, temp: ImperialToMetric.F_to_C, pressure: ImperialToMetric.psi_to_MPa, force: ImperialToMetric.lbs_to_N, moment: ImperialToMetric.lbs_in_to_Nm };
   return conversions[type]?.(value) ?? value;
 }

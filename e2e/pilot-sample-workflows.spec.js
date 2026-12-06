@@ -91,11 +91,16 @@ test.describe.serial('Phase 4 [SIMULATED]: synthetic UI pilot suite across all 5
     await page.getByTestId('pipe-solver-profile-Vx2').fill('12');
     await page.getByTestId('pipe-solver-profile-Vy').fill('24');
     await page.getByText('Size (in - Nominal):').locator('..').locator('input').fill('6');
-    await page.getByText(/^Temp \(/).locator('..').locator('input').fill('400');
+    await page.getByTestId('pipe-solver-2d-operating-temp').fill('300');
+    await page.getByTestId('run-2d-calculation').click();
+    const beforeTemperatureChange = await page.evaluate(() => window.useAppStore.getState().activeReportContext.result.axes.X.delta);
+    await page.getByTestId('pipe-solver-2d-operating-temp').fill('400');
+    await expect(page.getByTestId('pipe-solver-2d-operating-temp')).toHaveValue('400');
     await page.getByTestId('run-2d-calculation').click();
     await expect(page.getByTestId('2d-calculation-results')).toContainText('SCREENING_ONLY');
 
     const ctx = await page.evaluate(() => window.useAppStore.getState().activeReportContext);
+    expect(ctx.result.axes.X.delta).not.toBeCloseTo(beforeTemperatureChange, 8);
     const comparisons = buildComparisons(
       { overallStatus: ctx.result.status, axes: ctx.result.axes },
       sample.expected,
@@ -258,13 +263,13 @@ test.describe.serial('Phase 4 [SIMULATED]: synthetic UI pilot suite across all 5
     await page.getByTestId('nav-tab-simpAnalysis').click();
     await page.getByTestId('pipe-solver-subtab-piperack').click();
     await page.getByTestId('pipe-solver-methodology').selectOption(sample.methodology);
-    while (await page.locator('[data-testid="tab-panel-simpAnalysis"] button:has-text("X")').count() > 1) {
-      await page.locator('[data-testid="tab-panel-simpAnalysis"] button:has-text("X")').last().click();
+    while (await page.locator('[data-testid="tab-panel-simpAnalysis"] button[title^="Remove Line "]').count() > 1) {
+      await page.locator('[data-testid="tab-panel-simpAnalysis"] button[title^="Remove Line "]').last().click();
     }
     await page.getByText(/^Anchor Dist \(/).locator('..').locator('input').fill('160');
     await page.getByText(/^Spacing Step \(/).locator('..').locator('input').fill('3');
     await page.getByText('Size (NPS):').first().locator('..').locator('input').fill('8');
-    await page.getByText(/^Temp \(/).first().locator('..').locator('input').fill('400');
+    await page.getByTestId(/^rack-operating-temp-/).first().fill('400');
     await page.getByTestId('run-pipe-rack-calculation').click();
     await expect(page.getByTestId('pipe-rack-result-status')).toHaveText('SCREENING_ONLY');
 
@@ -315,17 +320,17 @@ test.describe.serial('Phase 4 [SIMULATED]: synthetic UI pilot suite across all 5
     await page.getByTestId('nav-tab-simpAnalysis').click();
     await page.getByTestId('pipe-solver-subtab-piperack').click();
     await page.getByTestId('pipe-solver-methodology').selectOption(sample.methodology);
-    while (await page.locator('[data-testid="tab-panel-simpAnalysis"] button:has-text("X")').count() > 1) {
-      await page.locator('[data-testid="tab-panel-simpAnalysis"] button:has-text("X")').last().click();
+    while (await page.locator('[data-testid="tab-panel-simpAnalysis"] button[title^="Remove Line "]').count() > 1) {
+      await page.locator('[data-testid="tab-panel-simpAnalysis"] button[title^="Remove Line "]').last().click();
     }
     await page.getByRole('button', { name: '+ Add' }).click();
     await expect(page.getByText('Piping Lines (2)')).toBeVisible();
     await page.getByText(/^Anchor Dist \(/).locator('..').locator('input').fill('200');
     await page.getByText(/^Spacing Step \(/).locator('..').locator('input').fill('3');
     await page.getByText('Size (NPS):').nth(0).locator('..').locator('input').fill('10');
-    await page.getByText(/^Temp \(/).nth(0).locator('..').locator('input').fill('500');
+    await page.getByTestId(/^rack-operating-temp-/).nth(0).fill('500');
     await page.getByText('Size (NPS):').nth(1).locator('..').locator('input').fill('6');
-    await page.getByText(/^Temp \(/).nth(1).locator('..').locator('input').fill('350');
+    await page.getByTestId(/^rack-operating-temp-/).nth(1).fill('350');
     await page.getByTestId('run-pipe-rack-calculation').click();
     await expect(page.getByTestId('pipe-rack-result-status')).toHaveText('SCREENING_ONLY');
 

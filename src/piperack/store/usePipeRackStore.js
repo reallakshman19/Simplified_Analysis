@@ -1,3 +1,4 @@
+import {inheritedValue} from '../../core/settings/resolveFrameSettings.js';
 import { create } from 'zustand';
 import { useAppStore } from '../../store/appStore.js';
 import { resolveEngineeringSettings } from '../../core/settings/resolveEngineeringSettings.js';
@@ -26,11 +27,14 @@ function buildInitialRackState() {
       anchorDistanceFt: 200, // Distance between anchors (straight run)
       defaultSpacingFt: resolved.defaultSpacingFt, // Standard spacing step
       allowableStressPsi: resolved.allowableStressPsi, // SA limit
+      tInstall: resolved.defaultInstallTemp_F,
+      frictionFactor: resolved.rackFrictionFactor,
     },
     isMockSession: false,
 
     // Advanced Structural Constraints
     structuralSettings: {
+      rackSpacingMargin: resolved.rackSpacingMargin,
       bowingMultiplier: 0.15,
       beamWidth_mm: 300,
       gussetGap_mm: 100,
@@ -62,10 +66,10 @@ function buildInitialRackState() {
         hasFlange: true,
         stagger: true,
         hasVessel: false,
-        vesselData: { R_mm: 800, T_mm: 20, r_n_mm: 100, f_MPa: 138 },
+        vesselData: undefined,
         tier: 1,
         slotIndex: 0,
-        loop_order: 0,
+        loop_order: null,
         spacing_override: null,
         userOrderIndex: null, // null implies auto-berthing
         color: '#38bdf8',
@@ -75,6 +79,7 @@ function buildInitialRackState() {
 
     // Calculation Results
     results: null,
+    spatialProjectResult:null,
     sectionLayout: null, // Holds X,Y coords for the Advanced Section Creator
     logStream: [],
     logSequence: 0,
@@ -89,26 +94,28 @@ export const usePipeRackStore = create((set, get) => ({
     if (state.isMockSession && !force) return state;
     const next = useAppStore.getState().getResolvedEngineeringSettings();
     const prev = previousDefaults ? resolveEngineeringSettings(previousDefaults) : null;
-    const pick = (currentVal, prevDefault, nextDefault) => (
-      force || !prev || currentVal === prevDefault ? nextDefault : currentVal
-    );
+    const pick=(key,current,previous,next,structural=false)=>inheritedValue({current,previous,next,explicit:(structural?state.structuralSettings:state.globalSettings).defaultOverrides?.includes(key),force});
     return {
       globalSettings: {
         ...state.globalSettings,
-        defaultSpacingFt: pick(state.globalSettings.defaultSpacingFt, prev?.defaultSpacingFt, next.defaultSpacingFt),
-        allowableStressPsi: pick(state.globalSettings.allowableStressPsi, prev?.allowableStressPsi, next.allowableStressPsi),
+        defaultSpacingFt: pick('defaultSpacingFt',state.globalSettings.defaultSpacingFt, prev?.defaultSpacingFt, next.defaultSpacingFt),
+        allowableStressPsi: pick('allowableStressPsi',state.globalSettings.allowableStressPsi, prev?.allowableStressPsi, next.allowableStressPsi),
+        tInstall: pick('tInstall',state.globalSettings.tInstall, prev?.defaultInstallTemp_F, next.defaultInstallTemp_F),
+        frictionFactor: pick('frictionFactor',state.globalSettings.frictionFactor, prev?.rackFrictionFactor, next.rackFrictionFactor),
       },
+      structuralSettings:{...state.structuralSettings,rackSpacingMargin:pick('rackSpacingMargin',state.structuralSettings.rackSpacingMargin,prev?.rackSpacingMargin,next.rackSpacingMargin,true)},
+      lines:state.lines.map(line=>({...line,...(line.inheritMaterial?{material:next.defaultMaterial}:{}),...(line.inheritOperateTemp?{tOperate:next.defaultOperateTemp_F}:{})})),
     };
   }),
 
   toggleSectionCreator: (isOpen) => set({ isSectionCreatorOpen: isOpen }),
 
   updateGlobalSetting: (key, value) => set((state) => ({
-    globalSettings: { ...state.globalSettings, [key]: value }
+    globalSettings: { ...state.globalSettings, [key]: value,defaultOverrides:[...new Set([...(state.globalSettings.defaultOverrides??[]),key])] }
   })),
 
   updateStructuralSetting: (key, value) => set((state) => ({
-    structuralSettings: { ...state.structuralSettings, [key]: value }
+    structuralSettings: { ...state.structuralSettings, [key]: value,defaultOverrides:[...new Set([...(state.structuralSettings.defaultOverrides??[]),key])] }
   })),
 
   updateTierElevation: (tierNum, elev_mm) => set((state) => ({
@@ -122,7 +129,11 @@ export const usePipeRackStore = create((set, get) => ({
   })),
 
   addLine: () => set((state) => {
-    const newId = `L${state.lines.length + 1}`;
+    const nextIndex = state.lines.reduce((max, item) => {
+      const match = /^L(\d+)$/.exec(item?.id || '');
+      return match ? Math.max(max, Number(match[1])) : max;
+    }, 0) + 1;
+    const newId = `L${nextIndex}`;
     const resolved = useAppStore.getState().getResolvedEngineeringSettings();
 
     // Deterministic color assignment keeps engineering snapshots reproducible.
@@ -136,16 +147,18 @@ export const usePipeRackStore = create((set, get) => ({
       service: 'Process-Gas',
       material: resolved.defaultMaterial,
       tOperate: resolved.defaultOperateTemp_F,
+      inheritMaterial: true,
+      inheritOperateTemp: true,
       insulationThk: 0,
       guide_mm: 50,
       flange: '150#',
       hasFlange: true,
       stagger: true,
       hasVessel: false,
-      vesselData: { R_mm: 800, T_mm: 20, r_n_mm: 100, f_MPa: 138 },
+      vesselData: undefined,
       tier: 1,
       slotIndex: 0,
-      loop_order: 0,
+      loop_order: null,
       spacing_override: null,
       userOrderIndex: null,
       color,
@@ -159,7 +172,7 @@ export const usePipeRackStore = create((set, get) => ({
   })),
 
   updateLine: (id, key, value) => set((state) => ({
-    lines: state.lines.map(l => l.id === id ? { ...l, [key]: value } : l)
+    lines: state.lines.map(l => l.id === id ? { ...l, [key]: value, ...(key==='material'?{inheritMaterial:false}:key==='tOperate'?{inheritOperateTemp:false}:{}) } : l)
   })),
 
   updateLineOverride: (id, dimKey, value) => set((state) => {
@@ -283,8 +296,8 @@ export const usePipeRackStore = create((set, get) => ({
       // C = (F - 32) * 5/9
       const tempC = (l.tOperate - 32) * (5/9);
       const w_s = (l.sizeNps || 0) / 10;
-      const w_t = tempC / 240;
-      const w_total = w_s + w_t;
+      const w_t = Math.max(0, tempC / 240);
+      const w_total = w_s * w_t;
 
       return {
         ...l,
@@ -300,7 +313,7 @@ export const usePipeRackStore = create((set, get) => ({
 
     const baseSeq = state.logSequence || 0;
     const detailedLogs = updatedLines.map((l, idx) =>
-      `[${formatRackSeq(baseSeq + idx + 1)}] [SMART_TIER] ${l.id} (${l.service}) -> Tier ${l.tier} | W_s(${l.w_s.toFixed(2)}) + W_t(${l.w_t.toFixed(2)}) = ${l.loop_order.toFixed(2)}`
+      `[${formatRackSeq(baseSeq + idx + 1)}] [SMART_TIER] ${l.id} (${l.service}) -> Tier ${l.tier} | W_s(${l.w_s.toFixed(2)}) * W_t(${l.w_t.toFixed(2)}) = ${l.loop_order.toFixed(2)}`
     );
 
     return {
@@ -316,6 +329,7 @@ export const usePipeRackStore = create((set, get) => ({
   }),
 
   setResults: (results) => set({ results }),
+  setSpatialProjectResult: spatialProjectResult=>set({spatialProjectResult}),
   setSectionLayout: (layout) => set({ sectionLayout: layout }),
 
   exportState: ({ timestamp = null } = {}) => {
@@ -341,6 +355,7 @@ export const usePipeRackStore = create((set, get) => ({
       structuralSettings: clean.structuralSettings || state.structuralSettings,
       lines: clean.lines || state.lines,
       results: clean.results || null,
+      spatialProjectResult:null,
       sectionLayout: clean.sectionLayout || null,
       logStream: [...state.logStream.slice(-99), `[IMPORT] Loaded ${PIPE_RACK_STATE_SCHEMA_VERSION} pipe rack snapshot.`],
     };
@@ -371,7 +386,8 @@ export const usePipeRackStore = create((set, get) => ({
 }));
 
 usePipeRackStore.subscribe((state, previous) => {
-  if (state.lines !== previous.lines || state.globalSettings !== previous.globalSettings) {
+  if (state.lines !== previous.lines || state.globalSettings !== previous.globalSettings || state.structuralSettings !== previous.structuralSettings) {
+    if(state.spatialProjectResult)usePipeRackStore.setState({spatialProjectResult:null});
     useAppStore.getState().markResultsStale();
     if (state.results && state.results === previous.results) usePipeRackStore.setState({ results: null });
   } else if (state.results && previous.results && state.results !== previous.results) {

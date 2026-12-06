@@ -7,7 +7,6 @@ import { Viewer3DTab } from './components/Viewer3DTab';
 import SketcherTab from './sketcher/SketcherTab';
 import { AnalysisTab } from './3d-analysis';
 import { ErrorBoundary } from './components/ErrorBoundary';
-import { TabQualificationBanner } from './benchmarking/TabQualificationBanner';
 import { resolveSimplifiedTabId } from './config/uiTabs';
 import './App.css';
 
@@ -38,10 +37,12 @@ function App() {
   };
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', height: '100vh', fontFamily: 'sans-serif', background: '#0f172a' }}>
-      <TopNav />
-      <TabQualificationBanner tabId={activeTab} />
-      <main data-testid={`tab-panel-${activeTab}`} style={{ display: 'flex', flex: 1, minHeight: 0, flexDirection: 'column' }}>
+    <div className="ws-shell">
+      <TopNav activeTab={activeTab} />
+      <main
+        data-testid={`tab-panel-${activeTab}`}
+        className="flex flex-1 min-h-0 flex-col overflow-hidden bg-[var(--ws-bg-canvas)]"
+      >
         {tabPanels[activeTab]}
       </main>
     </div>

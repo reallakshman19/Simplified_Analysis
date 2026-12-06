@@ -56,7 +56,7 @@ export function canonicalToGC3D(geometry, options = {}) {
     const restraint = String(node.restraint || '').toLowerCase();
     const roles = node.meta?.sourceRoles || [];
     const supportType = count > 0 && ['anchor', 'guide', 'support'].includes(restraint) ? restraint : '';
-    let type = supportType || 'free';
+    let type = node.meta?.sketcherType || supportType || 'free';
     if (roles.includes('tee-origin')) type = 'tee';
     else if (roles.includes('olet-origin')) type = 'olet';
     else if (count === 2 && roles.includes('centre-point')) type = 'elbow';
@@ -66,7 +66,8 @@ export function canonicalToGC3D(geometry, options = {}) {
       label: node.id,
       sourceComponentUid: node.sourceComponentUid,
       supportType,
-      supportTag: node.meta?.supportComponentUids?.[0] || '',
+      supportTag: node.meta?.sketcherSupport?.supportTag || node.meta?.supportComponentUids?.[0] || '',
+      restraint: structuredClone(node.meta?.sketcherSupport?.restraint || {}),
       meta: structuredClone(node.meta || {}),
     };
   }

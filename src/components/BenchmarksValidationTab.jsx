@@ -1,4 +1,5 @@
 import React from 'react';
+import { CheckSquare, Download, Play } from 'lucide-react';
 import { useExtendedStore } from '../calc-extended/store/useExtendedStore';
 import { BenchmarkFixturePanel } from '../benchmarking/BenchmarkFixturePanel';
 import { useAppStore } from '../store/appStore';
@@ -7,27 +8,7 @@ import { engineeringMockCatalog, mockGroups } from '../mocks/engineeringMockCata
 import { uiTabs } from '../config/uiTabs';
 import { TabQualificationBadge } from '../benchmarking/TabQualificationBadge';
 import { tabBenchmarkSuite } from '../benchmarking/tabBenchmarkSnapshot';
-
-const cardStyle = {
-  background: '#111827',
-  border: '1px solid #334155',
-  borderRadius: 12,
-  padding: 14,
-  display: 'flex',
-  flexDirection: 'column',
-  gap: 8,
-  minHeight: 180
-};
-
-const buttonStyle = {
-  border: '1px solid #3b82f6',
-  background: '#1d4ed8',
-  color: '#fff',
-  borderRadius: 8,
-  padding: '8px 10px',
-  cursor: 'pointer',
-  fontWeight: 700
-};
+import { StatusBadge } from '../ui';
 
 function downloadQualificationEvidence() {
   const blob = new Blob([`${JSON.stringify(tabBenchmarkSuite, null, 2)}\n`], { type: 'application/json' });
@@ -43,35 +24,50 @@ function downloadQualificationEvidence() {
 
 function QualificationOverview() {
   return (
-    <section data-testid="tab-qualification-overview" style={{ marginBottom: 28 }}>
-      <div style={{ alignItems: 'center', display: 'flex', gap: 12, justifyContent: 'space-between' }}>
+    <section data-testid="tab-qualification-overview" className="ws-card p-4 mb-6">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h3 style={{ color: '#e2e8f0', marginBottom: 4 }}>Visible Tab Qualification</h3>
-          <div data-testid="tab-qualification-semantic-hash" style={{ color: '#94a3b8', fontFamily: 'monospace', fontSize: 11 }}>
+          <h3 className="m-0 mb-1 text-sm font-bold text-slate-100">Visible Tab Qualification</h3>
+          <div data-testid="tab-qualification-semantic-hash" className="text-slate-400 font-mono text-[11px]">
             {tabBenchmarkSuite.semanticHash}
           </div>
         </div>
-        <button data-testid="download-tab-qualification" onClick={downloadQualificationEvidence} style={buttonStyle} type="button">
-          Download evidence JSON
+        <button
+          data-testid="download-tab-qualification"
+          onClick={downloadQualificationEvidence}
+          className="ws-btn ws-btn-primary"
+          type="button"
+        >
+          <Download size={13} aria-hidden="true" />
+          <span>Download evidence JSON</span>
         </button>
       </div>
-      <div style={{ display: 'grid', gap: 10, gridTemplateColumns: 'repeat(auto-fit, minmax(230px, 1fr))', marginTop: 14 }}>
+
+      <div className="grid gap-2.5 grid-cols-[repeat(auto-fit,minmax(230px,1fr))] mt-3.5">
         {uiTabs.map((tab) => {
           const summary = tabBenchmarkSuite.tabs.find((item) => item.tabId === tab.id);
           const results = tabBenchmarkSuite.results.filter((item) => item.tabId === tab.id);
           return (
-            <details data-testid={`qa-tab-status-${tab.id}`} key={tab.id} style={{ background: '#111827', border: '1px solid #334155', borderRadius: 10, padding: 12 }}>
-              <summary style={{ alignItems: 'center', cursor: 'pointer', display: 'flex', gap: 8 }}>
-                <strong style={{ color: '#f8fafc' }}>{tab.label}</strong>
-                <span style={{ marginLeft: 'auto' }}><TabQualificationBadge compact={false} tabId={tab.id} /></span>
+            <details
+              data-testid={`qa-tab-status-${tab.id}`}
+              key={tab.id}
+              className="bg-[#091020] border border-slate-700/90 rounded-lg p-3"
+            >
+              <summary className="flex items-center gap-2 cursor-pointer select-none">
+                <strong className="text-slate-100 text-xs">{tab.label}</strong>
+                <span className="ml-auto">
+                  <TabQualificationBadge compact={false} tabId={tab.id} />
+                </span>
               </summary>
-              <div style={{ color: '#94a3b8', fontSize: 11, marginTop: 10 }}>
+              <div className="text-slate-400 text-[11px] mt-2.5">
                 {summary?.passedCases || 0} passed · {summary?.failedCases || 0} failed · {summary?.notRunCases || 0} not run
               </div>
               {results.map((result) => (
-                <div key={result.caseId} style={{ borderTop: '1px solid #1e293b', marginTop: 8, paddingTop: 8 }}>
-                  <div style={{ color: '#cbd5e1', fontFamily: 'monospace', fontSize: 10 }}>{result.caseId}</div>
-                  <div style={{ color: '#64748b', fontSize: 10 }}>{result.evidenceBasis} · {result.status}</div>
+                <div key={result.caseId} className="border-t border-slate-800 mt-2 pt-2">
+                  <div className="text-slate-200 font-mono text-[10px]">{result.caseId}</div>
+                  <div className="text-slate-400 text-[10px]">
+                    {result.evidenceBasis} · {result.status}
+                  </div>
                 </div>
               ))}
             </details>
@@ -87,51 +83,95 @@ function MockCard({ item, latestStatus }) {
   const Icon = getEngineeringIcon(item.iconId);
   const status = latestStatus?.[item.id] || item.latestStatus || 'NOT_RUN';
   return (
-    <div data-testid={`benchmark-card-${item.id}`} style={cardStyle}>
-      <div style={{ display: 'flex', gap: 10, alignItems: 'center' }}>
-        <div style={{ background: '#0f172a', padding: 8, borderRadius: 8, color: '#60a5fa' }}><Icon size={20} /></div>
-        <div>
-          <div style={{ color: '#f8fafc', fontWeight: 800 }}>{item.caseId || item.id}</div>
-          <div style={{ color: '#cbd5e1', fontSize: 13 }}>{item.title}</div>
+    <div
+      data-testid={`benchmark-card-${item.id}`}
+      className="ws-card p-3.5 flex flex-col gap-2 min-h-[180px]"
+    >
+      <div className="flex gap-2.5 items-center">
+        <div className="bg-[#091020] border border-slate-800 p-2 rounded-lg text-sky-400 shrink-0">
+          <Icon size={18} />
+        </div>
+        <div className="min-w-0">
+          <div className="text-slate-100 font-bold text-xs font-mono truncate">{item.caseId || item.id}</div>
+          <div className="text-slate-300 text-xs truncate">{item.title}</div>
         </div>
       </div>
-      <div style={{ color: '#94a3b8', fontSize: 12 }}>Module: {item.module}</div>
-      <div style={{ color: '#94a3b8', fontSize: 12 }}>Method: {item.methodId}</div>
-      <div style={{ color: '#e2e8f0', fontSize: 12 }}>Expected: {item.expectedSummary}</div>
-      <div style={{ color: status === 'PASSED' ? '#22c55e' : '#fbbf24', fontSize: 12, fontWeight: 700 }}>Latest status: {status}</div>
-      <div style={{ color: '#64748b', fontSize: 11, wordBreak: 'break-all' }}>{item.benchmarkFixture}</div>
-      <button data-testid={`load-benchmark-${item.id}`} style={buttonStyle} onClick={() => { if (item.loadTargetSubTab) useExtendedStore.getState().setActiveSubTab(item.loadTargetSubTab); loadBenchmarkMock(item); }}>{item.launchMode === 'fixture' ? 'Run benchmark fixture' : 'Load Benchmark Mock'}</button>
+
+      <div className="text-slate-400 text-[11px]">Module: {item.module}</div>
+      <div className="text-slate-400 text-[11px]">Method: {item.methodId}</div>
+      <div className="text-slate-200 text-xs">Expected: {item.expectedSummary}</div>
+
+      <div className="flex items-center gap-2 text-xs font-semibold">
+        <span className="text-slate-400 text-[11px]">Latest status:</span>
+        <StatusBadge status={status} />
+      </div>
+
+      <div className="text-slate-500 font-mono text-[10.5px] break-all">{item.benchmarkFixture}</div>
+
+      <button
+        type="button"
+        data-testid={`load-benchmark-${item.id}`}
+        className="ws-btn ws-btn-primary mt-auto w-full"
+        onClick={() => {
+          if (item.loadTargetSubTab) useExtendedStore.getState().setActiveSubTab(item.loadTargetSubTab);
+          loadBenchmarkMock(item);
+        }}
+      >
+        <Play size={12} aria-hidden="true" />
+        <span>{item.launchMode === 'fixture' ? 'Run benchmark fixture' : 'Load Benchmark Mock'}</span>
+      </button>
     </div>
   );
 }
 
 export function BenchmarksValidationTab() {
   const currentBenchmarkMock = useAppStore((state) => state.currentBenchmarkMock);
-  const latestStatus = engineeringMockCatalog.reduce((acc, item) => ({ ...acc, [item.id]: item.latestStatus }), {});
+  const latestStatus = engineeringMockCatalog.reduce(
+    (acc, item) => ({ ...acc, [item.id]: item.latestStatus }),
+    {},
+  );
   return (
-    <div data-testid="benchmarks-validation-tab" style={{ padding: 24, color: '#fff', overflow: 'auto', height: '100%' }}>
-      <h2 style={{ marginTop: 0 }}>Benchmarks / Validation</h2>
-      <p style={{ color: '#cbd5e1' }}>
-        The tab summary is recorded evidence, not a live qualification. Run the individual fixtures below to evaluate the current solver.
-      </p>
-      <QualificationOverview />
-      {currentBenchmarkMock && (
-        <div data-testid="current-benchmark-mock" style={{ background: '#422006', border: '1px solid #f59e0b', color: '#fde68a', padding: 12, borderRadius: 10, marginBottom: 18 }}>
-          Current benchmark mock: <b>{currentBenchmarkMock.id}</b> from {currentBenchmarkMock.benchmarkFixture}
+    <div data-testid="benchmarks-validation-tab" className="ws-page custom-scrollbar">
+      <div className="max-w-6xl space-y-5">
+        <div className="border-b border-slate-800 pb-3">
+          <h2 className="m-0 text-lg font-bold text-slate-100 flex items-center gap-2">
+            <CheckSquare size={18} className="text-sky-400" aria-hidden="true" />
+            <span>Benchmarks / Validation</span>
+          </h2>
+          <p className="m-0 mt-1 text-xs text-slate-300">
+            The tab summary is recorded evidence, not a live qualification. Run the individual fixtures below to evaluate the current solver.
+          </p>
         </div>
-      )}
-      {currentBenchmarkMock?.launchMode === 'fixture' && <BenchmarkFixturePanel mock={currentBenchmarkMock} />}
-      {mockGroups.map((group) => {
-        const items = engineeringMockCatalog.filter(group.match);
-        return (
-          <section key={group.title} style={{ marginBottom: 26 }}>
-            <h3 style={{ color: '#e2e8f0' }}>{group.title}</h3>
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: 14 }}>
-              {items.map((item) => <MockCard key={item.id} item={item} latestStatus={latestStatus} />)}
-            </div>
-          </section>
-        );
-      })}
+
+        <QualificationOverview />
+
+        {currentBenchmarkMock && (
+          <div
+            data-testid="current-benchmark-mock"
+            className="rounded-lg bg-amber-950/60 border border-amber-500/70 text-amber-100 px-3.5 py-2.5 text-xs"
+          >
+            Current benchmark mock: <b>{currentBenchmarkMock.id}</b> from {currentBenchmarkMock.benchmarkFixture}
+          </div>
+        )}
+
+        {currentBenchmarkMock?.launchMode === 'fixture' && (
+          <BenchmarkFixturePanel mock={currentBenchmarkMock} />
+        )}
+
+        {mockGroups.map((group) => {
+          const items = engineeringMockCatalog.filter(group.match);
+          return (
+            <section key={group.title} className="space-y-3">
+              <h3 className="m-0 text-sm font-bold text-slate-200">{group.title}</h3>
+              <div className="grid grid-cols-[repeat(auto-fit,minmax(280px,1fr))] gap-3.5">
+                {items.map((item) => (
+                  <MockCard key={item.id} item={item} latestStatus={latestStatus} />
+                ))}
+              </div>
+            </section>
+          );
+        })}
+      </div>
     </div>
   );
 }

@@ -495,7 +495,7 @@ test('Extended solver rejects unsupported specifications and exhausted wall befo
       [{ material: 'Unknown material' }, 'EXT_MATERIAL_UNSUPPORTED'],
       [{ pipeSize: 999 }, 'EXT_PIPE_SECTION_UNSUPPORTED'],
       [{ schedule: '999' }, 'EXT_PIPE_SECTION_UNSUPPORTED'],
-      [{ tOperate: 69 }, 'EXT_OPERATING_TEMPERATURE_OUT_OF_RANGE'],
+      [{ tOperate: -326 }, 'EXT_OPERATING_TEMPERATURE_OUT_OF_RANGE'],
       [{ tOperate: 5000 }, 'EXT_OPERATING_TEMPERATURE_OUT_OF_RANGE'],
       [{ tOperate: ' ' }, 'EXT_OPERATING_TEMPERATURE_OUT_OF_RANGE'],
       [{ corrosionAllowance: -0.1 }, 'EXT_WALL_ADJUSTMENTS_INVALID'],
