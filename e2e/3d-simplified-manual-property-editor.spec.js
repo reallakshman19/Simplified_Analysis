@@ -87,9 +87,7 @@ test.describe('Slice K — Sketcher manual engineering property editor', () => {
 
     const supportSummary = page.getByTestId('3d-simplified-support-load-summary');
 
-    await expect(supportSummary).toContainText(
-      `Support-load method: ${fixture.expected.supportLoadMethodId}`
-    );
+    await expect(supportSummary.locator(`[title="${fixture.expected.supportLoadMethodId}"]`)).toHaveCount(1); // method ID is the note title
     await expect(supportSummary).toContainText(
       `Total weight N: ${fixture.expected.totalWeight_N}`
     );

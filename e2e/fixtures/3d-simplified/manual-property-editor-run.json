@@ -68,7 +68,7 @@
   },
   "expected": {
     "validationStatus": "READY",
-    "supportLoadMethodId": "SL-E-SIMPLE-END-SUPPORT-WEIGHT-SHARE",
+    "supportLoadMethodId": "SL-E-THREE-MOMENT-CONTINUOUS-SPAN",
     "componentWeightsAssigned": 1,
     "totalWeight_N": 1014.601,
     "totalReaction_N": 1014.602,

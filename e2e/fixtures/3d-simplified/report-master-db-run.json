@@ -74,13 +74,13 @@
     "validationStatus": "READY",
     "reportId": "3DSC-SLICE-G-REPORT",
     "reportSchema": "3d-simplified-report-v1",
-    "supportLoadMethodId": "SL-E-SIMPLE-END-SUPPORT-WEIGHT-SHARE",
+    "supportLoadMethodId": "SL-E-THREE-MOMENT-CONTINUOUS-SPAN",
     "formulaIds": [
       "SL-E-001-PIPE-METAL-MASS",
       "SL-E-002-FLUID-MASS",
       "SL-E-003-INSULATION-MASS",
       "SL-E-004-COMPONENT-MASS",
-      "SL-E-005-SIMPLE-END-SUPPORT-REACTION"
+      "SL-E-THREE-MOMENT-CONTINUOUS-SPAN"
     ],
     "totalWeight_N": 1612.807,
     "supportReaction_N": 806.404,

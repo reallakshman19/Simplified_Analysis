@@ -39,9 +39,7 @@ test.describe('Slice E — 3D Simplified support loads', () => {
 
     const supportSummary = page.getByTestId('3d-simplified-support-load-summary');
 
-    await expect(supportSummary).toContainText(
-      `Support-load method: ${supportLoadFixture.expected.methodId}`
-    );
+    await expect(supportSummary.locator(`[title="${supportLoadFixture.expected.methodId}"]`)).toHaveCount(1); // method ID is the note title
     await expect(supportSummary).toContainText(
       `Total weight N: ${supportLoadFixture.expected.totalWeight_N}`
     );

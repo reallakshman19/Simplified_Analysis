@@ -81,9 +81,7 @@ test.describe('Slice H — full 2D Sketcher to 3D Simplified workflow', () => {
 
     const supportSummary = page.getByTestId('3d-simplified-support-load-summary');
 
-    await expect(supportSummary).toContainText(
-      `Support-load method: ${fixture.expected.supportLoadMethodId}`
-    );
+    await expect(supportSummary.locator(`[title="${fixture.expected.supportLoadMethodId}"]`)).toHaveCount(1); // method ID is the note title
     await expect(supportSummary).toContainText(
       `Total weight N: ${fixture.expected.totalWeight_N}`
     );
@@ -120,7 +118,7 @@ test.describe('Slice H — full 2D Sketcher to 3D Simplified workflow', () => {
     await expect(reportMarkdown).toContainText(String(fixture.expected.supportReaction_N));
     await expect(reportMarkdown).toContainText(fixture.expected.masterDbRowId);
     await expect(reportMarkdown).toContainText(fixture.expected.masterDbSource);
-    await expect(reportMarkdown).toContainText('Vertical support load only.');
+    await expect(reportMarkdown).toContainText('Vertical support load only, from weight.');
     await expect(reportMarkdown).toContainText('Master DB Provenance');
 
     for (const formulaId of fixture.expected.formulaIds) {
