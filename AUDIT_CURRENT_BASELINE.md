@@ -100,7 +100,7 @@ Max Rounded Numeric Error: 0
 3. `package.json` — adds:
    - `check` alias to `check:full`;
    - `ci:u0` aggregate script.
-4. `.github/workflows/u0-certification.yml` — CI workflow for install, full checks, QA checks, and build.
+4. `.github/workflows/u0-certification.yml` — removed 2026-12-06: it repeated `check:full` and `check:qa`, and its 37/37 benchmark guard is checked by `release-candidate.yml`. `npm run check:u0` still runs locally.
 
 ## Known residual work moved out of U0
 
