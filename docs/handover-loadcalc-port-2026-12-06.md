@@ -241,7 +241,7 @@ The checks, from `D:\Simplified_Analysis`. Set `npm_config_cache=D:/CodeE/_cache
 2. What is the source of Simplified's expansion and modulus tables? They match B31.3 Table C-1 at 300 °F. Where should SA825 values come from?
 3. Are the benchmark models (BM-01 to BM-15) synthetic, so one can serve as LOADCALC's second model?
 4. The company name and client spreadsheets (`docs/5900R-…xlsm`) are already committed in this **public** repo, from before this work. Keep them, or remove them?
-5. Guide lateral force: 3EIΔ/L³, 12EIΔ/L³, or a range between the two?
+5. ~~Guide lateral force: 3EIΔ/L³, 12EIΔ/L³, or a range between the two?~~ **Decided 2026-12-06: keep the range** (3EIΔ/L³ to 12EIΔ/L³, SCREENING), with the single 3EI value beside it.
 
 ## 9. Next 5 steps (planned)
 
@@ -294,6 +294,11 @@ Each step is one small PR. It starts only on the owner's yes, and ends with a re
   - The CSV goes in only through the owner's approval in the card. Pinned results do not change unless approved.
 - **Done when:** the CSV and the before/after table are in a LOADCALC PR, and the pinned results are unchanged.
 - **Needs the owner:** the table source and SA825 values (question 2), and a yes before any pinned number moves.
+- **Done (2026-12-06, reallakshman19/LOADCALC PR #14):**
+  - the proposal CSV covers CSS and SS316L; SA825 is left blank;
+  - the 1885S what-if at 309 °C gives movement and guide loads +11 %, with friction and vertical loads unchanged;
+  - fixed the CSV reader, which refused Excel files (it did not strip the byte-order mark);
+  - nothing is used until the owner approves the table in the card.
 
 ### Step 4: Frame-solver reference file for LOADCALC's Accuracy step (M, both repos)
 
@@ -305,6 +310,11 @@ Each step is one small PR. It starts only on the owner's yes, and ends with a re
   - The solve runs only in Simplified; LOADCALC just reads the file.
 - **Done when:** LOADCALC's Accuracy step shows 1885S against the reference, with a short report of misses.
 - **Needs the owner:** confirmation that running 1885S locally through Simplified is fine.
+- **Done (2026-12-06, reallakshman19/LOADCALC PR #15 and reallakshman19/Simplified_Analysis PR #10):**
+  - LOADCALC exports the sample model with the Run's own masses, and `scripts/frame-reference-from-model.mjs` solves it here (rests lift off);
+  - result: 19 of 31 supports within 10 % (EMPTY), 18 of 31 (OPE, HYD);
+  - the misses are near branch-offs, risers and line ends, and in the middle of line S8811951;
+  - report: LOADCALC `docs/frame-reference-1885s.md`.
 
 ### Step 5: Guide lateral force as a range (A3) (M)
 
@@ -317,6 +327,12 @@ Each step is one small PR. It starts only on the owner's yes, and ends with a re
   - 12EIΔ/L³ = 3,302 N.
 - **Done when:** the 2D Solver shows the range with both formulas, and the test pins the hand values.
 - **Needs the owner:** question 5 (keep the range, or pick one formula).
+- **Done (2026-12-06, reallakshman19/Simplified_Analysis PR #11):**
+  - the 2D Solver shows a "Range 3EI–12EI (SCREENING)" column beside the unchanged Force;
+  - U-loop rows get no range;
+  - the test pins 825 N to 3,302 N;
+  - the browser validation now finds table columns by header;
+  - **the owner chose to keep the range (question 5).**
 
 **After these steps:**
 - the three-moment hand-method view (span by span, for a trainee to follow);
