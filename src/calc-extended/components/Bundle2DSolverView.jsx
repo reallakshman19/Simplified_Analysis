@@ -907,6 +907,7 @@ export default function Bundle2DSolverView() {
                       <th className="ws-th">Expansion ({getUnitLabel(unitSystem, 'shortLength')})</th>
                       <th className="ws-th">Bending Leg ({getUnitLabel(unitSystem, 'length')})</th>
                       <th className="ws-th">Force ({getUnitLabel(unitSystem, 'force')})</th>
+                      <th className="ws-th" title="Guide lateral force range: 3EIΔ/L³ (leg free to rotate at the far end) to 12EIΔ/L³ (both ends held against rotation). SCREENING; the Force column keeps the single 3EIΔ/L³ value.">Range 3EI–12EI ({getUnitLabel(unitSystem, 'force')}, SCREENING)</th>
                       <th className="ws-th">Stress ({getUnitLabel(unitSystem, 'pressure')})</th>
                       <th className="ws-th">Status</th>
                     </tr>
@@ -921,6 +922,7 @@ export default function Bundle2DSolverView() {
                           <td className="ws-td font-mono">{formatUnit(unitSystem, 'shortLength', row.delta, 3)}</td>
                           <td className="ws-td font-mono">{formatUnit(unitSystem, 'length', row.bendingLeg, 1)}</td>
                           <td className="ws-td font-mono">{formatUnit(unitSystem, 'force', row.force, 0)}</td>
+                          <td className="ws-td font-mono">{Number.isFinite(row.forceLower) && Number.isFinite(row.forceUpper) ? `${formatUnit(unitSystem, 'force', row.forceLower, 0)} – ${formatUnit(unitSystem, 'force', row.forceUpper, 0)}` : '—'}</td>
                           <td className="ws-td font-mono">{formatUnit(unitSystem, 'pressure', row.stress, 0)}</td>
                           <td className="ws-td">
                             <div className="flex items-center gap-2">

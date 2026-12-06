@@ -8,6 +8,15 @@ import { classifySimplified2DGeometry } from '../../core/solvers/simplified2d/cl
 import { PLANE_AXES, mergeConsecutiveMacroLegs, projectDirectionsToInches } from '../../core/solvers/simplified2d/simplified2dHelpers.js';
 import { buildManual2DProfile } from './buildManual2DProfile.js';
 
+export const GUIDE_FORCE_3EI = '3EI_DELTA_OVER_L3';
+export const GUIDE_FORCE_RANGE_LABEL = 'SCREENING';
+
+/** Lower 3EIΔ/L³ and upper 12EIΔ/L³ for a row whose single force is the 3EI form; none otherwise. */
+export function guideForceRange(row) {
+  if (row?.forceFormula !== GUIDE_FORCE_3EI || !Number.isFinite(row.force)) return { forceLower: null, forceUpper: null, forceRangeLabel: null };
+  return { forceLower: row.force, forceUpper: 4 * row.force, forceRangeLabel: GUIDE_FORCE_RANGE_LABEL };
+}
+
 const interpolateDB = (data,temp,key) => interpolateProperty(data,temp,key).value;
 
 function buildNotQualified2DResult({ code, message, methodology, methodologyLabel, maxStress = 20000 }) {
@@ -383,7 +392,7 @@ export function run2DScreeningSolver({
     const row = (axis, netDiff) => {
       const r = stats.axisReactions[axis];
       return { netDiff, bendingLeg: r.bendingLegIn/12, delta: r.delta*strainSign,
-        force: r.force*strainSign*forceMultiplier, stress:r.stress, maxStress,
+        force: r.force*strainSign*forceMultiplier, forceFormula: GUIDE_FORCE_3EI, stress:r.stress, maxStress,
         status:r.stress<=maxStress?'PASS':'FAIL' };
     };
     uRow = row(uAxis,signedNetU_ft);
@@ -399,6 +408,7 @@ export function run2DScreeningSolver({
       bendingLeg: legV / 12,
       delta: deltaU_in,
       force: forceSign(deltaU_in) * ((3 * E * I_eff * Math.abs(deltaU_in)) / Math.pow(legV, 3)) * forceMultiplier,
+      forceFormula: GUIDE_FORCE_3EI,
       stress: sU,
       maxStress,
       status: sU <= maxStress ? 'PASS' : 'FAIL',
@@ -408,6 +418,7 @@ export function run2DScreeningSolver({
       bendingLeg: legU / 12,
       delta: deltaV_in,
       force: forceSign(deltaV_in) * ((3 * E * I_eff * Math.abs(deltaV_in)) / Math.pow(legU, 3)) * forceMultiplier,
+      forceFormula: GUIDE_FORCE_3EI,
       stress: sV,
       maxStress,
       status: sV <= maxStress ? 'PASS' : 'FAIL',
@@ -420,6 +431,11 @@ export function run2DScreeningSolver({
     [wAxis]: { netDiff: 0, bendingLeg: 0, delta: 0, force: 0, stress: 0, maxStress, status: 'PASS' },
   };
 
+  // Guide lateral force as a SCREENING range (LOADCALC port step 5): the single
+  // value above is 3EIΔ/L³ (bending leg guided at one end, free to rotate at the
+  // other); 12EIΔ/L³ (both ends held against rotation) is 4 times it. The range
+  // is shown beside the single value, which stays.
+  for (const row of Object.values(axes)) Object.assign(row, guideForceRange(row));
   if (maxStress === null) for (const row of Object.values(axes)) row.status = 'UNDEFINED';
   const governingStress = Number.isFinite(stats.Scalc) ? stats.Scalc : Math.max(Math.abs(uRow.stress), Math.abs(vRow.stress));
   const isOverstressed = maxStress !== null && (governingStress > maxStress || s2d.status === 'FAIL' || Object.values(axes).some((a) => a.status === 'FAIL'));

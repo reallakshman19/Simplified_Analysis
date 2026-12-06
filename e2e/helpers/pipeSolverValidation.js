@@ -97,11 +97,21 @@ export async function expectAxisGrid(page, axes, showZeroAxes) {
       continue;
     }
     const cells = row.getByRole('cell');
-    await expect(cells.nth(1)).toHaveText(values.delta.toFixed(3));
-    await expect(cells.nth(2)).toHaveText(values.bendingLeg.toFixed(1));
-    await expect(cells.nth(3)).toHaveText(values.force.toFixed(0));
-    await expect(cells.nth(4)).toHaveText(values.stress.toFixed(0));
-    await expect(cells.nth(5)).toContainText(values.status);
+    // Columns by header text: the 2D Solver also shows a guide force range
+    // (3EI–12EI, SCREENING) after Force; the 3D Solver table does not.
+    const headers = await row.locator('xpath=ancestor::table[1]').getByRole('columnheader').allInnerTexts();
+    const col = (...names) => headers.findIndex((text) => names.some((name) => text.trim().toUpperCase().startsWith(name)));
+    await expect(cells.nth(col('EXPANSION', 'Δ'))).toHaveText(values.delta.toFixed(3));
+    await expect(cells.nth(col('BENDING LEG', 'B ('))).toHaveText(values.bendingLeg.toFixed(1));
+    await expect(cells.nth(col('FORCE'))).toHaveText(values.force.toFixed(0));
+    if (col('RANGE') >= 0) {
+      // A 3EI row shows force – 4×force; a loop-method row shows a dash.
+      const range = (await cells.nth(col('RANGE')).innerText()).trim();
+      const expected = `${values.force.toFixed(0)} – ${(4 * values.force).toFixed(0)}`;
+      expect(range === '—' || range === expected, `${axis} range "${range}" (expected "${expected}" or a dash)`).toBe(true);
+    }
+    await expect(cells.nth(col('STRESS'))).toHaveText(values.stress.toFixed(0));
+    await expect(cells.nth(col('STATUS'))).toContainText(values.status);
   }
 }
 
