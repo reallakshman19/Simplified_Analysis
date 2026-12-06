@@ -240,7 +240,7 @@ The checks, from `D:\Simplified_Analysis`. Set `npm_config_cache=D:/CodeE/_cache
 1. Make three-moment the default method in 3D Calc? It stays EQUAL_SHARE until you say so.
 2. What is the source of Simplified's expansion and modulus tables? They match B31.3 Table C-1 at 300 °F. Where should SA825 values come from?
 3. Are the benchmark models (BM-01 to BM-15) synthetic, so one can serve as LOADCALC's second model?
-4. The company name and client spreadsheets (`docs/5900R-…xlsm`) are already committed in this **public** repo, from before this work. Keep them, or remove them?
+4. ~~The company name and client spreadsheets are already committed in this **public** repo, from before this work. Keep them, or remove them?~~ **Decided 2026-12-06: none of them.** The spreadsheets and the company training slides are removed from the current files; they stay in git history until the owner decides on a history rewrite. The company name in method names is a separate change.
 5. ~~Guide lateral force: 3EIΔ/L³, 12EIΔ/L³, or a range between the two?~~ **Decided 2026-12-06: keep the range** (3EIΔ/L³ to 12EIΔ/L³, SCREENING), with the single 3EI value beside it.
 
 ## 9. Next 5 steps (planned)
