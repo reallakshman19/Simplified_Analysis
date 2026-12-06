@@ -10,7 +10,7 @@ export const SUPPORT_LOAD_METHODS = Object.freeze([
   Object.freeze({ id: 'THREE_MOMENT', label: 'Three-moment (continuous span)', note: 'From LOADCALC: each line is a continuous beam over its vertical supports, on plan length; a rest support that would pull down is released.' }),
   Object.freeze({ id: 'FRAME', label: 'Frame (stiffness solve)', note: 'A 3D frame solve of the weight case: each pipe bends with its own stiffness. Supports are two-way and hold only the directions they declare; one that pulls down is flagged.' }),
 ]);
-export const DEFAULT_SUPPORT_LOAD_METHOD = 'EQUAL_SHARE';
+export const DEFAULT_SUPPORT_LOAD_METHOD = 'THREE_MOMENT'; // owner, 2026-12-06: three-moment by default; equal share and frame stay selectable
 export const VERTICAL_AXES = Object.freeze(['Z', 'Y', 'X']);
 
 function solveWith(method, model, verticalAxis) {
