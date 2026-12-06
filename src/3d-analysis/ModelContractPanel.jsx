@@ -22,6 +22,7 @@ import {
   validate3DSimplifiedModelContract,
 } from './model/3dSimplifiedModelContract.js';
 import { solveSupportLoads, SUPPORT_LOAD_METHODS, VERTICAL_AXES } from './solvers/supportLoadMethods.js';
+import SupportLoadCompareTable from './SupportLoadCompareTable.jsx';
 import WeightDefaultsPanel from './WeightDefaultsPanel.jsx';
 import {
   create3DSimplifiedReport,
@@ -407,7 +408,7 @@ export function ModelContractPanel({
                 {SUPPORT_LOAD_METHODS.map((m) => <option key={m.id} value={m.id}>{m.label}</option>)}
               </select>
             </label>
-            {supportLoadMethod === 'THREE_MOMENT' && (
+            {supportLoadMethod !== 'EQUAL_SHARE' && (
               <label className="col-span-2 flex items-center gap-2">
                 <span className="text-slate-400">Vertical axis (up)</span>
                 <select
@@ -470,6 +471,7 @@ export function ModelContractPanel({
                         {support.reaction_N ?? 'Unresolved'}
                         {support.released && <span className="ml-1 text-amber-300" title="This rest support would pull down, so it is released (the pipe lifts off it).">lifted off</span>}
                         {support.notVertical && <span className="ml-1 text-slate-400" title="This support is free in the vertical axis (for example a side guide), so it takes no weight.">not vertical</span>}
+                        {support.pullsDown && <span className="ml-1 text-amber-300" title="The frame keeps this support two-way, and it pulls the pipe down. A rest support would lift off; compare three-moment.">pulls down</span>}
                       </td>
                       <td className="ws-td font-mono">{support.reaction_kgf ?? 'Unresolved'}</td>
                     </tr>
@@ -478,6 +480,7 @@ export function ModelContractPanel({
               </tbody>
             </table>
           </div>
+          {supportsOpen && <SupportLoadCompareTable model={model} verticalAxis={verticalAxis} weightDefaults={weightDefaults} />}
         </div>
       </section>
 

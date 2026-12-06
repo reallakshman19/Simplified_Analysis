@@ -33,7 +33,7 @@ test('equal share is kept as its own method and unchanged: 1/2, 1, 1/2', () => {
   const r = solveSupportLoads(twoSpans, { method: 'EQUAL_SHARE' });
   near(reaction(r, 'A'), 0.5 * w, 'A'); near(reaction(r, 'B'), w, 'B'); near(reaction(r, 'C'), 0.5 * w, 'C');
   assert.equal(r.methodId, 'SL-E-SIMPLE-END-SUPPORT-WEIGHT-SHARE');
-  assert.deepEqual(SUPPORT_LOAD_METHODS.map((m) => m.id), ['EQUAL_SHARE', 'THREE_MOMENT']);
+  assert.deepEqual(SUPPORT_LOAD_METHODS.map((m) => m.id).slice(0, 2), ['EQUAL_SHARE', 'THREE_MOMENT']);
 });
 
 test('a riser adds no span length: its weight lands where it meets the horizontal pipe', () => {
