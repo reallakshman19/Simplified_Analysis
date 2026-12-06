@@ -237,7 +237,7 @@ The checks, from `D:\Simplified_Analysis`. Set `npm_config_cache=D:/CodeE/_cache
 - SA825 has no expansion or modulus values in Simplified's tables.
 
 **Owner questions:**
-1. Make three-moment the default method in 3D Calc? It stays EQUAL_SHARE until you say so.
+1. ~~Make three-moment the default method in 3D Calc?~~ **Decided 2026-12-06: yes.** 3D Calc opens on three-moment; equal share and frame stay selectable.
 2. What is the source of Simplified's expansion and modulus tables? They match B31.3 Table C-1 at 300 °F. Where should SA825 values come from?
 3. Are the benchmark models (BM-01 to BM-15) synthetic, so one can serve as LOADCALC's second model?
 4. The company name and client spreadsheets (`docs/5900R-…xlsm`) are already committed in this **public** repo, from before this work. Keep them, or remove them?
