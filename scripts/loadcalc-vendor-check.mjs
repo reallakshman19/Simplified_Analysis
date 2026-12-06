@@ -21,6 +21,14 @@ test('vendored LOADCALC span solver matches its manifest (drift guard)', () => {
   assert.equal(tree, manifest.treeSha256);
 });
 
+test('vendored LOADCALC weight master matches its manifest (drift guard)', () => {
+  const dir = join(VENDOR_DIR, '../loadcalc-master-data');
+  const m = JSON.parse(readFileSync(join(dir, 'VENDOR-MANIFEST.json'), 'utf8'));
+  const text = readFileSync(join(dir, 'wtValveweights.json'), 'utf8').replace(CRLF, LF);
+  assert.equal(createHash('sha256').update(Buffer.from(text, 'utf8')).digest('hex'), m.fileHashes['wtValveweights.json']);
+  assert.equal(JSON.parse(text).length, m.rows);
+});
+
 const supports = (...mm) => mm.map((chainageMm, i) => ({ siteId: `S${i}`, chainageMm }));
 const near = (actual, expected, label) => assert.ok(Math.abs(actual - expected) < 1e-6, `${label}: ${actual} vs ${expected}`);
 

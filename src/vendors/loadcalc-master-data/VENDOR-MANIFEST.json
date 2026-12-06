@@ -1,0 +1,11 @@
+{
+  "package": "loadcalc-master-data",
+  "upstreamRepo": "reallakshman19/LOADCALC",
+  "upstreamPath": "src/master-data/wtValveweights.json",
+  "upstreamCommit": "e420801b5a56fd7d285bd078e92f638a19970b97",
+  "upstreamSource": "Topo Validator component-weight master (LOADCALC Project Data componentWeightSource)",
+  "rows": 1595,
+  "fileHashes": {
+    "wtValveweights.json": "72e266002256e2ac0b0c0c9c722dde2bb65e93deec2075d209c7ab78d219cda2"
+  }
+}

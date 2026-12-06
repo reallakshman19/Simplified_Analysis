@@ -1,5 +1,6 @@
 import { solve3DSimplifiedSupportLoads } from './supportLoadSolver.js';
 import { solveThreeMomentSupportLoads } from './threeMomentSupportLoads.js';
+import { applyWeightDefaults } from './weightDefaults.js';
 
 // Support-load methods offered side by side in 3D Calc. The user picks one;
 // nothing switches method on its own.
@@ -10,8 +11,16 @@ export const SUPPORT_LOAD_METHODS = Object.freeze([
 export const DEFAULT_SUPPORT_LOAD_METHOD = 'EQUAL_SHARE';
 export const VERTICAL_AXES = Object.freeze(['Z', 'Y', 'X']);
 
-export function solveSupportLoads(model = {}, { method = DEFAULT_SUPPORT_LOAD_METHOD, verticalAxis = 'Z' } = {}) {
+function solveWith(method, model, verticalAxis) {
   if (method === 'THREE_MOMENT') return solveThreeMomentSupportLoads(model, { verticalAxis });
   if (method === 'EQUAL_SHARE') return { ...solve3DSimplifiedSupportLoads(model), verticalAxis: null };
   throw new RangeError(`Unknown support-load method: ${method}.`);
+}
+
+/** weightDefaults: { enabled, fluidDensity_kg_m3, ratingClass, valveType, flangeType }; off when absent. */
+export function solveSupportLoads(model = {}, { method = DEFAULT_SUPPORT_LOAD_METHOD, verticalAxis = 'Z', weightDefaults = null } = {}) {
+  if (!weightDefaults?.enabled) return { ...solveWith(method, model, verticalAxis), defaultsUsed: [] };
+  const filled = applyWeightDefaults(model, weightDefaults);
+  const result = solveWith(method, filled.model, verticalAxis);
+  return { ...result, defaultsUsed: filled.defaultsUsed, diagnostics: [...filled.diagnostics, ...result.diagnostics] };
 }

@@ -7,6 +7,7 @@ import { useAppStore } from '../store/appStore.js';
 import { publishActiveReportContext } from '../reporting/publishActiveReportContext.js';
 import { build3DSimplifiedModelContract, validate3DSimplifiedModelContract, build3DSimplifiedModelSummary, build3DSimplifiedPropertySummary } from './model/3dSimplifiedModelContract.js';
 import { solveSupportLoads, DEFAULT_SUPPORT_LOAD_METHOD, SUPPORT_LOAD_METHODS, VERTICAL_AXES } from './solvers/supportLoadMethods.js';
+import { DEFAULT_WEIGHT_SETTINGS } from './solvers/weightDefaults.js';
 import { create3DSimplifiedReport } from './reporting/create3DSimplifiedReport.js';
 import { resolvePipeDimensions } from '../core/geometry/pipeSchedules.js';
 import { canonicalToGC3D } from '../core/geometry/adapters/canonicalToGC3D.js';
@@ -82,6 +83,7 @@ function buildInitialAnalysisState() {
     activeSolver: 'GC3D',
     supportLoadMethod: DEFAULT_SUPPORT_LOAD_METHOD,
     verticalAxis: 'Z',
+    weightDefaults: { ...DEFAULT_WEIGHT_SETTINGS },
     params: {
       deltaT_F: Math.max(0, designTemp_F - installTemp_F),
       installTemp_F,
@@ -210,6 +212,7 @@ export const useAnalysisStore = create((set, get) => ({
     if (!SUPPORT_LOAD_METHODS.some((m) => m.id === method)) return;
     set({ supportLoadMethod: method }); get().runAnalysis();
   },
+  setWeightDefaults: (settings) => { set({ weightDefaults: { ...DEFAULT_WEIGHT_SETTINGS, ...settings } }); get().runAnalysis(); },
   setVerticalAxis: (axis) => {
     if (!VERTICAL_AXES.includes(axis)) return;
     set({ verticalAxis: axis }); get().runAnalysis();
@@ -478,7 +481,7 @@ export const useAnalysisStore = create((set, get) => ({
       useAppStore.getState().markResultsStale();
       return;
     }
-    const supportLoads = solveSupportLoads(model, { method: get().supportLoadMethod, verticalAxis: get().verticalAxis });
+    const supportLoads = solveSupportLoads(model, { method: get().supportLoadMethod, verticalAxis: get().verticalAxis, weightDefaults: get().weightDefaults });
     const report = create3DSimplifiedReport({
       model, supportLoads, validation, gc3dStatus: status, gc3dDiagnostics: diagnostics,
       summary: build3DSimplifiedModelSummary(model), propertySummary: build3DSimplifiedPropertySummary(model),

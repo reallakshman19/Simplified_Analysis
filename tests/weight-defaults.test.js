@@ -1,0 +1,81 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { solveSupportLoads } from '../src/3d-analysis/solvers/supportLoadMethods.js';
+import { applyWeightDefaults, DEFAULT_WEIGHT_SETTINGS, lookupComponentWeight, segmentDn, FLANGE_WEIGHT_TYPES, VALVE_WEIGHT_TYPES } from '../src/3d-analysis/solvers/weightDefaults.js';
+import { segmentMass } from '../src/3d-analysis/solvers/segmentMass.js';
+
+const on = { ...DEFAULT_WEIGHT_SETTINGS };
+// As a trainee enters it: size and schedule, material; nothing else.
+const pipeSeg = (id, startNode, endNode, length_mm, extra = {}) => ({
+  id, type: 'PIPE', startNode, endNode, length_mm,
+  pipe: { nps: '6', schedule: '40', material: 'CS-A106-B', od_mm: null, wall_mm: null, materialDensity_kg_m3: null },
+  contents: { fluidDensity_kg_m3: null }, insulation: { thickness_mm: null, density_kg_m3: null }, component: { componentWeight_kg: null },
+  ...extra,
+});
+const near = (actual, expected, tol, label) => assert.ok(Math.abs(actual - expected) <= tol, `${label}: ${actual} vs ${expected}`);
+
+test('hand check: 6" Sch 40 carbon steel, 6 m, water-filled = 169.6 + 111.8 = 281.4 kg', () => {
+  const { model, defaultsUsed } = applyWeightDefaults({ segments: [pipeSeg('S1', 'A', 'B', 6000)] }, on);
+  const s = model.segments[0];
+  near(s.pipe.od_mm, 168.3, 0.05, 'OD'); near(s.pipe.wall_mm, 7.11, 0.01, 'wall');
+  const m = segmentMass(s);
+  // metal: π/4 × (0.16828² − 0.15405²) × 6 × 7850; water: π/4 × 0.15405² × 6 × 1000
+  near(m.masses.metalMass_kg, 169.6, 0.1, 'metal'); near(m.masses.fluidMass_kg, 111.8, 0.1, 'water');
+  near(m.knownMass_kg, 281.4, 0.2, 'total'); assert.equal(m.incomplete, false);
+  assert.deepEqual(defaultsUsed.map((d) => d.field), ['Outside diameter', 'Wall thickness', 'Material density', 'Fluid density', 'Insulation thickness']);
+  assert.match(defaultsUsed.find((d) => d.field === 'Fluid density').source, /assumed water-filled/u);
+});
+
+test('a value the user entered is kept and not listed as a default', () => {
+  const seg = pipeSeg('S1', 'A', 'B', 6000);
+  seg.pipe.materialDensity_kg_m3 = 7900; seg.contents.fluidDensity_kg_m3 = 0;
+  const { model, defaultsUsed } = applyWeightDefaults({ segments: [seg] }, on);
+  assert.equal(model.segments[0].pipe.materialDensity_kg_m3, 7900);
+  assert.equal(model.segments[0].contents.fluidDensity_kg_m3, 0);
+  assert.ok(!defaultsUsed.some((d) => d.field === 'Material density' || d.field === 'Fluid density'));
+  assert.equal(seg.pipe.materialDensity_kg_m3, 7900, 'input model not changed');
+});
+
+test('valve weight from the LOADCALC master (6" gate, class 150 = 88 kg); its pipe metal is not added again', () => {
+  assert.equal(lookupComponentWeight('Flanged Gate Valve', 150, 150).weight_kg, 88);
+  assert.deepEqual(FLANGE_WEIGHT_TYPES, ['Blind Flange', 'SPECTACLE BLIND', 'Weldneck Flange', 'Weldneck Flange Series A', 'Weldneck Flange Series B']);
+  assert.ok(VALVE_WEIGHT_TYPES.includes('Flanged Gate Valve') && !VALVE_WEIGHT_TYPES.includes('Blind Flange'));
+  const valve = pipeSeg('V1', 'B', 'C', 267, { type: 'VALVE' });
+  const { model, defaultsUsed } = applyWeightDefaults({ segments: [valve] }, on);
+  const m = segmentMass(model.segments[0]);
+  assert.equal(m.masses.metalMass_kg, 0); assert.equal(m.masses.componentMass_kg, 88);
+  near(m.masses.fluidMass_kg, 111.83 * 267 / 6000, 0.05, 'water in the valve bore');
+  assert.match(defaultsUsed.find((d) => d.field === 'Valve weight').source, /Flanged Gate Valve, DN 150, class 150 \(assumed\)/u);
+});
+
+test('the line class is used when given (class 300 gate = 146 kg); a typed valve weight is kept', () => {
+  const v300 = pipeSeg('V1', 'B', 'C', 403, { type: 'VALVE', lineClass: { ratingClass: 300 } });
+  assert.equal(applyWeightDefaults({ segments: [v300] }, on).model.segments[0].component.componentWeight_kg, 146);
+  const typed = pipeSeg('V2', 'B', 'C', 403, { type: 'VALVE', component: { componentWeight_kg: 120 } });
+  const out = applyWeightDefaults({ segments: [typed] }, on).model.segments[0];
+  assert.equal(out.component.componentWeight_kg, 120); assert.ok(!out.component.weightIncludesBody);
+});
+
+test('DN comes from DN, NPS or outside diameter; unknown material stays unresolved with a reason', () => {
+  assert.equal(segmentDn({ pipe: { od_mm: 168.3 } }), 150);
+  const odd = pipeSeg('S1', 'A', 'B', 1000); odd.pipe.material = 'UNSPECIFIED';
+  const { model, diagnostics } = applyWeightDefaults({ segments: [odd] }, on);
+  assert.equal(segmentMass(model.segments[0]).incomplete, true);
+  assert.ok(diagnostics.some((d) => d.code === 'WEIGHT_DEFAULT_MATERIAL_UNKNOWN'));
+});
+
+test('support loads resolve with defaults on, and stay unresolved with them off', () => {
+  const node = (id, x) => [id, { id, point: { x_mm: x, y_mm: 0, z_mm: 0 } }];
+  const model = {
+    nodes: Object.fromEntries([node('A', 0), node('B', 6000), node('C', 12000)]),
+    segments: [pipeSeg('S1', 'A', 'B', 6000), pipeSeg('S2', 'B', 'C', 6000)],
+    supports: ['A', 'B', 'C'].map((n) => ({ id: `SUP-${n}`, nodeId: n, type: 'support', restraint: { x: true, y: true, z: true } })),
+  };
+  const r = solveSupportLoads(model, { method: 'THREE_MOMENT', weightDefaults: on });
+  const w = 281.43 * 9.80665; // one water-filled span, N
+  near(r.supportReactions.find((s) => s.nodeId === 'B').reaction_N, 1.25 * w, 1, 'middle support');
+  assert.equal(r.defaultsUsed.length, 10);
+  const off = solveSupportLoads(model, { method: 'THREE_MOMENT', weightDefaults: { ...on, enabled: false } });
+  assert.equal(off.supportReactions.find((s) => s.nodeId === 'B').reaction_N, null);
+  assert.deepEqual(off.defaultsUsed, []);
+});
