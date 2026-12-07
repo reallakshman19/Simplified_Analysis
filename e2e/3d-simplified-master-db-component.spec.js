@@ -66,9 +66,7 @@ test.describe('Slice F — Master DB component integration', () => {
 
     const supportSummary = page.getByTestId('3d-simplified-support-load-summary');
 
-    await expect(supportSummary).toContainText(
-      `Support-load method: ${fixture.expected.methodId}`
-    );
+    await expect(supportSummary.locator(`[title="${fixture.expected.methodId}"]`)).toHaveCount(1); // method ID is the note title
     await expect(supportSummary).toContainText(
       `Total weight N: ${fixture.expected.totalWeight_N}`
     );

@@ -78,7 +78,7 @@ test.describe('Slice G — 3D Simplified calculation report', () => {
       await expect(reportMarkdown).toContainText(formulaId);
     }
 
-    await expect(reportMarkdown).toContainText('Vertical support load only.');
+    await expect(reportMarkdown).toContainText('Vertical support load only, from weight.');
     await expect(reportMarkdown).toContainText('Master DB Provenance');
 
     const reportJson = page.getByTestId('3d-simplified-report-json');

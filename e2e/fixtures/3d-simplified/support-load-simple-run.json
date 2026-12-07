@@ -67,7 +67,7 @@
   },
   "expected": {
     "validationStatus": "READY",
-    "methodId": "SL-E-SIMPLE-END-SUPPORT-WEIGHT-SHARE",
+    "methodId": "SL-E-THREE-MOMENT-CONTINUOUS-SPAN",
     "totalWeight_N": 769.435,
     "totalReaction_N": 769.436,
     "imbalance_N": -0.001,

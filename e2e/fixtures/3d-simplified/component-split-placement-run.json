@@ -80,7 +80,7 @@
     "pipeSegments": 2,
     "componentSegments": 1,
     "componentWeightsAssigned": 1,
-    "methodId": "SL-E-SIMPLE-END-SUPPORT-WEIGHT-SHARE",
+    "methodId": "SL-E-THREE-MOMENT-CONTINUOUS-SPAN",
     "totalWeight_N": 1612.807,
     "totalReaction_N": 1612.808,
     "imbalance_N": -0.001,

@@ -77,7 +77,7 @@
     "reportId": "3DSC-SLICE-G-REPORT",
     "reportSchema": "3d-simplified-report-v1",
     "supportLoadSchema": "3d-simplified-support-loads-v1",
-    "supportLoadMethodId": "SL-E-SIMPLE-END-SUPPORT-WEIGHT-SHARE",
+    "supportLoadMethodId": "SL-E-THREE-MOMENT-CONTINUOUS-SPAN",
     "nodes": 2,
     "segments": 1,
     "supports": 2,
@@ -96,7 +96,7 @@
       "SL-E-002-FLUID-MASS",
       "SL-E-003-INSULATION-MASS",
       "SL-E-004-COMPONENT-MASS",
-      "SL-E-005-SIMPLE-END-SUPPORT-REACTION"
+      "SL-E-THREE-MOMENT-CONTINUOUS-SPAN"
     ]
   }
 }
