@@ -13,6 +13,7 @@ import {
 } from '../gc3d/GC3DCalcEngine.js';
 import { getSIFData, unreinforcedTeeSIF } from '../gc3d/GC3DSIFEngine.js';
 import { groupStraightLegs } from '../gc3d/straightLegs.js';
+import { DEFAULT_EXPANSION_RULE, legDisplacements } from '../gc3d/expansionRules.js';
 
 export const BRANCH_SCREENING_SCHEMA_VERSION = 'branch-screening-v1';
 
@@ -405,6 +406,29 @@ export function solveBranchScreening(payload = {}) {
     expression: 'delta_axis = alpha × L_total_axis × deltaT',
     values: { alpha, deltaT, totalRuns, deltas },
   });
+  const nonBlockingDiagnostics = [];
+
+  // Expansion rule: total run per axis (original) or net between anchors, side by side.
+  const expansionRule = params?.expansionRule || DEFAULT_EXPANSION_RULE;
+  const legIdsSeen = new Map([...straightLegs.values()].map((leg) => [leg.legId, leg]));
+  const legInertia = (legId) => {
+    const longest = legIdsSeen.get(legId).segmentIds.map((id) => segments.findIndex((s) => s.id === id))
+      .reduce((a, b) => (pipeSections[b].lengthIn > pipeSections[a].lengthIn ? b : a));
+    return pipeSections[longest].I;
+  };
+  const netRule = expansionRule === 'TOTAL_RUN' ? null : legDisplacements({
+    nodes, segments, legs: straightLegs, rule: expansionRule, alpha, deltaT,
+    lengthOf: (_seg, index) => pipeSections[index].lengthIn,
+    bendingLengthOf: (legId) => branchInfoBySegId.get(legId)?.L_eff_in ?? legIdsSeen.get(legId).legLength_in,
+    inertiaOf: legInertia,
+  });
+  if (netRule) {
+    formulaTrace.push(netRule.trace);
+    diagnostics.push(...netRule.diagnostics.filter((d) => d.severity === 'ERROR'));
+    warnings.push(...netRule.diagnostics.filter((d) => d.severity !== 'ERROR').map((d) => d.message));
+    if (netRule.blocked) return blockBranch();
+    nonBlockingDiagnostics.push(...netRule.diagnostics.filter((d) => d.severity !== 'ERROR'));
+  }
 
   const legResults = [];
   segments.forEach((seg, index) => {
@@ -439,7 +463,7 @@ export function solveBranchScreening(payload = {}) {
     let totalM = 0;
 
     perpAxes.forEach((axis) => {
-      const displacement = deltas[axis];
+      const displacement = netRule ? netRule.displacementOf(seg.id)[axis] : deltas[axis];
       if (displacement <= 0) return;
       const res = (k > 1.0 && R_e > 0)
         ? gcWithFlexibility(E, sec.I, sec.Z, sec.odIn, displacement, L_flex_in, k, R_e)
@@ -478,6 +502,7 @@ export function solveBranchScreening(payload = {}) {
   });
 
   if (diagnostics.length > 0) return blockBranch();
+  diagnostics.push(...nonBlockingDiagnostics);
 
   const nodeResults = [];
   let criticalNode = null;

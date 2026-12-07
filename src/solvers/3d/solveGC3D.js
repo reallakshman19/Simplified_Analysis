@@ -12,6 +12,7 @@ import { materialPropertyTable, resolveMaterial } from '../../data/materialPrope
 import { readFiniteNumber } from '../../core/solvers/readFiniteNumber.js';
 import { connectedNodesById } from '../../core/geometry/segmentConnectivity.js';
 import { groupStraightLegs } from '../../core/solvers/gc3d/straightLegs.js';
+import { DEFAULT_EXPANSION_RULE, legDisplacements } from '../../core/solvers/gc3d/expansionRules.js';
 
 const UNIT_SYSTEM_GC3D = Object.freeze({ length: 'in', force: 'lbf', stress: 'psi', moment: 'in-lbf', temperature: 'F' });
 
@@ -200,6 +201,29 @@ export function solveGC3D(payload) {
     expression: 'L = sum of element lengths along one straight run (ends at a corner, tee, line end or anchor)',
     values: { legs: [...new Map([...straightLegs.values()].map((leg) => [leg.legId, leg])).values()].map(({ legId, legLength_in, segmentIds }) => ({ legId, legLength_in, segmentIds })) },
   });
+  const nonBlockingDiagnostics = [];
+
+  // Expansion rule: total run per axis (original) or net between anchors, side by side.
+  const expansionRule = params?.expansionRule || DEFAULT_EXPANSION_RULE;
+  const legIdsSeen = new Map([...straightLegs.values()].map((leg) => [leg.legId, leg]));
+  const legInertia = (legId) => {
+    const longest = legIdsSeen.get(legId).segmentIds.map((id) => segments.findIndex((s) => s.id === id))
+      .reduce((a, b) => (pipeSections[b].lengthIn > pipeSections[a].lengthIn ? b : a));
+    return pipeSections[longest].I;
+  };
+  const netRule = expansionRule === 'TOTAL_RUN' ? null : legDisplacements({
+    nodes, segments, legs: straightLegs, rule: expansionRule, alpha, deltaT,
+    lengthOf: (_seg, index) => pipeSections[index].lengthIn,
+    bendingLengthOf: (legId) => legIdsSeen.get(legId).legLength_in,
+    inertiaOf: legInertia,
+  });
+  if (netRule) {
+    formulaTrace.push(netRule.trace);
+    diagnostics.push(...netRule.diagnostics.filter((d) => d.severity === 'ERROR'));
+    warnings.push(...netRule.diagnostics.filter((d) => d.severity !== 'ERROR').map((d) => d.message));
+    if (netRule.blocked) return blockCalculation();
+    nonBlockingDiagnostics.push(...netRule.diagnostics.filter((d) => d.severity !== 'ERROR'));
+  }
 
   const legResults = [];
   segments.forEach((seg, index) => {
@@ -222,7 +246,7 @@ export function solveGC3D(payload) {
     let totalM = 0;
 
     perpAxes.forEach((axis) => {
-      const displacement = deltas[axis];
+      const displacement = netRule ? netRule.displacementOf(seg.id)[axis] : deltas[axis];
       if (displacement <= 0) return;
 
       const result = (k > 1.0 && R_e > 0)
@@ -246,6 +270,7 @@ export function solveGC3D(payload) {
     log(5, `Leg ${seg.id}: F=${totalF.toFixed(0)}lbf, M=${totalM.toFixed(0)}in-lbf, Sb_combined=${Sb_combined.toFixed(0)}psi`);
   });
   if (diagnostics.length) return blockCalculation();
+  diagnostics.push(...nonBlockingDiagnostics);
 
   const nodeResults = [];
   let critical = null;
