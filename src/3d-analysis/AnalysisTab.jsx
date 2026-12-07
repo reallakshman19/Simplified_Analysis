@@ -3,6 +3,7 @@ import {
   Activity,
   ChevronDown,
   ChevronUp,
+  FlaskConical,
   PanelRightClose,
   PanelRightOpen,
   Play,
@@ -11,6 +12,7 @@ import {
 } from 'lucide-react';
 import { useAnalysisStore } from './AnalysisStore';
 import { EXPANSION_RULES } from '../core/solvers/gc3d/expansionRules.js';
+import { MOCK_MODELS, loadMockModel } from './mockModels.js';
 import { AnalysisCanvas } from './AnalysisCanvas';
 import { ComponentPanel } from './ComponentPanel';
 import { ConfigPanel } from './ConfigPanel';
@@ -220,6 +222,29 @@ export const AnalysisTab = () => {
             <span className="hidden lg:inline">{dockCollapsed ? 'Show Dock' : 'Hide Dock'}</span>
           </button>
         </div>
+      </div>
+
+      {/* Mock test models: one click loads a [SIMULATED] model, for testing. */}
+      <div
+        data-testid="3d-simplified-mock-bar"
+        className="flex flex-wrap items-center gap-1.5 border-b border-amber-500/30 bg-amber-500/10 px-3 py-1.5 text-xs"
+      >
+        <FlaskConical size={14} className="text-amber-400 shrink-0" aria-hidden="true" />
+        <span className="font-semibold text-amber-300">Mock test models</span>
+        <span className="text-amber-200/70">[SIMULATED]</span>
+        {MOCK_MODELS.map((mock) => (
+          <button
+            key={mock.id}
+            type="button"
+            data-testid={`3d-simplified-mock-${mock.id}`}
+            title={mock.note}
+            onClick={() => loadMockModel(useAnalysisStore.getState(), mock.id)}
+            className="ws-btn ws-btn-sm border-amber-500/40 text-amber-100"
+          >
+            <FlaskConical size={12} aria-hidden="true" />
+            <span>{mock.label}</span>
+          </button>
+        ))}
       </div>
 
       {/* True CAD Split Workspace: Viewport (Left/Center) + Docked Inspector (Right) */}
