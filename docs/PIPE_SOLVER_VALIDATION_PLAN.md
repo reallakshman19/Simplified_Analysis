@@ -7,7 +7,7 @@ Validate the live Pipe Solver workflows with repeatable **[SIMULATED]** screenin
 1. **Geometry and input handoffs.** Review canonical connectivity, PCF and PCFX units and round trips, and transfers from Viewer and Sketcher. Verify that invalid or disconnected routes surface a diagnostic.
 2. **Solver and reporting safeguards.** Review section and material validation, support loads, rack layout and nozzle guards, result freshness, and immutable report revisions. Mock runs may be saved as draft evidence.
 3. **Pipe Solver controls.** Verify Load mock on Workspace, 2D Solver, 3D Solver, Pipe Rack Calc, Config & DB, and Debug Steps. Solver mocks populate inputs and wait for Run. A methodology change invalidates previous results, and Return to project restores the prior inputs and report state.
-4. **Configuration matrix.** Run L, Z, and U-loop in 2D and 3D, the 3D ten-leg route, and standalone and nested rack loops under Fluor and Simp. 2D Bundle Equations. Verify the Workspace package round trip, the five Config & DB lookups, and the methodology and run ID captured by Debug Steps.
+4. **Configuration matrix.** Run L, Z, and U-loop in 2D and 3D, the 3D ten-leg route, and standalone and nested rack loops under Guided Cantilever and Simp. 2D Bundle Equations. Verify the Workspace package round trip, the five Config & DB lookups, and the methodology and run ID captured by Debug Steps.
 
 ## Validation and acceptance
 

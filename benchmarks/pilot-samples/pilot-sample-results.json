@@ -2,7 +2,7 @@
   "schemaVersion": "phase4-pilot-sample-results-v1",
   "inputBasis": "[SIMULATED] SYNTHETIC_SAMPLE_PILOT_AT_USER_REQUEST",
   "qualificationStatus": "SAMPLE_PILOT_PASSED_REAL_PROJECT_NOT_RUN",
-  "candidateBaseSha": "27c43ab9fff2c7aa20d2ec1c7932752d06e0e741",
+  "candidateBaseSha": "51e962df8a58b839bd2e099e02f6a97f505d8402",
   "tolerances": {
     "absTol": 0.0001,
     "relTol": 0.000001,
@@ -12,12 +12,12 @@
     {
       "sampleId": "PILOT-SAMPLE-M2D-001",
       "workflow": "manual-2d",
-      "methodology": "FLUOR",
+      "methodology": "GUIDED_CANTILEVER",
       "sourceFormat": "Pipe Solver Manual 2D Z-Shape UI input",
       "sourceSha256": "8bb1b3c56f2229fc8f7f3432187bc559fe3f1de21e707777c89b10ae712841eb",
-      "savedProjectSha256": "e2721f43723a9aa4772e01e7087573babd3e483c7e681aa97eb65d1caf6fa58f",
-      "exportedReportSha256": "c815d2fc02d48f1b643046a0ca4d05f64c809cba261b0fc9af533dcd9dabf6a3",
-      "savedRevisionId": "rpt-bc9f69f9",
+      "savedProjectSha256": "8cd0c0683c5c51bc64800f8f528fa6cf8f983fcf655f6893c53b15c709472fd3",
+      "exportedReportSha256": "dc24694a6a31783511c0d585bf2a4264749be8e7e6efc6234ae03c8c9ecf6f94",
+      "savedRevisionId": "rpt-32013e62",
       "comparisons": [
         {
           "field": "overallStatus",
@@ -51,8 +51,8 @@
         },
         {
           "field": "axes.Y.force",
-          "expected": 232.00546021654668,
-          "actual": 232.00546021654668,
+          "expected": 116.00273010827334,
+          "actual": 116.00273010827334,
           "passed": true
         },
         {
@@ -71,9 +71,9 @@
       "methodology": "2D_BUNDLE",
       "sourceFormat": "PCF -> Sketcher -> Simplified 2D (simplified-2d-v1)",
       "sourceSha256": "f5c687551edbfd6985a7be77d6d4c39d5dfb80e9de0a5bcb48d6767c048439fa",
-      "savedProjectSha256": "ca926fe8ce01b5350808062c82282beccab9747607c60bbb7ae8834c71bb79e8",
-      "exportedReportSha256": "b982cdf1e4cdd0158070da88051af6f33af05b29e94d5fc6e3e7866dac72636f",
-      "savedRevisionId": "rpt-eeab335c",
+      "savedProjectSha256": "5a76b949e7680c03b3aca4d0ede250f07e6ce502d3e93b3fae9e78c474577b31",
+      "exportedReportSha256": "1d33c7cbd5a60cefd70c2e6af3be8bd7a8cbb15bde39c3848d82a1263b1d73b3",
+      "savedRevisionId": "rpt-8529bf4c",
       "comparisons": [
         {
           "field": "overallStatus",
@@ -124,12 +124,12 @@
     {
       "sampleId": "PILOT-SAMPLE-3D-001",
       "workflow": "3d",
-      "methodology": "FLUOR",
+      "methodology": "GUIDED_CANTILEVER",
       "sourceFormat": "PCF two-anchor 3D route + Dashboard Vessel/Flange inputs",
       "sourceSha256": "c0d3febc2a443a7fd3aba2860695e0af2586853d8208117d1b27988844ef8d17",
-      "savedProjectSha256": "19aff0eca564457c64daeed3c7f08b78f4e473cf7740780ae2cdf6a63b0c8de0",
-      "exportedReportSha256": "eee2d0d0f00b2bf8a59c9da9a3dea3d95bb8dc8257363f23adebe0f63cf9fa45",
-      "savedRevisionId": "rpt-05fba4b6",
+      "savedProjectSha256": "8e94132b32cb01cd4c15ac912fb28572b0340a8f622d1dd10f12f23e2be2da67",
+      "exportedReportSha256": "6377e4b98c4fb6d8a51d40e7e0847ea72724d7a6844d6995f9f7c0af4e68dce0",
+      "savedRevisionId": "rpt-bf08f0cb",
       "comparisons": [
         {
           "field": "overallStatus",
@@ -216,12 +216,12 @@
     {
       "sampleId": "PILOT-SAMPLE-PR1-001",
       "workflow": "standalone-rack",
-      "methodology": "FLUOR",
+      "methodology": "GUIDED_CANTILEVER",
       "sourceFormat": "Pipe Rack Calc UI 1-line standalone configuration",
       "sourceSha256": "a5ea66f5ede9b2d2fc5bca5da091eefa11e097cbee820d23415af31201b97d30",
-      "savedProjectSha256": "f5a0f62b5154443677d99163e0c17de9f78c23cf699c83773b8c18f7d89348f5",
-      "exportedReportSha256": "91003174f62b1490d49dec08534e8aee14feb7df59c64af34b452dd72d9a477d",
-      "savedRevisionId": "rpt-2229d23b",
+      "savedProjectSha256": "d2cec07dd99d0229d1c25242c3f78627d5e987406156f8958b8ea54cd2cda43c",
+      "exportedReportSha256": "22618a09f7b046364a58cc4028fa404c4fae9c4f1dfcd9fee9f41b12797cac9f",
+      "savedRevisionId": "rpt-e90f2216",
       "comparisons": [
         {
           "field": "overallStatus",
@@ -269,9 +269,9 @@
       "methodology": "2D_BUNDLE",
       "sourceFormat": "Pipe Rack Calc UI 2-line nested configuration with Section Designer tiers",
       "sourceSha256": "1c2576b2fc6b6159c10c9ae4b63b0b02dd18adfc816dac5a6d4790cccfcf5d7f",
-      "savedProjectSha256": "545b1daffa545f431c9e2d799f018ce7955b2246c3c16f6f86017ac5a1201e57",
-      "exportedReportSha256": "15c45426dc33933ca4bf42c42fa1901c6d17e5319709fbd1ac79cb1f6e396c47",
-      "savedRevisionId": "rpt-c7c36f9c",
+      "savedProjectSha256": "671cf00b265b382fd3ce551bc6570e269533fdb1120b2cc4529142c3e880797b",
+      "exportedReportSha256": "43831987a10dd49da1ff16c6c57fcb73fab2eed17ec2b75bbf60a4f519456c85",
+      "savedRevisionId": "rpt-aa50b647",
       "comparisons": [
         {
           "field": "overallStatus",

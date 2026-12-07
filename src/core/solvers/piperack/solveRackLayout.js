@@ -47,7 +47,7 @@ export function solveRackLayout(lines = [], globalSettings = {}, structSettings 
   const logs = ['[SOLVER] Initializing canonical pipe rack layout solver.'];
 
   const processed = (Array.isArray(lines) ? lines : []).map((line, inputIndex) => {
-    const resolved=solveRackLoopOrder([line],{...globalSettings,anchorDistanceFt:runLengthFt,strictData:globalSettings.strictData??false},'FLUOR').lines[0];
+    const resolved=solveRackLoopOrder([line],{...globalSettings,anchorDistanceFt:runLengthFt,strictData:globalSettings.strictData??false},'GUIDED_CANTILEVER').lines[0];
     const material = getRackMaterialProps(line.material, line.tOperate);
     const pipe = getRackPipeProps(line.sizeNps, line.schedule);
     const deltaIn = line.rackDesignDeltaIn ?? resolved?.deltaIn ?? 0;

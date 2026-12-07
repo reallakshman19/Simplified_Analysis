@@ -95,7 +95,7 @@ test('actual imported route reaches ExtendedSolver with original node IDs, feet 
   const result = runExtendedSolver({
     nodes: input.nodes, segments: input.segments, anchors: input.anchors,
     inputs: { material: 'Carbon Steel', pipeSize: 8, schedule: '40', tOperate: 300, corrosionAllowance: 0, millTolerance: 0, frictionFactor: 0.3 },
-    vessel: { flangeCheckApplicable: false }, boundaryMovement: { x:0,y:0,z:0 }, constraints: { maxStress:20000 }, methodology:'FLUOR',
+    vessel: { flangeCheckApplicable: false }, boundaryMovement: { x:0,y:0,z:0 }, constraints: { maxStress:20000 }, methodology:'GUIDED_CANTILEVER',
   });
   assert.equal(result.flange.status, 'NOT_APPLICABLE');
   assert.equal(result.flange.applicable, false);
@@ -460,7 +460,7 @@ test('rack layout preserves fixed coordinates and reports their spacing conflict
 });
 
 test('Extended 3D checks signed stress magnitude and rejects movement without flexibility [SIMULATED]', () => {
-  const base = { ...L_Bend_GM, vessel: { ...L_Bend_GM.vessel, vendorNozzleLoads: { F_r: 0, M_l: 0, M_c: 0 } }, methodology: 'FLUOR' };
+  const base = { ...L_Bend_GM, vessel: { ...L_Bend_GM.vessel, vendorNozzleLoads: { F_r: 0, M_l: 0, M_c: 0 } }, methodology: 'GUIDED_CANTILEVER' };
   const signed = runExtendedSolver({ ...base, boundaryMovement: { x: -100, y: 0, z: 0 } });
   assert.ok(signed.axes.X.stress < -base.constraints.maxStress);
   assert.equal(signed.axes.X.status, 'FAIL');
@@ -485,7 +485,7 @@ test('Extended solver rejects unsupported specifications and exhausted wall befo
     methodology,
   });
 
-  for (const methodology of ['FLUOR', '2D_BUNDLE']) {
+  for (const methodology of ['GUIDED_CANTILEVER', '2D_BUNDLE']) {
     assert.equal(run({}, methodology).status, 'PASSED');
     for (const tOperate of [70, 700]) {
       assert.ok(Number.isFinite(run({ tOperate }, methodology).axes.X.force));
@@ -531,7 +531,7 @@ test('rack nozzle screening requires explicit loads and positive allowables [SIM
 test('Extended 3D keeps valid zero loads and propagates each governing failure [SIMULATED]', () => {
   const zeroLoads = { F_r: 0, M_l: '0', M_c: 0 };
   const partialLoads = { F_r: null, M_l: ' ', M_c: 0 };
-  const run = (vessel, constraints) => runExtendedSolver({ ...L_Bend_GM, vessel: { ...L_Bend_GM.vessel, ...vessel }, constraints, methodology: 'FLUOR' });
+  const run = (vessel, constraints) => runExtendedSolver({ ...L_Bend_GM, vessel: { ...L_Bend_GM.vessel, ...vessel }, constraints, methodology: 'GUIDED_CANTILEVER' });
   const result = run({ vendorNozzleLoads: zeroLoads }, L_Bend_GM.constraints);
   assert.equal(result.status, 'PASSED');
   assert.equal(result.mist.interactionRatio, 0);
@@ -554,24 +554,24 @@ test('Extended 3D keeps valid zero loads and propagates each governing failure [
 });
 
 test('Phase 1: Pipe Solver methodologies resolve distinct registered method labels and screening report fields [SIMULATED]', () => {
-  const fluor = runExtendedSolver({ ...L_Bend_GM, methodology: 'FLUOR' });
+  const gcResult = runExtendedSolver({ ...L_Bend_GM, methodology: 'GUIDED_CANTILEVER' });
   const bundle = runExtendedSolver({ ...L_Bend_GM, methodology: '2D_BUNDLE' });
-  assert.equal(fluor.methodId, 'FLUOR_GUIDED_CANTILEVER_MIST');
+  assert.equal(gcResult.methodId, 'GUIDED_CANTILEVER_MIST');
   assert.equal(bundle.methodId, '2D_BUNDLE_GUIDED_CANTILEVER');
-  assert.equal(lookupMethod(fluor.methodId).ok, true);
+  assert.equal(lookupMethod(gcResult.methodId).ok, true);
   assert.equal(lookupMethod(bundle.methodId).ok, true);
-  assert.match(fluor.meta.methodologyUsed, /Fluor \(Guided Cantilever \+ MIST \+ Koves\)/);
+  assert.match(gcResult.meta.methodologyUsed, /Guided Cantilever \+ MIST \+ Koves/);
   assert.match(bundle.meta.methodologyUsed, /Simp\. 2D Bundle Equations \(3EI\/L³ \+ Friction\) \+ MIST \+ Koves/);
 
-  const fluorReport = createEngineeringCalculationReport({
+  const gcReport = createEngineeringCalculationReport({
     title: '3D Pipe Solver Screening Calculation Sheet',
     module: 'calc-extended',
-    status: fluor.status,
-    methodId: fluor.methodId,
-    formulaIds: fluor.formulaIds,
-    unitSystem: fluor.unitSystem,
-    input: { methodology: 'FLUOR' },
-    result: fluor,
+    status: gcResult.status,
+    methodId: gcResult.methodId,
+    formulaIds: gcResult.formulaIds,
+    unitSystem: gcResult.unitSystem,
+    input: { methodology: 'GUIDED_CANTILEVER' },
+    result: gcResult,
     benchmarkStatus: 'NOT_RUN',
   });
   const bundleMd = renderMarkdownCalculationSheet(createEngineeringCalculationReport({
@@ -585,22 +585,22 @@ test('Phase 1: Pipe Solver methodologies resolve distinct registered method labe
     result: bundle,
     benchmarkStatus: 'NOT_RUN',
   }));
-  const fluorMd = renderMarkdownCalculationSheet(fluorReport);
-  const fluorHtml = renderHtmlPrintCalculationSheet(fluorReport, fluorMd);
-  assert.match(fluorMd, /Screening Calculation Sheet/);
-  assert.match(fluorMd, /Methodology: .*Fluor \(Guided Cantilever \+ MIST \+ Koves\)/);
+  const gcMd = renderMarkdownCalculationSheet(gcReport);
+  const gcHtml = renderHtmlPrintCalculationSheet(gcReport, gcMd);
+  assert.match(gcMd, /Screening Calculation Sheet/);
+  assert.match(gcMd, /Methodology: .*Guided Cantilever \+ MIST \+ Koves/);
   assert.match(bundleMd, /Methodology: .*Simp\. 2D Bundle Equations \(3EI\/L³ \+ Friction\)/);
-  assert.match(fluorHtml, /<td><strong>Methodology<\/strong><\/td><td>/);
-  assert.match(fluorMd, /Simplified screening\/design-aid calculation/);
+  assert.match(gcHtml, /<td><strong>Methodology<\/strong><\/td><td>/);
+  assert.match(gcMd, /Simplified screening\/design-aid calculation/);
 
   const rpt001 = JSON.parse(readFileSync('benchmarks/fixtures/reporting/RPT-001.json', 'utf8'));
   const snapshot = createReportJsonSnapshot(rpt001.input);
   assert.equal(snapshot.stableHash, rpt001.expected.stableHash);
 
-  const soloFluor = solvePipeRack(
+  const soloGC = solvePipeRack(
     [{ id: 'L10', sizeNps: 10, schedule: '40', material: 'Carbon Steel', tOperate: 500 }],
     { anchorDistanceFt: 200, allowableStressPsi: 20000, defaultSpacingFt: 2.5, defaultSpacingSource: 'fixture', constantsSource: 'fixture', strictData: true },
-    'FLUOR',
+    'GUIDED_CANTILEVER',
     { constantsSource: 'fixture' },
   );
   const soloBundle = solvePipeRack(
@@ -609,7 +609,7 @@ test('Phase 1: Pipe Solver methodologies resolve distinct registered method labe
     '2D_BUNDLE',
     { constantsSource: 'fixture', frictionFactor: 0.3 },
   );
-  assert.equal(soloFluor.methodologyUsed, 'Fluor Pipe Rack Loop Screening');
+  assert.equal(soloGC.methodologyUsed, 'Guided Cantilever Pipe Rack Loop Screening');
   assert.equal(soloBundle.methodologyUsed, 'Simp. 2D Bundle Equations (Pipe Rack Loop + Friction)');
 });
 
@@ -619,7 +619,7 @@ test('Phase 1: Extended 3D solver rejects branched, cyclic, disconnected, diagon
     vessel: L_Bend_GM.vessel,
     boundaryMovement: L_Bend_GM.boundaryMovement,
     constraints: L_Bend_GM.constraints,
-    methodology: 'FLUOR',
+    methodology: 'GUIDED_CANTILEVER',
   };
   const cases = [
     [
@@ -713,7 +713,7 @@ test('Phase 2: Carbon steel flange lookup matches local P-T rating and gasket ta
   const result = runExtendedSolver({
     ...L_Bend_GM,
     vessel: { ...L_Bend_GM.vessel, vendorNozzleLoads: { F_r: 0, M_l: 0, M_c: 0 } },
-    methodology: 'FLUOR',
+    methodology: 'GUIDED_CANTILEVER',
   });
   assert.equal(result.status, 'PASSED');
   assert.equal(result.flange.status, 'PASS');
@@ -740,7 +740,7 @@ test('Phase 2: flange design pressure above the rating fails even with zero vend
     const result = runExtendedSolver({
       ...L_Bend_GM,
       vessel: { ...L_Bend_GM.vessel, designPress, vendorNozzleLoads },
-      methodology: 'FLUOR',
+      methodology: 'GUIDED_CANTILEVER',
     });
 
     assert.equal(result.flange.ratingPsi, 655);
@@ -759,7 +759,7 @@ test('Phase 2: Unsupported flange basis returns NOT_QUALIFIED without capacity, 
     ...L_Bend_GM,
     inputs: { ...L_Bend_GM.inputs, material: 'Austenitic Stainless Steel 18 Cr 8 Ni' },
     vessel: { ...L_Bend_GM.vessel, vendorNozzleLoads: zeroLoads },
-    methodology: 'FLUOR',
+    methodology: 'GUIDED_CANTILEVER',
   });
   assert.equal(ssResult.status, 'NOT_QUALIFIED');
   assert.equal(ssResult.flange.status, 'NOT_QUALIFIED');
@@ -775,7 +775,7 @@ test('Phase 2: Unsupported flange basis returns NOT_QUALIFIED without capacity, 
     formulaIds: ssResult.formulaIds,
     unitSystem: ssResult.unitSystem,
     engineeringDataSource: ssResult.engineeringDataSource,
-    input: { methodology: 'FLUOR' },
+    input: { methodology: 'GUIDED_CANTILEVER' },
     result: ssResult,
     benchmarkStatus: 'NOT_RUN',
   });
@@ -790,7 +790,7 @@ test('Phase 2: Unsupported flange basis returns NOT_QUALIFIED without capacity, 
       ...L_Bend_GM,
       inputs: { ...L_Bend_GM.inputs, pipeSize },
       vessel: { ...L_Bend_GM.vessel, flangeClass, vendorNozzleLoads: zeroLoads },
-      methodology: 'FLUOR',
+      methodology: 'GUIDED_CANTILEVER',
     });
     assert.equal(res.status, 'NOT_QUALIFIED');
     assert.equal(res.flange.status, 'NOT_QUALIFIED');
@@ -805,7 +805,7 @@ test('Phase 2: Unsupported flange basis returns NOT_QUALIFIED without capacity, 
     { ...L_Bend_GM.vessel, flangeClass: 900, vendorNozzleLoads: zeroLoads },
     {},
   ]) {
-    const res = runExtendedSolver({ ...L_Bend_GM, vessel, methodology: 'FLUOR' });
+    const res = runExtendedSolver({ ...L_Bend_GM, vessel, methodology: 'GUIDED_CANTILEVER' });
     assert.equal(res.status, 'NOT_QUALIFIED');
     assert.equal(res.flange.status, 'NOT_QUALIFIED');
     assert.equal(res.flange.ratingPsi, null);
@@ -818,7 +818,7 @@ test('Phase 2: Unsupported flange basis returns NOT_QUALIFIED without capacity, 
     ...L_Bend_GM,
     inputs: { ...L_Bend_GM.inputs, tOperate: 70 },
     vessel: { ...L_Bend_GM.vessel, vendorNozzleLoads: zeroLoads },
-    methodology: 'FLUOR',
+    methodology: 'GUIDED_CANTILEVER',
   });
   assert.ok(Number.isFinite(cold.axes.X.force));
   assert.equal(cold.flange.status, 'NOT_QUALIFIED');
@@ -833,7 +833,7 @@ test('Phase 2: Unsupported flange basis returns NOT_QUALIFIED without capacity, 
     inputs: { ...L_Bend_GM.inputs, material: 'Austenitic Stainless Steel 18 Cr 8 Ni' },
     boundaryMovement: { x: -100, y: 0, z: 0 },
     vessel: { ...L_Bend_GM.vessel, vendorNozzleLoads: zeroLoads },
-    methodology: 'FLUOR',
+    methodology: 'GUIDED_CANTILEVER',
   });
   assert.equal(axisFailWithBadFlange.axes.X.status, 'FAIL');
   assert.equal(axisFailWithBadFlange.flange.status, 'NOT_QUALIFIED');
@@ -849,7 +849,7 @@ test('Phase 2: Unsupported flange basis returns NOT_QUALIFIED without capacity, 
       ...L_Bend_GM,
       inputs: { ...L_Bend_GM.inputs, ...overrides },
       vessel: { vesselOD: 0, vesselThk: 0, nozzleRad: 0, designPress: 0, flangeClass: 150, momentArm: 0, flangeCheckApplicable: false },
-      methodology: 'FLUOR',
+      methodology: 'GUIDED_CANTILEVER',
     });
     assert.equal(pipeOnly.flange.status, 'NOT_APPLICABLE');
     assert.equal(pipeOnly.flange.allowableCapacity, null);
@@ -954,7 +954,7 @@ test('Phase 3: round-trips every declared field across all 5 enabled project var
         useAppStore.getState().setCanonicalGeometry(route);
         useAppStore.getState().setAnalysisPayload(payload);
         useExtendedStore.getState().setActiveSubTab('2d');
-        useExtendedStore.getState().setMethodology('FLUOR');
+        useExtendedStore.getState().setMethodology('GUIDED_CANTILEVER');
         useExtendedStore.getState().syncImported2DFromPayload(payload, importedRoute);
         useExtendedStore.getState().setImported2DAnchors({ anchor1: 'A', anchor2: 'C' });
         useExtendedStore.getState().setImported2DSpecConfirmed(true);
@@ -1006,7 +1006,7 @@ test('Phase 3: round-trips every declared field across all 5 enabled project var
       variant: 'standalone-rack',
       setup: () => {
         useExtendedStore.getState().setActiveSubTab('piperack');
-        useExtendedStore.getState().setMethodology('FLUOR');
+        useExtendedStore.getState().setMethodology('GUIDED_CANTILEVER');
         usePipeRackStore.setState({
           globalSettings: { anchorDistanceFt: 110, defaultSpacingFt: 24, allowableStressPsi: 19500 },
           structuralSettings: { bowingMultiplier: 0.2, numTiers: 2, tierElevations_mm: { 1: 4500, 2: 6500 } },
@@ -1250,6 +1250,9 @@ test('Phase 3: malformed or unknown-version project imports fail closed and leav
         },
       },
     ];
+
+    // A project saved under the method's old ID still opens, as GUIDED_CANTILEVER.
+    assert.equal(parseAndValidatePipeSolverProject({ ...structuredClone(validBase), methodology: 'FLUOR' }).methodology, 'GUIDED_CANTILEVER');
 
     for (const bad of badPayloads) {
       assert.throws(() => parseAndValidatePipeSolverProject(bad));

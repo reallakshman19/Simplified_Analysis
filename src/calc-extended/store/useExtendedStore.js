@@ -36,7 +36,7 @@ function buildInitialState() {
   const resolved = resolveEngineeringSettings(pulledSettings);
   return {
     // Global Settings
-    methodology: 'FLUOR', // 'FLUOR' | '2D_BUNDLE'
+    methodology: 'GUIDED_CANTILEVER', // 'GUIDED_CANTILEVER' | '2D_BUNDLE'
     activeSubTab: 'workspace', // 'workspace' | '2d' | '3d' | 'piperack' | 'config'
     isMockSession: false,
     legacyOverrides: [],

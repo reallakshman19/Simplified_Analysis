@@ -133,7 +133,7 @@ function formatMethodologyUsed(methodology, s2dMethodId, fallbackReason = false)
     : (METHOD_DISPLAY_NAME[s2dMethodId] || 'Simplified 2D Screening');
   return methodology === '2D_BUNDLE'
     ? `Simp. 2D Bundle Equations — ${baseName} (+ Friction)`
-    : `Fluor — ${baseName}`;
+    : `Guided Cantilever — ${baseName}`;
 }
 
 /**
@@ -150,13 +150,13 @@ export function run2DScreeningSolver({
   plane: rawPlane = 'XY',
   inputs = {},
   constraints = {},
-  methodology = 'FLUOR',
+  methodology = 'GUIDED_CANTILEVER',
 } = {}) {
   const maxStressRaw = readFiniteNumber(constraints?.maxStress === undefined ? 20000 : constraints.maxStress);
   const maxStress = maxStressRaw !== null && maxStressRaw > 0 ? maxStressRaw : null;
   const methodologyLabel = methodology === '2D_BUNDLE'
     ? 'Simp. 2D Bundle Equations — Simplified 2D Screening'
-    : 'Fluor — Simplified 2D Screening';
+    : 'Guided Cantilever — Simplified 2D Screening';
 
   const {
     material,
@@ -504,7 +504,7 @@ export function run2DScreeningSolver({
     ],
     assumptions: [
       ...(s2d.assumptions || []),
-      'Repository guided-cantilever and elastic-center screening correlations; proprietary FLUOR/Kellogg authority and code applicability are not independently established.',
+      'Repository guided-cantilever and elastic-center screening correlations; proprietary company-standard authority and code applicability are not independently established.',
       `Thermal expansion differential e = e(${temp} °F) - e(${installTemp} °F) = ${e_100ft.toFixed(4)} in/100ft.`,
       ...(methodology === '2D_BUNDLE'
         ? [`2D Bundle guide friction multiplier (1 + mu = ${forceMultiplier.toFixed(3)}) scales reaction forces only; flexural bending stress reflects displacement demand.`]

@@ -353,7 +353,7 @@
       "caseId": "PIPE-SOLVER-ANALYTICAL-SUITE-001",
       "category": "2d-3d-piperack-routing",
       "evidenceBasis": "ANALYTICAL",
-      "inputSemanticHash": "fnv1a32-3d4b7ce9",
+      "inputSemanticHash": "fnv1a32-cea6fdb3",
       "expectedEvidence": {
         "total": 22,
         "passed": 22,
@@ -379,7 +379,7 @@
       "caseId": "PIPE-SOLVER-CONFIGURATION-BROWSER-001",
       "category": "pipe-solver-configuration-matrix",
       "evidenceBasis": "REGRESSION",
-      "inputSemanticHash": "fnv1a32-4bb12b19",
+      "inputSemanticHash": "fnv1a32-7957bf54",
       "expectedEvidence": {
         "outcome": "PASS",
         "primary": 24,
@@ -635,5 +635,5 @@
     "failedCases": 0,
     "notRunCases": 0
   },
-  "semanticHash": "fnv1a32-dcec11ca"
+  "semanticHash": "fnv1a32-658a6e23"
 }

@@ -79,7 +79,7 @@ async function verifyReportDraftGate(page) {
 }
 
 async function verifyMethodChange(page, subtab, fixture, methodology, snapshot) {
-  const alternate = methodology === 'FLUOR' ? '2D_BUNDLE' : 'FLUOR';
+  const alternate = methodology === 'GUIDED_CANTILEVER' ? '2D_BUNDLE' : 'GUIDED_CANTILEVER';
   await selectMethodology(page, alternate);
   await expect(page.locator(`[data-run-id="${snapshot.runId}"][data-methodology="${alternate}"]`)).toHaveCount(0);
   await openSubtab(page, subtab);
@@ -198,7 +198,7 @@ async function runRackCase(page, testInfo, fixture, methodology) {
   if (['rack-solo', 'rack-nested'].includes(fixture.id)) await expectRackGrid(page, expected.lines);
   if (fixture.id === 'rack-nested') {
     const sectionPositions = await readRackSectionPositions(page, expected.lines);
-    if (methodology === 'FLUOR') {
+    if (methodology === 'GUIDED_CANTILEVER') {
       await selectMethodology(page, '2D_BUNDLE');
       expect(await readRackSectionPositions(page, expected.lines)).toEqual(sectionPositions);
       await selectMethodology(page, methodology);

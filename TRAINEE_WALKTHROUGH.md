@@ -46,4 +46,4 @@ what they type in the UI, and it works **from scratch** or **from an import**.
 
 - Reports, Settings, QA, PCF tab, Pipe Rack, 3D Solver not walked through.
 - Playwright (`check:e2e`) and `build` not run.
-- Public-repo documents and company name in the UI ("Fluor" in Methodology) still open.
+- Public-repo documents still open. Company name removed from method names (now Guided Cantilever).

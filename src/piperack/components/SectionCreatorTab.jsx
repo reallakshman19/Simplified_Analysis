@@ -392,7 +392,7 @@ export default function SectionCreatorTab() {
                 </div>
                 <div className="flex items-center gap-2 text-[11px] text-slate-300">
                   <input type="checkbox" checked={true} readOnly className="accent-sky-400 w-3 h-3" />
-                  <span>Use Fluor Guided Rules</span>
+                  <span>Use Guided Cantilever Rules</span>
                 </div>
                 <div className="grid grid-cols-2 gap-2">
                   <div>

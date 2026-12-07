@@ -86,7 +86,7 @@ console.log('\nReport PCFX Debug Snapshot Test:');
   const snapshot = createReportPCFXDebugSnapshot({
     activeReportContext: {
       moduleId: 'calc-extended',
-      methodId: 'FLUOR_GUIDED_CANTILEVER_MIST'
+      methodId: 'GUIDED_CANTILEVER_MIST'
     },
     revision: {
       revisionId: 'rpt-v16'
@@ -94,7 +94,7 @@ console.log('\nReport PCFX Debug Snapshot Test:');
   });
 
   test('snapshot', snapshot.debugProfile === 'report-pcfx-debug-snapshot-v1', `debugProfile is correct`);
-  test('snapshot', snapshot.normalized?.methodId === 'FLUOR_GUIDED_CANTILEVER_MIST', `normalized.methodId preserved`);
+  test('snapshot', snapshot.normalized?.methodId === 'GUIDED_CANTILEVER_MIST', `normalized.methodId preserved`);
   test('snapshot', snapshot.derived?.revisionId === 'rpt-v16', `derived.revisionId preserved`);
 }
 

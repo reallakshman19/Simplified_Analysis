@@ -11,7 +11,7 @@ import rackNozzleOverlimit from '../../../benchmarks/fixtures/piperack/PR-MIST-F
 import { RVM_SELECTED_GEOMETRY_WORKSPACE_PACKAGE_SCHEMA } from '../workspace/rvmSelectedGeometryWorkspace.js';
 import { L_Bend_GM, MultiPlane_10Leg_GM } from './mock-data.js';
 
-export const PIPE_SOLVER_METHODS = Object.freeze(['FLUOR', '2D_BUNDLE']);
+export const PIPE_SOLVER_METHODS = Object.freeze(['GUIDED_CANTILEVER', '2D_BUNDLE']);
 
 const frictionFactor = 0.3;
 const shortDropLimit_ft = 3;
@@ -51,7 +51,7 @@ function guidedAxes(net, bending, multiplier) {
 }
 
 function expectationsByMethod(build) {
-  return { FLUOR: build('FLUOR', 1), '2D_BUNDLE': build('2D_BUNDLE', 1.3) };
+  return { GUIDED_CANTILEVER: build('GUIDED_CANTILEVER', 1), '2D_BUNDLE': build('2D_BUNDLE', 1.3) };
 }
 
 function simplified2DAxes(shape, geometry, multiplier) {
@@ -206,10 +206,10 @@ function rackMock(id, label, input, expectations) {
 
 function rackExpected(lineIndices, widths, multiplier) {
   const lines = lineIndices.map((index, position) => {
-    const { lineId: id, delta, loopOrder, L_req_ft: fluorLength } = rackNested.expected.lineResults[index];
+    const { lineId: id, delta, loopOrder, L_req_ft: gcLength } = rackNested.expected.lineResults[index];
     const size = rackNested.input.lines[index].sizeNps;
     const W_ft = widths[position];
-    const L_req_ft = fluorLength * multiplier;
+    const L_req_ft = gcLength * multiplier;
     return {
       id, delta, loopOrder, nestingPosition: position + 1,
       dimensions: { W_ft, L_req_ft, H_ft: (L_req_ft - W_ft) / 2, G1_ft: size / 3, G2_ft: 7 * size / 6 },

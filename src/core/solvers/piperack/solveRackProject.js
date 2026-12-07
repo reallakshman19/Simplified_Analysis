@@ -19,7 +19,7 @@ export function solveRackProject(project={}){
  if(!Array.isArray(lines)||!lines.length||!Array.isArray(bays)||!bays.length||bays.some(b=>!finite(b.spanFt)||b.spanFt<=0))return {status:'UNDEFINED',warnings:['Rack needs lines and positive bay spans.'],bayResults,geometries,frameResults,supportGroups,clearancePairs};
  const spanMax=Math.max(...bays.map(b=>b.spanFt));
  if(new Set(lines.map(l=>l.id)).size!==lines.length||new Set(bays.map(b=>b.id)).size!==bays.length)return {status:'UNDEFINED',warnings:['Duplicate line or bay identifiers; assign distinct IDs.'],bayResults,geometries,frameResults,supportGroups,clearancePairs};
- const sizeBay=bay=>solveRackLoopOrder(lines.map(l=>mergeEngineeringSettings(l,l.bayOverrides?.[bay.id])),{...g,...bay,anchorDistanceFt:bay.spanFt,expansionLengthFactor:bay.expansionLengthFactor??g.expansionLengthFactor??.5,constantsSource:'project',strictData:true},g.methodology??'FLUOR');
+ const sizeBay=bay=>solveRackLoopOrder(lines.map(l=>mergeEngineeringSettings(l,l.bayOverrides?.[bay.id])),{...g,...bay,anchorDistanceFt:bay.spanFt,expansionLengthFactor:bay.expansionLengthFactor??g.expansionLengthFactor??.5,constantsSource:'project',strictData:true},g.methodology??'GUIDED_CANTILEVER');
  const sizingByBay=bays.map(sizeBay);
  const layoutLines=lines.map(l=>{
   const candidates=sizingByBay.map(b=>b.lines.find(x=>x.id===l.id)).filter(x=>x&&finite(x.deltaIn));

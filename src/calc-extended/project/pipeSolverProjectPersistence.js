@@ -47,7 +47,7 @@ export function exportPipeSolverProjectSnapshot() {
 /** Format a deterministic project filename based on active project variant and methodology. */
 export function makePipeSolverProjectFilename(snapshot) {
   const variant = sanitizeFilename(snapshot?.projectVariant || 'project');
-  const method = sanitizeFilename(snapshot?.methodology || 'FLUOR').toLowerCase();
+  const method = sanitizeFilename(snapshot?.methodology || 'GUIDED_CANTILEVER').toLowerCase();
   return `pipe-solver-${variant}-${method}-${PIPE_SOLVER_PROJECT_SCHEMA_VERSION}.json`;
 }
 

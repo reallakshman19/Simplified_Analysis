@@ -50,7 +50,7 @@ test('BM 3D-A: Complex Rigidity', () => {
         boundaryMovement: { x: 0, y: 0, z: 0 },
         vessel: { vesselOD: 72, vesselThk: 0.5, nozzleRad: 6, flangeClass: 300, designPress: 450, momentArm: 12 },
         constraints: [],
-        methodology: 'FLUOR'
+        methodology: 'GUIDED_CANTILEVER'
     };
 
     const res = runExtendedSolver(payload);
@@ -86,7 +86,7 @@ test('BM 3D-C: Vessel Nozzle MIST & Flange', () => {
         boundaryMovement: { x: 0, y: 0, z: 0 },
         vessel: { vesselOD: 72, vesselThk: 0.5, nozzleRad: 6, flangeClass: 300, designPress: 450, momentArm: 24 },
         constraints: [],
-        methodology: 'FLUOR'
+        methodology: 'GUIDED_CANTILEVER'
     };
 
     const res = runExtendedSolver(payload);

@@ -154,7 +154,7 @@ export function CalcExtendedTab() {
         <div style={styles.toggleWrapper}>
           <label htmlFor="pipe-solver-methodology">Methodology</label>
           <select id="pipe-solver-methodology" data-testid="pipe-solver-methodology" style={styles.select} value={methodology} onChange={changeMethodology}>
-            <option value="FLUOR">Fluor (Guided Cantilever + MIST)</option>
+            <option value="GUIDED_CANTILEVER">Guided Cantilever + MIST</option>
             <option value="2D_BUNDLE">Simp. 2D Bundle Equations</option>
           </select>
         </div>

@@ -82,7 +82,7 @@ export const ConfigPanel = ({ compact = false }) => {
             </select>
           </label>
           <p className="m-0 text-[11px] text-slate-400 leading-snug">
-            Tee/Olet routes automatically escalate to Branch Screening; Pipe Solver hosts Fluor / 2D Bundle.
+            Tee/Olet routes automatically escalate to Branch Screening; Pipe Solver hosts Guided Cantilever / 2D Bundle.
           </p>
           <label className="grid gap-1">
             <span className="ws-label">Unit System</span>

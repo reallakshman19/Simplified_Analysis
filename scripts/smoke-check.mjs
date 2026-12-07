@@ -101,7 +101,7 @@ if (extendedInput.summary.segmentCount !== 3 || extendedInput.nodes.length < 2) 
 
 const pipeRackPayload = canonicalToPipeRack(canonical, { source: 'phase5-smoke', tOperate: 300 });
 if (pipeRackPayload.lines.length !== 3) fail('canonicalToPipeRack conversion failed.');
-const rackResult = solvePipeRack(pipeRackPayload.lines, { anchorDistanceFt: 200, defaultSpacingFt: 2.5, allowableStressPsi: 20000 }, 'FLUOR', {});
+const rackResult = solvePipeRack(pipeRackPayload.lines, { anchorDistanceFt: 200, defaultSpacingFt: 2.5, allowableStressPsi: 20000 }, 'GUIDED_CANTILEVER', {});
 if (rackResult.lines.length !== 3 || !rackResult.schemaVersion) fail('Canonical PipeRack solver failed.');
 const layout = solveRackLayout(pipeRackPayload.lines, { anchorDistanceFt: 200 }, { numTiers: 3, futureSpacePct: 20, tierElevations_mm: { 1: 4600, 2: 7600, 3: 10600 } });
 if (!layout.layout.length || !layout.schemaVersion) fail('Canonical PipeRack layout failed.');
