@@ -60,15 +60,19 @@ test('net between anchors, U-loop: opposite loop legs cancel, so the runs take n
   near(net.U2.Sb_psi, net.U1.Sb_psi, 'U2');
 });
 
-test('net between anchors needs two anchors and node positions', () => {
+test('without two anchors or node positions, the net rule falls back to total run with a warning', () => {
+  const total = legsOf(solveGC3D(zShape('TOTAL_RUN')));
   const one = zShape('ANCHOR_NET');
   one.nodes.D = { ...one.nodes.D, type: 'elbow' };
   const r1 = solveGC3D(one);
-  assert.equal(r1.status, 'NOT_QUALIFIED');
-  assert.ok(r1.diagnostics.some((d) => d.code === 'GC3D_NET_RULE_NEEDS_TWO_ANCHORS'));
+  assert.notEqual(r1.status, 'NOT_QUALIFIED');
+  assert.ok(r1.diagnostics.some((d) => d.code === 'GC3D_NET_RULE_NEEDS_TWO_ANCHORS' && d.severity === 'WARNING'));
+  for (const id of ['X1', 'Y1', 'X2']) assert.equal(legsOf(r1)[id].Sb_psi, total[id].Sb_psi, id);
   const noPos = zShape('ANCHOR_NET');
   for (const node of Object.values(noPos.nodes)) delete node.pos;
-  assert.ok(solveGC3D(noPos).diagnostics.some((d) => d.code === 'GC3D_NET_RULE_NEEDS_POSITIONS'));
+  const r2 = solveGC3D(noPos);
+  assert.ok(r2.diagnostics.some((d) => d.code === 'GC3D_NET_RULE_NEEDS_POSITIONS' && d.severity === 'WARNING'));
+  for (const id of ['X1', 'Y1', 'X2']) assert.equal(legsOf(r2)[id].Sb_psi, total[id].Sb_psi, id);
 });
 
 test('net between anchors: a free-end leg gets no movement and a warning', () => {

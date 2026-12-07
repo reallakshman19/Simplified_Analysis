@@ -9,7 +9,8 @@
  *   anchor-to-anchor distance along each axis (opposite runs cancel). The legs on that
  *   path that lie across the axis share it in proportion to their flexibility L³/I, as
  *   springs in series. A leg on several paths takes the largest share per axis. Legs on
- *   no anchor-to-anchor path (a free end) get no movement.
+ *   no anchor-to-anchor path (a free end) get no movement. With fewer than two anchors
+ *   or without node positions it falls back to TOTAL_RUN, with a warning.
  */
 export const EXPANSION_RULES = Object.freeze([
   Object.freeze({ id: 'ANCHOR_NET', label: 'Net between anchors', note: 'Growth between each pair of anchors (opposite runs cancel), shared by the legs across it in proportion to L³/I.' }),
@@ -30,30 +31,35 @@ const AXIS_INDEX = { X: 0, Y: 1, Z: 2 };
  * @param {number} input.alpha in/in/°F
  * @param {number} input.deltaT °F
  * @param {string} [input.rule]
- * @returns {{ rule: string, displacementOf: (segmentId: string) => {X: number, Y: number, Z: number}, trace: object, diagnostics: object[] }}
+ * @returns {{ rule: string, requestedRule?: string, fellBack?: boolean, displacementOf: (segmentId: string) => {X: number, Y: number, Z: number}, trace: object, diagnostics: object[] }}
  */
 export function legDisplacements({ nodes = {}, segments = [], legs, lengthOf, bendingLengthOf, inertiaOf, alpha, deltaT, rule = DEFAULT_EXPANSION_RULE }) {
   const growth = (length) => alpha * length * deltaT;
-  if (rule === 'TOTAL_RUN') {
+  const totalRun = () => {
     const totalRuns = { X: 0, Y: 0, Z: 0 };
     segments.forEach((seg, index) => { if (Object.hasOwn(totalRuns, seg.axis)) totalRuns[seg.axis] += lengthOf(seg, index); });
     const deltas = { X: growth(totalRuns.X), Y: growth(totalRuns.Y), Z: growth(totalRuns.Z) };
     return {
-      rule, displacementOf: () => deltas, diagnostics: [],
+      rule: 'TOTAL_RUN', displacementOf: () => deltas, diagnostics: [],
       trace: { name: 'Thermal displacement by run axis (total run)', expression: 'delta_axis = alpha × L_total_axis × deltaT, taken by every leg across the axis', values: { alpha, deltaT, totalRuns, deltas } },
     };
-  }
+  };
+  if (rule === 'TOTAL_RUN') return totalRun();
   if (rule !== 'ANCHOR_NET') throw new RangeError(`Unknown expansion rule: ${rule}.`);
 
   const diagnostics = [];
   const anchors = Object.keys(nodes).filter((id) => String(nodes[id]?.type || '').toLowerCase() === 'anchor');
   const zero = { X: 0, Y: 0, Z: 0 };
-  const blocked = (code, message) => ({
-    rule, displacementOf: () => zero, blocked: true,
-    diagnostics: [{ severity: 'ERROR', code, message }],
-    trace: { name: 'Thermal displacement between anchors', expression: 'not computed', values: { reason: code } },
-  });
-  if (anchors.length < 2) return blocked('GC3D_NET_RULE_NEEDS_TWO_ANCHORS', 'The net-between-anchors rule needs at least two anchors. Add anchors, or use the total-run rule.');
+  // The net rule cannot apply: use the total-run rule (conservative) and say so.
+  const fallBack = (code, message) => {
+    const fallback = totalRun();
+    return {
+      ...fallback, requestedRule: rule, fellBack: true,
+      diagnostics: [{ severity: 'WARNING', code, message: `${message} The total-run rule (conservative) was used instead.` }],
+      trace: { ...fallback.trace, name: `${fallback.trace.name}, used because the net rule cannot apply`, values: { ...fallback.trace.values, requestedRule: rule, reason: code } },
+    };
+  };
+  if (anchors.length < 2) return fallBack('GC3D_NET_RULE_NEEDS_TWO_ANCHORS', 'The net-between-anchors rule needs at least two anchors.');
   const signedRun = segments.map((seg, index) => {
     const a = nodes[seg.startNode]?.pos;
     const b = nodes[seg.endNode]?.pos;
@@ -62,7 +68,7 @@ export function legDisplacements({ nodes = {}, segments = [], legs, lengthOf, be
     const along = Number(b[k]) - Number(a[k]);
     return Number.isFinite(along) ? Math.sign(along) * lengthOf(seg, index) : null;
   });
-  if (signedRun.includes(null)) return blocked('GC3D_NET_RULE_NEEDS_POSITIONS', 'The net-between-anchors rule needs node positions to tell run directions. Use the total-run rule for this model.');
+  if (signedRun.includes(null)) return fallBack('GC3D_NET_RULE_NEEDS_POSITIONS', 'The net-between-anchors rule needs node positions to tell run directions.');
 
   const edges = new Map();
   segments.forEach((seg, index) => {
