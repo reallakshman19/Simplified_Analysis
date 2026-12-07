@@ -10,6 +10,7 @@ import {
   X,
 } from 'lucide-react';
 import { useAnalysisStore } from './AnalysisStore';
+import { EXPANSION_RULES } from '../core/solvers/gc3d/expansionRules.js';
 import { AnalysisCanvas } from './AnalysisCanvas';
 import { ComponentPanel } from './ComponentPanel';
 import { ConfigPanel } from './ConfigPanel';
@@ -28,6 +29,8 @@ export const AnalysisTab = () => {
     overallResult,
     includeSIF,
     setIncludeSIF,
+    expansionRule,
+    setExpansionRule,
     colorMode,
     setColorMode,
     dataGridCollapsed,
@@ -181,6 +184,19 @@ export const AnalysisTab = () => {
               className="accent-blue-500 cursor-pointer"
             />
             <span>Include SIF &amp; k</span>
+          </label>
+
+          <label className="flex items-center gap-1.5 text-xs text-slate-200" title={EXPANSION_RULES.find((r) => r.id === expansionRule)?.note}>
+            <span className="text-slate-400">Expansion:</span>
+            <select
+              data-testid="3d-simplified-expansion-rule"
+              value={expansionRule}
+              onChange={(e) => setExpansionRule(e.target.value)}
+              className="ws-select py-1 px-2 text-xs"
+              aria-label="Thermal expansion rule"
+            >
+              {EXPANSION_RULES.map((r) => <option key={r.id} value={r.id}>{r.label}</option>)}
+            </select>
           </label>
 
           <button

@@ -8,6 +8,7 @@ import { publishActiveReportContext } from '../reporting/publishActiveReportCont
 import { build3DSimplifiedModelContract, validate3DSimplifiedModelContract, build3DSimplifiedModelSummary, build3DSimplifiedPropertySummary } from './model/3dSimplifiedModelContract.js';
 import { solveSupportLoads, DEFAULT_SUPPORT_LOAD_METHOD, SUPPORT_LOAD_METHODS, VERTICAL_AXES } from './solvers/supportLoadMethods.js';
 import { DEFAULT_WEIGHT_SETTINGS } from './solvers/weightDefaults.js';
+import { EXPANSION_RULES } from '../core/solvers/gc3d/expansionRules.js';
 import { create3DSimplifiedReport } from './reporting/create3DSimplifiedReport.js';
 import { resolvePipeDimensions } from '../core/geometry/pipeSchedules.js';
 import { canonicalToGC3D } from '../core/geometry/adapters/canonicalToGC3D.js';
@@ -82,6 +83,7 @@ function buildInitialAnalysisState() {
     includeSIF: true,
     activeSolver: 'GC3D',
     supportLoadMethod: DEFAULT_SUPPORT_LOAD_METHOD,
+    expansionRule: 'ANCHOR_NET', // owner, 2026-12-07: net between anchors by default; total run stays selectable
     verticalAxis: 'Z',
     weightDefaults: { ...DEFAULT_WEIGHT_SETTINGS },
     params: {
@@ -208,6 +210,10 @@ export const useAnalysisStore = create((set, get) => ({
   },
   setSegments: (segments) => { set({ segments }); get().runAnalysis(); },
   setIncludeSIF: (val) => { set({ includeSIF: val }); get().runAnalysis(); },
+  setExpansionRule: (rule) => {
+    if (!EXPANSION_RULES.some((r) => r.id === rule)) return;
+    set({ expansionRule: rule }); get().runAnalysis();
+  },
   setSupportLoadMethod: (method) => {
     if (!SUPPORT_LOAD_METHODS.some((m) => m.id === method)) return;
     set({ supportLoadMethod: method }); get().runAnalysis();
@@ -442,13 +448,13 @@ export const useAnalysisStore = create((set, get) => ({
 
   runAnalysis: () => {
     get().clearLog();
-    const { nodes, segments, params, includeSIF, fittingData, importDiagnostics } = get();
+    const { nodes, segments, params, includeSIF, fittingData, importDiagnostics, expansionRule } = get();
     const resolvedSettings = useAppStore.getState().getResolvedEngineeringSettings();
 
     const payload = JSON.parse(JSON.stringify({
         nodes,
         segments,
-        params,
+        params: { ...params, expansionRule },
         fittingData,
         includeSIF,
         shortDropLimit_ft: resolvedSettings.shortDropLimit_ft,
