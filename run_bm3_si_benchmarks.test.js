@@ -29,7 +29,7 @@ test('BM_SI 2D-1: Simple L-Bend', () => {
     // UI Pre-Processing: convert SI inputs to Imperial
     const tOperate_F = MetricToImperial.C_to_F(148.889);
 
-    const payloadFLUOR = {
+    const payloadGC = {
         nodes: preProcessNodes(nodes_si),
         segments,
         anchors: { anchor1: 'A', anchor2: 'C' },
@@ -45,15 +45,15 @@ test('BM_SI 2D-1: Simple L-Bend', () => {
         boundaryMovement: { x: 0, y: 0, z: 0 },
         vessel: { vesselOD: 0, vesselThk: 0, nozzleRad: 0, flangeClass: 150, designPress: 0, momentArm: 0 },
         constraints: { maxStress: 20000 },
-        methodology: 'FLUOR'
+        methodology: 'GUIDED_CANTILEVER'
     };
 
-    const payload2D = { ...payloadFLUOR, methodology: '2D_BUNDLE' };
-    const resF = runExtendedSolver(payloadFLUOR);
+    const payload2D = { ...payloadGC, methodology: '2D_BUNDLE' };
+    const resF = runExtendedSolver(payloadGC);
     const res2D = runExtendedSolver(payload2D);
 
     console.log("=== BM_SI 2D-1: Simple L-Bend ===");
-    console.log("FLUOR Output X-Ax: Stress =", formatUnit('SI', 'pressure', resF.axes.X.stress), "MPa, Delta =", formatUnit('SI', 'shortLength', resF.axes.X.delta), "mm, Force =", formatUnit('SI', 'force', resF.axes.X.force), "N");
+    console.log("GUIDED_CANTILEVER Output X-Ax: Stress =", formatUnit('SI', 'pressure', resF.axes.X.stress), "MPa, Delta =", formatUnit('SI', 'shortLength', resF.axes.X.delta), "mm, Force =", formatUnit('SI', 'force', resF.axes.X.force), "N");
     console.log("2D_BD Output X-Ax: Stress =", formatUnit('SI', 'pressure', res2D.axes.X.stress), "MPa, Delta =", formatUnit('SI', 'shortLength', res2D.axes.X.delta), "mm, Force =", formatUnit('SI', 'force', res2D.axes.X.force), "N");
 });
 
@@ -73,7 +73,7 @@ test('BM_SI 2D-2: Symmetric U-Bend', () => {
         { id: 'S3', startNodeId: 'C', endNodeId: 'D' }
     ];
 
-    const payloadFLUOR = {
+    const payloadGC = {
         nodes: preProcessNodes(nodes_si),
         segments,
         anchors: { anchor1: 'A', anchor2: 'D' },
@@ -89,13 +89,13 @@ test('BM_SI 2D-2: Symmetric U-Bend', () => {
         boundaryMovement: { x: 0, y: 0, z: 0 },
         vessel: { vesselOD: 0, vesselThk: 0, nozzleRad: 0, flangeClass: 150, designPress: 0, momentArm: 0 },
         constraints: { maxStress: 20000 },
-        methodology: 'FLUOR'
+        methodology: 'GUIDED_CANTILEVER'
     };
 
-    const resF = runExtendedSolver(payloadFLUOR);
+    const resF = runExtendedSolver(payloadGC);
 
     console.log("=== BM_SI 2D-2: Symmetric U-Bend ===");
-    console.log("FLUOR Output X-Ax: Stress =", formatUnit('SI', 'pressure', resF.axes.X.stress), "MPa, Delta =", formatUnit('SI', 'shortLength', resF.axes.X.delta), "mm");
+    console.log("GUIDED_CANTILEVER Output X-Ax: Stress =", formatUnit('SI', 'pressure', resF.axes.X.stress), "MPa, Delta =", formatUnit('SI', 'shortLength', resF.axes.X.delta), "mm");
 });
 
 // --- BM_SI 2D-3: Elaborate Nested Loop ---
@@ -119,7 +119,7 @@ test('BM_SI 2D-3: Elaborate Nested Loop', () => {
         { id: 'S5', startNodeId: 'E', endNodeId: 'F' }
     ];
 
-    const payloadFLUOR = {
+    const payloadGC = {
         nodes: preProcessNodes(nodes_si),
         segments,
         anchors: { anchor1: 'A', anchor2: 'F' },
@@ -135,15 +135,15 @@ test('BM_SI 2D-3: Elaborate Nested Loop', () => {
         boundaryMovement: { x: 0, y: 0, z: 0 },
         vessel: { vesselOD: 0, vesselThk: 0, nozzleRad: 0, flangeClass: 150, designPress: 0, momentArm: 0 },
         constraints: { maxStress: 20000 },
-        methodology: 'FLUOR'
+        methodology: 'GUIDED_CANTILEVER'
     };
 
-    const payload2D = { ...payloadFLUOR, methodology: '2D_BUNDLE' };
-    const resF = runExtendedSolver(payloadFLUOR);
+    const payload2D = { ...payloadGC, methodology: '2D_BUNDLE' };
+    const resF = runExtendedSolver(payloadGC);
     const res2D = runExtendedSolver(payload2D);
 
     console.log("=== BM_SI 2D-3: Elaborate Nested Loop ===");
-    console.log("FLUOR Output X-Ax: Stress =", formatUnit('SI', 'pressure', resF.axes.X.stress), "MPa, Delta =", formatUnit('SI', 'shortLength', resF.axes.X.delta), "mm, Force =", formatUnit('SI', 'force', resF.axes.X.force), "N");
+    console.log("GUIDED_CANTILEVER Output X-Ax: Stress =", formatUnit('SI', 'pressure', resF.axes.X.stress), "MPa, Delta =", formatUnit('SI', 'shortLength', resF.axes.X.delta), "mm, Force =", formatUnit('SI', 'force', resF.axes.X.force), "N");
     console.log("2D_BD Output X-Ax: Stress =", formatUnit('SI', 'pressure', res2D.axes.X.stress), "MPa, Delta =", formatUnit('SI', 'shortLength', res2D.axes.X.delta), "mm, Force =", formatUnit('SI', 'force', res2D.axes.X.force), "N");
 });
 
@@ -180,7 +180,7 @@ test('BM_SI 3D-1: Spatial L-Bend', () => {
         boundaryMovement: { x: 0, y: 0, z: 0 },
         vessel: { vesselOD: 0, vesselThk: 0, nozzleRad: 0, flangeClass: 150, designPress: 0, momentArm: 0 },
         constraints: { maxStress: 20000 },
-        methodology: 'FLUOR'
+        methodology: 'GUIDED_CANTILEVER'
     };
 
     const res = runExtendedSolver(payload);
@@ -228,7 +228,7 @@ test('BM_SI 3D-2: Elevation Loop', () => {
         boundaryMovement: { x: 0, y: 0, z: 0 },
         vessel: { vesselOD: 0, vesselThk: 0, nozzleRad: 0, flangeClass: 150, designPress: 0, momentArm: 0 },
         constraints: { maxStress: 20000 },
-        methodology: 'FLUOR'
+        methodology: 'GUIDED_CANTILEVER'
     };
 
     const res = runExtendedSolver(payload);
@@ -268,7 +268,7 @@ test('BM_SI 3D-3: Multi-Anchor Branch', () => {
         boundaryMovement: { x: 0, y: 0, z: 0 },
         vessel: { vesselOD: 0, vesselThk: 0, nozzleRad: 0, flangeClass: 150, designPress: 0, momentArm: 0 },
         constraints: { maxStress: 20000 },
-        methodology: 'FLUOR'
+        methodology: 'GUIDED_CANTILEVER'
     };
 
     const res = runExtendedSolver(payload);

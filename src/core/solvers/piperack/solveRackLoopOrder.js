@@ -51,7 +51,7 @@ function resolvePipe(line, strictData) {
 }
 
 /** Size loops only with finite input settings. Defaults apply to omitted values. */
-export function solveRackLoopOrder(lines = [], globalSettings = {}, methodology = 'FLUOR', globalInputs = {}) {
+export function solveRackLoopOrder(lines = [], globalSettings = {}, methodology = 'GUIDED_CANTILEVER', globalInputs = {}) {
   const { anchorDistanceFt: span = 200, expansionLengthFt: expansionLength, allowableStressPsi: stressLimit = 20000, frictionFactor: defaultFriction = 0.3 } = globalSettings;
   const { frictionFactor: friction = defaultFriction } = globalInputs;
   const anchorDistanceFt = readFiniteNumber(span);

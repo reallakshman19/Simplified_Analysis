@@ -118,9 +118,9 @@ export const METHOD_REGISTRY = {
     limitations: [],
     benchmarkCaseIds: ['EXT-FLANG-001']
   },
-  FLUOR_GUIDED_CANTILEVER_MIST: {
-    methodId: 'FLUOR_GUIDED_CANTILEVER_MIST',
-    title: 'Fluor 3D guided cantilever (3EI/L³) + MIST + Koves screening',
+  GUIDED_CANTILEVER_MIST: {
+    methodId: 'GUIDED_CANTILEVER_MIST',
+    title: '3D guided cantilever (3EI/L³) + MIST + Koves screening',
     discipline: 'mechanical-piping',
     qualificationLevel: 'SCREENING',
     applicableModules: ['calc-extended'],

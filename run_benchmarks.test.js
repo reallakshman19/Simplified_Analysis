@@ -22,7 +22,7 @@ test('BM1: L-Bend', () => {
         { id: 'S2', startNodeId: 'B', endNodeId: 'C' }
     ];
 
-    const payloadFLUOR = {
+    const payloadGC = {
         nodes,
         segments,
         anchors: { anchor1: 'A', anchor2: 'C' },
@@ -38,16 +38,16 @@ test('BM1: L-Bend', () => {
         boundaryMovement: { x: 0, y: 0, z: 0 },
         vessel: { vesselOD: 72, vesselThk: 0.5, nozzleRad: 6, flangeClass: 300, designPress: 450, momentArm: 12 },
         constraints: [],
-        methodology: 'FLUOR'
+        methodology: 'GUIDED_CANTILEVER'
     };
 
-    const payload2D = { ...payloadFLUOR, methodology: '2D_BUNDLE' };
+    const payload2D = { ...payloadGC, methodology: '2D_BUNDLE' };
 
-    const resF = runExtendedSolver(payloadFLUOR);
+    const resF = runExtendedSolver(payloadGC);
     const res2D = runExtendedSolver(payload2D);
 
     console.log("=== BM1: L-Bend ===");
-    console.log("FLUOR Output X-Ax: Stress =", resF.axes.X.stress.toFixed(2), "psi, Delta =", resF.axes.X.delta.toFixed(4), "in");
+    console.log("GUIDED_CANTILEVER Output X-Ax: Stress =", resF.axes.X.stress.toFixed(2), "psi, Delta =", resF.axes.X.delta.toFixed(4), "in");
     console.log("2D_BD Output X-Ax: Stress =", res2D.axes.X.stress.toFixed(2), "psi, Delta =", res2D.axes.X.delta.toFixed(4), "in");
 });
 
@@ -65,7 +65,7 @@ test('BM2: Z-Bend', () => {
         { id: 'S3', startNodeId: 'C', endNodeId: 'D' }
     ];
 
-    const payloadFLUOR = {
+    const payloadGC = {
         nodes,
         segments,
         anchors: { anchor1: 'A', anchor2: 'D' },
@@ -81,16 +81,16 @@ test('BM2: Z-Bend', () => {
         boundaryMovement: { x: 0, y: 0, z: 0 },
         vessel: { vesselOD: 72, vesselThk: 0.5, nozzleRad: 6, flangeClass: 300, designPress: 450, momentArm: 12 },
         constraints: [],
-        methodology: 'FLUOR'
+        methodology: 'GUIDED_CANTILEVER'
     };
 
-    const payload2D = { ...payloadFLUOR, methodology: '2D_BUNDLE' };
+    const payload2D = { ...payloadGC, methodology: '2D_BUNDLE' };
 
-    const resF = runExtendedSolver(payloadFLUOR);
+    const resF = runExtendedSolver(payloadGC);
     const res2D = runExtendedSolver(payload2D);
 
     console.log("=== BM2: Z-Bend ===");
-    console.log("FLUOR Output Y-Ax: Stress =", resF.axes.Y.stress.toFixed(2), "psi");
+    console.log("GUIDED_CANTILEVER Output Y-Ax: Stress =", resF.axes.Y.stress.toFixed(2), "psi");
     console.log("2D_BD Output Y-Ax: Stress =", res2D.axes.Y.stress.toFixed(2), "psi");
 });
 
@@ -114,10 +114,10 @@ test('BM3: U-Loop (Pipe Rack)', () => {
 
     const globalInputs = { frictionFactor: 0.3 };
 
-    const resF = solvePipeRack(lines, globalSettings, 'FLUOR', globalInputs);
+    const resF = solvePipeRack(lines, globalSettings, 'GUIDED_CANTILEVER', globalInputs);
     const res2D = solvePipeRack(lines, globalSettings, '2D_BUNDLE', globalInputs);
 
     console.log("=== BM3: U-Loop (Pipe Rack) ===");
-    console.log("FLUOR Dimensions: W=", resF.lines[0].dimensions.W_ft.toFixed(2), "H=", resF.lines[0].dimensions.H_ft.toFixed(2), "Req L=", resF.lines[0].dimensions.L_req_ft.toFixed(2));
+    console.log("GUIDED_CANTILEVER Dimensions: W=", resF.lines[0].dimensions.W_ft.toFixed(2), "H=", resF.lines[0].dimensions.H_ft.toFixed(2), "Req L=", resF.lines[0].dimensions.L_req_ft.toFixed(2));
     console.log("2D_BD Dimensions: W=", res2D.lines[0].dimensions.W_ft.toFixed(2), "H=", res2D.lines[0].dimensions.H_ft.toFixed(2), "Req L=", res2D.lines[0].dimensions.L_req_ft.toFixed(2));
 });

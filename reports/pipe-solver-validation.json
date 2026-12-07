@@ -3,9 +3,9 @@
   "basis": "[SIMULATED]",
   "outcome": "PASS",
   "source": {
-    "revision": "c5be4df06b6ff8ce540bc89940f9a40269522a0f",
-    "dirty": false,
-    "sha256": "b44854ce4fec9ae37f66a394d4eb5b0f56a4d4e7b732931326619251c1dad704"
+    "revision": "51e962df8a58b839bd2e099e02f6a97f505d8402",
+    "dirty": true,
+    "sha256": "3c29e75202f11a49adb8005a06adf8f1fb802193a9ab40a60207abcb936c1d60"
   },
   "reproduction": {
     "validation": "npm run benchmark:pipe-solver",
@@ -30,7 +30,7 @@
   "analytical": [
     {
       "fixtureId": "2d-l",
-      "methodology": "FLUOR",
+      "methodology": "GUIDED_CANTILEVER",
       "fixtureHash": "fd82ec4dca38626b109a9a0d97902e288b8ab2a80ab7230e6248c3b9454b1277",
       "outcome": "PASS",
       "solverVerdict": "SCREENING_ONLY",
@@ -46,7 +46,7 @@
     },
     {
       "fixtureId": "2d-z",
-      "methodology": "FLUOR",
+      "methodology": "GUIDED_CANTILEVER",
       "fixtureHash": "ac63feafc893e12bb8aa93e385963d3af732272e9343d2090b7f7d73ec2b9e19",
       "outcome": "PASS",
       "solverVerdict": "SCREENING_ONLY",
@@ -62,7 +62,7 @@
     },
     {
       "fixtureId": "2d-u",
-      "methodology": "FLUOR",
+      "methodology": "GUIDED_CANTILEVER",
       "fixtureHash": "a11de7286a7986a61efd9a8368d5354821366a6a4d87ab21721b1a8ee6bfa05c",
       "outcome": "PASS",
       "solverVerdict": "SCREENING_ONLY",
@@ -78,7 +78,7 @@
     },
     {
       "fixtureId": "3d-l",
-      "methodology": "FLUOR",
+      "methodology": "GUIDED_CANTILEVER",
       "fixtureHash": "fe24f8892560adcaaa4127985c071db3ba98d6edc04a4344919e0bb194990885",
       "outcome": "PASS",
       "solverVerdict": "SCREENING_ONLY",
@@ -94,7 +94,7 @@
     },
     {
       "fixtureId": "3d-z",
-      "methodology": "FLUOR",
+      "methodology": "GUIDED_CANTILEVER",
       "fixtureHash": "adfe2845f5c9b281d2e02be1521084c384eba2c70a367cb1f851185ba3df72b7",
       "outcome": "PASS",
       "solverVerdict": "SCREENING_ONLY",
@@ -110,7 +110,7 @@
     },
     {
       "fixtureId": "3d-u",
-      "methodology": "FLUOR",
+      "methodology": "GUIDED_CANTILEVER",
       "fixtureHash": "402a1cf52d1e66645f0492992e27de9ec910648085f0d467ea9a99806e93b635",
       "outcome": "PASS",
       "solverVerdict": "SCREENING_ONLY",
@@ -126,7 +126,7 @@
     },
     {
       "fixtureId": "3d-ten-leg",
-      "methodology": "FLUOR",
+      "methodology": "GUIDED_CANTILEVER",
       "fixtureHash": "d005e25f651660186154702caf0a3b14e4d91a83686dca3ba3c05322f7bc7804",
       "outcome": "PASS",
       "solverVerdict": "PASSED",
@@ -142,7 +142,7 @@
     },
     {
       "fixtureId": "rack-solo",
-      "methodology": "FLUOR",
+      "methodology": "GUIDED_CANTILEVER",
       "fixtureHash": "d96c41616edef34fbebfb3bf5d087ca6c00ea120f20cb2e9397abcab5548b1e0",
       "outcome": "PASS",
       "solverVerdict": "PASSED",
@@ -158,7 +158,7 @@
     },
     {
       "fixtureId": "rack-nested",
-      "methodology": "FLUOR",
+      "methodology": "GUIDED_CANTILEVER",
       "fixtureHash": "83223131b47d9b48d5685b1bdc74310fd69eb04e0d6e6d7fbf802ca8951f6d7b",
       "outcome": "PASS",
       "solverVerdict": "PASSED",
@@ -179,7 +179,7 @@
       "fixtureId": "workspace-rvm",
       "configuration": "RVM pipe and support",
       "subtab": "workspace",
-      "methodology": "FLUOR",
+      "methodology": "GUIDED_CANTILEVER",
       "category": "PRIMARY",
       "basis": "[SIMULATED]",
       "fixtureHash": "7f2618483d30bec3fbf7bd367933dbcf2e83b6f1d04abf59aeb4d80ddf424a88",
@@ -368,7 +368,7 @@
           ]
         }
       ],
-      "artifact": "e2e/pipe-solver-validation.spec.js · PIPE-SOLVER/workspace-rvm/FLUOR",
+      "artifact": "e2e/pipe-solver-validation.spec.js · PIPE-SOLVER/workspace-rvm/GUIDED_CANTILEVER",
       "outcome": "PASS",
       "validationErrors": []
     },
@@ -575,7 +575,7 @@
       "fixtureId": "2d-l",
       "configuration": "L-Shape",
       "subtab": "2d",
-      "methodology": "FLUOR",
+      "methodology": "GUIDED_CANTILEVER",
       "category": "PRIMARY",
       "basis": "[SIMULATED]",
       "fixtureHash": "fd82ec4dca38626b109a9a0d97902e288b8ab2a80ab7230e6248c3b9454b1277",
@@ -633,14 +633,14 @@
         "constraints": {
           "maxStress": 20000
         },
-        "methodology": "FLUOR",
+        "methodology": "GUIDED_CANTILEVER",
         "shortDropLimit_ft": 3,
         "profileShape": "L-Shape",
         "fixtureId": "2d-l",
         "configuration": "L-Shape",
         "isBenchmarkMock": true
       },
-      "inputHash": "1bb001e519f3dec9adde0180361c3d12893c2ff73e4f40b7cf22faf4b55d583b",
+      "inputHash": "b5d69437e7a307577b6f849b216afb771bf0fde1b1b6d58af954fdd977517999",
       "expected": {
         "status": "SCREENING_ONLY",
         "axes": {
@@ -680,18 +680,26 @@
             "bendingLeg": 16.5,
             "delta": 0.45500000000000007,
             "force": 360.74229694366556,
+            "forceFormula": "3EI_DELTA_OVER_L3",
             "stress": 8498.60824150597,
             "maxStress": 20000,
-            "status": "PASS"
+            "status": "PASS",
+            "forceLower": 360.74229694366556,
+            "forceUpper": 1442.9691877746623,
+            "forceRangeLabel": "SCREENING"
           },
           "Y": {
             "netDiff": 16.5,
             "bendingLeg": 25,
             "delta": 0.3003,
             "force": 68.4498984853966,
+            "forceFormula": "3EI_DELTA_OVER_L3",
             "stress": 2443.315875,
             "maxStress": 20000,
-            "status": "PASS"
+            "status": "PASS",
+            "forceLower": 68.4498984853966,
+            "forceUpper": 273.7995939415864,
+            "forceRangeLabel": "SCREENING"
           },
           "Z": {
             "netDiff": 0,
@@ -700,7 +708,10 @@
             "force": 0,
             "stress": 0,
             "maxStress": 20000,
-            "status": "PASS"
+            "status": "PASS",
+            "forceLower": null,
+            "forceUpper": null,
+            "forceRangeLabel": null
           }
         },
         "simplified2D": {
@@ -735,6 +746,20 @@
               "Lreq": 129.0696396330291,
               "Lreq_u": 104.85667092512521,
               "Lreq_v": 129.0696396330291,
+              "axisReactions": {
+                "X": {
+                  "delta": 0.45500000000000007,
+                  "force": 360.74229694366556,
+                  "bendingLegIn": 198,
+                  "stress": 8498.60824150597
+                },
+                "Y": {
+                  "delta": 0.3003,
+                  "force": 68.4498984853966,
+                  "bendingLegIn": 300,
+                  "stress": 2443.315875
+                }
+              },
               "Scalc": 8842.857824686555,
               "S_node": 8842.857824686555,
               "Sb_absorbU": 2443.315875,
@@ -1090,10 +1115,11 @@
           }
         ],
         "assumptions": [
-          "2D Simplified Screening (Fluor — Simplified 2D L-Shape; engine: solveSimplified2D). MIST shell and flange checks omitted; not a final code-compliance stress analysis.",
+          "2D Simplified Screening (Guided Cantilever — Simplified 2D L-Shape; engine: solveSimplified2D). MIST shell and flange checks omitted; not a final code-compliance stress analysis.",
+          "Repository guided-cantilever and elastic-center screening correlations; proprietary company-standard authority and code applicability are not independently established.",
           "Thermal expansion differential e = e(300 °F) - e(70 °F) = 1.8200 in/100ft."
         ],
-        "methodology": "FLUOR",
+        "methodology": "GUIDED_CANTILEVER",
         "methodId": "SIMPLIFIED_2D_L_SHAPE",
         "formulaIds": [
           "THERMAL_EXPANSION_ALPHA_L_DT",
@@ -1127,8 +1153,9 @@
           "schemaVersion": "extended-calc-v1",
           "methodMode": "SIMPLIFIED_2D",
           "solverEngine": "solveSimplified2D",
-          "methodology": "FLUOR",
-          "methodologyUsed": "Fluor — Simplified 2D L-Shape",
+          "methodology": "GUIDED_CANTILEVER",
+          "methodologyUsed": "Guided Cantilever — Simplified 2D L-Shape",
+          "allowableStatus": "AVAILABLE",
           "unitSystem": {
             "coordinate": "ft"
           },
@@ -1160,7 +1187,7 @@
       "solverVerdict": "SCREENING_ONLY",
       "runId": "run-2",
       "diagnostic": [],
-      "artifact": "e2e/pipe-solver-validation.spec.js · PIPE-SOLVER/2d-l/FLUOR",
+      "artifact": "e2e/pipe-solver-validation.spec.js · PIPE-SOLVER/2d-l/GUIDED_CANTILEVER",
       "outcome": "PASS",
       "validationErrors": []
     },
@@ -1274,18 +1301,26 @@
             "bendingLeg": 16.5,
             "delta": 0.45500000000000007,
             "force": 468.96498602676525,
+            "forceFormula": "3EI_DELTA_OVER_L3",
             "stress": 8498.60824150597,
             "maxStress": 20000,
-            "status": "PASS"
+            "status": "PASS",
+            "forceLower": 468.96498602676525,
+            "forceUpper": 1875.859944107061,
+            "forceRangeLabel": "SCREENING"
           },
           "Y": {
             "netDiff": 16.5,
             "bendingLeg": 25,
             "delta": 0.3003,
             "force": 88.98486803101558,
+            "forceFormula": "3EI_DELTA_OVER_L3",
             "stress": 2443.315875,
             "maxStress": 20000,
-            "status": "PASS"
+            "status": "PASS",
+            "forceLower": 88.98486803101558,
+            "forceUpper": 355.9394721240623,
+            "forceRangeLabel": "SCREENING"
           },
           "Z": {
             "netDiff": 0,
@@ -1294,7 +1329,10 @@
             "force": 0,
             "stress": 0,
             "maxStress": 20000,
-            "status": "PASS"
+            "status": "PASS",
+            "forceLower": null,
+            "forceUpper": null,
+            "forceRangeLabel": null
           }
         },
         "simplified2D": {
@@ -1329,6 +1367,20 @@
               "Lreq": 129.0696396330291,
               "Lreq_u": 104.85667092512521,
               "Lreq_v": 129.0696396330291,
+              "axisReactions": {
+                "X": {
+                  "delta": 0.45500000000000007,
+                  "force": 360.74229694366556,
+                  "bendingLegIn": 198,
+                  "stress": 8498.60824150597
+                },
+                "Y": {
+                  "delta": 0.3003,
+                  "force": 68.4498984853966,
+                  "bendingLegIn": 300,
+                  "stress": 2443.315875
+                }
+              },
               "Scalc": 8842.857824686555,
               "S_node": 8842.857824686555,
               "Sb_absorbU": 2443.315875,
@@ -1685,6 +1737,7 @@
         ],
         "assumptions": [
           "2D Simplified Screening (Simp. 2D Bundle Equations — Simplified 2D L-Shape (+ Friction); engine: solveSimplified2D). MIST shell and flange checks omitted; not a final code-compliance stress analysis.",
+          "Repository guided-cantilever and elastic-center screening correlations; proprietary company-standard authority and code applicability are not independently established.",
           "Thermal expansion differential e = e(300 °F) - e(70 °F) = 1.8200 in/100ft.",
           "2D Bundle guide friction multiplier (1 + mu = 1.300) scales reaction forces only; flexural bending stress reflects displacement demand."
         ],
@@ -1724,6 +1777,7 @@
           "solverEngine": "solveSimplified2D",
           "methodology": "2D_BUNDLE",
           "methodologyUsed": "Simp. 2D Bundle Equations — Simplified 2D L-Shape (+ Friction)",
+          "allowableStatus": "AVAILABLE",
           "unitSystem": {
             "coordinate": "ft"
           },
@@ -1764,7 +1818,7 @@
       "fixtureId": "2d-z",
       "configuration": "Z-Shape",
       "subtab": "2d",
-      "methodology": "FLUOR",
+      "methodology": "GUIDED_CANTILEVER",
       "category": "PRIMARY",
       "basis": "[SIMULATED]",
       "fixtureHash": "ac63feafc893e12bb8aa93e385963d3af732272e9343d2090b7f7d73ec2b9e19",
@@ -1833,14 +1887,14 @@
         "constraints": {
           "maxStress": 20000
         },
-        "methodology": "FLUOR",
+        "methodology": "GUIDED_CANTILEVER",
         "shortDropLimit_ft": 3,
         "profileShape": "Z-Shape",
         "fixtureId": "2d-z",
         "configuration": "Z-Shape",
         "isBenchmarkMock": true
       },
-      "inputHash": "25772f16ee5793d95a626ba6c10bd85f8541060bcf4861e7f54b4425216c9e96",
+      "inputHash": "7d8b18210a0a079429aa1bc0618b00c1d247e66802b8a7cda3ea65867c26772f",
       "expected": {
         "status": "SCREENING_ONLY",
         "axes": {
@@ -1857,7 +1911,7 @@
             "netDiff": 20,
             "bendingLeg": 32,
             "delta": 0.36400000000000005,
-            "force": 302.33199452575815,
+            "force": 151.16599726287905,
             "stress": 3885.021426072762,
             "maxStress": 20000,
             "status": "PASS"
@@ -1880,18 +1934,26 @@
             "bendingLeg": 20,
             "delta": 0.5824,
             "force": 259.27991850529014,
+            "forceFormula": "3EI_DELTA_OVER_L3",
             "stress": 8361.364863537572,
             "maxStress": 20000,
-            "status": "PASS"
+            "status": "PASS",
+            "forceLower": 259.27991850529014,
+            "forceUpper": 1037.1196740211606,
+            "forceRangeLabel": "SCREENING"
           },
           "Y": {
             "netDiff": 20,
             "bendingLeg": 32,
             "delta": 0.36400000000000005,
-            "force": 302.33199452575815,
+            "force": 151.16599726287905,
+            "forceFormula": "3EI_DELTA_OVER_L3",
             "stress": 3885.021426072761,
             "maxStress": 20000,
-            "status": "PASS"
+            "status": "PASS",
+            "forceLower": 151.16599726287905,
+            "forceUpper": 604.6639890515162,
+            "forceRangeLabel": "SCREENING"
           },
           "Z": {
             "netDiff": 0,
@@ -1900,7 +1962,10 @@
             "force": 0,
             "stress": 0,
             "maxStress": 20000,
-            "status": "PASS"
+            "status": "PASS",
+            "forceLower": null,
+            "forceUpper": null,
+            "forceRangeLabel": null
           }
         },
         "simplified2D": {
@@ -1945,6 +2010,22 @@
               "deltaB_in": 0.36400000000000005,
               "deltaB1_in": 0.24753358208955226,
               "deltaB2_in": 0.11646641791044779,
+              "axialAxis": "X",
+              "transverseAxis": "Y",
+              "axisReactions": {
+                "X": {
+                  "delta": 0.5824,
+                  "force": 259.27991850529014,
+                  "bendingLegIn": 240,
+                  "stress": 8361.364863537572
+                },
+                "Y": {
+                  "delta": 0.36400000000000005,
+                  "force": 151.16599726287905,
+                  "bendingLegIn": 384,
+                  "stress": 3885.021426072761
+                }
+              },
               "Sb_offset": 7403.9875,
               "Sb_leg1": 3885.021426072761,
               "Sb_leg2": 3021.6833313899265,
@@ -2344,10 +2425,11 @@
           }
         ],
         "assumptions": [
-          "2D Simplified Screening (Fluor — Simplified 2D Z-Shape; engine: solveSimplified2D). MIST shell and flange checks omitted; not a final code-compliance stress analysis.",
+          "2D Simplified Screening (Guided Cantilever — Simplified 2D Z-Shape; engine: solveSimplified2D). MIST shell and flange checks omitted; not a final code-compliance stress analysis.",
+          "Repository guided-cantilever and elastic-center screening correlations; proprietary company-standard authority and code applicability are not independently established.",
           "Thermal expansion differential e = e(300 °F) - e(70 °F) = 1.8200 in/100ft."
         ],
-        "methodology": "FLUOR",
+        "methodology": "GUIDED_CANTILEVER",
         "methodId": "SIMPLIFIED_2D_Z_SHAPE",
         "formulaIds": [
           "THERMAL_EXPANSION_ALPHA_L_DT",
@@ -2381,8 +2463,9 @@
           "schemaVersion": "extended-calc-v1",
           "methodMode": "SIMPLIFIED_2D",
           "solverEngine": "solveSimplified2D",
-          "methodology": "FLUOR",
-          "methodologyUsed": "Fluor — Simplified 2D Z-Shape",
+          "methodology": "GUIDED_CANTILEVER",
+          "methodologyUsed": "Guided Cantilever — Simplified 2D Z-Shape",
+          "allowableStatus": "AVAILABLE",
           "unitSystem": {
             "coordinate": "ft"
           },
@@ -2414,7 +2497,7 @@
       "solverVerdict": "SCREENING_ONLY",
       "runId": "run-1",
       "diagnostic": [],
-      "artifact": "e2e/pipe-solver-validation.spec.js · PIPE-SOLVER/2d-z/FLUOR",
+      "artifact": "e2e/pipe-solver-validation.spec.js · PIPE-SOLVER/2d-z/GUIDED_CANTILEVER",
       "outcome": "PASS",
       "validationErrors": []
     },
@@ -2516,7 +2599,7 @@
             "netDiff": 20,
             "bendingLeg": 32,
             "delta": 0.36400000000000005,
-            "force": 393.03159288348564,
+            "force": 196.51579644174282,
             "stress": 3885.021426072762,
             "maxStress": 20000,
             "status": "PASS"
@@ -2539,18 +2622,26 @@
             "bendingLeg": 20,
             "delta": 0.5824,
             "force": 337.0638940568772,
+            "forceFormula": "3EI_DELTA_OVER_L3",
             "stress": 8361.364863537572,
             "maxStress": 20000,
-            "status": "PASS"
+            "status": "PASS",
+            "forceLower": 337.0638940568772,
+            "forceUpper": 1348.2555762275088,
+            "forceRangeLabel": "SCREENING"
           },
           "Y": {
             "netDiff": 20,
             "bendingLeg": 32,
             "delta": 0.36400000000000005,
-            "force": 393.0315928834856,
+            "force": 196.51579644174276,
+            "forceFormula": "3EI_DELTA_OVER_L3",
             "stress": 3885.021426072761,
             "maxStress": 20000,
-            "status": "PASS"
+            "status": "PASS",
+            "forceLower": 196.51579644174276,
+            "forceUpper": 786.0631857669711,
+            "forceRangeLabel": "SCREENING"
           },
           "Z": {
             "netDiff": 0,
@@ -2559,7 +2650,10 @@
             "force": 0,
             "stress": 0,
             "maxStress": 20000,
-            "status": "PASS"
+            "status": "PASS",
+            "forceLower": null,
+            "forceUpper": null,
+            "forceRangeLabel": null
           }
         },
         "simplified2D": {
@@ -2604,6 +2698,22 @@
               "deltaB_in": 0.36400000000000005,
               "deltaB1_in": 0.24753358208955226,
               "deltaB2_in": 0.11646641791044779,
+              "axialAxis": "X",
+              "transverseAxis": "Y",
+              "axisReactions": {
+                "X": {
+                  "delta": 0.5824,
+                  "force": 259.27991850529014,
+                  "bendingLegIn": 240,
+                  "stress": 8361.364863537572
+                },
+                "Y": {
+                  "delta": 0.36400000000000005,
+                  "force": 151.16599726287905,
+                  "bendingLegIn": 384,
+                  "stress": 3885.021426072761
+                }
+              },
               "Sb_offset": 7403.9875,
               "Sb_leg1": 3885.021426072761,
               "Sb_leg2": 3021.6833313899265,
@@ -3004,6 +3114,7 @@
         ],
         "assumptions": [
           "2D Simplified Screening (Simp. 2D Bundle Equations — Simplified 2D Z-Shape (+ Friction); engine: solveSimplified2D). MIST shell and flange checks omitted; not a final code-compliance stress analysis.",
+          "Repository guided-cantilever and elastic-center screening correlations; proprietary company-standard authority and code applicability are not independently established.",
           "Thermal expansion differential e = e(300 °F) - e(70 °F) = 1.8200 in/100ft.",
           "2D Bundle guide friction multiplier (1 + mu = 1.300) scales reaction forces only; flexural bending stress reflects displacement demand."
         ],
@@ -3043,6 +3154,7 @@
           "solverEngine": "solveSimplified2D",
           "methodology": "2D_BUNDLE",
           "methodologyUsed": "Simp. 2D Bundle Equations — Simplified 2D Z-Shape (+ Friction)",
+          "allowableStatus": "AVAILABLE",
           "unitSystem": {
             "coordinate": "ft"
           },
@@ -3083,7 +3195,7 @@
       "fixtureId": "2d-u",
       "configuration": "U-Loop",
       "subtab": "2d",
-      "methodology": "FLUOR",
+      "methodology": "GUIDED_CANTILEVER",
       "category": "PRIMARY",
       "basis": "[SIMULATED]",
       "fixtureHash": "a11de7286a7986a61efd9a8368d5354821366a6a4d87ab21721b1a8ee6bfa05c",
@@ -3174,14 +3286,14 @@
         "constraints": {
           "maxStress": 20000
         },
-        "methodology": "FLUOR",
+        "methodology": "GUIDED_CANTILEVER",
         "shortDropLimit_ft": 3,
         "profileShape": "U-Loop",
         "fixtureId": "2d-u",
         "configuration": "U-Loop",
         "isBenchmarkMock": true
       },
-      "inputHash": "6c8138f33ecf997b784d4c4a6f89fa700a299494e86cd720f9fe40dd9588822b",
+      "inputHash": "f0c6c1c3ed66fd7b1f9553015e04a77853ab038761f362cca3231491ab6f1361",
       "expected": {
         "status": "SCREENING_ONLY",
         "axes": {
@@ -3223,7 +3335,10 @@
             "force": 316.2031705941651,
             "stress": 6164.192428314576,
             "maxStress": 20000,
-            "status": "PASS"
+            "status": "PASS",
+            "forceLower": null,
+            "forceUpper": null,
+            "forceRangeLabel": null
           },
           "Y": {
             "netDiff": 0,
@@ -3232,7 +3347,10 @@
             "force": 13.365255717673968,
             "stress": 0,
             "maxStress": 20000,
-            "status": "PASS"
+            "status": "PASS",
+            "forceLower": null,
+            "forceUpper": null,
+            "forceRangeLabel": null
           },
           "Z": {
             "netDiff": 0,
@@ -3241,7 +3359,10 @@
             "force": 0,
             "stress": 0,
             "maxStress": 20000,
-            "status": "PASS"
+            "status": "PASS",
+            "forceLower": null,
+            "forceUpper": null,
+            "forceRangeLabel": null
           }
         },
         "simplified2D": {
@@ -3733,10 +3854,11 @@
           }
         ],
         "assumptions": [
-          "2D Simplified Screening (Fluor — Simplified 2D U-Loop (Kellogg); engine: solveSimplified2D). MIST shell and flange checks omitted; not a final code-compliance stress analysis.",
+          "2D Simplified Screening (Guided Cantilever — Simplified 2D U-Loop (Kellogg); engine: solveSimplified2D). MIST shell and flange checks omitted; not a final code-compliance stress analysis.",
+          "Repository guided-cantilever and elastic-center screening correlations; proprietary company-standard authority and code applicability are not independently established.",
           "Thermal expansion differential e = e(300 °F) - e(70 °F) = 1.8200 in/100ft."
         ],
-        "methodology": "FLUOR",
+        "methodology": "GUIDED_CANTILEVER",
         "methodId": "SIMPLIFIED_2D_LOOP_OR_MULTI_LEG",
         "formulaIds": [
           "KELLOGG_LOOP_ELASTIC_CENTER",
@@ -3769,8 +3891,9 @@
           "schemaVersion": "extended-calc-v1",
           "methodMode": "SIMPLIFIED_2D",
           "solverEngine": "solveSimplified2D",
-          "methodology": "FLUOR",
-          "methodologyUsed": "Fluor — Simplified 2D U-Loop (Kellogg)",
+          "methodology": "GUIDED_CANTILEVER",
+          "methodologyUsed": "Guided Cantilever — Simplified 2D U-Loop (Kellogg)",
+          "allowableStatus": "AVAILABLE",
           "unitSystem": {
             "coordinate": "ft"
           },
@@ -3802,7 +3925,7 @@
       "solverVerdict": "SCREENING_ONLY",
       "runId": "run-1",
       "diagnostic": [],
-      "artifact": "e2e/pipe-solver-validation.spec.js · PIPE-SOLVER/2d-u/FLUOR",
+      "artifact": "e2e/pipe-solver-validation.spec.js · PIPE-SOLVER/2d-u/GUIDED_CANTILEVER",
       "outcome": "PASS",
       "validationErrors": []
     },
@@ -3951,7 +4074,10 @@
             "force": 411.06412177241464,
             "stress": 6164.192428314576,
             "maxStress": 20000,
-            "status": "PASS"
+            "status": "PASS",
+            "forceLower": null,
+            "forceUpper": null,
+            "forceRangeLabel": null
           },
           "Y": {
             "netDiff": 0,
@@ -3960,7 +4086,10 @@
             "force": 17.37483243297616,
             "stress": 0,
             "maxStress": 20000,
-            "status": "PASS"
+            "status": "PASS",
+            "forceLower": null,
+            "forceUpper": null,
+            "forceRangeLabel": null
           },
           "Z": {
             "netDiff": 0,
@@ -3969,7 +4098,10 @@
             "force": 0,
             "stress": 0,
             "maxStress": 20000,
-            "status": "PASS"
+            "status": "PASS",
+            "forceLower": null,
+            "forceUpper": null,
+            "forceRangeLabel": null
           }
         },
         "simplified2D": {
@@ -4462,6 +4594,7 @@
         ],
         "assumptions": [
           "2D Simplified Screening (Simp. 2D Bundle Equations — Simplified 2D U-Loop (Kellogg) (+ Friction); engine: solveSimplified2D). MIST shell and flange checks omitted; not a final code-compliance stress analysis.",
+          "Repository guided-cantilever and elastic-center screening correlations; proprietary company-standard authority and code applicability are not independently established.",
           "Thermal expansion differential e = e(300 °F) - e(70 °F) = 1.8200 in/100ft.",
           "2D Bundle guide friction multiplier (1 + mu = 1.300) scales reaction forces only; flexural bending stress reflects displacement demand."
         ],
@@ -4500,6 +4633,7 @@
           "solverEngine": "solveSimplified2D",
           "methodology": "2D_BUNDLE",
           "methodologyUsed": "Simp. 2D Bundle Equations — Simplified 2D U-Loop (Kellogg) (+ Friction)",
+          "allowableStatus": "AVAILABLE",
           "unitSystem": {
             "coordinate": "ft"
           },
@@ -4540,7 +4674,7 @@
       "fixtureId": "3d-l",
       "configuration": "L-bend",
       "subtab": "3d",
-      "methodology": "FLUOR",
+      "methodology": "GUIDED_CANTILEVER",
       "category": "PRIMARY",
       "basis": "[SIMULATED]",
       "fixtureHash": "fe24f8892560adcaaa4127985c071db3ba98d6edc04a4344919e0bb194990885",
@@ -4606,13 +4740,13 @@
         "constraints": {
           "maxStress": 20000
         },
-        "methodology": "FLUOR",
+        "methodology": "GUIDED_CANTILEVER",
         "shortDropLimit_ft": 3,
         "fixtureId": "3d-l",
         "configuration": "L-bend",
         "isBenchmarkMock": true
       },
-      "inputHash": "a68d1ac4edc69695bb2cf21a4c61c4c6cd6ab678fd001b6b93615e4014d3f40a",
+      "inputHash": "14012cf9e3c19158595dc0686eab2f4c935818a744467185c18d78e8ef75029f",
       "expected": {
         "status": "SCREENING_ONLY",
         "axes": {
@@ -4840,8 +4974,8 @@
           "Thermal expansion differential e = e(300 °F) - e(70 °F) = 1.8200 in/100ft.",
           "Current geometry parser treats converted canonical coordinates as feet in Calc Extended formulas."
         ],
-        "methodology": "FLUOR",
-        "methodId": "FLUOR_GUIDED_CANTILEVER_MIST",
+        "methodology": "GUIDED_CANTILEVER",
+        "methodId": "GUIDED_CANTILEVER_MIST",
         "formulaIds": [
           "GUIDED_CANTILEVER_F_3EID_OVER_L3",
           "CANTILEVER_STRESS_M_OVER_Z",
@@ -4886,8 +5020,8 @@
         "status": "SCREENING_ONLY",
         "meta": {
           "schemaVersion": "extended-calc-v1",
-          "methodology": "FLUOR",
-          "methodologyUsed": "Fluor (Guided Cantilever + MIST + Koves)",
+          "methodology": "GUIDED_CANTILEVER",
+          "methodologyUsed": "Guided Cantilever + MIST + Koves",
           "shortDropsIgnored": 0,
           "shortDropLimit_ft": 3,
           "unitSystem": {
@@ -4922,7 +5056,7 @@
       "diagnostic": [
         "Vendor nozzle loads missing: F_r, M_l, M_c are required for qualified MIST/nozzle check."
       ],
-      "artifact": "e2e/pipe-solver-validation.spec.js · PIPE-SOLVER/3d-l/FLUOR",
+      "artifact": "e2e/pipe-solver-validation.spec.js · PIPE-SOLVER/3d-l/GUIDED_CANTILEVER",
       "outcome": "PASS",
       "validationErrors": []
     },
@@ -5323,7 +5457,7 @@
       "fixtureId": "3d-z",
       "configuration": "Z-offset",
       "subtab": "3d",
-      "methodology": "FLUOR",
+      "methodology": "GUIDED_CANTILEVER",
       "category": "PRIMARY",
       "basis": "[SIMULATED]",
       "fixtureHash": "adfe2845f5c9b281d2e02be1521084c384eba2c70a367cb1f851185ba3df72b7",
@@ -5400,13 +5534,13 @@
         "constraints": {
           "maxStress": 20000
         },
-        "methodology": "FLUOR",
+        "methodology": "GUIDED_CANTILEVER",
         "shortDropLimit_ft": 3,
         "fixtureId": "3d-z",
         "configuration": "Z-offset",
         "isBenchmarkMock": true
       },
-      "inputHash": "cb8614fd79aa55cd3c941763e3bbc5422bbc5c696eee9e64651871c6cd9b1ca1",
+      "inputHash": "b5e0840682405c79103cd6251ac1ad649694b68125be7bc1c97a9a6ec1cf2ec3",
       "expected": {
         "status": "SCREENING_ONLY",
         "axes": {
@@ -5634,8 +5768,8 @@
           "Thermal expansion differential e = e(300 °F) - e(70 °F) = 1.8200 in/100ft.",
           "Current geometry parser treats converted canonical coordinates as feet in Calc Extended formulas."
         ],
-        "methodology": "FLUOR",
-        "methodId": "FLUOR_GUIDED_CANTILEVER_MIST",
+        "methodology": "GUIDED_CANTILEVER",
+        "methodId": "GUIDED_CANTILEVER_MIST",
         "formulaIds": [
           "GUIDED_CANTILEVER_F_3EID_OVER_L3",
           "CANTILEVER_STRESS_M_OVER_Z",
@@ -5680,8 +5814,8 @@
         "status": "SCREENING_ONLY",
         "meta": {
           "schemaVersion": "extended-calc-v1",
-          "methodology": "FLUOR",
-          "methodologyUsed": "Fluor (Guided Cantilever + MIST + Koves)",
+          "methodology": "GUIDED_CANTILEVER",
+          "methodologyUsed": "Guided Cantilever + MIST + Koves",
           "shortDropsIgnored": 0,
           "shortDropLimit_ft": 3,
           "unitSystem": {
@@ -5716,7 +5850,7 @@
       "diagnostic": [
         "Vendor nozzle loads missing: F_r, M_l, M_c are required for qualified MIST/nozzle check."
       ],
-      "artifact": "e2e/pipe-solver-validation.spec.js · PIPE-SOLVER/3d-z/FLUOR",
+      "artifact": "e2e/pipe-solver-validation.spec.js · PIPE-SOLVER/3d-z/GUIDED_CANTILEVER",
       "outcome": "PASS",
       "validationErrors": []
     },
@@ -6128,7 +6262,7 @@
       "fixtureId": "3d-u",
       "configuration": "U-Loop",
       "subtab": "3d",
-      "methodology": "FLUOR",
+      "methodology": "GUIDED_CANTILEVER",
       "category": "PRIMARY",
       "basis": "[SIMULATED]",
       "fixtureHash": "402a1cf52d1e66645f0492992e27de9ec910648085f0d467ea9a99806e93b635",
@@ -6227,13 +6361,13 @@
         "constraints": {
           "maxStress": 20000
         },
-        "methodology": "FLUOR",
+        "methodology": "GUIDED_CANTILEVER",
         "shortDropLimit_ft": 3,
         "fixtureId": "3d-u",
         "configuration": "U-Loop",
         "isBenchmarkMock": true
       },
-      "inputHash": "ac3200a0990275293bfa42702cab93ffc1b76ac0c91c65be3089eaf7c75f7ce9",
+      "inputHash": "bd83fea036cc1e08d5e9ad4b3422efb2a8ebab9f9e2b174dcb5f351d5d68abef",
       "expected": {
         "status": "SCREENING_ONLY",
         "axes": {
@@ -6461,8 +6595,8 @@
           "Thermal expansion differential e = e(300 °F) - e(70 °F) = 1.8200 in/100ft.",
           "Current geometry parser treats converted canonical coordinates as feet in Calc Extended formulas."
         ],
-        "methodology": "FLUOR",
-        "methodId": "FLUOR_GUIDED_CANTILEVER_MIST",
+        "methodology": "GUIDED_CANTILEVER",
+        "methodId": "GUIDED_CANTILEVER_MIST",
         "formulaIds": [
           "GUIDED_CANTILEVER_F_3EID_OVER_L3",
           "CANTILEVER_STRESS_M_OVER_Z",
@@ -6507,8 +6641,8 @@
         "status": "SCREENING_ONLY",
         "meta": {
           "schemaVersion": "extended-calc-v1",
-          "methodology": "FLUOR",
-          "methodologyUsed": "Fluor (Guided Cantilever + MIST + Koves)",
+          "methodology": "GUIDED_CANTILEVER",
+          "methodologyUsed": "Guided Cantilever + MIST + Koves",
           "shortDropsIgnored": 0,
           "shortDropLimit_ft": 3,
           "unitSystem": {
@@ -6543,7 +6677,7 @@
       "diagnostic": [
         "Vendor nozzle loads missing: F_r, M_l, M_c are required for qualified MIST/nozzle check."
       ],
-      "artifact": "e2e/pipe-solver-validation.spec.js · PIPE-SOLVER/3d-u/FLUOR",
+      "artifact": "e2e/pipe-solver-validation.spec.js · PIPE-SOLVER/3d-u/GUIDED_CANTILEVER",
       "outcome": "PASS",
       "validationErrors": []
     },
@@ -6977,7 +7111,7 @@
       "fixtureId": "3d-ten-leg",
       "configuration": "Ten-leg multiplane",
       "subtab": "3d",
-      "methodology": "FLUOR",
+      "methodology": "GUIDED_CANTILEVER",
       "category": "PRIMARY",
       "basis": "[SIMULATED]",
       "fixtureHash": "d005e25f651660186154702caf0a3b14e4d91a83686dca3ba3c05322f7bc7804",
@@ -7136,13 +7270,13 @@
         "constraints": {
           "maxStress": 20000
         },
-        "methodology": "FLUOR",
+        "methodology": "GUIDED_CANTILEVER",
         "shortDropLimit_ft": 3,
         "fixtureId": "3d-ten-leg",
         "configuration": "Ten-leg multiplane",
         "isBenchmarkMock": true
       },
-      "inputHash": "0ec3b91732bd3343b757f6246cab6ddbc87abac2b7676d1836bc633d66eb9d26",
+      "inputHash": "87f33c136b580d02f36110a844ad5cb9710ff73f1f83e3e3e843d64bb4573506",
       "expected": {
         "status": "PASSED",
         "axes": {
@@ -7370,8 +7504,8 @@
           "Thermal expansion differential e = e(300 °F) - e(70 °F) = 1.8200 in/100ft.",
           "Current geometry parser treats converted canonical coordinates as feet in Calc Extended formulas."
         ],
-        "methodology": "FLUOR",
-        "methodId": "FLUOR_GUIDED_CANTILEVER_MIST",
+        "methodology": "GUIDED_CANTILEVER",
+        "methodId": "GUIDED_CANTILEVER_MIST",
         "formulaIds": [
           "GUIDED_CANTILEVER_F_3EID_OVER_L3",
           "CANTILEVER_STRESS_M_OVER_Z",
@@ -7416,8 +7550,8 @@
         "status": "PASSED",
         "meta": {
           "schemaVersion": "extended-calc-v1",
-          "methodology": "FLUOR",
-          "methodologyUsed": "Fluor (Guided Cantilever + MIST + Koves)",
+          "methodology": "GUIDED_CANTILEVER",
+          "methodologyUsed": "Guided Cantilever + MIST + Koves",
           "shortDropsIgnored": 1,
           "shortDropLimit_ft": 3,
           "unitSystem": {
@@ -7450,7 +7584,7 @@
       "solverVerdict": "PASSED",
       "runId": "run-1",
       "diagnostic": [],
-      "artifact": "e2e/pipe-solver-validation.spec.js · PIPE-SOLVER/3d-ten-leg/FLUOR",
+      "artifact": "e2e/pipe-solver-validation.spec.js · PIPE-SOLVER/3d-ten-leg/GUIDED_CANTILEVER",
       "outcome": "PASS",
       "validationErrors": []
     },
@@ -7942,7 +8076,7 @@
       "fixtureId": "rack-solo",
       "configuration": "Standalone U-loop",
       "subtab": "piperack",
-      "methodology": "FLUOR",
+      "methodology": "GUIDED_CANTILEVER",
       "category": "PRIMARY",
       "basis": "[SIMULATED]",
       "fixtureHash": "d96c41616edef34fbebfb3bf5d087ca6c00ea120f20cb2e9397abcab5548b1e0",
@@ -7964,7 +8098,7 @@
           "defaultSpacingFt": 2.5,
           "defaultSpacingSource": "fixture"
         },
-        "methodology": "FLUOR",
+        "methodology": "GUIDED_CANTILEVER",
         "globalInputs": {
           "constantsSource": "fixture",
           "frictionFactor": 0.3
@@ -7973,7 +8107,7 @@
         "configuration": "Standalone U-loop",
         "isBenchmarkMock": true
       },
-      "inputHash": "4d3e987e677f723bb346fdbc3117ca5d583952fa64dbf64ccd9e9fe9e06378b8",
+      "inputHash": "189e1d2e4f7ad9dd0ab09d809f4d7d46f7ace0923acbc3d0f922799fb0e34ec9",
       "expected": {
         "status": "PASSED",
         "sortedLineIds": [
@@ -8080,6 +8214,23 @@
               "E": 27300000,
               "OD": 10.75,
               "I": 160.8,
+              "nominalTableIIn4": 160.8,
+              "mechanicalSectionIn": {
+                "od": 10.75,
+                "id": 10.02,
+                "effectiveWall": 0.365,
+                "area": 11.908285493248458,
+                "inertia": 160.73424182186665,
+                "sectionModulus": 29.904044990114723,
+                "polarInertia": 321.4684836437333,
+                "radiusOfGyration": 3.6739190587164536
+              },
+              "wallIn": 0.365,
+              "effectiveWallIn": 0.365,
+              "corrosionMm": 0,
+              "millTolerance": 0,
+              "expansionLengthFt": 100,
+              "allowableStressPsi": 20000,
               "material": "Carbon Steel",
               "materialDataSource": "db",
               "pipeDataSource": "db",
@@ -8093,7 +8244,7 @@
           {
             "id": "PIPERACK_LOOP_REQUIRED_LEG",
             "name": "Required loop leg",
-            "expression": "L_req_ft = sqrt(3 * E * OD * delta / (144 * S_allow)) * loopLengthMultiplier",
+            "expression": "L_req_ft = sqrt(3 * E * OD * abs(delta) / (144 * S_allow)) * loopLengthMultiplier",
             "values": {
               "loopLengthMultiplier": 1,
               "lines": [
@@ -8126,8 +8277,8 @@
           "Expansion displacement basis: expansionLengthFactor = 0.5 × anchorDistanceFt."
         ],
         "meta": {
-          "methodology": "FLUOR",
-          "methodologyUsed": "Fluor Pipe Rack Loop Screening",
+          "methodology": "GUIDED_CANTILEVER",
+          "methodologyUsed": "Guided Cantilever Pipe Rack Loop Screening",
           "anchorDistanceFt": 200,
           "expansionLengthFt": 100,
           "expansionLengthFactor": 0.5,
@@ -8139,7 +8290,7 @@
           "warningCount": 0,
           "diagnosticCount": 0
         },
-        "methodologyUsed": "Fluor Pipe Rack Loop Screening",
+        "methodologyUsed": "Guided Cantilever Pipe Rack Loop Screening",
         "governingLine": {
           "id": "L10"
         }
@@ -8159,7 +8310,7 @@
       "solverVerdict": "PASSED",
       "runId": "run-1",
       "diagnostic": [],
-      "artifact": "e2e/pipe-solver-validation.spec.js · PIPE-SOLVER/rack-solo/FLUOR",
+      "artifact": "e2e/pipe-solver-validation.spec.js · PIPE-SOLVER/rack-solo/GUIDED_CANTILEVER",
       "outcome": "PASS",
       "validationErrors": []
     },
@@ -8306,6 +8457,23 @@
               "E": 27300000,
               "OD": 10.75,
               "I": 160.8,
+              "nominalTableIIn4": 160.8,
+              "mechanicalSectionIn": {
+                "od": 10.75,
+                "id": 10.02,
+                "effectiveWall": 0.365,
+                "area": 11.908285493248458,
+                "inertia": 160.73424182186665,
+                "sectionModulus": 29.904044990114723,
+                "polarInertia": 321.4684836437333,
+                "radiusOfGyration": 3.6739190587164536
+              },
+              "wallIn": 0.365,
+              "effectiveWallIn": 0.365,
+              "corrosionMm": 0,
+              "millTolerance": 0,
+              "expansionLengthFt": 100,
+              "allowableStressPsi": 20000,
               "material": "Carbon Steel",
               "materialDataSource": "db",
               "pipeDataSource": "db",
@@ -8319,7 +8487,7 @@
           {
             "id": "PIPERACK_LOOP_REQUIRED_LEG",
             "name": "Required loop leg",
-            "expression": "L_req_ft = sqrt(3 * E * OD * delta / (144 * S_allow)) * loopLengthMultiplier",
+            "expression": "L_req_ft = sqrt(3 * E * OD * abs(delta) / (144 * S_allow)) * loopLengthMultiplier",
             "values": {
               "loopLengthMultiplier": 1.3,
               "lines": [
@@ -8394,7 +8562,7 @@
       "fixtureId": "rack-nested",
       "configuration": "Three nested U-loops",
       "subtab": "piperack",
-      "methodology": "FLUOR",
+      "methodology": "GUIDED_CANTILEVER",
       "category": "PRIMARY",
       "basis": "[SIMULATED]",
       "fixtureHash": "83223131b47d9b48d5685b1bdc74310fd69eb04e0d6e6d7fbf802ca8951f6d7b",
@@ -8434,7 +8602,7 @@
           "defaultSpacingFt": 2.5,
           "defaultSpacingSource": "fixture"
         },
-        "methodology": "FLUOR",
+        "methodology": "GUIDED_CANTILEVER",
         "globalInputs": {
           "constantsSource": "fixture",
           "frictionFactor": 0.3
@@ -8443,7 +8611,7 @@
         "configuration": "Three nested U-loops",
         "isBenchmarkMock": true
       },
-      "inputHash": "7523c12006bd273547b1b684847745d0236cf7d7ebdc3ffa177e415374bd217e",
+      "inputHash": "9478d796c3e381c1796586406091b74fdd9f93d93335d00bce95ad3be68d0f14",
       "expected": {
         "status": "PASSED",
         "sortedLineIds": [
@@ -8622,6 +8790,23 @@
               "E": 27300000,
               "OD": 10.75,
               "I": 160.8,
+              "nominalTableIIn4": 160.8,
+              "mechanicalSectionIn": {
+                "od": 10.75,
+                "id": 10.02,
+                "effectiveWall": 0.365,
+                "area": 11.908285493248458,
+                "inertia": 160.73424182186665,
+                "sectionModulus": 29.904044990114723,
+                "polarInertia": 321.4684836437333,
+                "radiusOfGyration": 3.6739190587164536
+              },
+              "wallIn": 0.365,
+              "effectiveWallIn": 0.365,
+              "corrosionMm": 0,
+              "millTolerance": 0,
+              "expansionLengthFt": 100,
+              "allowableStressPsi": 20000,
               "material": "Carbon Steel",
               "materialDataSource": "db",
               "pipeDataSource": "db",
@@ -8664,6 +8849,23 @@
               "E": 28300000,
               "OD": 8.625,
               "I": 72.5,
+              "nominalTableIIn4": 72.5,
+              "mechanicalSectionIn": {
+                "od": 8.625,
+                "id": 7.981,
+                "effectiveWall": 0.322,
+                "area": 8.399255304487452,
+                "inertia": 72.48924060257403,
+                "sectionModulus": 16.809099270162093,
+                "polarInertia": 144.97848120514806,
+                "radiusOfGyration": 2.9377604778129887
+              },
+              "wallIn": 0.322,
+              "effectiveWallIn": 0.322,
+              "corrosionMm": 0,
+              "millTolerance": 0,
+              "expansionLengthFt": 100,
+              "allowableStressPsi": 20000,
               "material": "Carbon Steel",
               "materialDataSource": "db",
               "pipeDataSource": "db",
@@ -8706,6 +8908,23 @@
               "E": 29038461.53849858,
               "OD": 4.5,
               "I": 7.23,
+              "nominalTableIIn4": 7.23,
+              "mechanicalSectionIn": {
+                "od": 4.5,
+                "id": 4.026,
+                "effectiveWall": 0.237,
+                "area": 3.1740484472940316,
+                "inertia": 7.232600246762257,
+                "sectionModulus": 3.2144889985610035,
+                "polarInertia": 14.465200493524515,
+                "radiusOfGyration": 1.509525504918681
+              },
+              "wallIn": 0.237,
+              "effectiveWallIn": 0.237,
+              "corrosionMm": 0,
+              "millTolerance": 0,
+              "expansionLengthFt": 100,
+              "allowableStressPsi": 20000,
               "material": "Carbon Steel",
               "materialDataSource": "explicit",
               "pipeDataSource": "db",
@@ -8719,7 +8938,7 @@
           {
             "id": "PIPERACK_LOOP_REQUIRED_LEG",
             "name": "Required loop leg",
-            "expression": "L_req_ft = sqrt(3 * E * OD * delta / (144 * S_allow)) * loopLengthMultiplier",
+            "expression": "L_req_ft = sqrt(3 * E * OD * abs(delta) / (144 * S_allow)) * loopLengthMultiplier",
             "values": {
               "loopLengthMultiplier": 1,
               "lines": [
@@ -8784,8 +9003,8 @@
           "Expansion displacement basis: expansionLengthFactor = 0.5 × anchorDistanceFt."
         ],
         "meta": {
-          "methodology": "FLUOR",
-          "methodologyUsed": "Fluor Pipe Rack Loop Screening",
+          "methodology": "GUIDED_CANTILEVER",
+          "methodologyUsed": "Guided Cantilever Pipe Rack Loop Screening",
           "anchorDistanceFt": 200,
           "expansionLengthFt": 100,
           "expansionLengthFactor": 0.5,
@@ -8797,7 +9016,7 @@
           "warningCount": 0,
           "diagnosticCount": 0
         },
-        "methodologyUsed": "Fluor Pipe Rack Loop Screening",
+        "methodologyUsed": "Guided Cantilever Pipe Rack Loop Screening",
         "governingLine": {
           "id": "L10"
         }
@@ -8817,7 +9036,7 @@
       "solverVerdict": "PASSED",
       "runId": "run-2",
       "diagnostic": [],
-      "artifact": "e2e/pipe-solver-validation.spec.js · PIPE-SOLVER/rack-nested/FLUOR",
+      "artifact": "e2e/pipe-solver-validation.spec.js · PIPE-SOLVER/rack-nested/GUIDED_CANTILEVER",
       "outcome": "PASS",
       "validationErrors": []
     },
@@ -9054,6 +9273,23 @@
               "E": 27300000,
               "OD": 10.75,
               "I": 160.8,
+              "nominalTableIIn4": 160.8,
+              "mechanicalSectionIn": {
+                "od": 10.75,
+                "id": 10.02,
+                "effectiveWall": 0.365,
+                "area": 11.908285493248458,
+                "inertia": 160.73424182186665,
+                "sectionModulus": 29.904044990114723,
+                "polarInertia": 321.4684836437333,
+                "radiusOfGyration": 3.6739190587164536
+              },
+              "wallIn": 0.365,
+              "effectiveWallIn": 0.365,
+              "corrosionMm": 0,
+              "millTolerance": 0,
+              "expansionLengthFt": 100,
+              "allowableStressPsi": 20000,
               "material": "Carbon Steel",
               "materialDataSource": "db",
               "pipeDataSource": "db",
@@ -9096,6 +9332,23 @@
               "E": 28300000,
               "OD": 8.625,
               "I": 72.5,
+              "nominalTableIIn4": 72.5,
+              "mechanicalSectionIn": {
+                "od": 8.625,
+                "id": 7.981,
+                "effectiveWall": 0.322,
+                "area": 8.399255304487452,
+                "inertia": 72.48924060257403,
+                "sectionModulus": 16.809099270162093,
+                "polarInertia": 144.97848120514806,
+                "radiusOfGyration": 2.9377604778129887
+              },
+              "wallIn": 0.322,
+              "effectiveWallIn": 0.322,
+              "corrosionMm": 0,
+              "millTolerance": 0,
+              "expansionLengthFt": 100,
+              "allowableStressPsi": 20000,
               "material": "Carbon Steel",
               "materialDataSource": "db",
               "pipeDataSource": "db",
@@ -9138,6 +9391,23 @@
               "E": 29038461.53849858,
               "OD": 4.5,
               "I": 7.23,
+              "nominalTableIIn4": 7.23,
+              "mechanicalSectionIn": {
+                "od": 4.5,
+                "id": 4.026,
+                "effectiveWall": 0.237,
+                "area": 3.1740484472940316,
+                "inertia": 7.232600246762257,
+                "sectionModulus": 3.2144889985610035,
+                "polarInertia": 14.465200493524515,
+                "radiusOfGyration": 1.509525504918681
+              },
+              "wallIn": 0.237,
+              "effectiveWallIn": 0.237,
+              "corrosionMm": 0,
+              "millTolerance": 0,
+              "expansionLengthFt": 100,
+              "allowableStressPsi": 20000,
               "material": "Carbon Steel",
               "materialDataSource": "explicit",
               "pipeDataSource": "db",
@@ -9151,7 +9421,7 @@
           {
             "id": "PIPERACK_LOOP_REQUIRED_LEG",
             "name": "Required loop leg",
-            "expression": "L_req_ft = sqrt(3 * E * OD * delta / (144 * S_allow)) * loopLengthMultiplier",
+            "expression": "L_req_ft = sqrt(3 * E * OD * abs(delta) / (144 * S_allow)) * loopLengthMultiplier",
             "values": {
               "loopLengthMultiplier": 1.3,
               "lines": [
@@ -9258,7 +9528,7 @@
       "fixtureId": "config-pipe",
       "configuration": "NPS 8 Schedule 40 carbon steel",
       "subtab": "config",
-      "methodology": "FLUOR",
+      "methodology": "GUIDED_CANTILEVER",
       "category": "PRIMARY",
       "basis": "[SIMULATED]",
       "fixtureHash": "74d0fd112b0897b3667749dfb3c58f48e2ffb5a0d50ea945b3d8510144c35905",
@@ -9320,7 +9590,7 @@
       "solverVerdict": null,
       "runId": null,
       "diagnostic": null,
-      "artifact": "e2e/pipe-solver-validation.spec.js · PIPE-SOLVER/config-pipe/FLUOR",
+      "artifact": "e2e/pipe-solver-validation.spec.js · PIPE-SOLVER/config-pipe/GUIDED_CANTILEVER",
       "outcome": "PASS",
       "validationErrors": []
     },
@@ -9400,7 +9670,7 @@
       "fixtureId": "debug-trace",
       "configuration": "3D Ten-leg multiplane trace",
       "subtab": "debug",
-      "methodology": "FLUOR",
+      "methodology": "GUIDED_CANTILEVER",
       "category": "PRIMARY",
       "basis": "[SIMULATED]",
       "fixtureHash": "682bb70dacc09c1ba955f8dcb9bdf9e6e6695faa92491f54873e73e68421153c",
@@ -9410,12 +9680,12 @@
       "inputHash": "682bb70dacc09c1ba955f8dcb9bdf9e6e6695faa92491f54873e73e68421153c",
       "expected": {
         "sourceMockId": "3d-ten-leg",
-        "methodology": "FLUOR",
+        "methodology": "GUIDED_CANTILEVER",
         "multiplier": 1
       },
       "actual": {
         "sourceMockId": "3d-ten-leg",
-        "methodology": "FLUOR",
+        "methodology": "GUIDED_CANTILEVER",
         "multiplier": 1
       },
       "units": {},
@@ -9427,7 +9697,7 @@
       "solverVerdict": null,
       "runId": null,
       "diagnostic": null,
-      "artifact": "e2e/pipe-solver-validation.spec.js · PIPE-SOLVER/debug-trace/FLUOR",
+      "artifact": "e2e/pipe-solver-validation.spec.js · PIPE-SOLVER/debug-trace/GUIDED_CANTILEVER",
       "outcome": "PASS",
       "validationErrors": []
     },
@@ -9472,7 +9742,7 @@
       "fixtureId": "2d-u-overstress",
       "configuration": "U-Loop overstress",
       "subtab": "2d",
-      "methodology": "FLUOR",
+      "methodology": "GUIDED_CANTILEVER",
       "category": "REGRESSION",
       "basis": "[SIMULATED]",
       "fixtureHash": "bc8333ffae4457084685cb7756dd4b428428288c0dccc42214a30cfb855f0d5d",
@@ -9563,14 +9833,14 @@
         "constraints": {
           "maxStress": 20000
         },
-        "methodology": "FLUOR",
+        "methodology": "GUIDED_CANTILEVER",
         "shortDropLimit_ft": 3,
         "profileShape": "U-Loop",
         "fixtureId": "2d-u-overstress",
         "configuration": "U-Loop overstress",
         "isBenchmarkMock": true
       },
-      "inputHash": "e97abf6054d7cfa056a07595cf9db637d86ccb795c19999e47d8fca7785cbdac",
+      "inputHash": "4d8314238483c78a6715e3547a2374dc4b54564b50fa774ccdc22bae492b232c",
       "expected": {
         "status": "FAILED",
         "axes": {
@@ -9612,7 +9882,10 @@
             "force": 3989.9422066003085,
             "stress": 25467.723642453733,
             "maxStress": 20000,
-            "status": "FAIL"
+            "status": "FAIL",
+            "forceLower": null,
+            "forceUpper": null,
+            "forceRangeLabel": null
           },
           "Y": {
             "netDiff": 0,
@@ -9621,7 +9894,10 @@
             "force": 45.69053044679138,
             "stress": 0,
             "maxStress": 20000,
-            "status": "PASS"
+            "status": "PASS",
+            "forceLower": null,
+            "forceUpper": null,
+            "forceRangeLabel": null
           },
           "Z": {
             "netDiff": 0,
@@ -9630,7 +9906,10 @@
             "force": 0,
             "stress": 0,
             "maxStress": 20000,
-            "status": "PASS"
+            "status": "PASS",
+            "forceLower": null,
+            "forceUpper": null,
+            "forceRangeLabel": null
           }
         },
         "simplified2D": {
@@ -10122,10 +10401,11 @@
           }
         ],
         "assumptions": [
-          "2D Simplified Screening (Fluor — Simplified 2D U-Loop (Kellogg); engine: solveSimplified2D). MIST shell and flange checks omitted; not a final code-compliance stress analysis.",
+          "2D Simplified Screening (Guided Cantilever — Simplified 2D U-Loop (Kellogg); engine: solveSimplified2D). MIST shell and flange checks omitted; not a final code-compliance stress analysis.",
+          "Repository guided-cantilever and elastic-center screening correlations; proprietary company-standard authority and code applicability are not independently established.",
           "Thermal expansion differential e = e(300 °F) - e(70 °F) = 1.8200 in/100ft."
         ],
-        "methodology": "FLUOR",
+        "methodology": "GUIDED_CANTILEVER",
         "methodId": "SIMPLIFIED_2D_LOOP_OR_MULTI_LEG",
         "formulaIds": [
           "KELLOGG_LOOP_ELASTIC_CENTER",
@@ -10158,8 +10438,9 @@
           "schemaVersion": "extended-calc-v1",
           "methodMode": "SIMPLIFIED_2D",
           "solverEngine": "solveSimplified2D",
-          "methodology": "FLUOR",
-          "methodologyUsed": "Fluor — Simplified 2D U-Loop (Kellogg)",
+          "methodology": "GUIDED_CANTILEVER",
+          "methodologyUsed": "Guided Cantilever — Simplified 2D U-Loop (Kellogg)",
+          "allowableStatus": "AVAILABLE",
           "unitSystem": {
             "coordinate": "ft"
           },
@@ -10191,7 +10472,7 @@
       "solverVerdict": "FAILED",
       "runId": "run-1",
       "diagnostic": [],
-      "artifact": "e2e/pipe-solver-validation.spec.js · PIPE-SOLVER/2d-u-overstress/FLUOR",
+      "artifact": "e2e/pipe-solver-validation.spec.js · PIPE-SOLVER/2d-u-overstress/GUIDED_CANTILEVER",
       "outcome": "PASS",
       "validationErrors": []
     },
@@ -10340,7 +10621,10 @@
             "force": 5186.924868580401,
             "stress": 25467.723642453733,
             "maxStress": 20000,
-            "status": "FAIL"
+            "status": "FAIL",
+            "forceLower": null,
+            "forceUpper": null,
+            "forceRangeLabel": null
           },
           "Y": {
             "netDiff": 0,
@@ -10349,7 +10633,10 @@
             "force": 59.397689580828796,
             "stress": 0,
             "maxStress": 20000,
-            "status": "PASS"
+            "status": "PASS",
+            "forceLower": null,
+            "forceUpper": null,
+            "forceRangeLabel": null
           },
           "Z": {
             "netDiff": 0,
@@ -10358,7 +10645,10 @@
             "force": 0,
             "stress": 0,
             "maxStress": 20000,
-            "status": "PASS"
+            "status": "PASS",
+            "forceLower": null,
+            "forceUpper": null,
+            "forceRangeLabel": null
           }
         },
         "simplified2D": {
@@ -10851,6 +11141,7 @@
         ],
         "assumptions": [
           "2D Simplified Screening (Simp. 2D Bundle Equations — Simplified 2D U-Loop (Kellogg) (+ Friction); engine: solveSimplified2D). MIST shell and flange checks omitted; not a final code-compliance stress analysis.",
+          "Repository guided-cantilever and elastic-center screening correlations; proprietary company-standard authority and code applicability are not independently established.",
           "Thermal expansion differential e = e(300 °F) - e(70 °F) = 1.8200 in/100ft.",
           "2D Bundle guide friction multiplier (1 + mu = 1.300) scales reaction forces only; flexural bending stress reflects displacement demand."
         ],
@@ -10889,6 +11180,7 @@
           "solverEngine": "solveSimplified2D",
           "methodology": "2D_BUNDLE",
           "methodologyUsed": "Simp. 2D Bundle Equations — Simplified 2D U-Loop (Kellogg) (+ Friction)",
+          "allowableStatus": "AVAILABLE",
           "unitSystem": {
             "coordinate": "ft"
           },
@@ -10929,7 +11221,7 @@
       "fixtureId": "2d-u-invalid-width",
       "configuration": "U-Loop width equals span",
       "subtab": "2d",
-      "methodology": "FLUOR",
+      "methodology": "GUIDED_CANTILEVER",
       "category": "REGRESSION",
       "basis": "[SIMULATED]",
       "fixtureHash": "bfe1113910a9dfd8c23a75c31d4e55b08bcc025a5ce51fe4cacc54dc4e1619ef",
@@ -10972,7 +11264,7 @@
       "solverVerdict": null,
       "runId": null,
       "diagnostic": "Loop width must be smaller than the anchor distance.",
-      "artifact": "e2e/pipe-solver-validation.spec.js · PIPE-SOLVER/2d-u-invalid-width/FLUOR",
+      "artifact": "e2e/pipe-solver-validation.spec.js · PIPE-SOLVER/2d-u-invalid-width/GUIDED_CANTILEVER",
       "outcome": "PASS",
       "validationErrors": []
     },
@@ -11033,7 +11325,7 @@
       "fixtureId": "2d-sketcher-l",
       "configuration": "Sketcher L-route handoff",
       "subtab": "2d",
-      "methodology": "FLUOR",
+      "methodology": "GUIDED_CANTILEVER",
       "category": "REGRESSION",
       "basis": "[SIMULATED]",
       "fixtureHash": "cf44649b9af752f2459a752f94243dbeaf844d4ce8b142335439e4c04b976ae6",
@@ -11164,11 +11456,11 @@
         "constraints": {
           "maxStress": 20000
         },
-        "methodology": "FLUOR",
+        "methodology": "GUIDED_CANTILEVER",
         "shortDropLimit_ft": 3,
         "profileShape": "Imported route"
       },
-      "inputHash": "4c37c0eef0276331bd95519772c7e32cea925f7a113b4ad239c33581859c55d1",
+      "inputHash": "cf5db28f7d76fca509fa4ab1dff43eafca14b6f4838b24017ee31b0c54dff0ee",
       "expected": {
         "nodeCount": 3,
         "segmentCount": 2,
@@ -11200,7 +11492,7 @@
       "solverVerdict": "SCREENING_ONLY",
       "runId": "run-1",
       "diagnostic": [],
-      "artifact": "e2e/pipe-solver-validation.spec.js · PIPE-SOLVER/2d-sketcher-l/FLUOR",
+      "artifact": "e2e/pipe-solver-validation.spec.js · PIPE-SOLVER/2d-sketcher-l/GUIDED_CANTILEVER",
       "outcome": "PASS",
       "validationErrors": []
     },
@@ -11385,7 +11677,7 @@
       "fixtureId": "rack-too-wide",
       "configuration": "Nested U-loops wider than anchor span",
       "subtab": "piperack",
-      "methodology": "FLUOR",
+      "methodology": "GUIDED_CANTILEVER",
       "category": "REGRESSION",
       "basis": "[SIMULATED]",
       "fixtureHash": "aac0e39a18532fb778f03e4563ccf617595bd0d48caadd975d1096ac7369afdd",
@@ -11425,7 +11717,7 @@
           "defaultSpacingFt": 2.5,
           "defaultSpacingSource": "fixture"
         },
-        "methodology": "FLUOR",
+        "methodology": "GUIDED_CANTILEVER",
         "globalInputs": {
           "constantsSource": "fixture",
           "frictionFactor": 0.3
@@ -11434,7 +11726,7 @@
         "configuration": "Nested U-loops wider than anchor span",
         "isBenchmarkMock": true
       },
-      "inputHash": "e817e0b308753e30873fa884fdd58c9dac5e5b66b099af15b683dd73ebe88495",
+      "inputHash": "66dd7f48a1cc95efd07bfba4d8e6df0720ac1f30902b91f36aa562651467877d",
       "expected": {
         "status": "NOT_QUALIFIED",
         "diagnostics": [
@@ -11483,8 +11775,8 @@
           "Expansion displacement basis: expansionLengthFactor = 0.5 × anchorDistanceFt."
         ],
         "meta": {
-          "methodology": "FLUOR",
-          "methodologyUsed": "Fluor Pipe Rack Loop Screening",
+          "methodology": "GUIDED_CANTILEVER",
+          "methodologyUsed": "Guided Cantilever Pipe Rack Loop Screening",
           "anchorDistanceFt": 12.5,
           "expansionLengthFt": null,
           "expansionLengthFactor": 0.5,
@@ -11496,7 +11788,7 @@
           "warningCount": 0,
           "diagnosticCount": 1
         },
-        "methodologyUsed": "Fluor Pipe Rack Loop Screening",
+        "methodologyUsed": "Guided Cantilever Pipe Rack Loop Screening",
         "governingLine": {
           "id": "None"
         }
@@ -11518,7 +11810,7 @@
       "diagnostic": [
         "RACK_LOOP_TOO_WIDE"
       ],
-      "artifact": "e2e/pipe-solver-validation.spec.js · PIPE-SOLVER/rack-too-wide/FLUOR",
+      "artifact": "e2e/pipe-solver-validation.spec.js · PIPE-SOLVER/rack-too-wide/GUIDED_CANTILEVER",
       "outcome": "PASS",
       "validationErrors": []
     },
@@ -11669,7 +11961,7 @@
       "fixtureId": "rack-nozzle-missing",
       "configuration": "Vessel line with missing loads",
       "subtab": "piperack",
-      "methodology": "FLUOR",
+      "methodology": "GUIDED_CANTILEVER",
       "category": "REGRESSION",
       "basis": "[SIMULATED]",
       "fixtureHash": "a2ec9ab56a29c4f644a5a213bd6be28afad02bb555145a3f36c6be5b82540f09",
@@ -11692,7 +11984,7 @@
           "defaultSpacingFt": 2.5,
           "defaultSpacingSource": "fixture"
         },
-        "methodology": "FLUOR",
+        "methodology": "GUIDED_CANTILEVER",
         "globalInputs": {
           "constantsSource": "fixture",
           "frictionFactor": 0.3
@@ -11701,7 +11993,7 @@
         "configuration": "Vessel line with missing loads",
         "isBenchmarkMock": true
       },
-      "inputHash": "f41b38c7b7de72c58ae7d05bb66a8f26bff6e6b3d6cf72b871f7952921714bfe",
+      "inputHash": "05fdd18000bc2e34f9ce13fd98d316f6d48b0acf2d0590cff885af83d3a718a2",
       "expected": {
         "status": "NOT_QUALIFIED",
         "diagnostics": [
@@ -11792,6 +12084,23 @@
               "E": 27300000,
               "OD": 10.75,
               "I": 160.8,
+              "nominalTableIIn4": 160.8,
+              "mechanicalSectionIn": {
+                "od": 10.75,
+                "id": 10.02,
+                "effectiveWall": 0.365,
+                "area": 11.908285493248458,
+                "inertia": 160.73424182186665,
+                "sectionModulus": 29.904044990114723,
+                "polarInertia": 321.4684836437333,
+                "radiusOfGyration": 3.6739190587164536
+              },
+              "wallIn": 0.365,
+              "effectiveWallIn": 0.365,
+              "corrosionMm": 0,
+              "millTolerance": 0,
+              "expansionLengthFt": 100,
+              "allowableStressPsi": 20000,
               "material": "Carbon Steel",
               "materialDataSource": "db",
               "pipeDataSource": "db",
@@ -11825,7 +12134,7 @@
           {
             "id": "PIPERACK_LOOP_REQUIRED_LEG",
             "name": "Required loop leg",
-            "expression": "L_req_ft = sqrt(3 * E * OD * delta / (144 * S_allow)) * loopLengthMultiplier",
+            "expression": "L_req_ft = sqrt(3 * E * OD * abs(delta) / (144 * S_allow)) * loopLengthMultiplier",
             "values": {
               "loopLengthMultiplier": 1,
               "lines": [
@@ -11864,8 +12173,8 @@
           "Expansion displacement basis: expansionLengthFactor = 0.5 × anchorDistanceFt."
         ],
         "meta": {
-          "methodology": "FLUOR",
-          "methodologyUsed": "Fluor Pipe Rack Loop Screening + MIST",
+          "methodology": "GUIDED_CANTILEVER",
+          "methodologyUsed": "Guided Cantilever Pipe Rack Loop Screening + MIST",
           "anchorDistanceFt": 200,
           "expansionLengthFt": 100,
           "expansionLengthFactor": 0.5,
@@ -11877,7 +12186,7 @@
           "warningCount": 0,
           "diagnosticCount": 1
         },
-        "methodologyUsed": "Fluor Pipe Rack Loop Screening + MIST",
+        "methodologyUsed": "Guided Cantilever Pipe Rack Loop Screening + MIST",
         "governingLine": {
           "id": "V1"
         }
@@ -11899,7 +12208,7 @@
       "diagnostic": [
         "MIST_VENDOR_LOADS_MISSING"
       ],
-      "artifact": "e2e/pipe-solver-validation.spec.js · PIPE-SOLVER/rack-nozzle-missing/FLUOR",
+      "artifact": "e2e/pipe-solver-validation.spec.js · PIPE-SOLVER/rack-nozzle-missing/GUIDED_CANTILEVER",
       "outcome": "PASS",
       "validationErrors": []
     },
@@ -12031,6 +12340,23 @@
               "E": 27300000,
               "OD": 10.75,
               "I": 160.8,
+              "nominalTableIIn4": 160.8,
+              "mechanicalSectionIn": {
+                "od": 10.75,
+                "id": 10.02,
+                "effectiveWall": 0.365,
+                "area": 11.908285493248458,
+                "inertia": 160.73424182186665,
+                "sectionModulus": 29.904044990114723,
+                "polarInertia": 321.4684836437333,
+                "radiusOfGyration": 3.6739190587164536
+              },
+              "wallIn": 0.365,
+              "effectiveWallIn": 0.365,
+              "corrosionMm": 0,
+              "millTolerance": 0,
+              "expansionLengthFt": 100,
+              "allowableStressPsi": 20000,
               "material": "Carbon Steel",
               "materialDataSource": "db",
               "pipeDataSource": "db",
@@ -12064,7 +12390,7 @@
           {
             "id": "PIPERACK_LOOP_REQUIRED_LEG",
             "name": "Required loop leg",
-            "expression": "L_req_ft = sqrt(3 * E * OD * delta / (144 * S_allow)) * loopLengthMultiplier",
+            "expression": "L_req_ft = sqrt(3 * E * OD * abs(delta) / (144 * S_allow)) * loopLengthMultiplier",
             "values": {
               "loopLengthMultiplier": 1.3,
               "lines": [
@@ -12147,7 +12473,7 @@
       "fixtureId": "rack-nozzle-overlimit",
       "configuration": "Vessel line with over-limit loads",
       "subtab": "piperack",
-      "methodology": "FLUOR",
+      "methodology": "GUIDED_CANTILEVER",
       "category": "REGRESSION",
       "basis": "[SIMULATED]",
       "fixtureHash": "5e9719d12386ee4db11d371575949ec5d29e9296b3ca292138fbd106bbb94e68",
@@ -12178,7 +12504,7 @@
           "defaultSpacingSource": "fixture",
           "strictData": true
         },
-        "methodology": "FLUOR",
+        "methodology": "GUIDED_CANTILEVER",
         "globalInputs": {
           "constantsSource": "fixture",
           "frictionFactor": 0.3
@@ -12187,7 +12513,7 @@
         "configuration": "Vessel line with over-limit loads",
         "isBenchmarkMock": true
       },
-      "inputHash": "623e479796ea6c16749702c955bc330c44fe693edaf819fb09704e2087c9fedb",
+      "inputHash": "d5d134813fc9105327b405d332e47379b9021e96759b65ff1118d24d12cae656",
       "expected": {
         "status": "FAILED",
         "lines": [
@@ -12282,6 +12608,23 @@
               "E": 27300000,
               "OD": 10.75,
               "I": 160.8,
+              "nominalTableIIn4": 160.8,
+              "mechanicalSectionIn": {
+                "od": 10.75,
+                "id": 10.02,
+                "effectiveWall": 0.365,
+                "area": 11.908285493248458,
+                "inertia": 160.73424182186665,
+                "sectionModulus": 29.904044990114723,
+                "polarInertia": 321.4684836437333,
+                "radiusOfGyration": 3.6739190587164536
+              },
+              "wallIn": 0.365,
+              "effectiveWallIn": 0.365,
+              "corrosionMm": 0,
+              "millTolerance": 0,
+              "expansionLengthFt": 100,
+              "allowableStressPsi": 20000,
               "material": "Carbon Steel",
               "materialDataSource": "db",
               "pipeDataSource": "db",
@@ -12304,7 +12647,7 @@
           {
             "id": "PIPERACK_LOOP_REQUIRED_LEG",
             "name": "Required loop leg",
-            "expression": "L_req_ft = sqrt(3 * E * OD * delta / (144 * S_allow)) * loopLengthMultiplier",
+            "expression": "L_req_ft = sqrt(3 * E * OD * abs(delta) / (144 * S_allow)) * loopLengthMultiplier",
             "values": {
               "loopLengthMultiplier": 1,
               "lines": [
@@ -12337,8 +12680,8 @@
           "Expansion displacement basis: expansionLengthFactor = 0.5 × anchorDistanceFt."
         ],
         "meta": {
-          "methodology": "FLUOR",
-          "methodologyUsed": "Fluor Pipe Rack Loop Screening + MIST",
+          "methodology": "GUIDED_CANTILEVER",
+          "methodologyUsed": "Guided Cantilever Pipe Rack Loop Screening + MIST",
           "anchorDistanceFt": 200,
           "expansionLengthFt": 100,
           "expansionLengthFactor": 0.5,
@@ -12350,7 +12693,7 @@
           "warningCount": 0,
           "diagnosticCount": 0
         },
-        "methodologyUsed": "Fluor Pipe Rack Loop Screening + MIST",
+        "methodologyUsed": "Guided Cantilever Pipe Rack Loop Screening + MIST",
         "governingLine": {
           "id": "V2"
         }
@@ -12370,7 +12713,7 @@
       "solverVerdict": "FAILED",
       "runId": "run-1",
       "diagnostic": [],
-      "artifact": "e2e/pipe-solver-validation.spec.js · PIPE-SOLVER/rack-nozzle-overlimit/FLUOR",
+      "artifact": "e2e/pipe-solver-validation.spec.js · PIPE-SOLVER/rack-nozzle-overlimit/GUIDED_CANTILEVER",
       "outcome": "PASS",
       "validationErrors": []
     },
@@ -12514,6 +12857,23 @@
               "E": 27300000,
               "OD": 10.75,
               "I": 160.8,
+              "nominalTableIIn4": 160.8,
+              "mechanicalSectionIn": {
+                "od": 10.75,
+                "id": 10.02,
+                "effectiveWall": 0.365,
+                "area": 11.908285493248458,
+                "inertia": 160.73424182186665,
+                "sectionModulus": 29.904044990114723,
+                "polarInertia": 321.4684836437333,
+                "radiusOfGyration": 3.6739190587164536
+              },
+              "wallIn": 0.365,
+              "effectiveWallIn": 0.365,
+              "corrosionMm": 0,
+              "millTolerance": 0,
+              "expansionLengthFt": 100,
+              "allowableStressPsi": 20000,
               "material": "Carbon Steel",
               "materialDataSource": "db",
               "pipeDataSource": "db",
@@ -12536,7 +12896,7 @@
           {
             "id": "PIPERACK_LOOP_REQUIRED_LEG",
             "name": "Required loop leg",
-            "expression": "L_req_ft = sqrt(3 * E * OD * delta / (144 * S_allow)) * loopLengthMultiplier",
+            "expression": "L_req_ft = sqrt(3 * E * OD * abs(delta) / (144 * S_allow)) * loopLengthMultiplier",
             "values": {
               "loopLengthMultiplier": 1.3,
               "lines": [

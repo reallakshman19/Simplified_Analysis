@@ -141,7 +141,7 @@ export default function DashboardView() {
       fallbackMethodId:
         methodology === '2D_BUNDLE'
           ? '2D_BUNDLE_GUIDED_CANTILEVER'
-          : 'FLUOR_GUIDED_CANTILEVER_MIST',
+          : 'GUIDED_CANTILEVER_MIST',
     });
   };
 
@@ -209,9 +209,9 @@ export default function DashboardView() {
             <input
               type="number"
               step="0.01"
-              className={`${dockInput} ${methodology === 'FLUOR' ? 'opacity-50' : ''}`}
-              disabled={methodology === 'FLUOR'}
-              title={methodology === 'FLUOR' ? 'Only applicable in 2D Bundle Method' : ''}
+              className={`${dockInput} ${methodology === 'GUIDED_CANTILEVER' ? 'opacity-50' : ''}`}
+              disabled={methodology === 'GUIDED_CANTILEVER'}
+              title={methodology === 'GUIDED_CANTILEVER' ? 'Only applicable in 2D Bundle Method' : ''}
               value={inputs.frictionFactor ?? pulledSettings.rackFrictionFactor}
               onChange={e=>useExtendedStore.getState().updateInput('frictionFactor',Number(e.target.value))}
             />

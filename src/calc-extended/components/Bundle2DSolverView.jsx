@@ -400,7 +400,7 @@ export default function Bundle2DSolverView() {
 
     const result = {
       ...res,
-      methodology: methodology === '2D_BUNDLE' ? '2D_BUNDLE' : 'FLUOR',
+      methodology: methodology === '2D_BUNDLE' ? '2D_BUNDLE' : 'GUIDED_CANTILEVER',
       assumptions: [
         `2D Simplified Screening (${res.meta.methodologyUsed}; engine: solveSimplified2D). MIST shell and flange checks omitted; not a final code-compliance stress analysis.`,
         ...(res.assumptions || []),

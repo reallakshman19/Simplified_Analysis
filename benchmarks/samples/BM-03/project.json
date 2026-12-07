@@ -6,7 +6,7 @@
     "defaultSpacingFt": 2.5,
     "allowableStressPsi": 20000,
     "expansionLengthFactor": 0.5,
-    "methodology": "FLUOR",
+    "methodology": "GUIDED_CANTILEVER",
     "orderBy": "flexuralDemand",
     "bays": [
       {

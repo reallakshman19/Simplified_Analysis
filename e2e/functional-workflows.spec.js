@@ -282,20 +282,20 @@ for (const [subtab, sizeLabel, resultTestId] of [
   });
 }
 
-test('Pipe Solver identifies FLUOR and 2D_BUNDLE methodologies and screening wording in UI and Reports across 2D, 3D, and Pipe Rack', async ({ page }) => {
+test('Pipe Solver identifies GUIDED_CANTILEVER and 2D_BUNDLE methodologies and screening wording in UI and Reports across 2D, 3D, and Pipe Rack', async ({ page }) => {
   await page.goto('/Simplified_Analysis/');
   await page.getByTestId('nav-tab-simpAnalysis').click();
 
-  // 1. Manual 2D (FLUOR then 2D_BUNDLE)
+  // 1. Manual 2D (GUIDED_CANTILEVER then 2D_BUNDLE)
   await page.getByTestId('pipe-solver-subtab-2d').click();
-  await page.getByTestId('pipe-solver-methodology').selectOption('FLUOR');
+  await page.getByTestId('pipe-solver-methodology').selectOption('GUIDED_CANTILEVER');
   await page.getByTestId('run-2d-calculation').click();
   await expect(page.getByTestId('2d-calculation-results')).toContainText('Screening Evaluation Results');
-  await expect(page.getByTestId('2d-calculation-results')).toContainText('Fluor — Simplified 2D L-Shape');
+  await expect(page.getByTestId('2d-calculation-results')).toContainText('Guided Cantilever — Simplified 2D L-Shape');
   await page.getByTestId('nav-tab-reports').click();
   await expect(page.getByTestId('report-preview')).toContainText('2D Simplified Calculation (Screening)');
   await expect(page.getByTestId('report-preview')).toContainText('SIMPLIFIED_2D_L_SHAPE');
-  await expect(page.getByTestId('report-preview')).toContainText('Fluor — Simplified 2D L-Shape');
+  await expect(page.getByTestId('report-preview')).toContainText('Guided Cantilever — Simplified 2D L-Shape');
   await expect(page.getByTestId('report-preview')).toContainText('Simplified screening/design-aid calculation');
 
   await page.getByTestId('nav-tab-simpAnalysis').click();
@@ -305,23 +305,23 @@ test('Pipe Solver identifies FLUOR and 2D_BUNDLE methodologies and screening wor
   await page.getByTestId('nav-tab-reports').click();
   await expect(page.getByTestId('report-preview')).toContainText('Simp. 2D Bundle Equations — Simplified 2D L-Shape (+ Friction)');
 
-  // 2. 3D Solver (FLUOR then 2D_BUNDLE)
+  // 2. 3D Solver (GUIDED_CANTILEVER then 2D_BUNDLE)
   await page.getByTestId('nav-tab-simpAnalysis').click();
   await page.getByTestId('pipe-solver-subtab-3d').click();
   await page.getByTestId('pipe-solver-load-mock').click();
   await page.getByTestId('pipe-solver-mock-3d-l').click();
-  await page.getByTestId('pipe-solver-methodology').selectOption('FLUOR');
+  await page.getByTestId('pipe-solver-methodology').selectOption('GUIDED_CANTILEVER');
   await page.getByTestId('run-3d-calculation').click();
   await expect(page.getByText('3D Screening Results (Guided Cantilever + MIST + Koves)')).toBeVisible();
   await expect(page.getByText('1. PIPING STRESS SCREENING (Global Reactions)')).toBeVisible();
   await expect(page.getByText('2. VESSEL SHELL SCREENING (MIST)')).toBeVisible();
   await expect(page.getByText('3. FLANGE LEAKAGE SCREENING (Koves)')).toBeVisible();
   await expect(page.getByText(/Kellogg/i)).toHaveCount(0);
-  await expect(page.getByText('Fluor (Guided Cantilever + MIST + Koves) (FLUOR_GUIDED_CANTILEVER_MIST)')).toBeVisible();
+  await expect(page.getByText('Guided Cantilever + MIST + Koves (GUIDED_CANTILEVER_MIST)')).toBeVisible();
   await page.getByTestId('nav-tab-reports').click();
   await expect(page.getByTestId('report-preview')).toContainText('3D Pipe Solver Screening Calculation Sheet');
-  await expect(page.getByTestId('report-preview')).toContainText('FLUOR_GUIDED_CANTILEVER_MIST');
-  await expect(page.getByTestId('report-preview')).toContainText('Fluor (Guided Cantilever + MIST + Koves)');
+  await expect(page.getByTestId('report-preview')).toContainText('GUIDED_CANTILEVER_MIST');
+  await expect(page.getByTestId('report-preview')).toContainText('Guided Cantilever + MIST + Koves');
 
   await page.getByTestId('nav-tab-simpAnalysis').click();
   await page.getByTestId('pipe-solver-methodology').selectOption('2D_BUNDLE');
@@ -332,21 +332,21 @@ test('Pipe Solver identifies FLUOR and 2D_BUNDLE methodologies and screening wor
   await expect(page.getByTestId('report-preview')).toContainText('2D_BUNDLE_GUIDED_CANTILEVER');
   await expect(page.getByTestId('report-preview')).toContainText('Simp. 2D Bundle Equations (3EI/L³ + Friction) + MIST + Koves');
 
-  // 3. Standalone Pipe Rack (FLUOR) & Nested Pipe Rack (2D_BUNDLE + HTML Export)
+  // 3. Standalone Pipe Rack (GUIDED_CANTILEVER) & Nested Pipe Rack (2D_BUNDLE + HTML Export)
   await page.getByTestId('nav-tab-simpAnalysis').click();
   await page.getByTestId('pipe-solver-subtab-piperack').click();
   await page.getByTestId('pipe-solver-load-mock').click();
   await page.getByTestId('pipe-solver-mock-rack-solo').click();
-  await page.getByTestId('pipe-solver-methodology').selectOption('FLUOR');
+  await page.getByTestId('pipe-solver-methodology').selectOption('GUIDED_CANTILEVER');
   await page.getByTestId('run-pipe-rack-calculation').click();
   await expect(page.getByText('Pipe Rack Screening Analysis Data')).toBeVisible();
-  await expect(page.getByText(/Fluor Pipe Rack Loop Screening/)).toBeVisible();
+  await expect(page.getByText(/Guided Cantilever Pipe Rack Loop Screening/)).toBeVisible();
   await expect(page.getByText('Standalone (1)')).toBeVisible();
   await expect(page.getByText(/KELLOGG_MIST/)).toHaveCount(0);
   await page.getByTestId('nav-tab-reports').click();
   await expect(page.getByTestId('report-preview')).toContainText('Pipe Rack Screening Calculation Report');
   await expect(page.getByTestId('report-preview')).toContainText('PIPERACK_LOOP_ORDER');
-  await expect(page.getByTestId('report-preview')).toContainText('Fluor Pipe Rack Loop Screening');
+  await expect(page.getByTestId('report-preview')).toContainText('Guided Cantilever Pipe Rack Loop Screening');
 
   await page.getByTestId('nav-tab-simpAnalysis').click();
   await page.getByTestId('pipe-solver-load-mock').click();
@@ -565,7 +565,7 @@ test('Phase 3: Save Project enforces Return to project, rejects invalid imports 
       buffer: Buffer.from(JSON.stringify({ ...json, schemaVersion: 'pipe-solver-project-v99' })),
     });
     await expect(page2.getByTestId('pipe-solver-project-error')).toContainText(/schemaVersion/i);
-    await expect(page2.getByTestId('pipe-solver-methodology')).toHaveValue('FLUOR');
+    await expect(page2.getByTestId('pipe-solver-methodology')).toHaveValue('GUIDED_CANTILEVER');
 
     // Open valid project file from a different active subtab and confirm subtab & inputs restore cleanly
     await page2.getByTestId('pipe-solver-subtab-3d').click();

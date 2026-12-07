@@ -34,7 +34,7 @@ const EXTENDED_FORMULA_IDS = [
 ];
 
 function resolveExtendedMethodMeta(methodology) {
-  const normalized = methodology === '2D_BUNDLE' ? '2D_BUNDLE' : 'FLUOR';
+  const normalized = methodology === '2D_BUNDLE' ? '2D_BUNDLE' : 'GUIDED_CANTILEVER';
   return normalized === '2D_BUNDLE'
     ? {
         methodology: normalized,
@@ -43,8 +43,8 @@ function resolveExtendedMethodMeta(methodology) {
       }
     : {
         methodology: normalized,
-        methodId: 'FLUOR_GUIDED_CANTILEVER_MIST',
-        methodologyUsed: 'Fluor (Guided Cantilever + MIST + Koves)'
+        methodId: 'GUIDED_CANTILEVER_MIST',
+        methodologyUsed: 'Guided Cantilever + MIST + Koves'
       };
 }
 
@@ -64,7 +64,7 @@ function readVendorNozzleLoads(loads) {
 // DB Lookups with Interpolation
 const interpolateDB = (data,temp,valueKey) => interpolateProperty(data,temp,valueKey).value;
 
-function rejectExtendedInput(code, message, methodology = 'FLUOR') {
+function rejectExtendedInput(code, message, methodology = 'GUIDED_CANTILEVER') {
   const blockedAxis = { netDiff: null, bendingLeg: null, delta: null, force: null, stress: null, maxStress: null, status: 'NOT_QUALIFIED' };
   const methodMeta = resolveExtendedMethodMeta(methodology);
   return {
@@ -329,7 +329,7 @@ export const runExtendedSolver = (payload) => {
     diagnostics.push({ severity: 'ERROR', code: 'EXT_ALLOWABLE_STRESS_INVALID', message: 'Allowable stress must be finite and greater than zero.' });
   }
 
-  // Phase 1: Global Piping Reactions (Fluor vs 2D Bundle)
+  // Phase 1: Global Piping Reactions (Guided Cantilever vs 2D Bundle)
   // Bundle screening applies guide friction to reaction force alone.
   const friction = readFiniteNumber(frictionFactor === undefined ? 0 : frictionFactor);
   const forceMultiplier = methodology === '2D_BUNDLE' ? (friction === null ? NaN : 1 + Math.max(0, friction)) : 1;

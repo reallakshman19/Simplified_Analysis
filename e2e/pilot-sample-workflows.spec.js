@@ -80,7 +80,7 @@ test.describe.serial('Phase 4 [SIMULATED]: synthetic UI pilot suite across all 5
   const pilotRecords = [];
   const headSha = execSync('git rev-parse HEAD', { encoding: 'utf8' }).trim();
 
-  test('PILOT-SAMPLE-M2D-001 (manual-2d FLUOR)', async ({ page, browser }, testInfo) => {
+  test('PILOT-SAMPLE-M2D-001 (manual-2d GUIDED_CANTILEVER)', async ({ page, browser }, testInfo) => {
     const sample = sampleByWorkflow['manual-2d'];
     await page.goto('/Simplified_Analysis/');
     await page.getByTestId('nav-tab-simpAnalysis').click();
@@ -200,7 +200,7 @@ test.describe.serial('Phase 4 [SIMULATED]: synthetic UI pilot suite across all 5
     });
   });
 
-  test('PILOT-SAMPLE-3D-001 (3d FLUOR + MIST/Koves)', async ({ page, browser }, testInfo) => {
+  test('PILOT-SAMPLE-3D-001 (3d GUIDED_CANTILEVER + MIST/Koves)', async ({ page, browser }, testInfo) => {
     const sample = sampleByWorkflow['3d'];
     const pcfText = readFileSync(path.resolve(sample.sourceFile), 'utf8');
     await page.goto('/Simplified_Analysis/');
@@ -257,7 +257,7 @@ test.describe.serial('Phase 4 [SIMULATED]: synthetic UI pilot suite across all 5
     });
   });
 
-  test('PILOT-SAMPLE-PR1-001 (standalone-rack FLUOR)', async ({ page, browser }, testInfo) => {
+  test('PILOT-SAMPLE-PR1-001 (standalone-rack GUIDED_CANTILEVER)', async ({ page, browser }, testInfo) => {
     const sample = sampleByWorkflow['standalone-rack'];
     await page.goto('/Simplified_Analysis/');
     await page.getByTestId('nav-tab-simpAnalysis').click();

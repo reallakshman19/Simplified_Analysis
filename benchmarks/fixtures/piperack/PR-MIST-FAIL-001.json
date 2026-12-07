@@ -20,7 +20,7 @@
       }
     ],
     "globalSettings": { "anchorDistanceFt": 200, "allowableStressPsi": 20000, "constantsSource": "fixture", "defaultSpacingFt": 2.5, "defaultSpacingSource": "fixture", "strictData": true },
-    "methodology": "FLUOR",
+    "methodology": "GUIDED_CANTILEVER",
     "globalInputs": { "constantsSource": "fixture" }
   },
   "expected": { "status": "FAILED", "isQualified": false },

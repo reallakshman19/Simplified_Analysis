@@ -3,7 +3,7 @@ import { runExtendedSolver } from './src/calc-extended/solver/ExtendedSolver.js'
 // Constants Used for Benchmarks
 // Material: Carbon Steel (CS) -> E = 29.5 * 10^6 psi, alpha = 6.5 * 10^-6 in/in/degF
 // Pipe: 8" NPS, SCH 40 (OD = 8.625", t = 0.322", I = 72.5 in^4)
-// Method 1 (Fluor/Legacy): Zero axial friction.
+// Method 1 (Guided cantilever / legacy): Zero axial friction.
 // Method 2 (2D BUNDLE): Friction factor mu = 0.3 applied to anchor loads.
 
 // Note: The ExtendedSolver logic applies thermal expansion delta based on internal DB lookups.
@@ -25,7 +25,7 @@ test('BM 2D-1: Simple L-Bend (Imperial Units)', () => {
         { id: 'S2', startNodeId: 'B', endNodeId: 'C' }
     ];
 
-    const payloadFLUOR = {
+    const payloadGC = {
         nodes,
         segments,
         anchors: { anchor1: 'A', anchor2: 'C' },
@@ -41,16 +41,16 @@ test('BM 2D-1: Simple L-Bend (Imperial Units)', () => {
         boundaryMovement: { x: 0, y: 0, z: 0 },
         vessel: { vesselOD: 0, vesselThk: 0, nozzleRad: 0, flangeClass: 150, designPress: 0, momentArm: 0 },
         constraints: { maxStress: 20000 },
-        methodology: 'FLUOR'
+        methodology: 'GUIDED_CANTILEVER'
     };
 
-    const payload2D = { ...payloadFLUOR, methodology: '2D_BUNDLE' };
+    const payload2D = { ...payloadGC, methodology: '2D_BUNDLE' };
 
-    const resF = runExtendedSolver(payloadFLUOR);
+    const resF = runExtendedSolver(payloadGC);
     const res2D = runExtendedSolver(payload2D);
 
     console.log("=== BM 2D-1: Simple L-Bend ===");
-    console.log("FLUOR Output X-Ax: Stress =", resF.axes.X.stress.toFixed(2), "psi, Delta =", resF.axes.X.delta.toFixed(4), "in, Force = ", resF.axes.X.force.toFixed(2), "lbs");
+    console.log("GUIDED_CANTILEVER Output X-Ax: Stress =", resF.axes.X.stress.toFixed(2), "psi, Delta =", resF.axes.X.delta.toFixed(4), "in, Force = ", resF.axes.X.force.toFixed(2), "lbs");
     console.log("2D_BD Output X-Ax: Stress =", res2D.axes.X.stress.toFixed(2), "psi, Delta =", res2D.axes.X.delta.toFixed(4), "in, Force = ", res2D.axes.X.force.toFixed(2), "lbs");
 });
 
@@ -76,7 +76,7 @@ test('BM 2D-2: Symmetric U-Bend (SI Units)', () => {
         { id: 'S3', startNodeId: 'C', endNodeId: 'D' }
     ];
 
-    const payloadFLUOR = {
+    const payloadGC = {
         nodes,
         segments,
         anchors: { anchor1: 'A', anchor2: 'D' },
@@ -92,10 +92,10 @@ test('BM 2D-2: Symmetric U-Bend (SI Units)', () => {
         boundaryMovement: { x: 0, y: 0, z: 0 },
         vessel: { vesselOD: 0, vesselThk: 0, nozzleRad: 0, flangeClass: 150, designPress: 0, momentArm: 0 },
         constraints: { maxStress: 20000 },
-        methodology: 'FLUOR'
+        methodology: 'GUIDED_CANTILEVER'
     };
 
-    const resF = runExtendedSolver(payloadFLUOR);
+    const resF = runExtendedSolver(payloadGC);
 
     // Convert output PSI/lbs back to SI (MPa, kN) to compare with benchmark documentation
     // 1 psi = 0.00689476 MPa
@@ -103,7 +103,7 @@ test('BM 2D-2: Symmetric U-Bend (SI Units)', () => {
     // 1 in = 25.4 mm
 
     console.log("=== BM 2D-2: Symmetric U-Bend ===");
-    console.log("FLUOR Output X-Ax:");
+    console.log("GUIDED_CANTILEVER Output X-Ax:");
     console.log("  Stress =", (resF.axes.X.stress * 0.00689476).toFixed(2), "MPa");
     console.log("  Force  =", (resF.axes.X.force * 0.00444822).toFixed(2), "kN");
     console.log("  Delta  =", (resF.axes.X.delta * 25.4).toFixed(2), "mm");
@@ -136,7 +136,7 @@ test('BM 2D-3: Elaborate Nested Loop (Anchor Load Evaluation)', () => {
         { id: 'S5', startNodeId: 'E', endNodeId: 'F' }
     ];
 
-    const payloadFLUOR = {
+    const payloadGC = {
         nodes,
         segments,
         anchors: { anchor1: 'A', anchor2: 'F' },
@@ -152,16 +152,16 @@ test('BM 2D-3: Elaborate Nested Loop (Anchor Load Evaluation)', () => {
         boundaryMovement: { x: 0, y: 0, z: 0 },
         vessel: { vesselOD: 0, vesselThk: 0, nozzleRad: 0, flangeClass: 150, designPress: 0, momentArm: 0 },
         constraints: { maxStress: 20000 },
-        methodology: 'FLUOR'
+        methodology: 'GUIDED_CANTILEVER'
     };
 
-    const payload2D = { ...payloadFLUOR, methodology: '2D_BUNDLE' };
+    const payload2D = { ...payloadGC, methodology: '2D_BUNDLE' };
 
-    const resF = runExtendedSolver(payloadFLUOR);
+    const resF = runExtendedSolver(payloadGC);
     const res2D = runExtendedSolver(payload2D);
 
     console.log("=== BM 2D-3: Elaborate Nested Loop ===");
-    console.log("FLUOR Output X-Ax: Stress =", resF.axes.X.stress.toFixed(2), "psi, Delta =", resF.axes.X.delta.toFixed(4), "in, Force = ", resF.axes.X.force.toFixed(2), "lbs");
+    console.log("GUIDED_CANTILEVER Output X-Ax: Stress =", resF.axes.X.stress.toFixed(2), "psi, Delta =", resF.axes.X.delta.toFixed(4), "in, Force = ", resF.axes.X.force.toFixed(2), "lbs");
     console.log("2D_BD Output X-Ax: Stress =", res2D.axes.X.stress.toFixed(2), "psi, Delta =", res2D.axes.X.delta.toFixed(4), "in, Force = ", res2D.axes.X.force.toFixed(2), "lbs");
 });
 
@@ -197,7 +197,7 @@ test('BM 3D-1: Spatial L-Bend', () => {
         boundaryMovement: { x: 0, y: 0, z: 0 },
         vessel: { vesselOD: 0, vesselThk: 0, nozzleRad: 0, flangeClass: 150, designPress: 0, momentArm: 0 },
         constraints: { maxStress: 20000 },
-        methodology: 'FLUOR'
+        methodology: 'GUIDED_CANTILEVER'
     };
 
     const res = runExtendedSolver(payload);
@@ -250,7 +250,7 @@ test('BM 3D-2: Elevation Loop', () => {
         boundaryMovement: { x: 0, y: 0, z: 0 },
         vessel: { vesselOD: 0, vesselThk: 0, nozzleRad: 0, flangeClass: 150, designPress: 0, momentArm: 0 },
         constraints: { maxStress: 20000 },
-        methodology: 'FLUOR'
+        methodology: 'GUIDED_CANTILEVER'
     };
 
     const res = runExtendedSolver(payload);
@@ -293,7 +293,7 @@ test('BM 3D-3: Multi-Anchor Branch', () => {
         boundaryMovement: { x: 0, y: 0, z: 0 },
         vessel: { vesselOD: 0, vesselThk: 0, nozzleRad: 0, flangeClass: 150, designPress: 0, momentArm: 0 },
         constraints: { maxStress: 20000 },
-        methodology: 'FLUOR'
+        methodology: 'GUIDED_CANTILEVER'
     };
 
     const res = runExtendedSolver(payload);

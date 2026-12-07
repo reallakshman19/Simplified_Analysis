@@ -35,7 +35,7 @@ function evaluateMist(line) {
 }
 
 /** Size nested loops from rack settings. Impossible spacing returns a diagnostic and no loop dimensions. */
-export function solvePipeRack(lines = [], globalSettings = {}, methodology = 'FLUOR', globalInputs = {}) {
+export function solvePipeRack(lines = [], globalSettings = {}, methodology = 'GUIDED_CANTILEVER', globalInputs = {}) {
   const spacingSource = globalSettings.defaultSpacingSource || globalSettings.constantsSource || globalInputs.defaultSpacingSource || globalInputs.constantsSource || 'hardcoded-default';
   const spacingInputs = [globalSettings.defaultSpacingFt, globalInputs.defaultSpacingFt, 2.5];
   const defaultSpacingFt = readFiniteNumber(spacingInputs.find((value) => value !== undefined));
@@ -106,8 +106,8 @@ export function solvePipeRack(lines = [], globalSettings = {}, methodology = 'FL
         ? 'Simp. 2D Bundle Equations (Pipe Rack Loop + Friction) + MIST'
         : 'Simp. 2D Bundle Equations (Pipe Rack Loop + Friction)')
     : (hasMistLines
-        ? 'Fluor Pipe Rack Loop Screening + MIST'
-        : 'Fluor Pipe Rack Loop Screening');
+        ? 'Guided Cantilever Pipe Rack Loop Screening + MIST'
+        : 'Guided Cantilever Pipe Rack Loop Screening');
 
   return {
     schemaVersion: 'piperack-result-v2',

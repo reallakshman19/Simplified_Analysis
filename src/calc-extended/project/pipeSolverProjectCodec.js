@@ -37,7 +37,9 @@ export const PIPE_SOLVER_VALID_SUBTABS = Object.freeze([
   'debug',
 ]);
 
-export const PIPE_SOLVER_VALID_METHODOLOGIES = Object.freeze(['FLUOR', '2D_BUNDLE']);
+export const PIPE_SOLVER_VALID_METHODOLOGIES = Object.freeze(['GUIDED_CANTILEVER', '2D_BUNDLE']);
+// Project files saved before the method was renamed (2026-12-07) carry the old ID; read them as GUIDED_CANTILEVER.
+const LEGACY_METHODOLOGY_IDS = Object.freeze({ FLUOR: 'GUIDED_CANTILEVER' });
 export const PIPE_SOLVER_VALID_2D_SHAPES = Object.freeze(['L-Shape', 'Z-Shape', 'U-Loop']);
 
 export const PIPE_SOLVER_PROJECT_TOP_FIELDS = Object.freeze([
@@ -676,7 +678,7 @@ export function buildPipeSolverProjectSnapshot({
     schemaVersion: PIPE_SOLVER_PROJECT_SCHEMA_VERSION,
     projectVariant,
     activeSubTab,
-    methodology: extendedState?.methodology === '2D_BUNDLE' ? '2D_BUNDLE' : 'FLUOR',
+    methodology: extendedState?.methodology === '2D_BUNDLE' ? '2D_BUNDLE' : 'GUIDED_CANTILEVER',
     settings: {
       ...effectiveSettings,
       displayUnitSystem: resolvedSettings.displayUnitSystem,
@@ -754,7 +756,8 @@ export function parseAndValidatePipeSolverProject(rawInput) {
   if (!PIPE_SOLVER_VALID_SUBTABS.includes(root.activeSubTab)) {
     throw new Error(`Unsupported activeSubTab "${String(root.activeSubTab ?? 'missing')}".`);
   }
-  if (!PIPE_SOLVER_VALID_METHODOLOGIES.includes(root.methodology)) {
+  const methodology = LEGACY_METHODOLOGY_IDS[root.methodology] ?? root.methodology;
+  if (!PIPE_SOLVER_VALID_METHODOLOGIES.includes(methodology)) {
     throw new Error(`Unsupported methodology "${String(root.methodology ?? 'missing')}".`);
   }
 
@@ -809,7 +812,7 @@ export function parseAndValidatePipeSolverProject(rawInput) {
     schemaVersion: PIPE_SOLVER_PROJECT_SCHEMA_VERSION,
     projectVariant: root.projectVariant,
     activeSubTab: root.activeSubTab,
-    methodology: root.methodology,
+    methodology,
     settings,
     geometry,
     extended,

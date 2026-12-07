@@ -6,7 +6,7 @@ export { solveRackLayout } from '../../core/solvers/piperack/solveRackLayout.js'
 export { solveRackLoopOrder } from '../../core/solvers/piperack/solveRackLoopOrder.js';
 
 export function runPipeRackScreening(inputs = {}) {
-  const { lines = [], globalSettings = {}, methodology = 'FLUOR', globalInputs = {} } = inputs;
+  const { lines = [], globalSettings = {}, methodology = 'GUIDED_CANTILEVER', globalInputs = {} } = inputs;
   const loopResult = _solvePipeRackLoop(lines, globalSettings, methodology, globalInputs);
   const layoutResult = _solveRackLayout(lines, globalSettings);
   return {
@@ -26,7 +26,7 @@ export function runPipeRackScreening(inputs = {}) {
 }
 
 export function runPipeRackLoopOrderBenchmark(inputs = {}) {
-  const { lines = [], globalSettings = {}, methodology = 'FLUOR', globalInputs = {} } = inputs;
+  const { lines = [], globalSettings = {}, methodology = 'GUIDED_CANTILEVER', globalInputs = {} } = inputs;
   return _solvePipeRackLoop(lines, globalSettings, methodology, globalInputs);
 }
 
@@ -48,7 +48,7 @@ export function runPipeRackBundleBenchmark(inputs = {}) {
 }
 
 export function runPipeRackMistBenchmark(inputs = {}) {
-  const result = _solvePipeRackLoop(inputs.lines || [], inputs.globalSettings || {}, inputs.methodology || 'FLUOR', inputs.globalInputs || {});
+  const result = _solvePipeRackLoop(inputs.lines || [], inputs.globalSettings || {}, inputs.methodology || 'GUIDED_CANTILEVER', inputs.globalInputs || {});
   const mistLine = result.lines.find((line) => line.mistResult || line.status === 'NOT_QUALIFIED') || result.lines[0] || {};
   const mistResult = mistLine.mistResult || { status: result.status, isQualified: result.isQualified === true };
   return {

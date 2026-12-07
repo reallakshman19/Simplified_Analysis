@@ -9,7 +9,7 @@
       "defaultSpacingFt": 2.5,
       "allowableStressPsi": 20000
     },
-    "methodology": "FLUOR",
+    "methodology": "GUIDED_CANTILEVER",
     "lines": [
       {
         "id": "L1",

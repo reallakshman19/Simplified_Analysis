@@ -1,6 +1,6 @@
 # Simplified Analysis Tab Qualification
 
-Semantic hash: `fnv1a32-dcec11ca`
+Semantic hash: `fnv1a32-658a6e23`
 
 | Tab | Status | Passed | Failed | Not Run |
 | --- | --- | ---: | ---: | ---: |
@@ -26,8 +26,8 @@ Semantic hash: `fnv1a32-dcec11ca`
 | SKETCHER-BROWSER-WORKFLOW-001 | sketcher | REGRESSION | **PASSED** | `fnv1a32-a783824f` |
 | GC3D-ANALYTICAL-SUITE-001 | 3d-analysis | ANALYTICAL | **PASSED** | `fnv1a32-99f41a2d` |
 | GC3D-BROWSER-WORKFLOW-001 | 3d-analysis | REGRESSION | **PASSED** | `fnv1a32-08fc894e` |
-| PIPE-SOLVER-ANALYTICAL-SUITE-001 | simpAnalysis | ANALYTICAL | **PASSED** | `fnv1a32-3d4b7ce9` |
-| PIPE-SOLVER-CONFIGURATION-BROWSER-001 | simpAnalysis | REGRESSION | **PASSED** | `fnv1a32-4bb12b19` |
+| PIPE-SOLVER-ANALYTICAL-SUITE-001 | simpAnalysis | ANALYTICAL | **PASSED** | `fnv1a32-cea6fdb3` |
+| PIPE-SOLVER-CONFIGURATION-BROWSER-001 | simpAnalysis | REGRESSION | **PASSED** | `fnv1a32-7957bf54` |
 | REPORT-DETERMINISM-001 | reports | REGRESSION | **PASSED** | `fnv1a32-aa9e5c6c` |
 | REPORTS-BROWSER-WORKFLOW-001 | reports | REGRESSION | **PASSED** | `fnv1a32-bbaa9f3d` |
 | QA-REGISTRY-RECONCILIATION-001 | benchmarks | REGRESSION | **PASSED** | `fnv1a32-a37f2e31` |

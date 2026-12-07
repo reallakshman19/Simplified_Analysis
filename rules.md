@@ -1,6 +1,6 @@
 # Core Rules & Engineering Specifications: Calc Extended Module
 
-This document serves as the absolute source of truth for the mathematical formulas, structural logic, and architectural mandates required to build the "Calc Extended" module, derived directly from the Fluor Pipe Stress Analysis Manual.
+This document serves as the absolute source of truth for the mathematical formulas, structural logic, and architectural mandates required to build the "Calc Extended" module, derived from an industry pipe stress analysis manual (company standard; not published here).
 
 ## 1. Architectural Mandates
 *   **The "Walled Garden" Rule:** The `Calc Extended` module must be completely isolated from the main app's physics engines and state mutations.

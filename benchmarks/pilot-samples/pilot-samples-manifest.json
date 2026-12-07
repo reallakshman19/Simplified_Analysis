@@ -22,7 +22,7 @@
       "workflow": "manual-2d",
       "sourceFormat": "Pipe Solver Manual 2D Z-Shape UI input",
       "route": "Z-Shape: Vx1=18 ft, Vx2=12 ft, Vy=24 ft (XY plane)",
-      "methodology": "FLUOR",
+      "methodology": "GUIDED_CANTILEVER",
       "methodIdExpected": "SIMPLIFIED_2D_Z_SHAPE",
       "confirmedInputs": {
         "unitSystem": "Imperial",
@@ -86,8 +86,8 @@
       "sourceFormat": "PCF two-anchor 3D route + Dashboard Vessel/Flange inputs",
       "sourceFile": "benchmarks/pilot-samples/pilot-sample-03-3d.pcf",
       "route": "3D orthogonal L-Z route: (0,0,0) -> (240in,0,0) -> (240in,180in,0) -> (240in,180in,144in) = 20 ft X, 15 ft Y, 12 ft Z",
-      "methodology": "FLUOR",
-      "methodIdExpected": "FLUOR_GUIDED_CANTILEVER_MIST",
+      "methodology": "GUIDED_CANTILEVER",
+      "methodIdExpected": "GUIDED_CANTILEVER_MIST",
       "confirmedInputs": {
         "unitSystem": "Imperial",
         "material": "Carbon Steel",
@@ -126,7 +126,7 @@
       "workflow": "standalone-rack",
       "sourceFormat": "Pipe Rack Calc UI 1-line standalone configuration",
       "route": "Standalone expansion loop on 160 ft rack span, 3 ft spacing step",
-      "methodology": "FLUOR",
+      "methodology": "GUIDED_CANTILEVER",
       "methodIdExpected": "PIPERACK_LOOP_ORDER",
       "confirmedInputs": {
         "unitSystem": "Imperial",
