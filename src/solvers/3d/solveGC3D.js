@@ -11,6 +11,7 @@ import { getSIFData } from '../../3d-analysis/GC3DSIFEngine.js';
 import { materialPropertyTable, resolveMaterial } from '../../data/materialProperties.js';
 import { readFiniteNumber } from '../../core/solvers/readFiniteNumber.js';
 import { connectedNodesById } from '../../core/geometry/segmentConnectivity.js';
+import { groupStraightLegs } from '../../core/solvers/gc3d/straightLegs.js';
 
 const UNIT_SYSTEM_GC3D = Object.freeze({ length: 'in', force: 'lbf', stress: 'psi', moment: 'in-lbf', temperature: 'F' });
 
@@ -192,9 +193,19 @@ export function solveGC3D(payload) {
   formulaTrace.push({ name: 'Thermal displacement by run axis', expression: 'delta = alpha * L * deltaT', values: { alpha, deltaT, totalRuns, deltas } });
   log(4, `Thermal displacements (in): dX=${deltas.X.toFixed(4)}, dY=${deltas.Y.toFixed(4)}, dZ=${deltas.Z.toFixed(4)}`);
 
+  // Each element bends over its whole straight leg, not over its own length.
+  const straightLegs = groupStraightLegs(nodes, segments, (_seg, index) => pipeSections[index].lengthIn);
+  formulaTrace.push({
+    name: 'Bending length: straight leg between direction changes',
+    expression: 'L = sum of element lengths along one straight run (ends at a corner, tee, line end or anchor)',
+    values: { legs: [...new Map([...straightLegs.values()].map((leg) => [leg.legId, leg])).values()].map(({ legId, legLength_in, segmentIds }) => ({ legId, legLength_in, segmentIds })) },
+  });
+
   const legResults = [];
   segments.forEach((seg, index) => {
-    const { lengthIn: L_in, odIn: D_o, I, Z, effectiveWallIn, corrosionAllowance, millTolerance } = pipeSections[index];
+    const { lengthIn: elementLength_in, odIn: D_o, I, Z, effectiveWallIn, corrosionAllowance, millTolerance } = pipeSections[index];
+    const straightLeg = straightLegs.get(seg.id);
+    const L_in = straightLeg.legLength_in;
     const rawData = fittingData[seg.id] || { k: 1.0, i_i: 1.0, R_e: 0 };
     const wallAdjusted = corrosionAllowance > 0 || millTolerance > 0;
     const compType = String(seg.compType || '').toUpperCase();
@@ -231,7 +242,7 @@ export function solveGC3D(payload) {
       log(5, message);
       return;
     }
-    legResults.push({ legId: seg.id, axis: seg.axis, L_in, F_lbf: totalF, M_inlbf: totalM, Sb_psi: Sb_combined, k, i_i, R_e });
+    legResults.push({ legId: seg.id, axis: seg.axis, L_in, elementLength_in, straightLegId: straightLeg.legId, F_lbf: totalF, M_inlbf: totalM, Sb_psi: Sb_combined, k, i_i, R_e });
     log(5, `Leg ${seg.id}: F=${totalF.toFixed(0)}lbf, M=${totalM.toFixed(0)}in-lbf, Sb_combined=${Sb_combined.toFixed(0)}psi`);
   });
   if (diagnostics.length) return blockCalculation();

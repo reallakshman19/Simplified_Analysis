@@ -12,6 +12,7 @@ import {
   thermalDisplacement,
 } from '../gc3d/GC3DCalcEngine.js';
 import { getSIFData, unreinforcedTeeSIF } from '../gc3d/GC3DSIFEngine.js';
+import { groupStraightLegs } from '../gc3d/straightLegs.js';
 
 export const BRANCH_SCREENING_SCHEMA_VERSION = 'branch-screening-v1';
 
@@ -321,6 +322,15 @@ export function solveBranchScreening(payload = {}) {
     return blockBranch();
   }
 
+  // Each element bends over its whole straight leg, not over its own length.
+  const straightLegs = groupStraightLegs(nodes, segments, (_seg, index) => pipeSections[index].lengthIn);
+  formulaTrace.push({
+    id: 'GC_STRAIGHT_LEG_BENDING_LENGTH',
+    name: 'Bending length: straight leg between direction changes',
+    expression: 'L = sum of element lengths along one straight run (ends at a corner, tee, line end or anchor)',
+    values: { legs: [...new Map([...straightLegs.values()].map((leg) => [leg.legId, leg])).values()].map(({ legId, legLength_in, segmentIds }) => ({ legId, legLength_in, segmentIds })) },
+  });
+
   // Resolve Tee/Olet rigid length deductions and unreinforced tee SIFs from header effective wall
   const segIndexById = new Map(segments.map((s, idx) => [s.id, idx]));
   const branchInfoBySegId = new Map();
@@ -332,15 +342,15 @@ export function solveBranchScreening(payload = {}) {
     const headerIdx = segIndexById.get(mainSegmentIds?.[0]);
     const branchIdx = segIndexById.get(branchSegmentId);
     const headerSec = headerIdx !== undefined ? pipeSections[headerIdx] : pipeSections[branchIdx];
-    const branchSec = pipeSections[branchIdx];
 
-    const L_eff_in = branchSec.lengthIn - item.brlen_in;
+    const branchLeg = straightLegs.get(branchSegmentId);
+    const L_eff_in = branchLeg.legLength_in - item.brlen_in;
     if (!(L_eff_in > 0)) {
       diagnostics.push({
         severity: 'ERROR',
         code: 'BRANCH_EFFECTIVE_LENGTH_INVALID',
-        message: `Branch segment ${branchSegmentId} length (${branchSec.lengthIn.toFixed(2)} in) must exceed rigid fitting offset (${item.brlen_in.toFixed(2)} in).`,
-        data: { branchNodeId, branchSegmentId, L_in: branchSec.lengthIn, L_rigid_in: item.brlen_in },
+        message: `Branch leg from segment ${branchSegmentId} (${branchLeg.legLength_in.toFixed(2)} in) must exceed rigid fitting offset (${item.brlen_in.toFixed(2)} in).`,
+        data: { branchNodeId, branchSegmentId, L_in: branchLeg.legLength_in, L_rigid_in: item.brlen_in },
       });
       return blockBranch();
     }
@@ -349,7 +359,7 @@ export function solveBranchScreening(payload = {}) {
       ? unreinforcedTeeSIF(headerSec.effectiveWallIn, headerSec.r2)
       : { h: 0, k: 1.0, i_i: 1.0, i_o: 1.0 };
 
-    branchInfoBySegId.set(branchSegmentId, { L_rigid_in: item.brlen_in, L_eff_in, branchNodeId });
+    for (const legSegmentId of branchLeg.segmentIds) branchInfoBySegId.set(legSegmentId, { L_rigid_in: item.brlen_in, L_eff_in, branchNodeId });
 
     for (const segId of [...(mainSegmentIds || []), branchSegmentId]) {
       if (!segId) continue;
@@ -371,7 +381,7 @@ export function solveBranchScreening(payload = {}) {
         r2_header_in: headerSec.r2,
         h_tee: teeSif.h,
         i_i: teeSif.i_i,
-        L_branch_in: branchSec.lengthIn,
+        L_branch_in: branchLeg.legLength_in,
         L_rigid_in: item.brlen_in,
         L_eff_in,
       },
@@ -400,7 +410,8 @@ export function solveBranchScreening(payload = {}) {
   segments.forEach((seg, index) => {
     const sec = pipeSections[index];
     const branchMeta = branchInfoBySegId.get(seg.id);
-    const L_flex_in = branchMeta ? branchMeta.L_eff_in : sec.lengthIn;
+    const straightLeg = straightLegs.get(seg.id);
+    const L_flex_in = branchMeta ? branchMeta.L_eff_in : straightLeg.legLength_in;
     const rawFit = fittingData[seg.id] || { k: 1.0, i_i: 1.0, R_e: 0 };
     const compType = String(seg.compType || '').toUpperCase();
     const junctionSif = branchSifBySegId.get(seg.id);
@@ -452,8 +463,10 @@ export function solveBranchScreening(payload = {}) {
     legResults.push({
       legId: seg.id,
       axis: seg.axis,
-      L_in: sec.lengthIn,
+      L_in: straightLeg.legLength_in,
       L_eff_in: L_flex_in,
+      elementLength_in: sec.lengthIn,
+      straightLegId: straightLeg.legId,
       F_lbf: totalF,
       M_inlbf: totalM,
       Sb_psi: Sb_combined,
