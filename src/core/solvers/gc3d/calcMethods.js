@@ -9,7 +9,9 @@
  * opens on the per-leg method.
  */
 import pipeProps from '../../../calc-extended/db/pipe_properties.json' with { type: 'json' };
-import { runLumpedRoute } from './lumpedRouteAdapter.js';
+import { runExtendedSolver } from '../../../calc-extended/solver/ExtendedSolver.js';
+import { gc3dToLumpedRoute } from './lumpedRouteAdapter.js';
+import { anchorMovement } from './expansionRules.js';
 
 export const CALC_METHODS = Object.freeze([
   {
@@ -107,8 +109,28 @@ export function lumpedSettingsFrom3DCalc({ segments = [], params = {}, methodId,
 export function runLumpedMethodFor3DCalc(model, { params, methodId, forceConvention = DEFAULT_FORCE_CONVENTION, frictionFactor, ignoreShortDrops, shortDropLimit_ft } = {}) {
   const built = lumpedSettingsFrom3DCalc({ segments: model?.segments, params, methodId, frictionFactor, ignoreShortDrops, shortDropLimit_ft });
   if (!built.ok) return { status: 'NOT_QUALIFIED', diagnostics: [{ severity: 'ERROR', code: built.code, message: built.message }] };
-  const raw = runLumpedRoute(model, built.settings);
+  const bridged = gc3dToLumpedRoute(model, built.settings);
+  if (!bridged.ok) return { status: 'NOT_QUALIFIED', diagnostics: [{ severity: 'ERROR', code: bridged.code, message: bridged.message }] };
+  let raw = runExtendedSolver(bridged.payload);
   if (!raw.axes) return { ...raw, diagnostics: raw.diagnostics || [] };
+
+  // Imposed anchor movement (step 3). The 3D Solver takes delta = |net|·e + boundary; the pipe
+  // must absorb |net·e + m1 − m2| (free growth from anchor 1 to 2, less how far anchor 2 moved
+  // relative to anchor 1), so boundary = that − |net|·e. e comes from the first run.
+  const { anchor1, anchor2 } = bridged.payload.anchors;
+  const m1 = anchorMovement(model.nodes[anchor1]);
+  const m2 = anchorMovement(model.nodes[anchor2]);
+  let anchorMovementTrace = null;
+  if (['X', 'Y', 'Z'].some((axis) => m1[axis] !== 0 || m2[axis] !== 0)) {
+    const at = (id) => bridged.payload.nodes.find((n) => n.id === id);
+    const [p1, p2] = [at(anchor1), at(anchor2)];
+    const net = { X: p2.x - p1.x, Y: p2.y - p1.y, Z: p2.z - p1.z };
+    const e = raw.meta.e;
+    const boundary = Object.fromEntries(['X', 'Y', 'Z'].map((axis) => [axis, Math.abs(net[axis] * e + m1[axis] - m2[axis]) - Math.abs(net[axis]) * e]));
+    raw = runExtendedSolver({ ...bridged.payload, boundaryMovement: { x: boundary.X, y: boundary.Y, z: boundary.Z } });
+    if (!raw.axes) return { ...raw, diagnostics: raw.diagnostics || [] };
+    anchorMovementTrace = { anchor1, anchor2, movement1_in: m1, movement2_in: m2, boundaryMovement_in: boundary };
+  }
   const result = applyForceConventionToLumped({ ...raw, meta: { ...raw.meta, forceConvention: '3EI' } }, forceConvention);
   const axisStatuses = ['X', 'Y', 'Z'].map((axis) => result.axes[axis]?.status);
   const status = axisStatuses.includes('FAIL') ? 'FAILED'
@@ -120,5 +142,8 @@ export function runLumpedMethodFor3DCalc(model, { params, methodId, forceConvent
   if (result.meta?.shortDropsIgnored > 0) {
     diagnostics.push({ severity: 'WARNING', code: 'LUMPED_ROUTE_SHORT_DROPS_IGNORED', message: `${result.meta.shortDropsIgnored} vertical drop(s) of ${result.meta.shortDropLimit_ft} ft or less were ignored.` });
   }
-  return { ...result, status, solverStatus: raw.status, diagnostics };
+  if (anchorMovementTrace) {
+    diagnostics.push({ severity: 'INFO', code: 'LUMPED_ROUTE_ANCHOR_MOVEMENT', message: `Imposed anchor movement included: anchor ${anchorMovementTrace.anchor1} and ${anchorMovementTrace.anchor2}.`, data: anchorMovementTrace });
+  }
+  return { ...result, status, solverStatus: raw.status, diagnostics, ...(anchorMovementTrace ? { anchorMovement: anchorMovementTrace } : {}) };
 }

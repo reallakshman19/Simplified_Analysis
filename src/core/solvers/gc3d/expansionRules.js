@@ -19,6 +19,27 @@ export const EXPANSION_RULES = Object.freeze([
 export const DEFAULT_EXPANSION_RULE = 'TOTAL_RUN'; // solver default; 3D Calc opens on ANCHOR_NET
 const AXES = ['X', 'Y', 'Z'];
 const AXIS_INDEX = { X: 0, Y: 1, Z: 2 };
+const isAnchorNode = (node) => String(node?.type || '').toLowerCase() === 'anchor';
+
+/**
+ * Imposed movement of an anchor (nozzle growth, settlement), in, global axes. Stored on the
+ * node as imposedMovement_in {x, y, z}; zero when absent or not an anchor.
+ */
+export function anchorMovement(node) {
+  const m = isAnchorNode(node) ? node?.imposedMovement_in : null;
+  const read = (v) => (Number.isFinite(Number(v)) ? Number(v) : 0);
+  return { X: read(m?.x), Y: read(m?.y), Z: read(m?.z) };
+}
+
+/** Per axis, the largest relative imposed movement between any two anchors (max − min), in. */
+export function anchorMovementRange(nodes = {}) {
+  const moves = Object.values(nodes).filter(isAnchorNode).map(anchorMovement);
+  return Object.fromEntries(AXES.map((axis) => {
+    const values = moves.map((m) => m[axis]);
+    return [axis, values.length ? Math.max(...values) - Math.min(...values) : 0];
+  }));
+}
+const anyMovement = (range) => AXES.some((axis) => range[axis] !== 0);
 
 /**
  * @param {object} input
@@ -38,17 +59,25 @@ export function legDisplacements({ nodes = {}, segments = [], legs, lengthOf, be
   const totalRun = () => {
     const totalRuns = { X: 0, Y: 0, Z: 0 };
     segments.forEach((seg, index) => { if (Object.hasOwn(totalRuns, seg.axis)) totalRuns[seg.axis] += lengthOf(seg, index); });
-    const deltas = { X: growth(totalRuns.X), Y: growth(totalRuns.Y), Z: growth(totalRuns.Z) };
+    // Imposed anchor movement: the largest relative movement between anchors is added (conservative).
+    const range = anchorMovementRange(nodes);
+    const deltas = { X: growth(totalRuns.X) + range.X, Y: growth(totalRuns.Y) + range.Y, Z: growth(totalRuns.Z) + range.Z };
     return {
       rule: 'TOTAL_RUN', displacementOf: () => deltas, diagnostics: [],
-      trace: { name: 'Thermal displacement by run axis (total run)', expression: 'delta_axis = alpha × L_total_axis × deltaT, taken by every leg across the axis', values: { alpha, deltaT, totalRuns, deltas } },
+      trace: {
+        name: 'Thermal displacement by run axis (total run)',
+        expression: anyMovement(range)
+          ? 'delta_axis = alpha × L_total_axis × deltaT + (max − min imposed anchor movement along axis), taken by every leg across the axis'
+          : 'delta_axis = alpha × L_total_axis × deltaT, taken by every leg across the axis',
+        values: { alpha, deltaT, totalRuns, ...(anyMovement(range) ? { anchorMovementRange_in: range } : {}), deltas },
+      },
     };
   };
   if (rule === 'TOTAL_RUN') return totalRun();
   if (rule !== 'ANCHOR_NET') throw new RangeError(`Unknown expansion rule: ${rule}.`);
 
   const diagnostics = [];
-  const anchors = Object.keys(nodes).filter((id) => String(nodes[id]?.type || '').toLowerCase() === 'anchor');
+  const anchors = Object.keys(nodes).filter((id) => isAnchorNode(nodes[id]));
   const zero = { X: 0, Y: 0, Z: 0 };
   // The net rule cannot apply: use the total-run rule (conservative) and say so.
   const fallBack = (code, message) => {
@@ -107,8 +136,13 @@ export function legDisplacements({ nodes = {}, segments = [], legs, lengthOf, be
       const legIds = [...new Set(steps.map(({ index }) => legs.get(segments[index].id).legId))];
       const legAxis = new Map(steps.map(({ index }) => [legs.get(segments[index].id).legId, segments[index].axis]));
       const shares = {};
+      // Imposed anchor movement: the pipe takes the mismatch between its free growth and how
+      // far the end anchor moved relative to the start anchor.
+      const mStart = anchorMovement(nodes[start]);
+      const mEnd = anchorMovement(nodes[end]);
+      const imposed = { X: mEnd.X - mStart.X, Y: mEnd.Y - mStart.Y, Z: mEnd.Z - mStart.Z };
       for (const axis of AXES) {
-        const free = growth(Math.abs(net[axis]));
+        const free = Math.abs(growth(net[axis]) - imposed[axis]);
         const across = legIds.filter((legId) => legAxis.get(legId) !== axis);
         const flex = across.map((legId) => bendingLengthOf(legId) ** 3 / inertiaOf(legId));
         const sum = flex.reduce((s, f) => s + f, 0);
@@ -119,7 +153,7 @@ export function legDisplacements({ nodes = {}, segments = [], legs, lengthOf, be
           (shares[legId] ||= {})[axis] = share;
         });
       }
-      paths.push({ from: start, to: end, net_in: net, legIds, shares });
+      paths.push({ from: start, to: end, net_in: net, ...(anyMovement(imposed) ? { imposedRelative_in: imposed } : {}), legIds, shares });
     }
   }
   const unassigned = [...new Set([...legs.values()].map((leg) => leg.legId))].filter((legId) => !best.has(legId));
@@ -131,7 +165,7 @@ export function legDisplacements({ nodes = {}, segments = [], legs, lengthOf, be
     displacementOf: (segmentId) => best.get(legs.get(segmentId)?.legId) || zero,
     trace: {
       name: 'Thermal displacement between anchors (net, shared by L³/I)',
-      expression: 'free_axis = alpha × |net anchor-to-anchor run along axis| × deltaT; leg share = free_axis × (L³/I) / Σ(L³/I) over legs across the axis on that path; largest share per leg',
+      expression: 'free_axis = |alpha × net anchor-to-anchor run along axis × deltaT − (end − start imposed anchor movement)|; leg share = free_axis × (L³/I) / Σ(L³/I) over legs across the axis on that path; largest share per leg',
       values: { alpha, deltaT, paths },
     },
   };
