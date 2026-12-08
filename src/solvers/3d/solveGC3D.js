@@ -12,7 +12,7 @@ import { materialPropertyTable, resolveMaterial } from '../../data/materialPrope
 import { readFiniteNumber } from '../../core/solvers/readFiniteNumber.js';
 import { connectedNodesById } from '../../core/geometry/segmentConnectivity.js';
 import { groupStraightLegs } from '../../core/solvers/gc3d/straightLegs.js';
-import { DEFAULT_EXPANSION_RULE, legDisplacements } from '../../core/solvers/gc3d/expansionRules.js';
+import { DEFAULT_EXPANSION_RULE, legDisplacements, anchorMovementRange } from '../../core/solvers/gc3d/expansionRules.js';
 
 const UNIT_SYSTEM_GC3D = Object.freeze({ length: 'in', force: 'lbf', stress: 'psi', moment: 'in-lbf', temperature: 'F' });
 
@@ -186,12 +186,17 @@ export function solveGC3D(payload) {
     if (Object.hasOwn(totalRuns, seg.axis)) totalRuns[seg.axis] += pipeSections[index].lengthIn;
   });
 
+  // Imposed anchor movement (total-run rule): the largest relative movement between anchors is added.
+  const movementRange = anchorMovementRange(nodes);
   const deltas = {
-    X: thermalDisplacement(alpha, totalRuns.X, deltaT),
-    Y: thermalDisplacement(alpha, totalRuns.Y, deltaT),
-    Z: thermalDisplacement(alpha, totalRuns.Z, deltaT),
+    X: thermalDisplacement(alpha, totalRuns.X, deltaT) + movementRange.X,
+    Y: thermalDisplacement(alpha, totalRuns.Y, deltaT) + movementRange.Y,
+    Z: thermalDisplacement(alpha, totalRuns.Z, deltaT) + movementRange.Z,
   };
-  formulaTrace.push({ name: 'Thermal displacement by run axis', expression: 'delta = alpha * L * deltaT', values: { alpha, deltaT, totalRuns, deltas } });
+  const hasMovement = ['X', 'Y', 'Z'].some((axis) => movementRange[axis] !== 0);
+  formulaTrace.push(hasMovement
+    ? { name: 'Thermal displacement by run axis', expression: 'delta = alpha * L * deltaT + (max - min imposed anchor movement)', values: { alpha, deltaT, totalRuns, anchorMovementRange_in: movementRange, deltas } }
+    : { name: 'Thermal displacement by run axis', expression: 'delta = alpha * L * deltaT', values: { alpha, deltaT, totalRuns, deltas } });
   log(4, `Thermal displacements (in): dX=${deltas.X.toFixed(4)}, dY=${deltas.Y.toFixed(4)}, dZ=${deltas.Z.toFixed(4)}`);
 
   // Each element bends over its whole straight leg, not over its own length.

@@ -156,6 +156,18 @@ export const useAnalysisStore = create((set, get) => ({
       get().runAnalysis(); // Instantly trigger Pure Solver to recalculate constraints
     }
   },
+  /** Imposed movement of an anchor (nozzle growth), in, global X/Y/Z; used by every method. */
+  setAnchorMovement: (id, movement = {}) => {
+    const node = get().nodes[id];
+    if (!node || node.type !== 'anchor') return;
+    const read = (v) => (Number.isFinite(Number(v)) ? Number(v) : 0);
+    const next = { ...(node.imposedMovement_in || {}), ...movement };
+    const imposedMovement_in = { x: read(next.x), y: read(next.y), z: read(next.z) };
+    const isZero = !imposedMovement_in.x && !imposedMovement_in.y && !imposedMovement_in.z;
+    const { imposedMovement_in: _previous, ...rest } = node;
+    set((s) => ({ nodes: { ...s.nodes, [id]: isZero ? rest : { ...rest, imposedMovement_in } } }));
+    get().runAnalysis();
+  },
   setCameraViewMode: (mode) => set({ cameraViewMode: mode }),
   getUnitSystem: () => toAnalysisUnitSystem(useAppStore.getState().getResolvedEngineeringSettings().projectUnitSystem),
   syncDefaultsFromAppStore: ({ force = false, previousDefaults = null } = {}) => set((state) => {
