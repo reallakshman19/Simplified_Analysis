@@ -9,6 +9,7 @@ import { build3DSimplifiedModelContract, validate3DSimplifiedModelContract, buil
 import { solveSupportLoads, DEFAULT_SUPPORT_LOAD_METHOD, SUPPORT_LOAD_METHODS, VERTICAL_AXES } from './solvers/supportLoadMethods.js';
 import { DEFAULT_WEIGHT_SETTINGS } from './solvers/weightDefaults.js';
 import { EXPANSION_RULES } from '../core/solvers/gc3d/expansionRules.js';
+import { runNozzleChecks } from '../core/solvers/gc3d/nozzleCheck.js';
 import { CALC_METHODS, DEFAULT_CALC_METHOD, FORCE_CONVENTIONS, DEFAULT_FORCE_CONVENTION, defaultIgnoreShortDrops, isLumpedMethod, applyForceConventionToLegs, runLumpedMethodFor3DCalc } from '../core/solvers/gc3d/calcMethods.js';
 import { create3DSimplifiedReport } from './reporting/create3DSimplifiedReport.js';
 import { resolvePipeDimensions } from '../core/geometry/pipeSchedules.js';
@@ -90,6 +91,7 @@ function buildInitialAnalysisState() {
     ignoreShortDrops: defaultIgnoreShortDrops(DEFAULT_CALC_METHOD),
     frictionFactor: 0.3,
     lumpedResult: null,
+    nozzleChecks: null,
     verticalAxis: 'Z',
     weightDefaults: { ...DEFAULT_WEIGHT_SETTINGS },
     params: {
@@ -166,6 +168,22 @@ export const useAnalysisStore = create((set, get) => ({
     const isZero = !imposedMovement_in.x && !imposedMovement_in.y && !imposedMovement_in.z;
     const { imposedMovement_in: _previous, ...rest } = node;
     set((s) => ({ nodes: { ...s.nodes, [id]: isZero ? rest : { ...rest, imposedMovement_in } } }));
+    get().runAnalysis();
+  },
+  /**
+   * Mark an anchor as a vessel nozzle (step 4) and set its data: vesselOD_in, vesselThk_in,
+   * nozzleOD_in, radialAxis, vesselAxis, allowStress_psi, allowables {F_r, V_L, V_C, M_L, M_C, M_T}
+   * (lbf, in-lbf). `null` removes the nozzle.
+   */
+  setAnchorNozzle: (id, patch) => {
+    const node = get().nodes[id];
+    if (!node || node.type !== 'anchor') return;
+    const { nozzle: previous, ...rest } = node;
+    const nozzle = patch === null ? null : {
+      ...(previous || {}), ...patch,
+      allowables: { ...(previous?.allowables || {}), ...(patch?.allowables || {}) },
+    };
+    set((s) => ({ nodes: { ...s.nodes, [id]: nozzle ? { ...rest, nozzle } : rest } }));
     get().runAnalysis();
   },
   setCameraViewMode: (mode) => set({ cameraViewMode: mode }),
@@ -516,19 +534,26 @@ export const useAnalysisStore = create((set, get) => ({
       }
     }
     const selectedSolver = result.routing?.selectedSolver === 'BRANCH_SCREENING' ? 'BRANCH_SCREENING' : 'GC3D';
-    const diagnostics = [...importDiagnostics, ...(result.diagnostics || [])];
     const hasGeometry = segments.length > 0 && Object.keys(nodes).length > 0;
+    // Vessel nozzle checks at anchors marked as nozzles, with the chosen method's loads (step 4).
+    const nozzle = hasGeometry
+      ? runNozzleChecks({ nodes, segments, params, legResults: result.results?.legResults || [], lumped: lumped ? lumpedResult : null })
+      : { checks: [], diagnostics: [], status: null };
+    if (nozzle.checks.length) result = { ...result, nozzleChecks: nozzle.checks, nozzleStatus: nozzle.status };
+    const diagnostics = [...importDiagnostics, ...(result.diagnostics || []), ...nozzle.diagnostics];
     const model = hasGeometry ? build3DSimplifiedModelContract({ nodes, segments, fittingData, params, source: '3d-analysis-store' }) : null;
     const validation = model ? validate3DSimplifiedModelContract(model) : null;
     // A completed stress check still needs a valid model before it can report a pass.
     const modelBlocksResult = (result.status === 'PASSED' && validation?.status !== 'READY') ||
         (['SCREENING_ONLY', 'BRANCH_SCREENING_ONLY'].includes(result.status) && validation?.status === 'BLOCKED');
-    const status = modelBlocksResult ? 'NOT_QUALIFIED' : result.status;
+    // A nozzle that exceeds fails the calculation, as in the former 3D Solver.
+    const status = nozzle.status === 'FAIL' ? 'FAILED' : modelBlocksResult ? 'NOT_QUALIFIED' : result.status;
 
     const res = result.results || {};
     set({
         activeSolver: selectedSolver,
         lumpedResult: hasGeometry ? lumpedResult : null,
+        nozzleChecks: nozzle.checks.length ? nozzle.checks : null,
         legResults: res.legResults || [],
         nodeResults: res.nodeResults || [],
         criticalNode: res.criticalNode || null,
@@ -544,6 +569,7 @@ export const useAnalysisStore = create((set, get) => ({
     const report = create3DSimplifiedReport({
       model, supportLoads, validation, gc3dStatus: status, gc3dDiagnostics: diagnostics,
       calcMethod: { id: calcMethod, label: CALC_METHODS.find((m) => m.id === calcMethod)?.label, forceConvention },
+      nozzleChecks: nozzle.checks,
       summary: build3DSimplifiedModelSummary(model), propertySummary: build3DSimplifiedPropertySummary(model),
     });
     publishActiveReportContext({

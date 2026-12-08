@@ -42,7 +42,10 @@ export const defaultIgnoreShortDrops = (methodId) => isLumpedMethod(methodId);
 /** Per-leg results are 12EI; the 3EI convention reports ¼ of the force. Moments and stresses are unchanged. */
 export function applyForceConventionToLegs(legResults = [], convention = DEFAULT_FORCE_CONVENTION) {
   if (convention !== '3EI') return legResults;
-  return legResults.map((leg) => ({ ...leg, F_lbf: leg.F_lbf / 4, forceConvention: '3EI' }));
+  return legResults.map((leg) => ({
+    ...leg, F_lbf: leg.F_lbf / 4, forceConvention: '3EI',
+    ...(leg.components ? { components: Object.fromEntries(Object.entries(leg.components).map(([axis, c]) => [axis, { ...c, F_lbf: c.F_lbf / 4 }])) } : {}),
+  }));
 }
 
 /** Lumped-route results are 3EI; the 12EI convention reports 4 × the force. Stresses are unchanged. */
@@ -93,7 +96,8 @@ export function lumpedSettingsFrom3DCalc({ segments = [], params = {}, methodId,
       tInstall: params.installTemp_F, tOperate: params.designTemp_F,
       corrosionAllowance: params.corrosionAllowance_in ?? 0, millTolerance: params.millTolerance_pct ?? 0,
       frictionFactor, maxStress: params.Sa_psi,
-      // Nozzle (MIST) and flange checks move to 3D Calc in step 4; until then they are not run here.
+      // The nozzle check runs in 3D Calc at anchors marked as vessel nozzles (nozzleCheck.js);
+      // the flange checks are not run here yet.
       vessel: { flangeCheckApplicable: false },
       shortDropLimit_ft: ignoreShortDrops ? shortDropLimit_ft : 0,
       methodology,
@@ -104,7 +108,7 @@ export function lumpedSettingsFrom3DCalc({ segments = [], params = {}, methodId,
 
 /**
  * Run a lumped-route method on the 3D Calc model. Status is the pipe stress check per axis;
- * the nozzle and flange checks are reported as not run until step 4.
+ * the nozzle check runs separately (nozzleCheck.js); the flange checks are not run yet.
  */
 export function runLumpedMethodFor3DCalc(model, { params, methodId, forceConvention = DEFAULT_FORCE_CONVENTION, frictionFactor, ignoreShortDrops, shortDropLimit_ft } = {}) {
   const built = lumpedSettingsFrom3DCalc({ segments: model?.segments, params, methodId, frictionFactor, ignoreShortDrops, shortDropLimit_ft });
@@ -137,7 +141,7 @@ export function runLumpedMethodFor3DCalc(model, { params, methodId, forceConvent
     : axisStatuses.every((s) => s === 'PASS') ? 'PASSED' : 'NOT_QUALIFIED';
   const diagnostics = [
     ...(raw.diagnostics || []).filter((d) => !/MIST|FLANGE|NOZZLE|VESSEL/i.test(d.code || '')),
-    { severity: 'INFO', code: 'LUMPED_ROUTE_NOZZLE_FLANGE_NOT_RUN', message: 'Nozzle (MIST) and flange checks are not run in 3D Calc yet; the status is the pipe stress check per axis.' },
+    { severity: 'INFO', code: 'LUMPED_ROUTE_FLANGE_NOT_RUN', message: 'Flange checks are not run in 3D Calc yet. Nozzle checks run at anchors marked as vessel nozzles.' },
   ];
   if (result.meta?.shortDropsIgnored > 0) {
     diagnostics.push({ severity: 'WARNING', code: 'LUMPED_ROUTE_SHORT_DROPS_IGNORED', message: `${result.meta.shortDropsIgnored} vertical drop(s) of ${result.meta.shortDropLimit_ft} ft or less were ignored.` });

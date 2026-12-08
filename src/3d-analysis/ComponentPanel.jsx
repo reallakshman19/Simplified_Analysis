@@ -4,6 +4,7 @@ import { useAnalysisStore } from './AnalysisStore';
 import { useAppStore } from '../store/appStore';
 import { resolveEffectivePipeSection } from '../core/solvers/gc3d/GC3DCalcEngine.js';
 import { StatusBadge } from '../ui';
+import NozzlePanel from './NozzlePanel.jsx';
 
 const Field = ({ label, value, unit }) => (
   <div className="flex justify-between items-center py-0.5 text-xs">
@@ -291,6 +292,8 @@ export const ComponentPanel = () => {
               </div>
             </div>
           )}
+
+          {n.type === 'anchor' && <NozzlePanel nodeId={selectedNodeId} node={n} isSI={isSI} />}
 
           {res && (
             <div className="pt-2 border-t border-slate-800 space-y-1.5">
