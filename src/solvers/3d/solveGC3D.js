@@ -225,11 +225,22 @@ export function solveGC3D(payload) {
     nonBlockingDiagnostics.push(...netRule.diagnostics.filter((d) => d.severity !== 'ERROR'));
   }
 
+  // Optional (off by default): vertical straight legs no longer than the short-drop limit are
+  // treated as rigid and not checked, as the lumped-route method does.
+  const ignoreShortDrops = params?.ignoreShortDrops === true;
+  const shortDropLimit_in = 12 * (readFiniteNumber(payload.shortDropLimit_ft ?? params?.shortDropLimit_ft) ?? 0);
+  const verticalAxis = params?.verticalAxis || 'Z';
+  const shortDropLegs = new Set();
+
   const legResults = [];
   segments.forEach((seg, index) => {
     const { lengthIn: elementLength_in, odIn: D_o, I, Z, effectiveWallIn, corrosionAllowance, millTolerance } = pipeSections[index];
     const straightLeg = straightLegs.get(seg.id);
     const L_in = straightLeg.legLength_in;
+    if (ignoreShortDrops && seg.axis === verticalAxis && L_in <= shortDropLimit_in) {
+      shortDropLegs.add(straightLeg.legId);
+      return;
+    }
     const rawData = fittingData[seg.id] || { k: 1.0, i_i: 1.0, R_e: 0 };
     const wallAdjusted = corrosionAllowance > 0 || millTolerance > 0;
     const compType = String(seg.compType || '').toUpperCase();
@@ -271,6 +282,12 @@ export function solveGC3D(payload) {
   });
   if (diagnostics.length) return blockCalculation();
   diagnostics.push(...nonBlockingDiagnostics);
+  if (shortDropLegs.size) {
+    const message = `${shortDropLegs.size} vertical leg(s) of ${shortDropLimit_in / 12} ft or less were treated as rigid short drops and not checked: ${[...shortDropLegs].join(', ')}.`;
+    warnings.push(message);
+    diagnostics.push({ severity: 'WARNING', code: 'GC3D_SHORT_DROPS_IGNORED', message, data: { legIds: [...shortDropLegs], shortDropLimit_ft: shortDropLimit_in / 12 } });
+    formulaTrace.push({ name: 'Short drops ignored', expression: 'vertical straight leg with L <= short-drop limit: rigid, not checked', values: { legIds: [...shortDropLegs], shortDropLimit_in } });
+  }
 
   const nodeResults = [];
   let critical = null;

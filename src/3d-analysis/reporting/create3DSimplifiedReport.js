@@ -133,6 +133,7 @@ export function create3DSimplifiedReport({
   supportLoads,
   gc3dStatus,
   gc3dDiagnostics,
+  calcMethod = null,
   source = '3d-simplified-panel',
 } = {}) {
   const masterDbProvenance = collectMasterDbProvenance(model);
@@ -154,6 +155,7 @@ export function create3DSimplifiedReport({
     source,
     status: validation?.status || 'UNKNOWN',
     gc3dStatus: gc3dStatus ?? 'NOT_RUN',
+    ...(calcMethod ? { calcMethod } : {}),
 
     methodIds: unique([
       supportLoads?.methodId,
@@ -215,6 +217,7 @@ export function create3DSimplifiedReportMarkdown(report = {}) {
   lines.push(`Schema: ${report.schemaVersion || 'UNSPECIFIED'}`);
   lines.push(`Model validation status: ${report.status || 'UNKNOWN'}`);
   lines.push(`GC3D screening status: ${report.gc3dStatus ?? 'NOT_RUN'}`);
+  if (report.calcMethod) lines.push(`Calculation method: ${report.calcMethod.label} (force ${report.calcMethod.forceConvention})`);
   lines.push(`Method IDs: ${(report.methodIds || []).join(', ') || 'UNSPECIFIED'}`);
   lines.push('');
 

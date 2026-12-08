@@ -12,6 +12,8 @@ import {
 } from 'lucide-react';
 import { useAnalysisStore } from './AnalysisStore';
 import { EXPANSION_RULES } from '../core/solvers/gc3d/expansionRules.js';
+import { CALC_METHODS, isLumpedMethod } from '../core/solvers/gc3d/calcMethods.js';
+import { LumpedRouteResultPanel } from './LumpedRouteResultPanel';
 import { MOCK_MODELS, loadMockModel } from './mockModels.js';
 import { AnalysisCanvas } from './AnalysisCanvas';
 import { ComponentPanel } from './ComponentPanel';
@@ -33,6 +35,8 @@ export const AnalysisTab = () => {
     setIncludeSIF,
     expansionRule,
     setExpansionRule,
+    calcMethod,
+    setCalcMethod,
     colorMode,
     setColorMode,
     dataGridCollapsed,
@@ -137,7 +141,7 @@ export const AnalysisTab = () => {
       className="flex flex-1 min-h-0 flex-col overflow-hidden bg-[#020617] text-slate-100 relative"
     >
       {/* Unified Action & Analysis Toolbar */}
-      <div className="ws-toolbar justify-between">
+      <div className="ws-toolbar justify-between flex-wrap gap-y-1.5">
         <div
           data-testid="3d-simplified-analysis-header"
           className="flex items-center gap-2.5 min-w-0"
@@ -152,7 +156,7 @@ export const AnalysisTab = () => {
           />
         </div>
 
-        <div className="flex items-center gap-2.5 shrink-0">
+        <div className="flex flex-wrap items-center gap-2.5">
           <button
             type="button"
             onClick={runAnalysis}
@@ -188,6 +192,20 @@ export const AnalysisTab = () => {
             <span>Include SIF &amp; k</span>
           </label>
 
+          <label className="flex items-center gap-1.5 text-xs text-slate-200" title={CALC_METHODS.find((m) => m.id === calcMethod)?.note}>
+            <span className="text-slate-400">Method:</span>
+            <select
+              data-testid="3d-simplified-calc-method"
+              value={calcMethod}
+              onChange={(e) => setCalcMethod(e.target.value)}
+              className="ws-select py-1 px-2 text-xs"
+              aria-label="Calculation method"
+            >
+              {CALC_METHODS.map((m) => <option key={m.id} value={m.id}>{m.label}</option>)}
+            </select>
+          </label>
+
+          {!isLumpedMethod(calcMethod) && (
           <label className="flex items-center gap-1.5 text-xs text-slate-200" title={EXPANSION_RULES.find((r) => r.id === expansionRule)?.note}>
             <span className="text-slate-400">Expansion:</span>
             <select
@@ -200,6 +218,7 @@ export const AnalysisTab = () => {
               {EXPANSION_RULES.map((r) => <option key={r.id} value={r.id}>{r.label}</option>)}
             </select>
           </label>
+          )}
 
           <button
             type="button"
@@ -313,6 +332,7 @@ export const AnalysisTab = () => {
 
               {/* Scrollable Inspector Stack */}
               <div className="flex-1 min-h-0 overflow-y-auto p-3 space-y-3 custom-scrollbar">
+                <LumpedRouteResultPanel />
                 <ModelContractPanel
                   onJumpToProperties={() => scrollToSection(propertiesRef)}
                   sectionRefs={{ summaryRef, supportRef, reportRef }}
