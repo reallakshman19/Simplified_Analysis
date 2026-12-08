@@ -260,6 +260,8 @@ export function solveGC3D(payload) {
     const Sb_components = [];
     let totalF = 0;
     let totalM = 0;
+    // Per perpendicular axis: the guided-cantilever force along that axis and its moment (nozzle check, step 4).
+    const components = {};
 
     perpAxes.forEach((axis) => {
       const displacement = netRule ? netRule.displacementOf(seg.id)[axis] : deltas[axis];
@@ -273,6 +275,7 @@ export function solveGC3D(payload) {
       Sb_components.push(SE);
       totalF += result.F_lbf;
       totalM += result.M_inlbf;
+      components[axis] = { F_lbf: result.F_lbf, M_inlbf: result.M_inlbf };
     });
 
     const Sb_combined = combineStressAtNode(Sb_components);
@@ -282,7 +285,7 @@ export function solveGC3D(payload) {
       log(5, message);
       return;
     }
-    legResults.push({ legId: seg.id, axis: seg.axis, L_in, elementLength_in, straightLegId: straightLeg.legId, F_lbf: totalF, M_inlbf: totalM, Sb_psi: Sb_combined, k, i_i, R_e });
+    legResults.push({ legId: seg.id, axis: seg.axis, L_in, elementLength_in, straightLegId: straightLeg.legId, F_lbf: totalF, M_inlbf: totalM, Sb_psi: Sb_combined, k, i_i, R_e, components });
     log(5, `Leg ${seg.id}: F=${totalF.toFixed(0)}lbf, M=${totalM.toFixed(0)}in-lbf, Sb_combined=${Sb_combined.toFixed(0)}psi`);
   });
   if (diagnostics.length) return blockCalculation();

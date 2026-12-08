@@ -47,7 +47,7 @@ for (const fixture of PIPE_SOLVER_MOCKS['3d']) {
       assert.equal(legacy.meta.shortDropsIgnored, direct.meta.shortDropsIgnored);
       const axisStatus = ['X', 'Y', 'Z'].map((a) => direct.axes[a].status);
       assert.equal(legacy.status, axisStatus.includes('FAIL') ? 'FAILED' : 'PASSED');
-      assert.ok(legacy.diagnostics.some((d) => d.code === 'LUMPED_ROUTE_NOZZLE_FLANGE_NOT_RUN'));
+      assert.ok(legacy.diagnostics.some((d) => d.code === 'LUMPED_ROUTE_FLANGE_NOT_RUN'));
 
       const guided = runLumpedMethodFor3DCalc(model, { ...options, forceConvention: '12EI' });
       for (const axis of ['X', 'Y', 'Z']) {

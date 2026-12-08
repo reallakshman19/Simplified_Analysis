@@ -134,6 +134,7 @@ export function create3DSimplifiedReport({
   gc3dStatus,
   gc3dDiagnostics,
   calcMethod = null,
+  nozzleChecks = [],
   source = '3d-simplified-panel',
 } = {}) {
   const masterDbProvenance = collectMasterDbProvenance(model);
@@ -156,6 +157,14 @@ export function create3DSimplifiedReport({
     status: validation?.status || 'UNKNOWN',
     gc3dStatus: gc3dStatus ?? 'NOT_RUN',
     ...(calcMethod ? { calcMethod } : {}),
+    ...(nozzleChecks?.length ? {
+      nozzleTable: nozzleChecks.map((c) => ({
+        nodeId: c.nodeId, status: c.status, basis: c.loads.basis, local: c.local,
+        vesselOD_in: c.nozzle.vesselOD_in, vesselThk_in: c.nozzle.vesselThk_in, nozzleOD_in: c.nozzle.nozzleOD_in,
+        radialAxis: c.nozzle.radialAxis, vesselAxis: c.nozzle.vesselAxis, allowStress_psi: c.nozzle.allowStress_psi,
+        mistRatio: c.mist.interactionRatio, mistStatus: c.mist.status, vendorRatio: c.vendor.ratio, vendorStatus: c.vendor.status, vendorCompared: c.vendor.compared,
+      })),
+    } : {}),
 
     methodIds: unique([
       supportLoads?.methodId,
@@ -220,6 +229,19 @@ export function create3DSimplifiedReportMarkdown(report = {}) {
   if (report.calcMethod) lines.push(`Calculation method: ${report.calcMethod.label} (force ${report.calcMethod.forceConvention})`);
   lines.push(`Method IDs: ${(report.methodIds || []).join(', ') || 'UNSPECIFIED'}`);
   lines.push('');
+
+  if (report.nozzleTable?.length) {
+    const f0 = (v) => (Number.isFinite(v) ? v.toFixed(0) : '-');
+    const f2 = (v) => (Number.isFinite(v) ? v.toFixed(2) : '-');
+    lines.push('## Vessel Nozzles (MIST screen, vendor allowables)');
+    lines.push('');
+    lines.push('| Node | Status | F_r lbf | V_L lbf | V_C lbf | M_L in-lbf | M_C in-lbf | M_T in-lbf | MIST ratio | Vendor ratio |');
+    lines.push('| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |');
+    for (const n of report.nozzleTable) {
+      lines.push(`| ${n.nodeId} | ${n.status} | ${f0(n.local.F_r)} | ${f0(n.local.V_L)} | ${f0(n.local.V_C)} | ${f0(n.local.M_L)} | ${f0(n.local.M_C)} | ${f0(n.local.M_T)} | ${f2(n.mistRatio)} | ${n.vendorStatus === 'NOT_GIVEN' ? 'not given' : f2(n.vendorRatio)} |`);
+    }
+    lines.push('');
+  }
 
   lines.push('## Input Summary');
   lines.push('');
