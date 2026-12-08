@@ -1,0 +1,28 @@
+import { test, expect } from '@playwright/test';
+
+// Step 2 of the 3D merge plan: 3D Calc runs the lumped-route methods (former Pipe Solver ›
+// 3D Solver) side by side with per leg, on the [SIMULATED] Z-shape mock.
+test('3D Calc method selector: per leg by default, lumped route per axis, 3EI/12EI force [SIMULATED]', async ({ page }) => {
+  await page.goto('/Simplified_Analysis/');
+  await page.getByTestId('nav-tab-3d-analysis').click();
+  await page.getByTestId('3d-simplified-mock-z-shape').click();
+  const method = page.getByTestId('3d-simplified-calc-method');
+  await expect(method).toHaveValue('PER_LEG');
+  await expect(page.getByTestId('3d-simplified-lumped-result')).toHaveCount(0);
+
+  await method.selectOption('LUMPED_GUIDED_CANTILEVER');
+  const panel = page.getByTestId('3d-simplified-lumped-result');
+  await expect(panel).toContainText('PASSED');
+  // Net 32 ft along X is taken by the 20 ft Y leg; net 20 ft along Y by the 32 ft of X legs.
+  await expect(page.getByTestId('3d-simplified-lumped-axis-X')).toContainText('32.00');
+  await expect(page.getByTestId('3d-simplified-lumped-axis-X')).toContainText('20.00');
+  const force = async () => page.evaluate(() => window.useAppStore.getState().activeReportContext?.result?.axes?.X?.force);
+  const guided = await force();
+
+  await page.getByTestId('3d-simplified-params-toggle').click();
+  await page.getByTestId('gc3d-config-force-convention').selectOption('3EI');
+  await expect.poll(force).toBeCloseTo(guided / 4, 6);
+
+  await page.getByTestId('3d-simplified-mock-bm01').click();
+  await expect(panel).toContainText('NOT_QUALIFIED');
+});

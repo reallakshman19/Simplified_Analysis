@@ -38,6 +38,8 @@ Rule kept: every calculation method stays, side by side (methods move; none is d
 5. **Project, mocks, reports:** Save/Open covers 3D Calc. Old `3d` Pipe Solver project files open in 3D Calc (codec migration with a test). The four 3D mocks join the 3D Calc mock bar. Report method labels carry over.
 6. **Retire the 3D Solver sub-tab.** Remove it from the Pipe Solver UI and show a one-line pointer to 3D Calc for one release. Move the validation matrix's 3D cases and PILOT-SAMPLE-3D-001 to 3D Calc. Regenerate the reports, update the nine-tab registry and docs, and add the 3D Calc e2e specs to CI in the same PR.
 
+Progress: step 1 merged (Simplified_Analysis#20). Step 2: method selector in the 3D Calc toolbar and Params drawer; lumped methods take one pipe size, schedule and material, and report the pipe stress check per axis (nozzle and flange checks follow in step 4).
+
 Done when: one 3D tab; every former 3D Solver result is reproducible in 3D Calc with the same numbers (parity tests); old project files open; CI covers the 3D Calc e2e.
 
 ## Decisions for the owner

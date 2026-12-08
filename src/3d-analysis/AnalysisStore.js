@@ -9,6 +9,7 @@ import { build3DSimplifiedModelContract, validate3DSimplifiedModelContract, buil
 import { solveSupportLoads, DEFAULT_SUPPORT_LOAD_METHOD, SUPPORT_LOAD_METHODS, VERTICAL_AXES } from './solvers/supportLoadMethods.js';
 import { DEFAULT_WEIGHT_SETTINGS } from './solvers/weightDefaults.js';
 import { EXPANSION_RULES } from '../core/solvers/gc3d/expansionRules.js';
+import { CALC_METHODS, DEFAULT_CALC_METHOD, FORCE_CONVENTIONS, DEFAULT_FORCE_CONVENTION, defaultIgnoreShortDrops, isLumpedMethod, applyForceConventionToLegs, runLumpedMethodFor3DCalc } from '../core/solvers/gc3d/calcMethods.js';
 import { create3DSimplifiedReport } from './reporting/create3DSimplifiedReport.js';
 import { resolvePipeDimensions } from '../core/geometry/pipeSchedules.js';
 import { canonicalToGC3D } from '../core/geometry/adapters/canonicalToGC3D.js';
@@ -84,6 +85,11 @@ function buildInitialAnalysisState() {
     activeSolver: 'GC3D',
     supportLoadMethod: DEFAULT_SUPPORT_LOAD_METHOD,
     expansionRule: 'ANCHOR_NET', // owner, 2026-12-07: net between anchors by default; total run stays selectable
+    calcMethod: DEFAULT_CALC_METHOD, // owner, 2026-12-07: 3D Calc opens on per leg; the lumped-route methods are selectable
+    forceConvention: DEFAULT_FORCE_CONVENTION, // owner, 2026-12-07: keep 12EI and 3EI, 12EI by default
+    ignoreShortDrops: defaultIgnoreShortDrops(DEFAULT_CALC_METHOD),
+    frictionFactor: 0.3,
+    lumpedResult: null,
     verticalAxis: 'Z',
     weightDefaults: { ...DEFAULT_WEIGHT_SETTINGS },
     params: {
@@ -213,6 +219,20 @@ export const useAnalysisStore = create((set, get) => ({
   setExpansionRule: (rule) => {
     if (!EXPANSION_RULES.some((r) => r.id === rule)) return;
     set({ expansionRule: rule }); get().runAnalysis();
+  },
+  setCalcMethod: (method) => {
+    if (!CALC_METHODS.some((m) => m.id === method)) return;
+    set({ calcMethod: method, ignoreShortDrops: defaultIgnoreShortDrops(method) }); get().runAnalysis();
+  },
+  setForceConvention: (convention) => {
+    if (!FORCE_CONVENTIONS.some((c) => c.id === convention)) return;
+    set({ forceConvention: convention }); get().runAnalysis();
+  },
+  setIgnoreShortDrops: (value) => { set({ ignoreShortDrops: Boolean(value) }); get().runAnalysis(); },
+  setFrictionFactor: (value) => {
+    const friction = Number(value);
+    if (!Number.isFinite(friction) || friction < 0) return;
+    set({ frictionFactor: friction }); get().runAnalysis();
   },
   setSupportLoadMethod: (method) => {
     if (!SUPPORT_LOAD_METHODS.some((m) => m.id === method)) return;
@@ -448,13 +468,16 @@ export const useAnalysisStore = create((set, get) => ({
 
   runAnalysis: () => {
     get().clearLog();
-    const { nodes, segments, params, includeSIF, fittingData, importDiagnostics, expansionRule } = get();
+    const { nodes, segments, params, includeSIF, fittingData, importDiagnostics, expansionRule, calcMethod, forceConvention, ignoreShortDrops, frictionFactor, verticalAxis } = get();
     const resolvedSettings = useAppStore.getState().getResolvedEngineeringSettings();
+    const lumped = isLumpedMethod(calcMethod);
+    // Per-leg short-drop option: only sent when on, so default payloads stay as before.
+    const shortDropParams = !lumped && ignoreShortDrops ? { ignoreShortDrops: true, verticalAxis } : {};
 
     const payload = JSON.parse(JSON.stringify({
         nodes,
         segments,
-        params: { ...params, expansionRule },
+        params: { ...params, expansionRule, ...shortDropParams },
         fittingData,
         includeSIF,
         shortDropLimit_ft: resolvedSettings.shortDropLimit_ft,
@@ -462,7 +485,24 @@ export const useAnalysisStore = create((set, get) => ({
         materialDataSource: resolvedSettings.materialDataSource,
     }));
 
-    const result = solveByTopologyRouterSync(payload);
+    let result;
+    let lumpedResult = null;
+    if (lumped) {
+      lumpedResult = runLumpedMethodFor3DCalc({ nodes, segments }, {
+        params, methodId: calcMethod, forceConvention, frictionFactor, ignoreShortDrops,
+        shortDropLimit_ft: resolvedSettings.shortDropLimit_ft,
+      });
+      result = {
+        ...lumpedResult, calcMethod, forceConvention,
+        results: { legResults: [], nodeResults: [], criticalNode: null, overallResult: lumpedResult.status },
+        routing: { selectedSolver: get().activeSolver },
+      };
+    } else {
+      result = solveByTopologyRouterSync(payload);
+      if (result.results?.legResults) {
+        result = { ...result, calcMethod, forceConvention, results: { ...result.results, legResults: applyForceConventionToLegs(result.results.legResults, forceConvention) } };
+      }
+    }
     const selectedSolver = result.routing?.selectedSolver === 'BRANCH_SCREENING' ? 'BRANCH_SCREENING' : 'GC3D';
     const diagnostics = [...importDiagnostics, ...(result.diagnostics || [])];
     const hasGeometry = segments.length > 0 && Object.keys(nodes).length > 0;
@@ -476,6 +516,7 @@ export const useAnalysisStore = create((set, get) => ({
     const res = result.results || {};
     set({
         activeSolver: selectedSolver,
+        lumpedResult: hasGeometry ? lumpedResult : null,
         legResults: res.legResults || [],
         nodeResults: res.nodeResults || [],
         criticalNode: res.criticalNode || null,
@@ -490,6 +531,7 @@ export const useAnalysisStore = create((set, get) => ({
     const supportLoads = solveSupportLoads(model, { method: get().supportLoadMethod, verticalAxis: get().verticalAxis, weightDefaults: get().weightDefaults });
     const report = create3DSimplifiedReport({
       model, supportLoads, validation, gc3dStatus: status, gc3dDiagnostics: diagnostics,
+      calcMethod: { id: calcMethod, label: CALC_METHODS.find((m) => m.id === calcMethod)?.label, forceConvention },
       summary: build3DSimplifiedModelSummary(model), propertySummary: build3DSimplifiedPropertySummary(model),
     });
     publishActiveReportContext({

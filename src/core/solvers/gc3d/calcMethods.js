@@ -1,0 +1,124 @@
+/**
+ * 3D Calc calculation methods, side by side (step 2 of docs/PLAN_MERGE_3D_SOLVER_INTO_3D_CALC.md).
+ *
+ * - Per leg (GC3D): every straight leg between direction changes is a guided cantilever.
+ * - Lumped route (Guided Cantilever + MIST) and Lumped route (2D Bundle, friction): the former
+ *   Pipe Solver › 3D Solver engine (runExtendedSolver), unchanged, fed from the 3D Calc model.
+ *
+ * Owner decisions (2026-12-07): keep both force conventions, 12EI (guided) by default; 3D Calc
+ * opens on the per-leg method.
+ */
+import pipeProps from '../../../calc-extended/db/pipe_properties.json' with { type: 'json' };
+import { runLumpedRoute } from './lumpedRouteAdapter.js';
+
+export const CALC_METHODS = Object.freeze([
+  {
+    id: 'PER_LEG', label: 'Per leg (GC3D)',
+    note: 'Each straight leg between direction changes is a guided cantilever; node stresses combine by SRSS. Any network: tees, several anchors.',
+  },
+  {
+    id: 'LUMPED_GUIDED_CANTILEVER', label: 'Lumped route (Guided Cantilever)', methodology: 'GUIDED_CANTILEVER',
+    note: 'Former Pipe Solver 3D Solver: one route, two anchors; per axis, the net anchor-to-anchor growth is taken by the sum of the perpendicular runs.',
+  },
+  {
+    id: 'LUMPED_2D_BUNDLE', label: 'Lumped route (2D Bundle, friction)', methodology: '2D_BUNDLE',
+    note: 'As the lumped guided cantilever, with the force raised by (1 + friction factor) for a bundle on sleepers.',
+  },
+]);
+export const DEFAULT_CALC_METHOD = 'PER_LEG';
+export const isLumpedMethod = (id) => Boolean(CALC_METHODS.find((m) => m.id === id)?.methodology);
+
+export const FORCE_CONVENTIONS = Object.freeze([
+  { id: '12EI', label: '12EI (guided)', note: 'Guided cantilever: F = 12EIΔ/L³, consistent with the bending stress 3EDΔ/L².' },
+  { id: '3EI', label: '3EI (Pipe Solver legacy)', note: 'Free cantilever force F = 3EIΔ/L³, as the former 3D Solver reported it: ¼ of the guided force. Stress is unchanged.' },
+]);
+export const DEFAULT_FORCE_CONVENTION = '12EI';
+
+/** Short drops are ignored by default in the lumped methods (as the 3D Solver did) and counted in per leg. */
+export const defaultIgnoreShortDrops = (methodId) => isLumpedMethod(methodId);
+
+/** Per-leg results are 12EI; the 3EI convention reports ¼ of the force. Moments and stresses are unchanged. */
+export function applyForceConventionToLegs(legResults = [], convention = DEFAULT_FORCE_CONVENTION) {
+  if (convention !== '3EI') return legResults;
+  return legResults.map((leg) => ({ ...leg, F_lbf: leg.F_lbf / 4, forceConvention: '3EI' }));
+}
+
+/** Lumped-route results are 3EI; the 12EI convention reports 4 × the force. Stresses are unchanged. */
+export function applyForceConventionToLumped(result, convention = DEFAULT_FORCE_CONVENTION) {
+  if (!result?.axes || convention !== '12EI') return result;
+  const axes = Object.fromEntries(Object.entries(result.axes).map(([axis, value]) => [
+    axis, { ...value, force: Number.isFinite(value.force) ? value.force * 4 : value.force },
+  ]));
+  return { ...result, axes, meta: { ...result.meta, forceConvention: '12EI' } };
+}
+
+// 3D Calc material names → the lumped-route material tables (Config & DB).
+export function toLumpedMaterial(material) {
+  const text = String(material ?? '').toLowerCase();
+  if (/austenitic|stainless|tp3\d\d|a312|a358|a403/.test(text)) return 'Austenitic Stainless Steel 18 Cr 8 Ni';
+  if (/carbon|a106|a53\b|a53-|api 5l|a333|a234|a105/.test(text)) return 'Carbon Steel';
+  return String(material ?? '');
+}
+
+// NPS and schedule from the segment, or from its OD and wall against the pipe table.
+function pipeOf(seg) {
+  const nps = Number(seg.nps ?? seg.pipe?.nps);
+  const schedule = String(seg.schedule ?? seg.pipe?.schedule ?? '').trim();
+  if (Number.isFinite(nps) && nps > 0 && schedule) return { pipeSize: nps, schedule };
+  const od = Number(seg.od_in ?? (seg.od_mm ?? seg.pipe?.od_mm) / 25.4);
+  const wt = Number(seg.wt_in ?? (seg.wall_mm ?? seg.pipe?.wall_mm) / 25.4);
+  const row = pipeProps.find((r) => Math.abs(r.OD - od) < 0.01 && Math.abs(r.t - wt) < 0.005);
+  return row ? { pipeSize: row.nominal_size, schedule: row.schedule } : { pipeSize: Number.isFinite(nps) ? nps : null, schedule: schedule || null };
+}
+
+/**
+ * Lumped-route settings from the 3D Calc model and parameters. The lumped methods take one
+ * pipe size, schedule and material for the whole route.
+ */
+export function lumpedSettingsFrom3DCalc({ segments = [], params = {}, methodId, frictionFactor = 0.3, ignoreShortDrops = true, shortDropLimit_ft = 3 }) {
+  const methodology = CALC_METHODS.find((m) => m.id === methodId)?.methodology;
+  if (!methodology) return { ok: false, code: 'LUMPED_ROUTE_METHOD_UNKNOWN', message: `Unknown lumped-route method "${methodId}".` };
+  const pipes = segments.map((seg) => ({ ...pipeOf(seg), material: toLumpedMaterial(seg.material) }));
+  const keys = new Set(pipes.map((p) => `${p.pipeSize}|${p.schedule}|${p.material}`));
+  if (keys.size > 1) {
+    return { ok: false, code: 'LUMPED_ROUTE_MIXED_PIPE', message: 'The lumped-route method takes one pipe size, schedule and material for the whole route; this model mixes them. Use the per-leg method.' };
+  }
+  const [pipe = {}] = pipes;
+  return {
+    ok: true,
+    settings: {
+      material: pipe.material, pipeSize: pipe.pipeSize, schedule: pipe.schedule,
+      tInstall: params.installTemp_F, tOperate: params.designTemp_F,
+      corrosionAllowance: params.corrosionAllowance_in ?? 0, millTolerance: params.millTolerance_pct ?? 0,
+      frictionFactor, maxStress: params.Sa_psi,
+      // Nozzle (MIST) and flange checks move to 3D Calc in step 4; until then they are not run here.
+      vessel: { flangeCheckApplicable: false },
+      shortDropLimit_ft: ignoreShortDrops ? shortDropLimit_ft : 0,
+      methodology,
+    },
+  };
+}
+
+
+/**
+ * Run a lumped-route method on the 3D Calc model. Status is the pipe stress check per axis;
+ * the nozzle and flange checks are reported as not run until step 4.
+ */
+export function runLumpedMethodFor3DCalc(model, { params, methodId, forceConvention = DEFAULT_FORCE_CONVENTION, frictionFactor, ignoreShortDrops, shortDropLimit_ft } = {}) {
+  const built = lumpedSettingsFrom3DCalc({ segments: model?.segments, params, methodId, frictionFactor, ignoreShortDrops, shortDropLimit_ft });
+  if (!built.ok) return { status: 'NOT_QUALIFIED', diagnostics: [{ severity: 'ERROR', code: built.code, message: built.message }] };
+  const raw = runLumpedRoute(model, built.settings);
+  if (!raw.axes) return { ...raw, diagnostics: raw.diagnostics || [] };
+  const result = applyForceConventionToLumped({ ...raw, meta: { ...raw.meta, forceConvention: '3EI' } }, forceConvention);
+  const axisStatuses = ['X', 'Y', 'Z'].map((axis) => result.axes[axis]?.status);
+  const status = axisStatuses.includes('FAIL') ? 'FAILED'
+    : axisStatuses.every((s) => s === 'PASS') ? 'PASSED' : 'NOT_QUALIFIED';
+  const diagnostics = [
+    ...(raw.diagnostics || []).filter((d) => !/MIST|FLANGE|NOZZLE|VESSEL/i.test(d.code || '')),
+    { severity: 'INFO', code: 'LUMPED_ROUTE_NOZZLE_FLANGE_NOT_RUN', message: 'Nozzle (MIST) and flange checks are not run in 3D Calc yet; the status is the pipe stress check per axis.' },
+  ];
+  if (result.meta?.shortDropsIgnored > 0) {
+    diagnostics.push({ severity: 'WARNING', code: 'LUMPED_ROUTE_SHORT_DROPS_IGNORED', message: `${result.meta.shortDropsIgnored} vertical drop(s) of ${result.meta.shortDropLimit_ft} ft or less were ignored.` });
+  }
+  return { ...result, status, solverStatus: raw.status, diagnostics };
+}
