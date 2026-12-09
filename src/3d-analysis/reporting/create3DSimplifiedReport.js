@@ -225,7 +225,7 @@ export function create3DSimplifiedReportMarkdown(report = {}) {
   lines.push(`Report ID: ${report.reportId || 'UNSPECIFIED'}`);
   lines.push(`Schema: ${report.schemaVersion || 'UNSPECIFIED'}`);
   lines.push(`Model validation status: ${report.status || 'UNKNOWN'}`);
-  lines.push(`GC3D screening status: ${report.gc3dStatus ?? 'NOT_RUN'}`);
+  lines.push(`${report.calcMethod?.short ?? 'GC3D'} screening status: ${report.gc3dStatus ?? 'NOT_RUN'}`);
   if (report.calcMethod) lines.push(`Calculation method: ${report.calcMethod.label} (force ${report.calcMethod.forceConvention})`);
   lines.push(`Method IDs: ${(report.methodIds || []).join(', ') || 'UNSPECIFIED'}`);
   lines.push('');

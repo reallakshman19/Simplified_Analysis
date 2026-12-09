@@ -15,15 +15,15 @@ import { anchorMovement } from './expansionRules.js';
 
 export const CALC_METHODS = Object.freeze([
   {
-    id: 'PER_LEG', label: 'Per leg (GC3D)',
+    id: 'PER_LEG', label: 'Per leg (GC3D)', short: 'GC3D',
     note: 'Each straight leg between direction changes is a guided cantilever; node stresses combine by SRSS. Any network: tees, several anchors.',
   },
   {
-    id: 'LUMPED_GUIDED_CANTILEVER', label: 'Lumped route (Guided Cantilever)', methodology: 'GUIDED_CANTILEVER',
+    id: 'LUMPED_GUIDED_CANTILEVER', label: 'Lumped route (Guided Cantilever)', short: 'Lumped GC', methodology: 'GUIDED_CANTILEVER',
     note: 'Former Pipe Solver 3D Solver: one route, two anchors; per axis, the net anchor-to-anchor growth is taken by the sum of the perpendicular runs.',
   },
   {
-    id: 'LUMPED_2D_BUNDLE', label: 'Lumped route (2D Bundle, friction)', methodology: '2D_BUNDLE',
+    id: 'LUMPED_2D_BUNDLE', label: 'Lumped route (2D Bundle, friction)', short: 'Lumped 2D Bundle', methodology: '2D_BUNDLE',
     note: 'As the lumped guided cantilever, with the force raised by (1 + friction factor) for a bundle on sleepers.',
   },
 ]);

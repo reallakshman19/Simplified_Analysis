@@ -4,9 +4,11 @@ import {
   ChevronDown,
   ChevronUp,
   FlaskConical,
+  FolderOpen,
   PanelRightClose,
   PanelRightOpen,
   Play,
+  Save,
   SlidersHorizontal,
   X,
 } from 'lucide-react';
@@ -15,6 +17,8 @@ import { EXPANSION_RULES } from '../core/solvers/gc3d/expansionRules.js';
 import { CALC_METHODS, isLumpedMethod } from '../core/solvers/gc3d/calcMethods.js';
 import { LumpedRouteResultPanel } from './LumpedRouteResultPanel';
 import { MOCK_MODELS, loadMockModel } from './mockModels.js';
+import { buildCalc3DProject, parseCalc3DProject } from './project/calc3DProject.js';
+import { downloadTextFile } from '../core/pcfx/pcfxFileUtils.js';
 import { AnalysisCanvas } from './AnalysisCanvas';
 import { ComponentPanel } from './ComponentPanel';
 import { ConfigPanel } from './ConfigPanel';
@@ -48,6 +52,27 @@ export const AnalysisTab = () => {
 
   const [dockCollapsed, setDockCollapsed] = useState(false);
   const [paramsOpen, setParamsOpen] = useState(false);
+  const [projectMessage, setProjectMessage] = useState(null);
+  const projectInputRef = useRef(null);
+  const saveProject = () => {
+    const state = useAnalysisStore.getState();
+    if (!state.segments.length) { setProjectMessage({ error: true, text: 'Nothing to save: the model is empty.' }); return; }
+    downloadTextFile('3d-calc-project.json', `${JSON.stringify(buildCalc3DProject(state), null, 2)}
+`, 'application/json');
+    setProjectMessage({ error: false, text: 'Saved 3d-calc-project.json.' });
+  };
+  const openProject = async (event) => {
+    const file = event.target.files?.[0];
+    event.target.value = '';
+    if (!file) return;
+    try {
+      const project = parseCalc3DProject(await file.text());
+      if (!useAnalysisStore.getState().loadCalc3DProject(project)) throw new Error('The project has no route to load.');
+      setProjectMessage({ error: false, text: [`Opened ${file.name}.`, ...project.notes].join(' ') });
+    } catch (error) {
+      setProjectMessage({ error: true, text: `Could not open ${file.name}: ${error.message}` });
+    }
+  };
   const [dockWidth, setDockWidth] = useState(() =>
     typeof window !== 'undefined' && window.innerWidth >= 1400 ? 420 : 380,
   );
@@ -222,6 +247,35 @@ export const AnalysisTab = () => {
 
           <button
             type="button"
+            data-testid="3d-simplified-save-project"
+            onClick={saveProject}
+            title="Save the 3D Calc model and settings as a project file"
+            className="ws-btn ws-btn-sm"
+          >
+            <Save size={13} aria-hidden="true" />
+            <span>Save</span>
+          </button>
+          <button
+            type="button"
+            data-testid="3d-simplified-open-project"
+            onClick={() => projectInputRef.current?.click()}
+            title="Open a 3D Calc project, or an old Pipe Solver 3D Solver project"
+            className="ws-btn ws-btn-sm"
+          >
+            <FolderOpen size={13} aria-hidden="true" />
+            <span>Open</span>
+          </button>
+          <input
+            ref={projectInputRef}
+            type="file"
+            accept=".json,application/json"
+            data-testid="3d-simplified-open-project-input"
+            onChange={openProject}
+            className="hidden"
+          />
+
+          <button
+            type="button"
             data-testid="3d-simplified-params-toggle"
             onClick={() => setParamsOpen((prev) => !prev)}
             title="Edit process, material, and corrosion parameters"
@@ -265,6 +319,19 @@ export const AnalysisTab = () => {
           </button>
         ))}
       </div>
+
+      {projectMessage && (
+        <div
+          data-testid="3d-simplified-project-message"
+          role="status"
+          className={`flex items-start gap-2 px-3 py-1.5 text-xs border-b ${projectMessage.error ? 'border-red-500/40 bg-red-500/10 text-red-200' : 'border-sky-500/30 bg-sky-500/10 text-sky-100'}`}
+        >
+          <span className="flex-1">{projectMessage.text}</span>
+          <button type="button" className="ws-btn ws-btn-sm ws-btn-ghost p-0.5" title="Dismiss" onClick={() => setProjectMessage(null)}>
+            <X size={12} aria-hidden="true" />
+          </button>
+        </div>
+      )}
 
       {/* True CAD Split Workspace: Viewport (Left/Center) + Docked Inspector (Right) */}
       <div className="flex-1 min-h-0 flex flex-row overflow-hidden relative">

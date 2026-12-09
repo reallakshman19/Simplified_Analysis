@@ -3,6 +3,8 @@
 // carbon steel) for AnalysisStore.importFromSketcher, except BM-01, which loads
 // the canonical engineering sample.
 import { loadBM01 } from '../benchmarking/samples/bm01.js';
+import { PIPE_SOLVER_MOCKS } from '../calc-extended/mocks/pipeSolverMocks.js';
+import { pipeSolver3DToCalc3D } from './project/calc3DProject.js';
 
 const IN = 25.4;
 const pipe = { od_mm: 168.3, wall_mm: 7.11, nps: '6', schedule: '40' };
@@ -37,6 +39,13 @@ export const MOCK_MODELS = Object.freeze([
     build: () => route([['A', 0, 0, 0, 'anchor'], ['B', 300, 0, 0, 'elbow'], ['C', 300, 180, 0, 'elbow'], ['D', 300, 180, 120, 'anchor']]),
   },
   { id: 'bm01', label: 'BM-01', note: 'BM-01 engineering sample: header, tee, branch, flanges and valves.', canonical: loadBM01 },
+  // The former Pipe Solver 3D Solver fixtures (8 in Sch 40), opened on the lumped route with 3EI,
+  // as the 3D Solver calculated them (step 5 of the 3D merge plan).
+  ...PIPE_SOLVER_MOCKS['3d'].map((fixture) => ({
+    id: `ps-${fixture.id}`, label: `${fixture.label} (3D Solver)`,
+    note: `Former 3D Solver fixture: ${fixture.label}. Opens on the lumped route, 3EI force convention, with its vessel nozzle at anchor 1.`,
+    legacy: () => pipeSolver3DToCalc3D(fixture.inputs, fixture.inputs.methodology),
+  })),
 ]);
 
 /** Load a mock model into the 3D Calc store. Returns true when it loaded. */
@@ -44,6 +53,7 @@ export function loadMockModel(store, id) {
   const mock = MOCK_MODELS.find((m) => m.id === id);
   if (!mock) return false;
   if (mock.canonical) return store.importFromCanonicalGeometry(mock.canonical());
+  if (mock.legacy) return store.loadCalc3DProject(mock.legacy());
   const { nodes, segments } = mock.build();
   store.importFromSketcher(nodes, segments);
   return true;
