@@ -28,6 +28,7 @@ import {
   create3DSimplifiedReport,
   create3DSimplifiedReportMarkdown,
 } from './reporting/create3DSimplifiedReport.js';
+import { CALC_METHODS } from '../core/solvers/gc3d/calcMethods.js';
 import {
   download3DSimplifiedReportText,
   make3DSimplifiedReportFilename,
@@ -53,6 +54,9 @@ export function ModelContractPanel({
   const setWeightDefaults = useAnalysisStore((state) => state.setWeightDefaults);
   const gc3dStatus = useAnalysisStore((state) => state.overallResult);
   const gc3dDiagnostics = useAnalysisStore((state) => state.solverDiagnostics);
+  const calcMethodId = useAnalysisStore((state) => state.calcMethod);
+  const forceConvention = useAnalysisStore((state) => state.forceConvention);
+  const nozzleChecks = useAnalysisStore((state) => state.nozzleChecks);
   const toggleSegmentSelection = useAnalysisStore((state) => state.toggleSegmentSelection);
   const [previewsExpanded, setPreviewsExpanded] = useState(false);
   const [previewModalOpen, setPreviewModalOpen] = useState(false);
@@ -91,8 +95,10 @@ export function ModelContractPanel({
         supportLoads,
         gc3dStatus,
         gc3dDiagnostics,
+        calcMethod: { id: calcMethodId, label: CALC_METHODS.find((m) => m.id === calcMethodId)?.label, short: CALC_METHODS.find((m) => m.id === calcMethodId)?.short, forceConvention },
+        nozzleChecks: nozzleChecks || [],
       }),
-    [model, validation, summary, propertySummary, supportLoads, gc3dStatus, gc3dDiagnostics],
+    [model, validation, summary, propertySummary, supportLoads, gc3dStatus, gc3dDiagnostics, calcMethodId, forceConvention, nozzleChecks],
   );
 
   const reportMarkdown = useMemo(
@@ -254,7 +260,7 @@ export function ModelContractPanel({
               <StatusBadge
                 data-testid="3d-simplified-gc3d-status"
                 status={report.gc3dStatus}
-                label={`GC3D: ${report.gc3dStatus}`}
+                label={`${report.calcMethod?.short ?? 'GC3D'}: ${report.gc3dStatus}`}
               />
               <StatusBadge
                 data-testid="3d-simplified-model-validation-status"
@@ -295,7 +301,7 @@ export function ModelContractPanel({
             <StatusBadge
               data-testid="3d-simplified-gc3d-status"
               status={report.gc3dStatus}
-              label={`GC3D: ${report.gc3dStatus}`}
+              label={`${report.calcMethod?.short ?? 'GC3D'}: ${report.gc3dStatus}`}
             />
             <StatusBadge
               data-testid="3d-simplified-model-validation-status"

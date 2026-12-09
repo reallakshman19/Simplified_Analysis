@@ -186,6 +186,40 @@ export const useAnalysisStore = create((set, get) => ({
     set((s) => ({ nodes: { ...s.nodes, [id]: nozzle ? { ...rest, nozzle } : rest } }));
     get().runAnalysis();
   },
+  /**
+   * Load a parsed project (parseCalc3DProject): a 3D Calc project as saved, or an old 3D Solver
+   * project converted to a 3D Calc model (step 5 of the 3D merge plan).
+   */
+  loadCalc3DProject: (project) => {
+    const clearSelection = { selectedSegmentIds: new Set(), selectedNodeId: null, snapNodeId: null };
+    if (project?.kind === 'calc3d') {
+      const { nodes, segments, fittingData } = project.model;
+      set({
+        nodes, segments, fittingData, params: { ...get().params, ...project.params }, ...project.settings,
+        ...(project.weightDefaults ? { weightDefaults: { ...DEFAULT_WEIGHT_SETTINGS, ...project.weightDefaults } } : {}),
+        importDiagnostics: [], ...clearSelection,
+      });
+      get().runAnalysis();
+      return true;
+    }
+    if (project?.kind !== 'legacy-3d') return false;
+    set({ ...project.settings });
+    get().importFromSketcher(project.sketch.nodes, project.sketch.segments);
+    const { params, segments, nodes, fittingData } = get();
+    if (!segments.length) return false;
+    const merged = { ...params, ...project.params };
+    const props = getMaterialProperties(segments[0].material, (merged.designTemp_F - 32) * 5 / 9, null, null);
+    const nextParams = {
+      ...merged,
+      ...(Number(props?.E) > 0 ? { E_psi: Number(props.E) / 0.00689476, alpha_in_in_F: Number(props.alpha) / 1.8 } : {}),
+      // The 3D Solver's allowable (maxStress) is kept as Sa when the project has one.
+      Sa_psi: project.params.Sa_psi ?? computeAllowableSa(merged.f, merged.Sc_psi, merged.Sh_psi),
+    };
+    const withExtras = Object.fromEntries(Object.entries(nodes).map(([id, node]) => [id, { ...node, ...(project.nodeExtras?.[id] || {}) }]));
+    set({ nodes: withExtras, params: nextParams, fittingData: recomputeFittingMap(segments, fittingData, nextParams), ...clearSelection });
+    get().runAnalysis();
+    return true;
+  },
   setCameraViewMode: (mode) => set({ cameraViewMode: mode }),
   getUnitSystem: () => toAnalysisUnitSystem(useAppStore.getState().getResolvedEngineeringSettings().projectUnitSystem),
   syncDefaultsFromAppStore: ({ force = false, previousDefaults = null } = {}) => set((state) => {
@@ -568,7 +602,7 @@ export const useAnalysisStore = create((set, get) => ({
     const supportLoads = solveSupportLoads(model, { method: get().supportLoadMethod, verticalAxis: get().verticalAxis, weightDefaults: get().weightDefaults });
     const report = create3DSimplifiedReport({
       model, supportLoads, validation, gc3dStatus: status, gc3dDiagnostics: diagnostics,
-      calcMethod: { id: calcMethod, label: CALC_METHODS.find((m) => m.id === calcMethod)?.label, forceConvention },
+      calcMethod: { id: calcMethod, label: CALC_METHODS.find((m) => m.id === calcMethod)?.label, short: CALC_METHODS.find((m) => m.id === calcMethod)?.short, forceConvention },
       nozzleChecks: nozzle.checks,
       summary: build3DSimplifiedModelSummary(model), propertySummary: build3DSimplifiedPropertySummary(model),
     });
