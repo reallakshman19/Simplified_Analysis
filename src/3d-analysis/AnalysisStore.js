@@ -11,6 +11,7 @@ import { CALC_METHODS, DEFAULT_CALC_METHOD, FORCE_CONVENTIONS, DEFAULT_FORCE_CON
 import { createRunAnalysis, withRunsPaused } from './store/runAnalysis.js';
 import { applySupportEdit } from './store/supportEdits.js';
 import { explicitFlags } from './model/supportPresets.js';
+import { DEFAULT_LOAD_CASES, applyLoadCaseEdit } from './model/loadCases.js';
 import { resolvePipeDimensions } from '../core/geometry/pipeSchedules.js';
 import { canonicalToGC3D } from '../core/geometry/adapters/canonicalToGC3D.js';
 import { readFiniteNumber } from '../core/solvers/readFiniteNumber.js';
@@ -83,6 +84,7 @@ function buildInitialAnalysisState() {
     nozzleChecks: null,
     verticalAxis: 'Z',
     weightDefaults: { ...DEFAULT_WEIGHT_SETTINGS },
+    loadCases: { ...DEFAULT_LOAD_CASES }, // S4b: SUS, OPE, EXP, OCC (model/loadCases.js)
     params: {
       deltaT_F: Math.max(0, designTemp_F - installTemp_F),
       installTemp_F,
@@ -195,13 +197,14 @@ export const useAnalysisStore = create((set, get) => ({
       set({
         nodes, segments, fittingData, params: { ...get().params, ...project.params }, ...project.settings,
         ...(project.weightDefaults ? { weightDefaults: { ...DEFAULT_WEIGHT_SETTINGS, ...project.weightDefaults } } : {}),
+        loadCases: project.loadCases || { ...DEFAULT_LOAD_CASES },
         importDiagnostics: [], ...clearSelection,
       });
       get().runAnalysis();
       return true;
     }
     if (project?.kind !== 'legacy-3d') return false;
-    set({ ...project.settings });
+    set({ ...project.settings, loadCases: { ...DEFAULT_LOAD_CASES } });
     // One run at the end, not one inside importFromSketcher and another below (S1).
     withRunsPaused(() => get().importFromSketcher(project.sketch.nodes, project.sketch.segments));
     const { params, segments, nodes, fittingData } = get();
@@ -319,6 +322,13 @@ export const useAnalysisStore = create((set, get) => ({
     }
     set({ activeSolver: solver });
     get().runAnalysis();
+  },
+  /** Case editor (S4b): temperatures write the params every method reads; see model/loadCases.js. */
+  setLoadCases: (patch, preferUnit = 'F') => {
+    const { loadCases, params } = applyLoadCaseEdit(get().params, get().loadCases, patch, preferUnit);
+    set({ loadCases });
+    if (params) get().setParams(params);
+    else get().runAnalysis();
   },
   setParams: (p) => {
     set(s => {
