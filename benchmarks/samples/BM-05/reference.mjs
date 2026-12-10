@@ -6,7 +6,12 @@ export function referenceBM05(geometry,project){
  for(const c of project.frameCases)frames[c.id]=independentSpatial(geometry,{...project.frameSettings,...c.settings});
  const expected={},matrices={E1:[[1,0,0],[0,0,1],[0,-1,0]],E2:[[.6,.8,0],[0,0,1],[.8,-.6,0]],E3:[[0,0,1],[1,0,0],[0,1,0]]};
  const Fconv=4.4482216152605,Mconv=112.9848290276167,Pconv=.006894757293168;
- const rating={E1:655,E2:230,E3:655},gasket={E1:10.625,E2:8.5,E3:6.1875};
+ // Gasket G by ASME VIII-1 App 2 Table 2-5.2, spiral wound, worked here from typed sizes (mm):
+ // B16.20 winding ID/OD and B16.5 raised-face OD. Contact = winding, cut at the raised face;
+ // b0 = N/2; b0 <= 1/4 in: G = mean contact dia; else G = contact OD - 2(0.5 sqrt(b0)).
+ const winding={E1:[233.4,263.7,269.9],E2:[182.6,209.6,215.9],E3:[127,149.4,157.2]};
+ const app2G=([id,od,rf])=>{const o=Math.min(od,rf)/25.4,i=id/25.4,b0=(o-i)/4;return b0<=.25?(o+i)/2:o-Math.sqrt(b0);};
+ const rating={E1:655,E2:230,E3:655},gasket={E1:app2G(winding.E1),E2:app2G(winding.E2),E3:app2G(winding.E3)};
  const put=(prefix,key,v)=>expected[prefix+'.'+key]=v;
  for(const c of project.connections){
   const R=matrices[c.id],n=geometry.nodes.find(x=>x.id===c.nodeId),point=c.pointMm;

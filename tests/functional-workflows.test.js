@@ -718,14 +718,20 @@ test('Phase 2: Carbon steel flange lookup matches local P-T rating and gasket ta
   assert.equal(result.status, 'PASSED');
   assert.equal(result.flange.status, 'PASS');
   assert.equal(result.flange.ratingPsi, 655);
-  assert.equal(result.flange.gasketG_in, 10.625);
+  // App 2 Table 2-5.2, 8" class 300 spiral wound: winding 233.4-263.7 mm inside the 269.9 mm raised face,
+  // b0 = (263.7 - 233.4) / 4 mm = 0.29823 in > 1/4, G = 263.7 / 25.4 - sqrt(b0) = 9.83579 in (was 10.625, the raised face).
+  const G_8_300 = 263.7 / 25.4 - Math.sqrt((263.7 - 233.4) / 4 / 25.4);
+  assert.ok(Math.abs(result.flange.gasketG_in - G_8_300) < 1e-9);
+  assert.ok(Math.abs(G_8_300 - 9.83579) < 1e-5);
+  assert.equal(result.flange.basis.gasket, 'SPIRAL_WOUND');
   assert.equal(result.flange.basis.materialGroup, 'Carbon Steel (Group 1.1)');
   assert.equal(result.flange.basis.flangeClass, 300);
   assert.equal(result.flange.basis.lookupTemperature_F, 300);
   assert.equal(result.flange.basis.ratingPsi, 655);
-  assert.equal(result.flange.basis.gasketG_in, 10.625);
+  assert.ok(Math.abs(result.flange.basis.gasketG_in - G_8_300) < 1e-9);
   assert.equal(result.engineeringDataSource.flangeRating.ratingPsi, 655);
-  assert.equal(result.engineeringDataSource.gasketDimension.G_in, 10.625);
+  assert.ok(Math.abs(result.engineeringDataSource.gasketDimension.G_in - G_8_300) < 1e-9);
+  assert.match(result.engineeringDataSource.gasketDimension.basis, /b0 > 1\/4 in/);
 });
 
 test('Phase 2: flange design pressure above the rating fails even with zero vendor loads [SIMULATED]', () => {
@@ -784,12 +790,13 @@ test('Phase 2: Unsupported flange basis returns NOT_QUALIFIED without capacity, 
   assert.match(md, /NOT_QUALIFIED/);
   assert.match(md, /FLANGE_MATERIAL_GROUP_UNSUPPORTED/);
 
-  // 2. Missing gasket (Class 600 & NPS 16 Class 300)
-  for (const [pipeSize, flangeClass] of [[8, 600], [16, 300]]) {
+  // 2. Missing gasket: the App 2 table covers every Pipe Solver size at classes 150-600, so use rows
+  // PCD does not have (NPS 16 class 2500 spiral wound; flat ring above class 900).
+  for (const [pipeSize, flangeClass, gasketType] of [[16, 2500, undefined], [8, 1500, 'FLAT_RING']]) {
     const res = runExtendedSolver({
       ...L_Bend_GM,
       inputs: { ...L_Bend_GM.inputs, pipeSize },
-      vessel: { ...L_Bend_GM.vessel, flangeClass, vendorNozzleLoads: zeroLoads },
+      vessel: { ...L_Bend_GM.vessel, flangeClass, gasketType, vendorNozzleLoads: zeroLoads },
       methodology: 'GUIDED_CANTILEVER',
     });
     assert.equal(res.status, 'NOT_QUALIFIED');

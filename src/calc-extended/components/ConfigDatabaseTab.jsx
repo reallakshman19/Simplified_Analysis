@@ -228,7 +228,8 @@ export default function ConfigDatabaseTab() {
                   <tr>
                     <th className="ws-th">Nominal Size (NPS)</th>
                     <th className="ws-th">Flange Class (#)</th>
-                    <th className="ws-th">Gasket Effective Diameter G (in)</th>
+                    <th className="ws-th">Gasket</th>
+                    <th className="ws-th">Gasket Reaction Diameter G (in, ASME VIII-1 App 2)</th>
                     <th className="ws-th">Notes</th>
                   </tr>
                 </thead>
@@ -237,7 +238,8 @@ export default function ConfigDatabaseTab() {
                     <tr key={i}>
                       <td className="ws-td font-mono">{g.nominal_size}</td>
                       <td className="ws-td font-mono">{g.class}</td>
-                      <td className="ws-td font-mono">{g.G_in}</td>
+                      <td className="ws-td">{g.gasket ?? '—'}</td>
+                      <td className="ws-td font-mono">{g.G_in.toFixed(4)}</td>
                       <td className="ws-td text-slate-400">{g.note || '—'}</td>
                     </tr>
                   ))}

@@ -2,13 +2,13 @@ import {mergeEngineeringSettings} from '../../settings/resolveFrameSettings.js';
 import {solveSpatialFrame} from '../frame/solveSpatialFrame.js';
 import {fromFrameReaction,combineWrenches,toNozzleLoads,vendorInteraction,mistShell,flangeScreen,N_PER_LBF,NMM_PER_INLBF,PSI_TO_MPA} from './equipmentLoads.js';
 import ratings from '../../../calc-extended/db/flange_ratings.json' with {type:'json'};
-import gaskets from '../../../calc-extended/db/gasket_dimensions.json' with {type:'json'};
+import {lookupGasketG} from '../../../calc-extended/db/gasketTable.js';
 import {interpolateProperty} from '../../engineering-data/screeningProperties.js';
 const positive=x=>typeof x==='number'&&Number.isFinite(x)&&x>0;
 function ratingBasis(spec){
  const table=ratings.find(x=>x.material_group===spec.materialGroup)?.data.find(x=>x.class===spec.class)?.ratings;
  const value=spec.ratingPsi!==undefined?spec.ratingPsi:interpolateProperty(table,spec.temperatureF,'psi','none').value;
- const G=spec.gasketDiameterMm!==undefined?(typeof spec.gasketDiameterMm==='number'?spec.gasketDiameterMm/25.4:null):gaskets.find(x=>x.nominal_size===spec.nps&&x.class===spec.class)?.G_in;
+ const G=spec.gasketDiameterMm!==undefined?(typeof spec.gasketDiameterMm==='number'?spec.gasketDiameterMm/25.4:null):lookupGasketG(spec.nps,spec.class,spec.gasket)?.G_in;
  return {ratingPsi:positive(value)?value:null,gasketGIn:positive(G)?G:null,ratingSource:spec.ratingPsi!==undefined?'USER_OVERRIDE':'REPOSITORY_TABLE',gasketSource:spec.gasketDiameterMm!==undefined?'USER_OVERRIDE':'REPOSITORY_TABLE'};
 }
 export function solveEquipmentProject(geometry,project={}){
