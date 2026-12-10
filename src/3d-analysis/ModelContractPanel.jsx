@@ -25,6 +25,7 @@ import { SUPPORT_LOAD_METHODS, VERTICAL_AXES } from './solvers/supportLoadMethod
 import { solveSupportLoadsCached } from './solvers/supportLoadCache.js';
 import { METHOD_GROUPS, methodsOf } from './methods/registry.js';
 import SupportLoadCompareTable from './SupportLoadCompareTable.jsx';
+import SupportLoadTable from './SupportLoadTable.jsx';
 import WeightDefaultsPanel from './WeightDefaultsPanel.jsx';
 import {
   create3DSimplifiedReport,
@@ -459,47 +460,7 @@ export function ModelContractPanel({
             )}
           </div>
 
-          <div
-            data-testid="3d-simplified-support-load-table"
-            className={`ws-table-wrap ${supportsOpen ? 'max-h-44' : 'max-h-0 border-0 overflow-hidden'}`}
-          >
-            <table className="ws-table">
-              <thead>
-                <tr>
-                  <th className="ws-th">Support</th>
-                  <th className="ws-th">Node</th>
-                  <th className="ws-th">Reaction N</th>
-                  <th className="ws-th">Reaction kgf</th>
-                </tr>
-              </thead>
-              <tbody>
-                {supportLoads.supportReactions.length === 0 ? (
-                  <tr>
-                    <td colSpan={4} className="ws-td text-slate-400 text-center py-3">
-                      No support reactions calculated.
-                    </td>
-                  </tr>
-                ) : (
-                  supportLoads.supportReactions.map((support) => (
-                    <tr
-                      key={support.supportId}
-                      data-testid={`3d-simplified-support-reaction-${support.supportId}`}
-                    >
-                      <td className="ws-td font-mono text-sky-300">{support.supportId}</td>
-                      <td className="ws-td font-mono">{support.nodeId}</td>
-                      <td className="ws-td font-mono">
-                        {support.reaction_N ?? 'Unresolved'}
-                        {support.released && <span className="ml-1 text-amber-300" title="This rest support would pull down, so it is released (the pipe lifts off it).">lifted off</span>}
-                        {support.notVertical && <span className="ml-1 text-slate-400" title="This support is free in the vertical axis (for example a side guide), so it takes no weight.">not vertical</span>}
-                        {support.pullsDown && <span className="ml-1 text-amber-300" title="The frame keeps this support two-way, and it pulls the pipe down. A rest support would lift off; compare three-moment.">pulls down</span>}
-                      </td>
-                      <td className="ws-td font-mono">{support.reaction_kgf ?? 'Unresolved'}</td>
-                    </tr>
-                  ))
-                )}
-              </tbody>
-            </table>
-          </div>
+          <SupportLoadTable supportLoads={supportLoads} open={supportsOpen} />
           {supportsOpen && <SupportLoadCompareTable model={model} verticalAxis={verticalAxis} weightDefaults={weightDefaults} />}
         </div>
       </section>
