@@ -96,7 +96,7 @@ test('boundary movement of an old project becomes anchor 2 movement with the sam
   }
 });
 
-test('vessel data becomes a nozzle at anchor 1; vendor nozzle loads become its vendor allowables', () => {
+test('vessel data becomes a nozzle at anchor 1; vendor nozzle loads are flange loads, not vendor allowables', () => {
   const fixture = PIPE_SOLVER_MOCKS['3d'].find((f) => f.inputs.vessel.vendorNozzleLoads);
   const converted = pipeSolver3DToCalc3D(fixture.inputs, 'GUIDED_CANTILEVER');
   const { nozzle } = converted.nodeExtras[fixture.inputs.anchors.anchor1];
@@ -104,6 +104,9 @@ test('vessel data becomes a nozzle at anchor 1; vendor nozzle loads become its v
   assert.equal(nozzle.vesselThk_in, fixture.inputs.vessel.vesselThk);
   assert.equal(nozzle.nozzleOD_in, 2 * fixture.inputs.vessel.nozzleRad);
   assert.equal(nozzle.radialAxis, 'X');
-  assert.deepEqual(nozzle.allowables, { F_r: 1000, M_L: 2000, M_C: 3000 });
+  // The 3D Solver used them as loads at the nozzle (owner, S9a), so they are not limits.
+  assert.deepEqual(nozzle.allowables, {});
+  assert.equal(nozzle.flange.loads, 'TYPED');
+  assert.deepEqual(nozzle.flange.typed, { F_r: 1000, M_L: 2000, M_C: 3000 });
   assert.ok(converted.notes.some((n) => /Flange data/.test(n)));
 });

@@ -185,6 +185,8 @@ test('old 3D Solver vessel flange: typed loads when all three vendor loads are g
   assert.deepEqual(flangeFrom3DSolver({ flangeClass: 300, designPress: 435, momentArm: 24, F_M: 1.2, gasketType: 'FLAT_RING' }, { F_r: 1 }),
     { ratingClass: 300, designPress_psi: 435, F_M: 1.2, gasket: 'FLAT_RING', loads: 'ARM', momentArm_in: 24 });
   assert.deepEqual(flangeFrom3DSolver({ flangeClass: 300 }, { F_r: 1, M_l: 2, M_c: 3 }), { ratingClass: 300, loads: 'TYPED', typed: { F_r: 1, M_L: 2, M_C: 3 } });
+  // Vendor nozzle loads are kept as flange loads even with no flange data (never dropped).
+  assert.deepEqual(flangeFrom3DSolver({}, { F_r: 1, M_l: 2, M_c: 3 }), { loads: 'TYPED', typed: { F_r: 1, M_L: 2, M_C: 3 } });
   const { converted } = viaCalc(pilot, 'GUIDED_CANTILEVER');
   assert.ok(converted.notes.some((n) => /Flange data moved to that nozzle's flange screen, on shear x moment arm/.test(n)));
 });

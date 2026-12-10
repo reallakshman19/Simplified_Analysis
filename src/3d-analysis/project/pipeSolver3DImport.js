@@ -11,11 +11,12 @@ const finite = (v) => typeof v === 'number' && Number.isFinite(v);
 /**
  * The 3D Solver's vessel flange (class, design pressure, F_M, gasket, moment arm) as a 3D Calc
  * nozzle flange (S9a), or null. Its Koves screen used the vendor nozzle loads when all three were
- * given, else the piping loads as shear x moment arm: the same load source here.
+ * given, else the piping loads as shear x moment arm: the same load source here. The vendor
+ * nozzle loads were loads at the nozzle, not limits, so they are kept here even without flange data.
  */
 export function flangeFrom3DSolver(vessel = {}, vendor = {}) {
-  if (!finite(vessel.flangeClass) && !finite(vessel.designPress)) return null;
   const typed = [vendor.F_r, vendor.M_l, vendor.M_c].every(finite);
+  if (!finite(vessel.flangeClass) && !finite(vessel.designPress) && !typed) return null;
   return {
     ...(finite(vessel.flangeClass) ? { ratingClass: vessel.flangeClass } : {}),
     ...(finite(vessel.designPress) ? { designPress_psi: vessel.designPress } : {}),
@@ -69,24 +70,23 @@ export function pipeSolver3DToCalc3D(extended, methodology = 'GUIDED_CANTILEVER'
     const net = { x: a2.x - a1.x, y: a2.y - a1.y, z: a2.z - a1.z };
     nodeExtras[a2.id] = { imposedMovement_in: Object.fromEntries(AXES.map((k) => [k, -(net[k] < 0 ? -1 : 1) * (finite(boundaryMovement[k]) ? boundaryMovement[k] : 0)])) };
   }
-  // Vessel nozzle at anchor 1 (the 3D Solver's radial axis was X). Its vendor nozzle loads
-  // become the vendor allowables of the 3D Calc nozzle check.
+  // Vessel nozzle at anchor 1 (the 3D Solver's radial axis was X). Its vendor nozzle loads were
+  // loads at the nozzle (owner, S9a): they go to the flange screen as typed loads, not to limits.
   const notes = [];
   const vendor = vessel.vendorNozzleLoads || {};
   const flange = flangeFrom3DSolver(vessel, vendor);
   if (a1 && ((finite(vessel.vesselOD) && finite(vessel.vesselThk)) || flange)) {
-    const allowables = Object.fromEntries([['F_r', vendor.F_r], ['M_L', vendor.M_l], ['M_C', vendor.M_c]].filter(([, v]) => finite(v) && v > 0));
     nodeExtras[a1.id] = {
       ...(nodeExtras[a1.id] || {}),
       nozzle: {
         ...(finite(vessel.vesselOD) ? { vesselOD_in: vessel.vesselOD } : {}), ...(finite(vessel.vesselThk) ? { vesselThk_in: vessel.vesselThk } : {}),
         ...(finite(vessel.nozzleRad) ? { nozzleOD_in: 2 * vessel.nozzleRad } : {}),
-        radialAxis: 'X', vesselAxis: 'Z', allowables,
+        radialAxis: 'X', vesselAxis: 'Z', allowables: {},
         ...(flange ? { flange } : {}),
       },
     };
-    notes.push(`Vessel data moved to a nozzle at anchor ${a1.id}; vendor nozzle loads are its vendor allowables.`);
-    if (flange) notes.push(`Flange data moved to that nozzle's flange screen, on ${flange.loads === 'TYPED' ? 'the vendor nozzle loads' : 'shear x moment arm'}, as the 3D Solver used.`);
+    notes.push(`Vessel data moved to a nozzle at anchor ${a1.id}. No vendor allowables were given; type them in the nozzle panel.`);
+    if (flange) notes.push(`Flange data moved to that nozzle's flange screen, on ${flange.loads === 'TYPED' ? 'the vendor nozzle loads as typed loads' : 'shear x moment arm'}, as the 3D Solver used.`);
   }
 
   const installTemp_F = finite(inputs.tInstall) ? inputs.tInstall : 70;
