@@ -12,6 +12,9 @@ export default defineConfig({
   define: {
     __BUILD_TIME__: JSON.stringify(buildTime),
   },
+  // Workers are ES modules (started with { type: 'module' }), so the 3D Calc worker can load
+  // its tasks with import() (run/tasks.js); the default 'iife' cannot split code.
+  worker: { format: 'es' },
   build: {
     rollupOptions: {
       output: {

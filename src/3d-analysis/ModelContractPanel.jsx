@@ -23,6 +23,7 @@ import {
 } from './model/3dSimplifiedModelContract.js';
 import { SUPPORT_LOAD_METHODS, VERTICAL_AXES } from './solvers/supportLoadMethods.js';
 import { solveSupportLoadsCached } from './solvers/supportLoadCache.js';
+import { METHOD_GROUPS, methodsOf } from './methods/registry.js';
 import SupportLoadCompareTable from './SupportLoadCompareTable.jsx';
 import WeightDefaultsPanel from './WeightDefaultsPanel.jsx';
 import {
@@ -52,6 +53,7 @@ export function ModelContractPanel({
   const setSupportLoadMethod = useAnalysisStore((state) => state.setSupportLoadMethod);
   const setVerticalAxis = useAnalysisStore((state) => state.setVerticalAxis);
   const weightDefaults = useAnalysisStore((state) => state.weightDefaults);
+  const backgroundRun = useAnalysisStore((state) => state.backgroundRun);
   const setWeightDefaults = useAnalysisStore((state) => state.setWeightDefaults);
   const gc3dStatus = useAnalysisStore((state) => state.overallResult);
   const gc3dDiagnostics = useAnalysisStore((state) => state.solverDiagnostics);
@@ -82,7 +84,9 @@ export function ModelContractPanel({
   const propertySummary = useMemo(() => build3DSimplifiedPropertySummary(model), [model]);
   const supportLoads = useMemo(
     () => solveSupportLoadsCached(model, { method: supportLoadMethod, verticalAxis, weightDefaults }),
-    [model, supportLoadMethod, verticalAxis, weightDefaults],
+    // backgroundRun: read again when Frame (PCD) ends; its result is then in the cache.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [model, supportLoadMethod, verticalAxis, weightDefaults, backgroundRun],
   );
   const methodInfo = SUPPORT_LOAD_METHODS.find((m) => m.id === supportLoadMethod);
 
@@ -412,7 +416,14 @@ export function ModelContractPanel({
                 onChange={(e) => setSupportLoadMethod(e.target.value)}
                 onClick={(e) => e.stopPropagation()}
               >
-                {SUPPORT_LOAD_METHODS.map((m) => <option key={m.id} value={m.id}>{m.label}</option>)}
+                {METHOD_GROUPS.map((group) => {
+                  const options = methodsOf('supportLoad').filter((m) => m.group === group);
+                  return options.length ? (
+                    <optgroup key={group} label={group}>
+                      {options.map((m) => <option key={m.id} value={m.id}>{m.label}</option>)}
+                    </optgroup>
+                  ) : null;
+                })}
               </select>
             </label>
             {supportLoadMethod !== 'EQUAL_SHARE' && (
@@ -429,6 +440,8 @@ export function ModelContractPanel({
                 <span className="text-[10px] text-slate-500">default Z (PCF up); change if your model is Y-up</span>
               </label>
             )}
+            {supportLoads.pending && <span data-testid="3d-simplified-support-load-running" className="col-span-2 text-[11px] text-sky-300">Running… the loads appear when the solve ends.</span>}
+            {supportLoads.failed && <span data-testid="3d-simplified-support-load-failed" className="col-span-2 text-[11px] text-amber-300">{supportLoads.diagnostics.find((d) => d.code === 'SUPPORT_LOAD_BACKGROUND_FAILED')?.message}</span>}
             <span className="col-span-2 text-[10px] text-slate-400" title={supportLoads.methodId}>{methodInfo?.note}</span>
             <WeightDefaultsPanel settings={weightDefaults} onChange={setWeightDefaults} defaultsUsed={supportLoads.defaultsUsed} />
             <span>Total weight N: {supportLoads.summary.totalSegmentWeight_N ?? 'Unresolved'}</span>

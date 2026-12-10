@@ -114,6 +114,7 @@ function buildInitialAnalysisState() {
     logCounter: 0,
     splitCounter: 0,
     analysisRevision: 0, // runs so far (store/runAnalysis.js)
+    backgroundRun: null, // { revision, status: 'running' | 'done' | 'failed' } for Frame (PCD), step S3
     selectedSegmentIds: new Set(),
     selectedNodeId: null,
     activeSubTab: '3dview',
