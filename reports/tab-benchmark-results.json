@@ -379,19 +379,19 @@
       "caseId": "PIPE-SOLVER-CONFIGURATION-BROWSER-001",
       "category": "pipe-solver-configuration-matrix",
       "evidenceBasis": "REGRESSION",
-      "inputSemanticHash": "fnv1a32-7957bf54",
+      "inputSemanticHash": "fnv1a32-1a1879e8",
       "expectedEvidence": {
         "outcome": "PASS",
-        "primary": 24,
+        "primary": 16,
         "regressions": 12,
-        "browserPassed": 36,
+        "browserPassed": 28,
         "browserExitCode": 0
       },
       "actualEvidence": {
         "outcome": "PASS",
-        "primary": 24,
+        "primary": 16,
         "regressions": 12,
-        "browserPassed": 36,
+        "browserPassed": 28,
         "browserExitCode": 0
       },
       "numericTolerances": null,
@@ -635,5 +635,5 @@
     "failedCases": 0,
     "notRunCases": 0
   },
-  "semanticHash": "fnv1a32-658a6e23"
+  "semanticHash": "fnv1a32-d6582230"
 }
