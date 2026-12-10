@@ -14,6 +14,7 @@ import { FORCE_CONVENTIONS } from '../../core/solvers/gc3d/calcMethods.js';
 import { resolveMethod } from '../methods/registry.js';
 import { DEFAULT_NOZZLE_LOAD_BASIS, isNozzleLoadBasis } from '../solvers/nozzleLoadBases.js';
 import { normalizeLoadCases } from '../model/loadCases.js';
+import { normalizeCodeBasis } from '../model/codeAllowables.js';
 
 export const CALC3D_PROJECT_SCHEMA_VERSION = '3d-calc-project-v1';
 const PIPE_SOLVER_SCHEMA = 'pipe-solver-project-v1';
@@ -40,6 +41,7 @@ export function buildCalc3DProject(state) {
     settings,
     weightDefaults: state.weightDefaults || null,
     loadCases: state.loadCases || null, // S4b: added field; files without it open on the defaults
+    codeBasis: state.codeBasis || null, // S6b: added field; the allowables source line
   });
 }
 
@@ -186,6 +188,7 @@ export function parseCalc3DProject(rawInput) {
       settings,
       weightDefaults: isObject(raw.weightDefaults) ? clone(raw.weightDefaults) : null,
       loadCases: normalizeLoadCases(raw.loadCases, notes),
+      codeBasis: normalizeCodeBasis(raw.codeBasis),
       notes,
     };
   }

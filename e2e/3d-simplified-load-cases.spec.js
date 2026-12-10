@@ -48,3 +48,28 @@ test('Nozzle loads from Load cases (PCD) OPE match Frame (PCD) on an anchors-onl
   for (const a of ['X', 'Y', 'Z']) expect(Math.abs(cases[a] - frame[a]), a).toBeLessThan(0.01);
   await expect(nozzle).toContainText('OPE − SUS');
 });
+
+// Step S6b: B31.3 code stress. No ratio until the allowables have a source; then ratio = stress / allowable.
+test('Code stress: ratios appear once the allowables have a source [SIMULATED]', async ({ page }) => {
+  await page.goto('/Simplified_Analysis/');
+  await page.getByTestId('nav-tab-3d-analysis').click();
+  await page.getByTestId('3d-simplified-mock-bm01').click();
+  await page.getByTestId('3d-simplified-support-load-method').selectOption('LOAD_CASES_PCD');
+  await expect(page.getByTestId('3d-simplified-code-table')).toBeVisible({ timeout: 20000 });
+  // While a run is going the rows show as running, with no cases yet.
+  const code = async () => page.evaluate(() => window.useAppStore.getState().activeReportContext?.result?.supportLoads?.loadCases?.code ?? []);
+  await expect.poll(async () => (await code()).length, { timeout: 20000 }).toBe(2);
+  const held = await code();
+  expect(held.map((c) => c.id)).toEqual(['SUS', 'EXP']);
+  expect(held.every((c) => c.rows.every((r) => r.ratio === null && r.stress_MPa > 0))).toBe(true);
+
+  await page.getByRole('button', { name: 'Params' }).click();
+  await expect(page.getByTestId('3d-simplified-code-status')).toContainText('needs a source');
+  await page.getByTestId('3d-simplified-code-source').fill('Test basis [SIMULATED]');
+  await expect(page.getByTestId('3d-simplified-code-status')).toContainText('Code ratios are on');
+  await expect.poll(async () => { const c = await code(); return c.length > 0 && c.every((x) => Number.isFinite(x.maxRatio)); }, { timeout: 20000 }).toBe(true);
+  const exp = (await code()).find((c) => c.id === 'EXP');
+  const top = exp.rows.reduce((a, b) => (b.ratio > a.ratio ? b : a));
+  expect(Math.abs(top.ratio - top.stress_MPa / top.allowable_MPa)).toBeLessThan(1e-9);
+  expect(top.note).toMatch(/assumed (LR elbow|tee)|model row/);
+});

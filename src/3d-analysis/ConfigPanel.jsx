@@ -5,6 +5,7 @@ import { useAnalysisStore } from './AnalysisStore';
 import { CALC_METHODS, FORCE_CONVENTIONS, isLumpedMethod } from '../core/solvers/gc3d/calcMethods.js';
 import LoadCaseEditor from './LoadCaseEditor.jsx';
 import ProcessParamsCard from './ProcessParamsCard.jsx';
+import CodeAllowablesCard from './CodeAllowablesCard.jsx';
 
 export const ConfigPanel = ({ compact = false }) => {
   const unitSystem = useAppStore((s) =>
@@ -126,6 +127,7 @@ export const ConfigPanel = ({ compact = false }) => {
       <LoadCaseEditor isSI={isSI} />
 
       <ProcessParamsCard isSI={isSI} />
+      <CodeAllowablesCard isSI={isSI} />
     </div>
   );
 };
