@@ -358,7 +358,7 @@ export default function DashboardView() {
             >
               <option>150</option>
               <option>300</option>
-              <option value="600">600 (No Gasket DB)</option>
+              <option>600</option>
             </select>
           </div>
           <div className={dockRow}>
@@ -732,7 +732,7 @@ export default function DashboardView() {
                     <div>
                       Gasket G:{' '}
                       <span className="font-mono text-slate-100">
-                        {Number.isFinite(results.flange?.gasketG_in) ? `${results.flange.gasketG_in} in` : '-'}
+                        {Number.isFinite(results.flange?.gasketG_in) ? `${results.flange.gasketG_in.toFixed(3)} in` : '-'}
                       </span>
                     </div>
                     {results.flange?.basis?.materialGroup && (

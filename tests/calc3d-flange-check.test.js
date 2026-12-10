@@ -16,7 +16,7 @@ import { useAnalysisStore } from '../src/3d-analysis/AnalysisStore.js';
 import { lastFlangeRun } from '../src/3d-analysis/store/runAnalysis.js';
 import { useAppStore } from '../src/store/appStore.js';
 import { loadMockModel } from '../src/3d-analysis/mockModels.js';
-import oldGaskets from '../src/calc-extended/db/gasket_dimensions.json' with { type: 'json' };
+import { lookupGasketG } from '../src/calc-extended/db/gasketTable.js';
 
 const near = (actual, expected, label, tol = 1e-6 * Math.max(1, Math.abs(expected))) => assert.ok(Math.abs(actual - expected) <= tol, `${label}: ${actual} vs ${expected}`);
 const IN = 25.4, N_PER_LBF = 4.4482216152605, NMM_PER_INLBF = N_PER_LBF * IN;
@@ -39,11 +39,11 @@ test('G by App 2 Table 2-5.2 from PCD rows, by hand: 6" class 150 spiral wound, 
   assert.match(catalogGasketG(catalog, { nps: 3.5, ratingClass: 150, type: 'SPIRAL_WOUND' }).missing, /no ASME B16.20/u);
 });
 
-test('the old table used the raised-face OD as G: Koves capacity (G cubed) read 1.33 times high for 6" class 150', async () => {
-  const old = oldGaskets.find((g) => g.nominal_size === 6 && g.class === 150).G_in;
-  near(old * IN, 215.9, 'old G = B16.5 raised face');
+test('Pipe Solver reads the same App 2 G; the old raised-face G (8.5 in) read Koves capacity 1.33 times high for 6" class 150', async () => {
   const sw = catalogGasketG(await loadPcdFlangeCatalog(), { nps: 6, ratingClass: 150, type: 'SPIRAL_WOUND' });
-  near((old * IN / sw.G_mm) ** 3, 1.3263, 'capacity ratio', 1e-3);
+  near(lookupGasketG(6, 150).G_in * IN, sw.G_mm, 'Pipe Solver table = 3D Calc catalog G');
+  near(lookupGasketG(6, 150, 'RTJ').G_in, 7.625, 'RTJ R-43 pitch (stored in mm)', 1e-3);
+  near((215.9 / sw.G_mm) ** 3, 1.3263, 'old / new capacity', 1e-3);
 });
 
 test('B16.5 Group 1.1 rating by hand: interpolation, the -20 to 100 °F band, and no carbon steel table for other metals', () => {

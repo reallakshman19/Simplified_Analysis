@@ -113,9 +113,9 @@
         "axes.Z.stress": 906.6107142857143,
         "flange.status": "SCREENING_ONLY",
         "flange.ratingPsi": 655,
-        "flange.gasketG_in": 10.625,
-        "flange.equivalentLoad": 16154.330317133717,
-        "flange.allowableCapacity": 3994317.2337675425,
+        "flange.gasketG_in": 9.83578689209994,
+        "flange.equivalentLoad": 15946.407632279135,
+        "flange.allowableCapacity": 3168714.1953829774,
         "mist.status": "NOT_QUALIFIED"
       },
       "governingEditField": "designPress",

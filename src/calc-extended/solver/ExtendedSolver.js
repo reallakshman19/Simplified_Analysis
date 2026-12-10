@@ -21,7 +21,7 @@ import expansionCoeffs from '../db/expansion_coefficients.json' with { type: 'js
 import modulusElasticity from '../db/modulus_elasticity.json' with { type: 'json' };
 import pipeProps from '../db/pipe_properties.json' with { type: 'json' };
 import flangeRatings from '../db/flange_ratings.json' with { type: 'json' };
-import gasketDims from '../db/gasket_dimensions.json' with { type: 'json' };
+import { lookupGasketG, DEFAULT_GASKET } from '../db/gasketTable.js';
 import designStress from '../db/design_stress.json' with { type: 'json' };
 import { readFiniteNumber } from '../../core/solvers/readFiniteNumber.js';
 import { validateExtendedTwoAnchorRoute } from './extendedTopologyValidation.js';
@@ -214,25 +214,27 @@ function resolveFlangeRating(flangeClassInput, temp, material) {
   };
 }
 
-/** Resolve exact gasket effective seating diameter G (in) without synthetic fallback. */
-function resolveGasketDimension(size, flangeClassInput) {
+/**
+ * Gasket reaction diameter G (in), ASME VIII-1 App 2 Table 2-5.2, for the gasket type
+ * (spiral wound unless vessel.gasketType names another), without synthetic fallback.
+ */
+function resolveGasketDimension(size, flangeClassInput, gasketType) {
   const flangeClass = readFiniteNumber(flangeClassInput);
-  const match = Number.isFinite(size) && flangeClass !== null
-    ? gasketDims.find(row => row.nominal_size === size && row.class === flangeClass)
-    : null;
-  if (!match || !Number.isFinite(match.G_in) || match.G_in <= 0) {
+  const match = Number.isFinite(size) && flangeClass !== null ? lookupGasketG(size, flangeClass, gasketType) : null;
+  if (!match) {
     return {
       ok: false,
       flangeClass,
+      gasket: gasketType ?? DEFAULT_GASKET,
       gasketG_in: null,
       diagnostic: {
         severity: 'ERROR',
         code: 'FLANGE_GASKET_MISSING',
-        message: `Gasket dimensions are missing in gasket_dimensions.json for NPS ${size ?? '—'}, Class ${flangeClassInput ?? '—'}.`,
+        message: `Gasket dimensions are missing in gasket_dimensions.json for NPS ${size ?? '—'}, Class ${flangeClassInput ?? '—'}, ${gasketType ?? DEFAULT_GASKET} gasket.`,
       },
     };
   }
-  return { ok: true, flangeClass: match.class, gasketG_in: match.G_in, diagnostic: null };
+  return { ok: true, flangeClass: match.class, gasket: match.gasket, gasketG_in: match.G_in, gasketBasis: match.note, diagnostic: null };
 }
 
 /** Keep signed reactions and identify axes where the prescribed movement cannot be screened. */
@@ -406,7 +408,7 @@ export const runExtendedSolver = (payload) => {
     };
   } else {
     const ratingResult = resolveFlangeRating(vessel?.flangeClass, temperature, material);
-    const gasketResult = resolveGasketDimension(pipeSize, vessel?.flangeClass);
+    const gasketResult = resolveGasketDimension(pipeSize, vessel?.flangeClass, vessel?.gasketType);
     const P_D = readFiniteNumber(vessel?.designPress);
     const P_R = ratingResult.ratingPsi;
     const pressureValid = P_D !== null && P_D >= 0;
@@ -464,6 +466,7 @@ export const runExtendedSolver = (payload) => {
       lookupTemperature_F: ratingResult.lookupTemperature_F,
       ratingPsi: P_R,
       gasketG_in: G,
+      gasket: gasketResult.gasket,
       designPress_psi: pressureValid ? P_D : null,
       ratingTable: ratingResult.ok ? 'flange_ratings.json' : null,
       gasketTable: gasketResult.ok ? 'gasket_dimensions.json' : null,
@@ -481,7 +484,9 @@ export const runExtendedSolver = (payload) => {
         table: 'gasket_dimensions.json',
         nominalSize: pipe.nominal_size,
         flangeClass: gasketResult.flangeClass ?? ratingResult.flangeClass,
+        gasket: gasketResult.gasket,
         G_in: G,
+        basis: gasketResult.gasketBasis ?? null,
       },
     };
 

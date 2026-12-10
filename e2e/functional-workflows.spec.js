@@ -421,10 +421,10 @@ test('Phase 2: 3D Solver validates flange rating, gasket, and temperature basis 
   await page.getByTestId('pipe-solver-load-mock').click();
   await page.getByTestId('pipe-solver-mock-3d-l').click();
 
-  // 1. Carbon Steel baseline shows basis (655 psi, 10.625 in, PASS)
+  // 1. Carbon Steel baseline shows basis (655 psi, App 2 spiral-wound G 9.836 in, PASS)
   await page.getByTestId('run-3d-calculation').click();
   await expect(page.getByText(/Rating:\s*655 psi/i)).toBeVisible();
-  await expect(page.getByText(/Gasket G:\s*10\.625 in/)).toBeVisible();
+  await expect(page.getByText(/Gasket G:\s*9\.836 in/)).toBeVisible();
   await expect(page.getByText(/Carbon Steel \(Group 1\.1\)/)).toBeVisible();
 
   const designPressure = page.getByText(/^Design Prs \(/).locator('..').locator('input');
@@ -455,15 +455,16 @@ test('Phase 2: 3D Solver validates flange rating, gasket, and temperature basis 
   await expect(page.getByTestId('report-preview')).toContainText('NOT_QUALIFIED');
   await expect(page.getByTestId('report-preview')).toContainText('FLANGE_MATERIAL_GROUP_UNSUPPORTED');
 
-  // 3. Missing gasket for Class 600 on Carbon Steel -> NOT_QUALIFIED + absent Gasket G / Capacity
+  // 3. Class 600 on Carbon Steel: the App 2 gasket table now has a G (1310 psi at 300 °F). The class 600
+  //    B16.20 winding starts at 225.6 mm (class 300: 233.4), b0 = 0.375 in, so G = 9.770 in, not 9.836.
+  //    The missing-gasket path is covered in tests/functional-workflows.test.js.
   await page.getByTestId('nav-tab-simpAnalysis').click();
   await page.getByText('Material:', { exact: true }).locator('..').locator('select').selectOption('Carbon Steel');
   await page.getByText('Flange Cls (#):', { exact: true }).locator('..').locator('select').selectOption('600');
   await page.getByTestId('run-3d-calculation').click();
-  await expect(page.getByTestId('extended-result-status')).toHaveText('[NOT_QUALIFIED]');
-  await expect(page.getByRole('alert').first()).toContainText('gasket_dimensions.json');
-  await expect(page.getByText(/Gasket G:\s*-/)).toBeVisible();
-  await expect(page.getByText(/Capacity:\s*-/)).toBeVisible();
+  await expect(page.getByTestId('extended-result-status')).not.toHaveText('[NOT_QUALIFIED]');
+  await expect(page.getByText(/Rating:\s*1310 psi/i)).toBeVisible();
+  await expect(page.getByText(/Gasket G:\s*9\.770 in/)).toBeVisible();
 
   // 4. Out-of-range temperature (70 °F) for Class 300 on Carbon Steel -> NOT_QUALIFIED + pipe axes stay finite
   await page.getByText('Flange Cls (#):', { exact: true }).locator('..').locator('select').selectOption('300');

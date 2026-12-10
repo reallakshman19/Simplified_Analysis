@@ -190,7 +190,9 @@ const multiplane3D = configure3D('3d-ten-leg', 'Ten-leg multiplane', {
   vessel: { ...MultiPlane_10Leg_GM.vessel, vendorNozzleLoads: { F_r: 1000, M_l: 2000, M_c: 3000 } },
 }, [50, 30, 1], [67, 77, 90], 1, 'PASSED', {
   K: 116838.23333051578, interactionRatio: 0.06779862303854343, status: 'PASS',
-}, { status: 'PASS', equivalentLoad: 100188.82040742383, allowableCapacity: 3297195.829760943 });
+// App 2 spiral-wound G for 8" class 300 = 9.83579 in (was 10.625, the raised face): EL = 16 hypot(2000, 3000) + 4(1000)G,
+// capacity = pi G^3 (2(655) - 435).
+}, { status: 'PASS', equivalentLoad: 97031.96797582359, allowableCapacity: 2615683.887698212 });
 
 function rackMock(id, label, input, expectations) {
   return {
