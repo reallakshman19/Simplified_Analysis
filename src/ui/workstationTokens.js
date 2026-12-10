@@ -37,6 +37,9 @@ export const STATUS_BADGE_MAP = Object.freeze({
   BLOCKED: { className: 'ws-badge ws-badge-fail', background: '#450a0a', border: '#ef4444', color: '#fecaca' },
 
   SCREENING_ONLY: { className: 'ws-badge ws-badge-info', background: '#0c2440', border: '#38bdf8', color: '#bae6fd' },
+  // PCD solvers (3D Calc S3): calculated, with or without missing inputs; neither is a failure.
+  CALCULATED: { className: 'ws-badge ws-badge-info', background: '#0c2440', border: '#38bdf8', color: '#bae6fd' },
+  PARTIAL: { className: 'ws-badge ws-badge-info', background: '#0c2440', border: '#38bdf8', color: '#bae6fd' },
   PASSED_WITH_WARNINGS: { className: 'ws-badge ws-badge-warn', background: '#422006', border: '#f59e0b', color: '#fde68a' },
   NOT_QUALIFIED: { className: 'ws-badge ws-badge-warn', background: '#422006', border: '#f59e0b', color: '#fde68a' },
   NOT_RUN: { className: 'ws-badge ws-badge-warn', background: '#422006', border: '#f59e0b', color: '#fde68a' },
