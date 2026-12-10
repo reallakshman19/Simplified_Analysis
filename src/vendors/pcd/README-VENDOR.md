@@ -4,8 +4,11 @@ Read-only copy of https://github.com/reallakshman19/PipeComponentData at commit
 `85e2c1ae0c49703ebbe3e23ae42942852d24ba7d` (main after PR #36), keeping upstream paths.
 
 - **Scope:** every file that `src/index.js`, `src/engine/index.js` and
-  `src/validation/index.js` import (200 files). No data files yet: the host supplies the
-  catalog rows (`assets.pipeRows`, `componentRows`) from S3/S5.
+  `src/validation/index.js` import (200 files), plus three catalog files for the flange check
+  (S8a): `data/normalized/gaskets-expanded.json` (B16.20 spiral wound and RTJ, B16.21 flat
+  ring), `flanges.json` (B16.5 raised-face diameters) and `flanges-rtj-expanded.json` (ring
+  numbers). They load only in the worker, through `pcdApi.loadPcdFlangeCatalog()`. The host
+  supplies the pipe and component rows (`assets.pipeRows`, `componentRows`).
 - **One gate:** only `src/core/pcd/pcdApi.js` imports from this folder; the rest of the app
   (the data importers, and 3D Calc from S3) imports from the gate.
 - **Read-only.** Fixes go upstream first, then re-vendor. No local patches.
@@ -16,7 +19,7 @@ Read-only copy of https://github.com/reallakshman19/PipeComponentData at commit
 ## Re-vendor
 
 1. In a fresh PCD clone at the new commit, list the import closure of the three entry files.
-2. Replace `src/` here with those files, LF line ends.
+2. Replace `src/` here with those files, LF line ends; copy the three `data/normalized` files again.
 3. `node scripts/vendor-manifest.mjs src/vendors/pcd reallakshman19/PipeComponentData <commit>`
 4. `npm run check:pcd` and `node --test tests/pcd-hand-cases.test.js`.
 

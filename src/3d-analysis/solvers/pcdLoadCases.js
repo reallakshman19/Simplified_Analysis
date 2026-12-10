@@ -22,7 +22,7 @@ import { frameInput } from './frameSupportLoads.js';
 import { loadOnAnchor } from './nozzleFrameLoads.js';
 import { codeSetup, codeResults } from './pcdCodeStress.js';
 import { elbowArcs } from './pcdArcs.js';
-import { caseRows, displacements } from './pcdLoadCaseRows.js';
+import { caseRows, displacements, memberSections } from './pcdLoadCaseRows.js';
 
 export const LOAD_CASES_METHOD_ID = 'SL-F-PCD-PIPING-LOAD-CASES';
 const PSI_TO_MPA = 0.006894757293168;
@@ -95,7 +95,8 @@ const solvedCase = (c, tolN) => c?.frame && c.status !== 'UNDEFINED' && Math.abs
  * @param {object} model 3D Calc model contract (mm)
  * @param {object} options verticalAxis; params {E_psi, alpha_in_in_F, deltaT_F}; movements_in {nodeId: {x, y, z}} in inches;
  *   occasional {enabled, gx, gy, gz}; pressure_MPa; code (model/codeAllowables.js) to add code stress;
- *   elbows 'ARCS' | 'CHORDS'; twoWayRests and solverId for Flexibility (PCD) (pcdFlexibility.js)
+ *   elbows 'ARCS' | 'CHORDS'; twoWayRests and solverId for Flexibility (PCD) (pcdFlexibility.js);
+ *   flangeIds: also return each case's forces in those members (flanges/solveFlangeChecks.js)
  */
 export function solvePcdLoadCases(model = {}, options = {}) {
   const out = { methodId: LOAD_CASES_METHOD_ID, status: 'UNDEFINED', cases: [], anchors: {}, notes: [], message: null };
@@ -116,7 +117,8 @@ export function solvePcdLoadCases(model = {}, options = {}) {
   for (const c of input.cases) {
     const frame = run.results.cases[c.id].frame;
     if (frame.results.contactConverged === false) out.notes.push(`${c.id}: the contact states did not settle; treat its loads with care.`);
-    out.cases.push({ id: c.id, label: CASE_LABELS[c.id], status: frame.status, rows: caseRows(model, input, frame), nodeDisplacements: displacements(model, input, frame) });
+    const sections = options.flangeIds ? { sections: memberSections(frame.results, options.flangeIds) } : {}; // S8a flange check
+    out.cases.push({ id: c.id, label: CASE_LABELS[c.id], status: frame.status, rows: caseRows(model, input, frame), nodeDisplacements: displacements(model, input, frame), ...sections });
   }
   const sus = run.results.cases.SUS.frame.results.nodeResults, ope = run.results.cases.OPE.frame.results.nodeResults;
   for (const s of model.supports || []) {

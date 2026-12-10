@@ -61,17 +61,25 @@ test('the gate exposes the data API and the solvers 3D Calc will use', () => {
   for (const id of ['spatial-frame-3d', 'piping-load-cases', 'physical-flexibility-3d', 'physical-flexibility-cases']) assert.ok(ids.includes(id), id);
 });
 
-test('only src/core/pcd/pcdApi.js imports from the vendored PCD folder', () => {
+// pcdFlangeData.js holds only the static JSON imports, so the flange tables stay out of the
+// main chunk; pcdApi.js is still the one way in (it loads that file lazily).
+const PCD_GATE = new Set(['src/core/pcd/pcdApi.js', 'src/core/pcd/pcdFlangeData.js']);
+
+test('only the src/core/pcd gate files import from the vendored PCD folder', () => {
   const offenders = [];
+  const dataUsers = [];
   const walk = (dir) => {
     for (const name of readdirSync(dir)) {
       const p = join(dir, name);
       if (statSync(p).isDirectory()) { if (!p.endsWith(join('src', 'vendors'))) walk(p); continue; }
       if (!/\.(js|jsx|mjs)$/.test(name)) continue;
       const rel = relative(process.cwd(), p).split(sep).join('/');
-      if (rel !== 'src/core/pcd/pcdApi.js' && /vendors\/pcd\//.test(readFileSync(p, 'utf8'))) offenders.push(rel);
+      const text = readFileSync(p, 'utf8');
+      if (!PCD_GATE.has(rel) && /vendors\/pcd\//.test(text)) offenders.push(rel);
+      if (rel !== 'src/core/pcd/pcdApi.js' && /pcdFlangeData/.test(text) && rel !== 'src/core/pcd/pcdFlangeData.js') dataUsers.push(rel);
     }
   };
   walk(join(process.cwd(), 'src'));
   assert.deepEqual(offenders, []);
+  assert.deepEqual(dataUsers, [], 'only pcdApi.js may load pcdFlangeData.js');
 });

@@ -39,3 +39,19 @@ export function displacements(model, input, frame) {
   return out;
 }
 
+/**
+ * The largest axial force and bending moment along each listed member (N, N·mm), for the flange
+ * check (S8a). Reads both PCD shapes: the frame's section recovery and the force method's stations.
+ */
+export function memberSections(results, ids = []) {
+  const out = {};
+  for (const id of ids) {
+    const parts = results?.componentMesh?.[id]?.children ?? [id];
+    const at = parts.flatMap((p) => results?.elementResults?.[p]?.sectionRecovery?.sections ?? results?.memberResults?.[p]?.stations ?? []);
+    if (!at.length) continue;
+    const most = (f) => Math.max(...at.map((s) => Math.abs(f(s))));
+    out[id] = { axial_N: most((s) => s.axialN), bending_Nmm: most((s) => s.bendingResultantNmm ?? s.bendingNmm), torsion_Nmm: most((s) => s.torsionNmm), stations: at.length };
+  }
+  return out;
+}
+

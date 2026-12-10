@@ -15,6 +15,7 @@ import { resolveMethod } from '../methods/registry.js';
 import { DEFAULT_NOZZLE_LOAD_BASIS, isNozzleLoadBasis } from '../solvers/nozzleLoadBases.js';
 import { normalizeLoadCases } from '../model/loadCases.js';
 import { normalizeCodeBasis } from '../model/codeAllowables.js';
+import { normalizeFlangeCheck } from '../model/flangeCheck.js';
 
 export const CALC3D_PROJECT_SCHEMA_VERSION = '3d-calc-project-v1';
 const PIPE_SOLVER_SCHEMA = 'pipe-solver-project-v1';
@@ -42,6 +43,7 @@ export function buildCalc3DProject(state) {
     weightDefaults: state.weightDefaults || null,
     loadCases: state.loadCases || null, // S4b: added field; files without it open on the defaults
     codeBasis: state.codeBasis || null, // S6b: added field; the allowables source line
+    flangeCheck: state.flangeCheck || null, // S8a: added field; flange check settings
   });
 }
 
@@ -189,6 +191,7 @@ export function parseCalc3DProject(rawInput) {
       weightDefaults: isObject(raw.weightDefaults) ? clone(raw.weightDefaults) : null,
       loadCases: normalizeLoadCases(raw.loadCases, notes),
       codeBasis: normalizeCodeBasis(raw.codeBasis),
+      flangeCheck: normalizeFlangeCheck(raw.flangeCheck, notes),
       notes,
     };
   }

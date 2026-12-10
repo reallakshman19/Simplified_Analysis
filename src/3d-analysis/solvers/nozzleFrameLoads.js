@@ -11,6 +11,7 @@
  */
 import { runPcdSolver } from '../../core/pcd/pcdApi.js';
 import { frameInput } from './frameSupportLoads.js';
+import { memberSections } from './pcdLoadCaseRows.js';
 
 export const NOZZLE_FRAME_METHOD_ID = 'NZ-F-PCD-SPATIAL-FRAME-OPERATING';
 const PSI_TO_MPA = 0.006894757293168;
@@ -22,7 +23,7 @@ const AXES = ['X', 'Y', 'Z'];
 function solveCase(geometry, settings) {
   const run = runPcdSolver('spatial-frame-3d', { geometry, settings });
   const nodeResults = run.results?.nodeResults;
-  return { solved: run.status !== 'UNDEFINED' && Boolean(nodeResults), nodeResults: nodeResults || {}, warnings: run.warnings || [] };
+  return { solved: run.status !== 'UNDEFINED' && Boolean(nodeResults), nodeResults: nodeResults || {}, results: run.results, warnings: run.warnings || [] };
 }
 
 /** The load the pipe puts on one anchor, from its 6-part reaction (N, N·mm). */
@@ -40,7 +41,7 @@ export function loadOnAnchor(reaction) {
  * @param {object} model 3D Calc model contract (mm)
  * @param {object} options verticalAxis; params {E_psi, alpha_in_in_F, deltaT_F}; movements_in {nodeId: {x, y, z}} in inches
  */
-export function solveNozzleFrameLoads(model = {}, { verticalAxis = 'Z', params = {}, movements_in = {} } = {}) {
+export function solveNozzleFrameLoads(model = {}, { verticalAxis = 'Z', params = {}, movements_in = {}, flangeIds = null } = {}) {
   const E_MPa = Number(params.E_psi) * PSI_TO_MPA;
   const thermalStrain = Number(params.alpha_in_in_F) * Number(params.deltaT_F);
   const out = { methodId: NOZZLE_FRAME_METHOD_ID, status: 'UNDEFINED', E_MPa, thermalStrain, anchors: {}, message: null };
@@ -63,5 +64,6 @@ export function solveNozzleFrameLoads(model = {}, { verticalAxis = 'Z', params =
     const id = find(s.nodeId);
     out.anchors[s.nodeId] = { operating: loadOnAnchor(operating.nodeResults[id].reaction), heat: loadOnAnchor(heat.nodeResults[id].reaction) };
   }
+  if (flangeIds) out.sections = { OPE: memberSections(operating.results, flangeIds) }; // S8a flange check
   return { ...out, status: 'CALCULATED', warnings: [...new Set(operating.warnings)] };
 }
