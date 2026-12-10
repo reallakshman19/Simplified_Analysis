@@ -16,7 +16,7 @@ export const uiTabs = Object.freeze([
   Object.freeze({ id: 'pcf', label: 'PCF', title: 'PCF data and import diagnostics', iconId: 'table' }),
   Object.freeze({ id: 'sketcher', label: 'Sketcher', title: 'Geometry and topology editor', iconId: 'pen-tool' }),
   Object.freeze({ id: '3d-analysis', label: '3D Calc', title: '3D guided-cantilever calculation', iconId: 'layers' }),
-  Object.freeze({ id: 'simpAnalysis', label: 'Pipe Solver', title: '2D, 3D, and pipe-rack screening', iconId: 'activity' }),
+  Object.freeze({ id: 'simpAnalysis', label: 'Pipe Solver', title: '2D and pipe-rack screening (the 3D Solver moved to 3D Calc)', iconId: 'activity' }),
   Object.freeze({ id: 'reports', label: 'Reports', title: 'Calculation reports and issue workflow', iconId: 'file-text' }),
   Object.freeze({ id: 'benchmarks', label: 'QA', title: 'Benchmarks / Validation', iconId: 'check-square' }),
   Object.freeze({ id: 'settings', label: 'Settings', title: 'Engineering settings and defaults', iconId: 'settings' }),

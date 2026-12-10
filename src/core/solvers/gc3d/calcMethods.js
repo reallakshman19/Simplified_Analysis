@@ -141,7 +141,7 @@ export function runLumpedMethodFor3DCalc(model, { params, methodId, forceConvent
     : axisStatuses.every((s) => s === 'PASS') ? 'PASSED' : 'NOT_QUALIFIED';
   const diagnostics = [
     ...(raw.diagnostics || []).filter((d) => !/MIST|FLANGE|NOZZLE|VESSEL/i.test(d.code || '')),
-    { severity: 'INFO', code: 'LUMPED_ROUTE_FLANGE_NOT_RUN', message: 'Flange checks are not run in 3D Calc yet. Nozzle checks run at anchors marked as vessel nozzles.' },
+    { severity: 'INFO', code: 'LUMPED_ROUTE_FLANGE_NOT_RUN', message: 'The lumped route runs no flange check of its own: 3D Calc checks every flange (Flange check) and the flange at each vessel nozzle (nozzle panel).' },
   ];
   if (result.meta?.shortDropsIgnored > 0) {
     diagnostics.push({ severity: 'WARNING', code: 'LUMPED_ROUTE_SHORT_DROPS_IGNORED', message: `${result.meta.shortDropsIgnored} vertical drop(s) of ${result.meta.shortDropLimit_ft} ft or less were ignored.` });

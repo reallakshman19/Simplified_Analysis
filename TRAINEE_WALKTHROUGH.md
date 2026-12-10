@@ -44,6 +44,6 @@ what they type in the UI, and it works **from scratch** or **from an import**.
 
 ## Not done / not checked
 
-- Reports, Settings, QA, PCF tab, Pipe Rack, 3D Solver not walked through.
+- Reports, Settings, QA, PCF tab, Pipe Rack not walked through. (The 3D Solver sub-tab was retired in S9b; it lives on in 3D Calc as the lumped-route methods, the nozzle MIST check and the nozzle flange screen.)
 - Playwright (`check:e2e`) and `build` not run.
 - Public-repo documents still open. Company name removed from method names (now Guided Cantilever).

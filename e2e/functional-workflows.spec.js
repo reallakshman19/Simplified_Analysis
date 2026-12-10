@@ -239,29 +239,10 @@ test('editable Pipe Rack blocks invalid spacing and recovers after correction [S
   await expect(page.getByRole('columnheader', { name: /Loop Width/i })).toBeVisible();
 });
 
-test('Extended 3D reports a failed flange screening when pressure exceeds the rating and nozzle loads are absent [SIMULATED]', async ({ page }) => {
-  await page.goto('/Simplified_Analysis/');
-  await page.getByTestId('nav-tab-simpAnalysis').click();
-  await page.getByText('3D Solver', { exact: true }).click();
-  await page.getByTestId('pipe-solver-load-mock').click();
-  await page.getByTestId('pipe-solver-mock-3d-l').click();
-  const calculate = page.getByRole('button', { name: /Run Calculation/i });
-  await expect(calculate).toBeEnabled();
-  await page.getByText(/^Design Prs \(/).locator('..').locator('input').fill('656');
-  await calculate.click();
-  await expect(page.getByTestId('extended-result-status')).toHaveText('[FAILED]');
-  await page.getByTestId('nav-tab-reports').click();
-  await expect(page.getByTestId('report-preview')).toContainText('FAILED');
-  await expect(page.getByTestId('report-preview')).toContainText('FLANGE_DESIGN_PRESSURE_EXCEEDS_RATING');
-  const result = await page.evaluate(() => window.useAppStore.getState().activeReportContext.result);
-  expect(result.status).toBe('FAILED');
-  expect(result.flange.status).toBe('FAIL');
-  expect(result.mist.status).toBe('NOT_QUALIFIED');
-});
+// The 3D Solver steps moved to 3D Calc in S9b: e2e/3d-calc-former-3d-solver.spec.js.
 
 for (const [subtab, sizeLabel, resultTestId] of [
   ['2d', 'Size (in - Nominal):', '2d-calculation-results'],
-  ['3d', 'Size (in):', 'extended-result-status'],
 ]) {
   test(`Pipe Solver ${subtab.toUpperCase()} rejects an unsupported pipe size in the result and report [SIMULATED]`, async ({ page }) => {
     await page.goto('/Simplified_Analysis/');
@@ -282,7 +263,7 @@ for (const [subtab, sizeLabel, resultTestId] of [
   });
 }
 
-test('Pipe Solver identifies GUIDED_CANTILEVER and 2D_BUNDLE methodologies and screening wording in UI and Reports across 2D, 3D, and Pipe Rack', async ({ page }) => {
+test('Pipe Solver identifies GUIDED_CANTILEVER and 2D_BUNDLE methodologies and screening wording in UI and Reports across 2D and Pipe Rack', async ({ page }) => {
   await page.goto('/Simplified_Analysis/');
   await page.getByTestId('nav-tab-simpAnalysis').click();
 
@@ -304,33 +285,6 @@ test('Pipe Solver identifies GUIDED_CANTILEVER and 2D_BUNDLE methodologies and s
   await expect(page.getByTestId('2d-calculation-results')).toContainText('Simp. 2D Bundle Equations — Simplified 2D L-Shape (+ Friction)');
   await page.getByTestId('nav-tab-reports').click();
   await expect(page.getByTestId('report-preview')).toContainText('Simp. 2D Bundle Equations — Simplified 2D L-Shape (+ Friction)');
-
-  // 2. 3D Solver (GUIDED_CANTILEVER then 2D_BUNDLE)
-  await page.getByTestId('nav-tab-simpAnalysis').click();
-  await page.getByTestId('pipe-solver-subtab-3d').click();
-  await page.getByTestId('pipe-solver-load-mock').click();
-  await page.getByTestId('pipe-solver-mock-3d-l').click();
-  await page.getByTestId('pipe-solver-methodology').selectOption('GUIDED_CANTILEVER');
-  await page.getByTestId('run-3d-calculation').click();
-  await expect(page.getByText('3D Screening Results (Guided Cantilever + MIST + Koves)')).toBeVisible();
-  await expect(page.getByText('1. PIPING STRESS SCREENING (Global Reactions)')).toBeVisible();
-  await expect(page.getByText('2. VESSEL SHELL SCREENING (MIST)')).toBeVisible();
-  await expect(page.getByText('3. FLANGE LEAKAGE SCREENING (Koves)')).toBeVisible();
-  await expect(page.getByText(/Kellogg/i)).toHaveCount(0);
-  await expect(page.getByText('Guided Cantilever + MIST + Koves (GUIDED_CANTILEVER_MIST)')).toBeVisible();
-  await page.getByTestId('nav-tab-reports').click();
-  await expect(page.getByTestId('report-preview')).toContainText('3D Pipe Solver Screening Calculation Sheet');
-  await expect(page.getByTestId('report-preview')).toContainText('GUIDED_CANTILEVER_MIST');
-  await expect(page.getByTestId('report-preview')).toContainText('Guided Cantilever + MIST + Koves');
-
-  await page.getByTestId('nav-tab-simpAnalysis').click();
-  await page.getByTestId('pipe-solver-methodology').selectOption('2D_BUNDLE');
-  await page.getByTestId('run-3d-calculation').click();
-  await expect(page.getByText('Simp. 2D Bundle Equations (3EI/L³ + Friction) + MIST + Koves (2D_BUNDLE_GUIDED_CANTILEVER)')).toBeVisible();
-  await expect(page.getByText(/SIMPLIFIED_3D_METHOD/)).toHaveCount(0);
-  await page.getByTestId('nav-tab-reports').click();
-  await expect(page.getByTestId('report-preview')).toContainText('2D_BUNDLE_GUIDED_CANTILEVER');
-  await expect(page.getByTestId('report-preview')).toContainText('Simp. 2D Bundle Equations (3EI/L³ + Friction) + MIST + Koves');
 
   // 3. Standalone Pipe Rack (GUIDED_CANTILEVER) & Nested Pipe Rack (2D_BUNDLE + HTML Export)
   await page.getByTestId('nav-tab-simpAnalysis').click();
@@ -369,7 +323,7 @@ test('Pipe Solver identifies GUIDED_CANTILEVER and 2D_BUNDLE methodologies and s
   expect(htmlText).toContain('Simplified screening/design-aid calculation');
 });
 
-test('Pipe Solver blocks unsupported geometry in Manual 2D, Imported 2D, 3D, and Pipe Rack with no usable result', async ({ page }) => {
+test('Pipe Solver blocks unsupported geometry in Manual 2D, Imported 2D, and Pipe Rack with no usable result', async ({ page }) => {
   await page.goto('/Simplified_Analysis/');
   await page.getByTestId('nav-tab-simpAnalysis').click();
 
@@ -381,7 +335,7 @@ test('Pipe Solver blocks unsupported geometry in Manual 2D, Imported 2D, 3D, and
   await expect(page.getByRole('alert')).toContainText('Loop width must be smaller than the anchor distance.');
   await expect(page.getByTestId('2d-calculation-results')).toHaveCount(0);
 
-  // 2. Branched PCF -> Sketcher -> Imported 2D & 3D Solver both block unsupported branch topology
+  // 2. Branched PCF -> Sketcher -> Imported 2D blocks unsupported branch topology (3D Calc solves branches)
   await page.getByTestId('nav-tab-home').click();
   await page.locator('textarea').first().fill([
     'UNITS-CO-ORDS INCH', 'UNITS-BORE INCH',
@@ -398,13 +352,6 @@ test('Pipe Solver blocks unsupported geometry in Manual 2D, Imported 2D, 3D, and
   await expect(page.getByTestId('run-2d-calculation')).toBeDisabled();
   await expect(page.getByTestId('2d-calculation-results')).toHaveCount(0);
 
-  await page.getByTestId('pipe-solver-subtab-3d').click();
-  await expect(page.getByTestId('extended-result-status')).toHaveText('[UNSUPPORTED_GEOMETRY]');
-  await expect(page.getByTestId('3d-geometry-alert')).toContainText(/Branch|Branched/);
-  await expect(page.getByTestId('run-3d-calculation')).toBeDisabled();
-  await expect(page.getByTestId('run-3d-calculation')).toHaveText('UNSUPPORTED GEOMETRY');
-  await expect(page.getByText('1. PIPING STRESS SCREENING (Global Reactions)')).toHaveCount(0);
-
   // 3. Pipe Rack loop wider than anchor distance
   await page.getByTestId('pipe-solver-subtab-piperack').click();
   await page.getByText(/^Spacing Step \(/).locator('..').locator('input').fill('250');
@@ -414,67 +361,10 @@ test('Pipe Solver blocks unsupported geometry in Manual 2D, Imported 2D, 3D, and
   await expect(page.locator('[data-testid="tab-panel-simpAnalysis"] table')).toHaveCount(0);
 });
 
-test('Phase 2: 3D Solver validates flange rating, gasket, and temperature basis into Reports while keeping 2D pipe-only screening [SIMULATED]', async ({ page }) => {
+test('Phase 2: 2D pipe-only screening skips the vessel flange check [SIMULATED]', async ({ page }) => {
+  // Steps 1-4 (3D Solver flange rating, gasket, temperature) moved to 3D Calc in S9b:
+  // e2e/3d-calc-former-3d-solver.spec.js.
   await page.goto('/Simplified_Analysis/');
-  await page.getByTestId('nav-tab-simpAnalysis').click();
-  await page.getByTestId('pipe-solver-subtab-3d').click();
-  await page.getByTestId('pipe-solver-load-mock').click();
-  await page.getByTestId('pipe-solver-mock-3d-l').click();
-
-  // 1. Carbon Steel baseline shows basis (655 psi, App 2 spiral-wound G 9.836 in, PASS)
-  await page.getByTestId('run-3d-calculation').click();
-  await expect(page.getByText(/Rating:\s*655 psi/i)).toBeVisible();
-  await expect(page.getByText(/Gasket G:\s*9\.836 in/)).toBeVisible();
-  await expect(page.getByText(/Carbon Steel \(Group 1\.1\)/)).toBeVisible();
-
-  const designPressure = page.getByText(/^Design Prs \(/).locator('..').locator('input');
-  await designPressure.fill('');
-  await expect(designPressure).toHaveValue('');
-  await page.getByTestId('run-3d-calculation').click();
-  await expect(page.getByTestId('extended-result-status')).toHaveText('[NOT_QUALIFIED]');
-  await page.getByTestId('nav-tab-reports').click();
-  await expect(page.getByTestId('report-preview')).toContainText('FLANGE_DESIGN_PRESSURE_INVALID');
-
-  await page.getByTestId('nav-tab-simpAnalysis').click();
-  await designPressure.fill('0');
-  await expect(designPressure).toHaveValue('0');
-  await page.getByTestId('run-3d-calculation').click();
-  await expect(page.getByTestId('extended-result-status')).not.toHaveText('[NOT_QUALIFIED]');
-  await page.getByTestId('nav-tab-reports').click();
-  await expect(page.getByTestId('report-preview')).not.toContainText('FLANGE_DESIGN_PRESSURE_INVALID');
-  await page.getByTestId('nav-tab-simpAnalysis').click();
-
-  // 2. Unsupported Stainless Steel (Group 2.1) -> NOT_QUALIFIED + absent Rating/Capacity in UI & Reports
-  await page.getByText('Material:', { exact: true }).locator('..').locator('select').selectOption('Austenitic Stainless Steel 18 Cr 8 Ni');
-  await page.getByTestId('run-3d-calculation').click();
-  await expect(page.getByTestId('extended-result-status')).toHaveText('[NOT_QUALIFIED]');
-  await expect(page.getByRole('alert').first()).toContainText('Group 2.1');
-  await expect(page.getByText(/Rating:\s*-/)).toBeVisible();
-  await expect(page.getByText(/Capacity:\s*-/)).toBeVisible();
-  await page.getByTestId('nav-tab-reports').click();
-  await expect(page.getByTestId('report-preview')).toContainText('NOT_QUALIFIED');
-  await expect(page.getByTestId('report-preview')).toContainText('FLANGE_MATERIAL_GROUP_UNSUPPORTED');
-
-  // 3. Class 600 on Carbon Steel: the App 2 gasket table now has a G (1310 psi at 300 °F). The class 600
-  //    B16.20 winding starts at 225.6 mm (class 300: 233.4), b0 = 0.375 in, so G = 9.770 in, not 9.836.
-  //    The missing-gasket path is covered in tests/functional-workflows.test.js.
-  await page.getByTestId('nav-tab-simpAnalysis').click();
-  await page.getByText('Material:', { exact: true }).locator('..').locator('select').selectOption('Carbon Steel');
-  await page.getByText('Flange Cls (#):', { exact: true }).locator('..').locator('select').selectOption('600');
-  await page.getByTestId('run-3d-calculation').click();
-  await expect(page.getByTestId('extended-result-status')).not.toHaveText('[NOT_QUALIFIED]');
-  await expect(page.getByText(/Rating:\s*1310 psi/i)).toBeVisible();
-  await expect(page.getByText(/Gasket G:\s*9\.770 in/)).toBeVisible();
-
-  // 4. Out-of-range temperature (70 °F) for Class 300 on Carbon Steel -> NOT_QUALIFIED + pipe axes stay finite
-  await page.getByText('Flange Cls (#):', { exact: true }).locator('..').locator('select').selectOption('300');
-  await page.getByText(/^T_Operate \(/).locator('..').locator('input').fill('70');
-  await page.getByTestId('run-3d-calculation').click();
-  await expect(page.getByTestId('extended-result-status')).toHaveText('[NOT_QUALIFIED]');
-  await expect(page.getByRole('alert').first()).toContainText('100 °F–700 °F');
-  await page.getByTestId('nav-tab-reports').click();
-  await expect(page.getByTestId('report-preview')).toContainText('FLANGE_TEMPERATURE_OUT_OF_RANGE');
-
   // 5. 2D Solver with Stainless Steel skips placeholder vessel flange check cleanly
   await page.getByTestId('nav-tab-simpAnalysis').click();
   await page.getByTestId('pipe-solver-subtab-2d').click();
@@ -569,7 +459,7 @@ test('Phase 3: Save Project enforces Return to project, rejects invalid imports 
     await expect(page2.getByTestId('pipe-solver-methodology')).toHaveValue('GUIDED_CANTILEVER');
 
     // Open valid project file from a different active subtab and confirm subtab & inputs restore cleanly
-    await page2.getByTestId('pipe-solver-subtab-3d').click();
+    await page2.getByTestId('pipe-solver-subtab-piperack').click();
     await page2.getByTestId('pipe-solver-open-project-input').setInputFiles(savedPath);
     await expect(page2.getByTestId('pipe-solver-project-status')).toContainText(/Opened/);
     await expect(page2.getByTestId('pipe-solver-project-error')).toHaveCount(0);
@@ -661,42 +551,6 @@ const phase3ProjectRoundTripCases = [
       await expect(p.getByTestId('2d-calculation-results')).toHaveCount(0);
       await p.getByTestId('run-2d-calculation').click();
       await expect(p.getByTestId('2d-calculation-results')).toHaveText(state.importedResultBeforeSave, { useInnerText: true });
-    },
-  },
-  {
-    variant: '3d',
-    filename: 'three-d-project.json',
-    setup: async (page) => {
-      await page.goto('/Simplified_Analysis/');
-      await page.locator('textarea').first().fill([
-        'UNITS-CO-ORDS INCH',
-        'UNITS-BORE INCH',
-        'PIPE', '    END-POINT    0 0 0 8', '    END-POINT    120 0 0 8', '    ITEM-CODE    SEG-1',
-        'PIPE', '    END-POINT    120 0 0 8', '    END-POINT    120 240 0 8', '    ITEM-CODE    SEG-2',
-        'SUPPORT', '    CO-ORDS    0 0 0 8', '    SKEY    ANCH', '    ITEM-CODE    ANC-1',
-        'SUPPORT', '    CO-ORDS    120 240 0 8', '    SKEY    ANCH', '    ITEM-CODE    ANC-2',
-      ].join('\n'));
-      await page.getByRole('button', { name: /Generate 3D/i }).click();
-      await page.getByTestId('nav-tab-simpAnalysis').click();
-      await page.getByTestId('pipe-solver-subtab-3d').click();
-      await expect(page.getByTestId('run-3d-calculation')).toBeEnabled();
-      await page.getByText(/^T_Operate \(/).locator('..').locator('input').fill('100');
-      await page.getByText(/^Design Prs \(/).locator('..').locator('input').fill('');
-      await page.getByText('Flange Cls (#):', { exact: true }).locator('..').locator('select').selectOption('300');
-    },
-    assertSaved: (saved) => {
-      expect(saved.json.extended.vessel.designPress).toBeNull();
-    },
-    verifyOpen: async (p) => {
-      await expect(p.getByTestId('extended-result-status')).toHaveText('[READY]');
-      await expect(p.getByText(/^Design Prs \(/).locator('..').locator('input')).toHaveValue('');
-      await expect(p.getByText('Flange Cls (#):', { exact: true }).locator('..').locator('select')).toHaveValue('300');
-      await expect(p.getByText('1. PIPING STRESS SCREENING (Global Reactions)')).toHaveCount(0);
-      await p.getByTestId('run-3d-calculation').click();
-      await expect(p.getByTestId('extended-result-status')).toHaveText('[NOT_QUALIFIED]');
-      await expect(p.getByText('1. PIPING STRESS SCREENING (Global Reactions)')).toBeVisible();
-      await p.getByTestId('nav-tab-reports').click();
-      await expect(p.getByTestId('report-preview')).toContainText('FLANGE_DESIGN_PRESSURE_INVALID');
     },
   },
   {

@@ -54,6 +54,13 @@ export const AnalysisTab = () => {
   const [dockCollapsed, setDockCollapsed] = useState(false);
   const [paramsOpen, setParamsOpen] = useState(false);
   const [projectMessage, setProjectMessage] = useState(null);
+  // S9b: a 3D Solver project opened from Pipe Solver lands here with its notes.
+  const openNotice = useAnalysisStore((s) => s.openNotice);
+  useEffect(() => {
+    if (!openNotice) return;
+    setProjectMessage({ error: false, text: openNotice });
+    useAnalysisStore.setState({ openNotice: null });
+  }, [openNotice]);
   const projectInputRef = useRef(null);
   const saveProject = () => {
     const state = useAnalysisStore.getState();

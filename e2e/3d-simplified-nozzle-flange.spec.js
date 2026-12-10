@@ -22,7 +22,9 @@ test('old 3D Solver projects open with their flange screen and the 3D Solver num
   close(c.flange.allowableCapacity, Math.PI * G_8_300 ** 3 * (2 * 655 - 435));
 
   await page.getByTestId('3d-simplified-mock-ps-3d-ten-leg').click();
-  await expect.poll(async () => (await result(page))?.nozzleChecks?.[0]?.flange?.loads).toBe('TYPED');
+  // S9b: its vendor nozzle loads are the nozzle's typed loads; the flange takes the nozzle check loads.
+  await expect.poll(async () => (await result(page))?.nozzleChecks?.[0]?.loads?.basis).toBe('TYPED');
+  expect((await result(page)).nozzleChecks[0].flange.loads).toBe('METHOD');
   close((await result(page)).nozzleChecks[0].flange.equivalentLoad, 16 * Math.hypot(2000, 3000) + 4 * 1000 * G_8_300);
 });
 

@@ -291,7 +291,8 @@ function evaluatePipeSolverBrowserWorkflow() {
   const { summary, outcome } = runPipeSolverValidation();
   return evidence(
     { report: 'reports/pipe-solver-validation.json', testFileSemanticHash: semanticHash(readText('e2e/pipe-solver-validation.spec.js').replaceAll('\r\n', '\n')) },
-    { outcome: 'PASS', primary: 24, regressions: 12, browserPassed: 36, browserExitCode: 0 },
+    // S9b: the four 3D Solver fixtures left the Pipe Solver browser matrix with the retired sub-tab.
+    { outcome: 'PASS', primary: 16, regressions: 12, browserPassed: 28, browserExitCode: 0 },
     { outcome, primary: summary.primary, regressions: summary.regressions, browserPassed: summary.browserPassed, browserExitCode: summary.browserExitCode },
     null,
   );

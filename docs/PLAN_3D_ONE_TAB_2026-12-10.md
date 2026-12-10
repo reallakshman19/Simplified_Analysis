@@ -170,6 +170,7 @@ Each phase starts on the owner's yes, and its PR is merged on a yes after CI `ce
 
 ### S9: Retire Pipe Solver › 3D Solver and fold in Spatial Frame / Equipment Loads (M, 1–2 PRs)
 - As the handover's §2.2 map. Move the two flange e2e tests and PILOT-SAMPLE-3D-001 to 3D Calc. Keep the `3d` codec.
+- **Done.** S9a (#41): the 3D Solver's Koves flange screen at 3D Calc nozzles, vendor combine rule and signed limits; old vendor nozzle loads are loads, not limits (owner). S9b: typed nozzle loads (so the 3D Solver's MIST with vendor loads is reproduced), the sub-tab retired (Pipe Solver opens `3d` projects in 3D Calc; a stale `3d` sub-tab shows a notice with "Open this model in 3D Calc"), its browser checks moved to `e2e/3d-calc-former-3d-solver.spec.js` and PILOT-SAMPLE-3D-001 to 3D Calc. Spatial Frame and Equipment Loads stay in Pipe Solver (owner). Deferred: `equipmentLoads.js` as PCD re-exports (key names differ).
 
 **Later, in Advanced:** modal, response spectrum, WRC 537 (from LAFEA-Empirical-WRC), PCD gc3d.
 

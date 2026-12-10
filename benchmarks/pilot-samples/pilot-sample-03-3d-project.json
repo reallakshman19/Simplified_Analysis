@@ -1,0 +1,25 @@
+{
+  "schemaVersion": "pipe-solver-project-v1",
+  "projectVariant": "3d",
+  "methodology": "GUIDED_CANTILEVER",
+  "note": "PILOT-SAMPLE-3D-001 as the former Pipe Solver 3D Solver saved it: the route of pilot-sample-03-3d.pcf (feet) with the confirmed vessel and flange inputs. Since S9b it opens in 3D Calc.",
+  "extended": {
+    "inputs": { "material": "Carbon Steel", "pipeSize": 8, "schedule": "40", "tInstall": 70, "tOperate": 300, "corrosionAllowance": 0, "millTolerance": 0, "frictionFactor": 0.3 },
+    "vessel": { "vesselOD": 48, "vesselThk": 0.5, "nozzleRad": 4.3125, "designPress": 250, "flangeClass": 300, "momentArm": 24 },
+    "constraints": { "maxStress": 20000 },
+    "boundaryMovement": { "x": 0, "y": 0, "z": 0 },
+    "nodes": [
+      { "id": "n1", "x": 0, "y": 0, "z": 0 },
+      { "id": "n2", "x": 20, "y": 0, "z": 0 },
+      { "id": "n3", "x": 20, "y": 15, "z": 0 },
+      { "id": "n4", "x": 20, "y": 15, "z": 12 }
+    ],
+    "segments": [
+      { "id": "s1", "startNodeId": "n1", "endNodeId": "n2" },
+      { "id": "s2", "startNodeId": "n2", "endNodeId": "n3" },
+      { "id": "s3", "startNodeId": "n3", "endNodeId": "n4" }
+    ],
+    "anchors": { "anchor1": "n1", "anchor2": "n4" },
+    "shortDropLimit_ft": 3
+  }
+}
