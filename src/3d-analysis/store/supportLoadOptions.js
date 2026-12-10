@@ -10,7 +10,7 @@ import { codeAllowables } from '../model/codeAllowables.js';
 const MPA_PER_PSI = 0.006894757293168;
 /** Design pressure (MPa gauge) from the case editor. */
 export const pressureMPaOf = (loadCases) => (loadCases?.pressure ? toPsig(loadCases.pressure) * MPA_PER_PSI : 0);
-export const LOAD_CASE_METHODS = new Set(['LOAD_CASES_PCD']);
+export const LOAD_CASE_METHODS = new Set(['LOAD_CASES_PCD', 'FLEX_PCD']); // FLEX_PCD: step S7
 
 export const movementsOf = (nodes = {}) => Object.fromEntries(Object.entries(nodes).filter(([, n]) => n?.imposedMovement_in).map(([id, n]) => [id, n.imposedMovement_in]));
 

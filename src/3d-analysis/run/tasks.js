@@ -23,6 +23,20 @@ export const TASKS = Object.freeze({
     ]);
     return ({ model, options }) => withWeightDefaults((m, verticalAxis) => solveLoadCaseSupportLoads(m, { verticalAxis, cases: options.cases }), model, options);
   },
+  // Flexibility (PCD), step S7: the same cases by PCD's force method; rests hold both ways.
+  'pcd-flex-support-loads': async () => {
+    const [{ withWeightDefaults }, { solveLoadCaseSupportLoads }] = await Promise.all([
+      import('../solvers/supportLoadMethods.js'), import('../solvers/loadCaseSupportLoads.js'),
+    ]);
+    return ({ model, options }) => withWeightDefaults((m, verticalAxis) => solveLoadCaseSupportLoads(m, { verticalAxis, cases: options.cases, solver: 'FLEXIBILITY' }), model, options);
+  },
+  // Nozzle loads from Flexibility (PCD) OPE, step S7 (no consistency run: loads only).
+  'pcd-flex-nozzle-loads': async () => {
+    const [{ applyWeightDefaults }, { solvePcdFlexibility }] = await Promise.all([
+      import('../solvers/weightDefaults.js'), import('../solvers/pcdFlexibility.js'),
+    ]);
+    return ({ model, options: { weightDefaults, ...options } }) => solvePcdFlexibility(weightDefaults?.enabled ? applyWeightDefaults(model, weightDefaults).model : model, { ...options, occasional: null, compare: false });
+  },
   // Nozzle loads from the load cases' OPE (rests lift off, friction), step S6a.
   'pcd-load-case-nozzle-loads': async () => {
     const [{ applyWeightDefaults }, { solvePcdLoadCases }] = await Promise.all([

@@ -18,7 +18,7 @@ const line = (supports, segments = [seg('S1', 'A', 'B', 6000), seg('S2', 'B', 'C
 });
 
 test('frame stays beside equal share, three-moment, (from S3) Frame (PCD) and (from S6a) Load cases (PCD)', () => {
-  assert.deepEqual(SUPPORT_LOAD_METHODS.map((m) => m.id), ['EQUAL_SHARE', 'THREE_MOMENT', 'FRAME_PCD', 'LOAD_CASES_PCD', 'FRAME']);
+  assert.deepEqual(SUPPORT_LOAD_METHODS.map((m) => m.id), ['EQUAL_SHARE', 'THREE_MOMENT', 'FRAME_PCD', 'LOAD_CASES_PCD', 'FLEX_PCD', 'FRAME']);
 });
 
 test('hand check: frame on two equal spans gives 3/8, 10/8, 3/8 of one span weight', () => {
