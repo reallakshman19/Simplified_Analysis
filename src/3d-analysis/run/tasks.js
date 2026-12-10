@@ -16,6 +16,13 @@ export const TASKS = Object.freeze({
     ]);
     return ({ model, options }) => withWeightDefaults((m, verticalAxis) => solvePcdFrameSupportLoads(m, { verticalAxis }), model, options);
   },
+  // Nozzle loads from the PCD frame (weight + heat), step S3b; same weight defaults as support loads.
+  'pcd-nozzle-frame-loads': async () => {
+    const [{ applyWeightDefaults }, { solveNozzleFrameLoads }] = await Promise.all([
+      import('../solvers/weightDefaults.js'), import('../solvers/nozzleFrameLoads.js'),
+    ]);
+    return ({ model, options: { weightDefaults, ...options } }) => solveNozzleFrameLoads(weightDefaults?.enabled ? applyWeightDefaults(model, weightDefaults).model : model, options);
+  },
 });
 
 export async function runTaskInline(task, input) {

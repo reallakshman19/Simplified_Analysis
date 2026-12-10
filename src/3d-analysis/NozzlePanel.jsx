@@ -1,20 +1,10 @@
 import React from 'react';
 import { useAnalysisStore } from './AnalysisStore';
-import { StatusBadge } from '../ui';
 import { NOZZLE_ALLOWABLE_KEYS } from '../core/solvers/gc3d/nozzleCheck.js';
 
-// Imperial storage; SI display factors (in → mm, lbf → N, in-lbf → N·m, psi → MPa).
-const UNITS = {
-  length: { si: 'mm', us: 'in', k: 25.4 },
-  force: { si: 'N', us: 'lbf', k: 4.4482216152605 },
-  moment: { si: 'N·m', us: 'in-lbf', k: 0.1129848290276167 },
-  stress: { si: 'MPa', us: 'psi', k: 0.00689475729316836 },
-};
-const LOAD_KIND = { F_r: 'force', V_L: 'force', V_C: 'force', M_L: 'moment', M_C: 'moment', M_T: 'moment' };
-const LOAD_NOTE = {
-  F_r: 'radial', V_L: 'shear along vessel', V_C: 'shear circumferential',
-  M_L: 'longitudinal moment', M_C: 'circumferential moment', M_T: 'torsion',
-};
+import { UNITS, LOAD_KIND, LOAD_NOTE } from './nozzleUnits.js';
+import NozzleResult from './NozzleResult.jsx';
+import NozzleLoadBasis from './NozzleLoadBasis.jsx';
 
 function NumberInput({ testId, value, kind, isSI, onCommit, placeholder }) {
   const u = UNITS[kind];
@@ -124,39 +114,8 @@ export default function NozzlePanel({ nodeId, node, isSI }) {
               </label>
             ))}
           </div>
-          {check && (
-            <div className="space-y-1" data-testid="3d-simplified-nozzle-result">
-              <div className="flex items-center justify-between">
-                <span className="text-[11px] font-semibold text-slate-300">Nozzle result</span>
-                <StatusBadge status={check.status} />
-              </div>
-              <table className="w-full text-[11px] font-mono">
-                <thead>
-                  <tr className="text-slate-400"><th className="text-left font-normal">Load</th><th className="text-right font-normal">Piping</th><th className="text-right font-normal">Ratio</th></tr>
-                </thead>
-                <tbody>
-                  {NOZZLE_ALLOWABLE_KEYS.map((key) => (
-                    <tr key={key} title={LOAD_NOTE[key]}>
-                      <td>{key} ({unit(LOAD_KIND[key])})</td>
-                      <td className="text-right">{fmt(check.local[key], LOAD_KIND[key])}</td>
-                      <td className="text-right">{Number.isFinite(check.vendor.ratios[key]) ? check.vendor.ratios[key].toFixed(2) : '-'}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-              <div className="flex justify-between text-[11px]">
-                <span className="text-slate-400">MIST ratio</span>
-                <span className="font-mono" data-testid="3d-simplified-nozzle-mist-ratio">{Number.isFinite(check.mist.interactionRatio) ? check.mist.interactionRatio.toFixed(2) : 'needs vessel data'}</span>
-              </div>
-              <div className="flex justify-between text-[11px]">
-                <span className="text-slate-400">Vendor ratio (max)</span>
-                <span className="font-mono" data-testid="3d-simplified-nozzle-vendor-ratio">{check.vendor.status === 'NOT_GIVEN' ? 'not given' : check.vendor.ratio?.toFixed(2)}</span>
-              </div>
-              <p className="m-0 text-[11px] text-slate-400 leading-snug">
-                Loads from the {check.loads.basis === 'LUMPED_ROUTE' ? 'lumped route' : 'per-leg'} result, as magnitudes. Screening only: signs are not tracked; torsion from adjacent legs is not included.
-              </p>
-            </div>
-          )}
+          <NozzleLoadBasis nodeId={nodeId} />
+          {check && <NozzleResult check={check} isSI={isSI} />}
         </>
       )}
     </div>
