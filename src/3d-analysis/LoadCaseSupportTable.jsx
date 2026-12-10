@@ -2,19 +2,45 @@ import React, { useState } from 'react';
 
 const AXES = ['X', 'Y', 'Z'];
 const num = (value, digits = 1) => (Number.isFinite(value) ? (Math.abs(value) < 0.5 * 10 ** -digits ? 0 : value).toFixed(digits) : '—');
-const STATE_CLASS = { holding: 'text-emerald-300', sliding: 'text-sky-300', 'lifted off': 'text-amber-300' };
+const STATE_CLASS = { holding: 'text-emerald-300', sliding: 'text-sky-300', 'lifted off': 'text-amber-300', 'would lift off': 'text-amber-300' };
+const FLEX_ID = 'SL-F-PCD-PHYSICAL-FLEXIBILITY';
+
+/** Flexibility (PCD), step S7: the same frame by Load cases (PCD) with the same two-way rests. */
+function Consistency({ consistency, caseId }) {
+  const rows = consistency.rows.filter((r) => r.caseId === caseId);
+  return (
+    <div data-testid="3d-simplified-flex-consistency" className="space-y-0.5">
+      <p className="m-0 text-[10px] text-slate-300 leading-snug">
+        Against Load cases (PCD) with the same two-way rests, largest difference over all cases: <span data-testid="3d-simplified-flex-consistency-max" className="font-mono">{num(consistency.maxDF_N, 3)} N, {num(consistency.maxDM_Nm, 3)} N·m</span>.
+        Both use PCD's property code, so this is a consistency check, not an independent one.
+      </p>
+      <table className="ws-table">
+        <thead><tr><th className="ws-th">Support</th><th className="ws-th">|F| N</th><th className="ws-th">Largest ΔF N</th><th className="ws-th">Largest ΔM N·m</th></tr></thead>
+        <tbody>
+          {rows.map((r) => (
+            <tr key={r.supportId}><td className="ws-td font-mono text-sky-300">{r.supportId}</td><td className="ws-td font-mono">{num(r.F_N)}</td><td className="ws-td font-mono">{num(r.dF_N, 3)}</td><td className="ws-td font-mono">{num(r.dM_Nm, 3)}</td></tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
 
 /**
  * Load cases (PCD), step S6a: each support's six load parts, its contact state and how its point
  * moves, one case at a time (SUS, OPE, OCC). Signed, global axes: the load the support puts on the pipe.
+ * Flexibility (PCD) (S7) uses it too: no contact states; a rest the model needs to pull down shows as
+ * "would lift off", and the consistency table follows.
  */
 export default function LoadCaseSupportTable({ loadCases }) {
   const [picked, setPicked] = useState('SUS');
   if (!loadCases) return null;
   if (!loadCases.cases.length) {
-    return <p data-testid="3d-simplified-case-table-message" className="m-0 text-[11px] text-amber-300">Load cases (PCD) gave no result: {loadCases.message}</p>;
+    return <p data-testid="3d-simplified-case-table-message" className="m-0 text-[11px] text-amber-300">{loadCases.methodId === FLEX_ID ? 'Flexibility (PCD)' : 'Load cases (PCD)'} gave no result: {loadCases.message}</p>;
   }
   const current = loadCases.cases.find((c) => c.id === picked) ?? loadCases.cases[0];
+  const pulls = new Set((loadCases.pullDowns || []).filter((p) => p.caseId === current.id).map((p) => p.supportId));
+  const stateOf = (r) => r.state ?? (pulls.has(r.supportId) ? 'would lift off' : 'rigid');
   return (
     <div data-testid="3d-simplified-case-table" className="space-y-1">
       <div className="flex items-center gap-1 text-[11px]">
@@ -41,9 +67,9 @@ export default function LoadCaseSupportTable({ loadCases }) {
             {current.rows.map((r) => (
               <tr key={r.supportId} data-testid={`3d-simplified-case-row-${current.id}-${r.supportId}`}>
                 <td className="ws-td font-mono text-sky-300" title={`${r.type} at node ${r.nodeId}`}>{r.supportId}</td>
-                <td className={`ws-td ${STATE_CLASS[r.state] ?? 'text-slate-400'}`} data-testid={`3d-simplified-case-state-${current.id}-${r.supportId}`}
-                  title={r.state ? `Friction limit ${num(r.frictionLimit_N)} N; gap ${num(r.gap_mm, 2)} mm; clearance now ${num(r.clearance_mm, 2)} mm` : 'Rigid in the directions it holds'}>
-                  {r.state ?? 'rigid'}
+                <td className={`ws-td ${STATE_CLASS[stateOf(r)] ?? 'text-slate-400'}`} data-testid={`3d-simplified-case-state-${current.id}-${r.supportId}`}
+                  title={r.state ? `Friction limit ${num(r.frictionLimit_N)} N; gap ${num(r.gap_mm, 2)} mm; clearance now ${num(r.clearance_mm, 2)} mm` : pulls.has(r.supportId) ? 'The model needs this rest to pull the pipe down; a rest cannot, so the pipe lifts off here. Load cases (PCD) shows it.' : 'Rigid in the directions it holds'}>
+                  {stateOf(r)}
                 </td>
                 {AXES.map((a) => <td key={`F${a}`} className="ws-td font-mono">{num(r.F_N[a])}</td>)}
                 {AXES.map((a) => <td key={`M${a}`} className="ws-td font-mono">{num(r.M_Nm[a])}</td>)}
@@ -54,6 +80,7 @@ export default function LoadCaseSupportTable({ loadCases }) {
         </table>
       </div>
       {loadCases.notes.map((note) => <p key={note} className="m-0 text-[10px] text-slate-400 leading-snug">{note}</p>)}
+      {loadCases.consistency && <Consistency consistency={loadCases.consistency} caseId={current.id} />}
     </div>
   );
 }

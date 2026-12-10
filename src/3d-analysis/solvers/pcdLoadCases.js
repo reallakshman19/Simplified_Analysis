@@ -37,7 +37,7 @@ const lower = (v) => String(v || '').toLowerCase();
 const isContact = (s, v) => CONTACT_TYPES.has(lower(s.type)) && s.restraint?.[v] === true && !(s.spring_N_per_mm > 0);
 
 /** Frame input with rests as contacts, and the PCD case list. Plain data. */
-export function loadCaseInput(model = {}, { verticalAxis = 'Z', params = {}, movements_in = {}, occasional = null, pressure_MPa = 0, code = null, elbows = 'ARCS' } = {}) {
+export function loadCaseInput(model = {}, { verticalAxis = 'Z', params = {}, movements_in = {}, occasional = null, pressure_MPa = 0, code = null, elbows = 'ARCS', twoWayRests = false, solverId = 'piping-load-cases' } = {}) {
   const v = verticalAxis.toLowerCase();
   const input = frameInput(model, verticalAxis);
   const { find, acceleration } = input;
@@ -45,7 +45,7 @@ export function loadCaseInput(model = {}, { verticalAxis = 'Z', params = {}, mov
   const nodeOverrides = {}, contactSupports = new Map(), notes = [];
   for (const s of model.supports || []) {
     const id = find(s.nodeId);
-    if (!isContact(s, v) || anchored.has(id)) continue;
+    if (twoWayRests || !isContact(s, v) || anchored.has(id)) continue; // twoWayRests: Flexibility (PCD), which has no contact
     if (contactSupports.has(id)) { notes.push(`Supports ${contactSupports.get(id).id} and ${s.id} share one point; ${contactSupports.get(id).id}'s gap and friction are used.`); continue; }
     contactSupports.set(id, s);
     nodeOverrides[id] = { contact: { axis: v, sign: 1, gapMm: Math.max(0, Number(s.gap_mm) || 0), frictionCoefficient: Math.max(0, Number(s.frictionFactor) || 0) } };
@@ -74,7 +74,7 @@ export function loadCaseInput(model = {}, { verticalAxis = 'Z', params = {}, mov
     ({ geometry, corners } = arcs);
     notes.push(...arcs.notes);
   }
-  const built = { ...input, geometry, corners, cases, ranges: [], baseSettings, contactSupports, E_MPa, thermalStrain, notes };
+  const built = { ...input, solverId, geometry, corners, cases, ranges: [], baseSettings, contactSupports, E_MPa, thermalStrain, notes };
   const setup = codeSetup(model, built, code);
   if (!setup) return { ...built, setup };
   return { ...built, geometry: setup.geometry, ranges: setup.ranges, baseSettings: { ...baseSettings, ...setup.settings }, setup };
@@ -84,15 +84,18 @@ function runCases(input, softAt = []) {
   const springs = { rx: SOFT_ROTATION_NMM_PER_RAD, ry: SOFT_ROTATION_NMM_PER_RAD, rz: SOFT_ROTATION_NMM_PER_RAD };
   const nodeOverrides = { ...input.baseSettings.nodeOverrides };
   for (const id of softAt) nodeOverrides[id] = { ...nodeOverrides[id], springs };
-  return runPcdSolver('piping-load-cases', { geometry: input.geometry, cases: input.cases, ranges: input.ranges, baseSettings: { ...input.baseSettings, nodeOverrides } });
+  return runPcdSolver(input.solverId, { geometry: input.geometry, cases: input.cases, ranges: input.ranges, baseSettings: { ...input.baseSettings, nodeOverrides } });
 }
 
-const solvedCase = (c, tolN) => c?.frame && c.status !== 'UNDEFINED' && Math.abs(c.frame.results?.freeResidualMax ?? Infinity) <= tolN;
+// Load cases reports freeResidualMax; Flexibility (PCD) reports its equilibrium residual in diagnostics.
+const residualOf = (r) => r?.freeResidualMax ?? r?.diagnostics?.equilibriumResidualScaledN ?? Infinity;
+const solvedCase = (c, tolN) => c?.frame && c.status !== 'UNDEFINED' && Math.abs(residualOf(c.frame.results)) <= tolN;
 
 /**
  * @param {object} model 3D Calc model contract (mm)
  * @param {object} options verticalAxis; params {E_psi, alpha_in_in_F, deltaT_F}; movements_in {nodeId: {x, y, z}} in inches;
- *   occasional {enabled, gx, gy, gz}; pressure_MPa; code (model/codeAllowables.js) to add code stress
+ *   occasional {enabled, gx, gy, gz}; pressure_MPa; code (model/codeAllowables.js) to add code stress;
+ *   elbows 'ARCS' | 'CHORDS'; twoWayRests and solverId for Flexibility (PCD) (pcdFlexibility.js)
  */
 export function solvePcdLoadCases(model = {}, options = {}) {
   const out = { methodId: LOAD_CASES_METHOD_ID, status: 'UNDEFINED', cases: [], anchors: {}, notes: [], message: null };
