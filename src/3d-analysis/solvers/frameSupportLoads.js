@@ -8,6 +8,9 @@ const ROT = ['rx', 'ry', 'rz'];
 const E_MPA = 203000; // weight case only: E scales deflection, not reactions, on a uniform-E model
 const SOFT_ROTATION_NMM_PER_RAD = 1000; // 1 N·m/rad: only when the model would otherwise spin freely
 const COINCIDENT_MM = 1e-6;
+// An anchor holds all six directions, whatever per-direction flags it carries
+// (the Sketcher's default leaves rx/ry/rz unticked, which would pin it).
+const holdsAll = (support) => String(support.type || '').toLowerCase() === 'anchor';
 
 function point(node) { const p = node?.point || {}; return [p.x_mm, p.y_mm, p.z_mm].map(Number); }
 
@@ -28,7 +31,7 @@ function buildGeometry(model, verticalAxis, supportMap, find, pointSegments, mas
   for (const s of model.segments || []) if (pointSegments.has(s.id)) nodeMass.set(find(s.startNode), (nodeMass.get(find(s.startNode)) || 0) + masses.get(s.id).knownMass_kg);
   for (const support of supportMap.values()) {
     const id = find(support.nodeId), held = restraintOf.get(id) || {};
-    for (const k of [...AXES, ...ROT]) if (support.restraint?.[k] === true) held[k] = true;
+    for (const k of [...AXES, ...ROT]) if (holdsAll(support) || support.restraint?.[k] === true) held[k] = true;
     restraintOf.set(id, held);
   }
   const ids = [...new Set(Object.keys(model.nodes || {}).map(find))];
@@ -65,8 +68,15 @@ export function solveFrameSupportLoads(model = {}, { verticalAxis = 'Z' } = {}) 
   let result = { status: 'UNDEFINED', warnings: [] }, softSprings = false;
   if (missingSection.length) diagnostics.push({ severity: 'warn', code: 'SUPPORT_LOAD_FRAME_SECTION_MISSING', message: `${missingSection.length} segment(s) have no pipe size, so the frame cannot be built. Set OD and wall (or turn on weight defaults).`, data: { segmentIds: missingSection.map((s) => s.id) } });
   else {
+    // A free spin shows either as a singular matrix or as a solve that is out of balance.
+    const tolN = Math.max(0.01, 1e-6 * [...masses.values()].reduce((sum, m) => sum + m.knownWeight_N, 0));
+    const spins = (r) => (r.status === 'UNDEFINED' && /Singular|zero-stiffness/u.test(r.warnings.at(-1) || '')) || (r.status !== 'UNDEFINED' && !(Math.abs(r.freeForceResidualN ?? 0) <= tolN));
     result = solve(geometry, acceleration, []);
-    if (result.status === 'UNDEFINED' && /Singular|zero-stiffness/u.test(result.warnings.at(-1) || '')) { result = solve(geometry, acceleration, supportedIds); softSprings = result.status !== 'UNDEFINED'; }
+    if (spins(result)) { result = solve(geometry, acceleration, supportedIds); softSprings = result.status !== 'UNDEFINED'; }
+    if (result.status !== 'UNDEFINED' && !(Math.abs(result.freeForceResidualN ?? 0) <= tolN)) {
+      diagnostics.push({ severity: 'warn', code: 'SUPPORT_LOAD_FRAME_NOT_IN_BALANCE', message: `The frame solve is out of balance by ${Math.round(result.freeForceResidualN)} N, so its loads are not shown. Check the supports: the pipe may be free to move.`, data: { freeForceResidualN: result.freeForceResidualN } });
+      result = { status: 'UNDEFINED', warnings: [...result.warnings, 'out of balance'] };
+    }
     if (result.status === 'UNDEFINED') diagnostics.push({ severity: 'warn', code: 'SUPPORT_LOAD_FRAME_NOT_SOLVED', message: `The frame could not be solved: ${result.warnings.at(-1)}`, data: {} });
   }
 
@@ -100,7 +110,7 @@ export function solveFrameSupportLoads(model = {}, { verticalAxis = 'Z' } = {}) 
         'Vertical support load from a linear elastic 3D frame (stiffness) solve of the weight case only: no thermal, pressure, friction, wind or seismic load.',
         'Same segment weights as the other methods, applied as uniform load along each pipe; a zero-length component\'s weight is a point load at its node.',
         `Every pipe has its own OD and wall; E = ${E_MPA} MPa throughout. Valves and flanges are as stiff as the pipe.`,
-        'Supports are two-way and hold only the directions they declare; a support that pulls down is flagged, not released.',
+        'An anchor holds all six directions. Other supports are two-way and hold only the directions they declare; a support that pulls down is flagged, not released.',
         softSprings ? 'The supports alone let the pipe spin about its own axis, so a very soft rotation spring (1 N·m/rad) was added at each support; it carries almost nothing.' : 'No artificial springs were needed.',
       ],
       formulas: [...MASS_FORMULAS, { id: FRAME_METHOD_ID, expression: 'K·u = F (12-DOF Euler–Bernoulli frame elements); support reaction = K·u − F at held DOF' }],
