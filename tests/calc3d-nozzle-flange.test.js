@@ -5,7 +5,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { solveGC3D } from '../src/solvers/3d/solveGC3D.js';
 import { parseCalc3DProject, buildCalc3DProject } from '../src/3d-analysis/project/calc3DProject.js';
-import { flangeFrom3DSolver } from '../src/3d-analysis/project/pipeSolver3DImport.js';
+import { flangeFrom3DSolver, pipeSolver3DToCalc3D } from '../src/3d-analysis/project/pipeSolver3DImport.js';
 import { PIPE_SOLVER_MOCKS } from '../src/calc-extended/mocks/pipeSolverMocks.js';
 import { runExtendedSolver } from '../src/calc-extended/solver/ExtendedSolver.js';
 import { runLumpedMethodFor3DCalc } from '../src/core/solvers/gc3d/calcMethods.js';
@@ -44,7 +44,16 @@ for (const fixture of PIPE_SOLVER_MOCKS['3d']) {
   for (const methodology of ['GUIDED_CANTILEVER', '2D_BUNDLE']) {
     test(`3D Solver ${fixture.id} (${methodology}): the same flange screen in 3D Calc`, () => {
       const { mine } = sameAs3DSolver(fixture.inputs, methodology, fixture.id);
-      assert.equal(mine.loads, fixture.inputs.vessel.vendorNozzleLoads ? 'TYPED' : 'ARM');
+      assert.equal(mine.loads, fixture.inputs.vessel.vendorNozzleLoads ? 'METHOD' : 'ARM');
+      // S9b: with vendor nozzle loads, the 3D Solver's MIST (which needs them) is the same in 3D Calc.
+      if (fixture.inputs.vessel.vendorNozzleLoads) {
+        const direct = runExtendedSolver({ ...fixture.inputs, methodology }).mist;
+        const check = viaCalc(fixture.inputs, methodology).out.checks[0];
+        assert.equal(check.loads.basis, 'TYPED');
+        assert.equal(check.mist.status, direct.status);
+        near(check.mist.interactionRatio, direct.interactionRatio, 'MIST ratio', 1e-12);
+        near(check.mist.interactionRatio, fixture.expectations[methodology].mist.interactionRatio, 'MIST fixture pin', 1e-9);
+      }
       if (fixture.expectations[methodology].flange.equivalentLoad !== undefined) near(mine.equivalentLoad, fixture.expectations[methodology].flange.equivalentLoad, 'fixture pin');
     });
   }
@@ -180,13 +189,15 @@ test('a nozzle without a flange gives the same result as before S9a; a flange ov
   assert.ok(out.diagnostics.some((d) => d.code === 'NOZZLE_CHECK_FAIL' && /flange Koves ratio/.test(d.message)));
 });
 
-test('old 3D Solver vessel flange: typed loads when all three vendor loads are given, else shear x arm', () => {
+test('old 3D Solver vessel flange: the typed nozzle loads when all three vendor loads are given, else shear x arm', () => {
   assert.equal(flangeFrom3DSolver({}), null);
   assert.deepEqual(flangeFrom3DSolver({ flangeClass: 300, designPress: 435, momentArm: 24, F_M: 1.2, gasketType: 'FLAT_RING' }, { F_r: 1 }),
     { ratingClass: 300, designPress_psi: 435, F_M: 1.2, gasket: 'FLAT_RING', loads: 'ARM', momentArm_in: 24 });
-  assert.deepEqual(flangeFrom3DSolver({ flangeClass: 300 }, { F_r: 1, M_l: 2, M_c: 3 }), { ratingClass: 300, loads: 'TYPED', typed: { F_r: 1, M_L: 2, M_C: 3 } });
-  // Vendor nozzle loads are kept as flange loads even with no flange data (never dropped).
-  assert.deepEqual(flangeFrom3DSolver({}, { F_r: 1, M_l: 2, M_c: 3 }), { loads: 'TYPED', typed: { F_r: 1, M_L: 2, M_C: 3 } });
+  assert.deepEqual(flangeFrom3DSolver({ flangeClass: 300 }, { F_r: 1, M_l: 2, M_c: 3 }), { ratingClass: 300, loads: 'METHOD' });
+  assert.equal(flangeFrom3DSolver({}, { F_r: 1, M_l: 2, M_c: 3 }), null);
+  // Vendor loads without flange data are kept on the nozzle as its typed loads (never dropped).
+  const bare = pipeSolver3DToCalc3D({ ...pilot, vessel: { vendorNozzleLoads: { F_r: 1, M_l: 2, M_c: 3 } } }, 'GUIDED_CANTILEVER').nodeExtras.n1.nozzle;
+  assert.deepEqual([bare.loadsFrom, bare.typedLoads, bare.flange], ['TYPED', { F_r: 1, M_L: 2, M_C: 3 }, undefined]);
   const { converted } = viaCalc(pilot, 'GUIDED_CANTILEVER');
   assert.ok(converted.notes.some((n) => /Flange data moved to that nozzle's flange screen, on shear x moment arm/.test(n)));
 });

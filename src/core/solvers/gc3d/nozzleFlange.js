@@ -16,7 +16,7 @@ import { lookupGasketG, DEFAULT_GASKET, GASKET_TYPES } from '../../../calc-exten
 
 export const NOZZLE_FLANGE_LOADS = Object.freeze(['METHOD', 'TYPED', 'ARM']);
 export const NOZZLE_FLANGE_LOAD_LABELS = Object.freeze({
-  METHOD: 'Nozzle loads of the method',
+  METHOD: 'The nozzle check loads (method or typed)',
   TYPED: 'Typed loads (F_r, M_L, M_C)',
   ARM: 'Advanced: shear x moment arm (old 3D Solver)',
 });

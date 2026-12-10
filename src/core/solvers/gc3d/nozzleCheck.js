@@ -12,6 +12,8 @@
  * Screening only: signs are not tracked, and torsion from adjacent legs is not included.
  * Step S9a: a nozzle may carry a flange (nozzleFlange.js, the 3D Solver's Koves screen), and its
  * vendor comparison takes a combine rule and signed limits (nozzleVendor.js).
+ * Step S9b: a nozzle may take typed loads in its local axes (loadsFrom 'TYPED'), as the 3D Solver
+ * took its vendor nozzle loads for MIST and the flange; they replace the method's loads there.
  */
 import designStress from '../../../calc-extended/db/design_stress.json' with { type: 'json' };
 import pipeProps from '../../../calc-extended/db/pipe_properties.json' with { type: 'json' };
@@ -57,14 +59,16 @@ export function nozzleOf(nodeId, { nodes = {}, segments = [], params = {} } = {}
     allowablesNegative: limits(raw.allowablesNegative),
     interaction: INTERACTION_METHODS.includes(raw.interaction) ? raw.interaction : 'max',
     flange: nozzleFlangeOf(raw.flange),
+    typedLoads: raw.loadsFrom === 'TYPED' ? Object.fromEntries(NOZZLE_ALLOWABLE_KEYS.map((k) => [k, num(raw.typedLoads?.[k]) ?? 0])) : null,
     pipe: { nps: seg?.nps ?? seg?.pipe?.nps ?? null, material: seg?.material ?? '' },
   };
 }
 
 /** MIST, vendor and (when the nozzle has one) flange checks at one nozzle. */
 export function checkNozzle(nozzle, loads, { temperature_F = null, pressure_psi = null } = {}) {
-  const local = toNozzleLocal(loads, nozzle);
-  const signedLocal = loads.signed ? toNozzleLocal(loads.signed, nozzle) : null;
+  const typed = loads.basis === 'TYPED' ? loads.typed : null;
+  const local = typed ? Object.fromEntries(Object.entries(typed).map(([k, v]) => [k, Math.abs(v)])) : toNozzleLocal(loads, nozzle);
+  const signedLocal = typed || (loads.signed ? toNozzleLocal(loads.signed, nozzle) : null);
   const shell = mistShell({
     R: nozzle.vesselOD_in === null ? null : nozzle.vesselOD_in / 2, T: nozzle.vesselThk_in,
     r: nozzle.nozzleOD_in === null ? null : nozzle.nozzleOD_in / 2, f: nozzle.allowStress_psi,
@@ -96,20 +100,21 @@ export function runNozzleChecks({ nodes = {}, segments = [], params = {}, legRes
   for (const nodeId of Object.keys(nodes)) {
     const nozzle = nozzleOf(nodeId, { nodes, segments, params });
     if (!nozzle) continue;
-    if (frame?.pending) {
+    const typed = nozzle.typedLoads ? { basis: 'TYPED', typed: nozzle.typedLoads } : null;
+    if (!typed && frame?.pending) {
       pending = true;
       diagnostics.push({ severity: 'INFO', code: 'NOZZLE_LOADS_RUNNING', message: `Nozzle ${nodeId}: the frame loads are running; the check appears when they end.`, data: { nodeId } });
       continue;
     }
-    if (frame && !frameAnchorLoads(nodeId, frame)) {
+    if (!typed && frame && !frameAnchorLoads(nodeId, frame)) {
       diagnostics.push({ severity: 'WARNING', code: 'NOZZLE_CHECK_NOT_RUN', message: `Nozzle ${nodeId}: not checked; ${frame.message || 'the frame gave no load at this anchor.'}`, data: { nodeId } });
       continue;
     }
-    if (lumped && !lumped.axes) {
+    if (!typed && lumped && !lumped.axes) {
       diagnostics.push({ severity: 'WARNING', code: 'NOZZLE_CHECK_NOT_RUN', message: `Nozzle ${nodeId}: not checked; the lumped route did not run.`, data: { nodeId } });
       continue;
     }
-    const loads = frame ? frameAnchorLoads(nodeId, frame) : lumped ? lumpedAnchorLoads(nodeId, { nodes, segments, lumped }) : perLegAnchorLoads(nodeId, { nodes, segments, legResults });
+    const loads = typed || (frame ? frameAnchorLoads(nodeId, frame) : lumped ? lumpedAnchorLoads(nodeId, { nodes, segments, lumped }) : perLegAnchorLoads(nodeId, { nodes, segments, legResults }));
     const check = checkNozzle(nozzle, loads, { temperature_F: num(params.designTemp_F), pressure_psi: flangePressure_psi });
     checks.push(check);
     if (check.status === 'FAIL') {
