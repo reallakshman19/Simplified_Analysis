@@ -1,0 +1,77 @@
+// Step S2 of docs/PLAN_3D_ONE_TAB_2026-12-10.md: the vendored PCD frame solver, run through
+// src/core/pcd/pcdApi.js, against closed-form beam results worked by hand (not PCD's own
+// fixtures). 6" Sch 40 pipe: OD 168.3 mm, wall 7.11 mm, E = 200,000 MPa.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync, readdirSync, statSync } from 'node:fs';
+import { join, relative, sep } from 'node:path';
+import { runPcdSolver, pcdSolverIds, createPipeDataDb, fromCsv, enrichWithPipeData, resolveConnectivity, toCanonicalGeometry } from '../src/core/pcd/pcdApi.js';
+
+const OD = 168.3, WALL = 7.11, E = 200000, ID = OD - 2 * WALL;
+const I = (Math.PI / 64) * (OD ** 4 - ID ** 4); // 11,716,231 mm⁴
+const A = (Math.PI / 4) * (OD ** 2 - ID ** 2); // 3,600.46 mm²
+const seg = (id, startNodeId, endNodeId, massKgPerM = 0) => ({ id, type: 'PIPE', startNodeId, endNodeId, diameter: OD, thickness: WALL, material: 'Carbon Steel', meta: { massKgPerM } });
+const node = (id, x, restraint) => ({ id, x, y: 0, z: 0, ...(restraint ? { restraint } : {}) });
+const held = (dofs) => Object.fromEntries(['x', 'y', 'z', 'rx', 'ry', 'rz'].map((k) => [k, dofs.includes(k)]));
+const BASE = { accelerationMmS2: [0, 0, 0], modulusMPa: E, shearModulusMPa: 80000, thermalStrain: 0, thermalEnabled: false };
+const near = (actual, expected, label, rel = 1e-9) => assert.ok(Math.abs(actual - expected) <= rel * Math.max(1, Math.abs(expected)), `${label}: ${actual} vs ${expected}`);
+const frame = (geometry, settings) => {
+  const r = runPcdSolver('spatial-frame-3d', { geometry: { unit: 'mm', ...geometry }, settings: { ...BASE, ...settings } });
+  assert.equal(r.status, 'CALCULATED', JSON.stringify(r.warnings));
+  return r.results.nodeResults;
+};
+
+test('cantilever, tip load P: deflection PL³/3EI, anchor reaction P and moment PL', () => {
+  const P = 1000, L = 3000;
+  const n = frame({ nodes: [node('A', 0, 'ANCHOR'), node('B', L)], segments: [seg('P', 'A', 'B')] }, { nodeOverrides: { B: { loads: { z: -P } } } });
+  near(n.B.displacement[2], -(P * L ** 3) / (3 * E * I), 'tip deflection (3.8408 mm)');
+  near(n.A.reaction[2], P, 'vertical reaction');
+  near(Math.abs(n.A.reaction[4]), P * L, 'fixed-end moment');
+});
+
+test('two equal spans under self-weight: 3/8, 10/8, 3/8 of wL', () => {
+  const L = 6000, w = 10 * 10000 / 1e3 / 1e3; // 10 kg/m at 10 m/s² = 0.1 N/mm
+  const n = frame(
+    { nodes: [node('A', 0), node('B', L), node('C', 2 * L)], segments: [seg('S1', 'A', 'B', 10), seg('S2', 'B', 'C', 10)] },
+    { accelerationMmS2: [0, 0, -10000], nodeOverrides: { A: { restraint: held(['x', 'y', 'z', 'rx']) }, B: { restraint: held(['y', 'z']) }, C: { restraint: held(['y', 'z']) } } },
+  );
+  near(n.A.reaction[2], (3 / 8) * w * L, 'end A (225 N)');
+  near(n.B.reaction[2], (10 / 8) * w * L, 'middle B (750 N)');
+  near(n.C.reaction[2], (3 / 8) * w * L, 'end C (225 N)');
+});
+
+test('pipe anchored at both ends, heated: axial force E·A·ε', () => {
+  const strain = 0.001;
+  const n = frame({ nodes: [node('A', 0, 'ANCHOR'), node('B', 6000, 'ANCHOR')], segments: [seg('P', 'A', 'B')] }, { thermalEnabled: true, thermalStrain: strain });
+  near(Math.abs(n.A.reaction[0]), E * A * strain, 'axial force (720,091 N)');
+  near(n.A.reaction[0], -n.B.reaction[0], 'equal and opposite');
+});
+
+test('guided cantilever, end rotations held, lateral load P: deflection PL³/12EI, end moments PL/2', () => {
+  const P = 1000, L = 3000;
+  const n = frame({ nodes: [node('A', 0, 'ANCHOR'), node('B', L)], segments: [seg('P', 'A', 'B')] }, { nodeOverrides: { B: { restraint: held(['rx', 'ry', 'rz']), loads: { y: P } } } });
+  near(n.B.displacement[1], (P * L ** 3) / (12 * E * I), 'guided deflection (0.9602 mm)');
+  near(Math.abs(n.A.reaction[5]), (P * L) / 2, 'moment at A');
+  near(Math.abs(n.B.reaction[5]), (P * L) / 2, 'moment at B');
+});
+
+test('the gate exposes the data API and the solvers 3D Calc will use', () => {
+  for (const fn of [createPipeDataDb, fromCsv, enrichWithPipeData, resolveConnectivity, toCanonicalGeometry, runPcdSolver]) assert.equal(typeof fn, 'function');
+  const ids = pcdSolverIds();
+  for (const id of ['spatial-frame-3d', 'piping-load-cases', 'physical-flexibility-3d', 'physical-flexibility-cases']) assert.ok(ids.includes(id), id);
+});
+
+test('only src/core/pcd/pcdApi.js imports from the vendored PCD folder', () => {
+  const offenders = [];
+  const walk = (dir) => {
+    for (const name of readdirSync(dir)) {
+      const p = join(dir, name);
+      if (statSync(p).isDirectory()) { if (!p.endsWith(join('src', 'vendors'))) walk(p); continue; }
+      if (!/\.(js|jsx|mjs)$/.test(name)) continue;
+      const rel = relative(process.cwd(), p).split(sep).join('/');
+      if (rel !== 'src/core/pcd/pcdApi.js' && /vendors\/pcd\//.test(readFileSync(p, 'utf8'))) offenders.push(rel);
+    }
+  };
+  walk(join(process.cwd(), 'src'));
+  assert.deepEqual(offenders, []);
+});

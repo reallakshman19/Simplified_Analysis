@@ -3,7 +3,7 @@ import {
   enrichWithPipeData,
   resolveConnectivity,
   toCanonicalGeometry,
-} from '../../../vendors/pipe-component-data/src/index.js';
+} from '../../pcd/pcdApi.js';
 
 /**
  * Map a pipe-component-data canonical projection (simplified-canonical-geometry/v1)

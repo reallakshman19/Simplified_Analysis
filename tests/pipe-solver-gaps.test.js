@@ -208,7 +208,7 @@ test('Phase 1: runtime stores, splits, logs, diagnostics, and RVM imports avoid 
   const allowed = new Set([
     path.normalize('src/reporting/index.js'),
   ]);
-  const vendorPrefix = path.normalize('src/vendors/pipe-component-data');
+  const vendorPrefix = path.normalize('src/vendors/pcd');
   const offending = [];
   function scan(dir) {
     for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
