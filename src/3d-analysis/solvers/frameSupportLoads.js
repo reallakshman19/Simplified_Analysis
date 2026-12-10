@@ -3,6 +3,16 @@ import { segmentMass, segmentLoadRow, MASS_FORMULAS, GRAVITY_M_S2 } from './segm
 import { finishSupportLoads } from './supportLoadResult.js';
 
 export const FRAME_METHOD_ID = 'SL-F-SPATIAL-FRAME-WEIGHT';
+/**
+ * The solver behind the frame method. Simplified's own frame is the default; the PCD frame
+ * (pcdFrameSupportLoads.js, step S3) passes its own, so this file never loads the PCD copy.
+ * solve(geometry, settings) returns { status, warnings, nodeResults, freeForceResidualN }.
+ */
+export const SIMPLIFIED_FRAME_ENGINE = Object.freeze({
+  methodId: FRAME_METHOD_ID,
+  upstreamMethod: 'Simplified SPATIAL_LINEAR_ELASTIC_FRAME',
+  solve: (geometry, settings) => solveSpatialFrame(geometry, settings),
+});
 const AXES = ['x', 'y', 'z'];
 const ROT = ['rx', 'ry', 'rz'];
 const E_MPA = 203000; // weight case only: E scales deflection, not reactions, on a uniform-E model
@@ -44,10 +54,11 @@ function buildGeometry(model, verticalAxis, supportMap, find, pointSegments, mas
   return { geometry: { unit: 'mm', material: 'Carbon Steel', tInstall: 70, tOperate: 70, nodes, segments }, acceleration, supportedIds: [...restraintOf.keys()] };
 }
 
-function solve(geometry, acceleration, springsAt) {
+function solve(engine, geometry, acceleration, springsAt) {
   const springs = Object.fromEntries(ROT.map((k) => [k, SOFT_ROTATION_NMM_PER_RAD]));
   const nodeOverrides = Object.fromEntries(springsAt.map((id) => [id, { springs }]));
-  return solveSpatialFrame(geometry, { accelerationMmS2: acceleration, modulusMPa: E_MPA, thermalStrain: 0, fluidDensityKgM3: 0, insulationMm: 0, linearSolver: 'dense', nodeOverrides });
+  // Weight case only: E, no thermal strain, no density (each segment carries its own mass).
+  return engine.solve(geometry, { accelerationMmS2: acceleration, modulusMPa: E_MPA, thermalStrain: 0, thermalEnabled: false, fluidDensityKgM3: 0, insulationMm: 0, linearSolver: 'dense', nodeOverrides });
 }
 
 /**
@@ -55,7 +66,8 @@ function solve(geometry, acceleration, springsAt) {
  * using the same segment weights as the other methods. Supports are two-way (a support
  * may pull down; it is flagged, not released) and hold only the directions they declare.
  */
-export function solveFrameSupportLoads(model = {}, { verticalAxis = 'Z' } = {}) {
+export function solveFrameSupportLoads(model = {}, { verticalAxis = 'Z', engine = SIMPLIFIED_FRAME_ENGINE } = {}) {
+  const methodId = engine.methodId;
   const v = verticalAxis.toLowerCase(), vIndex = AXES.indexOf(v);
   const diagnostics = [];
   const supportMap = new Map((model.supports || []).map((s) => [s.nodeId, { supportId: s.id, nodeId: s.nodeId, type: s.type, restraint: s.restraint, frictionFactor: s.frictionFactor, knownReaction_N: 0, incomplete: false, released: false, pullsDown: false, notVertical: s.restraint?.[v] === false, assignedSegments: [], routeIds: [] }]));
@@ -71,8 +83,8 @@ export function solveFrameSupportLoads(model = {}, { verticalAxis = 'Z' } = {}) 
     // A free spin shows either as a singular matrix or as a solve that is out of balance.
     const tolN = Math.max(0.01, 1e-6 * [...masses.values()].reduce((sum, m) => sum + m.knownWeight_N, 0));
     const spins = (r) => (r.status === 'UNDEFINED' && /Singular|zero-stiffness/u.test(r.warnings.at(-1) || '')) || (r.status !== 'UNDEFINED' && !(Math.abs(r.freeForceResidualN ?? 0) <= tolN));
-    result = solve(geometry, acceleration, []);
-    if (spins(result)) { result = solve(geometry, acceleration, supportedIds); softSprings = result.status !== 'UNDEFINED'; }
+    result = solve(engine, geometry, acceleration, []);
+    if (spins(result)) { result = solve(engine, geometry, acceleration, supportedIds); softSprings = result.status !== 'UNDEFINED'; }
     if (result.status !== 'UNDEFINED' && !(Math.abs(result.freeForceResidualN ?? 0) <= tolN)) {
       diagnostics.push({ severity: 'warn', code: 'SUPPORT_LOAD_FRAME_NOT_IN_BALANCE', message: `The frame solve is out of balance by ${Math.round(result.freeForceResidualN)} N, so its loads are not shown. Check the supports: the pipe may be free to move.`, data: { freeForceResidualN: result.freeForceResidualN } });
       result = { status: 'UNDEFINED', warnings: [...result.warnings, 'out of balance'] };
@@ -88,7 +100,11 @@ export function solveFrameSupportLoads(model = {}, { verticalAxis = 'Z' } = {}) 
     const id = find(support.nodeId), r = solved ? result.nodeResults[id] : null;
     support.incomplete = incomplete || !solved;
     if (!r) continue;
-    support.knownReaction_N = r.reaction[vIndex] / sharing.get(id);
+    const share = sharing.get(id);
+    support.knownReaction_N = r.reaction[vIndex] / share;
+    // All six reaction parts at the support, global axes: forces in N, moments in N·m.
+    const [fx, fy, fz, mx, my, mz] = r.reaction.map((value, i) => value / share / (i < 3 ? 1 : 1000));
+    support.reactionComponents = { fx_N: fx, fy_N: fy, fz_N: fz, mx_Nm: mx, my_Nm: my, mz_Nm: mz };
     support.pullsDown = support.knownReaction_N < -0.5;
     support.assignedSegments = (model.segments || []).filter((s) => find(s.startNode) === id || find(s.endNode) === id).map((s) => s.id);
     if (softSprings) maxSpringMomentNmm = Math.max(maxSpringMomentNmm, ...r.reaction.slice(3).map(Math.abs));
@@ -98,13 +114,13 @@ export function solveFrameSupportLoads(model = {}, { verticalAxis = 'Z' } = {}) 
   for (const w of solved ? result.warnings.slice(1) : []) diagnostics.push({ severity: 'info', code: 'SUPPORT_LOAD_FRAME_NOTE', message: w, data: {} });
 
   const supportNodeIds = solved ? [...supportMap.values()].filter((s) => !s.notVertical).map((s) => s.nodeId) : [];
-  const segmentLoads = (model.segments || []).map((s) => ({ ...segmentLoadRow(s, masses.get(s.id)), supportNodeIds, reactionShare_N: null, knownReactionShare_N: null, formulaIds: [...MASS_FORMULAS.map((f) => f.id), FRAME_METHOD_ID] }));
+  const segmentLoads = (model.segments || []).map((s) => ({ ...segmentLoadRow(s, masses.get(s.id)), supportNodeIds, reactionShare_N: null, knownReactionShare_N: null, formulaIds: [...MASS_FORMULAS.map((f) => f.id), methodId] }));
   for (const s of model.segments || []) if (masses.get(s.id).incomplete) diagnostics.push({ severity: 'warn', code: 'SUPPORT_LOAD_MASS_UNRESOLVED', message: `Segment ${s.id} has unresolved mass terms. Review its dimensions, densities and component weight.`, data: { segmentId: s.id, missingMassTerms: masses.get(s.id).missingMassTerms } });
 
   return {
     ...finishSupportLoads({
-      methodId: FRAME_METHOD_ID,
-      upstreamMethod: 'Simplified SPATIAL_LINEAR_ELASTIC_FRAME',
+      methodId,
+      upstreamMethod: engine.upstreamMethod,
       verticalAxis,
       assumptions: [
         'Vertical support load from a linear elastic 3D frame (stiffness) solve of the weight case only: no thermal, pressure, friction, wind or seismic load.',
@@ -113,7 +129,7 @@ export function solveFrameSupportLoads(model = {}, { verticalAxis = 'Z' } = {}) 
         'An anchor holds all six directions. Other supports are two-way and hold only the directions they declare; a support that pulls down is flagged, not released.',
         softSprings ? 'The supports alone let the pipe spin about its own axis, so a very soft rotation spring (1 N·m/rad) was added at each support; it carries almost nothing.' : 'No artificial springs were needed.',
       ],
-      formulas: [...MASS_FORMULAS, { id: FRAME_METHOD_ID, expression: 'K·u = F (12-DOF Euler–Bernoulli frame elements); support reaction = K·u − F at held DOF' }],
+      formulas: [...MASS_FORMULAS, { id: methodId, expression: 'K·u = F (12-DOF Euler–Bernoulli frame elements); support reaction = K·u − F at held DOF' }],
       segmentLoads, supportMap, routes: [], diagnostics,
     }),
     frame: { status: result.status, softRotationSprings: softSprings, freeForceResidualN: result.freeForceResidualN ?? null },

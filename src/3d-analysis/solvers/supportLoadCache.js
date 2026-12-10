@@ -12,8 +12,15 @@ const KEEP = 12;
 const cache = new Map();
 let solves = 0;
 
+const keyOf = (model, { method = DEFAULT_SUPPORT_LOAD_METHOD, verticalAxis = 'Z', weightDefaults = null } = {}) => JSON.stringify([method, verticalAxis, weightDefaults ?? null, model]);
+const remember = (key, result) => {
+  cache.delete(key);
+  cache.set(key, result);
+  if (cache.size > KEEP) cache.delete(cache.keys().next().value);
+};
+
 export function solveSupportLoadsCached(model = {}, { method = DEFAULT_SUPPORT_LOAD_METHOD, verticalAxis = 'Z', weightDefaults = null } = {}) {
-  const key = JSON.stringify([method, verticalAxis, weightDefaults ?? null, model]);
+  const key = keyOf(model, { method, verticalAxis, weightDefaults });
   if (cache.has(key)) {
     const hit = cache.get(key);
     cache.delete(key);
@@ -22,9 +29,13 @@ export function solveSupportLoadsCached(model = {}, { method = DEFAULT_SUPPORT_L
   }
   const result = solveSupportLoads(model, { method, verticalAxis, weightDefaults });
   solves += 1;
-  cache.set(key, result);
-  if (cache.size > KEEP) cache.delete(cache.keys().next().value);
+  remember(key, result);
   return result;
+}
+
+/** Store a background method's finished result (Frame (PCD)) in place of its "running" rows. */
+export function primeSupportLoadCache(model, options, result) {
+  remember(keyOf(model, options), result);
 }
 
 /** How many real solves ran (for tests). */

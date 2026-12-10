@@ -9,10 +9,13 @@ import { useAppStore } from '../../store/appStore.js';
 import { publishActiveReportContext } from '../../reporting/publishActiveReportContext.js';
 import { build3DSimplifiedModelContract, validate3DSimplifiedModelContract, build3DSimplifiedModelSummary, build3DSimplifiedPropertySummary } from '../model/3dSimplifiedModelContract.js';
 import { solveSupportLoadsCached } from '../solvers/supportLoadCache.js';
+import { cancelBackgroundSupportLoads, startBackgroundSupportLoads } from './backgroundSupportLoads.js';
 import { runNozzleChecks } from '../../core/solvers/gc3d/nozzleCheck.js';
 import { CALC_METHODS, isLumpedMethod, applyForceConventionToLegs, runLumpedMethodFor3DCalc } from '../../core/solvers/gc3d/calcMethods.js';
 import { solveByTopologyRouterSync } from '../../core/solvers/routing/solveByTopologyRouter.js';
 import { create3DSimplifiedReport } from '../reporting/create3DSimplifiedReport.js';
+
+export { lastBackgroundRun } from './backgroundSupportLoads.js';
 
 let paused = 0;
 
@@ -25,7 +28,9 @@ export function withRunsPaused(fn) {
 export function createRunAnalysis(set, get) {
   return function runAnalysis() {
     if (paused > 0) return;
-    set({ analysisRevision: (get().analysisRevision || 0) + 1 });
+    cancelBackgroundSupportLoads();
+    const revision = (get().analysisRevision || 0) + 1;
+    set({ analysisRevision: revision, backgroundRun: null });
     get().clearLog();
     const { nodes, segments, params, includeSIF, fittingData, importDiagnostics, expansionRule, calcMethod, forceConvention, ignoreShortDrops, frictionFactor, verticalAxis } = get();
     const resolvedSettings = useAppStore.getState().getResolvedEngineeringSettings();
@@ -94,26 +99,31 @@ export function createRunAnalysis(set, get) {
       useAppStore.getState().markResultsStale();
       return;
     }
-    const supportLoads = solveSupportLoadsCached(model, { method: get().supportLoadMethod, verticalAxis: get().verticalAxis, weightDefaults: get().weightDefaults });
-    const report = create3DSimplifiedReport({
-      model, supportLoads, validation, gc3dStatus: status, gc3dDiagnostics: diagnostics,
-      calcMethod: { id: calcMethod, label: CALC_METHODS.find((m) => m.id === calcMethod)?.label, short: CALC_METHODS.find((m) => m.id === calcMethod)?.short, forceConvention },
-      nozzleChecks: nozzle.checks,
-      summary: build3DSimplifiedModelSummary(model), propertySummary: build3DSimplifiedPropertySummary(model),
-    });
-    publishActiveReportContext({
-      title: '3D Simplified Calculation', moduleId: '3d-guided-cantilever',
-      input: { ...payload, model },
-      result: {
-        ...result, status, results: { ...res, overallResult: status },
-        engineeringDataSource: {
-          pipeDataSource: resolvedSettings.pipeDataSource,
-          materialDataSource: resolvedSettings.materialDataSource,
-          pipeSections: model.segments.map(({ id, provenance }) => ({ segmentId: id, source: provenance?.pipeSectionSource ?? null })),
+    const supportLoadOptions = { method: get().supportLoadMethod, verticalAxis: get().verticalAxis, weightDefaults: get().weightDefaults };
+    const publish = (supportLoads) => {
+      const report = create3DSimplifiedReport({
+        model, supportLoads, validation, gc3dStatus: status, gc3dDiagnostics: diagnostics,
+        calcMethod: { id: calcMethod, label: CALC_METHODS.find((m) => m.id === calcMethod)?.label, short: CALC_METHODS.find((m) => m.id === calcMethod)?.short, forceConvention },
+        nozzleChecks: nozzle.checks,
+        summary: build3DSimplifiedModelSummary(model), propertySummary: build3DSimplifiedPropertySummary(model),
+      });
+      publishActiveReportContext({
+        title: '3D Simplified Calculation', moduleId: '3d-guided-cantilever',
+        input: { ...payload, model },
+        result: {
+          ...result, status, results: { ...res, overallResult: status },
+          engineeringDataSource: {
+            pipeDataSource: resolvedSettings.pipeDataSource,
+            materialDataSource: resolvedSettings.materialDataSource,
+            pipeSections: model.segments.map(({ id, provenance }) => ({ segmentId: id, source: provenance?.pipeSectionSource ?? null })),
+          },
+          formulaIds: [...new Set([...(result.formulaIds || []), ...report.formulaIds])], report, supportLoads,
+          warnings: [...(result.warnings || []), ...(supportLoads.warnings || [])], diagnostics: report.diagnostics,
         },
-        formulaIds: [...new Set([...(result.formulaIds || []), ...report.formulaIds])], report, supportLoads,
-        warnings: [...(result.warnings || []), ...(supportLoads.warnings || [])], diagnostics: report.diagnostics,
-      },
-    });
+      });
+    };
+    const supportLoads = solveSupportLoadsCached(model, supportLoadOptions);
+    publish(supportLoads);
+    startBackgroundSupportLoads({ get, set, revision, model, options: supportLoadOptions, shown: supportLoads, publish });
   };
 }

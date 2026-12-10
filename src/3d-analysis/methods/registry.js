@@ -2,12 +2,13 @@
  * 3D Calc method registry (step S1 of docs/PLAN_3D_ONE_TAB_2026-12-10.md).
  *
  * One list of every method 3D Calc offers, with its group and how it runs, so a new method
- * (the PCD frame in S3) is added in one place. The method lists themselves stay where they
+ * is added in one place. The method lists themselves stay where they
  * are (calcMethods.js, supportLoadMethods.js); this file only adds the group and run mode.
  *
  * - group: 'Empirical' (hand rules), 'Solver' (stiffness solve) or 'Advanced' (kept as a
  *   cross-check; never dropped).
- * - runMode: 'instant' (runs on every edit) or 'onRun' (runs when the user presses Run).
+ * - runMode: 'instant' (runs with every edit, on the main thread) or 'background' (runs in the
+ *   3D Calc worker after every edit; a newer edit cancels it; see run/runInWorker.js).
  */
 import { CALC_METHODS, DEFAULT_CALC_METHOD } from '../../core/solvers/gc3d/calcMethods.js';
 import { SUPPORT_LOAD_METHODS, DEFAULT_SUPPORT_LOAD_METHOD } from '../solvers/supportLoadMethods.js';
@@ -16,11 +17,12 @@ export const METHOD_GROUPS = Object.freeze(['Empirical', 'Solver', 'Advanced']);
 
 const EXTRA = Object.freeze({
   calc: { PER_LEG: 'Empirical', LUMPED_GUIDED_CANTILEVER: 'Empirical', LUMPED_2D_BUNDLE: 'Empirical' },
-  supportLoad: { EQUAL_SHARE: 'Empirical', THREE_MOMENT: 'Empirical', FRAME: 'Solver' },
+  // Step S3: Frame (PCD) is the frame solver; Simplified's own frame stays as a cross-check.
+  supportLoad: { EQUAL_SHARE: 'Empirical', THREE_MOMENT: 'Empirical', FRAME_PCD: 'Solver', FRAME: 'Advanced' },
 });
 
 const entry = (kind) => (method) => Object.freeze({
-  ...method, kind, group: EXTRA[kind][method.id] ?? 'Advanced', runMode: 'instant',
+  ...method, kind, group: EXTRA[kind][method.id] ?? 'Advanced', runMode: method.background ? 'background' : 'instant',
 });
 
 export const METHOD_REGISTRY = Object.freeze([
