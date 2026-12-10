@@ -8,14 +8,16 @@
  *   pulls down, so the pipe can lift off. Its gap is the clearance under the pipe; its friction
  *   factor mu limits the sliding force to mu x N in the free directions. Its other held
  *   directions stay rigid. An anchor and a spring are not contacts.
- * - cases from the S4b editor: SUS (weight), OPE (weight + heat + anchor movement), and OCC
- *   (weight + g-load) when it is on. Heat uses the 3D Calc inputs, as per leg: strain = alpha x
- *   deltaT, E = E_psi. Pressure is kept for S6b (code stress); it adds no load here.
+ * - cases from the S4b editor: SUS (weight + pressure), OPE (+ heat + anchor movement), and OCC
+ *   (SUS + g-load) when it is on. Heat uses the 3D Calc inputs, as per leg: strain = alpha x
+ *   deltaT, E = E_psi. Pressure acts on closed ends: it stretches the pipe (S6b).
+ * - code stress (S6b, pcdCodeStress.js): B31.3 S_L for SUS and OCC, S_E for EXP = SUS to OPE.
  * Loads are the six parts each support puts on the pipe (signed, global axes, N and N·m).
  */
 import { runPcdSolver } from '../../core/pcd/pcdApi.js';
 import { frameInput } from './frameSupportLoads.js';
 import { loadOnAnchor } from './nozzleFrameLoads.js';
+import { codeSetup, codeResults } from './pcdCodeStress.js';
 
 export const LOAD_CASES_METHOD_ID = 'SL-F-PCD-PIPING-LOAD-CASES';
 const PSI_TO_MPA = 0.006894757293168;
@@ -31,7 +33,7 @@ const lower = (v) => String(v || '').toLowerCase();
 const isContact = (s, v) => CONTACT_TYPES.has(lower(s.type)) && s.restraint?.[v] === true && !(s.spring_N_per_mm > 0);
 
 /** Frame input with rests as contacts, and the PCD case list. Plain data. */
-export function loadCaseInput(model = {}, { verticalAxis = 'Z', params = {}, movements_in = {}, occasional = null } = {}) {
+export function loadCaseInput(model = {}, { verticalAxis = 'Z', params = {}, movements_in = {}, occasional = null, pressure_MPa = 0, code = null } = {}) {
   const v = verticalAxis.toLowerCase();
   const input = frameInput(model, verticalAxis);
   const { find, acceleration } = input;
@@ -53,20 +55,24 @@ export function loadCaseInput(model = {}, { verticalAxis = 'Z', params = {}, mov
   }
   const E_MPa = Number(params.E_psi) * PSI_TO_MPA;
   const thermalStrain = Number(params.alpha_in_in_F) * Number(params.deltaT_F);
-  const cases = [{ id: 'SUS', kind: 'SUSTAINED', category: 'SUSTAINED' }, { id: 'OPE', kind: 'OPERATING', category: 'OPERATING' }];
+  const cases = [{ id: 'SUS', kind: 'SUSTAINED', category: 'SUSTAINED', settings: { thermalStrain: 0 } }, { id: 'OPE', kind: 'OPERATING', category: 'OPERATING' }];
   if (occasional?.enabled) {
     const g = [occasional.gx, occasional.gy, occasional.gz].map((x) => Number(x) || 0);
-    cases.push({ id: 'OCC', kind: 'OCCASIONAL', category: 'OCCASIONAL', settings: { accelerationMmS2: acceleration.map((a, i) => a + g[i] * G_MM_S2) } });
+    cases.push({ id: 'OCC', kind: 'OCCASIONAL', category: 'OCCASIONAL', occasionalIncludesSustained: true, settings: { thermalStrain: 0, accelerationMmS2: acceleration.map((a, i) => a + g[i] * G_MM_S2) } });
   }
-  const baseSettings = { accelerationMmS2: acceleration, modulusMPa: E_MPa, thermalStrain, thermalEnabled: true, fluidDensityKgM3: 0, insulationMm: 0, linearSolver: 'dense', nodeOverrides };
-  return { ...input, geometry: { ...input.geometry, nodes }, cases, baseSettings, contactSupports, E_MPa, thermalStrain, notes };
+  const pressure = { internalMPa: Math.max(0, Number(pressure_MPa) || 0), axialBasis: 'CLOSED_END_EXTENSION' };
+  const baseSettings = { accelerationMmS2: acceleration, modulusMPa: E_MPa, thermalStrain, thermalEnabled: true, fluidDensityKgM3: 0, insulationMm: 0, linearSolver: 'dense', nodeOverrides, pressure };
+  const built = { ...input, geometry: { ...input.geometry, nodes }, cases, ranges: [], baseSettings, contactSupports, E_MPa, thermalStrain, notes };
+  const setup = codeSetup(model, built, code);
+  if (!setup) return { ...built, setup };
+  return { ...built, geometry: setup.geometry, ranges: setup.ranges, baseSettings: { ...baseSettings, ...setup.settings }, setup };
 }
 
 function runCases(input, softAt = []) {
   const springs = { rx: SOFT_ROTATION_NMM_PER_RAD, ry: SOFT_ROTATION_NMM_PER_RAD, rz: SOFT_ROTATION_NMM_PER_RAD };
   const nodeOverrides = { ...input.baseSettings.nodeOverrides };
   for (const id of softAt) nodeOverrides[id] = { ...nodeOverrides[id], springs };
-  return runPcdSolver('piping-load-cases', { geometry: input.geometry, cases: input.cases, ranges: [], baseSettings: { ...input.baseSettings, nodeOverrides } });
+  return runPcdSolver('piping-load-cases', { geometry: input.geometry, cases: input.cases, ranges: input.ranges, baseSettings: { ...input.baseSettings, nodeOverrides } });
 }
 
 const solvedCase = (c, tolN) => c?.frame && c.status !== 'UNDEFINED' && Math.abs(c.frame.results?.freeResidualMax ?? Infinity) <= tolN;
@@ -103,7 +109,8 @@ function displacements(model, input, frame) {
 
 /**
  * @param {object} model 3D Calc model contract (mm)
- * @param {object} options verticalAxis; params {E_psi, alpha_in_in_F, deltaT_F}; movements_in {nodeId: {x, y, z}} in inches; occasional {enabled, gx, gy, gz}
+ * @param {object} options verticalAxis; params {E_psi, alpha_in_in_F, deltaT_F}; movements_in {nodeId: {x, y, z}} in inches;
+ *   occasional {enabled, gx, gy, gz}; pressure_MPa; code (model/codeAllowables.js) to add code stress
  */
 export function solvePcdLoadCases(model = {}, options = {}) {
   const out = { methodId: LOAD_CASES_METHOD_ID, status: 'UNDEFINED', cases: [], anchors: {}, notes: [], message: null };
@@ -132,5 +139,6 @@ export function solvePcdLoadCases(model = {}, options = {}) {
     const id = input.find(s.nodeId);
     out.anchors[s.nodeId] = { operating: loadOnAnchor(ope[id].reaction), heat: loadOnAnchor(ope[id].reaction.map((x, i) => x - sus[id].reaction[i])) };
   }
+  out.code = codeResults(run, input.setup);
   return { ...out, status: out.cases.every((c) => c.status === 'CALCULATED') ? 'CALCULATED' : 'PARTIAL', basis: 'LOAD_CASES_PCD_OPE', E_MPa: input.E_MPa, thermalStrain: input.thermalStrain, softRotationSprings: soft };
 }

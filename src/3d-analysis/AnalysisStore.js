@@ -12,6 +12,7 @@ import { createRunAnalysis, withRunsPaused } from './store/runAnalysis.js';
 import { applySupportEdit } from './store/supportEdits.js';
 import { explicitFlags } from './model/supportPresets.js';
 import { DEFAULT_LOAD_CASES, applyLoadCaseEdit } from './model/loadCases.js';
+import { DEFAULT_CODE_BASIS, normalizeCodeBasis } from './model/codeAllowables.js';
 import { resolvePipeDimensions } from '../core/geometry/pipeSchedules.js';
 import { canonicalToGC3D } from '../core/geometry/adapters/canonicalToGC3D.js';
 import { readFiniteNumber } from '../core/solvers/readFiniteNumber.js';
@@ -85,6 +86,7 @@ function buildInitialAnalysisState() {
     verticalAxis: 'Z',
     weightDefaults: { ...DEFAULT_WEIGHT_SETTINGS },
     loadCases: { ...DEFAULT_LOAD_CASES }, // S4b: SUS, OPE, EXP, OCC (model/loadCases.js)
+    codeBasis: { ...DEFAULT_CODE_BASIS }, // S6b: the source line for Sc, Sh, f (model/codeAllowables.js)
     params: {
       deltaT_F: Math.max(0, designTemp_F - installTemp_F),
       installTemp_F,
@@ -198,13 +200,14 @@ export const useAnalysisStore = create((set, get) => ({
         nodes, segments, fittingData, params: { ...get().params, ...project.params }, ...project.settings,
         ...(project.weightDefaults ? { weightDefaults: { ...DEFAULT_WEIGHT_SETTINGS, ...project.weightDefaults } } : {}),
         loadCases: project.loadCases || { ...DEFAULT_LOAD_CASES },
+        codeBasis: project.codeBasis || { ...DEFAULT_CODE_BASIS },
         importDiagnostics: [], ...clearSelection,
       });
       get().runAnalysis();
       return true;
     }
     if (project?.kind !== 'legacy-3d') return false;
-    set({ ...project.settings, loadCases: { ...DEFAULT_LOAD_CASES } });
+    set({ ...project.settings, loadCases: { ...DEFAULT_LOAD_CASES }, codeBasis: { ...DEFAULT_CODE_BASIS } });
     // One run at the end, not one inside importFromSketcher and another below (S1).
     withRunsPaused(() => get().importFromSketcher(project.sketch.nodes, project.sketch.segments));
     const { params, segments, nodes, fittingData } = get();
@@ -321,6 +324,11 @@ export const useAnalysisStore = create((set, get) => ({
       return;
     }
     set({ activeSolver: solver });
+    get().runAnalysis();
+  },
+  /** Allowables card (S6b): the source line; Sc, Sh and f stay in params. */
+  setCodeBasis: (patch) => {
+    set({ codeBasis: normalizeCodeBasis({ ...get().codeBasis, ...patch }) });
     get().runAnalysis();
   },
   /** Case editor (S4b): temperatures write the params every method reads; see model/loadCases.js. */
