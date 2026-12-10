@@ -5,6 +5,8 @@
  */
 import { runNozzleChecks } from '../../core/solvers/gc3d/nozzleCheck.js';
 import { createLatestRunner, isCancelled } from '../run/runInWorker.js';
+import { NOZZLE_BASIS_TASKS } from '../solvers/nozzleLoadBases.js';
+import { movementsOf } from './supportLoadOptions.js';
 
 const runner = createLatestRunner();
 let last = Promise.resolve();
@@ -14,12 +16,12 @@ export const lastNozzleRun = () => last;
 export const cancelNozzleRun = () => runner.cancel();
 
 const hasNozzle = (nodes) => Object.values(nodes).some((n) => n?.type === 'anchor' && n.nozzle);
-const movementsOf = (nodes) => Object.fromEntries(Object.entries(nodes).filter(([, n]) => n?.imposedMovement_in).map(([id, n]) => [id, n.imposedMovement_in]));
 
 export function startNozzleChecks({ basis, model, verticalAxis, weightDefaults, current, onDone, ...inputs }) {
-  if (basis !== 'FRAME_PCD' || !model || !hasNozzle(inputs.nodes)) return runNozzleChecks(inputs);
+  const taskId = NOZZLE_BASIS_TASKS[basis];
+  if (!taskId || !model || !hasNozzle(inputs.nodes)) return runNozzleChecks(inputs);
   const task = { model, options: { verticalAxis, weightDefaults, params: inputs.params, movements_in: movementsOf(inputs.nodes) } };
-  last = runner.start('pcd-nozzle-frame-loads', task).then((frame) => {
+  last = runner.start(taskId, task).then((frame) => {
     if (current()) onDone(runNozzleChecks({ ...inputs, frame }));
   }, (error) => {
     if (isCancelled(error) || !current()) return;

@@ -26,7 +26,7 @@ function solveCase(geometry, settings) {
 }
 
 /** The load the pipe puts on one anchor, from its 6-part reaction (N, N·mm). */
-function loadOnAnchor(reaction) {
+export function loadOnAnchor(reaction) {
   const on = reaction.map((v) => -v);
   return {
     F_N: Object.fromEntries(AXES.map((a, i) => [a, on[i]])),

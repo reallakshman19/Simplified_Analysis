@@ -10,23 +10,30 @@ import { pendingSupportLoads } from './pendingSupportLoads.js';
 export const SUPPORT_LOAD_METHODS = Object.freeze([
   Object.freeze({ id: 'EQUAL_SHARE', label: 'Equal share', note: "Each pipe's weight is split equally between its supported ends. Quick to check by hand; no span continuity." }),
   Object.freeze({ id: 'THREE_MOMENT', label: 'Three-moment (continuous span)', note: 'From LOADCALC: each line is a continuous beam over its vertical supports, on plan length; a rest support that would pull down is released.' }),
-  Object.freeze({ id: 'FRAME_PCD', label: 'Frame (PCD)', background: true, note: 'The PipeComponentData 3D frame solve of the weight case, run in the background: same supports and weights as Frame. Supports are two-way; one that pulls down is flagged.' }),
+  Object.freeze({ id: 'FRAME_PCD', label: 'Frame (PCD)', background: 'pcd-frame-support-loads', note: 'The PipeComponentData 3D frame solve of the weight case, run in the background: same supports and weights as Frame. Supports are two-way; one that pulls down is flagged.' }),
+  Object.freeze({ id: 'LOAD_CASES_PCD', label: 'Load cases (PCD): rests lift off, friction', background: 'pcd-load-case-support-loads', note: 'PipeComponentData load cases SUS, OPE and OCC in the background. Rests and guides push up only, so the pipe can lift off; gap and friction from the support editor. Support load = SUS.' }),
   Object.freeze({ id: 'FRAME', label: 'Frame (stiffness solve)', note: 'A 3D frame solve of the weight case: each pipe bends with its own stiffness. Supports are two-way and hold only the directions they declare; one that pulls down is flagged.' }),
 ]);
 export const DEFAULT_SUPPORT_LOAD_METHOD = 'THREE_MOMENT'; // owner, 2026-12-06: three-moment by default; equal share and frame stay selectable
 export const VERTICAL_AXES = Object.freeze(['Z', 'Y', 'X']);
 
 export const isBackgroundSupportLoadMethod = (id) => SUPPORT_LOAD_METHODS.some((m) => m.id === id && m.background);
+/** The worker task (run/tasks.js) behind a background method. */
+export const backgroundTaskOf = (id) => SUPPORT_LOAD_METHODS.find((m) => m.id === id)?.background || null;
 
 function solveWith(method, model, verticalAxis) {
   if (method === 'FRAME_PCD') return pendingSupportLoads(model, { methodId: 'SL-F-PCD-SPATIAL-FRAME-WEIGHT', label: 'Frame (PCD)', verticalAxis });
+  if (method === 'LOAD_CASES_PCD') return pendingSupportLoads(model, { methodId: 'SL-F-PCD-PIPING-LOAD-CASES', label: 'Load cases (PCD)', verticalAxis });
   if (method === 'THREE_MOMENT') return solveThreeMomentSupportLoads(model, { verticalAxis });
   if (method === 'FRAME') return solveFrameSupportLoads(model, { verticalAxis });
   if (method === 'EQUAL_SHARE') return { ...solve3DSimplifiedSupportLoads(model), verticalAxis: null };
   throw new RangeError(`Unknown support-load method: ${method}.`);
 }
 
-/** weightDefaults: { enabled, fluidDensity_kg_m3, ratingClass, valveType, flangeType }; off when absent. */
+/**
+ * weightDefaults: { enabled, fluidDensity_kg_m3, ratingClass, valveType, flangeType }; off when absent.
+ * cases (Load cases (PCD) only; read in the worker): { params, movements_in, occasional }.
+ */
 export function solveSupportLoads(model = {}, { method = DEFAULT_SUPPORT_LOAD_METHOD, verticalAxis = 'Z', weightDefaults = null } = {}) {
   return withWeightDefaults((m, axis) => solveWith(method, m, axis), model, { verticalAxis, weightDefaults });
 }

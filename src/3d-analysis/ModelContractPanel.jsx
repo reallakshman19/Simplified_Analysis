@@ -26,6 +26,8 @@ import { solveSupportLoadsCached } from './solvers/supportLoadCache.js';
 import { METHOD_GROUPS, methodsOf } from './methods/registry.js';
 import SupportLoadCompareTable from './SupportLoadCompareTable.jsx';
 import SupportLoadTable from './SupportLoadTable.jsx';
+import LoadCaseSupportTable from './LoadCaseSupportTable.jsx';
+import { supportLoadOptionsOf } from './store/supportLoadOptions.js';
 import WeightDefaultsPanel from './WeightDefaultsPanel.jsx';
 import {
   create3DSimplifiedReport,
@@ -55,6 +57,7 @@ export function ModelContractPanel({
   const setVerticalAxis = useAnalysisStore((state) => state.setVerticalAxis);
   const weightDefaults = useAnalysisStore((state) => state.weightDefaults);
   const backgroundRun = useAnalysisStore((state) => state.backgroundRun);
+  const loadCases = useAnalysisStore((state) => state.loadCases);
   const setWeightDefaults = useAnalysisStore((state) => state.setWeightDefaults);
   const gc3dStatus = useAnalysisStore((state) => state.overallResult);
   const gc3dDiagnostics = useAnalysisStore((state) => state.solverDiagnostics);
@@ -85,10 +88,10 @@ export function ModelContractPanel({
   const summary = useMemo(() => build3DSimplifiedModelSummary(model), [model]);
   const propertySummary = useMemo(() => build3DSimplifiedPropertySummary(model), [model]);
   const supportLoads = useMemo(
-    () => solveSupportLoadsCached(model, { method: supportLoadMethod, verticalAxis, weightDefaults }),
-    // backgroundRun: read again when Frame (PCD) ends; its result is then in the cache.
+    () => solveSupportLoadsCached(model, supportLoadOptionsOf({ supportLoadMethod, verticalAxis, weightDefaults, params, nodes, loadCases })),
+    // backgroundRun: read again when a background method ends; its result is then in the cache.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [model, supportLoadMethod, verticalAxis, weightDefaults, backgroundRun],
+    [model, supportLoadMethod, verticalAxis, weightDefaults, backgroundRun, params, nodes, loadCases],
   );
   const methodInfo = SUPPORT_LOAD_METHODS.find((m) => m.id === supportLoadMethod);
 
@@ -462,6 +465,7 @@ export function ModelContractPanel({
           </div>
 
           <SupportLoadTable supportLoads={supportLoads} open={supportsOpen} />
+          {supportsOpen && <LoadCaseSupportTable loadCases={supportLoads.pending ? null : supportLoads.loadCases} />}
           {supportsOpen && <SupportLoadCompareTable model={model} verticalAxis={verticalAxis} weightDefaults={weightDefaults} />}
         </div>
       </section>

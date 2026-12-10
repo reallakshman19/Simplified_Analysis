@@ -16,6 +16,20 @@ export const TASKS = Object.freeze({
     ]);
     return ({ model, options }) => withWeightDefaults((m, verticalAxis) => solvePcdFrameSupportLoads(m, { verticalAxis }), model, options);
   },
+  // Load cases (PCD) with contact and friction, step S6a: support loads (SUS) and every case.
+  'pcd-load-case-support-loads': async () => {
+    const [{ withWeightDefaults }, { solveLoadCaseSupportLoads }] = await Promise.all([
+      import('../solvers/supportLoadMethods.js'), import('../solvers/loadCaseSupportLoads.js'),
+    ]);
+    return ({ model, options }) => withWeightDefaults((m, verticalAxis) => solveLoadCaseSupportLoads(m, { verticalAxis, cases: options.cases }), model, options);
+  },
+  // Nozzle loads from the load cases' OPE (rests lift off, friction), step S6a.
+  'pcd-load-case-nozzle-loads': async () => {
+    const [{ applyWeightDefaults }, { solvePcdLoadCases }] = await Promise.all([
+      import('../solvers/weightDefaults.js'), import('../solvers/pcdLoadCases.js'),
+    ]);
+    return ({ model, options: { weightDefaults, ...options } }) => solvePcdLoadCases(weightDefaults?.enabled ? applyWeightDefaults(model, weightDefaults).model : model, { ...options, occasional: null });
+  },
   // Nozzle loads from the PCD frame (weight + heat), step S3b; same weight defaults as support loads.
   'pcd-nozzle-frame-loads': async () => {
     const [{ applyWeightDefaults }, { solveNozzleFrameLoads }] = await Promise.all([

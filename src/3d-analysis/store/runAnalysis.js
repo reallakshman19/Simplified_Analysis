@@ -9,6 +9,7 @@ import { useAppStore } from '../../store/appStore.js';
 import { publishActiveReportContext } from '../../reporting/publishActiveReportContext.js';
 import { build3DSimplifiedModelContract, validate3DSimplifiedModelContract, build3DSimplifiedModelSummary, build3DSimplifiedPropertySummary } from '../model/3dSimplifiedModelContract.js';
 import { solveSupportLoadsCached } from '../solvers/supportLoadCache.js';
+import { supportLoadOptionsOf } from './supportLoadOptions.js';
 import { cancelBackgroundSupportLoads, startBackgroundSupportLoads } from './backgroundSupportLoads.js';
 import { cancelNozzleRun, startNozzleChecks } from './backgroundNozzleChecks.js';
 import { CALC_METHODS, isLumpedMethod, applyForceConventionToLegs, runLumpedMethodFor3DCalc } from '../../core/solvers/gc3d/calcMethods.js';
@@ -134,7 +135,7 @@ export function createRunAnalysis(set, get) {
       useAppStore.getState().markResultsStale();
       return;
     }
-    const supportLoadOptions = { method: get().supportLoadMethod, verticalAxis: get().verticalAxis, weightDefaults: get().weightDefaults };
+    const supportLoadOptions = supportLoadOptionsOf(get());
     const publishLoads = (loads) => { supportLoads = loads; publish(); };
     publishLoads(solveSupportLoadsCached(model, supportLoadOptions));
     startBackgroundSupportLoads({ get, set, revision, model, options: supportLoadOptions, shown: supportLoads, publish: publishLoads });

@@ -7,6 +7,7 @@ const BASIS_TEXT = {
   PER_LEG: 'Loads from the per-leg result (heat only), as magnitudes. Screening only: signs are not tracked; torsion from adjacent legs is not included.',
   LUMPED_ROUTE: 'Loads from the lumped route result (heat only), as magnitudes. Screening only: signs are not tracked; torsion from adjacent legs is not included.',
   FRAME_PCD_OPERATING: 'Loads from the PCD frame, weight + heat + anchor movement: the load the pipe puts on the nozzle. The check uses their sizes; the signs are below.',
+  LOAD_CASES_PCD_OPE: 'Loads from the OPE case of Load cases (PCD): weight + heat + anchor movement, rests push up only, with friction. The check uses their sizes; the signs are below.',
 };
 
 /** The nozzle check result of one anchor (split out of NozzlePanel.jsx in step S3b). */
@@ -45,7 +46,7 @@ export default function NozzleResult({ check, isSI }) {
       {signed && (
         <table className="w-full text-[11px] font-mono" data-testid="3d-simplified-nozzle-signed-loads">
           <thead>
-            <tr className="text-slate-400"><th className="text-left font-normal">Global</th><th className="text-right font-normal">Weight + heat</th><th className="text-right font-normal">Heat only</th></tr>
+            <tr className="text-slate-400"><th className="text-left font-normal">Global</th><th className="text-right font-normal">Weight + heat</th><th className="text-right font-normal">{check.loads.basis === 'LOAD_CASES_PCD_OPE' ? 'OPE − SUS' : 'Heat only'}</th></tr>
           </thead>
           <tbody>
             {['X', 'Y', 'Z'].map((a) => (
