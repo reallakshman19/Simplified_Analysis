@@ -55,8 +55,8 @@ test('Frame (PCD) shows six reaction parts, node movement and the deflected shap
   expect(loads.frame.nodeDisplacements[free].dz_mm).toBeLessThan(0);
 });
 
-// Step S3b, nozzle part: the nozzle check can take its loads from the PCD frame (weight + heat).
-// The default stays the calc method; the frame basis shows "running", then signed loads.
+// Step S3b, nozzle part: the nozzle check takes its loads from the PCD frame (weight + heat) by
+// default (owner, 2026-12-10): "running" first, then signed loads. Calc method stays selectable.
 test('Nozzle loads from Frame (PCD): weight + heat, signed [SIMULATED]', async ({ page }) => {
   await page.goto('/Simplified_Analysis/');
   await page.getByTestId('nav-tab-3d-analysis').click();
@@ -68,10 +68,7 @@ test('Nozzle loads from Frame (PCD): weight + heat, signed [SIMULATED]', async (
   await page.getByTestId('3d-simplified-nozzle-vesselOD_in').fill('96');
   await page.getByTestId('3d-simplified-nozzle-vesselThk_in').fill('0.75');
   const basis = page.getByTestId('3d-simplified-nozzle-load-basis');
-  await expect(basis).toHaveValue('METHOD');
-  await expect(page.getByTestId('3d-simplified-nozzle-result')).toHaveAttribute('data-basis', 'PER_LEG');
-
-  await basis.selectOption('FRAME_PCD');
+  await expect(basis).toHaveValue('FRAME_PCD');
   await expect(page.getByTestId('3d-simplified-nozzle-result')).toHaveAttribute('data-basis', 'FRAME_PCD_OPERATING', { timeout: 15000 });
   await expect(page.getByTestId('3d-simplified-nozzle-running')).toHaveCount(0);
   const check = (await result()).nozzleChecks[0];
@@ -79,4 +76,7 @@ test('Nozzle loads from Frame (PCD): weight + heat, signed [SIMULATED]', async (
   // L-bend C, heat in plane: the pipe pushes the nozzle in +X (checked by hand against the unit-load method).
   expect(check.loads.signed.F_N.X).toBeGreaterThan(0);
   await expect(page.getByTestId('3d-simplified-nozzle-signed-FX')).toHaveText(check.loads.signed.F_lbf.X.toFixed(0));
+
+  await basis.selectOption('METHOD');
+  await expect(page.getByTestId('3d-simplified-nozzle-result')).toHaveAttribute('data-basis', 'PER_LEG');
 });
