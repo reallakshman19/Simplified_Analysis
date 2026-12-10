@@ -7,14 +7,15 @@ import {
   openSubtab, selectMethodology,
 } from './helpers/pipeSolverValidation.js';
 
+// The 3D Solver fixtures (3d-l, 3d-z, 3d-u, 3d-ten-leg) moved with the 3D Solver to 3D Calc in S9b: their
+// numbers are pinned in tests/lumped-route-parity.test.js and tests/calc3d-nozzle-flange.test.js, and
+// e2e/3d-calc-former-3d-solver.spec.js opens them there.
 const extendedIds = {
   '2d': ['2d-l', '2d-z', '2d-u', '2d-u-overstress'],
-  '3d': ['3d-l', '3d-z', '3d-u', '3d-ten-leg'],
 };
 const rackIds = ['rack-solo', 'rack-nested', 'rack-too-wide', 'rack-nozzle-missing', 'rack-nozzle-overlimit'];
 const extendedGeometryCounts = {
   '2d-l': [3, 2], '2d-z': [4, 3], '2d-u': [6, 5], '2d-u-overstress': [6, 5],
-  '3d-l': [3, 2], '3d-z': [4, 3], '3d-u': [6, 5], '3d-ten-leg': [11, 10],
 };
 const profileFields = {
   'L-Shape': { Vx: 'Leg X (Vx):', Vy: 'Leg Y (Vy):' },
@@ -85,7 +86,6 @@ async function verifyMethodChange(page, subtab, fixture, methodology, snapshot) 
   await openSubtab(page, subtab);
   await expect(page.getByTestId('pipe-solver-active-mock')).toContainText(fixture.label);
   if (subtab === '2d') await expect(page.getByTestId('2d-calculation-results')).toHaveCount(0);
-  if (subtab === '3d') await expect(page.getByTestId('extended-result-status')).toHaveText('[READY]');
   if (subtab === 'piperack') await expect(page.getByText('Awaiting loop calculation...')).toBeVisible();
 }
 
@@ -99,7 +99,6 @@ function assertGeometry(snapshot, fixture) {
   expect(nodes).toEqual(geometry.nodes);
   expect(segments).toEqual(geometry.segments);
   if (fixture.id === '2d-u') expect(nodes.map(({ x }) => x)).toEqual([0, 45, 45, 55, 55, 100]);
-  if (fixture.id === '3d-u') expect(nodes.map(({ z }) => z)).toEqual([0, 0, 16, 16, 0, 0]);
 }
 
 async function verify2dProfile(page, fixture) {
@@ -108,32 +107,6 @@ async function verify2dProfile(page, fixture) {
   for (const [key, label] of Object.entries(profileFields[fixture.inputs.shape])) {
     const field = page.getByText(label, { exact: true }).locator('..').getByRole('spinbutton');
     await expect(field).toHaveValue(String(fixture.inputs.geometry[key]));
-  }
-}
-
-async function run3d(page, fixture, methodology) {
-  const run = page.getByTestId('run-3d-calculation');
-  const status = page.getByTestId('extended-result-status');
-  await expect(status).toHaveText('[READY]');
-  if (fixture.id === '3d-ten-leg') {
-    await page.getByRole('button', { name: 'Reset Anchors' }).click();
-    await expect(run).toBeDisabled();
-    await loadMock(page, fixture);
-    await expect(run).toBeEnabled();
-  }
-  await run.click();
-  await expect(status).toHaveText(`[${fixture.expectations[methodology].status}]`);
-  if (fixture.id === '3d-ten-leg') {
-    const shell = page.getByRole('button', { name: 'SHELL HEATMAP' });
-    const stress = page.getByRole('button', { name: 'STRESS HEATMAP' });
-    await shell.click();
-    await expect(shell).toHaveAttribute('aria-pressed', 'true');
-    await expect(stress).toHaveAttribute('aria-pressed', 'false');
-    await expect(page.getByText(/Ratio:\s*0\.068/)).toBeVisible();
-    await stress.click();
-    await expect(stress).toHaveAttribute('aria-pressed', 'true');
-  } else {
-    await expect(page.getByText(/Vendor nozzle loads missing/)).toBeVisible();
   }
 }
 
@@ -147,19 +120,15 @@ async function runExtendedCase(page, testInfo, subtab, fixture, methodology) {
     await page.getByTestId('nav-tab-simpAnalysis').click();
   }
   await loadMock(page, fixture);
-  if (subtab === '2d') {
-    await verify2dProfile(page, fixture);
-    await page.getByTestId('run-2d-calculation').click();
-    await expect(page.getByTestId('2d-calculation-results')).toContainText(fixture.expectations[methodology].status);
-  } else {
-    await run3d(page, fixture, methodology);
-  }
-  await expectAxisGrid(page, fixture.expectations[methodology].axes, subtab === '3d');
+  await verify2dProfile(page, fixture);
+  await page.getByTestId('run-2d-calculation').click();
+  await expect(page.getByTestId('2d-calculation-results')).toContainText(fixture.expectations[methodology].status);
+  await expectAxisGrid(page, fixture.expectations[methodology].axes, false);
   const snapshot = await readSolverEvidence(page, testInfo, subtab, fixture, methodology);
   assertGeometry(snapshot, fixture);
   if (fixture.id === '2d-l') await verifyReportDraftGate(page);
   await verifyLiveTrace(page, snapshot, fixture, methodology);
-  if (['2d-l', '3d-l'].includes(fixture.id)) await verifyMethodChange(page, subtab, fixture, methodology, snapshot);
+  if (fixture.id === '2d-l') await verifyMethodChange(page, subtab, fixture, methodology, snapshot);
   if (projectReport) {
     await page.getByTestId('pipe-solver-return').click();
     const restored = await openReport(page);

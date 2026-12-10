@@ -112,8 +112,8 @@ function checkPipeSolverRecord(suite) {
     const record = JSON.parse(read(report));
     const testFileSemanticHash = semanticHash(read('e2e/pipe-solver-validation.spec.js').replaceAll('\r\n', '\n'));
     const sameSpec = browserCase.inputSemanticHash === semanticHash({ report, testFileSemanticHash });
-    if (!sameSpec || record.schema !== 'pipe-solver-validation/v1' || record.outcome !== 'PASS' || record.summary?.browserPassed !== 36
-      || record.cases?.length !== 36 || !record.cases.every(({ outcome }) => outcome === 'PASS')) {
+    if (!sameSpec || record.schema !== 'pipe-solver-validation/v1' || record.outcome !== 'PASS' || record.summary?.browserPassed !== 28
+      || record.cases?.length !== 28 || !record.cases.every(({ outcome }) => outcome === 'PASS')) {
       errors.push('Pipe Solver browser evidence is missing, incomplete, or stale. Run npm run benchmark:tabs.');
     }
   } catch (error) {

@@ -83,8 +83,8 @@
     {
       "sampleId": "PILOT-SAMPLE-3D-001",
       "workflow": "3d",
-      "sourceFormat": "PCF two-anchor 3D route + Dashboard Vessel/Flange inputs",
-      "sourceFile": "benchmarks/pilot-samples/pilot-sample-03-3d.pcf",
+      "sourceFormat": "Former 3D Solver project (route of pilot-sample-03-3d.pcf + vessel/flange inputs), opened in 3D Calc since S9b",
+      "sourceFile": "benchmarks/pilot-samples/pilot-sample-03-3d-project.json",
       "route": "3D orthogonal L-Z route: (0,0,0) -> (240in,0,0) -> (240in,180in,0) -> (240in,180in,144in) = 20 ft X, 15 ft Y, 12 ft Z",
       "methodology": "GUIDED_CANTILEVER",
       "methodIdExpected": "GUIDED_CANTILEVER_MIST",
@@ -111,15 +111,18 @@
         "axes.Y.stress": 1355.7106018066409,
         "axes.Z.force": 18.14203511407278,
         "axes.Z.stress": 906.6107142857143,
-        "flange.status": "SCREENING_ONLY",
+        "flange.status": "WITHIN",
         "flange.ratingPsi": 655,
         "flange.gasketG_in": 9.83578689209994,
         "flange.equivalentLoad": 15946.407632279135,
         "flange.allowableCapacity": 3168714.1953829774,
-        "mist.status": "NOT_QUALIFIED"
+        "mist.status": "PASS",
+        "mist.interactionRatio": 0.4852400538712181
       },
-      "governingEditField": "designPress",
-      "governingEditNewValue": "350"
+      "governingEditField": "OPE temperature (3d-simplified-case-operating)",
+      "governingEditNewValue": "350",
+      "routeSourceFile": "benchmarks/pilot-samples/pilot-sample-03-3d.pcf",
+      "expectedNote": "S9b: run in 3D Calc (lumped route + nozzle). overallStatus is the lumped route status; axes and flange numbers are the 3D Solver values. The 3D Solver ran MIST only with vendor nozzle loads (NOT_QUALIFIED here); 3D Calc runs it with the lumped-route loads: K = 26,843.4, (852.1 + 22,859.0 + 17,209.7)/(pi K) = 0.4852 by hand. Flange WITHIN: 15,946.4 / 3,168,714 = 0.0050."
     },
     {
       "sampleId": "PILOT-SAMPLE-PR1-001",

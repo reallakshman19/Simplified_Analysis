@@ -8,6 +8,7 @@ import NozzleLoadBasis from './NozzleLoadBasis.jsx';
 import NumberInput from './NozzleNumberInput.jsx';
 import NozzleVendorExtras from './NozzleVendorExtras.jsx';
 import NozzleFlangeEditor from './NozzleFlangeEditor.jsx';
+import NozzleTypedLoads from './NozzleTypedLoads.jsx';
 
 /** Vessel nozzle data and result for an anchor node (Inspector, step 4 of the 3D merge plan). */
 export default function NozzlePanel({ nodeId, node, isSI }) {
@@ -96,6 +97,7 @@ export default function NozzlePanel({ nodeId, node, isSI }) {
               </label>
             ))}
           </div>
+          <NozzleTypedLoads nodeId={nodeId} nozzle={nozzle} isSI={isSI} setAnchorNozzle={setAnchorNozzle} />
           <NozzleVendorExtras nodeId={nodeId} nozzle={nozzle} isSI={isSI} setAnchorNozzle={setAnchorNozzle} />
           <NozzleFlangeEditor nodeId={nodeId} nozzle={nozzle} check={check} isSI={isSI} setAnchorNozzle={setAnchorNozzle} />
           <NozzleLoadBasis nodeId={nodeId} />

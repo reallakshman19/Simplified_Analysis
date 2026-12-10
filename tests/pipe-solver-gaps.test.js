@@ -403,10 +403,9 @@ test('Phase 1 Gap Review: reportTimestampPolicy governs headers while preserving
 test('Phase 1 Self-Check Repairs: DashboardView Walled Garden, mock restore staleness, Sketcher exportToComponents material, and createCalculationReport timestamp policy', () => {
   resetAllStores();
 
-  // 1. DashboardView uses pulledSettings from useExtendedStore instead of live appStore usePipeSolverSettings
-  const dashboardSrc = fs.readFileSync(path.join(process.cwd(), 'src/calc-extended/components/DashboardView.jsx'), 'utf8');
-  assert.equal(dashboardSrc.includes('usePipeSolverSettings'), false);
-  assert.equal(dashboardSrc.includes('pulledSettings'), true);
+  // 1. The 3D Solver view (DashboardView) was retired in S9b: its model opens in 3D Calc. The
+  //    store still keeps the pulled settings the 3D Solver used, for its projects and the lumped route.
+  assert.equal(fs.existsSync(path.join(process.cwd(), 'src/calc-extended/components/DashboardView.jsx')), false);
 
   useExtendedStore.getState().loadMockData({ ...L_Bend_GM, shortDropLimit_ft: 4.5 });
   assert.equal(useExtendedStore.getState().pulledSettings.shortDropLimit_ft, 4.5);

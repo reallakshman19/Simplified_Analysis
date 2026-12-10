@@ -184,7 +184,7 @@ export const useAnalysisStore = create((set, get) => ({
     const node = get().nodes[id];
     if (!node || node.type !== 'anchor') return;
     const { nozzle: previous, ...rest } = node;
-    // allowables, allowablesNegative and flange merge key by key; null removes the flange or the negative limits (S9a).
+    // allowables, allowablesNegative, typedLoads and flange merge key by key; null removes the flange or the negative limits (S9a).
     const merged = (key) => ({ ...(previous?.[key] || {}), ...(patch?.[key] || {}) });
     const flange = patch && 'flange' in patch ? (patch.flange === null ? undefined : { ...merged('flange'), typed: { ...(previous?.flange?.typed || {}), ...(patch.flange.typed || {}) } }) : previous?.flange;
     const negative = patch && patch.allowablesNegative === null ? undefined
@@ -192,6 +192,7 @@ export const useAnalysisStore = create((set, get) => ({
     const nozzle = patch === null ? null : {
       ...(previous || {}), ...patch,
       allowables: merged('allowables'),
+      ...(previous?.typedLoads || patch?.typedLoads ? { typedLoads: merged('typedLoads') } : {}),
       ...(negative ? { allowablesNegative: negative } : {}),
       ...(flange ? { flange } : {}),
     };

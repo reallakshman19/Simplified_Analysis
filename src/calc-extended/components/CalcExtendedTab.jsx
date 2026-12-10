@@ -6,7 +6,8 @@ import { PIPE_SOLVER_MOCKS, PIPE_SOLVER_DEBUG_MOCKS, PIPE_SOLVER_REGRESSION_MOCK
 import { downloadPipeSolverProjectFile, openPipeSolverProjectFile } from '../project/pipeSolverProjectPersistence.js';
 import { usePipeRackStore } from '../../piperack/store/usePipeRackStore.js';
 import { useAppStore } from '../../store/appStore';
-import DashboardView from './DashboardView';
+import Retired3DSolverNotice from './Retired3DSolverNotice.jsx';
+import { is3DSolverProject, openIn3DCalc } from '../project/openIn3DCalc.js';
 import PipeRackTab from '../../piperack/components/PipeRackTab';
 import {EquipmentLoadsPanel} from './EquipmentLoadsPanel.jsx';
 import {IntegratedEngineeringPanel} from './IntegratedEngineeringPanel.jsx';
@@ -113,6 +114,12 @@ export function CalcExtendedTab() {
     setProjectError('');
     setProjectStatus('');
     try {
+      // S9b: 3D Solver projects open in 3D Calc, where the 3D Solver moved.
+      const text = await file.text();
+      if (is3DSolverProject(text)) {
+        await openIn3DCalc(text, file.name || 'the project file');
+        return;
+      }
       const result = await openPipeSolverProjectFile(file);
       if (!result.ok) {
         setProjectError(result.error || 'Failed to open Pipe Solver project.');
@@ -145,7 +152,7 @@ export function CalcExtendedTab() {
   return (
     <div style={styles.container}>
       <div style={styles.subNav}>
-        {[['workspace', 'Workspace'], ['2d', '2D Solver'], ['3d', '3D Solver'], ['piperack', 'Pipe Rack Calc'], ['equipment', 'Equipment Loads'], ['spatial-frame','Spatial Frame'], ['config', 'Config & DB'], ['debug', 'Debug Steps']].map(([id, label]) => (
+        {[['workspace', 'Workspace'], ['2d', '2D Solver'], ['piperack', 'Pipe Rack Calc'], ['equipment', 'Equipment Loads'], ['spatial-frame','Spatial Frame'], ['config', 'Config & DB'], ['debug', 'Debug Steps']].map(([id, label]) => (
           <button key={id} type="button" data-testid={`pipe-solver-subtab-${id}`} aria-pressed={activeSubTab === id}
             style={{ ...styles.subTab(activeSubTab === id), background: 'transparent', borderTop: 0, borderLeft: 0, borderRight: 0, whiteSpace: 'nowrap' }}
             onClick={() => selectSubTab(id)}>{label}</button>
@@ -221,7 +228,7 @@ export function CalcExtendedTab() {
           {activeSubTab === '2d' && <Bundle2DSolverView />}
         </div>
         <div className="subtab-content" style={{ display: activeSubTab === '3d' ? 'flex' : 'none', flex: 1, flexDirection: 'column', height: '100%' }}>
-          {activeSubTab === '3d' && <DashboardView />}
+          {activeSubTab === '3d' && <Retired3DSolverNotice />}
         </div>
         <div className="subtab-content" style={{ display: activeSubTab === 'equipment' ? 'flex' : 'none', flex: 1, flexDirection: 'column', height: '100%' }}>{activeSubTab==='equipment'&&<EquipmentLoadsPanel />}</div>
         {activeSubTab==='spatial-frame'&&<IntegratedEngineeringPanel/>}

@@ -21,7 +21,10 @@ const SPEC = 'e2e/pipe-solver-validation.spec.js';
 const RUNNER = ['scripts/run-playwright.mjs', SPEC, '--project=chromium', '--reporter=json', '--workers=1', '--retries=0', '--timeout=60000'];
 const REPORT = 'reports/pipe-solver-validation';
 const TOLERANCE = Object.freeze({ absolute: 1e-8, relative: 1e-9, formula: 'max(absolute, relative × |expected|)' });
-const PRIMARY = Object.values(PIPE_SOLVER_MOCKS).flat();
+// S9b: the 3D Solver sub-tab is retired, so its four fixtures have no Pipe Solver browser case; they
+// keep their numerical case here (ExtendedSolver still runs the 3D Calc lumped route) and open in
+// 3D Calc in e2e/3d-calc-former-3d-solver.spec.js.
+const PRIMARY = Object.values(PIPE_SOLVER_MOCKS).flat().filter((fixture) => fixture.subtab !== '3d');
 const NUMERICAL = [...PIPE_SOLVER_MOCKS['2d'], ...PIPE_SOLVER_MOCKS['3d'], ...PIPE_SOLVER_MOCKS.piperack];
 const NUMERICAL_IDS = new Set(NUMERICAL.map(({ id }) => id));
 
@@ -99,10 +102,10 @@ export function runPipeSolverValidation() {
     analyticalFailed: analytical.filter((row) => row.outcome === 'FAIL').length,
     browserExitCode: browserRun.status ?? 1,
   };
-  if (summary.primary !== 24 || summary.regressions !== 12 || analytical.length !== 18) {
-    errors.push('Required matrix must define 24 primary, 12 regression, and 18 analytical cases.');
+  if (summary.primary !== 16 || summary.regressions !== 12 || analytical.length !== 18) {
+    errors.push('Required matrix must define 16 primary, 12 regression, and 18 analytical cases.');
   }
-  const passed = errors.length === 0 && summary.browserPassed === 36 && summary.analyticalPassed === 18 && summary.browserExitCode === 0;
+  const passed = errors.length === 0 && summary.browserPassed === 28 && summary.analyticalPassed === 18 && summary.browserExitCode === 0;
   const report = {
     schema: 'pipe-solver-validation/v1', basis: '[SIMULATED]', outcome: passed ? 'PASS' : 'FAIL', source,
     reproduction: { validation: 'npm run benchmark:pipe-solver', browser: `node ${RUNNER.join(' ')}` },
@@ -111,7 +114,7 @@ export function runPipeSolverValidation() {
   fs.mkdirSync(path.join(ROOT, 'reports'), { recursive: true });
   fs.writeFileSync(path.join(ROOT, `${REPORT}.json`), `${JSON.stringify(report, null, 2)}\n`);
   fs.writeFileSync(path.join(ROOT, `${REPORT}.md`), renderMarkdown(report));
-  console.log(`Pipe Solver validation: ${summary.browserPassed}/36 browser cases, ${summary.analyticalPassed}/18 analytical cases.`);
+  console.log(`Pipe Solver validation: ${summary.browserPassed}/28 browser cases, ${summary.analyticalPassed}/18 analytical cases.`);
   for (const row of cases.filter(({ outcome }) => outcome !== 'PASS')) {
     console.error(` - ${row.caseId}/${row.methodology}: ${row.outcome} ${row.validationErrors[0] || ''}`);
   }
@@ -222,7 +225,7 @@ function readGit(args) {
 function renderMarkdown(report) {
   const result = [
     '# Pipe Solver validation record', '',
-    `**${report.outcome}** · ${report.summary.browserPassed}/36 browser cases · ${report.summary.analyticalPassed}/18 analytical comparisons`, '',
+    `**${report.outcome}** · ${report.summary.browserPassed}/28 browser cases · ${report.summary.analyticalPassed}/18 analytical comparisons`, '',
     `- **Input basis** ${report.basis}`,
     `- **Source revision** ${report.source.revision}${report.source.dirty ? ' with local source changes' : ''}`,
     `- **Source SHA-256** ${report.source.sha256}`,

@@ -60,10 +60,10 @@ jobs:
             const regressions = (pipe.cases || []).filter((c) => c.category === "REGRESSION");
             const failedRegressions = regressions.filter((c) => c.outcome !== "PASS" || (c.validationErrors || []).length > 0);
             if (pipe.outcome !== "PASS") throw new Error("pipe-solver-validation outcome is not PASS");
-            if ((pipe.summary?.primary ?? 0) < 24) throw new Error("Expected >= 24 primary cases");
+            if ((pipe.summary?.primary ?? 0) < 16) throw new Error("Expected >= 16 primary cases (S9b: the 8 3D Solver cases moved to 3D Calc)");
             if ((pipe.summary?.regressions ?? 0) < 12) throw new Error("Expected >= 12 regression cases");
             if ((pipe.summary?.analyticalPassed ?? 0) < 18) throw new Error("Expected >= 18 analytical comparisons");
-            if ((pipe.summary?.browserPassed ?? 0) < 36) throw new Error("Expected 36 browser case passes");
+            if ((pipe.summary?.browserPassed ?? 0) < 28) throw new Error("Expected 28 browser case passes");
             if (failedRegressions.length > 0) throw new Error("Regression rejection scan failed: " + failedRegressions.map((c) => c.caseId).join(", "));
             if ((tabs.summary?.qualified ?? 0) < 9 || (tabs.summary?.failed ?? 0) > 0 || (tabs.summary?.notRun ?? 0) > 0) {
               throw new Error("Tab benchmark summary failed minimum 9/9 qualified gate");
@@ -89,7 +89,7 @@ jobs:
       - run: npm run check:u7
       - run: npm run check:release
       - name: Run release browser workflow E2E suite
-        run: npm run check:e2e -- e2e/functional-workflows.spec.js e2e/simplified-nine-tab-qualification.spec.js e2e/v13-report-export-checker.spec.js e2e/v9-calc-extended-report.spec.js e2e/v16-pcfx-import-export.spec.js e2e/pilot-sample-workflows.spec.js e2e/3d-simplified-support-loads.spec.js e2e/3d-simplified-calc-method.spec.js e2e/3d-simplified-anchor-movement.spec.js e2e/3d-simplified-nozzle.spec.js e2e/3d-simplified-project.spec.js e2e/3d-simplified-mock-models.spec.js e2e/3d-simplified-frame.spec.js e2e/3d-simplified-load-cases.spec.js e2e/3d-simplified-flexibility.spec.js e2e/3d-simplified-flange-check.spec.js e2e/3d-simplified-nozzle-flange.spec.js --project=chromium --workers=1 --retries=0
+        run: npm run check:e2e -- e2e/functional-workflows.spec.js e2e/simplified-nine-tab-qualification.spec.js e2e/v13-report-export-checker.spec.js e2e/v9-calc-extended-report.spec.js e2e/v16-pcfx-import-export.spec.js e2e/pilot-sample-workflows.spec.js e2e/3d-simplified-support-loads.spec.js e2e/3d-simplified-calc-method.spec.js e2e/3d-simplified-anchor-movement.spec.js e2e/3d-simplified-nozzle.spec.js e2e/3d-simplified-project.spec.js e2e/3d-simplified-mock-models.spec.js e2e/3d-simplified-frame.spec.js e2e/3d-simplified-load-cases.spec.js e2e/3d-simplified-flexibility.spec.js e2e/3d-simplified-flange-check.spec.js e2e/3d-simplified-nozzle-flange.spec.js e2e/3d-calc-former-3d-solver.spec.js --project=chromium --workers=1 --retries=0
       - run: npm run build
 
       - name: Upload release certification reports and diagnostics

@@ -200,47 +200,60 @@ test.describe.serial('Phase 4 [SIMULATED]: synthetic UI pilot suite across all 5
     });
   });
 
-  test('PILOT-SAMPLE-3D-001 (3d GUIDED_CANTILEVER + MIST/Koves)', async ({ page, browser }, testInfo) => {
+  // S9b: the 3D Solver sub-tab is retired. Its project (the PCF route + vessel and flange inputs)
+  // opens from Pipe Solver in 3D Calc, which runs the same lumped route, MIST and Koves screens.
+  test('PILOT-SAMPLE-3D-001 (3d GUIDED_CANTILEVER + MIST/Koves, in 3D Calc)', async ({ page, browser }, testInfo) => {
     const sample = sampleByWorkflow['3d'];
     const pcfText = readFileSync(path.resolve(sample.sourceFile), 'utf8');
     await page.goto('/Simplified_Analysis/');
-    await page.locator('textarea').first().fill(pcfText);
-    await page.getByRole('button', { name: /Generate 3D/i }).click();
     await page.getByTestId('nav-tab-simpAnalysis').click();
-    await page.getByTestId('pipe-solver-subtab-3d').click();
-    await page.getByTestId('pipe-solver-methodology').selectOption(sample.methodology);
-    await page.getByText(/^Vessel OD \(/).locator('..').locator('input').fill('48');
-    await page.getByText(/^Vessel Thk \(/).locator('..').locator('input').fill('0.5');
-    await page.getByText(/^Nozzle Rad \(/).locator('..').locator('input').fill('4.3125');
-    await page.getByText(/^Design Prs \(/).locator('..').locator('input').fill('250');
-    await page.getByText('Flange Cls (#):', { exact: true }).locator('..').locator('select').selectOption('300');
-    await page.getByTestId('run-3d-calculation').click();
-    await expect(page.getByText('1. PIPING STRESS SCREENING (Global Reactions)')).toBeVisible();
+    await expect(page.getByTestId('pipe-solver-subtab-3d')).toHaveCount(0);
+    await page.getByTestId('pipe-solver-open-project-input').setInputFiles(path.resolve(sample.sourceFile));
+    await expect(page.getByTestId('3d-simplified-project-message')).toContainText('in 3D Calc');
+    const result = () => page.evaluate(() => window.useAppStore.getState().activeReportContext?.result);
+    await expect.poll(async () => (await result())?.nozzleChecks?.[0]?.flange?.status).toBe('WITHIN');
 
-    const ctx = await page.evaluate(() => window.useAppStore.getState().activeReportContext);
-    const comparisons = buildComparisons(
-      { overallStatus: ctx.result.status, axes: ctx.result.axes, flange: ctx.result.flange, mist: ctx.result.mist },
-      sample.expected,
-      manifest.tolerances
-    );
-    const artifacts = await verifyReportExportAndSaveProject(page, sample, testInfo);
+    const read = (r) => {
+      const c = r.nozzleChecks[0];
+      return {
+        overallStatus: r.solverStatus, axes: r.axes,
+        flange: { status: c.flange.status, ratingPsi: c.flange.rating_psi, gasketG_in: c.flange.G_in, equivalentLoad: c.flange.equivalentLoad, allowableCapacity: c.flange.allowableCapacity },
+        mist: { status: c.mist.status, interactionRatio: c.mist.interactionRatio },
+      };
+    };
+    const comparisons = buildComparisons(read(await result()), sample.expected, manifest.tolerances);
+
+    await page.getByTestId('nav-tab-reports').click();
+    await expect(page.getByTestId('report-preview')).toBeVisible();
+    await page.getByTestId('report-prepared-by').fill('Pilot Checker [SIMULATED]');
+    await page.getByTestId('report-save-revision').click();
+    const savedRev = await page.evaluate(() => window.useAppStore.getState().reportHistory[0]);
+    expect(savedRev?.revisionId).toBeTruthy();
+    const reportDownload = await downloadFile(page, page.getByTestId('report-export-json'), testInfo.outputPath(`${sample.sampleId}-report.json`));
+    expect(JSON.parse(reportDownload.content).jsonSnapshot?.methodId).toBe(sample.methodIdExpected);
+
+    await page.getByTestId('nav-tab-3d-analysis').click();
+    const projectPath = testInfo.outputPath(`${sample.sampleId}-3d-calc-project.json`);
+    const projectDownload = await downloadFile(page, page.getByTestId('3d-simplified-save-project'), projectPath);
+    expect(JSON.parse(projectDownload.content).schemaVersion).toBe('3d-calc-project-v1');
 
     const ctx2 = await browser.newContext();
     const p2 = await ctx2.newPage();
     try {
       await p2.goto('/Simplified_Analysis/');
-      await p2.getByTestId('nav-tab-simpAnalysis').click();
-      await p2.getByTestId('pipe-solver-open-project-input').setInputFiles(artifacts.projectPath);
-      await expect(p2.getByTestId('extended-result-status')).toHaveText('[READY]');
-      await p2.getByTestId('run-3d-calculation').click();
-      await expect(p2.getByText('1. PIPING STRESS SCREENING (Global Reactions)')).toBeVisible();
-      await p2.getByText(/^Design Prs \(/).locator('..').locator('input').fill('350');
-      await expect(p2.getByTestId('extended-result-status')).toHaveText('[READY]');
-      await p2.getByTestId('nav-tab-reports').click();
-      await expect(p2.getByText('STALE — Recalculate before issue.', { exact: true }).first()).toBeVisible();
+      await p2.getByTestId('nav-tab-3d-analysis').click();
+      await p2.getByTestId('3d-simplified-open-project-input').setInputFiles(projectPath);
+      const result2 = () => p2.evaluate(() => window.useAppStore.getState().activeReportContext?.result);
+      await expect.poll(async () => (await result2())?.nozzleChecks?.[0]?.flange?.equivalentLoad).toBe(sample.expected['flange.equivalentLoad']);
+      // Governing edit: OPE 300 -> 350 °F. Class 300 Group 1.1 rating 655 -> 645 psi (halfway to 635 at 400 °F).
+      await p2.getByTestId('3d-simplified-params-toggle').click();
+      await p2.getByTestId('3d-simplified-case-operating').fill('350');
+      await expect.poll(async () => (await result2())?.nozzleChecks?.[0]?.flange?.rating_psi).toBe(645);
+      expect((await result2()).axes.X.force).toBeGreaterThan(sample.expected['axes.X.force']);
     } finally {
       await ctx2.close();
     }
+    const artifacts = { savedRevisionId: savedRev.revisionId, reportDigest: reportDownload.sha256, projectDigest: projectDownload.sha256 };
 
     pilotRecords.push({
       sampleId: sample.sampleId,
