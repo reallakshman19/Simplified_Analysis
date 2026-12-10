@@ -10,7 +10,8 @@
  * Pure functions: no store access, so the conversion is tested in node.
  */
 import pipeProps from '../../calc-extended/db/pipe_properties.json' with { type: 'json' };
-import { CALC_METHODS, FORCE_CONVENTIONS } from '../../core/solvers/gc3d/calcMethods.js';
+import { FORCE_CONVENTIONS } from '../../core/solvers/gc3d/calcMethods.js';
+import { resolveMethod } from '../methods/registry.js';
 
 export const CALC3D_PROJECT_SCHEMA_VERSION = '3d-calc-project-v1';
 const PIPE_SOLVER_SCHEMA = 'pipe-solver-project-v1';
@@ -39,11 +40,15 @@ export function buildCalc3DProject(state) {
   });
 }
 
-function checkSettings(settings = {}) {
+// A method this version does not have opens on the default with a note (S1), so a file saved
+// by a newer version, or with a method later moved, still opens.
+function checkSettings(settings = {}, notes = []) {
   const out = {};
-  if (settings.calcMethod !== undefined) {
-    if (!CALC_METHODS.some((m) => m.id === settings.calcMethod)) throw new Error(`Unknown calculation method "${settings.calcMethod}".`);
-    out.calcMethod = settings.calcMethod;
+  for (const [key, kind] of [['calcMethod', 'calc'], ['supportLoadMethod', 'supportLoad']]) {
+    if (settings[key] === undefined) continue;
+    const { id, note } = resolveMethod(kind, String(settings[key]));
+    out[key] = id;
+    if (note) notes.push(note);
   }
   if (settings.forceConvention !== undefined) {
     if (!FORCE_CONVENTIONS.some((c) => c.id === settings.forceConvention)) throw new Error(`Unknown force convention "${settings.forceConvention}".`);
@@ -55,7 +60,7 @@ function checkSettings(settings = {}) {
     if (!finite(settings.frictionFactor) || settings.frictionFactor < 0) throw new Error('settings.frictionFactor must be a non-negative number.');
     out.frictionFactor = settings.frictionFactor;
   }
-  for (const key of ['expansionRule', 'verticalAxis', 'supportLoadMethod']) {
+  for (const key of ['expansionRule', 'verticalAxis']) {
     if (settings[key] !== undefined) out[key] = String(settings[key]);
   }
   return out;
@@ -164,13 +169,15 @@ export function parseCalc3DProject(rawInput) {
   if (!isObject(raw)) throw new Error('The project file must be a JSON object.');
   if (raw.schemaVersion === CALC3D_PROJECT_SCHEMA_VERSION) {
     checkModel(raw.model);
+    const notes = [];
+    const settings = checkSettings(raw.settings, notes);
     return {
       kind: 'calc3d',
       model: { nodes: clone(raw.model.nodes), segments: clone(raw.model.segments), fittingData: clone(raw.model.fittingData || {}) },
       params: isObject(raw.params) ? clone(raw.params) : {},
-      settings: checkSettings(raw.settings),
+      settings,
       weightDefaults: isObject(raw.weightDefaults) ? clone(raw.weightDefaults) : null,
-      notes: [],
+      notes,
     };
   }
   if (raw.schemaVersion === PIPE_SOLVER_SCHEMA) {

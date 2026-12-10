@@ -17,7 +17,7 @@ const state = {
   fittingData: { S1: { k: 1, i_i: 1, R_e: 0 } },
   params: { designTemp_F: 450, installTemp_F: 70, Sa_psi: 30000 },
   calcMethod: 'LUMPED_2D_BUNDLE', forceConvention: '3EI', ignoreShortDrops: true, frictionFactor: 0.4,
-  expansionRule: 'TOTAL_RUN', verticalAxis: 'Z', supportLoadMethod: 'TRIBUTARY', includeSIF: false,
+  expansionRule: 'TOTAL_RUN', verticalAxis: 'Z', supportLoadMethod: 'FRAME', includeSIF: false,
   weightDefaults: { fluidDensity_kg_m3: 1000 },
   legResults: [{ legId: 'S1' }], selectedNodeId: 'A',
 };
@@ -34,7 +34,7 @@ test('a 3D Calc project keeps the model, anchor movement, nozzle data and settin
   assert.deepEqual(project.params, state.params);
   assert.deepEqual(project.settings, {
     calcMethod: 'LUMPED_2D_BUNDLE', forceConvention: '3EI', ignoreShortDrops: true, frictionFactor: 0.4,
-    expansionRule: 'TOTAL_RUN', verticalAxis: 'Z', supportLoadMethod: 'TRIBUTARY', includeSIF: false,
+    expansionRule: 'TOTAL_RUN', verticalAxis: 'Z', supportLoadMethod: 'FRAME', includeSIF: false,
   });
   assert.deepEqual(project.weightDefaults, state.weightDefaults);
 });
@@ -44,8 +44,19 @@ test('files 3D Calc cannot use are refused with a plain message', () => {
   assert.throws(() => parseCalc3DProject({ schemaVersion: 'other' }), /Unknown project file/);
   assert.throws(() => parseCalc3DProject({ schemaVersion: 'pipe-solver-project-v1', projectVariant: 'manual-2d' }), /only 3D Solver projects/);
   const bad = buildCalc3DProject(state);
-  assert.throws(() => parseCalc3DProject({ ...bad, settings: { calcMethod: 'NOPE' } }), /Unknown calculation method/);
   assert.throws(() => parseCalc3DProject({ ...bad, model: { ...bad.model, segments: [{ id: 'S9', startNode: 'A', endNode: 'Q' }] } }), /S9/);
+});
+
+test('a method this version does not have opens on the default, with a note (S1)', () => {
+  const saved = buildCalc3DProject(state);
+  const opened = parseCalc3DProject({ ...saved, settings: { ...saved.settings, calcMethod: 'NOPE', supportLoadMethod: 'PCD_FRAME_V9' } });
+  assert.equal(opened.settings.calcMethod, 'PER_LEG');
+  assert.equal(opened.settings.supportLoadMethod, 'THREE_MOMENT');
+  assert.equal(opened.notes.length, 2);
+  assert.match(opened.notes[0], /calculation method "NOPE".*opened on Per leg \(GC3D\)/);
+  assert.match(opened.notes[1], /support-load method "PCD_FRAME_V9".*opened on Three-moment/);
+  const known = parseCalc3DProject({ ...saved, settings: { ...saved.settings, calcMethod: 'LUMPED_2D_BUNDLE', supportLoadMethod: 'FRAME' } });
+  assert.deepEqual([known.settings.calcMethod, known.settings.supportLoadMethod, known.notes], ['LUMPED_2D_BUNDLE', 'FRAME', []]);
 });
 
 // A converted route in the GC3D form the lumped method reads (positions mm, nps/schedule/material).
