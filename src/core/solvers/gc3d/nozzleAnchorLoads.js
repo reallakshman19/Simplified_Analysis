@@ -98,7 +98,7 @@ export function frameAnchorLoads(nodeId, frame) {
   const abs = (v) => Object.fromEntries(AXES.map((a) => [a, Math.abs(v[a])]));
   const { operating, heat } = anchor;
   return {
-    F_lbf: abs(operating.F_lbf), M_inlbf: abs(operating.M_inlbf), legIds: [], basis: 'FRAME_PCD_OPERATING',
+    F_lbf: abs(operating.F_lbf), M_inlbf: abs(operating.M_inlbf), legIds: [], basis: frame.basis ?? 'FRAME_PCD_OPERATING',
     signed: { F_lbf: operating.F_lbf, M_inlbf: operating.M_inlbf, F_N: operating.F_N, M_Nm: operating.M_Nm },
     heatOnly: { F_lbf: heat.F_lbf, M_inlbf: heat.M_inlbf },
   };

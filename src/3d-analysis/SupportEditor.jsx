@@ -80,9 +80,9 @@ export default function SupportEditor({ nodeId, node, isSI }) {
           {kind !== 'anchor' && (
             <div className="grid grid-cols-2 gap-1.5">
               <NumberField id="gap" label="Gap" unit={isSI ? 'mm' : 'in'} value={toUnit(node.gap_mm, isSI ? 1 : 25.4)}
-                onChange={(v) => edit({ gap_mm: v == null ? null : v * (isSI ? 1 : 25.4) })} note="Saved now; used by load cases with contact (S6)." />
+                onChange={(v) => edit({ gap_mm: v == null ? null : v * (isSI ? 1 : 25.4) })} note="Rest or guide: clearance under the pipe. Used by Load cases (PCD)." />
               <NumberField id="friction" label="Friction μ" unit="-" value={node.frictionFactor ?? null}
-                onChange={(v) => edit({ frictionFactor: v })} note="Shown in the report; used by load cases with friction (S6)." />
+                onChange={(v) => edit({ frictionFactor: v })} note="Rest or guide: sliding force up to μ × N. Used by Load cases (PCD)." />
             </div>
           )}
         </>

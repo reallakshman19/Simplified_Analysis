@@ -12,15 +12,16 @@ const KEEP = 12;
 const cache = new Map();
 let solves = 0;
 
-const keyOf = (model, { method = DEFAULT_SUPPORT_LOAD_METHOD, verticalAxis = 'Z', weightDefaults = null } = {}) => JSON.stringify([method, verticalAxis, weightDefaults ?? null, model]);
+// `cases` only for Load cases (PCD) (step S6a): the other methods' keys are as before.
+const keyOf = (model, { method = DEFAULT_SUPPORT_LOAD_METHOD, verticalAxis = 'Z', weightDefaults = null, cases } = {}) => JSON.stringify(cases === undefined ? [method, verticalAxis, weightDefaults ?? null, model] : [method, verticalAxis, weightDefaults ?? null, model, cases]);
 const remember = (key, result) => {
   cache.delete(key);
   cache.set(key, result);
   if (cache.size > KEEP) cache.delete(cache.keys().next().value);
 };
 
-export function solveSupportLoadsCached(model = {}, { method = DEFAULT_SUPPORT_LOAD_METHOD, verticalAxis = 'Z', weightDefaults = null } = {}) {
-  const key = keyOf(model, { method, verticalAxis, weightDefaults });
+export function solveSupportLoadsCached(model = {}, { method = DEFAULT_SUPPORT_LOAD_METHOD, verticalAxis = 'Z', weightDefaults = null, cases } = {}) {
+  const key = keyOf(model, { method, verticalAxis, weightDefaults, cases });
   if (cache.has(key)) {
     const hit = cache.get(key);
     cache.delete(key);

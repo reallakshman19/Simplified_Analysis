@@ -4,7 +4,7 @@
  * worker's result is published only if no newer run started. A new run cancels the older one.
  */
 import { primeSupportLoadCache } from '../solvers/supportLoadCache.js';
-import { isBackgroundSupportLoadMethod, SUPPORT_LOAD_METHODS } from '../solvers/supportLoadMethods.js';
+import { backgroundTaskOf, isBackgroundSupportLoadMethod, SUPPORT_LOAD_METHODS } from '../solvers/supportLoadMethods.js';
 import { pendingSupportLoads } from '../solvers/pendingSupportLoads.js';
 import { createLatestRunner, isCancelled } from '../run/runInWorker.js';
 
@@ -24,7 +24,7 @@ export function startBackgroundSupportLoads({ get, set, revision, model, options
     set({ backgroundRun: { revision, ...run } });
   };
   set({ backgroundRun: { revision, status: 'running' } });
-  last = runner.start('pcd-frame-support-loads', { model, options }).then((loads) => {
+  last = runner.start(backgroundTaskOf(options.method), { model, options }).then((loads) => {
     if (current()) finish(loads, { status: 'done' });
   }, (error) => {
     if (isCancelled(error) || !current()) return;
