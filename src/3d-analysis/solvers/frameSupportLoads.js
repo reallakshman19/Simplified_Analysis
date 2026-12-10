@@ -112,6 +112,9 @@ export function solveFrameSupportLoads(model = {}, { verticalAxis = 'Z', engine 
   for (const support of supportMap.values()) if (support.pullsDown) diagnostics.push({ severity: 'warn', code: 'SUPPORT_LOAD_FRAME_PULLS_DOWN', message: `Support ${support.supportId} pulls the pipe down (${Math.round(-support.knownReaction_N)} N). The frame keeps it two-way; a rest support would lift off (compare three-moment).`, data: { supportId: support.supportId } });
   if (softSprings && maxSpringMomentNmm > 1000) diagnostics.push({ severity: 'warn', code: 'SUPPORT_LOAD_FRAME_MECHANISM', message: `The supports let the pipe rotate freely; the soft rotation springs carry up to ${(maxSpringMomentNmm / 1000).toFixed(1)} N·m, so these loads are not reliable. Add an anchor or a rotation restraint.`, data: { maxSpringMoment_Nmm: maxSpringMomentNmm } });
   for (const w of solved ? result.warnings.slice(1) : []) diagnostics.push({ severity: 'info', code: 'SUPPORT_LOAD_FRAME_NOTE', message: w, data: {} });
+  // How each model node moves in the weight case (global axes; mm and rad), for the deflected shape.
+  const move = (id) => result.nodeResults?.[find(id)]?.displacement;
+  const nodeDisplacements = solved ? Object.fromEntries(Object.keys(model.nodes || {}).filter(move).map((id) => { const d = move(id); return [id, { dx_mm: d[0], dy_mm: d[1], dz_mm: d[2], rx_rad: d[3], ry_rad: d[4], rz_rad: d[5] }]; })) : {};
 
   const supportNodeIds = solved ? [...supportMap.values()].filter((s) => !s.notVertical).map((s) => s.nodeId) : [];
   const segmentLoads = (model.segments || []).map((s) => ({ ...segmentLoadRow(s, masses.get(s.id)), supportNodeIds, reactionShare_N: null, knownReactionShare_N: null, formulaIds: [...MASS_FORMULAS.map((f) => f.id), methodId] }));
@@ -132,6 +135,6 @@ export function solveFrameSupportLoads(model = {}, { verticalAxis = 'Z', engine 
       formulas: [...MASS_FORMULAS, { id: methodId, expression: 'K·u = F (12-DOF Euler–Bernoulli frame elements); support reaction = K·u − F at held DOF' }],
       segmentLoads, supportMap, routes: [], diagnostics,
     }),
-    frame: { status: result.status, softRotationSprings: softSprings, freeForceResidualN: result.freeForceResidualN ?? null },
+    frame: { status: result.status, softRotationSprings: softSprings, freeForceResidualN: result.freeForceResidualN ?? null, modulusMPa: E_MPA, nodeDisplacements },
   };
 }

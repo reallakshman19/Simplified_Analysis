@@ -8,6 +8,7 @@ import { useAnalysisStore } from './AnalysisStore';
 import { NodeMesh } from './NodeMesh';
 import { SegmentMesh } from './SegmentMesh';
 import { MarqueeZoom } from './MarqueeZoom';
+import { DeflectedShape, DeflectedShapeToggle } from './DeflectedShape.jsx';
 
 const CameraController = () => {
   const { camera } = useThree();
@@ -223,6 +224,7 @@ export const AnalysisCanvas = () => {
           {isOrtho ? <Box size={12} aria-hidden="true" /> : <Compass size={12} aria-hidden="true" />}
           <span>{isOrtho ? 'Ortho' : 'Persp'}</span>
         </button>
+        <DeflectedShapeToggle />
 
         <div className="w-px h-4 bg-slate-700 mx-0.5" aria-hidden="true" />
 
@@ -338,6 +340,7 @@ export const AnalysisCanvas = () => {
                 />
               );
             })}
+            <DeflectedShape />
           </group>
         </Suspense>
       </Canvas>
