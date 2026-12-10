@@ -184,10 +184,19 @@ export const useAnalysisStore = create((set, get) => ({
     const node = get().nodes[id];
     if (!node || node.type !== 'anchor') return;
     const { nozzle: previous, ...rest } = node;
+    // allowables, allowablesNegative and flange merge key by key; null removes the flange or the negative limits (S9a).
+    const merged = (key) => ({ ...(previous?.[key] || {}), ...(patch?.[key] || {}) });
+    const flange = patch && 'flange' in patch ? (patch.flange === null ? undefined : { ...merged('flange'), typed: { ...(previous?.flange?.typed || {}), ...(patch.flange.typed || {}) } }) : previous?.flange;
+    const negative = patch && patch.allowablesNegative === null ? undefined
+      : previous?.allowablesNegative || patch?.allowablesNegative ? merged('allowablesNegative') : undefined;
     const nozzle = patch === null ? null : {
       ...(previous || {}), ...patch,
-      allowables: { ...(previous?.allowables || {}), ...(patch?.allowables || {}) },
+      allowables: merged('allowables'),
+      ...(negative ? { allowablesNegative: negative } : {}),
+      ...(flange ? { flange } : {}),
     };
+    if (nozzle && !flange) delete nozzle.flange;
+    if (nozzle && !negative) delete nozzle.allowablesNegative;
     set((s) => ({ nodes: { ...s.nodes, [id]: nozzle ? { ...rest, nozzle } : rest } }));
     get().runAnalysis();
   },

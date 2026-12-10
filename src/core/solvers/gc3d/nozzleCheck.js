@@ -10,16 +10,21 @@
  *   M_L moment in the vessel's longitudinal plane (vector circumferential),
  *   M_C moment in the circumferential plane (vector along the vessel axis), M_T torsion.
  * Screening only: signs are not tracked, and torsion from adjacent legs is not included.
+ * Step S9a: a nozzle may carry a flange (nozzleFlange.js, the 3D Solver's Koves screen), and its
+ * vendor comparison takes a combine rule and signed limits (nozzleVendor.js).
  */
 import designStress from '../../../calc-extended/db/design_stress.json' with { type: 'json' };
 import pipeProps from '../../../calc-extended/db/pipe_properties.json' with { type: 'json' };
-import { mistShell, vendorInteraction } from '../equipment/equipmentLoads.js';
+import { mistShell } from '../equipment/equipmentLoads.js';
+import { NOZZLE_ALLOWABLE_KEYS, INTERACTION_METHODS, compareVendor } from './nozzleVendor.js';
+import { nozzleFlangeOf, screenNozzleFlange } from './nozzleFlange.js';
 import { toLumpedMaterial } from './calcMethods.js';
 import { AXES, third, num, segmentAxis, segmentsAt, perLegAnchorLoads, lumpedAnchorLoads, frameAnchorLoads, toNozzleLocal } from './nozzleAnchorLoads.js';
 
 export { segmentAxis, perLegAnchorLoads, lumpedAnchorLoads, frameAnchorLoads, toNozzleLocal } from './nozzleAnchorLoads.js';
 
-export const NOZZLE_ALLOWABLE_KEYS = Object.freeze(['F_r', 'V_L', 'V_C', 'M_L', 'M_C', 'M_T']);
+export { NOZZLE_ALLOWABLE_KEYS, INTERACTION_METHODS, INTERACTION_LABELS } from './nozzleVendor.js';
+export { NOZZLE_FLANGE_LOADS, NOZZLE_FLANGE_LOAD_LABELS } from './nozzleFlange.js';
 
 /**
  * Nozzle data of an anchor, completed with defaults: nozzle OD from the pipe at the anchor,
@@ -38,7 +43,8 @@ export function nozzleOf(nodeId, { nodes = {}, segments = [], params = {} } = {}
   const tableOD = pipeProps.find((r) => r.nominal_size === Number(seg?.nps ?? seg?.pipe?.nps))?.OD;
   const pipeOD = num(seg?.od_in) ?? (num(seg?.od_mm ?? seg?.pipe?.od_mm) ?? NaN) / 25.4;
   const tableStress = designStress.find((row) => row.material === toLumpedMaterial(seg?.material))?.f_psi ?? null;
-  const allowables = Object.fromEntries(NOZZLE_ALLOWABLE_KEYS.map((k) => [k, num(raw.allowables?.[k])]).filter(([, v]) => v !== null && v > 0));
+  const limits = (map) => Object.fromEntries(NOZZLE_ALLOWABLE_KEYS.map((k) => [k, num(map?.[k])]).filter(([, v]) => v !== null && v > 0));
+  const allowables = limits(raw.allowables);
   return {
     nodeId,
     vesselOD_in: num(raw.vesselOD_in),
@@ -48,39 +54,32 @@ export function nozzleOf(nodeId, { nodes = {}, segments = [], params = {} } = {}
     allowStress_psi: num(raw.allowStress_psi) ?? tableStress ?? num(params.Sh_psi),
     allowStressSource: num(raw.allowStress_psi) !== null ? 'INPUT' : tableStress !== null ? 'design_stress.json' : 'Sh',
     allowables,
+    allowablesNegative: limits(raw.allowablesNegative),
+    interaction: INTERACTION_METHODS.includes(raw.interaction) ? raw.interaction : 'max',
+    flange: nozzleFlangeOf(raw.flange),
+    pipe: { nps: seg?.nps ?? seg?.pipe?.nps ?? null, material: seg?.material ?? '' },
   };
 }
 
-/** MIST and vendor checks at one nozzle. */
-export function checkNozzle(nozzle, loads) {
+/** MIST, vendor and (when the nozzle has one) flange checks at one nozzle. */
+export function checkNozzle(nozzle, loads, { temperature_F = null, pressure_psi = null } = {}) {
   const local = toNozzleLocal(loads, nozzle);
+  const signedLocal = loads.signed ? toNozzleLocal(loads.signed, nozzle) : null;
   const shell = mistShell({
     R: nozzle.vesselOD_in === null ? null : nozzle.vesselOD_in / 2, T: nozzle.vesselThk_in,
     r: nozzle.nozzleOD_in === null ? null : nozzle.nozzleOD_in / 2, f: nozzle.allowStress_psi,
     F_r: local.F_r, M_l: local.M_L, M_c: local.M_C,
   });
   const mistStatus = shell.interactionRatio === null ? 'NOT_QUALIFIED' : shell.interactionRatio <= 1 ? 'PASS' : 'FAIL';
-  const given = Object.keys(nozzle.allowables);
-  // vendorInteraction names: F_l = V_L, F_c = V_C, M_r = M_T, M_l = M_L, M_c = M_C.
-  const rename = { F_r: 'F_r', V_L: 'F_l', V_C: 'F_c', M_T: 'M_r', M_L: 'M_l', M_C: 'M_c' };
-  const vendor = given.length
-    ? (() => {
-      const values = Object.fromEntries(Object.entries(local).map(([k, v]) => [rename[k], v]));
-      const allow = Object.fromEntries(given.map((k) => [rename[k], nozzle.allowables[k]]));
-      const out = vendorInteraction(values, allow, 'max');
-      const back = Object.fromEntries(Object.entries(rename).map(([k, v]) => [v, k]));
-      return {
-        ratio: out.ratio, ratios: Object.fromEntries(Object.entries(out.ratios).map(([k, v]) => [back[k], v])),
-        compared: given, status: out.ratio === null ? 'NOT_QUALIFIED' : out.ratio <= 1 ? 'PASS' : 'FAIL',
-      };
-    })()
-    : { ratio: null, ratios: {}, compared: [], status: 'NOT_GIVEN' };
-  const status = mistStatus === 'FAIL' || vendor.status === 'FAIL' ? 'FAIL'
+  const vendor = compareVendor(nozzle, local, signedLocal);
+  const flange = nozzle.flange ? screenNozzleFlange(nozzle.flange, { local, seg: nozzle.pipe, temperature_F, pressure_psi }) : null;
+  const status = mistStatus === 'FAIL' || vendor.status === 'FAIL' || flange?.status === 'EXCEEDS' ? 'FAIL'
     : mistStatus === 'NOT_QUALIFIED' ? 'NOT_QUALIFIED' : 'PASS';
   return {
     nodeId: nozzle.nodeId, status, nozzle, loads, local,
     mist: { K: shell.K, stress_radial: shell.stress_radial, stress_long: shell.stress_long, stress_circ: shell.stress_circ, interactionRatio: shell.interactionRatio, status: mistStatus },
     vendor,
+    ...(flange ? { flange } : {}),
   };
 }
 
@@ -90,7 +89,7 @@ export function checkNozzle(nozzle, loads) {
  * the loads come from the PCD frame's operating case instead: { pending: true } while it runs,
  * then the solveNozzleFrameLoads result.
  */
-export function runNozzleChecks({ nodes = {}, segments = [], params = {}, legResults = [], lumped = null, frame = null } = {}) {
+export function runNozzleChecks({ nodes = {}, segments = [], params = {}, legResults = [], lumped = null, frame = null, flangePressure_psi = null } = {}) {
   const checks = [];
   const diagnostics = [];
   let pending = false;
@@ -111,13 +110,17 @@ export function runNozzleChecks({ nodes = {}, segments = [], params = {}, legRes
       continue;
     }
     const loads = frame ? frameAnchorLoads(nodeId, frame) : lumped ? lumpedAnchorLoads(nodeId, { nodes, segments, lumped }) : perLegAnchorLoads(nodeId, { nodes, segments, legResults });
-    const check = checkNozzle(nozzle, loads);
+    const check = checkNozzle(nozzle, loads, { temperature_F: num(params.designTemp_F), pressure_psi: flangePressure_psi });
     checks.push(check);
     if (check.status === 'FAIL') {
-      const parts = [check.mist.status === 'FAIL' ? `MIST ratio ${check.mist.interactionRatio.toFixed(2)}` : null, check.vendor.status === 'FAIL' ? `vendor ratio ${check.vendor.ratio.toFixed(2)}` : null].filter(Boolean);
+      const parts = [check.mist.status === 'FAIL' ? `MIST ratio ${check.mist.interactionRatio.toFixed(2)}` : null, check.vendor.status === 'FAIL' ? `vendor ratio ${check.vendor.ratio.toFixed(2)}` : null,
+        check.flange?.status === 'EXCEEDS' ? (check.flange.ratio > 1 ? `flange Koves ratio ${check.flange.ratio.toFixed(2)}` : `flange pressure ${check.flange.pressure_psi} psi over its ${check.flange.rating_psi} psi rating`) : null].filter(Boolean);
       diagnostics.push({ severity: 'ERROR', code: 'NOZZLE_CHECK_FAIL', message: `Nozzle ${nodeId} exceeds: ${parts.join(', ')}.`, data: { nodeId } });
     } else if (check.status === 'NOT_QUALIFIED') {
       diagnostics.push({ severity: 'WARNING', code: 'NOZZLE_DATA_INCOMPLETE', message: `Nozzle ${nodeId}: vessel OD, vessel wall and nozzle OD are needed for the MIST check.`, data: { nodeId } });
+    }
+    if (check.flange?.status === 'NEEDS_INPUT') {
+      diagnostics.push({ severity: 'WARNING', code: 'NOZZLE_FLANGE_NEEDS_INPUT', message: `Nozzle ${nodeId} flange not screened: ${check.flange.missing.join('; ')}.`, data: { nodeId } });
     }
   }
   const status = !checks.length ? null : checks.some((c) => c.status === 'FAIL') ? 'FAIL'

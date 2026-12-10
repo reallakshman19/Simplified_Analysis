@@ -1,7 +1,8 @@
 import React from 'react';
 import { StatusBadge } from '../ui';
-import { NOZZLE_ALLOWABLE_KEYS } from '../core/solvers/gc3d/nozzleCheck.js';
+import { NOZZLE_ALLOWABLE_KEYS, INTERACTION_LABELS } from '../core/solvers/gc3d/nozzleCheck.js';
 import { UNITS, LOAD_KIND, LOAD_NOTE } from './nozzleUnits.js';
+import NozzleFlangeResult from './NozzleFlangeResult.jsx';
 
 const BASIS_TEXT = {
   PER_LEG: 'Loads from the per-leg result (heat only), as magnitudes. Screening only: signs are not tracked; torsion from adjacent legs is not included.',
@@ -41,7 +42,7 @@ export default function NozzleResult({ check, isSI }) {
         <span className="font-mono" data-testid="3d-simplified-nozzle-mist-ratio">{Number.isFinite(check.mist.interactionRatio) ? check.mist.interactionRatio.toFixed(2) : 'needs vessel data'}</span>
       </div>
       <div className="flex justify-between text-[11px]">
-        <span className="text-slate-400">Vendor ratio (max)</span>
+        <span className="text-slate-400">Vendor ratio ({(INTERACTION_LABELS[check.vendor.method || 'max'] || '').toLowerCase()}{check.vendor.smallerLimitUsed ? '; smaller limit where signs are unknown' : ''})</span>
         <span className="font-mono" data-testid="3d-simplified-nozzle-vendor-ratio">{check.vendor.status === 'NOT_GIVEN' ? 'not given' : check.vendor.ratio?.toFixed(2)}</span>
       </div>
       {signed && (
@@ -59,6 +60,7 @@ export default function NozzleResult({ check, isSI }) {
           </tbody>
         </table>
       )}
+      {check.flange && <NozzleFlangeResult flange={check.flange} isSI={isSI} />}
       <p className="m-0 text-[11px] text-slate-400 leading-snug">{BASIS_TEXT[check.loads.basis]}</p>
     </div>
   );
