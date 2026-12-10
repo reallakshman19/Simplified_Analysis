@@ -6,6 +6,8 @@
  * - Data and parsing (used since 2026-06): createPipeDataDb, fromCsv, enrichWithPipeData,
  *   resolveConnectivity, toCanonicalGeometry.
  * - Flange check (S8a): flangeScreen, resolveFlangePressureBasis, loadPcdFlangeCatalog().
+ * - Nozzle loads (S8 shim, src/core/solvers/equipment/equipmentLoads.js): nozzleAxes,
+ *   translateWrench, fromFrameReaction, combineWrenches, toNozzleLoads, vendorInteraction, mistShell.
  * - Solvers (used from S3): runPcdSolver(id, input, options) on one shared engine.
  *   Ids: 'spatial-frame-3d', 'piping-load-cases', 'physical-flexibility-3d',
  *   'physical-flexibility-cases'. Results are pipetools-solver-result/v2; PARTIAL is common and
@@ -15,8 +17,11 @@ import {
   createPipeDataDb, fromCsv, enrichWithPipeData, resolveConnectivity, toCanonicalGeometry,
 } from '../../vendors/pcd/src/index.js';
 import { createDefaultEngine } from '../../vendors/pcd/src/engine/index.js';
-// Flange check (S8a): PCD's Koves-style screen and its pressure-rating basis.
-export { flangeScreen } from '../../vendors/pcd/src/engine/equipment/nozzleEval.js';
+// Flange check (S8a) and nozzle loads (S8 shim): PCD's screens, wrench algebra and pressure-rating basis.
+export { flangeScreen, mistShell, vendorInteraction } from '../../vendors/pcd/src/engine/equipment/nozzleEval.js';
+export {
+  nozzleAxes, translateWrench, fromFrameReaction, combineWrenches, toNozzleLoads,
+} from '../../vendors/pcd/src/engine/equipment/wrench3d.js';
 export { resolveFlangePressureBasis } from '../../vendors/pcd/src/engine/props/catalogBridge.js';
 
 export { createPipeDataDb, fromCsv, enrichWithPipeData, resolveConnectivity, toCanonicalGeometry };
