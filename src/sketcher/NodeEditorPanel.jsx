@@ -1,6 +1,7 @@
 import React from 'react';
 import { AlertTriangle, CheckCircle2, MapPin, X } from 'lucide-react';
 import { useSketchStore } from './SketcherStore';
+import { pipeAxesAt, resolveRestraint } from '../3d-analysis/model/supportPresets.js';
 
 function numberOrUndefined(value) {
   if (value === '') return undefined;
@@ -46,14 +47,12 @@ export const NodeEditorPanel = () => {
   };
 
   const supportType = node.supportType || node.type || 'free';
-  const restraint = node.restraint || {
-    x: supportType !== 'free',
-    y: supportType !== 'free',
-    z: supportType !== 'free',
-    rx: false,
-    ry: false,
-    rz: false,
-  };
+  // Boxes not ticked by hand show the type's preset (3D Calc supportPresets.js, Z up); only
+  // boxes changed here are stored, so 3D Calc applies the preset on its own vertical axis.
+  const restraint = resolveRestraint(supportType, node.restraint, {
+    verticalAxis: 'Z',
+    pipeAxes: pipeAxesAt(selectedNodeId, segments, (id) => nodes[id]?.pos),
+  });
 
   const updateSupportField = (updates) => {
     updateNode(selectedNodeId, { ...updates });
@@ -62,7 +61,7 @@ export const NodeEditorPanel = () => {
   const updateRestraint = (key, value) => {
     updateNode(selectedNodeId, {
       restraint: {
-        ...restraint,
+        ...(node.restraint || {}),
         [key]: value,
       },
     });
@@ -172,19 +171,12 @@ export const NodeEditorPanel = () => {
                 value={supportType}
                 onChange={(e) => {
                   const nextType = e.target.value;
-                  const isSupport = nextType !== 'free';
 
+                  // A new type starts from its preset (S4a): a rest holds vertical only.
                   updateSupportField({
                     type: nextType === 'free' ? 'free' : nextType,
                     supportType: nextType,
-                    restraint: {
-                      x: isSupport,
-                      y: isSupport,
-                      z: isSupport,
-                      rx: false,
-                      ry: false,
-                      rz: false,
-                    },
+                    restraint: {},
                   });
                 }}
               >

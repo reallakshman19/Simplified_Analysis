@@ -71,7 +71,7 @@ export function createRunAnalysis(set, get) {
     }
     const selectedSolver = result.routing?.selectedSolver === 'BRANCH_SCREENING' ? 'BRANCH_SCREENING' : 'GC3D';
     const hasGeometry = segments.length > 0 && Object.keys(nodes).length > 0;
-    const model = hasGeometry ? build3DSimplifiedModelContract({ nodes, segments, fittingData, params, source: '3d-analysis-store' }) : null;
+    const model = hasGeometry ? build3DSimplifiedModelContract({ nodes, segments, fittingData, params, verticalAxis, source: '3d-analysis-store' }) : null;
     const validation = model ? validate3DSimplifiedModelContract(model) : null;
     // A completed stress check still needs a valid model before it can report a pass.
     const modelBlocksResult = (result.status === 'PASSED' && validation?.status !== 'READY') ||

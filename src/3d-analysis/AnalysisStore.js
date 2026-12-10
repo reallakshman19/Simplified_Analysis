@@ -9,6 +9,8 @@ import { DEFAULT_WEIGHT_SETTINGS } from './solvers/weightDefaults.js';
 import { EXPANSION_RULES } from '../core/solvers/gc3d/expansionRules.js';
 import { CALC_METHODS, DEFAULT_CALC_METHOD, FORCE_CONVENTIONS, DEFAULT_FORCE_CONVENTION, defaultIgnoreShortDrops } from '../core/solvers/gc3d/calcMethods.js';
 import { createRunAnalysis, withRunsPaused } from './store/runAnalysis.js';
+import { applySupportEdit } from './store/supportEdits.js';
+import { explicitFlags } from './model/supportPresets.js';
 import { resolvePipeDimensions } from '../core/geometry/pipeSchedules.js';
 import { canonicalToGC3D } from '../core/geometry/adapters/canonicalToGC3D.js';
 import { readFiniteNumber } from '../core/solvers/readFiniteNumber.js';
@@ -55,17 +57,6 @@ function finiteOrNull(value) {
 
 function textOrEmpty(value) {
   return String(value ?? '').trim();
-}
-
-function normalizeSupportRestraint(raw = {}) {
-  return {
-    x: Boolean(raw.x ?? true),
-    y: Boolean(raw.y ?? true),
-    z: Boolean(raw.z ?? true),
-    rx: Boolean(raw.rx ?? false),
-    ry: Boolean(raw.ry ?? false),
-    rz: Boolean(raw.rz ?? false),
-  };
 }
 
 function buildInitialAnalysisState() {
@@ -168,6 +159,13 @@ export const useAnalysisStore = create((set, get) => ({
     const isZero = !imposedMovement_in.x && !imposedMovement_in.y && !imposedMovement_in.z;
     const { imposedMovement_in: _previous, ...rest } = node;
     set((s) => ({ nodes: { ...s.nodes, [id]: isZero ? rest : { ...rest, imposedMovement_in } } }));
+    get().runAnalysis();
+  },
+  /** Support editor (step S4a): type, six flags, spring rate, gap and friction; see supportEdits.js. */
+  setNodeSupport: (id, patch) => {
+    const node = get().nodes[id];
+    if (!node) return;
+    set((s) => ({ nodes: { ...s.nodes, [id]: applySupportEdit(node, patch) } }));
     get().runAnalysis();
   },
   /**
@@ -640,7 +638,10 @@ export const useAnalysisStore = create((set, get) => ({
 
               // Slice D — support/restraint property contract fields
               supportType: node.supportType || nodeProps.supportType || node.type || '',
-              restraint: normalizeSupportRestraint(node.restraint || nodeProps.restraint || {}),
+              // Only the flags that were set; the support type's preset fills the rest (S4a).
+              restraint: explicitFlags(node.restraint || nodeProps.restraint || {}),
+              spring_N_per_mm: node.spring_N_per_mm ?? nodeProps.spring_N_per_mm ?? null,
+              gap_mm: node.gap_mm ?? nodeProps.gap_mm ?? null,
               supportTag: textOrEmpty(node.supportTag || nodeProps.supportTag),
               rawProperties: { ...nodeProps },
           };
