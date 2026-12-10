@@ -60,7 +60,7 @@ jobs:
             const regressions = (pipe.cases || []).filter((c) => c.category === "REGRESSION");
             const failedRegressions = regressions.filter((c) => c.outcome !== "PASS" || (c.validationErrors || []).length > 0);
             if (pipe.outcome !== "PASS") throw new Error("pipe-solver-validation outcome is not PASS");
-            if ((pipe.summary?.primary ?? 0) < 16) throw new Error("Expected >= 16 primary cases (S9b: the 3D Solver's 8 moved to 3D Calc)");
+            if ((pipe.summary?.primary ?? 0) < 16) throw new Error("Expected >= 16 primary cases (S9b: the 8 3D Solver cases moved to 3D Calc)");
             if ((pipe.summary?.regressions ?? 0) < 12) throw new Error("Expected >= 12 regression cases");
             if ((pipe.summary?.analyticalPassed ?? 0) < 18) throw new Error("Expected >= 18 analytical comparisons");
             if ((pipe.summary?.browserPassed ?? 0) < 28) throw new Error("Expected 28 browser case passes");
