@@ -12,12 +12,14 @@ import { solveSupportLoadsCached } from '../solvers/supportLoadCache.js';
 import { supportLoadOptionsOf, pressureMPaOf } from './supportLoadOptions.js';
 import { cancelBackgroundSupportLoads, startBackgroundSupportLoads } from './backgroundSupportLoads.js';
 import { cancelNozzleRun, startNozzleChecks } from './backgroundNozzleChecks.js';
+import { cancelFlangeRun, startFlangeChecks } from './backgroundFlangeChecks.js';
 import { CALC_METHODS, isLumpedMethod, applyForceConventionToLegs, runLumpedMethodFor3DCalc } from '../../core/solvers/gc3d/calcMethods.js';
 import { solveByTopologyRouterSync } from '../../core/solvers/routing/solveByTopologyRouter.js';
 import { create3DSimplifiedReport } from '../reporting/create3DSimplifiedReport.js';
 
 export { lastBackgroundRun } from './backgroundSupportLoads.js';
 export { lastNozzleRun } from './backgroundNozzleChecks.js';
+export { lastFlangeRun } from './backgroundFlangeChecks.js';
 
 let paused = 0;
 
@@ -32,6 +34,7 @@ export function createRunAnalysis(set, get) {
     if (paused > 0) return;
     cancelBackgroundSupportLoads();
     cancelNozzleRun();
+    cancelFlangeRun();
     const revision = (get().analysisRevision || 0) + 1;
     set({ analysisRevision: revision, backgroundRun: null });
     get().clearLog();
@@ -131,6 +134,7 @@ export function createRunAnalysis(set, get) {
         criticalNode: res.criticalNode || null,
         debugLog: [...get().debugLog, ...(res.debugLog || [])]
     });
+    startFlangeChecks({ get, set, revision, model }); // S8a: in the worker; lands in flangeChecks
     if (!model) {
       useAppStore.getState().markResultsStale();
       return;

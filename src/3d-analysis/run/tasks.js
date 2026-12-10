@@ -37,6 +37,13 @@ export const TASKS = Object.freeze({
     ]);
     return ({ model, options: { weightDefaults, ...options } }) => solvePcdFlexibility(weightDefaults?.enabled ? applyWeightDefaults(model, weightDefaults).model : model, { ...options, occasional: null, compare: false });
   },
+  // Flange check, step S8a: forces from the chosen PCD solver, G and rating from PCD's rows.
+  'pcd-flange-check': async () => {
+    const [{ applyWeightDefaults }, { solveFlangeChecks }] = await Promise.all([
+      import('../solvers/weightDefaults.js'), import('../flanges/solveFlangeChecks.js'),
+    ]);
+    return ({ model, options: { weightDefaults, ...options } }) => solveFlangeChecks(weightDefaults?.enabled ? applyWeightDefaults(model, weightDefaults).model : model, options);
+  },
   // Nozzle loads from the load cases' OPE (rests lift off, friction), step S6a.
   'pcd-load-case-nozzle-loads': async () => {
     const [{ applyWeightDefaults }, { solvePcdLoadCases }] = await Promise.all([

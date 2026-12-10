@@ -1,11 +1,14 @@
 {
   "package": "pipe-component-data",
-  "scope": "Everything src/index.js, src/engine/index.js and src/validation/index.js import, at the upstream commit. No data files yet: the host supplies catalog rows (S3/S5).",
+  "scope": "Everything src/index.js, src/engine/index.js and src/validation/index.js import, at the upstream commit, plus three catalog files for the flange check (S8a): data/normalized/gaskets-expanded.json, flanges.json and flanges-rtj-expanded.json, unchanged. The host supplies pipe and component rows.",
   "localPatches": [],
   "upstreamRepo": "reallakshman19/PipeComponentData",
   "upstreamCommit": "85e2c1ae0c49703ebbe3e23ae42942852d24ba7d",
-  "fileCount": 200,
+  "fileCount": 203,
   "fileHashes": {
+    "data/normalized/flanges-rtj-expanded.json": "b43f8b5ee5ab1976654947ccd5ed931c309a44ec45c4701afb7dd1be6fd9e563",
+    "data/normalized/flanges.json": "ac3e314702fd3dafb40d18091a8ca0efeb2ffa6d64bcf7a22bbdc5dbba81a7f6",
+    "data/normalized/gaskets-expanded.json": "684d9ac48b7212e1352372b04f62766fb3b2600f38d87cb1e04fc3b1a0375f47",
     "src/analysis/developedLength.js": "8861a282276c2a8ab25af82492c2b1ea45320284371cf89d6fd880769aef8be2",
     "src/analysis/geometryMath.js": "2a752580344dce5a134901f7255e2ca97d69bf13889ac00fe85815b9a0b6143e",
     "src/analysis/segmentMass.js": "435c18c7216bc149e2602e2335337dad8ec7b6eb47bcc7353dcbc529b7ff560c",
@@ -207,5 +210,5 @@
     "src/validation/qualificationRouter.js": "24ed804695f64a1b2786b53d495faaad6354da66946743355f0b8b9b1007122f",
     "src/validation/ruleEngine.js": "309d57274fc06884219aed4bbdda0ee58f5b957596cb6f3f178fb871b4af1f76"
   },
-  "treeSha256": "959bf147753b29a129fcca3a027d8749b4f518f895d1801b602ce8c09542ec79"
+  "treeSha256": "28d2dffbcde9b8daec0ee9cf887f2f323fcc300ea6794e9219c3b0f9a865360c"
 }

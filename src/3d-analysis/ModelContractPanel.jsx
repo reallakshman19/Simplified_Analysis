@@ -28,6 +28,7 @@ import SupportLoadCompareTable from './SupportLoadCompareTable.jsx';
 import SupportLoadTable from './SupportLoadTable.jsx';
 import LoadCaseSupportTable from './LoadCaseSupportTable.jsx';
 import CodeStressTable from './CodeStressTable.jsx';
+import FlangeCheckTable from './FlangeCheckTable.jsx';
 import { supportLoadOptionsOf } from './store/supportLoadOptions.js';
 import WeightDefaultsPanel from './WeightDefaultsPanel.jsx';
 import {
@@ -469,6 +470,7 @@ export function ModelContractPanel({
           <SupportLoadTable supportLoads={supportLoads} open={supportsOpen} />
           {supportsOpen && <LoadCaseSupportTable loadCases={supportLoads.pending ? null : supportLoads.loadCases} />}
           {supportsOpen && <CodeStressTable code={supportLoads.pending ? null : supportLoads.loadCases?.code} />}
+          {supportsOpen && <FlangeCheckTable />}
           {supportsOpen && <SupportLoadCompareTable model={model} verticalAxis={verticalAxis} weightDefaults={weightDefaults} />}
         </div>
       </section>

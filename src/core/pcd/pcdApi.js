@@ -5,6 +5,7 @@
  *
  * - Data and parsing (used since 2026-06): createPipeDataDb, fromCsv, enrichWithPipeData,
  *   resolveConnectivity, toCanonicalGeometry.
+ * - Flange check (S8a): flangeScreen, resolveFlangePressureBasis, loadPcdFlangeCatalog().
  * - Solvers (used from S3): runPcdSolver(id, input, options) on one shared engine.
  *   Ids: 'spatial-frame-3d', 'piping-load-cases', 'physical-flexibility-3d',
  *   'physical-flexibility-cases'. Results are pipetools-solver-result/v2; PARTIAL is common and
@@ -14,6 +15,9 @@ import {
   createPipeDataDb, fromCsv, enrichWithPipeData, resolveConnectivity, toCanonicalGeometry,
 } from '../../vendors/pcd/src/index.js';
 import { createDefaultEngine } from '../../vendors/pcd/src/engine/index.js';
+// Flange check (S8a): PCD's Koves-style screen and its pressure-rating basis.
+export { flangeScreen } from '../../vendors/pcd/src/engine/equipment/nozzleEval.js';
+export { resolveFlangePressureBasis } from '../../vendors/pcd/src/engine/props/catalogBridge.js';
 
 export { createPipeDataDb, fromCsv, enrichWithPipeData, resolveConnectivity, toCanonicalGeometry };
 
@@ -25,6 +29,13 @@ const pcdEngine = () => (engine ??= createDefaultEngine());
 /** Run a PCD solver. `options.assets` carries catalog rows (pipeRows, componentRows). */
 export function runPcdSolver(solverId, input, options = {}) {
   return pcdEngine().runSolver(solverId, input, options);
+}
+
+let flangeCatalog = null;
+/** PCD's gasket and flange rows for the flange check (S8a), loaded once and only when asked (about 2 MB). */
+export function loadPcdFlangeCatalog() {
+  flangeCatalog ??= import('./pcdFlangeData.js').then((m) => m.PCD_FLANGE_CATALOG);
+  return flangeCatalog;
 }
 
 /** The solver ids this PCD copy registers. */
