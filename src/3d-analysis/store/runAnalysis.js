@@ -10,12 +10,13 @@ import { publishActiveReportContext } from '../../reporting/publishActiveReportC
 import { build3DSimplifiedModelContract, validate3DSimplifiedModelContract, build3DSimplifiedModelSummary, build3DSimplifiedPropertySummary } from '../model/3dSimplifiedModelContract.js';
 import { solveSupportLoadsCached } from '../solvers/supportLoadCache.js';
 import { cancelBackgroundSupportLoads, startBackgroundSupportLoads } from './backgroundSupportLoads.js';
-import { runNozzleChecks } from '../../core/solvers/gc3d/nozzleCheck.js';
+import { cancelNozzleRun, startNozzleChecks } from './backgroundNozzleChecks.js';
 import { CALC_METHODS, isLumpedMethod, applyForceConventionToLegs, runLumpedMethodFor3DCalc } from '../../core/solvers/gc3d/calcMethods.js';
 import { solveByTopologyRouterSync } from '../../core/solvers/routing/solveByTopologyRouter.js';
 import { create3DSimplifiedReport } from '../reporting/create3DSimplifiedReport.js';
 
 export { lastBackgroundRun } from './backgroundSupportLoads.js';
+export { lastNozzleRun } from './backgroundNozzleChecks.js';
 
 let paused = 0;
 
@@ -29,6 +30,7 @@ export function createRunAnalysis(set, get) {
   return function runAnalysis() {
     if (paused > 0) return;
     cancelBackgroundSupportLoads();
+    cancelNozzleRun();
     const revision = (get().analysisRevision || 0) + 1;
     set({ analysisRevision: revision, backgroundRun: null });
     get().clearLog();
@@ -69,38 +71,27 @@ export function createRunAnalysis(set, get) {
     }
     const selectedSolver = result.routing?.selectedSolver === 'BRANCH_SCREENING' ? 'BRANCH_SCREENING' : 'GC3D';
     const hasGeometry = segments.length > 0 && Object.keys(nodes).length > 0;
-    // Vessel nozzle checks at anchors marked as nozzles, with the chosen method's loads (step 4).
-    const nozzle = hasGeometry
-      ? runNozzleChecks({ nodes, segments, params, legResults: result.results?.legResults || [], lumped: lumped ? lumpedResult : null })
-      : { checks: [], diagnostics: [], status: null };
-    if (nozzle.checks.length) result = { ...result, nozzleChecks: nozzle.checks, nozzleStatus: nozzle.status };
-    const diagnostics = [...importDiagnostics, ...(result.diagnostics || []), ...nozzle.diagnostics];
     const model = hasGeometry ? build3DSimplifiedModelContract({ nodes, segments, fittingData, params, source: '3d-analysis-store' }) : null;
     const validation = model ? validate3DSimplifiedModelContract(model) : null;
     // A completed stress check still needs a valid model before it can report a pass.
     const modelBlocksResult = (result.status === 'PASSED' && validation?.status !== 'READY') ||
         (['SCREENING_ONLY', 'BRANCH_SCREENING_ONLY'].includes(result.status) && validation?.status === 'BLOCKED');
-    // A nozzle that exceeds fails the calculation, as in the former 3D Solver.
-    const status = nozzle.status === 'FAIL' ? 'FAILED' : modelBlocksResult ? 'NOT_QUALIFIED' : result.status;
-
     const res = result.results || {};
-    set({
-        activeSolver: selectedSolver,
-        lumpedResult: hasGeometry ? lumpedResult : null,
-        nozzleChecks: nozzle.checks.length ? nozzle.checks : null,
-        legResults: res.legResults || [],
-        nodeResults: res.nodeResults || [],
-        criticalNode: res.criticalNode || null,
-        overallResult: hasGeometry ? status : null,
-        solverDiagnostics: hasGeometry ? diagnostics : [],
-        debugLog: [...get().debugLog, ...(res.debugLog || [])]
-    });
-    if (!model) {
-      useAppStore.getState().markResultsStale();
-      return;
-    }
-    const supportLoadOptions = { method: get().supportLoadMethod, verticalAxis: get().verticalAxis, weightDefaults: get().weightDefaults };
-    const publish = (supportLoads) => {
+
+    // Vessel nozzle checks at anchors marked as nozzles (step 4). With the frame load basis
+    // (S3b) they run in the background and land later through settle().
+    let shown = null;
+    let supportLoads = null;
+    const settle = (nozzle) => {
+      const diagnostics = [...importDiagnostics, ...(result.diagnostics || []), ...nozzle.diagnostics];
+      // A nozzle that exceeds fails the calculation, as in the former 3D Solver.
+      const status = nozzle.status === 'FAIL' ? 'FAILED' : modelBlocksResult ? 'NOT_QUALIFIED' : result.status;
+      shown = { nozzle, status, diagnostics };
+      set({ nozzleChecks: nozzle.checks.length ? nozzle.checks : null, overallResult: hasGeometry ? status : null, solverDiagnostics: hasGeometry ? diagnostics : [] });
+    };
+    const publish = () => {
+      const { nozzle, status, diagnostics } = shown;
+      const nozzleResult = nozzle.checks.length ? { nozzleChecks: nozzle.checks, nozzleStatus: nozzle.status } : {};
       const report = create3DSimplifiedReport({
         model, supportLoads, validation, gc3dStatus: status, gc3dDiagnostics: diagnostics,
         calcMethod: { id: calcMethod, label: CALC_METHODS.find((m) => m.id === calcMethod)?.label, short: CALC_METHODS.find((m) => m.id === calcMethod)?.short, forceConvention },
@@ -111,7 +102,7 @@ export function createRunAnalysis(set, get) {
         title: '3D Simplified Calculation', moduleId: '3d-guided-cantilever',
         input: { ...payload, model },
         result: {
-          ...result, status, results: { ...res, overallResult: status },
+          ...result, ...nozzleResult, status, results: { ...res, overallResult: status },
           engineeringDataSource: {
             pipeDataSource: resolvedSettings.pipeDataSource,
             materialDataSource: resolvedSettings.materialDataSource,
@@ -122,8 +113,30 @@ export function createRunAnalysis(set, get) {
         },
       });
     };
-    const supportLoads = solveSupportLoadsCached(model, supportLoadOptions);
-    publish(supportLoads);
-    startBackgroundSupportLoads({ get, set, revision, model, options: supportLoadOptions, shown: supportLoads, publish });
+    settle(hasGeometry
+      ? startNozzleChecks({
+        nodes, segments, params, legResults: res.legResults || [], lumped: lumped ? lumpedResult : null,
+        basis: get().nozzleLoadBasis, model, verticalAxis, weightDefaults: get().weightDefaults,
+        current: () => get().analysisRevision === revision,
+        onDone: (nozzle) => { settle(nozzle); if (supportLoads) publish(); },
+      })
+      : { checks: [], diagnostics: [], status: null });
+
+    set({
+        activeSolver: selectedSolver,
+        lumpedResult: hasGeometry ? lumpedResult : null,
+        legResults: res.legResults || [],
+        nodeResults: res.nodeResults || [],
+        criticalNode: res.criticalNode || null,
+        debugLog: [...get().debugLog, ...(res.debugLog || [])]
+    });
+    if (!model) {
+      useAppStore.getState().markResultsStale();
+      return;
+    }
+    const supportLoadOptions = { method: get().supportLoadMethod, verticalAxis: get().verticalAxis, weightDefaults: get().weightDefaults };
+    const publishLoads = (loads) => { supportLoads = loads; publish(); };
+    publishLoads(solveSupportLoadsCached(model, supportLoadOptions));
+    startBackgroundSupportLoads({ get, set, revision, model, options: supportLoadOptions, shown: supportLoads, publish: publishLoads });
   };
 }

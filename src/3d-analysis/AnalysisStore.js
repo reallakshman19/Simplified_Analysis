@@ -4,6 +4,7 @@ import { getMaterialProperties } from '../utils/materialUtils.js';
 import { resolveEffectivePipeSection } from '../core/solvers/gc3d/GC3DCalcEngine.js';
 import { useAppStore } from '../store/appStore.js';
 import { DEFAULT_SUPPORT_LOAD_METHOD, SUPPORT_LOAD_METHODS, VERTICAL_AXES } from './solvers/supportLoadMethods.js';
+import { DEFAULT_NOZZLE_LOAD_BASIS, isNozzleLoadBasis } from './solvers/nozzleLoadBases.js';
 import { DEFAULT_WEIGHT_SETTINGS } from './solvers/weightDefaults.js';
 import { EXPANSION_RULES } from '../core/solvers/gc3d/expansionRules.js';
 import { CALC_METHODS, DEFAULT_CALC_METHOD, FORCE_CONVENTIONS, DEFAULT_FORCE_CONVENTION, defaultIgnoreShortDrops } from '../core/solvers/gc3d/calcMethods.js';
@@ -81,6 +82,7 @@ function buildInitialAnalysisState() {
     includeSIF: true,
     activeSolver: 'GC3D',
     supportLoadMethod: DEFAULT_SUPPORT_LOAD_METHOD,
+    nozzleLoadBasis: DEFAULT_NOZZLE_LOAD_BASIS, // S3b: where the nozzle check takes its loads
     expansionRule: 'ANCHOR_NET', // owner, 2026-12-07: net between anchors by default; total run stays selectable
     calcMethod: DEFAULT_CALC_METHOD, // owner, 2026-12-07: 3D Calc opens on per leg; the lumped-route methods are selectable
     forceConvention: DEFAULT_FORCE_CONVENTION, // owner, 2026-12-07: keep 12EI and 3EI, 12EI by default
@@ -300,6 +302,10 @@ export const useAnalysisStore = create((set, get) => ({
   setSupportLoadMethod: (method) => {
     if (!SUPPORT_LOAD_METHODS.some((m) => m.id === method)) return;
     set({ supportLoadMethod: method }); get().runAnalysis();
+  },
+  setNozzleLoadBasis: (basis) => {
+    if (!isNozzleLoadBasis(basis)) return;
+    set({ nozzleLoadBasis: basis }); get().runAnalysis();
   },
   setWeightDefaults: (settings) => { set({ weightDefaults: { ...DEFAULT_WEIGHT_SETTINGS, ...settings } }); get().runAnalysis(); },
   setVerticalAxis: (axis) => {

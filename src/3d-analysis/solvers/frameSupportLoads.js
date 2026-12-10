@@ -61,6 +61,16 @@ function solve(engine, geometry, acceleration, springsAt) {
   return engine.solve(geometry, { accelerationMmS2: acceleration, modulusMPa: E_MPA, thermalStrain: 0, thermalEnabled: false, fluidDensityKgM3: 0, insulationMm: 0, linearSolver: 'dense', nodeOverrides });
 }
 
+/** Frame input shared by every frame case: the weight case here, the heat case in nozzleFrameLoads.js. */
+export function frameInput(model = {}, verticalAxis = 'Z') {
+  const v = verticalAxis.toLowerCase();
+  const supportMap = new Map((model.supports || []).map((s) => [s.nodeId, { supportId: s.id, nodeId: s.nodeId, type: s.type, restraint: s.restraint, frictionFactor: s.frictionFactor, knownReaction_N: 0, incomplete: false, released: false, pullsDown: false, notVertical: s.restraint?.[v] === false, assignedSegments: [], routeIds: [] }]));
+  const masses = new Map((model.segments || []).map((s) => [s.id, segmentMass(s)]));
+  const { find, pointSegments } = collapseCoincident(model);
+  const missingSection = (model.segments || []).filter((s) => !pointSegments.has(s.id) && !(s.pipe?.od_mm > 0 && s.pipe?.wall_mm > 0));
+  return { supportMap, masses, find, pointSegments, missingSection, ...buildGeometry(model, verticalAxis, supportMap, find, pointSegments, masses) };
+}
+
 /**
  * Vertical support loads from a linear 3D frame (stiffness) solve of the weight case,
  * using the same segment weights as the other methods. Supports are two-way (a support
@@ -68,14 +78,10 @@ function solve(engine, geometry, acceleration, springsAt) {
  */
 export function solveFrameSupportLoads(model = {}, { verticalAxis = 'Z', engine = SIMPLIFIED_FRAME_ENGINE } = {}) {
   const methodId = engine.methodId;
-  const v = verticalAxis.toLowerCase(), vIndex = AXES.indexOf(v);
+  const vIndex = AXES.indexOf(verticalAxis.toLowerCase());
   const diagnostics = [];
-  const supportMap = new Map((model.supports || []).map((s) => [s.nodeId, { supportId: s.id, nodeId: s.nodeId, type: s.type, restraint: s.restraint, frictionFactor: s.frictionFactor, knownReaction_N: 0, incomplete: false, released: false, pullsDown: false, notVertical: s.restraint?.[v] === false, assignedSegments: [], routeIds: [] }]));
-  const masses = new Map((model.segments || []).map((s) => [s.id, segmentMass(s)]));
+  const { supportMap, masses, find, missingSection, geometry, acceleration, supportedIds } = frameInput(model, verticalAxis);
   const incomplete = [...masses.values()].some((m) => m.incomplete);
-  const { find, pointSegments } = collapseCoincident(model);
-  const missingSection = (model.segments || []).filter((s) => !pointSegments.has(s.id) && !(s.pipe?.od_mm > 0 && s.pipe?.wall_mm > 0));
-  const { geometry, acceleration, supportedIds } = buildGeometry(model, verticalAxis, supportMap, find, pointSegments, masses);
 
   let result = { status: 'UNDEFINED', warnings: [] }, softSprings = false;
   if (missingSection.length) diagnostics.push({ severity: 'warn', code: 'SUPPORT_LOAD_FRAME_SECTION_MISSING', message: `${missingSection.length} segment(s) have no pipe size, so the frame cannot be built. Set OD and wall (or turn on weight defaults).`, data: { segmentIds: missingSection.map((s) => s.id) } });

@@ -15,26 +15,11 @@ import designStress from '../../../calc-extended/db/design_stress.json' with { t
 import pipeProps from '../../../calc-extended/db/pipe_properties.json' with { type: 'json' };
 import { mistShell, vendorInteraction } from '../equipment/equipmentLoads.js';
 import { toLumpedMaterial } from './calcMethods.js';
+import { AXES, third, num, segmentAxis, segmentsAt, perLegAnchorLoads, lumpedAnchorLoads, frameAnchorLoads, toNozzleLocal } from './nozzleAnchorLoads.js';
 
-const AXES = ['X', 'Y', 'Z'];
-const third = (a, b) => AXES.find((x) => x !== a && x !== b);
-const num = (v) => (v === '' || v === null || v === undefined ? null : Number.isFinite(Number(v)) ? Number(v) : null);
-const zero = () => ({ X: 0, Y: 0, Z: 0 });
+export { segmentAxis, perLegAnchorLoads, lumpedAnchorLoads, frameAnchorLoads, toNozzleLocal } from './nozzleAnchorLoads.js';
 
 export const NOZZLE_ALLOWABLE_KEYS = Object.freeze(['F_r', 'V_L', 'V_C', 'M_L', 'M_C', 'M_T']);
-
-/** Main axis of a segment: its `axis`, or the largest coordinate difference of its end nodes. */
-export function segmentAxis(seg, nodes) {
-  if (AXES.includes(seg?.axis)) return seg.axis;
-  const a = nodes?.[seg?.startNode]?.pos;
-  const b = nodes?.[seg?.endNode]?.pos;
-  if (!a || !b) return null;
-  const d = [0, 1, 2].map((i) => Math.abs(b[i] - a[i]));
-  return AXES[d.indexOf(Math.max(...d))];
-}
-
-const segmentsAt = (segments, id) => segments.filter((s) => s.startNode === id || s.endNode === id);
-const otherEnd = (seg, id) => (seg.startNode === id ? seg.endNode : seg.startNode);
 
 /**
  * Nozzle data of an anchor, completed with defaults: nozzle OD from the pipe at the anchor,
@@ -63,70 +48,6 @@ export function nozzleOf(nodeId, { nodes = {}, segments = [], params = {} } = {}
     allowStress_psi: num(raw.allowStress_psi) ?? tableStress ?? num(params.Sh_psi),
     allowStressSource: num(raw.allowStress_psi) !== null ? 'INPUT' : tableStress !== null ? 'design_stress.json' : 'Sh',
     allowables,
-  };
-}
-
-/**
- * Per leg: the leg at the anchor (axis A) gives the shear along each perpendicular axis P and
- * the moment about the third axis; the legs meeting its far end give the axial force along A
- * (the largest of their forces along A).
- */
-export function perLegAnchorLoads(nodeId, { nodes = {}, segments = [], legResults = [] }) {
-  const byId = new Map(legResults.map((l) => [l.legId, l]));
-  const F = zero();
-  const M = zero();
-  const legIds = [];
-  for (const seg of segmentsAt(segments, nodeId)) {
-    const A = segmentAxis(seg, nodes);
-    const leg = byId.get(seg.id);
-    if (!A || !leg) continue;
-    legIds.push(seg.id);
-    for (const [P, c] of Object.entries(leg.components || {})) {
-      F[P] += Math.abs(c.F_lbf);
-      M[third(A, P)] += Math.abs(c.M_inlbf);
-    }
-    // Walk to the far end of this straight leg.
-    let node = otherEnd(seg, nodeId);
-    let prev = seg;
-    for (let guard = 0; guard < segments.length; guard += 1) {
-      const next = segmentsAt(segments, node).find((s) => s !== prev && leg.straightLegId && byId.get(s.id)?.straightLegId === leg.straightLegId);
-      if (!next) break;
-      prev = next;
-      node = otherEnd(next, node);
-    }
-    const axial = segmentsAt(segments, node).filter((s) => s !== prev).map((s) => Math.abs(byId.get(s.id)?.components?.[A]?.F_lbf ?? 0));
-    F[A] += Math.max(0, ...axial);
-  }
-  return { F_lbf: F, M_inlbf: M, legIds, basis: 'PER_LEG' };
-}
-
-/**
- * Lumped route: the force along each axis is the route force for that axis; for each axis P
- * across the anchor's pipe (axis A) the moment about the third axis is M = S·Z, the guided
- * cantilever moment behind the axis stress.
- */
-export function lumpedAnchorLoads(nodeId, { nodes = {}, segments = [], lumped }) {
-  const F = zero();
-  const M = zero();
-  const seg = segmentsAt(segments, nodeId)[0];
-  const A = seg ? segmentAxis(seg, nodes) : null;
-  const I = num(lumped?.meta?.I_eff);
-  const OD = num(lumped?.meta?.OD);
-  const Z = I && OD ? (2 * I) / OD : null;
-  for (const P of AXES) {
-    const axis = lumped?.axes?.[P];
-    if (Number.isFinite(axis?.force)) F[P] = Math.abs(axis.force);
-    if (A && P !== A && Z && Number.isFinite(axis?.stress)) M[third(A, P)] += Math.abs(axis.stress) * Z;
-  }
-  return { F_lbf: F, M_inlbf: M, legIds: seg ? [seg.id] : [], basis: 'LUMPED_ROUTE' };
-}
-
-/** Global loads → nozzle local loads (magnitudes). */
-export function toNozzleLocal(loads, nozzle) {
-  const { radialAxis: r, vesselAxis: l, circAxis: c } = nozzle;
-  return {
-    F_r: loads.F_lbf[r], V_L: loads.F_lbf[l], V_C: loads.F_lbf[c],
-    M_L: loads.M_inlbf[c], M_C: loads.M_inlbf[l], M_T: loads.M_inlbf[r],
   };
 }
 
@@ -165,19 +86,31 @@ export function checkNozzle(nozzle, loads) {
 
 /**
  * Nozzle checks for every anchor marked as a vessel nozzle. `legResults` for per leg, or
- * `lumped` (runLumpedMethodFor3DCalc result) for the lumped methods.
+ * `lumped` (runLumpedMethodFor3DCalc result) for the lumped methods. With `frame` (step S3b),
+ * the loads come from the PCD frame's operating case instead: { pending: true } while it runs,
+ * then the solveNozzleFrameLoads result.
  */
-export function runNozzleChecks({ nodes = {}, segments = [], params = {}, legResults = [], lumped = null } = {}) {
+export function runNozzleChecks({ nodes = {}, segments = [], params = {}, legResults = [], lumped = null, frame = null } = {}) {
   const checks = [];
   const diagnostics = [];
+  let pending = false;
   for (const nodeId of Object.keys(nodes)) {
     const nozzle = nozzleOf(nodeId, { nodes, segments, params });
     if (!nozzle) continue;
+    if (frame?.pending) {
+      pending = true;
+      diagnostics.push({ severity: 'INFO', code: 'NOZZLE_LOADS_RUNNING', message: `Nozzle ${nodeId}: the frame loads are running; the check appears when they end.`, data: { nodeId } });
+      continue;
+    }
+    if (frame && !frameAnchorLoads(nodeId, frame)) {
+      diagnostics.push({ severity: 'WARNING', code: 'NOZZLE_CHECK_NOT_RUN', message: `Nozzle ${nodeId}: not checked; ${frame.message || 'the frame gave no load at this anchor.'}`, data: { nodeId } });
+      continue;
+    }
     if (lumped && !lumped.axes) {
       diagnostics.push({ severity: 'WARNING', code: 'NOZZLE_CHECK_NOT_RUN', message: `Nozzle ${nodeId}: not checked; the lumped route did not run.`, data: { nodeId } });
       continue;
     }
-    const loads = lumped ? lumpedAnchorLoads(nodeId, { nodes, segments, lumped }) : perLegAnchorLoads(nodeId, { nodes, segments, legResults });
+    const loads = frame ? frameAnchorLoads(nodeId, frame) : lumped ? lumpedAnchorLoads(nodeId, { nodes, segments, lumped }) : perLegAnchorLoads(nodeId, { nodes, segments, legResults });
     const check = checkNozzle(nozzle, loads);
     checks.push(check);
     if (check.status === 'FAIL') {
@@ -189,5 +122,5 @@ export function runNozzleChecks({ nodes = {}, segments = [], params = {}, legRes
   }
   const status = !checks.length ? null : checks.some((c) => c.status === 'FAIL') ? 'FAIL'
     : checks.some((c) => c.status === 'NOT_QUALIFIED') ? 'NOT_QUALIFIED' : 'PASS';
-  return { checks, diagnostics, status };
+  return { checks, diagnostics, status, ...(pending ? { pending } : {}) };
 }

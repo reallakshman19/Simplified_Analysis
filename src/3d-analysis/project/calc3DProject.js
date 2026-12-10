@@ -12,6 +12,7 @@
 import pipeProps from '../../calc-extended/db/pipe_properties.json' with { type: 'json' };
 import { FORCE_CONVENTIONS } from '../../core/solvers/gc3d/calcMethods.js';
 import { resolveMethod } from '../methods/registry.js';
+import { DEFAULT_NOZZLE_LOAD_BASIS, isNozzleLoadBasis } from '../solvers/nozzleLoadBases.js';
 
 export const CALC3D_PROJECT_SCHEMA_VERSION = '3d-calc-project-v1';
 const PIPE_SOLVER_SCHEMA = 'pipe-solver-project-v1';
@@ -20,7 +21,7 @@ const AXES = ['x', 'y', 'z'];
 
 export const CALC3D_SETTING_FIELDS = Object.freeze([
   'calcMethod', 'forceConvention', 'ignoreShortDrops', 'frictionFactor', 'expansionRule',
-  'verticalAxis', 'supportLoadMethod', 'includeSIF',
+  'verticalAxis', 'supportLoadMethod', 'includeSIF', 'nozzleLoadBasis',
 ]);
 
 const isObject = (v) => Boolean(v) && typeof v === 'object' && !Array.isArray(v);
@@ -59,6 +60,11 @@ function checkSettings(settings = {}, notes = []) {
   if (settings.frictionFactor !== undefined) {
     if (!finite(settings.frictionFactor) || settings.frictionFactor < 0) throw new Error('settings.frictionFactor must be a non-negative number.');
     out.frictionFactor = settings.frictionFactor;
+  }
+  // An unknown nozzle load basis (a newer file) opens on the default, as an unknown method does.
+  if (settings.nozzleLoadBasis !== undefined) {
+    out.nozzleLoadBasis = isNozzleLoadBasis(settings.nozzleLoadBasis) ? settings.nozzleLoadBasis : DEFAULT_NOZZLE_LOAD_BASIS;
+    if (out.nozzleLoadBasis !== settings.nozzleLoadBasis) notes.push(`Nozzle load basis "${settings.nozzleLoadBasis}" is not in this version; opened on the default.`);
   }
   for (const key of ['expansionRule', 'verticalAxis']) {
     if (settings[key] !== undefined) out[key] = String(settings[key]);

@@ -1,0 +1,64 @@
+// Step S3b (nozzle part): the nozzle load basis through the 3D Calc store. The default keeps
+// the calc method's loads (no number moves); "Frame (PCD)" runs in the background (inline under
+// Node), shows as running first, then checks with the frame's operating loads.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { useAnalysisStore } from '../src/3d-analysis/AnalysisStore.js';
+import { useAppStore } from '../src/store/appStore.js';
+import { loadMockModel } from '../src/3d-analysis/mockModels.js';
+import { lastNozzleRun } from '../src/3d-analysis/store/runAnalysis.js';
+import { runTaskInline } from '../src/3d-analysis/run/tasks.js';
+import { buildCalc3DProject, parseCalc3DProject } from '../src/3d-analysis/project/calc3DProject.js';
+
+const store = () => useAnalysisStore.getState();
+const published = () => useAppStore.getState().activeReportContext.result;
+
+function lBendWithNozzle() {
+  loadMockModel(store(), 'l-bend');
+  store().setNozzleLoadBasis('METHOD');
+  store().setAnchorNozzle('C', { vesselOD_in: 96, vesselThk_in: 0.75 });
+}
+
+test('the default basis keeps the calc method loads', () => {
+  lBendWithNozzle();
+  assert.equal(store().nozzleLoadBasis, 'METHOD');
+  assert.equal(store().nozzleChecks[0].loads.basis, 'PER_LEG');
+});
+
+test('Frame (PCD): running first, then the operating loads from the worker task', async () => {
+  lBendWithNozzle();
+  store().setNozzleLoadBasis('FRAME_PCD');
+  assert.equal(store().nozzleChecks, null, 'no check is shown while the frame runs');
+  assert.ok(store().solverDiagnostics.some((d) => d.code === 'NOZZLE_LOADS_RUNNING'));
+
+  await lastNozzleRun();
+  const [check] = store().nozzleChecks;
+  assert.equal(check.loads.basis, 'FRAME_PCD_OPERATING');
+  const { model } = useAppStore.getState().activeReportContext.input;
+  const frame = await runTaskInline('pcd-nozzle-frame-loads', { model, options: { verticalAxis: store().verticalAxis, weightDefaults: store().weightDefaults, params: store().params, movements_in: {} } });
+  assert.deepEqual(check.loads.signed.F_N, frame.anchors.C.operating.F_N);
+  assert.ok(['PASS', 'FAIL'].includes(check.status));
+  assert.deepEqual(published().nozzleChecks, store().nozzleChecks, 'the report context gets the landed checks');
+  assert.ok(!store().solverDiagnostics.some((d) => d.code === 'NOZZLE_LOADS_RUNNING'));
+});
+
+test('an edit during the frame run: the older nozzle result never lands', async () => {
+  lBendWithNozzle();
+  store().setNozzleLoadBasis('FRAME_PCD');
+  store().setNozzleLoadBasis('METHOD');
+  await lastNozzleRun();
+  assert.equal(store().nozzleChecks[0].loads.basis, 'PER_LEG');
+});
+
+test('Save/Open keeps the basis; an unknown one opens on the default with a note', () => {
+  lBendWithNozzle();
+  store().setNozzleLoadBasis('FRAME_PCD');
+  const saved = buildCalc3DProject(store());
+  assert.equal(saved.settings.nozzleLoadBasis, 'FRAME_PCD');
+  const reopened = parseCalc3DProject(JSON.stringify(saved));
+  assert.equal(reopened.settings.nozzleLoadBasis, 'FRAME_PCD');
+  saved.settings.nozzleLoadBasis = 'FUTURE_BASIS';
+  const other = parseCalc3DProject(JSON.stringify(saved));
+  assert.equal(other.settings.nozzleLoadBasis, 'METHOD');
+  assert.ok(other.notes.some((n) => /FUTURE_BASIS/.test(n)));
+});
