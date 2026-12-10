@@ -21,7 +21,8 @@ import {
   build3DSimplifiedPropertySummary,
   validate3DSimplifiedModelContract,
 } from './model/3dSimplifiedModelContract.js';
-import { solveSupportLoads, SUPPORT_LOAD_METHODS, VERTICAL_AXES } from './solvers/supportLoadMethods.js';
+import { SUPPORT_LOAD_METHODS, VERTICAL_AXES } from './solvers/supportLoadMethods.js';
+import { solveSupportLoadsCached } from './solvers/supportLoadCache.js';
 import SupportLoadCompareTable from './SupportLoadCompareTable.jsx';
 import WeightDefaultsPanel from './WeightDefaultsPanel.jsx';
 import {
@@ -80,7 +81,7 @@ export function ModelContractPanel({
   const summary = useMemo(() => build3DSimplifiedModelSummary(model), [model]);
   const propertySummary = useMemo(() => build3DSimplifiedPropertySummary(model), [model]);
   const supportLoads = useMemo(
-    () => solveSupportLoads(model, { method: supportLoadMethod, verticalAxis, weightDefaults }),
+    () => solveSupportLoadsCached(model, { method: supportLoadMethod, verticalAxis, weightDefaults }),
     [model, supportLoadMethod, verticalAxis, weightDefaults],
   );
   const methodInfo = SUPPORT_LOAD_METHODS.find((m) => m.id === supportLoadMethod);
