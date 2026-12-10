@@ -52,7 +52,9 @@ test('every 3D Calc mock: frame loads balance the weight, with no free-spin warn
 test('a support set that lets the pipe spin is never shown out of balance', () => {
   loadMockModel(useAnalysisStore.getState(), 'ps-3d-ten-leg');
   const model = useAppStore.getState().activeReportContext.input.model;
-  const pinned = { ...model, supports: model.supports.map((s) => ({ ...s, type: 'support' })) };
+  // Pins: X, Y and Z held, no rotation (anchors carry all six flags since S4a, so set them here).
+  const pin = { x: true, y: true, z: true, rx: false, ry: false, rz: false };
+  const pinned = { ...model, supports: model.supports.map((s) => ({ ...s, type: 'support', restraint: pin })) };
   const r = solveSupportLoads(pinned, { method: 'FRAME', weightDefaults: useAnalysisStore.getState().weightDefaults });
   if (r.summary.totalReaction_N === null) assert.ok(r.diagnostics.some((d) => d.code === 'SUPPORT_LOAD_FRAME_NOT_IN_BALANCE'));
   else {

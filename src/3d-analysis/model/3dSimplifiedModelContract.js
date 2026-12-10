@@ -1,4 +1,5 @@
 import { readFiniteNumber } from '../../core/solvers/readFiniteNumber.js';
+import { explicitFlags, extraHeld, pipeAxesAt, resolveRestraint, supportKind } from './supportPresets.js';
 
 export const MODEL_3D_SIMPLIFIED_SCHEMA_VERSION = '3d-simplified-model-v1';
 
@@ -13,26 +14,6 @@ function text(value, fallback = '') {
 
 function clone(value) {
   return JSON.parse(JSON.stringify(value ?? null));
-}
-
-function bool(value, fallback = false) {
-  if (typeof value === 'boolean') return value;
-  if (value == null) return fallback;
-  const normalized = String(value).trim().toLowerCase();
-  if (['true', 'yes', 'y', '1'].includes(normalized)) return true;
-  if (['false', 'no', 'n', '0'].includes(normalized)) return false;
-  return fallback;
-}
-
-function normalizeRestraint(restraint = {}) {
-  return {
-    x: bool(restraint.x, true),
-    y: bool(restraint.y, true),
-    z: bool(restraint.z, true),
-    rx: bool(restraint.rx, false),
-    ry: bool(restraint.ry, false),
-    rz: bool(restraint.rz, false),
-  };
 }
 
 function toPoint3(node = {}) {
@@ -55,8 +36,11 @@ function normalizeNode(id, node = {}) {
     // Slice E — preserve support properties for support-load solver.
     supportType: text(node.supportType, ''),
     supportTag: text(node.supportTag, ''),
-    restraint: normalizeRestraint(node.restraint || {}),
+    // Only the flags the user set; the support type's preset fills the rest (supportPresets.js).
+    restraint: explicitFlags(node.restraint),
     frictionFactor: finite(node.frictionFactor, null),
+    spring_N_per_mm: finite(node.spring_N_per_mm, null),
+    gap_mm: finite(node.gap_mm, null),
 
     raw: clone(node),
   };
@@ -162,28 +146,29 @@ function normalizeSegment(segment = {}, index = 0) {
   };
 }
 
-function deriveSupportsFromNodes(nodes = {}) {
+/** One support: its six flags (set flags win, the type's preset fills the rest), spring, gap, friction. */
+function supportEntry({ id, nodeId, type, raw, given, segments, nodes, verticalAxis }) {
+  const pointOf = (n) => { const p = nodes[n]?.point; return p ? [p.x_mm, p.y_mm, p.z_mm] : null; };
+  const context = { verticalAxis, pipeAxes: pipeAxesAt(nodeId, segments, pointOf) };
+  const restraint = resolveRestraint(type, given.restraint, context);
+  return {
+    id, nodeId, type, restraint,
+    frictionFactor: finite(given.frictionFactor, null),
+    spring_N_per_mm: supportKind(type) === 'spring' ? finite(given.spring_N_per_mm, null) : null,
+    gap_mm: finite(given.gap_mm, null),
+    extraHeld: extraHeld(type, restraint, context),
+    raw: clone(raw),
+  };
+}
+
+function deriveSupportsFromNodes(nodes = {}, segments = [], verticalAxis = 'Z') {
   return Object.entries(nodes)
-    .filter(([, node]) => {
-      const nodeType = text(node.type).toLowerCase();
-      const supportType = text(node.support?.supportType || node.supportType).toLowerCase();
-      return ['anchor', 'support', 'guide', 'rest'].includes(nodeType)
-        || ['anchor', 'support', 'guide', 'rest'].includes(supportType);
-    })
-    .map(([id, node]) => ({
+    .filter(([, node]) => supportKind(node.supportType) || supportKind(node.type))
+    .map(([id, node]) => supportEntry({
       id: text(node.supportTag, `SUP-${id}`),
       nodeId: id,
-      type: text(node.support?.supportType || node.supportType || node.type, 'support'),
-      restraint: {
-        x: Boolean(node.support?.restraint?.x ?? node.restraint?.x ?? true),
-        y: Boolean(node.support?.restraint?.y ?? node.restraint?.y ?? true),
-        z: Boolean(node.support?.restraint?.z ?? node.restraint?.z ?? true),
-        rx: Boolean(node.support?.restraint?.rx ?? node.restraint?.rx ?? false),
-        ry: Boolean(node.support?.restraint?.ry ?? node.restraint?.ry ?? false),
-        rz: Boolean(node.support?.restraint?.rz ?? node.restraint?.rz ?? false),
-      },
-      frictionFactor: finite(node.support?.frictionFactor ?? node.frictionFactor, null),
-      raw: clone(node),
+      type: text(supportKind(node.supportType) ? node.supportType : node.type, 'support'),
+      raw: node, given: node, segments, nodes, verticalAxis,
     }));
 }
 
@@ -195,6 +180,7 @@ export function build3DSimplifiedModelContract({
   fittingData = {},
   params = {},
   source = 'analysis-store',
+  verticalAxis = 'Z',
 } = {}) {
   const normalizedNodes = Object.fromEntries(
     Object.entries(nodes || {}).map(([id, node]) => [id, normalizeNode(id, node)])
@@ -203,15 +189,13 @@ export function build3DSimplifiedModelContract({
   const normalizedSegments = (segments || []).map(normalizeSegment);
 
   const normalizedSupports = Array.isArray(supports)
-    ? supports.map((support, index) => ({
+    ? supports.map((support, index) => supportEntry({
         id: text(support.id, `SUP-${index + 1}`),
         nodeId: text(support.nodeId),
         type: text(support.type, 'support'),
-        restraint: normalizeRestraint(support.restraint),
-        frictionFactor: finite(support.frictionFactor, null),
-        raw: clone(support),
+        raw: support, given: support, segments: normalizedSegments, nodes: normalizedNodes, verticalAxis,
       }))
-    : deriveSupportsFromNodes(normalizedNodes);
+    : deriveSupportsFromNodes(normalizedNodes, normalizedSegments, verticalAxis);
 
   return {
     schemaVersion: MODEL_3D_SIMPLIFIED_SCHEMA_VERSION,

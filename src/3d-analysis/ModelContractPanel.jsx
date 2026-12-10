@@ -75,9 +75,10 @@ export function ModelContractPanel({
         segments,
         fittingData,
         params,
+        verticalAxis,
         source: '3d-analysis-store',
       }),
-    [nodes, segments, fittingData, params],
+    [nodes, segments, fittingData, params, verticalAxis],
   );
 
   const validation = useMemo(() => validate3DSimplifiedModelContract(model), [model]);
