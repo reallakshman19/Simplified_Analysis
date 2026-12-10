@@ -80,3 +80,27 @@ test('Nozzle loads from Frame (PCD): weight + heat, signed [SIMULATED]', async (
   await basis.selectOption('METHOD');
   await expect(page.getByTestId('3d-simplified-nozzle-result')).toHaveAttribute('data-basis', 'PER_LEG');
 });
+
+// Step S4a: the support editor. A guide set on the L-bend's elbow becomes a third support; a box
+// ticked beyond the preset is kept and warned about; "Use the guide preset" clears it.
+test('Support editor: guide preset, extra hold warning, back to preset [SIMULATED]', async ({ page }) => {
+  await page.goto('/Simplified_Analysis/');
+  await page.getByTestId('nav-tab-3d-analysis').click();
+  await page.getByTestId('3d-simplified-mock-l-bend').click();
+  await page.locator('section', { hasText: 'Nodal Stress Summary' }).locator('td', { hasText: /^B$/ }).first().click();
+
+  await page.getByTestId('3d-simplified-support-type').selectOption('guide');
+  await expect(page.getByTestId('3d-simplified-support-reaction-SUP-B')).toHaveCount(1);
+  const model = () => page.evaluate(() => window.useAppStore.getState().activeReportContext.input.model.supports.find((s) => s.nodeId === 'B'));
+  // X and Y pipes meet at B, so the guide holds vertical (Z) only.
+  expect((await model()).restraint).toEqual({ x: false, y: false, z: true, rx: false, ry: false, rz: false });
+  await expect(page.getByTestId('3d-simplified-support-extra-held')).toHaveCount(0);
+
+  await page.getByTestId('3d-simplified-support-flag-x').check();
+  await expect(page.getByTestId('3d-simplified-support-extra-held')).toContainText('also holds X');
+  expect((await model()).restraint.x).toBe(true);
+
+  await page.getByTestId('3d-simplified-support-preset').click();
+  await expect(page.getByTestId('3d-simplified-support-extra-held')).toHaveCount(0);
+  expect((await model()).restraint.x).toBe(false);
+});
