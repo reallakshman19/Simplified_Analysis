@@ -1,4 +1,4 @@
-import { createPipeDataDb } from '../../vendors/pipe-component-data/src/index.js';
+import { createPipeDataDb } from '../pcd/pcdApi.js';
 
 export const PIPE_DATA_SOURCE_ID = 'pipe-component-data';
 
