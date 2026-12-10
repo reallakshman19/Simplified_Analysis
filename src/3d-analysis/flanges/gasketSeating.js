@@ -1,7 +1,7 @@
 /**
  * Gasket reaction diameter G for the flange check (step S8a of docs/PLAN_3D_ONE_TAB_2026-12-10.md),
  * by ASME BPVC VIII-1 Mandatory Appendix 2, Table 2-5.2, from PipeComponentData's gasket and
- * flange rows (src/vendors/pcd/data/normalized, loaded by pcdApi.loadPcdFlangeCatalog).
+ * flange rows (the vendored PCD normalized data, loaded by pcdApi.loadPcdFlangeCatalog).
  *
  * - Contact face: from the gasket's sealing width, cut at the flange's raised-face diameter.
  *   Spiral wound (B16.20): the winding (landing ID to OD). Flat ring (B16.21): ring ID to the
