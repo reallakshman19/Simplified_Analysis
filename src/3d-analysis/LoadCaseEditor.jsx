@@ -1,0 +1,101 @@
+import React from 'react';
+import { useAnalysisStore } from './AnalysisStore';
+import { caseList, caseTemperatures, fromF, fromPsig, PRESSURE_UNITS, TEMPERATURE_UNITS, toF, toPsig } from './model/loadCases.js';
+
+const shown = (v) => Number(Number(v).toFixed(3));
+const UNIT_LABEL = { F: '°F', C: '°C', psig: 'psig', barg: 'barg' };
+
+function ValueWithUnit({ id, label, value, unit, units, onValue, onUnit }) {
+  return (
+    <label className="grid gap-1">
+      <span className="ws-label">{label}</span>
+      <span className="flex gap-1">
+        <input
+          data-testid={`3d-simplified-case-${id}`}
+          type="number"
+          step="any"
+          value={shown(value)}
+          onChange={(e) => {
+            if (e.target.validity.badInput || e.target.value === '') return;
+            onValue(Number(e.target.value));
+          }}
+          className="ws-input w-full font-mono"
+        />
+        <select data-testid={`3d-simplified-case-${id}-unit`} className="ws-select py-1 px-1" value={unit} onChange={(e) => onUnit(e.target.value)}>
+          {units.map((u) => <option key={u} value={u}>{UNIT_LABEL[u]}</option>)}
+        </select>
+      </span>
+    </label>
+  );
+}
+
+/**
+ * Load cases (step S4b): install and operating temperature, design pressure and an optional
+ * occasional g-load. The OPE temperature is the one temperature every method uses.
+ */
+export default function LoadCaseEditor({ isSI }) {
+  const params = useAnalysisStore((s) => s.params);
+  const loadCases = useAnalysisStore((s) => s.loadCases);
+  const setLoadCases = useAnalysisStore((s) => s.setLoadCases);
+  const prefer = isSI ? 'C' : 'F';
+  const edit = (patch) => setLoadCases(patch, prefer);
+  const { install, operating } = caseTemperatures(params, loadCases, prefer);
+  const pressure = loadCases?.pressure || { value: 0, unit: 'psig' };
+  const occ = loadCases?.occasional || { enabled: false, gx: 0, gy: 0, gz: 0 };
+  const cases = caseList(params, loadCases);
+  const deltaUnit = operating.unit;
+  const deltaText = (dF) => `${shown(deltaUnit === 'C' ? (dF * 5) / 9 : dF)} ${UNIT_LABEL[deltaUnit]}`;
+  const temp = (key, t) => ({
+    value: t.value, unit: t.unit, units: TEMPERATURE_UNITS,
+    onValue: (value) => edit({ [key]: { value, unit: t.unit } }),
+    onUnit: (unit) => edit({ [key]: { value: fromF(toF(t), unit), unit } }),
+  });
+
+  return (
+    <div className="ws-card" data-testid="3d-simplified-load-cases">
+      <div className="ws-card-header">
+        <span>Load cases</span>
+        <span className="font-mono text-[11px] text-emerald-300" data-testid="3d-simplified-case-exp-delta">
+          EXP ΔT: {deltaText(params.deltaT_F)}
+        </span>
+      </div>
+      <div className="p-3 space-y-2.5">
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+          <ValueWithUnit id="install" label="Install temperature" {...temp('install', install)} />
+          <ValueWithUnit id="operating" label="Operating temperature (OPE)" {...temp('operating', operating)} />
+          <ValueWithUnit id="pressure" label="Design pressure" value={pressure.value} unit={pressure.unit} units={PRESSURE_UNITS}
+            onValue={(value) => edit({ pressure: { value } })}
+            onUnit={(unit) => edit({ pressure: { value: fromPsig(toPsig(pressure), unit), unit } })} />
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <label className="flex items-center gap-1.5">
+            <input data-testid="3d-simplified-case-occ-enabled" type="checkbox" checked={occ.enabled} onChange={(e) => edit({ occasional: { enabled: e.target.checked } })} />
+            <span>Occasional case (OCC): SUS + g-load</span>
+          </label>
+          {occ.enabled && ['gx', 'gy', 'gz'].map((k) => (
+            <label key={k} className="flex items-center gap-1">
+              <span className="ws-label">{k.slice(1).toUpperCase()} (g)</span>
+              <input data-testid={`3d-simplified-case-occ-${k}`} type="number" step="any" value={occ[k]} className="ws-input w-16 font-mono"
+                onChange={(e) => { if (!e.target.validity.badInput && e.target.value !== '') edit({ occasional: { [k]: Number(e.target.value) } }); }} />
+            </label>
+          ))}
+        </div>
+        <table className="w-full text-[11px]">
+          <thead><tr className="text-slate-400 text-left"><th>Case</th><th>Loads</th><th>Used by</th></tr></thead>
+          <tbody>
+            {cases.map((c) => (
+              <tr key={c.id} data-testid={`3d-simplified-case-row-${c.id}`} className="border-t border-slate-800 align-top">
+                <td className="font-mono text-sky-300 pr-2">{c.id}</td>
+                <td className="pr-2">{c.loads}{c.id === 'EXP' ? ` (ΔT ${deltaText(c.deltaT_F)})` : ''}</td>
+                <td className="text-slate-400">{c.usedBy}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+        <p className="m-0 text-[10px] text-slate-500 leading-snug">
+          Pressure and the occasional case are saved now and used from step S6 (code stress, occasional loads).
+        </p>
+      </div>
+    </div>
+  );
+}
