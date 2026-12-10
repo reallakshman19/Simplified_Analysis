@@ -17,10 +17,10 @@ export const cancelNozzleRun = () => runner.cancel();
 
 const hasNozzle = (nodes) => Object.values(nodes).some((n) => n?.type === 'anchor' && n.nozzle);
 
-export function startNozzleChecks({ basis, model, verticalAxis, weightDefaults, pressure_MPa = 0, current, onDone, ...inputs }) {
+export function startNozzleChecks({ basis, model, verticalAxis, weightDefaults, pressure_MPa = 0, elbows = 'ARCS', current, onDone, ...inputs }) {
   const taskId = NOZZLE_BASIS_TASKS[basis];
   if (!taskId || !model || !hasNozzle(inputs.nodes)) return runNozzleChecks(inputs);
-  const task = { model, options: { verticalAxis, weightDefaults, params: inputs.params, movements_in: movementsOf(inputs.nodes), pressure_MPa } };
+  const task = { model, options: { verticalAxis, weightDefaults, params: inputs.params, movements_in: movementsOf(inputs.nodes), pressure_MPa, elbows } };
   last = runner.start(taskId, task).then((frame) => {
     if (current()) onDone(runNozzleChecks({ ...inputs, frame }));
   }, (error) => {

@@ -1,7 +1,7 @@
 /**
  * The options a support-load solve reads, built in one place so the store and the model panel
  * share one cached result. Load cases (PCD) (step S6a) also reads the heat inputs, the anchor
- * movements and the OCC g-load, and (S6b) the pressure and the B31.3 allowables; the other
+ * movements and the OCC g-load, (S6b) the pressure and the B31.3 allowables, and (S6c) the elbow model; the other
  * methods do not, so their cache key is unchanged.
  */
 import { toPsig } from '../model/loadCases.js';
@@ -22,7 +22,7 @@ export function supportLoadOptionsOf({ supportLoadMethod, verticalAxis, weightDe
     ...options,
     cases: {
       params: { E_psi, alpha_in_in_F, deltaT_F }, movements_in: movementsOf(nodes), occasional: loadCases?.occasional ?? null,
-      pressure_MPa: pressureMPaOf(loadCases), code: codeAllowables(params, codeBasis),
+      pressure_MPa: pressureMPaOf(loadCases), code: codeAllowables(params, codeBasis), elbows: loadCases?.elbows ?? 'ARCS',
     },
   };
 }

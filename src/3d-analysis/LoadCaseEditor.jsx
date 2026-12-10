@@ -79,6 +79,13 @@ export default function LoadCaseEditor({ isSI }) {
                 onChange={(e) => { if (!e.target.validity.badInput && e.target.value !== '') edit({ occasional: { [k]: Number(e.target.value) } }); }} />
             </label>
           ))}
+          <label className="flex items-center gap-1.5 ml-auto">
+            <span className="ws-label">Elbows in Load cases (PCD)</span>
+            <select data-testid="3d-simplified-case-elbows" className="ws-select py-1 px-1" value={loadCases?.elbows ?? 'ARCS'} onChange={(e) => edit({ elbows: e.target.value })}>
+              <option value="ARCS">LR elbow arcs (R = 1.5 NPS)</option>
+              <option value="CHORDS">Sharp corners (chords)</option>
+            </select>
+          </label>
         </div>
         <table className="w-full text-[11px]">
           <thead><tr className="text-slate-400 text-left"><th>Case</th><th>Loads</th><th>Used by</th></tr></thead>
@@ -93,7 +100,7 @@ export default function LoadCaseEditor({ isSI }) {
           </tbody>
         </table>
         <p className="m-0 text-[10px] text-slate-500 leading-snug">
-          Pressure and the occasional case are saved now and used from step S6 (code stress, occasional loads).
+          Load cases (PCD) uses the pressure, the occasional case and the elbow arcs; the other methods use the OPE temperature only.
         </p>
       </div>
     </div>

@@ -43,6 +43,7 @@ export function solveLoadCaseSupportLoads(model = {}, { verticalAxis = 'Z', case
         'Support load = the SUS case (weight) from a linear 3D frame solve with one-way rests: a rest or guide pushes up and never pulls down, so the pipe can lift off it.',
         'Each rest or guide: gap = clearance under the pipe; friction mu limits sliding to mu x N in its free directions (one load step from the installed position). Its other held directions are rigid.',
         'SUS includes the design pressure on closed ends (it stretches the pipe). OPE adds heat (alpha x deltaT, E as per leg) and anchor movements; OCC adds the g-load.',
+        'Corners are B16.9 long-radius elbow arcs (R = 1.5 NPS, App D flexibility k = 1.65/h) unless Sharp corners is chosen; a corner with a support, a movement or a tee stays sharp.',
         'An anchor holds all six directions. Same segment weights as the other methods.',
       ],
       formulas: [...MASS_FORMULAS, { id: LOAD_CASES_METHOD_ID, expression: 'K·u = F per case, with contact: N ≥ 0, gap ≥ 0, N·gap = 0; |friction| ≤ mu·N' }],

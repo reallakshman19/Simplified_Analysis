@@ -41,6 +41,9 @@ test('Nozzle loads from Load cases (PCD) OPE match Frame (PCD) on an anchors-onl
   const nozzle = page.getByTestId('3d-simplified-nozzle-result');
   await expect(nozzle).toHaveAttribute('data-basis', 'FRAME_PCD_OPERATING', { timeout: 15000 });
   const frame = (await result()).nozzleChecks[0].loads.signed.F_N;
+  // Frame (PCD) draws corners sharp, so Load cases (PCD) is compared with Sharp corners (S6c).
+  await page.getByRole('button', { name: 'Params' }).click();
+  await page.getByTestId('3d-simplified-case-elbows').selectOption('CHORDS');
 
   await page.getByTestId('3d-simplified-nozzle-load-basis').selectOption('LOAD_CASES_PCD');
   await expect(nozzle).toHaveAttribute('data-basis', 'LOAD_CASES_PCD_OPE', { timeout: 15000 });
@@ -72,4 +75,10 @@ test('Code stress: ratios appear once the allowables have a source [SIMULATED]',
   const top = exp.rows.reduce((a, b) => (b.ratio > a.ratio ? b : a));
   expect(Math.abs(top.ratio - top.stress_MPa / top.allowable_MPa)).toBeLessThan(1e-9);
   expect(top.note).toMatch(/assumed (LR elbow|tee)|model row/);
+
+  // S6c: corners are LR elbow arcs; Sharp corners brings back the S6b bend zones and a higher EXP ratio.
+  expect(exp.rows.some((r) => r.zone === 'elbow' && /LR elbow R 229 mm/.test(r.note))).toBe(true);
+  await page.getByTestId('3d-simplified-case-elbows').selectOption('CHORDS');
+  const sharp = async () => { const c = (await code()).find((x) => x.id === 'EXP'); return c && Number.isFinite(c.maxRatio) && c.rows.every((r) => r.zone !== 'elbow') ? c.maxRatio : 0; };
+  await expect.poll(sharp, { timeout: 20000 }).toBeGreaterThan(exp.maxRatio);
 });
