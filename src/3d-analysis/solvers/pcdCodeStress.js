@@ -6,13 +6,16 @@
  * - EXP: S_E, eq. (17), on the SUS-to-OPE force range, nominal section, displacement only.
  * - Allowables: Sh, S_A = f(1.25Sc + 0.25Sh) and 1.33Sh from model/codeAllowables.js. With no
  *   source line PCD gives the stress and no ratio.
+ * Elbow arcs (S6c, pcdArcs.js): a corner that became an LR elbow arc takes its own App D SIF on the arc,
+ * in-plane i_i and out-of-plane i_o by the arc's plane; its row is named "elbow <corner>".
+ * Sharp corners (a support on the corner, a tee, or Sharp corners chosen) keep the S6b rule:
  * Bends: the frame draws every pipe as a straight chord. Each chord that ends at a bend is split
  * into a short bend zone (1.5 OD, at most a quarter of the member) and the straight rest; splitting
  * a frame member does not change the solution. The bend zone takes a B31.3 App D SIF: the model's
  * own row (fittingData, as per leg) when it has one, else an assumed long-radius elbow (R = 1.5 D)
  * where two pipes meet, or an assumed unreinforced fabricated tee where three or more meet. In-plane
  * = out-of-plane = the larger i; sustained 0.75i (not below 1). The straight rest has i = 1. Each
- * model member shows its governing piece. Elbow flexibility and arcs come in S6c.
+ * model member shows its governing piece.
  */
 import { getSIFData } from '../GC3DSIFEngine.js';
 
@@ -67,6 +70,13 @@ export function codeSetup(model, input, code) {
   });
   const props = {}, pieceOf = {}, nodes = [...input.geometry.nodes], segments = [];
   for (const s of input.geometry.segments) {
+    if (s.meta.elbow) { // an LR elbow arc (S6c, pcdArcs.js): its own App D SIF on the arc, by plane
+      const e = s.meta.elbow;
+      segments.push({ ...s, meta: { ...s.meta, codeProperties: { ...base, factorSource: e.source, sustainedAxial: 1, sustainedTorsion: 1, sustainedInPlane: Math.max(1, 0.75 * e.i_i), sustainedOutOfPlane: Math.max(1, 0.75 * e.i_o), rangeAxial: 1, rangeTorsion: 1, rangeInPlane: e.i_i, rangeOutOfPlane: e.i_o } } });
+      pieceOf[s.id] = { segmentId: `elbow ${e.corner}`, offset_mm: 0, zone: 'elbow', note: e.note };
+      props[s.id] = true;
+      continue;
+    }
     const a = at.get(s.startNodeId), b = at.get(s.endNodeId), L = Math.hypot(...b.map((v, k) => v - a[k]));
     const zone = Math.min(1.5 * s.meta.pipe.od_mm, 0.25 * L);
     const ends = [bends.get(s.startNodeId), bends.get(s.endNodeId)].map((kind) => (kind ? bendSif(kind, fitting[s.id], s.meta.pipe) : null));
@@ -94,7 +104,8 @@ const worse = (p, q) => (Number.isFinite(p.ratio) && Number.isFinite(q.ratio) ? 
 function rowsOf(members, setup) {
   const bySegment = new Map();
   for (const [id, m] of Object.entries(members || {})) {
-    const piece = setup.pieceOf[id], c = m?.codeStress;
+    // PCD meshes an elbow arc into pieces named <arc id>::arc:<n>; they all belong to the elbow.
+    const piece = setup.pieceOf[id] ?? setup.pieceOf[id.split('::')[0]], c = m?.codeStress;
     if (!piece || !c) continue;
     const p = {
       zone: piece.zone, stress_MPa: c.stressMPa, allowable_MPa: c.allowableMPa, ratio: c.ratio, equation: c.equation,

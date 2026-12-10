@@ -23,7 +23,9 @@ export const DEFAULT_LOAD_CASES = Object.freeze({
   operating: null,
   pressure: Object.freeze({ value: 0, unit: 'psig' }),
   occasional: Object.freeze({ enabled: false, gx: 0, gy: 0, gz: 0 }),
+  elbows: 'ARCS', // S6c: Load cases (PCD) puts LR elbow arcs at corners; 'CHORDS' keeps sharp corners
 });
+export const ELBOW_MODELS = Object.freeze(['ARCS', 'CHORDS']);
 
 const temperature = (raw) => {
   const value = finite(raw?.value);
@@ -41,7 +43,8 @@ export function normalizeLoadCases(raw, notes = []) {
   if (raw.pressure && pressure.value !== pv) notes.push('The design pressure in the file could not be read; 0 psig is used.');
   const o = raw.occasional || {};
   const occasional = { enabled: o.enabled === true, gx: finite(o.gx) ?? 0, gy: finite(o.gy) ?? 0, gz: finite(o.gz) ?? 0 };
-  return { install: install && operating ? install : null, operating: install && operating ? operating : null, pressure, occasional };
+  const elbows = ELBOW_MODELS.includes(raw.elbows) ? raw.elbows : DEFAULT_LOAD_CASES.elbows;
+  return { install: install && operating ? install : null, operating: install && operating ? operating : null, pressure, occasional, elbows };
 }
 
 /**
@@ -78,13 +81,14 @@ export function caseList(params = {}, loadCases = DEFAULT_LOAD_CASES) {
 }
 
 /**
- * One edit from the case editor: { install, operating, pressure, occasional }. Returns the new
+ * One edit from the case editor: { install, operating, pressure, occasional, elbows }. Returns the new
  * loadCases and, when a temperature changed, the params the methods read (else null).
  */
 export function applyLoadCaseEdit(params, loadCases, patch = {}, preferUnit = 'F') {
   const next = { ...DEFAULT_LOAD_CASES, ...loadCases };
   if (patch.pressure) next.pressure = { ...next.pressure, ...patch.pressure };
   if (patch.occasional) next.occasional = { ...next.occasional, ...patch.occasional };
+  if (ELBOW_MODELS.includes(patch.elbows)) next.elbows = patch.elbows;
   if (!patch.install && !patch.operating) return { loadCases: next, params: null };
   const shown = caseTemperatures(params, loadCases, preferUnit);
   next.install = { ...shown.install, ...patch.install };

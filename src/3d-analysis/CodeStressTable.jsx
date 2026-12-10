@@ -50,7 +50,7 @@ export default function CodeStressTable({ code }) {
           </tbody>
         </table>
       </div>
-      <p className="m-0 text-[10px] text-slate-400 leading-snug">ASME B31.3-2022 eq. (23a–d) and (17), evaluated by PipeComponentData on the solved cases. Bends are straight chords: the 1.5 OD next to each bend takes the elbow (or tee) SIF, the rest i = 1; each row is the member's worst piece. Elbow flexibility and arcs come later.</p>
+      <p className="m-0 text-[10px] text-slate-400 leading-snug">ASME B31.3-2022 eq. (23a–d) and (17), evaluated by PipeComponentData on the solved cases. Each corner with two pipes is a B16.9 long-radius elbow arc (R = 1.5 NPS) with App D flexibility k and SIF on the arc; straight pipe has i = 1. A corner kept sharp (a support on it, a tee, or Sharp corners chosen) puts the SIF on the 1.5 OD next to it. Each row is the member's worst piece.</p>
     </div>
   );
 }

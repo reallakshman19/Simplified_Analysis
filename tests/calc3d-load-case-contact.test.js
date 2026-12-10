@@ -103,7 +103,7 @@ test('every mock: with no friction and no lift-off, SUS equals the Frame (PCD) w
     const model = { ...filled, supports: filled.supports.map((x) => ({ ...x, frictionFactor: null, gap_mm: null })) };
     const frame = solvePcdFrameSupportLoads(model, { verticalAxis: s.verticalAxis });
     if (frame.supportReactions.some((x) => x.pullsDown)) continue;
-    const r = solveLoadCaseSupportLoads(model, { verticalAxis: s.verticalAxis, cases: { params: s.params } });
+    const r = solveLoadCaseSupportLoads(model, { verticalAxis: s.verticalAxis, cases: { params: s.params, elbows: 'CHORDS' } }); // Frame (PCD) draws corners as chords
     for (const f of frame.supportReactions) near(at(r, f.nodeId).knownReaction_N, f.knownReaction_N, `${mock.id} ${f.supportId}`, 1e-6 * Math.max(1, Math.abs(f.knownReaction_N)) + 1e-3);
     assert.ok(frame.summary.knownReaction_N > 0, `${mock.id} has weight`);
     compared.push(mock.id);
@@ -117,7 +117,8 @@ test('nozzle basis: the OPE anchor loads carry their own basis; OPE − SUS is k
     segments: [seg('S1', 'A', 'B', 6000), seg('S2', 'B', 'C', 4000)],
     supports: [sup('A', 'anchor', ALL), sup('B', 'rest', { z: true }, { frictionFactor: 0.3 }), sup('C', 'anchor', ALL)],
   };
-  const run = solvePcdLoadCases(model, { params: { E_psi: 29.5e6, alpha_in_in_F: 6.5e-6, deltaT_F: 200 } });
+  // Frame (PCD) draws corners as chords, so Load cases (PCD) is compared with sharp corners.
+  const run = solvePcdLoadCases(model, { params: { E_psi: 29.5e6, alpha_in_in_F: 6.5e-6, deltaT_F: 200 }, elbows: 'CHORDS' });
   assert.equal(run.status, 'CALCULATED');
   const loads = frameAnchorLoads('A', run);
   assert.equal(loads.basis, 'LOAD_CASES_PCD_OPE');

@@ -71,7 +71,7 @@ test('S_E by hand: guided cantilever moved 10 mm sideways gives 6EIΔ/L² / Z; r
   assert.equal(exp.sif, 1);
 });
 
-test('elbow SIF: App D LR elbow matches hand; it acts on a 1.5 OD bend zone only; the straight rest has i = 1', () => {
+test('sharp corners (chords): App D LR elbow matches hand; it acts on a 1.5 OD bend zone only; the straight rest has i = 1', () => {
   const D = OD / 25.4, t = T / 25.4, r2 = (D - t) / 2, h = (t * 1.5 * D) / r2 ** 2;
   const sif = getSIFData('ELBOW', D, t, true, 'LR');
   near(sif.i_i, 0.9 / h ** (2 / 3), 'i_i'); near(sif.i_o, 0.75 / h ** (2 / 3), 'i_o');
@@ -80,8 +80,8 @@ test('elbow SIF: App D LR elbow matches hand; it acts on a 1.5 OD bend zone only
     segments: [seg('S1', 'A', 'B', 6000), seg('S2', 'B', 'C', 4000)], supports: [anchor('A'), anchor('C')], fittingData,
   });
   const heat = { ...PARAMS, deltaT_F: 300 };
-  const own = solvePcdLoadCases(lBend({ S1: { ...sif, i_i: 2.5 } }), { params: heat, code: code(heat) });
-  const bare = solvePcdLoadCases(lBend({}), { params: heat, code: code(heat) });
+  const own = solvePcdLoadCases(lBend({ S1: { ...sif, i_i: 2.5 } }), { params: heat, code: code(heat), elbows: 'CHORDS' });
+  const bare = solvePcdLoadCases(lBend({}), { params: heat, code: code(heat), elbows: 'CHORDS' });
   const piece = (run, id, zone) => row(run, 'EXP', id).pieces.find((p) => p.zone === zone);
   near(piece(own, 'S1', 'bend').sif, 2.5, 'model row used');
   assert.match(piece(own, 'S1', 'bend').note, /model row/u);
@@ -97,7 +97,7 @@ test('elbow SIF: App D LR elbow matches hand; it acts on a 1.5 OD bend zone only
   assert.ok(zb.stress_MPa / zb.sif > zs.stress_MPa && zb.stress_MPa / zb.sif < 1.1 * zs.stress_MPa, `${zb.stress_MPa} / ${zb.sif} vs ${zs.stress_MPa}`);
   near(row(bare, 'SUS', 'S1').pieces.find((p) => p.zone === 'bend').sif, 0.75 * sif.i_i, 'sustained 0.75 i');
   // Splitting a member does not change the loads.
-  const plain = solvePcdLoadCases(lBend({}), { params: heat });
+  const plain = solvePcdLoadCases(lBend({}), { params: heat, elbows: 'CHORDS' });
   for (const c of ['SUS', 'OPE']) for (const r of plain.cases.find((x) => x.id === c).rows) {
     const q = bare.cases.find((x) => x.id === c).rows.find((x) => x.supportId === r.supportId);
     for (const k of ['X', 'Y', 'Z']) near(q.F_N[k], r.F_N[k], `${c} ${r.supportId} F${k}`, 1e-6 * Math.max(1, Math.abs(r.F_N[k])));

@@ -117,7 +117,7 @@ export function createRunAnalysis(set, get) {
     settle(hasGeometry
       ? startNozzleChecks({
         nodes, segments, params, legResults: res.legResults || [], lumped: lumped ? lumpedResult : null,
-        basis: get().nozzleLoadBasis, model, verticalAxis, weightDefaults: get().weightDefaults, pressure_MPa: pressureMPaOf(get().loadCases),
+        basis: get().nozzleLoadBasis, model, verticalAxis, weightDefaults: get().weightDefaults, pressure_MPa: pressureMPaOf(get().loadCases), elbows: get().loadCases?.elbows ?? 'ARCS',
         current: () => get().analysisRevision === revision,
         onDone: (nozzle) => { settle(nozzle); if (supportLoads) publish(); },
       })
