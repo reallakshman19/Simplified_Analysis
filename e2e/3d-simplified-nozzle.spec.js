@@ -12,6 +12,9 @@ test('3D Calc vessel nozzle check at an anchor, per leg and lumped [SIMULATED]',
   await page.getByTestId('3d-simplified-nozzle-enabled').check();
   await page.getByTestId('3d-simplified-nozzle-vesselOD_in').fill('96');
   await page.getByTestId('3d-simplified-nozzle-vesselThk_in').fill('0.75');
+  // The frame is the default nozzle basis (S3b); this test checks the calc-method basis.
+  await expect(page.getByTestId('3d-simplified-nozzle-load-basis')).toHaveValue('FRAME_PCD');
+  await page.getByTestId('3d-simplified-nozzle-load-basis').selectOption('METHOD');
   await expect(page.getByTestId('3d-simplified-nozzle-result')).toBeVisible();
   await expect.poll(async () => (await result())?.nozzleChecks?.[0]?.loads?.basis).toBe('PER_LEG');
   const mist = (await result()).nozzleChecks[0].mist.interactionRatio;

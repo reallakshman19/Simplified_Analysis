@@ -1,6 +1,6 @@
-// Step S3b (nozzle part): the nozzle load basis through the 3D Calc store. The default keeps
-// the calc method's loads (no number moves); "Frame (PCD)" runs in the background (inline under
-// Node), shows as running first, then checks with the frame's operating loads.
+// Step S3b (nozzle part): the nozzle load basis through the 3D Calc store. "Frame (PCD)" is the
+// default (owner, 2026-12-10); it runs in the background (inline under Node), shows as running
+// first, then checks with the frame's operating loads. "Calc method" keeps the per-leg loads.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { useAnalysisStore } from '../src/3d-analysis/AnalysisStore.js';
@@ -19,7 +19,8 @@ function lBendWithNozzle() {
   store().setAnchorNozzle('C', { vesselOD_in: 96, vesselThk_in: 0.75 });
 }
 
-test('the default basis keeps the calc method loads', () => {
+test('Frame (PCD) is the default basis; Calc method keeps the per-leg loads', () => {
+  assert.equal(store().nozzleLoadBasis, 'FRAME_PCD', 'a new session opens on the frame');
   lBendWithNozzle();
   assert.equal(store().nozzleLoadBasis, 'METHOD');
   assert.equal(store().nozzleChecks[0].loads.basis, 'PER_LEG');
@@ -59,6 +60,6 @@ test('Save/Open keeps the basis; an unknown one opens on the default with a note
   assert.equal(reopened.settings.nozzleLoadBasis, 'FRAME_PCD');
   saved.settings.nozzleLoadBasis = 'FUTURE_BASIS';
   const other = parseCalc3DProject(JSON.stringify(saved));
-  assert.equal(other.settings.nozzleLoadBasis, 'METHOD');
+  assert.equal(other.settings.nozzleLoadBasis, 'FRAME_PCD');
   assert.ok(other.notes.some((n) => /FUTURE_BASIS/.test(n)));
 });
