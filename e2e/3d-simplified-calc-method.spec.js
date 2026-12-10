@@ -26,3 +26,29 @@ test('3D Calc method selector: per leg by default, lumped route per axis, 3EI/12
   await page.getByTestId('3d-simplified-mock-bm01').click();
   await expect(panel).toContainText('NOT_QUALIFIED');
 });
+
+// Step S4b: the load cases. The OPE temperature is the temperature change every method uses;
+// values keep the unit they were typed in; OCC is optional.
+test('3D Calc load cases: OPE temperature drives the stress, units kept, OCC optional [SIMULATED]', async ({ page }) => {
+  await page.goto('/Simplified_Analysis/');
+  await page.getByTestId('nav-tab-3d-analysis').click();
+  await page.getByTestId('3d-simplified-mock-l-bend').click();
+  await page.getByTestId('3d-simplified-params-toggle').click();
+  const delta = async () => page.evaluate(() => window.useAppStore.getState().activeReportContext?.input?.params?.deltaT_F ?? null);
+  await expect(page.getByTestId('3d-simplified-case-row-EXP')).toBeVisible();
+  await expect(page.getByTestId('3d-simplified-case-row-OCC')).toHaveCount(0);
+
+  await page.getByTestId('3d-simplified-case-install-unit').selectOption('C');
+  await page.getByTestId('3d-simplified-case-operating-unit').selectOption('C');
+  await page.getByTestId('3d-simplified-case-install').fill('20');
+  await page.getByTestId('3d-simplified-case-operating').fill('220');
+  await expect(page.getByTestId('3d-simplified-case-operating')).toHaveValue('220');
+  await expect(page.getByTestId('3d-simplified-case-exp-delta')).toContainText('200 °C');
+  await expect.poll(delta).toBeCloseTo(360, 9); // 200 °C = 360 °F, the change every method reads
+
+  await page.getByTestId('3d-simplified-case-pressure-unit').selectOption('barg');
+  await page.getByTestId('3d-simplified-case-pressure').fill('10');
+  await page.getByTestId('3d-simplified-case-occ-enabled').check();
+  await expect(page.getByTestId('3d-simplified-case-row-OCC')).toBeVisible();
+  await expect.poll(delta).toBeCloseTo(360, 9); // pressure and OCC move no number yet
+});
