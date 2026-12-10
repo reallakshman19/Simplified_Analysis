@@ -1,19 +1,22 @@
-import React from 'react';
+import React, { Suspense, lazy } from 'react';
 import { useAppStore } from './store/appStore';
 import { TopNav } from './components/TopNav';
-import { DataTableTab } from './components/DataTableTab';
-import { CalcExtendedTab } from './calc-extended/components/CalcExtendedTab';
 import { Viewer3DTab } from './components/Viewer3DTab';
-import SketcherTab from './sketcher/SketcherTab';
-import { AnalysisTab } from './3d-analysis';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { resolveSimplifiedTabId } from './config/uiTabs';
 import './App.css';
 
-import { ReportsTab } from './reporting/ReportsTab';
-import { SettingsTab } from './settings/SettingsTab';
-import { ConfigTab } from './config/ConfigTab';
-import { BenchmarksValidationTab } from './components/BenchmarksValidationTab';
+// The start tab loads with the app; every other tab loads the first time it is opened (S1).
+const named = (load, name) => lazy(() => load().then((module) => ({ default: module[name] })));
+const DataTableTab = named(() => import('./components/DataTableTab'), 'DataTableTab');
+const CalcExtendedTab = named(() => import('./calc-extended/components/CalcExtendedTab'), 'CalcExtendedTab');
+const SketcherTab = lazy(() => import('./sketcher/SketcherTab'));
+const AnalysisTab = named(() => import('./3d-analysis'), 'AnalysisTab');
+const ReportsTab = named(() => import('./reporting/ReportsTab'), 'ReportsTab');
+const SettingsTab = named(() => import('./settings/SettingsTab'), 'SettingsTab');
+const ConfigTab = named(() => import('./config/ConfigTab'), 'ConfigTab');
+const BenchmarksValidationTab = named(() => import('./components/BenchmarksValidationTab'), 'BenchmarksValidationTab');
+const tabLoading = <div className="p-4 text-sm text-slate-400" data-testid="tab-loading">Loading…</div>;
 
 function App() {
   const storedActiveTab = useAppStore(state => state.activeTab);
@@ -43,7 +46,7 @@ function App() {
         data-testid={`tab-panel-${activeTab}`}
         className="flex flex-1 min-h-0 flex-col overflow-hidden bg-[var(--ws-bg-canvas)]"
       >
-        {tabPanels[activeTab]}
+        <Suspense fallback={tabLoading}>{tabPanels[activeTab]}</Suspense>
       </main>
     </div>
   );
