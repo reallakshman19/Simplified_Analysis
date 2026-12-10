@@ -5,27 +5,9 @@ import { NOZZLE_ALLOWABLE_KEYS } from '../core/solvers/gc3d/nozzleCheck.js';
 import { UNITS, LOAD_KIND, LOAD_NOTE } from './nozzleUnits.js';
 import NozzleResult from './NozzleResult.jsx';
 import NozzleLoadBasis from './NozzleLoadBasis.jsx';
-
-function NumberInput({ testId, value, kind, isSI, onCommit, placeholder }) {
-  const u = UNITS[kind];
-  const shown = value === null || value === undefined || value === '' ? '' : Number((isSI ? value * u.k : value).toPrecision(6));
-  return (
-    <input
-      data-testid={testId}
-      type="number"
-      step="any"
-      value={shown}
-      placeholder={placeholder}
-      onChange={(e) => {
-        if (e.target.validity.badInput) return;
-        if (e.target.value === '') { onCommit(null); return; }
-        const raw = Number(e.target.value);
-        if (Number.isFinite(raw)) onCommit(isSI ? raw / u.k : raw);
-      }}
-      className="ws-input w-full font-mono"
-    />
-  );
-}
+import NumberInput from './NozzleNumberInput.jsx';
+import NozzleVendorExtras from './NozzleVendorExtras.jsx';
+import NozzleFlangeEditor from './NozzleFlangeEditor.jsx';
 
 /** Vessel nozzle data and result for an anchor node (Inspector, step 4 of the 3D merge plan). */
 export default function NozzlePanel({ nodeId, node, isSI }) {
@@ -44,7 +26,7 @@ export default function NozzlePanel({ nodeId, node, isSI }) {
           checked={Boolean(nozzle)}
           onChange={(e) => setAnchorNozzle(nodeId, e.target.checked ? {} : null)}
         />
-        Vessel nozzle (MIST and vendor allowables)
+        Vessel nozzle (MIST, vendor allowables, flange)
       </label>
       {nozzle && (
         <>
@@ -114,6 +96,8 @@ export default function NozzlePanel({ nodeId, node, isSI }) {
               </label>
             ))}
           </div>
+          <NozzleVendorExtras nodeId={nodeId} nozzle={nozzle} isSI={isSI} setAnchorNozzle={setAnchorNozzle} />
+          <NozzleFlangeEditor nodeId={nodeId} nozzle={nozzle} check={check} isSI={isSI} setAnchorNozzle={setAnchorNozzle} />
           <NozzleLoadBasis nodeId={nodeId} />
           {check && <NozzleResult check={check} isSI={isSI} />}
         </>
