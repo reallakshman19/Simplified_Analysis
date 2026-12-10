@@ -1,4 +1,4 @@
-import { solveSupportLoads } from './supportLoadMethods.js';
+import { solveSupportLoadsCached } from './supportLoadCache.js';
 import { round } from './segmentMass.js';
 
 const METHODS = Object.freeze([
@@ -14,7 +14,7 @@ const METHODS = Object.freeze([
  * carrying almost nothing is judged in newtons, not in percent (as LOADCALC's Accuracy step).
  */
 export function compareSupportLoadMethods(model = {}, { verticalAxis = 'Z', weightDefaults = null, tolerancePct = 10, smallLoadFloor_N = 500 } = {}) {
-  const results = Object.fromEntries(METHODS.map((m) => [m.id, solveSupportLoads(model, { method: m.id, verticalAxis, weightDefaults })]));
+  const results = Object.fromEntries(METHODS.map((m) => [m.id, solveSupportLoadsCached(model, { method: m.id, verticalAxis, weightDefaults })]));
   const byNode = (id) => new Map(results[id].supportReactions.map((r) => [r.nodeId, r]));
   const lookup = Object.fromEntries(METHODS.map((m) => [m.id, byNode(m.id)]));
   const rows = (model.supports || []).map((support) => {

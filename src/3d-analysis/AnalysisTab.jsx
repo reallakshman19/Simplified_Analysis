@@ -26,6 +26,7 @@ import { DebugConsole } from './DebugConsole';
 import { DebugTable } from './DebugTable';
 import { ModelContractPanel } from './ModelContractPanel';
 import { StatusBadge } from '../ui';
+import { statusWords } from './run/statusWords.js';
 
 const MIN_DOCK_WIDTH = 340;
 const MAX_DOCK_WIDTH = 560;
@@ -123,6 +124,7 @@ export const AnalysisTab = () => {
 
   const hasGeometry = segments.length > 0;
   const headerBadgeStatus = overallResult || (hasGeometry ? 'READY' : 'NOT_RUN');
+  const headerWords = overallResult ? statusWords(overallResult) : null; // S3 passes the missing items
 
   const propertiesSection = (
     <div ref={propertiesRef}>
@@ -177,7 +179,8 @@ export const AnalysisTab = () => {
           </h2>
           <StatusBadge
             status={headerBadgeStatus}
-            label={overallResult || (hasGeometry ? 'Model Loaded' : 'Awaiting Model')}
+            label={headerWords?.label || (hasGeometry ? 'Model Loaded' : 'Awaiting Model')}
+            title={headerWords?.title || undefined}
           />
         </div>
 
