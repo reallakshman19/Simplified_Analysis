@@ -1,5 +1,6 @@
 import {resolveNozzleSource} from '../project/auxiliaryData.js';
-import {combineWrenches,fromFrameReaction,fromFrameMemberEnd,toNozzleLoads} from '../equipment/wrench3d.js';
+import {combineWrenches,fromFrameReaction,toNozzleLoads} from '../equipment/wrench3d.js';
+import {fromFrameMemberEnd} from '../equipment/memberEndWrench.js';
 import {vendorInteraction} from '../equipment/nozzleEval.js';
 
 const finite=Number.isFinite;
