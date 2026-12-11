@@ -172,6 +172,13 @@ Each phase starts on the owner's yes, and its PR is merged on a yes after CI `ce
 - As the handover's §2.2 map. Move the two flange e2e tests and PILOT-SAMPLE-3D-001 to 3D Calc. Keep the `3d` codec.
 - **Done.** S9a (#41): the 3D Solver's Koves flange screen at 3D Calc nozzles, vendor combine rule and signed limits; old vendor nozzle loads are loads, not limits (owner). S9b: typed nozzle loads (so the 3D Solver's MIST with vendor loads is reproduced), the sub-tab retired (Pipe Solver opens `3d` projects in 3D Calc; a stale `3d` sub-tab shows a notice with "Open this model in 3D Calc"), its browser checks moved to `e2e/3d-calc-former-3d-solver.spec.js` and PILOT-SAMPLE-3D-001 to 3D Calc. Spatial Frame and Equipment Loads stay in Pipe Solver (owner). Deferred: `equipmentLoads.js` as PCD re-exports (key names differ).
 
+### Side step: UXML import (geometry from GLB-PCF-2.5-Editor, owner request 2026-12-11)
+
+- Draft the route in reallakshman19/GLB-PCF-2.5-Editor, use its **Export UXML**, then **Import UXML** in 3D Calc. Geometry, sizes and supports only; loads, temperatures and settings stay in 3D Calc.
+- Reader: `src/core/geometry/adapters/uxmlToCanonical.js` on PCD's `fromUxmlXml`. Pipes are the route; elbows drawn over a corner are not added again (3D Calc bends there); PCF-style elbows become their legs; inline parts cut the pipe; supports cut the pipe at their point. Size from bore + SCHEDULE (STD if none, with a note).
+- Supports (`uxmlSupports.js`): ANCHOR, REST, GUIDE / REST+GUIDE, SPRING (rate to enter), LINESTOP adds the pipe axis; the REST gap is kept. An unknown kind stays a free point with a note.
+- Tests: `tests/uxml-import.test.js` on two files written by the editor's own export code (a drafted route and a PCF-style scene); `e2e/3d-simplified-uxml-import.spec.js` in CI.
+
 ### S10: Modes (PCD) in Advanced (M; a new result, no existing number moves)
 
 - **Solver:** PCD `modal-frame-3d` (`engine/frame/modalAnalysis.js`), already vendored. Frame stiffness and consistent mass, about the supports as modelled; frequency, period, mode shape and effective mass per axis. N, mm, tonne.
