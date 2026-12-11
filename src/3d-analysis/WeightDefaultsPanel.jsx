@@ -6,11 +6,37 @@ const RATINGS = [150, 300, 600, 900, 1500, 2500];
 /**
  * Weight defaults for support loads: what fills a missing value, and the list of
  * every value that was filled, so the user can see each one and change it.
+ * The inputs sit in Params (a model-wide setting); `usedOnly` shows only the list of values the
+ * last run filled in, next to the support loads (owner request 2026-12-11).
  */
-export default function WeightDefaultsPanel({ settings, onChange, defaultsUsed = [] }) {
+export default function WeightDefaultsPanel({ settings, onChange, defaultsUsed = [], usedOnly = false }) {
   const [open, setOpen] = useState(false);
   const set = (patch) => onChange({ ...settings, ...patch });
   const stop = (e) => e.stopPropagation();
+  const usedList = settings.enabled && defaultsUsed.length > 0 && (
+        <div>
+          <button type="button" className="text-[11px] text-amber-300 underline" onClick={() => setOpen((v) => !v)}>
+            {defaultsUsed.length} default value{defaultsUsed.length === 1 ? '' : 's'} used — {open ? 'hide' : 'show'}
+          </button>
+          {open && (
+            <div data-testid="3d-simplified-weight-defaults-used" className="ws-table-wrap max-h-40 mt-1">
+              <table className="ws-table">
+                <thead><tr><th className="ws-th">Segment</th><th className="ws-th">Value</th><th className="ws-th">From</th></tr></thead>
+                <tbody>
+                  {defaultsUsed.map((d) => (
+                    <tr key={`${d.segmentId}-${d.field}`}>
+                      <td className="ws-td font-mono">{d.segmentId}</td>
+                      <td className="ws-td">{d.field}: {d.value} {d.unit}</td>
+                      <td className="ws-td text-slate-400">{d.source}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </div>
+      );
+  if (usedOnly) return usedList ? <div className="col-span-2" onClick={stop}>{usedList}</div> : null;
   return (
     <div data-testid="3d-simplified-weight-defaults" className="col-span-2 rounded border border-slate-700/60 p-2 space-y-1.5" onClick={stop}>
       <label className="flex items-center gap-2">
@@ -56,29 +82,6 @@ export default function WeightDefaultsPanel({ settings, onChange, defaultsUsed =
           <span className="col-span-2 text-[10px] text-slate-500">
             Used only where a value is missing; your own entries are kept. Class applies where the line has none.
           </span>
-        </div>
-      )}
-      {settings.enabled && defaultsUsed.length > 0 && (
-        <div>
-          <button type="button" className="text-[11px] text-amber-300 underline" onClick={() => setOpen((v) => !v)}>
-            {defaultsUsed.length} default value{defaultsUsed.length === 1 ? '' : 's'} used — {open ? 'hide' : 'show'}
-          </button>
-          {open && (
-            <div data-testid="3d-simplified-weight-defaults-used" className="ws-table-wrap max-h-40 mt-1">
-              <table className="ws-table">
-                <thead><tr><th className="ws-th">Segment</th><th className="ws-th">Value</th><th className="ws-th">From</th></tr></thead>
-                <tbody>
-                  {defaultsUsed.map((d) => (
-                    <tr key={`${d.segmentId}-${d.field}`}>
-                      <td className="ws-td font-mono">{d.segmentId}</td>
-                      <td className="ws-td">{d.field}: {d.value} {d.unit}</td>
-                      <td className="ws-td text-slate-400">{d.source}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
         </div>
       )}
     </div>

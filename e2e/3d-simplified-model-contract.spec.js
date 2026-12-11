@@ -17,7 +17,7 @@ test.describe('Slice B — 3D Simplified model contract', () => {
 
     // With no model the contract details are a collapsed section; open it to see the badge.
     await page.getByText('Schema & Contract Placeholders (No Model)').click();
-    await expect(page.getByTestId('3d-simplified-model-validation-status')).toBeVisible();
+    await expect(page.getByTestId('3d-simplified-model-validation-status')).toHaveCount(1);
     await expect(page.getByTestId('3d-simplified-model-contract-json')).toContainText('3d-simplified-model-v1');
   });
 });

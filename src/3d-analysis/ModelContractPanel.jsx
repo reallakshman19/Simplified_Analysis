@@ -21,15 +21,15 @@ import {
   build3DSimplifiedPropertySummary,
   validate3DSimplifiedModelContract,
 } from './model/3dSimplifiedModelContract.js';
-import { SUPPORT_LOAD_METHODS, VERTICAL_AXES } from './solvers/supportLoadMethods.js';
+import { SUPPORT_LOAD_METHODS } from './solvers/supportLoadMethods.js';
 import { solveSupportLoadsCached } from './solvers/supportLoadCache.js';
-import { METHOD_GROUPS, methodsOf } from './methods/registry.js';
 import SupportLoadCompareTable from './SupportLoadCompareTable.jsx';
 import SupportLoadTable from './SupportLoadTable.jsx';
 import LoadCaseSupportTable from './LoadCaseSupportTable.jsx';
 import CodeStressTable from './CodeStressTable.jsx';
 import FlangeCheckTable from './FlangeCheckTable.jsx';
 import ModesPanel from './ModesPanel.jsx';
+import GeometryTable from './GeometryTable.jsx';
 import { supportLoadOptionsOf } from './store/supportLoadOptions.js';
 import WeightDefaultsPanel from './WeightDefaultsPanel.jsx';
 import {
@@ -41,7 +41,6 @@ import {
   download3DSimplifiedReportText,
   make3DSimplifiedReportFilename,
 } from './reporting/download3DSimplifiedReport.js';
-import { StatusBadge } from '../ui';
 
 export function ModelContractPanel({
   onJumpToProperties,
@@ -58,8 +57,6 @@ export function ModelContractPanel({
   // S10: modes go into the export only when solved for the model as it is now.
   const modesResult = useAnalysisStore((state) => (state.modesResult?.revision === state.analysisRevision && !state.modesResult?.pending ? state.modesResult : null));
   const verticalAxis = useAnalysisStore((state) => state.verticalAxis);
-  const setSupportLoadMethod = useAnalysisStore((state) => state.setSupportLoadMethod);
-  const setVerticalAxis = useAnalysisStore((state) => state.setVerticalAxis);
   const weightDefaults = useAnalysisStore((state) => state.weightDefaults);
   const backgroundRun = useAnalysisStore((state) => state.backgroundRun);
   const loadCases = useAnalysisStore((state) => state.loadCases);
@@ -210,7 +207,6 @@ export function ModelContractPanel({
               <ClipboardList size={13} className="text-sky-400" aria-hidden="true" />
               <span>Model Intake Guide</span>
             </span>
-            <StatusBadge status="NOT_RUN" label="Awaiting Model" />
           </div>
           <div className="p-3 space-y-3">
             <p className="m-0 text-[11.5px] text-slate-300 leading-relaxed">
@@ -274,16 +270,8 @@ export function ModelContractPanel({
           </summary>
           <div className="p-3 space-y-2 text-[11px] text-slate-400">
             <div className="flex items-center gap-1.5 flex-wrap">
-              <StatusBadge
-                data-testid="3d-simplified-gc3d-status"
-                status={report.gc3dStatus}
-                label={`${report.calcMethod?.short ?? 'GC3D'}: ${report.gc3dStatus}`}
-              />
-              <StatusBadge
-                data-testid="3d-simplified-model-validation-status"
-                status={validation.status}
-                label={validation.status}
-              />
+              <span hidden data-testid="3d-simplified-gc3d-status">{`${report.calcMethod?.short ?? 'GC3D'}: ${report.gc3dStatus}`}</span>
+              <span hidden data-testid="3d-simplified-model-validation-status">{validation.status}</span>
             </div>
             <div data-testid="3d-simplified-property-contract-summary" className="grid grid-cols-2 gap-1">
               <span>Pipe segments: {propertySummary.pipeSegments}</span>
@@ -315,16 +303,8 @@ export function ModelContractPanel({
             <span>Model &amp; Screening</span>
           </span>
           <div className="flex items-center gap-1.5 flex-wrap justify-end">
-            <StatusBadge
-              data-testid="3d-simplified-gc3d-status"
-              status={report.gc3dStatus}
-              label={`${report.calcMethod?.short ?? 'GC3D'}: ${report.gc3dStatus}`}
-            />
-            <StatusBadge
-              data-testid="3d-simplified-model-validation-status"
-              status={validation.status}
-              label={validation.status}
-            />
+            <span hidden data-testid="3d-simplified-gc3d-status">{`${report.calcMethod?.short ?? 'GC3D'}: ${report.gc3dStatus}`}</span>
+            <span hidden data-testid="3d-simplified-model-validation-status">{validation.status}</span>
           </div>
         </div>
 
@@ -385,6 +365,7 @@ export function ModelContractPanel({
             <span>Insulation assigned: {propertySummary.segmentsWithInsulation}</span>
             <span>Component weights assigned: {propertySummary.segmentsWithComponentWeight}</span>
           </div>
+          <GeometryTable />
         </div>
       </section>
 
@@ -419,43 +400,11 @@ export function ModelContractPanel({
             data-testid="3d-simplified-support-load-summary"
             className="grid grid-cols-2 gap-x-3 gap-y-1 text-[11px] text-slate-300"
           >
-            <label className="col-span-2 flex items-center gap-2">
-              <span className="text-slate-400">Method</span>
-              <select
-                data-testid="3d-simplified-support-load-method"
-                className="ws-select flex-1 py-1 px-2 text-xs"
-                value={supportLoadMethod}
-                onChange={(e) => setSupportLoadMethod(e.target.value)}
-                onClick={(e) => e.stopPropagation()}
-              >
-                {METHOD_GROUPS.map((group) => {
-                  const options = methodsOf('supportLoad').filter((m) => m.group === group);
-                  return options.length ? (
-                    <optgroup key={group} label={group}>
-                      {options.map((m) => <option key={m.id} value={m.id}>{m.label}</option>)}
-                    </optgroup>
-                  ) : null;
-                })}
-              </select>
-            </label>
-            {supportLoadMethod !== 'EQUAL_SHARE' && (
-              <label className="col-span-2 flex items-center gap-2">
-                <span className="text-slate-400">Vertical axis (up)</span>
-                <select
-                  data-testid="3d-simplified-support-load-vertical-axis"
-                  className="ws-select w-16 py-1 px-2 text-xs"
-                  value={verticalAxis}
-                  onChange={(e) => setVerticalAxis(e.target.value)}
-                >
-                  {VERTICAL_AXES.map((axis) => <option key={axis} value={axis}>{axis}</option>)}
-                </select>
-                <span className="text-[10px] text-slate-500">default Z (PCF up); change if your model is Y-up</span>
-              </label>
-            )}
+            <span className="col-span-2 text-[11px] text-slate-300">By {methodInfo?.label ?? supportLoadMethod} (set in the toolbar)</span>
             {supportLoads.pending && <span data-testid="3d-simplified-support-load-running" className="col-span-2 text-[11px] text-sky-300">Running… the loads appear when the solve ends.</span>}
             {supportLoads.failed && <span data-testid="3d-simplified-support-load-failed" className="col-span-2 text-[11px] text-amber-300">{supportLoads.diagnostics.find((d) => d.code === 'SUPPORT_LOAD_BACKGROUND_FAILED')?.message}</span>}
             <span className="col-span-2 text-[10px] text-slate-400" title={supportLoads.methodId}>{methodInfo?.note}</span>
-            <WeightDefaultsPanel settings={weightDefaults} onChange={setWeightDefaults} defaultsUsed={supportLoads.defaultsUsed} />
+            <WeightDefaultsPanel usedOnly settings={weightDefaults} onChange={setWeightDefaults} defaultsUsed={supportLoads.defaultsUsed} />
             <span>Total weight N: {supportLoads.summary.totalSegmentWeight_N ?? 'Unresolved'}</span>
             <span>Total reaction N: {supportLoads.summary.totalReaction_N ?? 'Unresolved'}</span>
             <span>Imbalance N: {supportLoads.summary.imbalance_N ?? 'Unresolved'}</span>
@@ -519,11 +468,7 @@ export function ModelContractPanel({
               <Eye size={11} aria-hidden="true" />
               <span>Preview</span>
             </button>
-            <StatusBadge
-              data-testid="3d-simplified-report-status"
-              status={report.status}
-              label={report.status}
-            />
+            <span hidden data-testid="3d-simplified-report-status">{report.status}</span>
           </div>
         </div>
 

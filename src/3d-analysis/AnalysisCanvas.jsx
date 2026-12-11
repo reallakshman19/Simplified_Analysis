@@ -6,6 +6,7 @@ import { Anchor, Box, BoxSelect, Compass, Crosshair, Layers, Maximize2, PenTool,
 import { useAppStore } from '../store/appStore';
 import { useAnalysisStore } from './AnalysisStore';
 import { NodeMesh } from './NodeMesh';
+import { SupportGlyph } from './SupportGlyph.jsx';
 import { SegmentMesh } from './SegmentMesh';
 import { MarqueeZoom } from './MarqueeZoom';
 import { DeflectedShape, DeflectedShapeToggle } from './DeflectedShape.jsx';
@@ -325,6 +326,7 @@ export const AnalysisCanvas = () => {
             {Object.entries(nodes).map(([id, n]) => (
               <NodeMesh key={id} id={id} pos={n.pos} type={n.type} label={n.label} />
             ))}
+            {Object.entries(nodes).map(([id, n]) => <SupportGlyph key={`g-${id}`} id={id} node={n} />)}
             {segments.map((s) => {
               const startNode = nodes[s.startNode];
               const endNode = nodes[s.endNode];

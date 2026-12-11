@@ -1,0 +1,102 @@
+import React, { useState } from 'react';
+import { ChevronDown } from 'lucide-react';
+import { useAnalysisStore } from './AnalysisStore';
+import { SUPPORT_KINDS, supportKind } from './model/supportPresets.js';
+
+/**
+ * The model as tables, editable in place (owner request 2026-12-11).
+ * Nodes: X, Y, Z (mm) and support type. Pieces: OD and wall (mm) and material; length is
+ * worked out from the nodes. A value is committed on Enter or when the box loses focus; an
+ * empty or bad entry puts the old value back. Every edit is one store edit and one run.
+ */
+const f = (v, d = 1) => (Number.isFinite(v) ? Number(v).toFixed(d) : '');
+
+function Cell({ testId, value, digits = 1, onCommit, width = 'w-20' }) {
+  const commit = (e) => {
+    const v = Number(e.target.value);
+    if (e.target.value.trim() === '' || !Number.isFinite(v)) { e.target.value = f(value, digits); return; }
+    if (Math.abs(v - value) > 1e-9) onCommit(v);
+  };
+  return (
+    <input key={f(value, digits)} data-testid={testId} type="number" step="any" defaultValue={f(value, digits)}
+      className={`ws-input ${width} py-0 px-1 text-[11px] font-mono`} onBlur={commit}
+      onKeyDown={(e) => { if (e.key === 'Enter') e.target.blur(); }} />
+  );
+}
+
+export default function GeometryTable() {
+  const nodes = useAnalysisStore((s) => s.nodes);
+  const segments = useAnalysisStore((s) => s.segments);
+  const moveNode = useAnalysisStore((s) => s.moveNode);
+  const setNodeSupport = useAnalysisStore((s) => s.setNodeSupport);
+  const updateSegmentProperty = useAnalysisStore((s) => s.updateSegmentProperty);
+  const setSelectedNode = useAnalysisStore((s) => s.setSelectedNode);
+  const toggleSegmentSelection = useAnalysisStore((s) => s.toggleSegmentSelection);
+  const [view, setView] = useState('nodes');
+  const ids = Object.keys(nodes);
+  if (!ids.length) return null;
+  const setAxis = (id, i, v) => { const p = [...nodes[id].pos]; p[i] = v; moveNode(id, p); };
+  const lengthOf = (s) => { const a = nodes[s.startNode]?.pos, b = nodes[s.endNode]?.pos; return a && b ? Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]) : NaN; };
+  return (
+    <details data-testid="3d-simplified-geometry-table" className="rounded border border-slate-800 bg-slate-950/70 px-2.5 py-1.5">
+      <summary className="cursor-pointer text-[11px] font-semibold text-sky-300 select-none flex items-center justify-between">
+        <span>Geometry table ({ids.length} nodes, {segments.length} pieces)</span>
+        <ChevronDown size={12} className="text-slate-400" />
+      </summary>
+      <div className="mt-1.5 flex gap-1 text-[11px]">
+        {['nodes', 'pieces'].map((v) => (
+          <button key={v} type="button" data-testid={`3d-simplified-geometry-view-${v}`} onClick={() => setView(v)}
+            className={`ws-btn ws-btn-sm ${view === v ? 'ws-btn-primary' : ''}`}>{v === 'nodes' ? 'Nodes' : 'Pieces'}</button>
+        ))}
+      </div>
+      <div className="ws-table-wrap max-h-72 mt-1.5">
+        {view === 'nodes' ? (
+          <table className="ws-table">
+            <thead><tr><th className="ws-th">Node</th><th className="ws-th">X mm</th><th className="ws-th">Y mm</th><th className="ws-th">Z mm</th><th className="ws-th">Support</th></tr></thead>
+            <tbody>
+              {ids.map((id) => {
+                const n = nodes[id], kind = supportKind(n.supportType || n.type) ?? '';
+                const fitting = ['elbow', 'tee', 'olet'].includes(n.type);
+                return (
+                  <tr key={id} data-testid={`3d-simplified-geometry-node-${id}`}>
+                    <td className="ws-td"><button type="button" className="text-sky-300 hover:underline" onClick={() => setSelectedNode(id)}>{n.label || id}</button></td>
+                    {[0, 1, 2].map((i) => <td key={i} className="ws-td"><Cell testId={`3d-simplified-geometry-node-${id}-${'xyz'[i]}`} value={n.pos[i]} onCommit={(v) => setAxis(id, i, v)} /></td>)}
+                    <td className="ws-td">
+                      <select data-testid={`3d-simplified-geometry-node-${id}-support`} className="ws-select py-0 px-1 text-[11px]" value={kind}
+                        onChange={(e) => setNodeSupport(id, { type: e.target.value })} title={fitting ? `A ${n.type} node keeps its own type; a support adds to it` : undefined}>
+                        <option value="">none</option>
+                        {SUPPORT_KINDS.map((k) => <option key={k} value={k}>{k}</option>)}
+                      </select>
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        ) : (
+          <table className="ws-table">
+            <thead><tr><th className="ws-th">Piece</th><th className="ws-th">From</th><th className="ws-th">To</th><th className="ws-th">Type</th><th className="ws-th">L mm</th><th className="ws-th">OD mm</th><th className="ws-th">Wall mm</th><th className="ws-th">Material</th></tr></thead>
+            <tbody>
+              {segments.map((s) => (
+                <tr key={s.id} data-testid={`3d-simplified-geometry-piece-${s.id}`}>
+                  <td className="ws-td"><button type="button" className="text-sky-300 hover:underline" onClick={() => toggleSegmentSelection(s.id, false)}>{s.id}</button></td>
+                  <td className="ws-td">{nodes[s.startNode]?.label || s.startNode}</td>
+                  <td className="ws-td">{nodes[s.endNode]?.label || s.endNode}</td>
+                  <td className="ws-td">{s.compType || 'PIPE'}</td>
+                  <td className="ws-td font-mono">{f(lengthOf(s))}</td>
+                  <td className="ws-td"><Cell testId={`3d-simplified-geometry-piece-${s.id}-od`} value={s.od_in * 25.4} digits={2} width="w-16" onCommit={(v) => v > 0 && updateSegmentProperty(s.id, { od_in: v / 25.4 })} /></td>
+                  <td className="ws-td"><Cell testId={`3d-simplified-geometry-piece-${s.id}-wall`} value={s.wt_in * 25.4} digits={2} width="w-14" onCommit={(v) => v > 0 && updateSegmentProperty(s.id, { wt_in: v / 25.4 })} /></td>
+                  <td className="ws-td">
+                    <input key={s.material || ''} data-testid={`3d-simplified-geometry-piece-${s.id}-material`} defaultValue={s.material || ''} className="ws-input w-28 py-0 px-1 text-[11px]"
+                      onBlur={(e) => { const m = e.target.value.trim(); if (m && m !== s.material) updateSegmentProperty(s.id, { material: m }); }}
+                      onKeyDown={(e) => { if (e.key === 'Enter') e.target.blur(); }} />
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
+      </div>
+    </details>
+  );
+}
