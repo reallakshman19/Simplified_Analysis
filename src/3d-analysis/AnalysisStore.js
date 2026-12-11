@@ -607,6 +607,24 @@ export const useAnalysisStore = create((set, get) => ({
     return true;
   },
 
+  /**
+   * A route from a UXML file (GLB-PCF-2.5-Editor "Export UXML"), read by
+   * core/geometry/adapters/uxmlToCanonical.js. Imports the geometry, then the support gaps the
+   * canonical import does not carry, with one run at the end.
+   */
+  importFromUxmlResult: ({ geometry, supportExtras = {} }) => {
+    let ok = false;
+    withRunsPaused(() => {
+      ok = get().importFromCanonicalGeometry(geometry);
+      if (!ok) return;
+      const nodes = { ...get().nodes };
+      for (const [id, extra] of Object.entries(supportExtras)) if (nodes[id]) nodes[id] = { ...nodes[id], ...extra };
+      set({ nodes });
+    });
+    if (ok) get().runAnalysis();
+    return ok;
+  },
+
   splitSegment: (segId, ratio) => {
     const state = get();
     const segIdx = state.segments.findIndex(s => s.id === segId);

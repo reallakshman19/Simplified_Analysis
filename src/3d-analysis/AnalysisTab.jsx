@@ -4,6 +4,7 @@ import {
   ChevronDown,
   ChevronUp,
   FlaskConical,
+  FileInput,
   FolderOpen,
   PanelRightClose,
   PanelRightOpen,
@@ -68,6 +69,23 @@ export const AnalysisTab = () => {
     downloadTextFile('3d-calc-project.json', `${JSON.stringify(buildCalc3DProject(state), null, 2)}
 `, 'application/json');
     setProjectMessage({ error: false, text: 'Saved 3d-calc-project.json.' });
+  };
+  // UXML from GLB-PCF-2.5-Editor ("Export UXML"): geometry only. The reader loads on first use.
+  const uxmlInputRef = useRef(null);
+  const importUxml = async (event) => {
+    const file = event.target.files?.[0];
+    event.target.value = '';
+    if (!file) return;
+    try {
+      const { uxmlToCanonical } = await import('../core/geometry/adapters/uxmlToCanonical.js');
+      const result = uxmlToCanonical(await file.text(), { verticalAxis: useAnalysisStore.getState().verticalAxis });
+      if (!result.geometry.segments.length) throw new Error('the file has no pipe 3D Calc can use.');
+      if (!useAnalysisStore.getState().importFromUxmlResult(result)) throw new Error('the route did not pass the geometry check.');
+      const { nodeCount, segmentCount, supports } = result.geometry.summary;
+      setProjectMessage({ error: false, text: [`Imported ${file.name}: ${segmentCount} pieces, ${nodeCount} nodes, ${supports} supports.`, ...result.notes].join(' ') });
+    } catch (error) {
+      setProjectMessage({ error: true, text: `Could not import ${file.name}: ${error.message}` });
+    }
   };
   const openProject = async (event) => {
     const file = event.target.files?.[0];
@@ -275,6 +293,24 @@ export const AnalysisTab = () => {
             <FolderOpen size={13} aria-hidden="true" />
             <span>Open</span>
           </button>
+          <button
+            type="button"
+            data-testid="3d-simplified-import-uxml"
+            onClick={() => uxmlInputRef.current?.click()}
+            title="Import geometry from a UXML file (GLB-PCF-2.5-Editor: Export UXML)"
+            className="ws-btn ws-btn-sm"
+          >
+            <FileInput size={13} aria-hidden="true" />
+            <span>Import UXML</span>
+          </button>
+          <input
+            ref={uxmlInputRef}
+            type="file"
+            accept=".uxml,.xml,application/xml,text/xml"
+            data-testid="3d-simplified-import-uxml-input"
+            onChange={importUxml}
+            className="hidden"
+          />
           <input
             ref={projectInputRef}
             type="file"
