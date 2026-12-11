@@ -29,6 +29,7 @@ import SupportLoadTable from './SupportLoadTable.jsx';
 import LoadCaseSupportTable from './LoadCaseSupportTable.jsx';
 import CodeStressTable from './CodeStressTable.jsx';
 import FlangeCheckTable from './FlangeCheckTable.jsx';
+import ModesPanel from './ModesPanel.jsx';
 import { supportLoadOptionsOf } from './store/supportLoadOptions.js';
 import WeightDefaultsPanel from './WeightDefaultsPanel.jsx';
 import {
@@ -54,6 +55,8 @@ export function ModelContractPanel({
   const fittingData = useAnalysisStore((state) => state.fittingData);
   const params = useAnalysisStore((state) => state.params);
   const supportLoadMethod = useAnalysisStore((state) => state.supportLoadMethod);
+  // S10: modes go into the export only when solved for the model as it is now.
+  const modesResult = useAnalysisStore((state) => (state.modesResult?.revision === state.analysisRevision && !state.modesResult?.pending ? state.modesResult : null));
   const verticalAxis = useAnalysisStore((state) => state.verticalAxis);
   const setSupportLoadMethod = useAnalysisStore((state) => state.setSupportLoadMethod);
   const setVerticalAxis = useAnalysisStore((state) => state.setVerticalAxis);
@@ -110,8 +113,9 @@ export function ModelContractPanel({
         gc3dDiagnostics,
         calcMethod: { id: calcMethodId, label: CALC_METHODS.find((m) => m.id === calcMethodId)?.label, short: CALC_METHODS.find((m) => m.id === calcMethodId)?.short, forceConvention },
         nozzleChecks: nozzleChecks || [],
+        modes: modesResult,
       }),
-    [model, validation, summary, propertySummary, supportLoads, gc3dStatus, gc3dDiagnostics, calcMethodId, forceConvention, nozzleChecks],
+    [model, validation, summary, propertySummary, supportLoads, gc3dStatus, gc3dDiagnostics, calcMethodId, forceConvention, nozzleChecks, modesResult],
   );
 
   const reportMarkdown = useMemo(
@@ -478,6 +482,7 @@ export function ModelContractPanel({
       {/* 3. Properties & Nodal Stress (docked cleanly before Export & Console) */}
       {propertiesSection}
       {stressSection}
+      <ModesPanel />
 
       {/* 4. Report & Export Card */}
       <section ref={sectionRefs.reportRef} data-testid="3d-simplified-report-panel" className="ws-card">

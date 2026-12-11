@@ -15,6 +15,7 @@ import { DEFAULT_NOZZLE_LOAD_BASIS, isNozzleLoadBasis } from '../solvers/nozzleL
 import { normalizeLoadCases } from '../model/loadCases.js';
 import { normalizeCodeBasis } from '../model/codeAllowables.js';
 import { normalizeFlangeCheck } from '../model/flangeCheck.js';
+import { normalizeModes } from '../model/modesSettings.js';
 import { pipeSolver3DToCalc3D } from './pipeSolver3DImport.js';
 
 export { pipeSolver3DToCalc3D };
@@ -44,6 +45,7 @@ export function buildCalc3DProject(state) {
     loadCases: state.loadCases || null, // S4b: added field; files without it open on the defaults
     codeBasis: state.codeBasis || null, // S6b: added field; the allowables source line
     flangeCheck: state.flangeCheck || null, // S8a: added field; flange check settings
+    modes: state.modes || null, // S10: added field; Modes (PCD) count and low-frequency limit
   });
 }
 
@@ -111,6 +113,7 @@ export function parseCalc3DProject(rawInput) {
       loadCases: normalizeLoadCases(raw.loadCases, notes),
       codeBasis: normalizeCodeBasis(raw.codeBasis),
       flangeCheck: normalizeFlangeCheck(raw.flangeCheck, notes),
+      modes: normalizeModes(raw.modes),
       notes,
     };
   }
