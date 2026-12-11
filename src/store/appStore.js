@@ -91,9 +91,9 @@ export const useAppStore = create(persist((set, get) => ({
   resultsStale: false,
   currentBenchmarkMock: null,
   getResolvedEngineeringSettings: () => resolveEngineeringSettings(get().engineeringDefaults),
-  setEngineeringDefault: (key, value) => set((state) => ({
+  setEngineeringDefault: (key, value) => set((state) => Object.is(state.engineeringDefaults[key], value) ? state : ({
     engineeringDefaults: { ...state.engineeringDefaults, [key]: value },
-    resultsStale: true
+    resultsStale: key === 'projectUnitSystem' ? state.resultsStale : true
   })),
   setEngineeringDefaults: (patch) => set((state) => ({
     engineeringDefaults: { ...state.engineeringDefaults, ...(patch || {}) },

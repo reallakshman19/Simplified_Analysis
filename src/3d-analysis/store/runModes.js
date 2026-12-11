@@ -17,6 +17,7 @@ export function startModes({ get, set }) {
   const model = segments?.length && Object.keys(nodes || {}).length
     ? build3DSimplifiedModelContract({ nodes, segments, fittingData, params, verticalAxis, source: '3d-analysis-store' }) : null;
   if (!model?.segments?.length) {
+    runner.cancel();
     set({ modesResult: { status: 'UNDEFINED', modes: [], warnings: ['No pipe in the model.'], revision: analysisRevision } });
     return last;
   }

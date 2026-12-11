@@ -1,3 +1,5 @@
+import { rowClick, selectResult } from './view/meshInteraction.js';
+
 import React from 'react';
 import { useAnalysisStore } from './AnalysisStore';
 import { FLANGE_BASES } from './model/flangeCheck.js';
@@ -26,6 +28,7 @@ function Typed({ testId, value, placeholder, onCommit }) {
  * B16.5 pressure-temperature rating, forces from a PCD solver, G by ASME VIII-1 App 2.
  */
 export default function FlangeCheckTable() {
+  const selectedPipes=useAnalysisStore(s=>s.selectedSegmentIds);
   const result = useAnalysisStore((s) => s.flangeChecks);
   const settings = useAnalysisStore((s) => s.flangeCheck);
   const edit = useAnalysisStore((s) => s.setFlangeCheck);
@@ -72,8 +75,8 @@ export default function FlangeCheckTable() {
             </thead>
             <tbody>
               {result.rows.map((r) => (
-                <tr key={r.segmentId} data-testid={`3d-simplified-flange-row-${r.segmentId}`}>
-                  <td className="ws-td font-mono text-sky-300">{r.segmentId}</td>
+                <tr key={r.segmentId} data-testid={`3d-simplified-flange-row-${r.segmentId}`} data-segment-id={r.segmentId} onClick={e=>rowClick(e,r.segmentId,'pipe')} className={selectedPipes.has(r.segmentId)?'bg-sky-900/40':'cursor-pointer'}>
+                  <td className="ws-td font-mono text-sky-300"><button type="button" className="underline" onClick={()=>selectResult(r.segmentId,'pipe')} aria-label={`Locate ${r.segmentId}`}>{r.segmentId}</button></td>
                   <td className="ws-td font-mono" title={r.classAssumed ? 'Class from the weight defaults (the model gives none)' : 'Class from the model'}>{r.nps ?? '?'} / {r.ratingClass}{r.classAssumed ? '*' : ''}</td>
                   <td className="ws-td">
                     <select data-testid={`3d-simplified-flange-gasket-${r.segmentId}`} className="ws-select py-0 px-1 text-[11px]" value={per[r.segmentId]?.gasket ?? ''} onChange={(e) => edit({ segmentId: r.segmentId, gasket: e.target.value || null })}>

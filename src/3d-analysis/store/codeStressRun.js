@@ -49,7 +49,7 @@ export function codeStressOf(loads, segments = []) {
   if (failed || loads.failed) return { status: 'failed', message: failed?.message ?? 'The load-case solve failed.', code: null, ratios: {} };
   const code = loads.loadCases?.code ?? null;
   // A model the load cases cannot build (no pipe size, no E) gives a message and no code rows.
-  return { status: 'done', code, ratios: ratioBySegment(code, segments), message: code?.length ? null : (loads.loadCases?.message ?? null) };
+  return { status: 'done', code, ...(loads.loadCases?.windCoverage?{windCoverage:loads.loadCases.windCoverage}:{}), cases: (loads.loadCases?.cases ?? []).map(({id,label,status,nodeDisplacements})=>({id,label,status,nodeDisplacements})), ratios: ratioBySegment(code, segments), message: code?.length ? null : (loads.loadCases?.message ?? null) };
 }
 
 /**

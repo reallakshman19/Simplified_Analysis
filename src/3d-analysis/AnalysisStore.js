@@ -1,3 +1,10 @@
+import { applySupportBatch } from './workspace/batchSupports.js';
+import { segmentTransaction } from './workspace/segmentTransaction.js';
+import { installHistory } from './store/history.js';
+import { splitPoint } from './view/supportTool.js';
+import { useAdvancedView } from './advanced/viewStore.js';
+import { useViewOptions } from './view/viewOptions.js';
+import { unitOnlyChange } from './advanced/units.js';
 import { create } from 'zustand';
 import { getSIFData } from './GC3DSIFEngine.js';
 import { getMaterialProperties } from '../utils/materialUtils.js';
@@ -118,6 +125,7 @@ function buildInitialAnalysisState() {
     debugLog: [],
     logCounter: 0,
     splitCounter: 0,
+    propertyEditWarnings: [],
     analysisRevision: 0, // runs so far (store/runAnalysis.js)
     backgroundRun: null, // { revision, status: 'running' | 'done' | 'failed' } for Frame (PCD), step S3
     selectedSegmentIds: new Set(),
@@ -126,7 +134,10 @@ function buildInitialAnalysisState() {
     colorMode: 'type', // 'type', 'material', 'od', 'wt'
     activeTool: 'select', // 'select', 'anchor'
     snapNodeId: null, // OSnap support for GC3D
-    cameraViewMode: 'auto', // 'auto', 'top', 'iso', 'front', 'selected'
+    cameraCommand: null,
+    viewSupportLoads: null,
+    cameraViewMode: 'auto', // legacy callers
+    hoverId: null,
     unitSystem: toAnalysisUnitSystem(resolved.projectUnitSystem),
     consoleCollapsed: false,
     dataGridCollapsed: false,
@@ -174,6 +185,10 @@ export const useAnalysisStore = create((set, get) => ({
     get().runAnalysis();
   },
   /** Support editor (step S4a): type, six flags, spring rate, gap and friction; see supportEdits.js. */
+  setNodeSupports: (ids, patch) => {
+    const nodes=get().nodes,next=applySupportBatch(nodes,ids,patch);
+    if(next!==nodes){set({nodes:next});get().runAnalysis();}
+  },
   setNodeSupport: (id, patch) => {
     const node = get().nodes[id];
     if (!node) return;
@@ -211,7 +226,9 @@ export const useAnalysisStore = create((set, get) => ({
    * project converted to a 3D Calc model (step 5 of the 3D merge plan).
    */
   loadCalc3DProject: (project) => {
-    const clearSelection = { selectedSegmentIds: new Set(), selectedNodeId: null, snapNodeId: null };
+    useAdvancedView.setState({runs:[null,null],comparePaint:false,modeId:null});useViewOptions.setState({resultCase:null,context:null,hoverTip:null,picture:null,pictureMessage:'',animateThermal:false});
+    useAdvancedView.getState().resetVisibility();useAdvancedView.getState().setPoint(0,null);useAdvancedView.getState().setPoint(1,null);
+    const clearSelection = { selectedSegmentIds: new Set(), selectedNodeId: null, snapNodeId: null, propertyEditWarnings: [] };
     if (project?.kind === 'calc3d') {
       const { nodes, segments, fittingData } = project.model;
       set({
@@ -223,6 +240,7 @@ export const useAnalysisStore = create((set, get) => ({
         modes: normalizeModes(project.modes), modesResult: null,
         importDiagnostics: [], ...clearSelection,
       });
+      get().requestCamera('fit', 'iso');
       get().runAnalysis();
       return true;
     }
@@ -245,7 +263,15 @@ export const useAnalysisStore = create((set, get) => ({
     get().runAnalysis();
     return true;
   },
-  setCameraViewMode: (mode) => set({ cameraViewMode: mode }),
+  requestCamera: (kind, view = null, points = null) => set(s => ({ cameraCommand: { kind, view, points, seq: (s.cameraCommand?.seq ?? 0) + 1 } })),
+  setCameraViewMode: (mode) => {
+    set({ cameraViewMode: mode });
+    if (mode === 'auto') get().requestCamera('fit');
+    else if (mode === 'selected') get().requestCamera('selected');
+    else if (['top','front','right','iso'].includes(mode)) get().requestCamera('fit', mode);
+  },
+  setHoverId: (hoverId) => set(s => s.hoverId === hoverId ? s : { hoverId }),
+  selectSegments: (ids, add = false) => set(s => ({ selectedSegmentIds: new Set([...(add ? s.selectedSegmentIds : []), ...ids]), selectedNodeId: null })),
   getUnitSystem: () => toAnalysisUnitSystem(useAppStore.getState().getResolvedEngineeringSettings().projectUnitSystem),
   syncDefaultsFromAppStore: ({ force = false, previousDefaults = null } = {}) => set((state) => {
     const next = useAppStore.getState().getResolvedEngineeringSettings();
@@ -334,7 +360,7 @@ export const useAnalysisStore = create((set, get) => ({
   setWeightDefaults: (settings) => { set({ weightDefaults: { ...DEFAULT_WEIGHT_SETTINGS, ...settings } }); get().runAnalysis(); },
   setVerticalAxis: (axis) => {
     if (!VERTICAL_AXES.includes(axis)) return;
-    set({ verticalAxis: axis }); get().runAnalysis();
+    set({ verticalAxis: axis }); get().requestCamera('fit', 'iso'); get().runAnalysis();
   },
   setActiveSolver: (solver) => {
     if (!['GC3D', 'BRANCH_SCREENING'].includes(solver)) {
@@ -445,66 +471,14 @@ export const useAnalysisStore = create((set, get) => ({
     set({ segments: updated });
   },
 
-  updateSegmentProperty: (segIds, updates) => {
-    const { segments, fittingData } = get();
-    const ids = Array.isArray(segIds) ? segIds : [segIds];
-
-    let newSegments = [...segments];
-    let newFittingData = { ...fittingData };
-    let firstUpdatedSegIdx = -1;
-
-    ids.forEach(segId => {
-      const segIdx = newSegments.findIndex(s => s.id === segId);
-      if (segIdx === -1) return;
-
-      if (firstUpdatedSegIdx === -1) firstUpdatedSegIdx = segIdx;
-
-      const seg = newSegments[segIdx];
-      newSegments[segIdx] = { ...seg, ...updates };
-
-      if (updates.od_in !== undefined || updates.wt_in !== undefined || updates.corrosionAllowance_in !== undefined || updates.millTolerance_pct !== undefined) {
-        const edited = newSegments[segIdx];
-        edited.od_mm = edited.od_in == null ? null : edited.od_in * 25.4;
-        edited.wall_mm = edited.wt_in == null ? null : edited.wt_in * 25.4;
-        edited.pipe = { ...edited.pipe, od_mm: edited.od_mm, wall_mm: edited.wall_mm };
-        edited.pipeSectionSource = 'manual-3d-segment-properties';
-        const data = fittingDataForSegment(edited, get().params);
-        if (data) newFittingData[segId] = data;
-        else delete newFittingData[segId];
-      }
-    });
-
-    if (firstUpdatedSegIdx === -1) return;
-
-    set({ segments: newSegments, fittingData: newFittingData });
-
-    // If material changed, attempt to update global params (simplified assumption: system uses 1 material)
-    if (updates.material) {
-        const tempC = (get().params.designTemp_F - 32) * 5 / 9;
-        const props = getMaterialProperties(
-            updates.material,
-            tempC,
-            newSegments[firstUpdatedSegIdx].od_in * 25.4,
-            newSegments[firstUpdatedSegIdx].wt_in * 25.4
-        );
-        if (props && props.E) {
-            const E_psi = parseFloat(props.E) / 0.00689476;
-            const alpha_F = parseFloat(props.alpha) / 1.8;
-            set(s => ({
-                params: {
-                    ...s.params,
-                    E_psi,
-                    alpha_in_in_F: alpha_F,
-                    Sa_psi: computeAllowableSa(s.params.f, s.params.Sc_psi, s.params.Sh_psi),
-                }
-            }));
-        }
-    }
-
-    get().runAnalysis();
+  updateSegmentProperty: (segIds, updates, engineeringBatch = false) => {
+    const {patch,changedCount,warnings}=segmentTransaction(get(),segIds,updates,engineeringBatch,{fittingDataForSegment,getMaterialProperties,computeAllowableSa});
+    if(patch){set({...patch,propertyEditWarnings:warnings});get().runAnalysis();}
+    else if(warnings.length)set({propertyEditWarnings:warnings});
+    return {changedCount,warnings};
   },
 
-  splitSegmentAtPoint: (segId, point) => {
+  splitSegmentAtPoint: (segId, point, supportType = 'anchor') => {
     const { nodes, segments, fittingData } = get();
     const segIdx = segments.findIndex(s => s.id === segId);
     if (segIdx === -1) return;
@@ -515,6 +489,9 @@ export const useAnalysisStore = create((set, get) => ({
 
     if (!startNode || !endNode) return;
 
+    const projected = splitPoint(startNode.pos, endNode.pos, [point.x,point.y,point.z]);
+    if (!projected) return;
+    point = {x:projected[0],y:projected[1],z:projected[2]};
     // Create deterministic support node id for snapshot-safe split operations
     const safeSegId = String(segId).replace(/[^A-Za-z0-9_-]/g, '_');
     const existingIds = new Set(Object.keys(nodes));
@@ -526,11 +503,7 @@ export const useAnalysisStore = create((set, get) => ({
     }
     const newNodes = {
         ...nodes,
-        [newNodeId]: {
-            pos: [point.x, point.y, point.z],
-            type: 'anchor',
-            label: 'Support'
-        }
+        [newNodeId]: applySupportEdit({pos: projected, type:'free', label: newNodeId},{type:supportType})
     };
 
     // Calculate lengths
@@ -549,14 +522,14 @@ export const useAnalysisStore = create((set, get) => ({
         ...origSeg,
         id: `${origSeg.id}-A`,
         endNode: newNodeId,
-        length_in: len1_in
+        length_in: len1_in, length_mm: len1_in*25.4
     };
 
     const seg2 = {
         ...origSeg,
         id: `${origSeg.id}-B`,
         startNode: newNodeId,
-        length_in: len2_in
+        length_in: len2_in, length_mm: len2_in*25.4
     };
 
     const newSegments = [...segments];
@@ -576,14 +549,17 @@ export const useAnalysisStore = create((set, get) => ({
         }
     }
 
-    set({ nodes: newNodes, segments: newSegments, fittingData: newFittingData, activeTool: 'select', splitCounter: splitCounter + 1 });
+    set({ nodes: newNodes, segments: newSegments, fittingData: newFittingData, activeTool: 'select', splitCounter: splitCounter + 1, selectedNodeId:newNodeId, selectedSegmentIds:new Set() });
     get().runAnalysis();
+    return newNodeId;
   },
 
   runAnalysis: createRunAnalysis(set, get),
 
   /** Hydrate the 3D workspace from the Viewer model after canonical validation. */
   importFromCanonicalGeometry: (geometry) => {
+    useAdvancedView.setState({runs:[null,null],comparePaint:false,modeId:null});useViewOptions.setState({resultCase:null,context:null,hoverTip:null,picture:null,pictureMessage:'',animateThermal:false});
+    useAdvancedView.getState().resetVisibility();useAdvancedView.getState().setPoint(0,null);useAdvancedView.getState().setPoint(1,null);
     const { config, params, includeSIF } = get();
     const { nodes, segments, fittingData, diagnostics, summary } = canonicalToGC3D(geometry, {
       params,
@@ -613,6 +589,7 @@ export const useAnalysisStore = create((set, get) => ({
       selectedNodeId: null,
       snapNodeId: null,
     });
+    get().requestCamera('fit', 'iso');
     get().runAnalysis();
     return true;
   },
@@ -686,6 +663,8 @@ export const useAnalysisStore = create((set, get) => ({
 
   // Import directly from the Sketcher graph (nodes: {id: {pos, type}}, segments: [{id, startNode, endNode, properties}], settings: { designTemperature })
   importFromSketcher: (sketchNodes, sketchSegments, sketchSettings = {}) => {
+    useAdvancedView.setState({runs:[null,null],comparePaint:false,modeId:null});useViewOptions.setState({resultCase:null,context:null,hoverTip:null,picture:null,pictureMessage:'',animateThermal:false});
+    useAdvancedView.getState().resetVisibility();useAdvancedView.getState().setPoint(0,null);useAdvancedView.getState().setPoint(1,null);
       const nodes = {};
       const segments = [];
       const fittingData = {};
@@ -860,14 +839,21 @@ export const useAnalysisStore = create((set, get) => ({
           currentParams.deltaT_F = Math.max(0, sketchSettings.designTemperature - (currentParams.installTemp_F ?? 70));
       }
 
-      set({ nodes, segments, fittingData, params: currentParams, importDiagnostics: [] });
+      set({ nodes, segments, fittingData, params: currentParams, importDiagnostics: [], selectedNodeId: null, selectedSegmentIds: new Set(), snapNodeId: null });
+      get().requestCamera('fit', 'iso');
       get().runAnalysis();
   },
 
 }));
 
+installHistory(useAnalysisStore);
+
 useAppStore.subscribe((state, previous) => {
   if (state.engineeringDefaults !== previous.engineeringDefaults) {
+    if(unitOnlyChange(state.engineeringDefaults,previous.engineeringDefaults)){
+      useAnalysisStore.setState({unitSystem:toAnalysisUnitSystem(state.engineeringDefaults.projectUnitSystem)});
+      return;
+    }
     useAnalysisStore.getState().syncDefaultsFromAppStore({ previousDefaults: previous.engineeringDefaults });
     if (useAnalysisStore.getState().overallResult !== null) {
       useAnalysisStore.setState({ legResults: [], nodeResults: [], criticalNode: null, overallResult: null });

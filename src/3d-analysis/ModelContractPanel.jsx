@@ -1,3 +1,8 @@
+import { useViewOptions } from './view/viewOptions.js';
+import { reportPicture } from './professional/reportPicture.js';
+import { runInputs } from './professional/runStatus.js';
+import { SpringAid } from './professional/SpringAid.jsx';
+import { OccasionalAid } from './professional/OccasionalAid.jsx';
 import React, { useMemo, useState } from 'react';
 import {
   AlertTriangle,
@@ -24,6 +29,7 @@ import {
 import { SUPPORT_LOAD_METHODS } from './solvers/supportLoadMethods.js';
 import { solveSupportLoadsCached } from './solvers/supportLoadCache.js';
 import SupportLoadCompareTable from './SupportLoadCompareTable.jsx';
+import { SupportScheduleButton } from './professional/SupportScheduleButton.jsx';
 import SupportLoadTable from './SupportLoadTable.jsx';
 import LoadCaseSupportTable from './LoadCaseSupportTable.jsx';
 import CodeStressTable from './CodeStressTable.jsx';
@@ -47,6 +53,7 @@ export function ModelContractPanel({
   sectionRefs = {},
   propertiesSection = null,
   stressSection = null,
+  specialistInDrawer = false,
 }) {
   const setActiveTab = useAppStore((state) => state.setActiveTab);
   const nodes = useAnalysisStore((state) => state.nodes);
@@ -65,6 +72,8 @@ export function ModelContractPanel({
   const gc3dStatus = useAnalysisStore((state) => state.overallResult);
   const gc3dDiagnostics = useAnalysisStore((state) => state.solverDiagnostics);
   const calcMethodId = useAnalysisStore((state) => state.calcMethod);
+  const picture=useViewOptions(s=>s.picture),pictureState=useAnalysisStore();
+  const currentPicture=useMemo(()=>reportPicture(picture,pictureState.analysisRevision,[...runInputs(pictureState),pictureState.codeStress,pictureState.viewSupportLoads]),[picture,pictureState]);
   const codeStress = useAnalysisStore((state) => state.codeStress);
   const forceConvention = useAnalysisStore((state) => state.forceConvention);
   const nozzleChecks = useAnalysisStore((state) => state.nozzleChecks);
@@ -111,10 +120,11 @@ export function ModelContractPanel({
         gc3dDiagnostics,
         calcMethod: { id: calcMethodId, label: CALC_METHODS.find((m) => m.id === calcMethodId)?.label, short: CALC_METHODS.find((m) => m.id === calcMethodId)?.short, forceConvention },
         nozzleChecks: nozzleChecks || [],
+        picture: currentPicture,
         modes: modesResult,
         codeStress: isCodeStressMethod(calcMethodId) ? codeStress : null,
       }),
-    [model, validation, summary, propertySummary, supportLoads, gc3dStatus, gc3dDiagnostics, calcMethodId, forceConvention, nozzleChecks, modesResult, codeStress],
+    [model, validation, summary, propertySummary, supportLoads, gc3dStatus, gc3dDiagnostics, calcMethodId, forceConvention, nozzleChecks, modesResult, codeStress, currentPicture],
   );
 
   const reportMarkdown = useMemo(
@@ -422,11 +432,12 @@ export function ModelContractPanel({
             )}
           </div>
 
+          {supportsOpen&&<><SupportScheduleButton /><SpringAid /><OccasionalAid /></>}
           <SupportLoadTable supportLoads={supportLoads} open={supportsOpen} />
           {supportsOpen && <LoadCaseSupportTable loadCases={supportLoads.pending ? null : supportLoads.loadCases} />}
           {/* With the B31.3 Stress method the code table sits in the Stress card instead. */}
           {supportsOpen && !isCodeStressMethod(calcMethodId) && <CodeStressTable code={supportLoads.pending ? null : supportLoads.loadCases?.code} />}
-          {supportsOpen && <FlangeCheckTable />}
+          {supportsOpen && !specialistInDrawer && <FlangeCheckTable />}
           {supportsOpen && <SupportLoadCompareTable model={model} verticalAxis={verticalAxis} weightDefaults={weightDefaults} />}
         </div>
       </section>
@@ -434,7 +445,7 @@ export function ModelContractPanel({
       {/* 3. Properties & Nodal Stress (docked cleanly before Export & Console) */}
       {propertiesSection}
       {stressSection}
-      <ModesPanel />
+      {!specialistInDrawer&&<ModesPanel />}
 
       {/* 4. Report & Export Card */}
       <section ref={sectionRefs.reportRef} data-testid="3d-simplified-report-panel" className="ws-card">

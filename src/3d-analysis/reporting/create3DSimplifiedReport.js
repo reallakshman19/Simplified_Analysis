@@ -1,5 +1,8 @@
 export const REPORT_3D_SIMPLIFIED_SCHEMA_VERSION = '3d-simplified-report-v1';
 
+import { pictureMarkdown } from '../professional/reportPicture.js';
+
+import { coverageMessage } from '../advanced/windCoverage.js';
 function text(value, fallback = '') {
   const normalized = String(value ?? '').trim();
   return normalized || fallback;
@@ -137,6 +140,7 @@ export function create3DSimplifiedReport({
   nozzleChecks = [],
   modes = null,
   codeStress = null,
+  picture = null,
   source = '3d-simplified-panel',
 } = {}) {
   const masterDbProvenance = collectMasterDbProvenance(model);
@@ -153,6 +157,7 @@ export function create3DSimplifiedReport({
 
   return {
     schemaVersion: REPORT_3D_SIMPLIFIED_SCHEMA_VERSION,
+    ...(picture ? { pictures: [picture] } : {}),
     reportId: '3DSC-SLICE-G-REPORT',
     title: '3D Simplified Calculation Report',
     source,
@@ -177,6 +182,11 @@ export function create3DSimplifiedReport({
     } : {}),
 
     // Stress method "B31.3 code stress (Load cases, PCD)" (owner 2026-12-11): the worst row per category.
+    ...(codeStress?.windCoverage ? { windCoverage: codeStress.windCoverage } : {}),
+    ...(supportLoads?.loadCases?.windCoverage ? {
+      supportWindCoverage: supportLoads.loadCases.windCoverage,
+      windSupportCases: (supportLoads.loadCases.cases ?? []).map(c=>({id:c.id,label:c.label,status:c.status,rows:c.rows})),
+    } : {}),
     ...(codeStress?.code?.length ? {
       codeStressTable: codeStress.code.map((c) => ({
         id: c.id, label: c.label, maxRatio: c.maxRatio,
@@ -262,6 +272,16 @@ export function create3DSimplifiedReportMarkdown(report = {}) {
     lines.push('');
   }
 
+  if (report.windCoverage) { lines.push('## Code-stress wind coverage', '', coverageMessage(report.windCoverage) || 'Wind coverage: complete.', ''); }
+  if (report.supportWindCoverage) {
+    lines.push('## Support-load wind coverage', '', coverageMessage(report.supportWindCoverage) || 'Wind coverage: complete.', '');
+    for(const c of report.windSupportCases ?? []){
+      lines.push(`### ${c.id}: ${c.label ?? c.id} (${c.status})`, '', '| Support | Fx N | Fy N | Fz N | Mx N·m | My N·m | Mz N·m | State |', '| --- | ---: | ---: | ---: | ---: | ---: | ---: | --- |');
+      const field=v=>Number.isFinite(v)?String(v):'—';
+      for(const r of c.rows ?? [])lines.push(`| ${String(r.supportId??r.nodeId??'').replace(/\|/g,'\\|')} | ${['X','Y','Z'].map(a=>field(r.F_N?.[a])).join(' | ')} | ${['X','Y','Z'].map(a=>field(r.M_Nm?.[a])).join(' | ')} | ${r.state??'—'} |`);
+      lines.push('');
+    }
+  }
   if (report.codeStressTable) {
     const f = (v, d) => (Number.isFinite(v) ? v.toFixed(d) : '-');
     lines.push('## B31.3 code stress (Load cases, PCD)');
@@ -408,5 +428,5 @@ export function create3DSimplifiedReportMarkdown(report = {}) {
     }
   }
 
-  return lines.join('\n');
+  return lines.join('\n') + (report.pictures ?? []).map(pictureMarkdown).join('');
 }

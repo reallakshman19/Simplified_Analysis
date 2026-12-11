@@ -1,0 +1,2 @@
+import {test,expect} from '@playwright/test';import {openModel} from './calc3d-viewport-helpers.js';
+test('spring aid appears for a spring and reports unavailable before case results',async({page})=>{await openModel(page);const table=page.getByTestId('3d-simplified-geometry-table');await table.locator('summary').click();await page.getByTestId('3d-simplified-geometry-node-B-support').selectOption('spring');const aid=page.getByTestId('3d-simplified-spring-aid');await expect(aid).toBeVisible();await expect(aid).toContainText('Current positive OPE vertical load');});

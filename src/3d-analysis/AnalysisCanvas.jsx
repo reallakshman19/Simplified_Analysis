@@ -1,149 +1,57 @@
-import React, { Suspense, useEffect, useRef } from 'react';
-import { Canvas, useThree, useFrame } from '@react-three/fiber';
-import { OrbitControls, Grid, PerspectiveCamera, OrthographicCamera, GizmoHelper, GizmoViewport } from '@react-three/drei';
-import * as THREE from 'three';
+import React, { Suspense, useMemo,useEffect,useRef } from 'react';
+import {observeLabelCollision} from './workspace/labelCollision.js';
+import { Canvas } from '@react-three/fiber';
+import { PerspectiveCamera, OrthographicCamera, GizmoHelper, GizmoViewport } from '@react-three/drei';
 import { Anchor, Box, BoxSelect, Compass, Crosshair, Layers, Maximize2, PenTool, Table, FolderOpen } from 'lucide-react';
 import { useAppStore } from '../store/appStore';
 import { useAnalysisStore } from './AnalysisStore';
 import { NodeMesh } from './NodeMesh';
 import { SupportGlyph } from './SupportGlyph.jsx';
 import { SegmentMesh } from './SegmentMesh';
-import { MarqueeZoom } from './MarqueeZoom';
+import { Legend } from './view/Legend.jsx';
+import { HoverTip } from './view/HoverTip.jsx';
+import { ContextMenu } from './view/ContextMenu.jsx';
+import { SupportLoadArrows } from './view/SupportLoadArrows.jsx';
+import { SUPPORT_OPTIONS } from './view/supportTool.js';
+import { useResultView } from './view/useResultView.js';
+import { PictureButton, ReportCapture } from './professional/ReportCapture.jsx';
+import { ThermalControl, ThermalGrowth } from './professional/ThermalGrowth.jsx';
+import { useComparisonPaint } from './advanced/useComparisonPaint.js';
+import { SectionControls } from './advanced/SectionControls.jsx';
+import { SectionPlanes } from './advanced/SectionPlanes.jsx';
+import { MeasurementLine } from './advanced/MeasurementPanel.jsx';
+import { useAdvancedView } from './advanced/viewStore.js';
+import { visibility,insideSection } from './advanced/section.js';
+import { EquipmentMarkers,EquipmentControls } from './advanced/EquipmentMarkers.jsx';
+import { UnitsControl } from './advanced/UnitsControl.jsx';
+import { ModeShape } from './advanced/ModeShape.jsx';
+import { InstancedStraightPipes } from './advanced/InstancedStraightPipes.jsx';
+import { batchStraightPipes } from './advanced/instancing.js';
+import { CameraRig } from './view/CameraRig.jsx';
+import { ViewProbe } from './view/ViewProbe.jsx';
+import { gridPlacement } from './view/cameraMath.js';
+import { odMm,finitePoint } from './view/vectorMath.js';
+import { BoxTool } from './view/BoxTool.jsx';
+import { BoxOverlay } from './view/BoxOverlay.jsx';
+import { useViewKeys } from './view/useViewKeys.js';
+import { labelSet } from './workspace/labelPolicy.js';
+import { useViewOptions } from './view/viewOptions.js';
+import { sharedElbowPlan as planElbows,trimmedEnds } from './view/elbowGeometry.js';
+import { ElbowMesh } from './ElbowMesh.jsx';
 import { DeflectedShape, DeflectedShapeToggle } from './DeflectedShape.jsx';
 
-const CameraController = () => {
-  const { camera } = useThree();
-  const controlsRef = useRef();
-
-  const selectedSegmentIds = useAnalysisStore((s) => s.selectedSegmentIds);
-  const selectedNodeId = useAnalysisStore((s) => s.selectedNodeId);
-  const nodes = useAnalysisStore((s) => s.nodes);
-  const cameraViewMode = useAnalysisStore((s) => s.cameraViewMode);
-
-  const targetCenter = useRef(new THREE.Vector3(0, 0, 0));
-  const targetDistance = useRef(10000);
-  const targetPosition = useRef(new THREE.Vector3(5000, 5000, 5000));
-
-  useEffect(() => {
-    const box = new THREE.Box3();
-    let hasSelection = false;
-
-    if (selectedNodeId && nodes[selectedNodeId]) {
-      const pos = nodes[selectedNodeId].pos;
-      box.expandByPoint(new THREE.Vector3(pos[0], pos[1], pos[2]));
-      hasSelection = true;
-    } else if (selectedSegmentIds.size > 0) {
-      selectedSegmentIds.forEach((id) => {
-        const seg = useAnalysisStore.getState().segments.find((s) => s.id === id);
-        if (seg) {
-          const n1 = nodes[seg.startNode];
-          const n2 = nodes[seg.endNode];
-          if (n1) box.expandByPoint(new THREE.Vector3(...n1.pos));
-          if (n2) box.expandByPoint(new THREE.Vector3(...n2.pos));
-        }
-      });
-      if (!box.isEmpty()) hasSelection = true;
-    }
-
-    if (!hasSelection || cameraViewMode === 'auto' || ['top', 'front', 'iso'].includes(cameraViewMode)) {
-      const nodeValues = Object.values(nodes);
-      if (nodeValues.length > 0) {
-        nodeValues.forEach((n) => box.expandByPoint(new THREE.Vector3(...n.pos)));
-      } else {
-        box.min.set(-100, -100, -100);
-        box.max.set(100, 100, 100);
-      }
-    }
-
-    box.getCenter(targetCenter.current);
-    const size = box.getSize(new THREE.Vector3());
-    const maxDim = Math.max(size.x, size.y, size.z);
-    const safeMaxDim = maxDim === 0 ? 1000 : maxDim;
-
-    const fov = (camera.type === 'PerspectiveCamera' ? camera.fov : 50) * (Math.PI / 180);
-    const boundingSphereRadius = (safeMaxDim / 2) * Math.sqrt(3);
-    const dist = (boundingSphereRadius * 1.2) / Math.sin(fov / 2);
-    targetDistance.current = Math.max(dist, 1500);
-
-    if (cameraViewMode === 'iso' || cameraViewMode === 'auto') {
-      const offset = Math.sqrt((targetDistance.current * targetDistance.current) / 3);
-      targetPosition.current.set(
-        targetCenter.current.x + offset,
-        targetCenter.current.y + offset,
-        targetCenter.current.z + offset,
-      );
-    } else if (cameraViewMode === 'top') {
-      targetPosition.current.set(
-        targetCenter.current.x,
-        targetCenter.current.y + targetDistance.current,
-        targetCenter.current.z,
-      );
-    } else if (cameraViewMode === 'front') {
-      targetPosition.current.set(
-        targetCenter.current.x,
-        targetCenter.current.y,
-        targetCenter.current.z + targetDistance.current,
-      );
-    } else if (cameraViewMode === 'selected') {
-      const currentDir = new THREE.Vector3()
-        .subVectors(camera.position, controlsRef.current?.target || targetCenter.current)
-        .normalize();
-      if (currentDir.length() < 0.1) currentDir.set(1, 1, 1).normalize();
-      targetPosition.current.copy(targetCenter.current).add(currentDir.multiplyScalar(targetDistance.current));
-    }
-
-    if (!box.isEmpty()) {
-      camera.near = Math.max(1, safeMaxDim * 0.001);
-      camera.far = Math.max(safeMaxDim * 100, targetDistance.current * 10);
-      camera.updateProjectionMatrix();
-
-      if (controlsRef.current) {
-        controlsRef.current.maxDistance = camera.far * 0.9;
-      }
-    }
-  }, [selectedNodeId, selectedSegmentIds, nodes, camera, cameraViewMode]);
-
-  useFrame((state, delta) => {
-    if (!controlsRef.current) return;
-    const lerpFactor = 1 - Math.exp(-4 * delta);
-    controlsRef.current.target.lerp(targetCenter.current, lerpFactor);
-
-    if (cameraViewMode !== 'none') {
-      camera.position.lerp(targetPosition.current, lerpFactor);
-      if (camera.position.distanceTo(targetPosition.current) < 10) {
-        useAnalysisStore.getState().setCameraViewMode('none');
-      }
-    }
-
-    controlsRef.current.update();
-  });
-
-  return <OrbitControls ref={controlsRef} makeDefault enableDamping dampingFactor={0.1} />;
-};
-
-const InteractivePlane = () => {
-  const activeTool = useAnalysisStore((s) => s.activeTool);
-  const setActiveTool = useAnalysisStore((s) => s.setActiveTool);
-  const snapNodeId = useAnalysisStore((s) => s.snapNodeId);
-  const nodes = useAnalysisStore((s) => s.nodes);
-
-  const handleClick = (e) => {
-    e.stopPropagation();
-    if (activeTool === 'anchor' && snapNodeId && nodes[snapNodeId]) {
-      setActiveTool('select');
-    }
-  };
-
-  return (
-    <mesh visible={false} onClick={handleClick}>
-      <planeGeometry args={[100000, 100000]} />
-      <meshBasicMaterial side={THREE.DoubleSide} />
-    </mesh>
-  );
-};
-
 export const AnalysisCanvas = () => {
-  const [isOrtho, setIsOrtho] = React.useState(false);
+  const labelContainer=useRef(null),labelMode=useViewOptions(s=>s.labels);
+  useEffect(()=>{const el=labelContainer.current;if(el)return observeLabelCollision(el,()=>useViewOptions.getState().labels==='auto');},[labelMode]);
+  const isOrtho = useViewOptions(s=>s.ortho), toggleOrtho = useViewOptions(s=>s.toggleOrtho);
+  const scale=useViewOptions(s=>s.symbolScale),setScale=useViewOptions(s=>s.setSymbolScale);
+  const tags=useViewOptions(s=>s.showSupportTags),toggleTags=useViewOptions(s=>s.toggleSupportTags);
+  const resultView=useResultView();
+  const labels=useViewOptions(s=>s.labels),setLabels=useViewOptions(s=>s.setLabels);
+  const showLoads=useViewOptions(s=>s.showLoads),toggleLoads=useViewOptions(s=>s.toggleLoads);
+  const supportToolKind=useViewOptions(s=>s.supportToolKind),setSupportToolKind=useViewOptions(s=>s.setSupportToolKind);
+  const history=useAnalysisStore(s=>s.history),undo=useAnalysisStore(s=>s.undo),redo=useAnalysisStore(s=>s.redo),setHistoryLimit=useAnalysisStore(s=>s.setHistoryLimit);
+  useViewKeys();
 
   const segments = useAnalysisStore((s) => s.segments);
   const nodes = useAnalysisStore((s) => s.nodes);
@@ -153,17 +61,30 @@ export const AnalysisCanvas = () => {
   const setCameraViewMode = useAnalysisStore((s) => s.setCameraViewMode);
   const setActiveTab = useAppStore((s) => s.setActiveTab);
 
-  const isEmpty = segments.length === 0 || Object.keys(nodes).length === 0;
+  const verticalAxis=useAnalysisStore(s=>s.verticalAxis),loadCases=useAnalysisStore(s=>s.loadCases);
+  const grid=useMemo(()=>{let maxOd=0;for(const s of segments){const od=odMm(s);if(Number.isFinite(od))maxOd=Math.max(maxOd,od);}return gridPlacement({points:Object.values(nodes).map(n=>n.pos).filter(finitePoint),verticalAxis,maxOd});},[nodes,segments,verticalAxis]);
+  const plan=useMemo(()=>planElbows({nodes,segments,verticalAxis,loadCases}),[nodes,segments,verticalAxis,loadCases]);
+  const displayElbowLegs=useMemo(()=>new Set(plan.arcs.flatMap(a=>a.legs)),[plan]);
+  const hidden=useAdvancedView(s=>s.hidden),isolated=useAdvancedView(s=>s.isolated),section=useAdvancedView(s=>s.section),demand=useAdvancedView(s=>s.demand);
+  const nodeCount=useMemo(()=>Object.keys(nodes).length,[nodes]);
+  const labelBudget=useViewOptions(s=>s.labelBudget),setLabelBudget=useViewOptions(s=>s.setLabelBudget),showPipeLabels=useViewOptions(s=>s.showPipeLabels),setShowPipeLabels=useViewOptions(s=>s.setShowPipeLabels);
+  const labelsAllowed=useMemo(()=>labelSet(nodes,segments,labelBudget),[nodes,segments,labelBudget]);
+  const visible=useMemo(()=>visibility(nodes,segments,hidden,isolated),[nodes,segments,hidden,isolated]);
+  const comparison=useComparisonPaint();
+  const instanceEnabled=useAdvancedView(s=>s.instancedPipes),selectedForBatch=useAnalysisStore(s=>s.selectedSegmentIds),batchColorMode=useAnalysisStore(s=>s.colorMode);
+  const batch=useMemo(()=>batchStraightPipes({segments:visible.segments,nodes,trims:plan.trims,selected:selectedForBatch,enabled:instanceEnabled&&!comparison,colorMode:batchColorMode,tool:activeTool,elbowLegs:displayElbowLegs}),[visible.segments,nodes,plan,selectedForBatch,instanceEnabled,comparison,batchColorMode,activeTool,displayElbowLegs]);
+  const isEmpty = segments.length === 0 || nodeCount === 0;
 
   return (
-    <div className="flex-1 relative min-w-0 min-h-0 bg-[#020617] overflow-hidden">
+    <div ref={labelContainer} data-testid="3d-simplified-viewport" tabIndex={0} aria-label="3D viewport; keyboard shortcuts active when focused" className="flex-1 relative min-w-0 min-h-0 bg-[#020617] overflow-hidden" onPointerDownCapture={e=>{if(e.target?.tagName==='CANVAS')e.currentTarget.focus({preventScroll:true});if(e.button===2)useViewOptions.getState().setRightStart([e.clientX,e.clientY]);}} onPointerMoveCapture={e=>{const v=useViewOptions.getState();if((e.buttons&2)&&v.rightStart&&Math.hypot(e.clientX-v.rightStart[0],e.clientY-v.rightStart[1])>4)v.setRightStart(null);}} onPointerLeave={()=>useViewOptions.getState().setHoverTip(null)} onContextMenu={e=>e.preventDefault()}>
       {/* Unified CAD Viewport HUD Toolbar */}
       <div
-        className="absolute top-3 left-3 z-20 flex flex-wrap items-center gap-1 rounded-lg bg-slate-900/90 backdrop-blur-md px-2 py-1.5 border border-slate-700/90"
+        className="absolute top-3 left-3 right-3 z-20 max-h-[35%] overflow-y-auto flex flex-wrap items-center gap-1 rounded-lg bg-slate-900/90 backdrop-blur-md px-2 py-1.5 border border-slate-700/90"
         style={{ boxShadow: 'var(--ws-shadow-hud)' }}
       >
         <button
           type="button"
+          data-testid="3d-simplified-view-fit"
           onClick={() => setCameraViewMode('auto')}
           title="Fit entire piping model to viewport"
           className="ws-btn ws-btn-sm ws-btn-primary"
@@ -173,6 +94,7 @@ export const AnalysisCanvas = () => {
         </button>
         <button
           type="button"
+          data-testid="3d-simplified-view-selected"
           onClick={() => setCameraViewMode('selected')}
           title="Zoom camera to selected node or segment"
           className="ws-btn ws-btn-sm"
@@ -182,62 +104,80 @@ export const AnalysisCanvas = () => {
         </button>
         <button
           type="button"
-          onClick={() => setActiveTool(activeTool === 'marquee' ? 'select' : 'marquee')}
+          data-testid="3d-simplified-tool-box-zoom" aria-pressed={activeTool==='marquee'} onClick={()=>useAnalysisStore.setState({activeTool:activeTool==='marquee'?'select':'marquee'})}
           title="Click and drag to box-zoom"
           className={`ws-btn ws-btn-sm ${activeTool === 'marquee' ? 'ws-btn-danger' : ''}`}
         >
           <BoxSelect size={12} aria-hidden="true" />
-          <span>Marquee</span>
+          <span>Box zoom</span>
         </button>
+        <button type="button" data-testid="3d-simplified-tool-box-select" aria-pressed={activeTool==='box-select'} className="ws-btn ws-btn-sm" onClick={()=>useAnalysisStore.setState({activeTool:activeTool==='box-select'?'select':'box-select'})}><BoxSelect size={12}/>Box select</button>
 
         <div className="w-px h-4 bg-slate-700 mx-0.5" aria-hidden="true" />
 
         <div className="inline-flex items-center rounded bg-slate-950/80 border border-slate-800 p-0.5 gap-0.5">
           <button
             type="button"
-            onClick={() => setCameraViewMode('top')}
+            data-testid="3d-simplified-view-top"
+          onClick={() => setCameraViewMode('top')}
             className="px-2 py-0.5 rounded text-[11px] font-semibold text-slate-300 hover:text-white hover:bg-slate-800 cursor-pointer"
           >
             Top
           </button>
           <button
             type="button"
-            onClick={() => setCameraViewMode('front')}
+            data-testid="3d-simplified-view-front"
+          onClick={() => setCameraViewMode('front')}
             className="px-2 py-0.5 rounded text-[11px] font-semibold text-slate-300 hover:text-white hover:bg-slate-800 cursor-pointer"
           >
             Front
           </button>
           <button
             type="button"
-            onClick={() => setCameraViewMode('iso')}
+            data-testid="3d-simplified-view-iso"
+          onClick={() => setCameraViewMode('iso')}
             className="px-2 py-0.5 rounded text-[11px] font-semibold text-slate-300 hover:text-white hover:bg-slate-800 cursor-pointer"
           >
             Iso
           </button>
+          <button type="button" data-testid="3d-simplified-view-right" onClick={()=>setCameraViewMode('right')} className="px-2 py-0.5 rounded text-[11px] font-semibold text-slate-300 hover:text-white hover:bg-slate-800 cursor-pointer">Right</button>
         </div>
 
         <button
           type="button"
-          onClick={() => setIsOrtho((prev) => !prev)}
+          data-testid="3d-simplified-view-ortho" aria-pressed={isOrtho} onClick={toggleOrtho}
           title="Toggle Orthographic / Perspective projection"
           className={`ws-btn ws-btn-sm ${isOrtho ? 'ws-btn-success' : ''}`}
         >
           {isOrtho ? <Box size={12} aria-hidden="true" /> : <Compass size={12} aria-hidden="true" />}
           <span>{isOrtho ? 'Ortho' : 'Persp'}</span>
         </button>
-        <DeflectedShapeToggle />
+        <details className="basis-full"><summary className="ws-btn ws-btn-sm">Display / section / results</summary><div className="flex flex-wrap items-center gap-1 py-1"><DeflectedShapeToggle />
+        <ThermalControl />
+        <PictureButton />
+        <SectionControls />
+        <UnitsControl />
+        <EquipmentControls />
+        <label className="text-xs text-slate-300">Symbols <select aria-label="Symbol scale" data-testid="3d-simplified-symbol-scale" className="ws-input" value={scale} onChange={e=>setScale(Number(e.target.value))}>{[.5,1,2,4].map(v=><option key={v} value={v}>×{v}</option>)}</select></label>
+        <label className="text-xs text-slate-300"><input data-testid="3d-simplified-support-tags" type="checkbox" checked={tags} onChange={toggleTags}/> Tags</label><label className="text-xs">Auto label budget <input aria-label="Auto label budget" type="number" min="1" max="500" className="ws-input w-16" value={labelBudget} onChange={e=>setLabelBudget(Number(e.target.value))}/></label><label className="text-xs"><input type="checkbox" checked={showPipeLabels} onChange={e=>setShowPipeLabels(e.target.checked)}/> Selected pipe details</label></div></details>
 
         <div className="w-px h-4 bg-slate-700 mx-0.5" aria-hidden="true" />
 
         <button
           type="button"
-          onClick={() => setActiveTool(activeTool === 'anchor' ? 'select' : 'anchor')}
-          title="Click a node to convert it to a fixed anchor"
-          className={`ws-btn ws-btn-sm ${activeTool === 'anchor' ? 'ws-btn-danger' : ''}`}
+          data-testid="3d-simplified-tool-support" onClick={() => setActiveTool(activeTool === 'support' ? 'select' : 'support')}
+          title="Place or change a support"
+          className={`ws-btn ws-btn-sm ${activeTool === 'support' ? 'ws-btn-danger' : ''}`}
         >
           <Anchor size={12} aria-hidden="true" />
-          <span>Add Anchor</span>
+          <span>Support</span>
         </button>
+        <select aria-label="Support kind" className="ws-select" data-testid="3d-simplified-tool-support-kind" value={supportToolKind} onChange={e=>setSupportToolKind(e.target.value)}>{SUPPORT_OPTIONS.map(k=><option key={k} value={k}>{k||'None'}</option>)}</select>
+        <label className="text-xs">Labels <select className="ws-select" data-testid="3d-simplified-labels" value={labels} onChange={e=>setLabels(e.target.value)}>{['auto','all','supports','none'].map(k=><option key={k}>{k}</option>)}</select></label>
+        <label className="text-xs"><input type="checkbox" data-testid="3d-simplified-show-loads" checked={showLoads} onChange={toggleLoads}/> Loads</label>
+        <button type="button" className="ws-btn ws-btn-sm" data-testid="3d-simplified-undo" disabled={!history.past.length} onClick={undo}>Undo</button>
+        <button type="button" className="ws-btn ws-btn-sm" data-testid="3d-simplified-redo" disabled={!history.future.length} onClick={redo}>Redo</button>
+        <label className="text-xs">History <input className="ws-input w-12" type="number" min="1" max="200" value={history.limit} onChange={e=>setHistoryLimit(Number(e.target.value))}/></label>
       </div>
 
       {/* Contextual Empty-State Card */}
@@ -289,63 +229,72 @@ export const AnalysisCanvas = () => {
         </div>
       )}
 
-      <Canvas
+      <style>{`[data-calc3d-label][data-label-overlap]{visibility:hidden}`}</style>
+      <Canvas frameloop={demand?'demand':'always'}
         onPointerMissed={() => {
           if (activeTool === 'select') clearSelection();
         }}
       >
         {isOrtho ? (
-          <OrthographicCamera makeDefault position={[5000, 5000, 5000]} zoom={0.1} />
+          <OrthographicCamera makeDefault position={[5000, 5000, 5000]} near={0.1} far={1e7} />
         ) : (
           <PerspectiveCamera makeDefault position={[5000, 5000, 5000]} fov={50} />
         )}
 
-        <CameraController />
+        <CameraRig />
+        <ViewProbe />
+        <SectionPlanes />
 
         <ambientLight intensity={0.55} />
         <directionalLight position={[10, 10, 5]} intensity={1} />
-        <Grid
-          position={[0, -500, 0]}
-          args={[50000, 50000]}
-          sectionSize={1000}
-          cellColor="#1e293b"
-          sectionColor="#334155"
-          fadeDistance={30000}
-        />
+        {grid && <gridHelper args={[grid.size,grid.divisions,'#334155','#1e293b']} position={grid.position} rotation={grid.rotation} />}
 
         <GizmoHelper alignment="bottom-right" margin={[68, 68]}>
           <GizmoViewport axisColors={['#ef4444', '#22c55e', '#3b82f6']} labelColor="#f8fafc" />
         </GizmoHelper>
 
-        {activeTool === 'anchor' && <InteractivePlane />}
 
-        <MarqueeZoom />
+
+        <BoxTool />
 
         <Suspense fallback={null}>
           <group>
-            {Object.entries(nodes).map(([id, n]) => (
-              <NodeMesh key={id} id={id} pos={n.pos} type={n.type} label={n.label} />
+            {plan.arcs.filter(arc=>arc.legs.every(id=>visible.ids.has(id))).map(arc=><ElbowMesh key={arc.corner} arc={arc} view={resultView} comparisonColor={comparison?comparison.colors[`elbow ${arc.corner}`]??'#475569':null}/>)}
+            {Object.entries(visible.nodes).filter(([,n])=>insideSection(n.pos,section)).map(([id, n]) => (
+              <NodeMesh key={id} id={id} pos={n.pos} type={n.type} label={n.label} nodeCount={nodeCount} autoLabel={labelsAllowed.has(id)} />
             ))}
-            {Object.entries(nodes).map(([id, n]) => <SupportGlyph key={`g-${id}`} id={id} node={n} />)}
-            {segments.map((s) => {
+            {Object.entries(visible.nodes).filter(([,n])=>insideSection(n.pos,section)).map(([id, n]) => <SupportGlyph key={`g-${id}`} id={id} node={n} />)}
+            <InstancedStraightPipes rows={batch.rows} />
+            {batch.individual.map((s) => {
               const startNode = nodes[s.startNode];
               const endNode = nodes[s.endNode];
               if (!startNode || !endNode) return null;
+              const ends=trimmedEnds(startNode.pos,endNode.pos,plan.trims[s.id]);if(!ends)return null;
               return (
                 <SegmentMesh
                   key={s.id}
                   id={s.id}
-                  startPos={startNode.pos}
-                  endPos={endNode.pos}
-                  compType={s.compType}
-                  length_in={s.length_in}
+                  startPos={ends.start}
+                  endPos={ends.end}
+                  compType={s.compType === 'ELBOW' && displayElbowLegs.has(s.id) ? 'PIPE' : s.compType}
+                  length_in={s.length_in} view={resultView} comparisonColor={comparison?comparison.colors[s.id]??'#475569':null}
                 />
               );
             })}
             <DeflectedShape />
+            <ThermalGrowth />
+            <MeasurementLine />
+            <EquipmentMarkers />
+            <ModeShape />
+            <ReportCapture displaySegments={[...segments.map(s=>({...s,compType:s.compType==='ELBOW'&&displayElbowLegs.has(s.id)?'PIPE':s.compType})),...plan.arcs.map(()=>({compType:'ELBOW'}))]} />
+            <SupportLoadArrows />
           </group>
         </Suspense>
       </Canvas>
+      <BoxOverlay />
+      {comparison?<div className="absolute bottom-2 left-2 z-10 bg-slate-900 text-xs p-2">Ratio change B−A · {comparison.category}<br/><span className="text-red-300">Increase</span> · <span className="text-blue-300">Decrease</span> · Grey: unchanged/missing (see table)</div>:<Legend displaySegments={[...segments.map(s=>({...s,compType:s.compType==='ELBOW'&&displayElbowLegs.has(s.id)?'PIPE':s.compType})),...plan.arcs.map(()=>({compType:'ELBOW'}))]} />}
+      <HoverTip />
+      <ContextMenu />
     </div>
   );
 };

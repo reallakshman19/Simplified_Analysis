@@ -1,0 +1,10 @@
+import test from 'node:test';import assert from 'node:assert/strict';
+import {rectOf,validBox,boxHits,viewKey} from '../src/3d-analysis/view/boxMath.js';
+const nodes={A:{pos:[0,0,0]},B:{pos:[100,0,0]},C:{pos:[100,100,0]}},segments=[{id:'S1',startNode:'A',endNode:'B'},{id:'S2',startNode:'B',endNode:'C'}];
+const hit=(rect,project=p=>p)=>boxHits({nodes,segments,rect,project});
+test('reverse drag normalizes',()=>assert.deepEqual(rectOf([100,100],[0,0]),{x0:0,y0:0,x1:100,y1:100}));
+test('tiny drag cancels',()=>{assert.equal(validBox(rectOf([0,0],[9,100])),false);assert.equal(validBox(rectOf([0,0],[10,10])),true);});
+test('box zoom prioritizes nodes',()=>assert.deepEqual(hit(rectOf([85,-15],[115,15])).zoomPoints,[nodes.B.pos]));
+test('midpoint fallback and multi pipe selection',()=>{assert.deepEqual(hit(rectOf([40,-10],[60,10])).zoomPoints,[[50,0,0]]);assert.deepEqual(hit(rectOf([-1,-1],[101,101])).segmentIds,['S1','S2']);});
+test('outside or clipped data does not produce selection',()=>assert.deepEqual(hit(rectOf([-1,-1],[101,101]),()=>null).segmentIds,[]));
+test('focus and modifier isolation',()=>{assert.equal(viewKey({key:'f',target:{closest:()=>true}}),null);assert.equal(viewKey({key:'f',ctrlKey:true}),null);assert.equal(viewKey({key:'F',shiftKey:true}),'selected');assert.equal(viewKey({key:'Escape'}),'escape');assert.equal(viewKey({key:'7'}),'top');});

@@ -1,64 +1,25 @@
-import React, { useMemo, useState } from 'react';
+import React, {useEffect,useId,useMemo,useRef,useState} from 'react';
 import { compareSupportLoadMethods } from './solvers/supportLoadCompare.js';
+import {ComparisonRows} from './browser/ComparisonRows.jsx';
 
-const n0 = (v) => (v === null || v === undefined ? '—' : Math.round(v).toLocaleString('en-US'));
-const pct = (v) => (v === null || v === undefined ? '—' : `${v > 0 ? '+' : ''}${v.toFixed(1)} %`);
-
-function Diff({ value, outside }) {
-  return <td className={`ws-td font-mono ${outside ? 'text-amber-300' : 'text-slate-300'}`} title={outside ? 'Outside the tolerance against the frame result' : undefined}>{pct(value)}{outside ? ' ⚠' : ''}</td>;
-}
-
-/** All three support-load methods side by side, with each one's difference against the frame. */
-export default function SupportLoadCompareTable({ model, verticalAxis, weightDefaults }) {
-  const [open, setOpen] = useState(false);
-  const compare = useMemo(() => (open ? compareSupportLoadMethods(model, { verticalAxis, weightDefaults }) : null), [open, model, verticalAxis, weightDefaults]);
-  return (
-    <div data-testid="3d-simplified-support-load-compare" className="mt-2 text-xs">
-      <button type="button" className="ws-btn ws-btn-sm" onClick={() => setOpen(!open)} data-testid="3d-simplified-support-load-compare-toggle">
-        {open ? 'Hide' : 'Compare'} the three methods
-      </button>
-      {compare && (
-        <>
-          <p className="mt-1 text-[10px] text-slate-400">
-            Vertical load per support, axis {compare.verticalAxis} up. Difference against the frame (stiffness) solve; ⚠ = more than {compare.tolerancePct} % of max(|frame|, {compare.smallLoadFloor_N} N).
-            Equal share outside: {compare.outside.equalShare}. Three-moment outside: {compare.outside.threeMoment}.
-          </p>
-          <div className="ws-table-wrap max-h-56">
-            <table className="ws-table">
-              <thead>
-                <tr>
-                  <th className="ws-th">Support</th>
-                  <th className="ws-th">Equal share N</th>
-                  <th className="ws-th">vs frame</th>
-                  <th className="ws-th">Three-moment N</th>
-                  <th className="ws-th">vs frame</th>
-                  <th className="ws-th">Frame N</th>
-                </tr>
-              </thead>
-              <tbody>
-                {compare.rows.map((row) => (
-                  <tr key={row.supportId} data-testid={`3d-simplified-support-compare-${row.supportId}`}>
-                    <td className="ws-td font-mono text-sky-300">{row.supportId}{row.notVertical && <span className="ml-1 text-slate-400">not vertical</span>}</td>
-                    <td className="ws-td font-mono">{n0(row.equalShare_N)}</td>
-                    <Diff value={row.equalShareVsFrame_pct} outside={row.equalShareOutside} />
-                    <td className="ws-td font-mono">{n0(row.threeMoment_N)}</td>
-                    <Diff value={row.threeMomentVsFrame_pct} outside={row.threeMomentOutside} />
-                    <td className="ws-td font-mono">{n0(row.frame_N)}</td>
-                  </tr>
-                ))}
-                <tr>
-                  <td className="ws-td text-slate-400">Total</td>
-                  <td className="ws-td font-mono">{n0(compare.totals.equalShare_N)}</td>
-                  <td className="ws-td" />
-                  <td className="ws-td font-mono">{n0(compare.totals.threeMoment_N)}</td>
-                  <td className="ws-td" />
-                  <td className="ws-td font-mono">{n0(compare.totals.frame_N)}</td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
-        </>
-      )}
-    </div>
-  );
+/** Weight-only comparison of three legacy methods, not the selected PCD load case. */
+export default function SupportLoadCompareTable({model,verticalAxis,weightDefaults}) {
+ const [open,setOpen]=useState(false),[expanded,setExpanded]=useState(false),[width,setWidth]=useState(null);
+ const region=useRef(null),dialog=useRef(null),expandButton=useRef(null),id=useId();
+ const compare=useMemo(()=>open?compareSupportLoadMethods(model,{verticalAxis,weightDefaults}):null,[open,model,verticalAxis,weightDefaults]);
+ useEffect(()=>{const el=region.current;if(!el)return;const measure=()=>setWidth(el.clientWidth);measure();const ro=new ResizeObserver(measure);ro.observe(el);return()=>ro.disconnect();},[open]);
+ useEffect(()=>{const el=dialog.current;if(expanded&&el&&!el.open)el.showModal();},[expanded]);
+ const close=()=>{setExpanded(false);requestAnimationFrame(()=>expandButton.current?.focus());};
+ return <section className="mt-2 min-w-0 text-xs" data-testid="3d-simplified-support-load-compare">
+  <button type="button" className="ws-btn ws-btn-sm min-h-7" aria-expanded={open} aria-controls={id} onClick={()=>setOpen(v=>!v)} data-testid="3d-simplified-support-load-compare-toggle">{open?'Hide':'Compare'} the three methods</button>
+  {compare&&<div id={id} ref={region} aria-label="Support load comparison" className="min-w-0 mt-2 space-y-2">
+   <div className="flex flex-wrap items-center justify-between gap-1"><strong className="text-sm">Support load comparison</strong><button ref={expandButton} type="button" className="ws-btn ws-btn-sm min-h-7" onClick={()=>setExpanded(true)}>Expand table</button></div>
+   <p className="text-xs text-slate-300">Weight case · {compare.verticalAxis} up · N. Equal share, three-moment and linear frame reference. Not PCD SUS/OPE/OCC results.</p>
+   <p className="text-xs text-slate-400">⚠ Disagreement against frame exceeds {compare.tolerancePct}% × max(|frame|, {compare.smallLoadFloor_N} N). Not code compliance. Equal share: {compare.outside.equalShare}; three-moment: {compare.outside.threeMoment}.</p>
+   {!expanded&&<ComparisonRows compare={compare} compact={width===null||width<620}/>}
+   {expanded&&<dialog ref={dialog} aria-label="Expanded support load comparison" onClose={close} className="m-auto w-[min(94vw,1000px)] max-w-[94vw] max-h-[88vh] overflow-auto rounded-lg border border-slate-600 bg-slate-900 text-slate-100 p-4 backdrop:bg-black/60">
+    <header className="flex items-center justify-between gap-2 mb-2"><strong>Support load comparison · weight · {compare.verticalAxis} up · N</strong><button autoFocus type="button" className="ws-btn min-h-7" onClick={()=>dialog.current.close()}>Close</button></header><ComparisonRows compare={compare} compact={false}/>
+   </dialog>}
+  </div>}
+ </section>;
 }

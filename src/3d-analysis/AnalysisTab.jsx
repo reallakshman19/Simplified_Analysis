@@ -23,6 +23,23 @@ import { LumpedRouteResultPanel } from './LumpedRouteResultPanel';
 import { MOCK_MODELS, loadMockModel } from './mockModels.js';
 import { buildCalc3DProject, parseCalc3DProject } from './project/calc3DProject.js';
 import { downloadTextFile } from '../core/pcfx/pcfxFileUtils.js';
+import { ResultCaseControl } from './view/Legend.jsx';
+import { useResultView } from './view/useResultView.js';
+import { ModelCheckCard } from './ModelCheckCard.jsx';
+import { useModelChecks } from './professional/useProfessionalView.js';
+import { ResultsDrawer } from './professional/ResultsDrawer.jsx';
+import { StatusBar } from './professional/StatusBar.jsx';
+import { StressSummary } from './professional/StressSummary.jsx';
+import { BatchInspector } from './workspace/BatchInspector.jsx';
+import { WorkspacePrefs } from './workspace/WorkspacePrefs.jsx';
+import { loadPrefs } from './workspace/preferences.js';
+import { useViewOptions } from './view/viewOptions.js';
+import { ModelBrowser } from './browser/ModelBrowser.jsx';
+import { fitDocks } from './browser/dockLayout.js';
+import { ElementInput } from './professional/ElementInput.jsx';
+import { MeasurementPanel } from './advanced/MeasurementPanel.jsx';
+import { ComparePanel } from './advanced/ComparePanel.jsx';
+import { PcfExportButton } from './advanced/PcfExportButton.jsx';
 import { AnalysisCanvas } from './AnalysisCanvas';
 import { ComponentPanel } from './ComponentPanel';
 import { ConfigPanel } from './ConfigPanel';
@@ -59,9 +76,19 @@ export const AnalysisTab = () => {
     selectedNodeId,
   } = useAnalysisStore();
 
-  const [dockCollapsed, setDockCollapsed] = useState(false);
+  const browserSupportLoads=useAnalysisStore(s=>s.viewSupportLoads);
+  const resultView=useResultView();
+  useEffect(()=>{if(colorMode==='disp'&&!resultView.current)setColorMode('type');},[colorMode,resultView.current,setColorMode]);
+  const findings=useModelChecks();
+  const errorCount=findings.filter(f=>f.level==='error').length;
+  const [prefs]=useState(()=>loadPrefs(()=>window.localStorage));
+  const [dockCollapsed, setDockCollapsed] = useState(prefs.rightClosed??false);
+  const [resultNav,setResultNav]=useState(null),[resultHeight,setResultHeight]=useState(prefs.resultHeight??240),[resultsOpen,setResultsOpen]=useState(prefs.resultsOpen??false);
+  useEffect(()=>{const fields=['labels','labelBudget','showPipeLabels','showSupportTags'];useViewOptions.setState(Object.fromEntries(fields.filter(k=>prefs[k]!==undefined).map(k=>[k,prefs[k]])));},[prefs]);
+  const navigateResult=(tab,caseId,category)=>{if(caseId)useViewOptions.getState().setResultCase(caseId);setResultNav(n=>({tab,category,seq:(n?.seq??0)+1}));setResultsOpen(true);};
   const [paramsOpen, setParamsOpen] = useState(false);
   const [projectMessage, setProjectMessage] = useState(null);
+  const editWarnings=useAnalysisStore(s=>s.propertyEditWarnings);
   // S9b: a 3D Solver project opened from Pipe Solver lands here with its notes.
   const openNotice = useAnalysisStore((s) => s.openNotice);
   useEffect(() => {
@@ -107,9 +134,15 @@ export const AnalysisTab = () => {
     }
   };
   const [dockWidth, setDockWidth] = useState(() =>
-    typeof window !== 'undefined' && window.innerWidth >= 1400 ? 420 : 380,
+    prefs.rightWidth??(typeof window !== 'undefined' && window.innerWidth >= 1400 ? 420 : 380),
   );
   const resizingRef = useRef(false);
+  const workspaceRef=useRef(null),[workspaceWidth,setWorkspaceWidth]=useState(()=>window.innerWidth);
+  const [browserClosed,setBrowserClosed]=useState(prefs.leftClosed??false),[browserWidth,setBrowserWidth]=useState(prefs.leftWidth??240),[dockPriority,setDockPriority]=useState(prefs.priority??'right');
+  const layout=fitDocks(workspaceWidth,browserWidth,dockWidth,browserClosed,dockCollapsed,dockPriority);
+  const inspectorClosed=layout.rightCollapsed;
+  const showInspector=()=>{setDockPriority('right');setDockCollapsed(false);};
+  useEffect(()=>{const el=workspaceRef.current;if(!el)return;const read=()=>setWorkspaceWidth(el.clientWidth);read();const observer=new ResizeObserver(read);observer.observe(el);return()=>observer.disconnect();},[]);
 
   const summaryRef = useRef(null);
   const supportRef = useRef(null);
@@ -119,7 +152,7 @@ export const AnalysisTab = () => {
   const consoleRef = useRef(null);
 
   const scrollToSection = (ref) => {
-    if (dockCollapsed) setDockCollapsed(false);
+    if (inspectorClosed) showInspector();
     requestAnimationFrame(() => {
       ref?.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
     });
@@ -130,7 +163,7 @@ export const AnalysisTab = () => {
       if (!resizingRef.current) return;
       const nextWidth = Math.min(
         MAX_DOCK_WIDTH,
-        Math.max(MIN_DOCK_WIDTH, window.innerWidth - event.clientX),
+        Math.max(MIN_DOCK_WIDTH, (workspaceRef.current?.getBoundingClientRect().right??window.innerWidth) - event.clientX),
       );
       setDockWidth(nextWidth);
     };
@@ -160,7 +193,7 @@ export const AnalysisTab = () => {
 
   const propertiesSection = (
     <div ref={propertiesRef}>
-      <ComponentPanel />
+      {selectedSegmentIds.size>1?<BatchInspector/>:<ComponentPanel />}
     </div>
   );
 
@@ -188,6 +221,7 @@ export const AnalysisTab = () => {
       </div>
       {!dataGridCollapsed && (
         <div className="p-2 space-y-2">
+          <StressSummary />
           {isCodeStressMethod(calcMethod) && <CodeStressCard />}
           {isCodeStressMethod(calcMethod) && (
             <div className="text-[11px] text-slate-400">Per-leg screen (runs underneath for the nozzle check):</div>
@@ -226,7 +260,7 @@ export const AnalysisTab = () => {
             title={hasGeometry ? 'Run 3D guided cantilever & support load screening' : 'Load piping geometry first'}
           >
             <Play size={12} aria-hidden="true" />
-            <span>Run</span>
+            <span>Run</span>{errorCount>0&&<span className="bg-red-800 text-white rounded px-1" data-testid="3d-simplified-run-errors" title="Model errors; Run is still available">{errorCount}</span>}
           </button>
 
           <label className="flex items-center gap-1.5 text-xs text-slate-200">
@@ -239,8 +273,10 @@ export const AnalysisTab = () => {
             >
               <option value="type">Component Type</option>
               <option value="stress">Stress Heatmap</option>
+              {resultView.current&&<option value="disp">Movement</option>}
             </select>
           </label>
+          <ResultCaseControl />
 
           <label className="flex items-center gap-1.5 text-xs text-slate-200 cursor-pointer select-none">
             <input
@@ -274,6 +310,8 @@ export const AnalysisTab = () => {
           </label>
 
           <SupportLoadToolbar />
+          <button type="button" className="ws-btn ws-btn-sm" onClick={()=>{setParamsOpen(true);requestAnimationFrame(()=>document.querySelector('[data-testid="3d-simplified-load-cases"]')?.scrollIntoView({block:'start'}));}}>Load cases</button>
+          <WorkspacePrefs snapshot={{leftWidth:browserWidth,rightWidth:dockWidth,leftClosed:browserClosed,rightClosed:dockCollapsed,priority:dockPriority,resultHeight,resultsOpen}}/>
 
           {!isLumpedMethod(calcMethod) && (
           <label className="flex items-center gap-1.5 text-xs text-slate-200" title={EXPANSION_RULES.find((r) => r.id === expansionRule)?.note}>
@@ -310,6 +348,8 @@ export const AnalysisTab = () => {
             <FolderOpen size={13} aria-hidden="true" />
             <span>Open</span>
           </button>
+          <ElementInput />
+          <PcfExportButton />
           <button
             type="button"
             data-testid="3d-simplified-edit-in-sketcher"
@@ -370,12 +410,12 @@ export const AnalysisTab = () => {
 
           <button
             type="button"
-            onClick={() => setDockCollapsed((prev) => !prev)}
-            title={dockCollapsed ? 'Expand Inspector Dock' : 'Collapse Inspector Dock'}
+            onClick={()=>inspectorClosed?showInspector():setDockCollapsed(true)}
+            title={inspectorClosed ? 'Expand Inspector Dock' : 'Collapse Inspector Dock'}
             className="ws-btn ws-btn-sm"
           >
-            {dockCollapsed ? <PanelRightOpen size={14} /> : <PanelRightClose size={14} />}
-            <span className="hidden lg:inline">{dockCollapsed ? 'Show Dock' : 'Hide Dock'}</span>
+            {inspectorClosed ? <PanelRightOpen size={14} /> : <PanelRightClose size={14} />}
+            <span className="hidden lg:inline">{inspectorClosed ? 'Show Dock' : 'Hide Dock'}</span>
           </button>
         </div>
       </div>
@@ -403,6 +443,7 @@ export const AnalysisTab = () => {
         ))}
       </div>
 
+      {editWarnings.length>0&&<div role="status" className="flex items-center gap-2 px-3 py-1 text-xs text-amber-300 bg-amber-950/20"><span className="flex-1">Last property edit: {editWarnings.join(' ')}</span><button type="button" className="ws-btn ws-btn-sm" onClick={()=>useAnalysisStore.setState({propertyEditWarnings:[]})}>Dismiss</button></div>}
       {projectMessage && (
         <div
           data-testid="3d-simplified-project-message"
@@ -417,10 +458,15 @@ export const AnalysisTab = () => {
       )}
 
       {/* True CAD Split Workspace: Viewport (Left/Center) + Docked Inspector (Right) */}
-      <div className="flex-1 min-h-0 flex flex-row overflow-hidden relative">
-        <AnalysisCanvas />
+      <div ref={workspaceRef} className="flex-1 min-h-0 flex flex-row overflow-hidden relative">
+        <ModelBrowser onResultNavigate={navigateResult} dock={{collapsed:layout.leftCollapsed,width:layout.left,setCollapsed:closed=>{setBrowserClosed(closed);if(!closed)setDockPriority('left');},setWidth:v=>{setDockPriority('left');setBrowserWidth(typeof v==='function'?v(layout.left):v);}}} findings={findings} supportLoads={browserSupportLoads} onNavigate={section=>scrollToSection(({supports:supportRef,stress:stressRef,properties:propertiesRef,summary:summaryRef})[section])}/>
+        <div className="flex-1 min-w-0 min-h-0 flex flex-col overflow-hidden">
+          <AnalysisCanvas />
+          <ResultsDrawer nav={resultNav} open={resultsOpen} setOpen={setResultsOpen} height={resultHeight} setHeight={setResultHeight}/>
+          <StatusBar />
+        </div>
 
-        {!dockCollapsed && (
+        {!inspectorClosed && (
           <div
             role="separator"
             aria-orientation="vertical"
@@ -435,14 +481,14 @@ export const AnalysisTab = () => {
 
         <aside
           data-testid="3d-simplified-results-panel"
-          style={{ width: dockCollapsed ? 40 : dockWidth }}
+          style={{ width: layout.right }}
           className="shrink-0 flex flex-col min-h-0 bg-[#0f172a] border-l border-slate-700/90 overflow-hidden"
         >
-          {dockCollapsed ? (
+          {inspectorClosed ? (
             <div className="flex flex-col items-center py-3 gap-3">
               <button
                 type="button"
-                onClick={() => setDockCollapsed(false)}
+                onClick={showInspector}
                 title="Expand 3D Calc Inspector"
                 className="ws-btn ws-btn-sm ws-btn-ghost p-1.5"
               >
@@ -452,7 +498,7 @@ export const AnalysisTab = () => {
           ) : (
             <>
               {/* Sticky Dock Jump Bar */}
-              <div className="flex items-center justify-between gap-0.5 px-2 py-1.5 bg-[#0b1120] border-b border-slate-800 shrink-0">
+              <div className="flex flex-wrap items-center justify-between gap-0.5 px-2 py-1.5 bg-[#0b1120] border-b border-slate-800 shrink-0">
                 {[
                   ['Summary', summaryRef],
                   ['Supports', supportRef],
@@ -482,12 +528,17 @@ export const AnalysisTab = () => {
 
               {/* Scrollable Inspector Stack */}
               <div className="flex-1 min-h-0 overflow-y-auto p-3 space-y-3 custom-scrollbar">
+                {propertiesSection}
+                <ModelCheckCard findings={findings} />
+                <MeasurementPanel />
+                <ComparePanel />
                 <LumpedRouteResultPanel />
                 <ModelContractPanel
                   onJumpToProperties={() => scrollToSection(propertiesRef)}
                   sectionRefs={{ summaryRef, supportRef, reportRef }}
-                  propertiesSection={propertiesSection}
+                  propertiesSection={null}
                   stressSection={stressSection}
+                  specialistInDrawer
                 />
 
                 <div ref={consoleRef}>

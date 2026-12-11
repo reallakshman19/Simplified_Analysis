@@ -1,0 +1,16 @@
+import test from 'node:test';import assert from 'node:assert/strict';
+import {rebindWindPieces} from '../src/3d-analysis/advanced/windCodePieces.js';
+import {windMemberBasis} from '../src/3d-analysis/advanced/windMemberBasis.js';
+import {normalizeNativeWind} from '../src/3d-analysis/advanced/nativeWindCase.js';
+const member=(id,meta={})=>({id,meta:{massKg:30,...meta}});
+const geo={nodes:[],segments:[member('P~owner'),member('elbow~arc',{elbow:{corner:'B'}}),member('V')]};
+const basis={geometry:geo,issues:['V: missing exposure'],covered:new Set(['P~owner','elbow~arc']),memberCaseOverrides:{'P~owner':{insulationMm:50,insulationDensityKgM3:0},'elbow~arc':{insulationMm:25,insulationDensityKgM3:0}}};
+const setup={geometry:{nodes:[],segments:[member('P~owner~0',{massKg:10}),member('P~owner~1',{massKg:20}),member('elbow~arc'),member('V~0')]},pieceOf:{'P~owner~0':{segmentId:'P~owner'},'P~owner~1':{segmentId:'P~owner'},'elbow~arc':{segmentId:'elbow B'},'V~0':{segmentId:'V'}}};
+test('code split transfers both insulation overrides to final solver ids',()=>{const r=rebindWindPieces(basis,setup);assert.deepEqual(r.memberCaseOverrides['P~owner~0'],basis.memberCaseOverrides['P~owner']);assert.deepEqual(r.memberCaseOverrides['P~owner~1'],basis.memberCaseOverrides['P~owner']);assert.ok(!Object.hasOwn(r.memberCaseOverrides,'P~owner'));});
+test('generated elbow id preserved instead of display label',()=>assert.deepEqual(rebindWindPieces(basis,setup).memberCaseOverrides['elbow~arc'],basis.memberCaseOverrides['elbow~arc']));
+test('unsupported fitting piece excluded and incomplete coverage retained',()=>{const r=rebindWindPieces(basis,setup);assert.equal(r.geometry.segments.at(-1).meta.wind.enabled,false);assert.ok(!r.covered.has('V~0'));assert.ok(r.issues.includes('V: missing exposure'));});
+test('final piece with absent owner not inferred by id prefix',()=>{const r=rebindWindPieces(basis,{geometry:{segments:[member('P~owner~0')]},pieceOf:{}});assert.equal(r.geometry.segments[0].meta.wind.enabled,false);assert.equal(r.covered.size,0);assert.match(r.issues.at(-1),/no source/);});
+test('piece mass remains split exactly; no insulation mass duplication',()=>{const r=rebindWindPieces(basis,setup);assert.equal(r.geometry.segments.slice(0,2).reduce((sum,s)=>sum+s.meta.massKg,0),30);assert.ok(Object.values(r.memberCaseOverrides).every(x=>x.insulationDensityKgM3===0));});
+test('original geometry and base override untouched',()=>{const before=structuredClone({basis,setup});const r=rebindWindPieces(basis,setup);r.memberCaseOverrides['P~owner~0'].insulationMm=1;assert.deepEqual({basis,setup},before);});
+test('no code setup uses existing unsplit basis',()=>assert.equal(rebindWindPieces(basis,null),basis));
+test('native wind rejects sparse and unnormalizable direction vectors',()=>{const w={enabled:true,pressurePa:1000,dragCoefficient:1,source:'test',combineSeismic:false};assert.equal(normalizeNativeWind({...w,direction:[1,,0]}),null);assert.equal(normalizeNativeWind({...w,direction:[Number.MAX_VALUE,Number.MAX_VALUE,0]}),null);});

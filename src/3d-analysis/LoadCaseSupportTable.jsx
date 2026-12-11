@@ -1,3 +1,5 @@
+import { rowClick } from './view/meshInteraction.js';
+import {useAnalysisStore} from './AnalysisStore';
 import React, { useState } from 'react';
 
 const AXES = ['X', 'Y', 'Z'];
@@ -33,6 +35,7 @@ function Consistency({ consistency, caseId }) {
  * "would lift off", and the consistency table follows.
  */
 export default function LoadCaseSupportTable({ loadCases }) {
+  const selectedNode=useAnalysisStore(s=>s.selectedNodeId);
   const [picked, setPicked] = useState('SUS');
   if (!loadCases) return null;
   if (!loadCases.cases.length) {
@@ -65,7 +68,7 @@ export default function LoadCaseSupportTable({ loadCases }) {
           </thead>
           <tbody>
             {current.rows.map((r) => (
-              <tr key={r.supportId} data-testid={`3d-simplified-case-row-${current.id}-${r.supportId}`}>
+              <tr key={r.supportId} data-testid={`3d-simplified-case-row-${current.id}-${r.supportId}`} data-node-id={r.nodeId} onClick={e=>rowClick(e,r.nodeId,'node')} className={selectedNode===r.nodeId?'bg-sky-900/40':'cursor-pointer'}>
                 <td className="ws-td font-mono text-sky-300" title={`${r.type} at node ${r.nodeId}`}>{r.supportId}</td>
                 <td className={`ws-td ${STATE_CLASS[stateOf(r)] ?? 'text-slate-400'}`} data-testid={`3d-simplified-case-state-${current.id}-${r.supportId}`}
                   title={r.state ? `Friction limit ${num(r.frictionLimit_N)} N; gap ${num(r.gap_mm, 2)} mm; clearance now ${num(r.clearance_mm, 2)} mm` : pulls.has(r.supportId) ? 'The model needs this rest to pull the pipe down; a rest cannot, so the pipe lifts off here. Load cases (PCD) shows it.' : 'Rigid in the directions it holds'}>

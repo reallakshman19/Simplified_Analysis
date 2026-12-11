@@ -1,0 +1,10 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {instanceIndex,effectiveInstanceHover,hoverPaintChanges,colorUpdateRanges} from '../src/3d-analysis/advanced/instancing.js';
+const idx=instanceIndex([{id:'A'},{id:'B'},{id:'C'}]);
+test('canvas pipe takes precedence over tree',()=>assert.equal(effectiveInstanceHover(idx,{kind:'pipe',id:'B'},'A'),'B'));
+test('nonpipe hover does not colour an unrelated pipe',()=>assert.equal(effectiveInstanceHover(idx,{kind:'node',id:'B'},'A'),null));
+test('unbatched selected pipe is not painted',()=>assert.equal(effectiveInstanceHover(idx,{kind:'pipe',id:'D'},'A'),null));
+test('tree hover retained when canvas absent',()=>assert.equal(effectiveInstanceHover(idx,null,'C'),'C'));
+test('same ID no buffer updates',()=>assert.deepEqual(hoverPaintChanges(idx,'A','A'),[]));
+test('two dirty RGB slots, not entire array',()=>assert.deepEqual(colorUpdateRanges(hoverPaintChanges(idx,'A','C')),[{start:0,count:3},{start:6,count:3}]));
+test('clipped/removed hit clears exactly one slot',()=>assert.deepEqual(hoverPaintChanges(idx,'B',null),[{index:1,highlight:false}]));
+test('dirty ranges deduplicate and reject invalid indices',()=>assert.deepEqual(colorUpdateRanges([{index:1},{index:1},{index:-1},{index:1.2}]),[{start:3,count:3}]));

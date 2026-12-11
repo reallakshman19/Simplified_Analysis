@@ -1,0 +1,2 @@
+import {test,expect} from '@playwright/test';import {openModel} from './calc3d-viewport-helpers.js';
+test('capture actual live iso picture and keep legend',async({page})=>{await openModel(page);await page.getByText("Display / section / results",{exact:true}).click();await page.getByTestId('3d-simplified-add-picture').click();await expect(page.getByText('Picture added to report',{exact:true})).toBeVisible();});

@@ -1,0 +1,14 @@
+import test from 'node:test';import assert from 'node:assert/strict';
+import {pcfSource,mergePcfLoss} from '../src/3d-analysis/advanced/pcfSource.js';
+const member=(id,a,b)=>({id,startNode:a,endNode:b,nps:6,od_mm:168.3});
+const nodes={A:{pos:[0,0,0],type:'anchor',restraint:{x:true}},B:{pos:[3000,0,0]},C:{},D:null,E:{pos:[1,,0]},F:{pos:[0,1,0]},G:{pos:[0,0,0]}};
+const segments=[member('good','A','B'),member('bad','B','C'),member('null','B','D'),member('sparse','B','E'),member('missing','A','Z'),member('dup','A','F'),member('dup','A','G'),member('', 'A','G')];
+const run=()=>pcfSource(nodes,segments);
+test('raw malformed nodes cannot reach native adapter',()=>assert.deepEqual(Object.keys(run().nodes),['A','B']));
+test('duplicate member identity omitted on both rows rather than arbitrarily chosen',()=>{const r=run();assert.deepEqual(r.segments.map(s=>s.id),['good']);assert.ok(r.issues.some(s=>/duplicate/.test(s)));});
+test('unknown missing or sparse coordinates never invented',()=>{const r=run();assert.equal(r.omittedMembers,7);assert.equal(r.omittedNodes,5);assert.ok(r.issues.some(s=>s.startsWith('E:')));});
+test('directed valid member and support unchanged',()=>{const r=run();assert.deepEqual(r.nodes.A,nodes.A);assert.deepEqual(r.segments[0],segments[0]);});
+test('orphan after invalid member removal correctly excluded',()=>assert.ok(run().issues.some(s=>s.startsWith('F: disconnected'))));
+test('raw and downstream losses are cumulative and messages unique',()=>{const r=mergePcfLoss(run(),{nodes:{},segments:[],omittedMembers:1,omittedNodes:2,issues:['extra']});assert.equal(r.omittedMembers,8);assert.equal(r.omittedNodes,7);assert.ok(r.issues.includes('extra'));});
+test('source graph unchanged',()=>{const before=structuredClone({nodes,segments});run();assert.deepEqual({nodes,segments},before);});
+test('fully valid point fitting retained without invented length',()=>{const r=pcfSource({A:{pos:[0,0,0]},B:{pos:[0,0,0]}},[member('F','A','B')]);assert.equal(r.omittedMembers,0);assert.deepEqual(r.nodes.A.pos,r.nodes.B.pos);});

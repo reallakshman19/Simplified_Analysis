@@ -1,3 +1,5 @@
+import { rowClick } from './view/meshInteraction.js';
+import {useAnalysisStore} from './AnalysisStore';
 import React, { useState } from 'react';
 
 const num = (v, d = 1) => (Number.isFinite(v) ? v.toFixed(d) : '—');
@@ -8,6 +10,7 @@ const ratioClass = (r) => (!Number.isFinite(r) ? 'text-slate-400' : r > 1 ? 'tex
  * (S_L vs 1.33 Sh), one row per pipe member, its highest point. No ratio until the allowables have a source.
  */
 export default function CodeStressTable({ code }) {
+  const selectedNode=useAnalysisStore(s=>s.selectedNodeId),selectedPipes=useAnalysisStore(s=>s.selectedSegmentIds);
   const [picked, setPicked] = useState('SUS');
   if (!code?.length) return null;
   const current = code.find((c) => c.id === picked) ?? code[0];
@@ -38,7 +41,7 @@ export default function CodeStressTable({ code }) {
           </thead>
           <tbody>
             {current.rows.map((r) => (
-              <tr key={r.segmentId} data-testid={`3d-simplified-code-row-${current.id}-${r.segmentId}`}>
+              <tr key={r.segmentId} data-testid={`3d-simplified-code-row-${current.id}-${r.segmentId}`} data-segment-id={r.segmentId} onClick={e=>rowClick(e,r.segmentId,'code')} className={(selectedPipes.has(r.segmentId)||`elbow ${selectedNode}`===r.segmentId)?'bg-sky-900/40':'cursor-pointer'}>
                 <td className="ws-td font-mono text-sky-300" title={`${r.equation}; at ${num(r.position_mm, 0)} mm from its start`}>{r.segmentId}</td>
                 <td className="ws-td font-mono">{num(r.stress_MPa)}</td>
                 <td className="ws-td font-mono">{num(r.allowable_MPa)}</td>

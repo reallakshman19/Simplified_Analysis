@@ -1,0 +1,10 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {beginViewRun,completeViewRun,primaryRunState} from '../src/3d-analysis/professional/runStatus.js';
+const state=()=>({analysisRevision:3,nodes:{A:{pos:[0,0,0]}},segments:[{id:'S'}],params:{},calcMethod:'GC3D',supportLoadMethod:'THREE_MOMENT',viewSupportLoads:{pending:false}});
+const start=()=>{const s=state();s.viewRun=beginViewRun(s,100);return s;};
+test('actual elapsed time calculated once from begin to completion',()=>{const s=start();s.viewRun=completeViewRun(s.viewRun,s,520);assert.match(primaryRunState(s).text,/420 ms/);assert.equal(completeViewRun(s.viewRun,s,900).end,520);});
+test('pending support worker cannot complete timing',()=>{const s=start();s.viewSupportLoads={pending:true};s.viewRun=completeViewRun(s.viewRun,s,520);assert.equal(s.viewRun.end,null);assert.match(primaryRunState(s).text,/Running/);});
+test('independent code solve must also finish',()=>{const s=state();s.calcMethod='CODE_PCD';s.codeStress={status:'running'};s.viewRun=beginViewRun(s,100);assert.equal(completeViewRun(s.viewRun,s,300).end,null);s.codeStress={status:'done'};assert.equal(completeViewRun(s.viewRun,s,450).end,450);});
+test('new revision cannot finalize old run',()=>{const s=start();s.analysisRevision++;assert.equal(completeViewRun(s.viewRun,s,300).end,null);assert.equal(primaryRunState(s).current,false);});
+test('geometry edit without run is stale',()=>{const s=start();s.viewRun=completeViewRun(s.viewRun,s,200);s.nodes={...s.nodes,B:{pos:[1,2,3]}};assert.equal(primaryRunState(s).current,false);assert.match(primaryRunState(s).text,/Changed/);});
+test('view and selection edits do not invalidate results',()=>{const s=start();s.viewRun=completeViewRun(s.viewRun,s,200);s.selectedNodeId='A';s.colorMode='stress';assert.equal(primaryRunState(s).current,true);});
+test('failed run and empty model words are distinct',()=>{const s=start();s.viewSupportLoads={failed:true};s.viewRun=completeViewRun(s.viewRun,s,200);assert.match(primaryRunState(s).text,/failed/);s.nodes={};assert.equal(primaryRunState(s).text,'No model');});

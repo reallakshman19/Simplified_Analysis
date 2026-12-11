@@ -1,3 +1,5 @@
+import {useAnalysisStore} from './AnalysisStore';
+import {rowClick} from './view/meshInteraction.js';
 import React from 'react';
 import { StatusBadge } from '../ui';
 import { NOZZLE_ALLOWABLE_KEYS, INTERACTION_LABELS } from '../core/solvers/gc3d/nozzleCheck.js';
@@ -15,6 +17,7 @@ const BASIS_TEXT = {
 
 /** The nozzle check result of one anchor (split out of NozzlePanel.jsx in step S3b). */
 export default function NozzleResult({ check, isSI }) {
+  const nodeId=useAnalysisStore(s=>s.selectedNodeId);
   const unit = (kind) => UNITS[kind][isSI ? 'si' : 'us'];
   const fmt = (v, kind, digits = 0) => (Number.isFinite(v) ? (isSI ? v * UNITS[kind].k : v).toFixed(digits) : '-');
   const { signed, heatOnly } = check.loads;
@@ -30,7 +33,7 @@ export default function NozzleResult({ check, isSI }) {
         </thead>
         <tbody>
           {NOZZLE_ALLOWABLE_KEYS.map((key) => (
-            <tr key={key} title={LOAD_NOTE[key]}>
+            <tr key={key} title={LOAD_NOTE[key]} data-node-id={nodeId} onClick={e=>rowClick(e,nodeId,'node')}>
               <td>{key} ({unit(LOAD_KIND[key])})</td>
               <td className="text-right">{fmt(check.local[key], LOAD_KIND[key])}</td>
               <td className="text-right">{Number.isFinite(check.vendor.ratios[key]) ? check.vendor.ratios[key].toFixed(2) : '-'}</td>

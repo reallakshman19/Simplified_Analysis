@@ -1,0 +1,14 @@
+import test from 'node:test';import assert from 'node:assert/strict';
+import {modelCheck} from '../src/3d-analysis/model/modelCheck.js';
+import {browserTree} from '../src/3d-analysis/browser/browserTree.js';
+const base=()=>({nodes:{A:{pos:[0,0,0],type:'anchor'},B:{pos:[6096,0,0],type:'elbow'},C:{pos:[6096,3048,0],type:'anchor'}},segments:[{id:'S1',startNode:'A',endNode:'B',od_mm:168.3,wall_mm:7.11,material:'A106-B'},{id:'S2',startNode:'B',endNode:'C',od_mm:168.3,wall_mm:7.11,material:'A106-B'}],elbowPlan:{arcs:[],sharp:[]},verticalAxis:'Z'});
+const has=(input,code)=>modelCheck(input).some(x=>x.code===code);
+test('healthy L bend has no errors',()=>assert.equal(modelCheck(base()).filter(f=>f.level==='error').length,0));
+test('E1 uses actual positions instead of cached length',()=>{const x=base();x.nodes.C.pos=x.nodes.B.pos;x.segments[1].length_in=120;assert.equal(modelCheck(x).find(f=>f.code==='E1').segmentId,'S2');});
+test('E2 isolated node',()=>{const x=base();x.nodes.D={pos:[10,20,30],type:'free'};assert.equal(modelCheck(x).find(f=>f.code==='E2').nodeId,'D');});
+test('E3 rejects missing, nonphysical and unspecified dimensions',()=>{for(const patch of [{od_mm:null},{wall_mm:85},{material:'UNSPECIFIED'},{material:''}]){const x=base();Object.assign(x.segments[0],patch);assert.ok(has(x,'E3'));}});
+test('E4 does not count disconnected support or all released flags',()=>{const x=base();for(const n of Object.values(x.nodes))n.type='free';x.nodes.D={pos:[10,20,30],type:'anchor'};assert.ok(has(x,'E4'));});
+test('W1 finds negative-coordinate neighbouring cells and does not duplicate joined pairs',()=>{const x=base();x.nodes.A.pos=[-.4,0,0];x.nodes.C.pos=[.3,0,0];assert.equal(modelCheck(x).filter(f=>f.code==='W1').length,1);x.nodes.B.pos=[-.1,0,0];assert.equal(modelCheck(x).filter(f=>f.code==='W1').length,1);});
+test('W2 code source warning only for selected code method',()=>{const x=base();x.calcMethod='CODE_PCD';assert.ok(has(x,'W2'));x.codeBasis={source:'   '};assert.ok(has(x,'W2'));x.codeBasis.source='Project allowable sheet';assert.ok(!has(x,'W2'));});
+test('W3 includes sharp and display-only arcs',()=>{const x=base();x.elbowPlan={sharp:[{corner:'B',reason:'support'}],arcs:[{corner:'C',solverReason:'short legs'}]};assert.equal(modelCheck(x).filter(f=>f.code==='W3').length,2);});
+test('I1 free end and shared browser row retain identity',()=>{const x=base();x.nodes.C.type='free';const findings=modelCheck(x);assert.ok(findings.some(f=>f.code==='I1'&&f.nodeId==='C'));assert.equal(browserTree({...x,findings,query:'I1'}).find(s=>s.key==='checks').rows[0].nodeId,'C');});

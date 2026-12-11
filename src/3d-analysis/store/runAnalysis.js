@@ -16,6 +16,7 @@ import { cancelFlangeRun, startFlangeChecks } from './backgroundFlangeChecks.js'
 import { CALC_METHODS, isLumpedMethod, isCodeStressMethod, applyForceConventionToLegs, runLumpedMethodFor3DCalc } from '../../core/solvers/gc3d/calcMethods.js';
 import { startCodeStress, codeStressOf, cancelCodeStressRun } from './codeStressRun.js';
 import { solveByTopologyRouterSync } from '../../core/solvers/routing/solveByTopologyRouter.js';
+import { beginViewRun, completeViewRun } from '../professional/runStatus.js';
 import { create3DSimplifiedReport } from '../reporting/create3DSimplifiedReport.js';
 
 export { lastBackgroundRun } from './backgroundSupportLoads.js';
@@ -39,7 +40,7 @@ export function createRunAnalysis(set, get) {
     cancelFlangeRun();
     cancelCodeStressRun();
     const revision = (get().analysisRevision || 0) + 1;
-    set({ analysisRevision: revision, backgroundRun: null });
+    set(s=>({ analysisRevision: revision, backgroundRun: null, viewSupportLoads: null, viewRun: beginViewRun({...s,analysisRevision:revision},performance.now()) }));
     get().clearLog();
     const { nodes, segments, params, includeSIF, fittingData, importDiagnostics, expansionRule, calcMethod, forceConvention, ignoreShortDrops, frictionFactor, verticalAxis } = get();
     const resolvedSettings = useAppStore.getState().getResolvedEngineeringSettings();
@@ -97,6 +98,7 @@ export function createRunAnalysis(set, get) {
       set({ nozzleChecks: nozzle.checks.length ? nozzle.checks : null, overallResult: hasGeometry ? status : null, solverDiagnostics: hasGeometry ? diagnostics : [] });
     };
     const publish = () => {
+      set(s=>({viewRun:completeViewRun(s.viewRun,s,performance.now())}));
       const { nozzle, status, diagnostics } = shown;
       const nozzleResult = nozzle.checks.length ? { nozzleChecks: nozzle.checks, nozzleStatus: nozzle.status } : {};
       const report = create3DSimplifiedReport({
@@ -148,6 +150,7 @@ export function createRunAnalysis(set, get) {
     const supportLoadOptions = supportLoadOptionsOf(get());
     const publishLoads = (loads) => {
       supportLoads = loads;
+      set({ viewSupportLoads: loads });
       if (sharesLoads) set({ codeStress: codeStressOf(loads, segments) });
       publish();
     };

@@ -1,33 +1,44 @@
+import {useViewOptions} from './view/viewOptions.js';
+import {showNodeLabel} from './workspace/labelPolicy.js';
+import {nodeRadius,labelVisible} from './view/resultView.js';
+import {supportKind} from './model/supportPresets.js';
+import {hoverMesh,clearHover,openContext} from './view/meshInteraction.js';
+import {upVector} from './view/cameraMath.js';
+import { visibleHit } from './advanced/SectionPlanes.jsx';
 import React, { useState } from 'react';
 import { Html, Outlines } from '@react-three/drei';
 import { useAnalysisStore } from './AnalysisStore';
 
-export const NodeMesh = ({ id, pos, type, label }) => {
+export const NodeMesh = ({ id, pos, type, label, nodeCount, autoLabel }) => {
   const [hovered, setHovered] = useState(false);
-  const selectedNodeId = useAnalysisStore(s => s.selectedNodeId);
+  const browserHover=useAnalysisStore(s=>s.hoverId===id);
+  const isSelected = useAnalysisStore(s => s.selectedNodeId === id);
   const setSelectedNode = useAnalysisStore(s => s.setSelectedNode);
-  const snapNodeId = useAnalysisStore(s => s.snapNodeId);
+  const isSnapped = useAnalysisStore(s => s.snapNodeId === id);
   const setSnapNodeId = useAnalysisStore(s => s.setSnapNodeId);
-  const isSelected = selectedNodeId === id;
-  const isSnapped = snapNodeId === id;
 
+
+  const node=useAnalysisStore(s=>s.nodes[id]),segments=useAnalysisStore(s=>s.segments),count=nodeCount,vertical=useAnalysisStore(s=>s.verticalAxis),labels=useViewOptions(s=>s.labels);
+  const isSupport=!!supportKind(node?.supportType||node?.type);
   let color = '#ffa500'; // free
-  let radius = 200;
-  if (type === 'anchor') { color = '#1e90ff'; radius = 250; }
+  let radius = nodeRadius(id,node??{type},segments)??15;
+  if (type === 'anchor') { color = '#1e90ff'; }
   else if (type === 'elbow') { color = '#800080'; }
   else if (type === 'tee') { color = '#ffd700'; }
 
   if (isSnapped) {
     color = '#ef4444'; // Red for snap
-    radius = 250;
+
   }
 
   const activeTool = useAnalysisStore(s => s.activeTool);
   const convertNodeToAnchor = useAnalysisStore(s => s.convertNodeToAnchor);
 
   const handleClick = (e) => {
+      if(!visibleHit(e))return;
       e.stopPropagation();
-      if (activeTool === 'anchor' && type !== 'anchor') {
+      if(activeTool==='support'){useAnalysisStore.getState().setNodeSupport(id,{type:useViewOptions.getState().supportToolKind});setSelectedNode(id);}
+      else if (activeTool === 'anchor' && type !== 'anchor') {
           convertNodeToAnchor(id);
       } else {
           setSelectedNode(id);
@@ -38,7 +49,10 @@ export const NodeMesh = ({ id, pos, type, label }) => {
     <mesh
       position={pos}
       onClick={handleClick}
+      onPointerMove={e=>hoverMesh(e,'node',id)} onContextMenu={e=>openContext(e,'node',id)}
+      onDoubleClick={e=>{if(visibleHit(e)&&activeTool==='select'){e.stopPropagation();setSelectedNode(id);useAnalysisStore.getState().requestCamera('selected');}}}
       onPointerOver={(e) => {
+          if(!visibleHit(e))return;
           e.stopPropagation();
           setHovered(true);
           setSnapNodeId(id);
@@ -46,23 +60,23 @@ export const NodeMesh = ({ id, pos, type, label }) => {
       }}
       onPointerOut={(e) => {
           e.stopPropagation();
-          setHovered(false);
-          if (snapNodeId === id) setSnapNodeId(null);
+          setHovered(false);clearHover('node',id);
+          if (useAnalysisStore.getState().snapNodeId === id) setSnapNodeId(null);
           if (activeTool === 'anchor') document.body.style.cursor = 'default';
       }}
     >
       <sphereGeometry args={[radius, 32, 32]} />
       <meshStandardMaterial
         color={color}
-        emissive={hovered ? color : '#000000'}
+        emissive={(hovered||browserHover) ? color : '#000000'}
         emissiveIntensity={0.3}
       />
-      {isSelected && <Outlines color="white" thickness={0.1} />}
-      <Html position={[0, radius + 50, 0]} center zIndexRange={[5, 0]}>
-        <div style={{ color: '#fff', background: 'rgba(2, 6, 23, 0.85)', border: '1px solid rgba(51, 65, 85, 0.8)', padding: '2px 6px', borderRadius: '4px', fontSize: '10px', pointerEvents: 'none', whiteSpace: 'nowrap' }}>
+      {isSelected && <Outlines color="white" thickness={3} />}
+      {showNodeLabel(labels,autoLabel,isSupport,isSelected||hovered||browserHover)&&<Html position={upVector(vertical).map(x=>x*(radius+50))} center zIndexRange={[5, 0]} style={{pointerEvents:'none'}}>
+        <div data-calc3d-label={id} data-label-priority={isSelected||hovered||browserHover?2:isSupport?1:0} style={{ color: '#fff', background: 'rgba(2, 6, 23, 0.85)', border: '1px solid rgba(51, 65, 85, 0.8)', padding: '2px 6px', borderRadius: '4px', fontSize: '10px', pointerEvents: 'none', whiteSpace: 'nowrap' }}>
           {label || id}
         </div>
-      </Html>
+      </Html>}
     </mesh>
   );
 };

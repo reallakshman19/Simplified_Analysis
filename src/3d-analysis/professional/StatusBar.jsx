@@ -1,0 +1,6 @@
+import React from 'react';
+import { useAnalysisStore } from '../AnalysisStore';
+import { CALC_METHODS } from '../../core/solvers/gc3d/calcMethods.js';
+import { SUPPORT_LOAD_METHODS } from '../solvers/supportLoadMethods.js';
+import { primaryRunState } from './runStatus.js';
+export function StatusBar() { const s = useAnalysisStore(); const run = primaryRunState(s), node = s.nodes[s.selectedNodeId], count = s.selectedSegmentIds.size; const selected = node ? `Node ${s.selectedNodeId} (${node.supportType || node.type})` : count ? `${count} pipe${count === 1 ? '' : 's'}` : 'None'; const method = CALC_METHODS.find(m => m.id === s.calcMethod)?.label ?? s.calcMethod, support = SUPPORT_LOAD_METHODS.find(m => m.id === s.supportLoadMethod)?.label ?? s.supportLoadMethod; return <div data-testid="3d-simplified-status-bar" className="shrink-0 border-t border-slate-700 bg-slate-900 px-2 py-1 text-[11px] text-slate-300 truncate" title={`${run.text}; timing covers primary stress and support only, not specialist checks`}>Selected: {selected} · {s.unitSystem === 'si' ? 'mm, N' : 'in, lbf'} · Up {s.verticalAxis} · Stress: {method} · Support loads: {support} · {run.text}{s.flangeChecks?.pending ? ' · Flange checks running' : ''}</div>; }
