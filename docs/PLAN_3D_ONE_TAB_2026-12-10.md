@@ -172,7 +172,28 @@ Each phase starts on the owner's yes, and its PR is merged on a yes after CI `ce
 - As the handover's §2.2 map. Move the two flange e2e tests and PILOT-SAMPLE-3D-001 to 3D Calc. Keep the `3d` codec.
 - **Done.** S9a (#41): the 3D Solver's Koves flange screen at 3D Calc nozzles, vendor combine rule and signed limits; old vendor nozzle loads are loads, not limits (owner). S9b: typed nozzle loads (so the 3D Solver's MIST with vendor loads is reproduced), the sub-tab retired (Pipe Solver opens `3d` projects in 3D Calc; a stale `3d` sub-tab shows a notice with "Open this model in 3D Calc"), its browser checks moved to `e2e/3d-calc-former-3d-solver.spec.js` and PILOT-SAMPLE-3D-001 to 3D Calc. Spatial Frame and Equipment Loads stay in Pipe Solver (owner). Deferred: `equipmentLoads.js` as PCD re-exports (key names differ).
 
-**Later, in Advanced:** modal, response spectrum, WRC 537 (from LAFEA-Empirical-WRC), PCD gc3d.
+### S10: Modes (PCD) in Advanced (M; a new result, no existing number moves)
+
+- **Solver:** PCD `modal-frame-3d` (`engine/frame/modalAnalysis.js`), already vendored. Frame stiffness and consistent mass, about the supports as modelled; frequency, period, mode shape and effective mass per axis. N, mm, tonne.
+- **Mesh:** PCD uses one element per segment, and one element per span gets the higher modes wrong (3 m cantilever f2: 178.7 Hz on one element, 113.1 Hz by hand). Straight pipe is cut into pieces of at most 300 mm (at least 4) for modes only; elbow arcs stay whole.
+- **Hand checks** (6" Sch 40, 3 m; Blevins Table 8-1):
+
+| Case | Hand | Modes (PCD) |
+|---|---|---|
+| Cantilever f1 = (1.8751²/2π)·√(EI/mL⁴) | 18.054 Hz | 18.054 Hz |
+| Cantilever f2 = (4.6941²/2π)·√(EI/mL⁴) | 113.144 Hz | 113.148 Hz |
+| Simply supported f1 = (π/2)·√(EI/mL⁴) | 50.68 Hz | 50.68 Hz |
+| Simply supported f2 = 4·f1 | 202.72 Hz | 202.74 Hz |
+| Simply supported mode 1 effective mass = (8/π²)·mL | 81.06 % | 81.06 % |
+
+- **Wiring:** `solvers/pcdModal.js`, task `pcd-modes`, `store/runModes.js`, `model/modesSettings.js`, `ModesPanel.jsx`. Runs only on "Run modes", in the worker.
+  - Mass: the SUS weights with the weight defaults. Rests and guides hold both ways (linear). No heat or pressure stiffening.
+  - Settings saved with the project: mode count (6) and the low-frequency limit (4 Hz, owner's choice 2026-12-11, editable per project). A mode below it is flagged.
+  - Report: a "Modes (PCD, Advanced)" table in the 3D Calc Markdown/JSON export when the modes are for the model as it is.
+- **Tests:** `tests/calc3d-modes-pcd.test.js` (hand cases, flag, mesh, worker, store, Save/Open, report); `e2e/3d-simplified-modes.spec.js` (in CI).
+- **Next, S11:** response spectrum (PCD `response-spectrum-3d`) on these modes, with a spectrum input card.
+
+**Later, in Advanced:** response spectrum (S11), WRC 537 (from LAFEA-Empirical-WRC), PCD gc3d.
 
 ## 5. Rules throughout
 - No method is dropped. Vendored files are read-only, and fixes go upstream first. LOADCALC is untouched.

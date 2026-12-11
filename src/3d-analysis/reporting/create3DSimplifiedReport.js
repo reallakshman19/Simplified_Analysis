@@ -135,6 +135,7 @@ export function create3DSimplifiedReport({
   gc3dDiagnostics,
   calcMethod = null,
   nozzleChecks = [],
+  modes = null,
   source = '3d-simplified-panel',
 } = {}) {
   const masterDbProvenance = collectMasterDbProvenance(model);
@@ -166,8 +167,17 @@ export function create3DSimplifiedReport({
       })),
     } : {}),
 
+    // S10: Modes (PCD), only when run for this model (Advanced; added field).
+    ...(modes?.modes?.length ? {
+      modesTable: {
+        methodId: modes.methodId, status: modes.status, totalMassKg: modes.totalMassKg, lowFrequencyHz: modes.lowFrequencyHz, lowModes: modes.lowModes,
+        rows: modes.modes.map((m) => ({ mode: m.mode, frequencyHz: m.frequencyHz, periodSec: m.periodSec, effectiveMassPct: m.effectiveMassPct, cumulativePct: m.cumulativePct, low: m.low })),
+      },
+    } : {}),
+
     methodIds: unique([
       supportLoads?.methodId,
+      modes?.modes?.length ? modes.methodId : null,
     ]),
 
     formulaIds,
@@ -239,6 +249,20 @@ export function create3DSimplifiedReportMarkdown(report = {}) {
     lines.push('| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |');
     for (const n of report.nozzleTable) {
       lines.push(`| ${n.nodeId} | ${n.status} | ${f0(n.local.F_r)} | ${f0(n.local.V_L)} | ${f0(n.local.V_C)} | ${f0(n.local.M_L)} | ${f0(n.local.M_C)} | ${f0(n.local.M_T)} | ${f2(n.mistRatio)} | ${n.vendorStatus === 'NOT_GIVEN' ? 'not given' : f2(n.vendorRatio)} |`);
+    }
+    lines.push('');
+  }
+
+  if (report.modesTable) {
+    const m = report.modesTable, f = (v, d) => (Number.isFinite(v) ? v.toFixed(d) : '-');
+    lines.push('## Modes (PCD, Advanced)');
+    lines.push('');
+    lines.push(`Status: ${m.status}. Total mass ${f(m.totalMassKg, 1)} kg. Modes below ${m.lowFrequencyHz} Hz: ${m.lowModes.length ? m.lowModes.join(', ') : 'none'}.`);
+    lines.push('');
+    lines.push('| Mode | f Hz | T s | X % | Y % | Z % | ΣX % | ΣY % | ΣZ % |');
+    lines.push('| --- | --- | --- | --- | --- | --- | --- | --- | --- |');
+    for (const r of m.rows) {
+      lines.push(`| ${r.mode}${r.low ? ' (low)' : ''} | ${f(r.frequencyHz, 3)} | ${f(r.periodSec, 4)} | ${['X', 'Y', 'Z'].map((a) => f(r.effectiveMassPct[a], 1)).join(' | ')} | ${['X', 'Y', 'Z'].map((a) => f(r.cumulativePct[a], 1)).join(' | ')} |`);
     }
     lines.push('');
   }

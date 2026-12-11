@@ -14,6 +14,8 @@ import { explicitFlags } from './model/supportPresets.js';
 import { DEFAULT_LOAD_CASES, applyLoadCaseEdit } from './model/loadCases.js';
 import { DEFAULT_CODE_BASIS, normalizeCodeBasis } from './model/codeAllowables.js';
 import { DEFAULT_FLANGE_CHECK, applyFlangeEdit } from './model/flangeCheck.js';
+import { DEFAULT_MODES, normalizeModes } from './model/modesSettings.js';
+import { startModes } from './store/runModes.js';
 import { resolvePipeDimensions } from '../core/geometry/pipeSchedules.js';
 import { canonicalToGC3D } from '../core/geometry/adapters/canonicalToGC3D.js';
 import { readFiniteNumber } from '../core/solvers/readFiniteNumber.js';
@@ -90,6 +92,8 @@ function buildInitialAnalysisState() {
     codeBasis: { ...DEFAULT_CODE_BASIS }, // S6b: the source line for Sc, Sh, f (model/codeAllowables.js)
     flangeCheck: { ...DEFAULT_FLANGE_CHECK, perFlange: {} }, // S8a: basis, gasket, F_M, per flange (model/flangeCheck.js)
     flangeChecks: null, // S8a: the result, filled by the background run (store/backgroundFlangeChecks.js)
+    modes: { ...DEFAULT_MODES }, // S10: mode count and low-frequency limit (model/modesSettings.js)
+    modesResult: null, // S10: Modes (PCD), filled when the owner presses Run modes (store/runModes.js)
     params: {
       deltaT_F: Math.max(0, designTemp_F - installTemp_F),
       installTemp_F,
@@ -215,13 +219,14 @@ export const useAnalysisStore = create((set, get) => ({
         loadCases: project.loadCases || { ...DEFAULT_LOAD_CASES },
         codeBasis: project.codeBasis || { ...DEFAULT_CODE_BASIS },
         flangeCheck: project.flangeCheck || { ...DEFAULT_FLANGE_CHECK, perFlange: {} },
+        modes: normalizeModes(project.modes), modesResult: null,
         importDiagnostics: [], ...clearSelection,
       });
       get().runAnalysis();
       return true;
     }
     if (project?.kind !== 'legacy-3d') return false;
-    set({ ...project.settings, loadCases: { ...DEFAULT_LOAD_CASES }, codeBasis: { ...DEFAULT_CODE_BASIS }, flangeCheck: { ...DEFAULT_FLANGE_CHECK, perFlange: {} } });
+    set({ ...project.settings, loadCases: { ...DEFAULT_LOAD_CASES }, codeBasis: { ...DEFAULT_CODE_BASIS }, flangeCheck: { ...DEFAULT_FLANGE_CHECK, perFlange: {} }, modes: { ...DEFAULT_MODES }, modesResult: null });
     // One run at the end, not one inside importFromSketcher and another below (S1).
     withRunsPaused(() => get().importFromSketcher(project.sketch.nodes, project.sketch.segments));
     const { params, segments, nodes, fittingData } = get();
@@ -350,6 +355,10 @@ export const useAnalysisStore = create((set, get) => ({
     set({ flangeCheck: applyFlangeEdit(get().flangeCheck, patch) });
     get().runAnalysis();
   },
+  /** Modes (PCD) settings (S10): {count | lowFrequencyHz}. Changes take effect on the next Run modes. */
+  setModes: (patch) => set({ modes: normalizeModes({ ...get().modes, ...patch }) }),
+  /** Modes (PCD) (S10): solve now in the worker; resolves when the result is in modesResult. */
+  runModes: () => startModes({ get, set }),
   /** Case editor (S4b): temperatures write the params every method reads; see model/loadCases.js. */
   setLoadCases: (patch, preferUnit = 'F') => {
     const { loadCases, params } = applyLoadCaseEdit(get().params, get().loadCases, patch, preferUnit);
