@@ -11,7 +11,9 @@ import { supportGlyphParts } from './model/supportGlyphParts.js';
  * - a rest (or spring) holds the vertical one way: one arrow pushing up from below
  * - each held rotation (not an anchor): a ring about that axis
  */
-const AXIS = { x: { color: '#ef4444', rot: [0, 0, -Math.PI / 2] }, y: { color: '#22c55e', rot: [0, 0, 0] }, z: { color: '#3b82f6', rot: [Math.PI / 2, 0, 0] } };
+// Bright, unlit colours (X red, Y green, Z cyan) so a symbol never blends into a blue or green pipe.
+const AXIS = { x: { color: '#ff3b3b', rot: [0, 0, -Math.PI / 2] }, y: { color: '#39ff6a', rot: [0, 0, 0] }, z: { color: '#22d3ee', rot: [Math.PI / 2, 0, 0] } };
+const Paint = ({ color }) => <meshBasicMaterial color={color} toneMapped={false} />;
 const L = 900, HEAD = 240, R = 60;
 
 function Arrow({ axis, both, below }) {
@@ -20,9 +22,9 @@ function Arrow({ axis, both, below }) {
   return (
     <group rotation={rot}>
       <group position={[0, below ? -L / 2 - 120 : 0, 0]}>
-        <mesh><cylinderGeometry args={[R, R, L - (both ? 2 : 1) * HEAD, 12]} /><meshStandardMaterial color={color} /></mesh>
-        <mesh position={[0, L / 2 - HEAD / 2, 0]}><coneGeometry args={[R * 2.4, HEAD, 16]} /><meshStandardMaterial color={color} /></mesh>
-        {both && <mesh position={[0, -L / 2 + HEAD / 2, 0]} rotation={[Math.PI, 0, 0]}><coneGeometry args={[R * 2.4, HEAD, 16]} /><meshStandardMaterial color={color} /></mesh>}
+        <mesh position={[0, both ? 0 : -HEAD / 2, 0]}><cylinderGeometry args={[R, R, L - (both ? 2 : 1) * HEAD, 12]} /><Paint color={color} /></mesh>
+        <mesh position={[0, L / 2 - HEAD / 2, 0]}><coneGeometry args={[R * 2.4, HEAD, 16]} /><Paint color={color} /></mesh>
+        {both && <mesh position={[0, -L / 2 + HEAD / 2, 0]} rotation={[Math.PI, 0, 0]}><coneGeometry args={[R * 2.4, HEAD, 16]} /><Paint color={color} /></mesh>}
       </group>
     </group>
   );
@@ -32,7 +34,7 @@ function Ring({ axis }) {
   const { color, rot } = AXIS[axis];
   return (
     <group rotation={rot}>
-      <mesh rotation={[Math.PI / 2, 0, 0]}><torusGeometry args={[420, 45, 8, 32]} /><meshStandardMaterial color={color} /></mesh>
+      <mesh rotation={[Math.PI / 2, 0, 0]}><torusGeometry args={[420, 45, 8, 32]} /><Paint color={color} /></mesh>
     </group>
   );
 }
