@@ -37,6 +37,8 @@ test('cantilever, one 3 m segment: f1 and f2 by hand (1.8751^2, 4.6941^2 over 2 
   near(run.modes[2].frequencyHz, (4.694091 ** 2 / (2 * Math.PI)) * base, 'f2'); // 113.14 Hz
   near(run.totalMassKg, m * L / 1000, 'total mass', 1e-9);
   near(run.modes[0].periodSec, 1 / run.modes[0].frequencyHz, 'period', 1e-12);
+  assert.ok(!run.warnings.some((w) => /~\d+: /.test(w)), 'no per-piece notes');
+  assert.equal(run.warnings.length, new Set(run.warnings).size, 'each note once');
 });
 
 test('simply supported span on rests: f1 = (pi/2) sqrt(EI/mL^4), f2 = 4 f1, mode 1 effective mass (8/pi^2) mL', () => {
@@ -90,6 +92,8 @@ test('3D Calc: Run modes on the L-bend mock, settings saved and opened, report t
   assert.equal(r.status, 'CALCULATED');
   assert.equal(r.revision, store.getState().analysisRevision);
   assert.equal(r.modes.length, 8);
+  assert.ok(!r.warnings.some((w) => /^\S*~\S*: /.test(w)), 'no per-piece or per-arc notes');
+  assert.equal(r.warnings.filter((w) => /Poisson/.test(w)).length, 1, 'the Poisson note once');
   for (let i = 1; i < r.modes.length; i += 1) {
     assert.ok(r.modes[i].frequencyHz >= r.modes[i - 1].frequencyHz, 'modes in order');
     for (const a of ['X', 'Y', 'Z']) assert.ok(r.modes[i].cumulativePct[a] >= r.modes[i - 1].cumulativePct[a] - 1e-9 && r.modes[i].cumulativePct[a] <= 100 + 1e-9, `cumulative ${a}`);

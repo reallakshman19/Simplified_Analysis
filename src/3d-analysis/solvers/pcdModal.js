@@ -83,7 +83,8 @@ export function solvePcdModes(model = {}, { verticalAxis = 'Z', params = {}, cou
     };
   });
   const lowModes = modes.filter((m) => m.low).map((m) => m.mode);
-  const warnings = [...(r.warnings || [])];
+  // PCD says some notes once per element; mesh pieces (S1~0) and elbow arcs (B~elbow::arc:1) repeated them.
+  const warnings = [...new Set((r.warnings || []).map((w) => String(w).replace(/^\S*~\S*: /, '')))];
   if (lowModes.length) warnings.unshift(`Mode${lowModes.length > 1 ? 's' : ''} ${lowModes.join(', ')} below ${limitHz} Hz: check supports for vibration.`);
   return {
     ...out,
