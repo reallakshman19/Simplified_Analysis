@@ -94,6 +94,7 @@ function buildInitialAnalysisState() {
     flangeChecks: null, // S8a: the result, filled by the background run (store/backgroundFlangeChecks.js)
     modes: { ...DEFAULT_MODES }, // S10: mode count and low-frequency limit (model/modesSettings.js)
     modesResult: null, // S10: Modes (PCD), filled when the owner presses Run modes (store/runModes.js)
+    codeStress: null, // Stress method "B31.3 code stress (Load cases, PCD)": {status, code, ratios} (store/codeStressRun.js)
     params: {
       deltaT_F: Math.max(0, designTemp_F - installTemp_F),
       installTemp_F,

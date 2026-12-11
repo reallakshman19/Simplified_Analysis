@@ -16,7 +16,7 @@ import { SUPPORT_LOAD_METHODS, DEFAULT_SUPPORT_LOAD_METHOD } from '../solvers/su
 export const METHOD_GROUPS = Object.freeze(['Empirical', 'Solver', 'Advanced']);
 
 const EXTRA = Object.freeze({
-  calc: { PER_LEG: 'Empirical', LUMPED_GUIDED_CANTILEVER: 'Empirical', LUMPED_2D_BUNDLE: 'Empirical' },
+  calc: { PER_LEG: 'Empirical', LUMPED_GUIDED_CANTILEVER: 'Empirical', LUMPED_2D_BUNDLE: 'Empirical', CODE_PCD: 'Solver' },
   // Step S3: Frame (PCD) is the frame solver; Simplified's own frame stays as a cross-check.
   supportLoad: { EQUAL_SHARE: 'Empirical', THREE_MOMENT: 'Empirical', FRAME_PCD: 'Solver', LOAD_CASES_PCD: 'Solver', FLEX_PCD: 'Solver', FRAME: 'Advanced' },
 });
