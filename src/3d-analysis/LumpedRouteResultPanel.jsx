@@ -1,7 +1,6 @@
 import React from 'react';
 import { useAnalysisStore } from './AnalysisStore';
 import { CALC_METHODS, FORCE_CONVENTIONS } from '../core/solvers/gc3d/calcMethods.js';
-import { StatusBadge } from '../ui';
 
 const fmt = (value, digits = 0) => (Number.isFinite(value) ? value.toLocaleString(undefined, { maximumFractionDigits: digits, minimumFractionDigits: digits }) : '—');
 
@@ -18,7 +17,7 @@ export const LumpedRouteResultPanel = () => {
     <section data-testid="3d-simplified-lumped-result" className="ws-card">
       <div className="ws-card-header">
         <span>{method?.label ?? 'Lumped route'}</span>
-        <StatusBadge status={result.status} label={result.status} />
+        <span hidden data-testid="3d-simplified-lumped-status">{result.status}</span>
       </div>
       <div className="p-2 space-y-2 text-xs text-slate-200">
         {result.axes ? (

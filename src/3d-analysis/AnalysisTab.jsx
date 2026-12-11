@@ -7,6 +7,7 @@ import {
   FileInput,
   FolderOpen,
   PanelRightClose,
+  PenLine,
   PanelRightOpen,
   Play,
   Save,
@@ -26,7 +27,11 @@ import { ConfigPanel } from './ConfigPanel';
 import { DebugConsole } from './DebugConsole';
 import { DebugTable } from './DebugTable';
 import { ModelContractPanel } from './ModelContractPanel';
-import { StatusBadge } from '../ui';
+import SupportLoadToolbar from './SupportLoadToolbar.jsx';
+import { analysisToSketcher } from './project/analysisToSketcher.js';
+import { sketcherToCanonicalGeometry } from '../core/geometry/adapters/sketcherToCanonicalGeometry.js';
+import { useAppStore } from '../store/appStore.js';
+import { useSketchStore } from '../sketcher/SketcherStore';
 import { statusWords } from './run/statusWords.js';
 
 const MIN_DOCK_WIDTH = 340;
@@ -202,11 +207,8 @@ export const AnalysisTab = () => {
           <h2 className="m-0 text-sm font-bold tracking-tight text-slate-100 whitespace-nowrap">
             3D Simplified Calculation
           </h2>
-          <StatusBadge
-            status={headerBadgeStatus}
-            label={headerWords?.label || (hasGeometry ? 'Model Loaded' : 'Awaiting Model')}
-            title={headerWords?.title || undefined}
-          />
+          {/* No pass / qualified label here (owner 2026-12-11); the status stays for tests and the report. */}
+          <span hidden data-testid="3d-simplified-header-status" title={headerWords?.title || undefined}>{headerWords?.label || headerBadgeStatus}</span>
         </div>
 
         <div className="flex flex-wrap items-center gap-2.5">
@@ -246,7 +248,7 @@ export const AnalysisTab = () => {
           </label>
 
           <label className="flex items-center gap-1.5 text-xs text-slate-200" title={CALC_METHODS.find((m) => m.id === calcMethod)?.note}>
-            <span className="text-slate-400">Method:</span>
+            <span className="text-slate-400">Stress:</span>
             <select
               data-testid="3d-simplified-calc-method"
               value={calcMethod}
@@ -257,6 +259,8 @@ export const AnalysisTab = () => {
               {CALC_METHODS.map((m) => <option key={m.id} value={m.id}>{m.label}</option>)}
             </select>
           </label>
+
+          <SupportLoadToolbar />
 
           {!isLumpedMethod(calcMethod) && (
           <label className="flex items-center gap-1.5 text-xs text-slate-200" title={EXPANSION_RULES.find((r) => r.id === expansionRule)?.note}>
@@ -292,6 +296,26 @@ export const AnalysisTab = () => {
           >
             <FolderOpen size={13} aria-hidden="true" />
             <span>Open</span>
+          </button>
+          <button
+            type="button"
+            data-testid="3d-simplified-edit-in-sketcher"
+            disabled={!hasGeometry}
+            onClick={() => {
+              const sketch = useSketchStore.getState();
+              if (Object.keys(sketch.nodes).length > 0
+                && !window.confirm('The Sketcher already has geometry. Replace it with the 3D Calc model?')) return;
+              const { nodes: n, segments: s } = useAnalysisStore.getState();
+              const graph = analysisToSketcher(n, s);
+              sketch.importFromCanonicalGeometry(sketcherToCanonicalGeometry(graph.nodes, graph.segments, { source: '3d-calc' }));
+              sketch.triggerAutoCenter?.();
+              useAppStore.getState().setActiveTab('sketcher');
+            }}
+            title="Open this model in the Sketcher tab to edit it; send it back with the Sketcher's Push 3D Calc button"
+            className="ws-btn ws-btn-sm"
+          >
+            <PenLine size={13} aria-hidden="true" />
+            <span>Edit in Sketcher</span>
           </button>
           <button
             type="button"

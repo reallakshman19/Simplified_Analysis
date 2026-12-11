@@ -6,6 +6,21 @@ import { CALC_METHODS, FORCE_CONVENTIONS, isLumpedMethod } from '../core/solvers
 import LoadCaseEditor from './LoadCaseEditor.jsx';
 import ProcessParamsCard from './ProcessParamsCard.jsx';
 import CodeAllowablesCard from './CodeAllowablesCard.jsx';
+import WeightDefaultsPanel from './WeightDefaultsPanel.jsx';
+
+/** Support-load weight defaults: model-wide, so they sit with the other settings (owner 2026-12-11). */
+function WeightDefaultsCard() {
+  const weightDefaults = useAnalysisStore((s) => s.weightDefaults);
+  const setWeightDefaults = useAnalysisStore((s) => s.setWeightDefaults);
+  return (
+    <div className="ws-card">
+      <div className="ws-card-header"><span>Weight defaults (support loads)</span></div>
+      <div className="p-2 text-xs text-slate-200 grid grid-cols-2">
+        <WeightDefaultsPanel settings={weightDefaults} onChange={setWeightDefaults} />
+      </div>
+    </div>
+  );
+}
 
 export const ConfigPanel = ({ compact = false }) => {
   const unitSystem = useAppStore((s) =>
@@ -128,6 +143,7 @@ export const ConfigPanel = ({ compact = false }) => {
 
       <ProcessParamsCard isSI={isSI} />
       <CodeAllowablesCard isSI={isSI} />
+      <WeightDefaultsCard />
     </div>
   );
 };
