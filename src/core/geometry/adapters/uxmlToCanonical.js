@@ -1,0 +1,191 @@
+/**
+ * UXML (GLB-PCF-2.5-Editor "Export UXML", schema uxml-topology-v1) to canonical-geometry-v1 for
+ * 3D Calc. Geometry is drafted in the editor and analysed here. PCD's own reader parses the file
+ * (fromUxmlXml); this file turns its components into one connected route:
+ * - PIPE runs are the route. The editor draws a pipe corner to corner and lays its elbow over
+ *   the corner, so such an elbow is not added again (3D Calc makes its own bend at the corner).
+ *   An elbow whose pipes stop short of the corner (PCF style) becomes its two legs to the corner.
+ * - A flange, valve or other inline part drawn over a pipe cuts the pipe and types that piece;
+ *   one drawn between pipe ends is its own piece. A tee cuts the run and adds its branch.
+ * - A support point on a pipe cuts it there; uxmlSupports.js gives what the support holds.
+ * - Size from the component's bore (mm, or inch NPS) and SCHEDULE; a missing schedule is STD,
+ *   said in a note. Points closer than 1 mm are one node.
+ * Anything not used is counted in a note; nothing is guessed silently.
+ */
+import { fromUxmlXml } from '../../pcd/pcdApi.js';
+import { resolvePipeDimensions, npsToDn } from '../pipeSchedules.js';
+import { uxmlSupport } from './uxmlSupports.js';
+
+const TOL_MM = 1;
+const SCALE = { MM: 1, CM: 10, M: 1000, IN: 25.4, INCH: 25.4, FT: 304.8 };
+const ELBOWS = new Set(['ELBOW', 'BEND']);
+const TEES = new Set(['TEE', 'OLET', 'WELDOLET', 'SOCKOLET', 'THREDOLET']);
+const SKIP = new Set(['SUPPORT', 'GUIDE', 'ANNOTATION', 'DERIVED-SOLID', 'UNKNOWN']);
+
+const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+const dist = (a, b) => Math.hypot(...sub(a, b));
+const lerp = (a, b, t) => [a[0] + t * (b[0] - a[0]), a[1] + t * (b[1] - a[1]), a[2] + t * (b[2] - a[2])];
+
+/** Where p falls on the piece a-b: t in [0, 1] when within TOL_MM of the line, else null. */
+function onPiece(p, a, b) {
+  const d = sub(b, a), L2 = dot(d, d);
+  if (!(L2 > 0)) return null;
+  const t = dot(sub(p, a), d) / L2, L = Math.sqrt(L2);
+  if (t < -TOL_MM / L || t > 1 + TOL_MM / L) return null;
+  return dist(p, lerp(a, b, Math.min(1, Math.max(0, t)))) <= TOL_MM ? Math.min(1, Math.max(0, t)) : null;
+}
+
+const mainAxis = (a, b) => { const d = sub(b, a).map(Math.abs), m = Math.max(...d); return m > 0 ? 'xyz'[d.indexOf(m)] : null; };
+
+function section(component, units, notes) {
+  const attrs = component.rawAttributes || {};
+  const boreUnit = String(component.boreUnit || units?.bore || 'MM').toUpperCase();
+  const bore = Number(component.bore ?? attrs.SIZE);
+  const dn = !(bore > 0) ? null : boreUnit.startsWith('IN') ? npsToDn(bore) : bore;
+  const schedule = String(attrs.SCHEDULE || attrs.schedule || '').trim();
+  if (!schedule) notes.missingSchedule.add(component.id);
+  const r = dn ? resolvePipeDimensions(dn, schedule || 'STD') : null;
+  if (!r?.od || !r?.wt) notes.missingSize.add(component.id);
+  return { dn_mm: dn, nps: r?.nps ?? null, schedule: schedule || 'STD', od_mm: r?.od ?? null, wall_mm: r?.wt ?? null, material: attrs.MATERIAL || null };
+}
+
+/**
+ * @param {string} text UXML file text
+ * @param {{ verticalAxis?: 'X'|'Y'|'Z' }} options
+ * @returns {{ geometry: object, supportExtras: Record<string, { gap_mm: number }>, notes: string[] }}
+ */
+export function uxmlToCanonical(text, { verticalAxis = 'Z' } = {}) {
+  const clean = String(text || '').replace(/^\uFEFF/, '').replace(/^\s*<\?xml[^>]*\?>\s*/i, '').trim();
+  const graph = fromUxmlXml(clean);
+  const unitKey = String(graph.units?.coordinates || 'MM').toUpperCase();
+  const scale = SCALE[unitKey];
+  if (!scale) throw new Error(`UXML coordinates are in "${unitKey}", which 3D Calc does not read (mm, cm, m, in, ft).`);
+  const notes = { missingSchedule: new Set(), missingSize: new Set(), overlaidElbows: 0, unused: new Map(), text: [] };
+  const points = new Map(); // componentId -> { role: [x, y, z] mm }
+  for (const a of graph.anchors || []) {
+    if (!a.point) continue;
+    const p = [a.point.x, a.point.y, a.point.z].map((v) => Number(v) * scale);
+    if (!p.every(Number.isFinite)) continue;
+    if (!points.has(a.componentId)) points.set(a.componentId, {});
+    points.get(a.componentId)[a.role] = p;
+  }
+  const byId = new Map((graph.components || []).map((c) => [c.id, c]));
+  const supportOf = new Map((graph.supports || []).map((s) => [s.componentId, s]));
+  const sections = new Map();
+  const sectionOf = (c) => { if (!sections.has(c.id)) sections.set(c.id, section(c, graph.units, notes)); return sections.get(c.id); };
+
+  // 1. Pipes are the route; other parts are laid over them or added between them.
+  const pieces = [];
+  const piece = (a, b, c, type) => { if (dist(a, b) > TOL_MM) pieces.push({ a, b, comp: c, type, cuts: [0, 1], overlays: [] }); };
+  const pipes = (graph.components || []).filter((c) => c.type === 'PIPE');
+  for (const c of pipes) { const p = points.get(c.id) || {}; if (p.EP1 && p.EP2) piece(p.EP1, p.EP2, c, 'PIPE'); }
+  const pipePieces = [...pieces];
+  const host = (p) => { for (const pc of pipePieces) { const t = onPiece(p, pc.a, pc.b); if (t !== null) return { pc, t }; } return null; };
+  const isPipeEnd = (p) => pipePieces.some((pc) => dist(p, pc.a) <= TOL_MM || dist(p, pc.b) <= TOL_MM);
+  const cut = (p, roles = []) => { const h = host(p); if (h) h.pc.cuts.push(h.t); if (roles.length) roleAt.push({ p, roles }); return h; };
+  const roleAt = [];
+  const supportPoints = [];
+
+  for (const c of graph.components || []) {
+    if (c.type === 'PIPE') continue;
+    const p = points.get(c.id) || {};
+    const type = String(c.type || 'UNKNOWN').toUpperCase();
+    if (type === 'SUPPORT') {
+      const at = p.SUPPORT_POINT || p.CP || Object.values(p)[0];
+      if (at) supportPoints.push({ c, at });
+      continue;
+    }
+    if (SKIP.has(type)) { notes.unused.set(type, (notes.unused.get(type) || 0) + 1); continue; }
+    if (ELBOWS.has(type)) {
+      if (p.CP && isPipeEnd(p.CP)) { notes.overlaidElbows += 1; continue; }
+      if (p.EP1 && p.EP2 && p.CP) { piece(p.EP1, p.CP, c, 'ELBOW'); piece(p.CP, p.EP2, c, 'ELBOW'); roleAt.push({ p: p.CP, roles: ['centre-point'] }); continue; }
+    }
+    if (TEES.has(type) && p.CP) {
+      const run = cut(p.CP, ['tee-origin']);
+      if (!run) { if (p.EP1) piece(p.CP, p.EP1, c, 'PIPE'); if (p.EP2) piece(p.CP, p.EP2, c, 'PIPE'); }
+      const reached = p.BP && pipePieces.some((pc) => (dist(pc.a, p.CP) <= TOL_MM && onPiece(p.BP, pc.a, pc.b) !== null) || (dist(pc.b, p.CP) <= TOL_MM && onPiece(p.BP, pc.a, pc.b) !== null));
+      if (p.BP && !reached) piece(p.CP, p.BP, c, 'PIPE');
+      continue;
+    }
+    if (p.EP1 && p.EP2) {
+      const h1 = host(p.EP1), h2 = host(p.EP2);
+      if (h1 && h2 && h1.pc === h2.pc) {
+        h1.pc.cuts.push(h1.t, h2.t);
+        h1.pc.overlays.push({ t0: Math.min(h1.t, h2.t), t1: Math.max(h1.t, h2.t), comp: c, type });
+      } else {
+        cut(p.EP1); cut(p.EP2);
+        piece(p.EP1, p.EP2, c, type);
+      }
+      continue;
+    }
+    notes.unused.set(type, (notes.unused.get(type) || 0) + 1);
+  }
+  for (const s of supportPoints) s.host = cut(s.at);
+
+  // 2. Nodes: points closer than TOL_MM are one node.
+  const nodes = [];
+  const nodeAt = (p) => {
+    for (const n of nodes) if (dist(n.p, p) <= TOL_MM) return n;
+    const n = { id: `U${nodes.length + 1}`, p: p.map((x) => Math.round(x * 1e6) / 1e6), roles: new Set(), support: null };
+    nodes.push(n);
+    return n;
+  };
+  const segments = [];
+  for (const pc of pieces) {
+    const ts = [...new Set(pc.cuts.map((t) => Math.round(t * 1e9) / 1e9))].sort((x, y) => x - y);
+    for (let i = 1; i < ts.length; i += 1) {
+      const a = lerp(pc.a, pc.b, ts[i - 1]), b = lerp(pc.a, pc.b, ts[i]);
+      if (dist(a, b) <= TOL_MM) continue;
+      const mid = (ts[i - 1] + ts[i]) / 2, over = pc.overlays.find((o) => mid > o.t0 && mid < o.t1);
+      const comp = over?.comp ?? pc.comp, type = over?.type ?? pc.type;
+      const s = sectionOf(comp.type === 'PIPE' || !over ? pc.comp : comp);
+      const n1 = nodeAt(a), n2 = nodeAt(b);
+      if (n1 === n2) continue;
+      const count = segments.filter((x) => x.sourceComponentId === comp.id).length;
+      segments.push({
+        id: count ? `${comp.id}.${count + 1}` : comp.id, type, startNodeId: n1.id, endNodeId: n2.id,
+        diameter: s.dn_mm, thickness: s.wall_mm, material: s.material || undefined, sourceComponentId: comp.id,
+        meta: { nps: s.nps, schedule: s.schedule, od_mm: s.od_mm, wall_mm: s.wall_mm, dn_mm: s.dn_mm, source: 'uxml', weight_kg: Number(comp.rawAttributes?.WEIGHT) || null },
+      });
+    }
+  }
+  for (const { p, roles } of roleAt) { const n = nodes.find((x) => dist(x.p, p) <= TOL_MM); if (n) roles.forEach((r) => n.roles.add(r)); }
+
+  // 3. Supports on the nodes they cut.
+  const supportExtras = {};
+  const v = String(verticalAxis).toLowerCase();
+  for (const s of supportPoints) {
+    const n = nodes.find((x) => dist(x.p, s.at) <= TOL_MM);
+    const name = s.c.name || s.c.id;
+    if (!n) { notes.text.push(`Support ${name} is not on the pipe; it was left out.`); continue; }
+    if (n.support) { notes.text.push(`Supports ${n.support.name} and ${name} are at one point; ${n.support.name} was kept.`); continue; }
+    const axis = s.host ? mainAxis(s.host.pc.a, s.host.pc.b) : null;
+    const m = uxmlSupport(s.c, supportOf.get(s.c.id), axis, v);
+    if (m.note) notes.text.push(m.note);
+    n.support = { name, ...m };
+    if (m.gap_mm !== null) supportExtras[n.id] = { gap_mm: m.gap_mm };
+  }
+
+  const canonicalNodes = nodes.map((n) => ({
+    id: n.id, x: n.p[0], y: n.p[1], z: n.p[2],
+    restraint: n.support?.restraint ?? 'FREE',
+    meta: {
+      sketcherType: n.support?.sketcherType ?? (n.roles.has('tee-origin') ? 'tee' : 'free'),
+      sourceRoles: [...n.roles],
+      ...(n.support ? { sketcherSupport: { supportType: n.support.sketcherType, supportTag: n.support.name, restraint: n.support.flags }, supportComponentUids: [n.support.name] } : {}),
+    },
+  }));
+  const out = [];
+  if (notes.missingSchedule.size) out.push(`No schedule in the file for ${notes.missingSchedule.size} part(s); STD was used. Check the wall in Properties.`);
+  if (notes.missingSize.size) out.push(`No pipe size found for ${notes.missingSize.size} part(s): ${[...notes.missingSize].slice(0, 5).join(', ')}.`);
+  if (notes.overlaidElbows) out.push(`${notes.overlaidElbows} elbow(s) drawn over a pipe corner: 3D Calc makes its own bend at each corner.`);
+  for (const [type, n] of notes.unused) out.push(`${n} ${type} part(s) not used by 3D Calc.`);
+  out.push(...notes.text);
+  const geometry = {
+    schemaVersion: 'canonical-geometry-v1', source: 'uxml', unit: 'mm', valid: true,
+    nodes: canonicalNodes, segments, diagnostics: [],
+    summary: { components: byId.size, nodeCount: canonicalNodes.length, segmentCount: segments.length, supports: canonicalNodes.filter((n) => n.restraint !== 'FREE').length },
+  };
+  return { geometry, supportExtras, notes: out };
+}
