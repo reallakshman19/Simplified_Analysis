@@ -26,7 +26,7 @@ export { resolveFlangePressureBasis } from '../../vendors/pcd/src/engine/props/c
 
 export { createPipeDataDb, fromCsv, enrichWithPipeData, resolveConnectivity, toCanonicalGeometry };
 
-export const PCD_UPSTREAM = Object.freeze({ repo: 'reallakshman19/PipeComponentData', commit: '85e2c1ae0c49703ebbe3e23ae42942852d24ba7d' });
+export const PCD_UPSTREAM = Object.freeze({ repo: 'reallakshman19/PipeComponentData', commit: '8b12499de87a6b62fbf41d1839d633586e373e74' });
 
 let engine = null;
 const pcdEngine = () => (engine ??= createDefaultEngine());

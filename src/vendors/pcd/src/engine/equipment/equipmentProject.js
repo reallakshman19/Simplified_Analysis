@@ -2,7 +2,8 @@ import { settingsFor } from '../frame/loadCases.js';
 import { NMM_PER_INLBF, N_PER_LBF, PSI_TO_MPA, UNIT_CONTRACTS } from '../units.js';
 import { resolveFlangePressureBasis } from '../props/catalogBridge.js';
 import { solveSpatialFrameKernel } from '../frame/solveSpatialFrame.js';
-import { combineWrenches, fromFrameReaction, fromFrameMemberEnd, toNozzleLoads } from './wrench3d.js';
+import { combineWrenches, fromFrameReaction, toNozzleLoads } from './wrench3d.js';
+import { fromFrameMemberEnd } from './memberEndWrench.js';
 import { flangeScreen, mistShell, vendorInteraction } from './nozzleEval.js';
 
 export function solveEquipmentProjectKernel({ geometry, project = {}, assets = {}, solvedFrames = {} } = {}) {

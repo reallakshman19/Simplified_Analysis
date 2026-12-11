@@ -1,10 +1,13 @@
 # Vendored: PipeComponentData (PCD)
 
 Read-only copy of https://github.com/reallakshman19/PipeComponentData at commit
-`85e2c1ae0c49703ebbe3e23ae42942852d24ba7d` (main after PR #36), keeping upstream paths.
+`8b12499de87a6b62fbf41d1839d633586e373e74` (main after PR #37), keeping upstream paths.
+PR #37 moved `fromFrameMemberEnd` to `engine/equipment/memberEndWrench.js`, so `wrench3d.js` (used by
+the nozzle shim, `src/core/solvers/equipment/equipmentLoads.js`) no longer pulls the flexibility
+recovery into the start chunk.
 
 - **Scope:** every file that `src/index.js`, `src/engine/index.js` and
-  `src/validation/index.js` import (200 files), plus three catalog files for the flange check
+  `src/validation/index.js` import (201 files), plus three catalog files for the flange check
   (S8a): `data/normalized/gaskets-expanded.json` (B16.20 spiral wound and RTJ, B16.21 flat
   ring), `flanges.json` (B16.5 raised-face diameters) and `flanges-rtj-expanded.json` (ring
   numbers). They load only in the worker, through `pcdApi.loadPcdFlangeCatalog()`. The host
