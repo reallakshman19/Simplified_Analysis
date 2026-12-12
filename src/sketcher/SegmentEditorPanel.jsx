@@ -1,3 +1,4 @@
+import {BlindBoltPanel} from './BlindBoltPanel.jsx';
 import {SplitPipePanel} from './SplitPipePanel.jsx';
 import {ResizePipePanel} from './ResizePipePanel.jsx';
 import {AuthoredProfilePanel} from './AuthoredProfilePanel.jsx';
@@ -113,7 +114,7 @@ export const SegmentEditorPanel = () => {
         </div>
 
         {['PIPE','TUBE'].includes(String(props.type??seg.type??'').toUpperCase())&&!props.componentLengthBasis&&<><SplitPipePanel key={'split-'+selectedSegmentId} segmentId={selectedSegmentId} length={length}/><ResizePipePanel key={'length-'+selectedSegmentId} segmentId={selectedSegmentId} length={length}/><ReroutePanel key={selectedSegmentId} segmentId={selectedSegmentId}/></>}
-        {supportsRevolvedProfile(seg)&&<AuthoredProfilePanel key={seg.id} segment={seg} length={length} update={properties=>updateSegment(seg.id,{properties})}/>}
+        {props.componentType==='FLANGE_BLIND'&&<BlindBoltPanel key={'blind-'+seg.id} segment={seg} update={properties=>updateSegment(seg.id,{properties})}/>}{supportsRevolvedProfile(seg)&&<AuthoredProfilePanel key={seg.id} segment={seg} length={length} update={properties=>updateSegment(seg.id,{properties})}/>}
         {props.cataloguePorts&&<div className="rounded border border-slate-700 p-2 text-xs"><div className="font-medium">Current component ports</div>{currentCataloguePorts(seg,nodes).map(port=><div key={port.role}>{port.role}: {port.nodeId} · [{port.direction.map(v=>v.toFixed(5)).join(', ')}]</div>)}</div>}
         {props.sourceElbowArc&&<div className="rounded border border-slate-700 p-2 text-xs"><div>Source bend R {props.sourceElbowArc.radius.toFixed(3)} mm; OD {props.sourceElbowArc.od} mm</div><div className={elbowRenderPose(seg,nodes)?'text-sky-300':'text-amber-200'}>{elbowRenderPose(seg,nodes)?'Physical source frame retained':'Port edit changed bend frame; schematic shown until frame is resolved'}</div></div>}
         {props.placementWasClamped && (

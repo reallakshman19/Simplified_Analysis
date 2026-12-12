@@ -8,13 +8,13 @@
 | PR | #50 draft, open; no merge approved |
 | Branch | feat/sketcher-professional-asim |
 | Base | 301dc274fd44a316eb3d3ca05b95cf0b70e064aa |
-| Production HEAD | R14–N commit; exact head in PR metadata |
-| Stage | R14–N grouped production (partial) |
+| Production HEAD | R15–O commit; exact head in PR metadata |
+| Stage | R15–O production (partial) |
 | Last completed | 5 scoped source checks; 100 chunk edits, 20 connected typed moves/undo, batch attachment, connected extraction |
 | Engineering status | 1077/1331 supports connected; 368/386 elbows; 58 straight-pipe numerical cases passed; integrated browser and multi-family solver pending |
-| Exact next action | Inspect exact-head browser and sparse numerical evidence; complete source reconciliation and actual multi-family analysis |
+| Exact next action | Verify exact-head UI and actual source/solver workflows; profile full-model interaction |
 
-Handover in 60 seconds: R14–N schematic navigation choice, sparse group previews, new split pipe command, source custody diagnostics, physical arc material length and faster sparse elimination. R10/R11 browser suites 8/8, full 50k responsiveness and ten-family proof incomplete. No merge.
+Handover in 60 seconds: R15–O isolates legacy fitting rendering, graphical pipe split, live source link validity, blind disk hole authoring and canonical arc mass. Prior CI 8/8, 50k p95 wall 3701ms. Full engineering integration not proven. No merge.
 
 ## 1. Mission and engineering intent
 Provide a professional editable 3D and orthographic model without creating independent geometry or altering analysis methods. Use true source data, no mock substitutions. Missing engineering data should remain visible as warnings. Preserve existing PCFX and analysis transfer, and avoid a parallel catalogue. PR49 is independent (one commit ahead of main, no Sketcher files changed). Non-goals: solver rewrite, qualification infrastructure, cosmetic-only patch, merge without owner approval.
@@ -184,3 +184,7 @@ Parent 5cf941385fc516653a52265e3107a0049d181d97. Selected-only labels now bound 
 
 ## R14–N grouped production increment
 Parent ffad6779809f6851a587decc0cb30700d92800a8. R10/R11 completed CI both 8/8 targeted Chromium, 314 general, 57 release browser, 89/93 targeted source tests. 50k spatial mixed action p95 wall 4110/3117 ms, post-action RAF 33.3/650 ms; unstable timing and full-model responsiveness not solved. R14 adds explicit schematic viewport mode, all translation previews sparse until commit, insertion of a shared port on a straight pipe with retained source/mass and undo, source support custody warnings in analytical input, physical source arc length for mass accounting distinct from analytical chord, indexed exact min-degree sparse elimination and core automatic dense/sparse choice for native frame support loads. PCD frame method unchanged. Full curve stiffness remains chord idealization; actual 254 supports/256 refs unresolved without source evidence, 18 elbow source deficiencies and 58 multi-family integrated cases open. Five tests authored; native CI not yet executed. No merge.
+
+
+## R15–O production increment
+Parent 3c2709eb2b32294e1cac9b01203e4674e1a90bfe. R12 completed CI 314 general, 98 targeted source, 57 release Chromium, 8/8 targeted Chromium, 800 paired mixed operations. 50k spatial wall p95 3701 ms, post-action RAF 900 ms; full-model performance not solved. R15 memoizes graph renderer, isolates legacy fitting subscription and uses shared adjacency only for fitting nodes; context-menu graphical pipe split projects exact live hit to axis; imported exact references now checked against live branch incidence rather than historical status; source blind flange disk with optional explicit drawing-backed hole diameter and clock angle, source count/PCD, no assumed hole size/raised face/groove; canonical adapter preserves spring/gap and physical material length, core mass uses valid source arc while stiffness retains chord. Four targeted tests authored. Scope remains partial: actual 254 supports/256 references not reconciled without source evidence, five physical families and full structural geometry/persistence integration outstanding. No merge. No new qualification gate.

@@ -4,7 +4,8 @@ import { useSketchStore } from './SketcherStore';
 import SketcherAnnotations from './SketcherAnnotations';
 import { BatchedSketchGeometry } from './viewport/BatchedSketchGeometry';
 import { useWorkingPlaneExtent } from './viewport/useWorkingPlaneExtent';
-import {scopedGraph,branchIndex} from './modelBranchIndex.js';
+import {scopedGraph} from './modelBranchIndex.js';
+import {connectionIndex} from './commands/connectionIndex.js';
 export const InteractivePlane = ({ isAltHeld }) => {
     const workingPlane = useSketchStore(s=>s.workingPlane);
     const setDraftingState = useSketchStore(s=>s.setDraftingState);
@@ -154,35 +155,32 @@ const TeeFitting = ({ nodePos, dirs, pipeR, isSelected }) => {
 };
 
 // ── GraphRenderer ──────────────────────────────────────────────────────
-export const GraphRenderer = ({ is3D, editable = true, onContext, selectedOnlyLabels = false,labelBudget=0,branchId=null,chunkSize=0 }) => {
+export const GraphRenderer = React.memo(function GraphRenderer({ is3D, editable = true, onContext, selectedOnlyLabels = false,labelBudget=0,branchId=null,chunkSize=0 }) {
     const allNodes = useSketchStore(s => s.nodes);
     const allSegments = useSketchStore(s => s.segments);
     const source=useSketchStore(s=>s.sourceModel);
     const {nodes,segments}=useMemo(()=>scopedGraph(allNodes,allSegments,source,branchId),[allNodes,allSegments,source,branchId]);
-    const scope=useMemo(()=>branchId?branchIndex(allNodes,allSegments,source).get(branchId):null,[allNodes,allSegments,source,branchId]);
-    const fittingNodes=useMemo(()=>Object.entries(nodes).filter(([,n])=>(n.type==='elbow'||n.type==='tee')&&!n.meta?.catalogueTeeGroup),[nodes]);
-    const gridSize=useSketchStore(s=>s.gridSize);
-    const selectedNodeId = useSketchStore(s => s.selectedNodeId);
-
-    // Build node → connected segments map
-    const nodeConnections = useMemo(() => {
-    const map = {};
-    allSegments.forEach(seg => {
-        if (!map[seg.startNode]) map[seg.startNode] = [];
-        if (!map[seg.endNode])   map[seg.endNode]   = [];
-        map[seg.startNode].push({ seg, isStart: true });
-        map[seg.endNode].push({ seg, isStart: false });
-    });
-    return map;
-    }, [allSegments]);
-
     return (
         <group>
             <BatchedSketchGeometry nodes={nodes} segments={segments} is3D={is3D} editable={editable} onContext={onContext} chunkSize={chunkSize}/>
 
-            {/* ── Node-based fittings ── */}
+            <LegacyNodeFittings nodes={nodes} allNodes={allNodes} allSegments={allSegments} is3D={is3D}/>
+            <SketcherAnnotations is3D={is3D} selectedOnly={selectedOnlyLabels} labelBudget={labelBudget} visibleGraph={{nodes,segments}} />
+
+            {/* Phantom Drawing Segment */}
+            {editable&&<DraftingPhantom visibleNodes={nodes}/>}
+        </group>
+    );
+});
+
+const LegacyNodeFittings=React.memo(function LegacyNodeFittings({nodes,allNodes,allSegments,is3D}){
+ const fittingNodes=useMemo(()=>Object.entries(nodes).filter(([,n])=>(n.type==='elbow'||n.type==='tee')&&!n.meta?.catalogueTeeGroup),[nodes]);
+ const gridSize=useSketchStore(s=>s.gridSize);
+ const selectedNodeId=useSketchStore(s=>{const id=s.selectedNodeId,n=nodes[id];return n&&(n.type==='elbow'||n.type==='tee')?id:null;});
+ if(!fittingNodes.length)return null;
+ return <group>
             {fittingNodes.map(([id, node]) => {
-                const conns = nodeConnections[id] || [];
+                const conns = (connectionIndex(allSegments).byNode.get(id)||[]).map(seg=>({seg,isStart:seg.startNode===id}));
                 const nodePos = node.pos;
                 const connectedBores = conns.map(c => {
                     return Number(c.seg?.properties?.pipe?.od_mm??c.seg?.properties?.od_mm);
@@ -229,14 +227,8 @@ export const GraphRenderer = ({ is3D, editable = true, onContext, selectedOnlyLa
                 return null;
             })}
 
-            <SketcherAnnotations is3D={is3D} selectedOnly={selectedOnlyLabels} labelBudget={labelBudget} visibleGraph={{nodes,segments}} />
-
-            {/* Phantom Drawing Segment */}
-            {editable&&<DraftingPhantom visibleNodes={nodes}/>}
-        </group>
-    );
-};
-
+ </group>;
+});
 
 // Isolate high-frequency pointer drafting updates from the canonical scene subtree.
 function DraftingPhantom({visibleNodes}){

@@ -39,3 +39,15 @@ export function reconcileReferencePort(state,link,targetId,limit,reason){
  const tx=multiSpanTransaction(state,[{id:s.id,segments:[replacement]}],{[c.sourceId]:null,[targetId]:{...target,meta}});
  return tx?{...tx,selectedNodeId:targetId}:null;
 }
+
+// Imported exact is historical evidence. Verify both branches still own the
+// same live port after deletion, splitting or other topology edits.
+export function liveReferenceState(nodes,segments,link,review){
+ const explicit=referenceEvidence(review,link);
+ if(explicit)return {status:'CONNECTED_EXPLICIT',nodeId:explicit.liveNodeId};
+ if(link.status!=='exact')return {status:'UNRESOLVED'};
+ const a=link.canonicalSourceNode??link.sourceNode,b=link.canonicalTargetNode??link.targetNode;
+ const adjacent=connectionIndex(segments).byNode.get(a)||[];
+ if(a&&a===b&&nodes[a]&&adjacent.some(s=>branchOf(s)===link.branchId)&&adjacent.some(s=>branchOf(s)===link.targetBranchId))return {status:'CONNECTED_SOURCE_EXACT',nodeId:a};
+ return {status:'SOURCE_EXACT_NO_LONGER_CONNECTED'};
+}

@@ -17,3 +17,13 @@ export function splitStraightPipe(state,id,distanceMm){
  const tx=multiSpanTransaction(state,[{id,segments:[first,second]}],{[port]:{type:'free',pos:position,meta:{derivedFromSegmentId:id,...(branch?{sourceBranchId:branch}:{})}}});
  return tx?{...tx,selectedNodeId:port}:null;
 }
+
+// World-space hit projected onto the live axis, not the cylinder surface.
+export function splitDistanceAtPoint(state,id,point){
+ const s=connectionIndex(state.segments).byId.get(id);
+ if(!s||rigidSpan(s)||!Array.isArray(point)||point.length!==3||!point.every(Number.isFinite))return null;
+ const a=state.nodes[s.startNode]?.pos,b=state.nodes[s.endNode]?.pos;if(!a||!b)return null;
+ const v=b.map((x,i)=>x-a[i]),L=Math.hypot(...v);if(!(L>0))return null;
+ const distance=v.reduce((sum,x,i)=>sum+x*(point[i]-a[i]),0)/L;
+ return Number.isFinite(distance)&&distance>0&&distance<L?distance:null;
+}

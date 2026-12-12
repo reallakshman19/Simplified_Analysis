@@ -1,5 +1,5 @@
 import {liveSupportCustody} from '../commands/liveSupportCustody.js';
-import {referenceReviewIndex,referenceEvidence} from '../commands/sourceReferenceReview.js';
+import {referenceReviewIndex,liveReferenceState} from '../commands/sourceReferenceReview.js';
 import {connectionIndex} from '../commands/connectionIndex.js';
 import {selectedNodeIds} from '../commands/nodePatchHistory.js';
 import {sketcherToCanonicalGeometry} from '../../core/geometry/adapters/sketcherToCanonicalGeometry.js';
@@ -17,7 +17,7 @@ export function buildSketchAnalysisInput(state,scope='FULL_MODEL'){
  const geometry=sketcherToCanonicalGeometry(nodes,segments,{source:'sketcher',unit:'mm',plane:state.workingPlane,designTemperature_F:state.designTemperature});
  const branches=new Set(segments.map(s=>s.properties?.sourceBranchId).filter(Boolean));
  const review=referenceReviewIndex(nodes,segments);
- for(const l of state.sourceModel?.links||[])if(l.status!=='exact'&&!referenceEvidence(review,l)&&(scope==='FULL_MODEL'||branches.has(l.branchId)||branches.has(l.targetBranchId)))geometry.diagnostics.push({severity:'warn',code:'ANALYSIS_SOURCE_REFERENCE_UNRESOLVED',message:l.branchId+' '+l.field+' '+l.reference+' remains unresolved; no analytical connection inferred.'});
+ for(const l of state.sourceModel?.links||[]){if(scope!=='FULL_MODEL'&&!branches.has(l.branchId)&&!branches.has(l.targetBranchId))continue;const status=liveReferenceState(nodes,segments,l,review);if(!status.status.startsWith('CONNECTED_'))geometry.diagnostics.push({severity:'warn',code:'ANALYSIS_SOURCE_REFERENCE_UNRESOLVED',message:l.branchId+' '+l.field+' '+l.reference+' '+status.status+'; no analytical connection inferred.'});}
  const custody=liveSupportCustody(state.nodes,state.segments,state.sourceModel).filter(r=>scope==='FULL_MODEL'||branches.has(r.branchId)||r.owners.some(o=>nodes[o.id]));
  const counts={connected:custody.filter(r=>r.status==='CONNECTED').length,unattached:custody.filter(r=>r.status==='UNATTACHED').length,missing:custody.filter(r=>r.status==='NO_LIVE_NODE').length,duplicate:custody.filter(r=>r.status==='DUPLICATE').length,unassigned:custody.filter(r=>r.status==='CONNECTED'&&!r.restraintAssigned).length};
  if(counts.unattached||counts.missing||counts.duplicate||counts.unassigned)geometry.diagnostics.push({severity:'warn',code:'ANALYSIS_SOURCE_SUPPORT_CUSTODY',message:'Source support review: '+counts.unattached+' unattached, '+counts.missing+' missing, '+counts.duplicate+' duplicate, '+counts.unassigned+' connected without assigned restraint. No restraint inferred.',data:counts});
