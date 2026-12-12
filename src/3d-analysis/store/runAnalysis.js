@@ -31,16 +31,64 @@ export function withRunsPaused(fn) {
   try { return fn(); } finally { paused -= 1; }
 }
 
+function cancelWorkers() {
+  cancelBackgroundSupportLoads();
+  cancelNozzleRun();
+  cancelFlangeRun();
+  cancelCodeStressRun();
+}
+
+function emptyResults() {
+  return {
+    overallResult: null, legResults: [], nodeResults: [], criticalNode: null, lumpedResult: null, solverDiagnostics: [],
+    nozzleChecks: null, codeStress: null, flangeChecks: null, modesResult: null, supportLoads: null,
+  };
+}
+
 export function createRunAnalysis(set, get) {
-  return function runAnalysis() {
+  return function runAnalysis({ previewOnly = false, manual = false } = {}) {
     if (paused > 0) return;
-    cancelBackgroundSupportLoads();
-    cancelNozzleRun();
-    cancelFlangeRun();
-    cancelCodeStressRun();
+    cancelWorkers();
     const revision = (get().analysisRevision || 0) + 1;
-    set({ analysisRevision: revision, backgroundRun: null });
     get().clearLog();
+    set({
+      ...(previewOnly || manual ? emptyResults() : { supportLoads: null }),
+      analysisRevision: revision,
+      backgroundRun: null,
+      importPreview: previewOnly || (manual && get().importPreview),
+      runActivity: previewOnly ? null : { revision, status: 'running' },
+    });
+    if (previewOnly || manual) useAppStore.getState().markResultsStale();
+    if (previewOnly) return;
+
+    const finish = () => {
+      if (get().analysisRevision !== revision) return;
+      try {
+        set({ importPreview: false });
+        executeAnalysis(revision);
+        if (get().analysisRevision === revision) set({ runActivity: { revision, status: 'done' } });
+      } catch (error) {
+        if (get().analysisRevision !== revision) return;
+        cancelWorkers();
+        set({
+          ...emptyResults(),
+          overallResult: 'ERROR',
+          backgroundRun: null,
+          runActivity: { revision, status: 'failed', message: error?.message || String(error) },
+        });
+        useAppStore.getState().markResultsStale();
+      }
+    };
+    // Give the toolbar and Results time to paint before running the synchronous calculations.
+    // Edits continue to run synchronously, and a newer revision supersedes a queued manual run.
+    if (manual && typeof requestAnimationFrame === 'function') {
+      requestAnimationFrame(() => requestAnimationFrame(finish));
+    } else {
+      finish();
+    }
+  };
+
+  function executeAnalysis(revision) {
     const { nodes, segments, params, includeSIF, fittingData, importDiagnostics, expansionRule, calcMethod, forceConvention, ignoreShortDrops, frictionFactor, verticalAxis } = get();
     const resolvedSettings = useAppStore.getState().getResolvedEngineeringSettings();
     const lumped = isLumpedMethod(calcMethod);
@@ -150,8 +198,9 @@ export function createRunAnalysis(set, get) {
       supportLoads = loads;
       if (sharesLoads) set({ codeStress: codeStressOf(loads, segments) });
       publish();
+      set({ supportLoads: loads });
     };
     publishLoads(solveSupportLoadsCached(model, supportLoadOptions));
     startBackgroundSupportLoads({ get, set, revision, model, options: supportLoadOptions, shown: supportLoads, publish: publishLoads });
-  };
+  }
 }

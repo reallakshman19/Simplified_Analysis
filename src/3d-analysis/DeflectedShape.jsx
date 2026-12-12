@@ -2,13 +2,12 @@ import React, { useMemo } from 'react';
 import { Line } from '@react-three/drei';
 import { Waves } from 'lucide-react';
 import { useAnalysisStore } from './AnalysisStore';
-import { useAppStore } from '../store/appStore';
 import { useViewOptions } from './view/viewOptions.js';
 import { autoScale, deflectedPoints, largestMovement } from './view/deflectedShape.js';
 
 /** Node movements of the frame's weight case, when the chosen support-load method is a frame. */
 function useFrameMovement() {
-  const supportLoads = useAppStore((s) => s.activeReportContext?.result?.supportLoads);
+  const supportLoads = useAnalysisStore((s) => s.supportLoads);
   const nodes = useAnalysisStore((s) => s.nodes);
   return useMemo(() => {
     const displacements = supportLoads?.pending ? null : supportLoads?.frame?.nodeDisplacements;

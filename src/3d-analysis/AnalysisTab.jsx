@@ -1,8 +1,10 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { useShallow } from 'zustand/react/shallow';
 import {
   Activity,
   ChevronDown,
   ChevronUp,
+  ClipboardCheck,
   FlaskConical,
   FileInput,
   FolderOpen,
@@ -19,7 +21,12 @@ import { EXPANSION_RULES } from '../core/solvers/gc3d/expansionRules.js';
 import { CALC_METHODS, isLumpedMethod, isCodeStressMethod } from '../core/solvers/gc3d/calcMethods.js';
 import { METHOD_GROUPS, methodsOf } from './methods/registry.js';
 import CodeStressCard from './CodeStressCard.jsx';
-import { LumpedRouteResultPanel } from './LumpedRouteResultPanel';
+import { ModelBrowser } from './ModelBrowser.jsx';
+import ResultsPanel from './ResultsPanel.jsx';
+import RunFeedback from './RunFeedback.jsx';
+import ErrorCheckPanel from './ErrorCheckPanel.jsx';
+import FloatingWindow from './FloatingWindow.jsx';
+import { buildErrorCheck } from './model/errorCheck.js';
 import { MOCK_MODELS, loadMockModel } from './mockModels.js';
 import { buildCalc3DProject, parseCalc3DProject } from './project/calc3DProject.js';
 import { downloadTextFile } from '../core/pcfx/pcfxFileUtils.js';
@@ -29,6 +36,7 @@ import { ConfigPanel } from './ConfigPanel';
 import { DebugConsole } from './DebugConsole';
 import { DebugTable } from './DebugTable';
 import { ModelContractPanel } from './ModelContractPanel';
+import GeometryTable from './GeometryTable.jsx';
 import SupportLoadToolbar from './SupportLoadToolbar.jsx';
 import { analysisToSketcher } from './project/analysisToSketcher.js';
 import { sketcherToCanonicalGeometry } from '../core/geometry/adapters/sketcherToCanonicalGeometry.js';
@@ -39,8 +47,23 @@ import { statusWords } from './run/statusWords.js';
 const MIN_DOCK_WIDTH = 340;
 const MAX_DOCK_WIDTH = 560;
 
+function CurrentErrorCheck({ sketchRevision, onLocate, onReturnToSketcher }) {
+  const input = useAnalysisStore(useShallow(state => ({
+    nodes: state.nodes, segments: state.segments, fittingData: state.fittingData, params: state.params,
+    verticalAxis: state.verticalAxis, calcMethod: state.calcMethod, supportLoadMethod: state.supportLoadMethod,
+    codeBasis: state.codeBasis, frictionFactor: state.frictionFactor, ignoreShortDrops: state.ignoreShortDrops, weightDefaults: state.weightDefaults,
+    importDiagnostics: state.importDiagnostics, sketcherInput: state.sketcherInput,
+    runActivity: state.runActivity, analysisRevision: state.analysisRevision, overallResult: state.overallResult,
+    solverDiagnostics: state.solverDiagnostics, supportLoads: state.supportLoads,
+    codeStress: state.codeStress, flangeChecks: state.flangeChecks,
+  })));
+  const report = useMemo(() => buildErrorCheck({ ...input, sketchRevision }), [input, sketchRevision]);
+  return <ErrorCheckPanel report={report} onLocate={onLocate} onReturnToSketcher={onReturnToSketcher} />;
+}
+
 export const AnalysisTab = () => {
   const {
+    importPreview,
     segments,
     nodeResults,
     overallResult,
@@ -55,13 +78,39 @@ export const AnalysisTab = () => {
     dataGridCollapsed,
     toggleDataGrid,
     runAnalysis,
+    runActivity,
     selectedSegmentIds,
     selectedNodeId,
-  } = useAnalysisStore();
+  } = useAnalysisStore(useShallow(state => ({
+    importPreview: state.importPreview,
+    segments: state.segments,
+    nodeResults: state.nodeResults,
+    overallResult: state.overallResult,
+    includeSIF: state.includeSIF,
+    setIncludeSIF: state.setIncludeSIF,
+    expansionRule: state.expansionRule,
+    setExpansionRule: state.setExpansionRule,
+    calcMethod: state.calcMethod,
+    setCalcMethod: state.setCalcMethod,
+    colorMode: state.colorMode,
+    setColorMode: state.setColorMode,
+    dataGridCollapsed: state.dataGridCollapsed,
+    toggleDataGrid: state.toggleDataGrid,
+    runAnalysis: state.runAnalysis,
+    runActivity: state.runActivity,
+    selectedSegmentIds: state.selectedSegmentIds,
+    selectedNodeId: state.selectedNodeId,
+  })));
 
   const [dockCollapsed, setDockCollapsed] = useState(false);
   const [paramsOpen, setParamsOpen] = useState(false);
+  const [errorCheckOpen, setErrorCheckOpen] = useState(false);
+  const [foreground, setForeground] = useState('params');
+  const workspace = useRef(null);
+  const paramsBounds = useRef(null);
+  const errorCheckBounds = useRef(null);
   const [projectMessage, setProjectMessage] = useState(null);
+  const [resultsJump, setResultsJump] = useState(null);
   // S9b: a 3D Solver project opened from Pipe Solver lands here with its notes.
   const openNotice = useAnalysisStore((s) => s.openNotice);
   useEffect(() => {
@@ -112,9 +161,7 @@ export const AnalysisTab = () => {
   const resizingRef = useRef(false);
 
   const summaryRef = useRef(null);
-  const supportRef = useRef(null);
   const propertiesRef = useRef(null);
-  const stressRef = useRef(null);
   const reportRef = useRef(null);
   const consoleRef = useRef(null);
 
@@ -146,17 +193,32 @@ export const AnalysisTab = () => {
   }, []);
 
   useEffect(() => {
-    if (!paramsOpen) return undefined;
+    if (!paramsOpen && !errorCheckOpen) return undefined;
     const onKeyDown = (event) => {
-      if (event.key === 'Escape') setParamsOpen(false);
+      if (event.key !== 'Escape' || event.defaultPrevented) return;
+      if (errorCheckOpen && (!paramsOpen || foreground === 'error-check')) setErrorCheckOpen(false);
+      else setParamsOpen(false);
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [paramsOpen]);
+  }, [paramsOpen, errorCheckOpen, foreground]);
 
   const sketcherInput=useAnalysisStore(s=>s.sketcherInput);
   const currentSketchRevision=useSketchStore(s=>s.modelRevision);
   const hasGeometry = segments.length > 0;
+  const openErrorCheck = () => {
+    setForeground('error-check');
+    setErrorCheckOpen(true);
+  };
+  const locateFinding = ({ kind, id }) => {
+    const state = useAnalysisStore.getState();
+    if (kind === 'node' && state.nodes[id]) state.setSelectedNode(id);
+    else if (kind === 'segment' && state.segments.some(segment => segment.id === id)) state.toggleSegmentSelection(id, false);
+    else return;
+    state.setCameraViewMode('selected');
+    setErrorCheckOpen(false);
+    scrollToSection(propertiesRef);
+  };
   const headerBadgeStatus = overallResult || (hasGeometry ? 'READY' : 'NOT_RUN');
   const headerWords = overallResult ? statusWords(overallResult) : null; // S3 passes the missing items
 
@@ -167,7 +229,7 @@ export const AnalysisTab = () => {
   );
 
   const stressSection = (
-    <section ref={stressRef} className="ws-card">
+    <section className="ws-card">
       <div
         role="button"
         tabIndex={0}
@@ -222,13 +284,18 @@ export const AnalysisTab = () => {
         <div className="flex flex-wrap items-center gap-2.5">
           <button
             type="button"
-            onClick={runAnalysis}
-            disabled={!hasGeometry}
+            onClick={() => runAnalysis({ manual: true })}
+            disabled={!hasGeometry || runActivity?.status === 'running'}
             className="ws-btn ws-btn-sm ws-btn-primary"
             title={hasGeometry ? 'Run 3D guided cantilever & support load screening' : 'Load piping geometry first'}
           >
             <Play size={12} aria-hidden="true" />
-            <span>Run</span>
+            <span>{runActivity?.status === 'running' ? 'Running…' : 'Run'}</span>
+          </button>
+
+          <button type="button" className="ws-btn ws-btn-sm" aria-haspopup="dialog"
+            onClick={openErrorCheck} title="Review model inputs and calculation diagnostics">
+            <ClipboardCheck size={13} aria-hidden="true" /> Error Check
           </button>
 
           <label className="flex items-center gap-1.5 text-xs text-slate-200">
@@ -363,7 +430,7 @@ export const AnalysisTab = () => {
           <button
             type="button"
             data-testid="3d-simplified-params-toggle"
-            onClick={() => setParamsOpen((prev) => !prev)}
+            onClick={() => { setForeground('params'); setParamsOpen(open => !open); }}
             title="Edit process, material, and corrosion parameters"
             className={`ws-btn ws-btn-sm ${paramsOpen ? 'ws-btn-primary' : ''}`}
           >
@@ -382,6 +449,8 @@ export const AnalysisTab = () => {
           </button>
         </div>
       </div>
+
+      <RunFeedback onReviewDiagnostics={openErrorCheck} />
 
       {sketcherInput&&<div role="status" className={'px-3 py-1 text-xs '+(sketcherInput.revision!==currentSketchRevision?'bg-amber-950 text-amber-200':'text-slate-300')} data-testid="3d-sketcher-revision">{sketcherInput.revision!==currentSketchRevision?'Upstream sketch changed; analysis is from an earlier model. Re-send the current system to update.':'Sketch revision '+sketcherInput.revision+' · '+sketcherInput.scope}</div>}
       {/* Mock test models: one click loads a [SIMULATED] model, for testing. */}
@@ -420,9 +489,12 @@ export const AnalysisTab = () => {
         </div>
       )}
 
-      {/* True CAD Split Workspace: Viewport (Left/Center) + Docked Inspector (Right) */}
-      <div className="flex-1 min-h-0 flex flex-row overflow-hidden relative">
-        <AnalysisCanvas />
+      <div ref={workspace} data-testid="3d-calc-workspace" className="flex-1 min-h-0 flex flex-row overflow-hidden relative">
+        <ModelBrowser onInspect={() => scrollToSection(propertiesRef)} />
+        <div className="flex flex-1 min-w-0 min-h-0 flex-col">
+          <AnalysisCanvas />
+          <ResultsPanel stressSection={stressSection} jump={resultsJump} />
+        </div>
 
         {!dockCollapsed && (
           <div
@@ -459,9 +531,9 @@ export const AnalysisTab = () => {
               <div className="flex items-center justify-between gap-0.5 px-2 py-1.5 bg-[#0b1120] border-b border-slate-800 shrink-0">
                 {[
                   ['Summary', summaryRef],
-                  ['Supports', supportRef],
+                  ['Supports', () => setResultsJump({ section: 'support' })],
                   ['Properties', propertiesRef],
-                  ['Stress', stressRef],
+                  ['Stress', () => setResultsJump({ section: 'stress' })],
                   ['Export', reportRef],
                   ['Console', consoleRef],
                 ].map(([label, targetRef]) => {
@@ -471,7 +543,7 @@ export const AnalysisTab = () => {
                     <button
                       key={label}
                       type="button"
-                      onClick={() => scrollToSection(targetRef)}
+                      onClick={() => typeof targetRef === 'function' ? targetRef() : scrollToSection(targetRef)}
                       className={`px-1.5 py-1 rounded text-[11px] font-semibold whitespace-nowrap cursor-pointer transition-colors ${
                         isPropsActive
                           ? 'bg-blue-600/30 text-sky-300 border border-blue-500/50'
@@ -486,13 +558,17 @@ export const AnalysisTab = () => {
 
               {/* Scrollable Inspector Stack */}
               <div className="flex-1 min-h-0 overflow-y-auto p-3 space-y-3 custom-scrollbar">
-                <LumpedRouteResultPanel />
-                <ModelContractPanel
+                {importPreview ? <>
+                  <section ref={summaryRef} className="ws-card p-3 space-y-2 text-xs text-slate-200">
+                    <p role="status" data-testid="3d-calc-import-preview">Full model loaded for review. Use Run to check the model, or return to Sketcher and use Analyze selected connected system.</p>
+                    <GeometryTable />
+                  </section>
+                  {propertiesSection}
+                </> : <ModelContractPanel
                   onJumpToProperties={() => scrollToSection(propertiesRef)}
-                  sectionRefs={{ summaryRef, supportRef, reportRef }}
+                  sectionRefs={{ summaryRef, reportRef }}
                   propertiesSection={propertiesSection}
-                  stressSection={stressSection}
-                />
+                />}
 
                 <div ref={consoleRef}>
                   <DebugConsole />
@@ -502,33 +578,22 @@ export const AnalysisTab = () => {
           )}
         </aside>
 
-        {/* Solver Parameters Slide-Over Drawer */}
-        {paramsOpen && (
-          <div
-            role="dialog"
-            aria-label="3D Solver Process and Material Parameters"
-            className="absolute top-3 right-3 z-30 w-96 max-w-[calc(100%-24px)] max-h-[calc(100%-24px)] ws-card flex flex-col shadow-2xl"
-            style={{ boxShadow: 'var(--ws-shadow-popover)' }}
-          >
-            <div className="ws-card-header">
-              <span className="flex items-center gap-1.5">
-                <SlidersHorizontal size={13} className="text-sky-400" />
-                <span>3D Solver Parameters</span>
-              </span>
-              <button
-                type="button"
-                onClick={() => setParamsOpen(false)}
-                aria-label="Close parameters"
-                className="ws-btn ws-btn-sm ws-btn-ghost p-1"
-              >
-                <X size={13} />
-              </button>
-            </div>
-            <div className="flex-1 min-h-0 overflow-y-auto p-3 custom-scrollbar">
-              <ConfigPanel compact />
-            </div>
+        {paramsOpen && <FloatingWindow workspace={workspace} positionMemory={paramsBounds}
+          title="3D Solver Parameters" closeLabel="Close parameters" testId="3d-calc-params-panel" width={384} height={600}
+          icon={<SlidersHorizontal size={13} className="shrink-0 text-sky-400" aria-hidden="true" />}
+          active={foreground === 'params'} onActivate={() => setForeground('params')} onClose={() => setParamsOpen(false)}>
+          <div className="p-3">
+            <ConfigPanel compact />
           </div>
-        )}
+        </FloatingWindow>}
+
+        {errorCheckOpen && <FloatingWindow workspace={workspace} positionMemory={errorCheckBounds}
+          title="Engineering Error Check" closeLabel="Close Error Check" testId="3d-calc-error-check-panel" width={900} height={600} center
+          icon={<ClipboardCheck size={14} className="shrink-0 text-sky-400" aria-hidden="true" />}
+          active={foreground === 'error-check'} onActivate={() => setForeground('error-check')} onClose={() => setErrorCheckOpen(false)}>
+          <CurrentErrorCheck sketchRevision={currentSketchRevision} onLocate={locateFinding}
+            onReturnToSketcher={sketcherInput ? () => useAppStore.getState().setActiveTab('sketcher') : undefined} />
+        </FloatingWindow>}
       </div>
     </div>
   );

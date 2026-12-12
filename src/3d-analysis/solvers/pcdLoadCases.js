@@ -65,7 +65,7 @@ export function loadCaseInput(model = {}, { verticalAxis = 'Z', params = {}, mov
     cases.push({ id: 'OCC', kind: 'OCCASIONAL', category: 'OCCASIONAL', occasionalIncludesSustained: true, settings: { thermalStrain: 0, accelerationMmS2: acceleration.map((a, i) => a + g[i] * G_MM_S2) } });
   }
   const pressure = { internalMPa: Math.max(0, Number(pressure_MPa) || 0), axialBasis: 'CLOSED_END_EXTENSION' };
-  const baseSettings = { accelerationMmS2: acceleration, modulusMPa: E_MPa, thermalStrain, thermalEnabled: true, fluidDensityKgM3: 0, insulationMm: 0, linearSolver: 'dense', nodeOverrides, pressure };
+  const baseSettings = { accelerationMmS2: acceleration, modulusMPa: E_MPa, thermalStrain, thermalEnabled: true, fluidDensityKgM3: 0, insulationMm: 0, linearSolver: 'auto', nodeOverrides, pressure };
   let geometry = { ...input.geometry, nodes }, corners = new Map();
   if (elbows !== 'CHORDS') {
     // A corner with a support, movement or point mass stays sharp (S6c, pcdArcs.js).
