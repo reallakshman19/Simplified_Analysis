@@ -171,7 +171,8 @@ function buildComponentSegmentProperties(pipeProperties = {}, masterProps = {}, 
 export const useSketchStore = create((set, get) => ({
   history: { past: [], future: [] },
   saveSnapshot: () => set((state) => {
-      const snapshot = cloneJson(sketchGraph(state));
+      const {sourceModel,...graph}=sketchGraph(state);
+      const snapshot = {...cloneJson(graph),sourceModel}; // raw source custody shared; editing commands do not mutate it
       return {
           history: {
               past: [...state.history.past, snapshot],
@@ -928,7 +929,7 @@ export const useSketchStore = create((set, get) => ({
       nodes: result.nodes,
       segments: result.segments,
       sourceModel:null,
-      history: { past: [...state.history.past, cloneJson({ ...sketchGraph(state), sketchSettings: sketchSettings(state) })], future: [] },
+      history: { past: [...state.history.past, { ...cloneJson({nodes:state.nodes,segments:state.segments,sketchSettings:sketchSettings(state)}),sourceModel:state.sourceModel }], future: [] },
       selectedNodeId: null,
       selectedSegmentId: null,
       selectedItems: { nodes: [], segments: [] },
@@ -963,7 +964,7 @@ export const useSketchStore = create((set, get) => ({
   // Centralized interaction handler for the canvas
   handleInteractionClick: (ePoint, targetNodeId, shiftKey, isAltHeld) => {
       const state = get();
-      const { activeTool, draftingState, resolve3DPoint, createNode, createSegment, setSelectedNodeId, updateNode, nodes } = state;
+      const { activeTool, createNode, setSelectedNodeId, updateNode } = state;
 
       const target=state.resolveDraftingTarget(ePoint,targetNodeId,shiftKey,isAltHeld);
       if(!target)return;

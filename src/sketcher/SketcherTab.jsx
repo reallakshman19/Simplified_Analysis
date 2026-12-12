@@ -138,7 +138,7 @@ export const SketcherTab = () => {
                 )}
 
                 <ErrorBoundary>
-                    <Canvas frameloop="demand" data-testid="sketcher-main-canvas" style={{ cursor: activeTool !== 'select' || boxSelect ? 'crosshair' : 'default' }}>
+                    <Canvas frameloop="demand" tabIndex={0} data-testid="sketcher-main-canvas" style={{ cursor: activeTool !== 'select' || boxSelect ? 'crosshair' : 'default' }}>
                         <SketchViewportCamera view={view} request={request} selectionMode={boxSelect} orbitMode={orbitMode}/>
                         <MarqueeSelection enabled={boxSelect} onComplete={finishBox}/>
                         <DynamicGrid workingPlane={workingPlane} />

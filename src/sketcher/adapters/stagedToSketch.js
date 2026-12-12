@@ -1,5 +1,6 @@
 // Managed-stage source adapter. Exact coordinates are joined only within a branch.
 // Branch cross-links and component-specific physical geometry remain explicit diagnostics.
+import {reconcileStagedLinks} from './stagedBranchLinks.js';
 const point=p=>p&&[p.x,p.y,p.z].every(Number.isFinite)?[p.x,p.y,p.z]:null;
 const numeric=v=>v!==null&&v!==undefined&&v!==''&&Number.isFinite(Number(v))?Number(v):null;
 export function stagedToSketch(data){
@@ -29,6 +30,10 @@ export function stagedToSketch(data){
       if(!row.entityIds.length)diagnostics.push({severity:'warn',code:'SOURCE_RECORD_NO_GEOMETRY',recordId:id,message:id+' retained without usable coordinates'});
     }
   }
-  diagnostics.push({severity:'warn',code:'BRANCH_LINKS_NOT_INFERRED',message:'Cross-branch connections are not inferred from coordinate coincidence; review HREF/TREF explicitly.'});
-  return {nodes,segments,sourceModel:{schema:data.schema,branches,records},diagnostics,summary:{branches:branches.length,records:records.length,represented:records.filter(r=>r.entityIds.length).length,unrepresented:records.filter(r=>!r.entityIds.length).length}};
+  const recordsById=new Map(records.map(r=>[r.id,r]));
+  const links=reconcileStagedLinks(nodes,segments,branches,records);
+  for(const l of links)if(l.status!=='exact')diagnostics.push({severity:'warn',code:'BRANCH_LINK_UNRESOLVED',message:l.branchId+' '+l.field+' '+l.status,link:l});
+  for(const n of Object.values(nodes)){const ids=n.meta.sourceSupportRecords||[];if(!ids.length)continue;const types=[...new Set(ids.map(id=>recordsById.get(id)?.raw?.attributes?.SUPPORT_TYPE).filter(Boolean))];n.meta.sourceSupportTypes=types;}
+  diagnostics.push({severity:'warn',code:'BRANCH_LINKS_NOT_INFERRED',message:'Only explicit references with exact matching connected ports were joined; unresolved links are retained.'});
+  return {nodes,segments,sourceModel:{schema:data.schema,branches,records,links},diagnostics,summary:{branches:branches.length,records:records.length,represented:records.filter(r=>r.entityIds.length).length,unrepresented:records.filter(r=>!r.entityIds.length).length,exactLinks:links.filter(l=>l.status==='exact').length,unresolvedLinks:links.filter(l=>l.status!=='exact').length}};
 }

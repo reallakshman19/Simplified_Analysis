@@ -28,3 +28,17 @@ export function segmentHitsRect(a,b,rect,contained=false){
   }
   return true;
 }
+
+// Clip homogeneous coordinates against depth and positive w before projection.
+export function clipDepth(a,b){
+  let lo=0,hi=1;
+  for(const plane of [p=>p[3]+p[2],p=>p[3]-p[2],p=>p[3]-1e-9]){
+    const x=plane(a),y=plane(b);
+    if(x<0&&y<0)return null;
+    if(x<0)lo=Math.max(lo,x/(x-y));
+    if(y<0)hi=Math.min(hi,x/(x-y));
+    if(lo>hi)return null;
+  }
+  const lerp=t=>a.map((v,i)=>v+(b[i]-v)*t);
+  return [lerp(lo),lerp(hi)];
+}

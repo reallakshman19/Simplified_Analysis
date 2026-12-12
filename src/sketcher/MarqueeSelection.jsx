@@ -3,7 +3,7 @@ import { useThree } from '@react-three/fiber';
 import { Html } from '@react-three/drei';
 import * as THREE from 'three';
 import { useSketchStore } from './SketcherStore';
-import { segmentHitsRect } from './viewport/viewportMath.js';
+import { segmentHitsRect,clipDepth } from './viewport/viewportMath.js';
 
 export const MarqueeSelection=({enabled=false,onComplete})=>{
   const {gl,camera}=useThree();
@@ -24,10 +24,17 @@ export const MarqueeSelection=({enabled=false,onComplete})=>{
       const rect={left:Math.min(a[0],b[0]),right:Math.max(a[0],b[0]),top:Math.min(a[1],b[1]),bottom:Math.max(a[1],b[1])};
       const contained=b[0]>=a[0];
       const {nodes,segments,setSelectedItems,setSelectedNodeId}=useSketchStore.getState();
-      const projected=new Map();
-      for(const [id,n] of Object.entries(nodes)){const v=new THREE.Vector3(...n.pos).project(camera);if(v.z>=-1&&v.z<=1)projected.set(id,[(v.x+1)*canvas.clientWidth/2,(1-v.y)*canvas.clientHeight/2]);}
+      camera.updateMatrixWorld();
+      const matrix=new THREE.Matrix4().multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse);
+      const projected=new Map(),homogeneous=new Map();
+      const screen=p=>[(p[0]/p[3]+1)*canvas.clientWidth/2,(1-p[1]/p[3])*canvas.clientHeight/2];
+      for(const [id,n] of Object.entries(nodes)){const v=new THREE.Vector4(...n.pos,1).applyMatrix4(matrix).toArray();homogeneous.set(id,v);if(v[3]>0&&Math.abs(v[2])<=v[3])projected.set(id,screen(v));}
       const pickedNodes=[...projected].filter(([,p])=>segmentHitsRect(p,p,rect,true)).map(([id])=>id);
-      const pickedSegments=segments.filter(s=>{const p=projected.get(s.startNode),q=projected.get(s.endNode);return p&&q&&segmentHitsRect(p,q,rect,contained);}).map(s=>s.id);
+      const pickedSegments=segments.filter(s=>{
+        if(contained){const p=projected.get(s.startNode),q=projected.get(s.endNode);return p&&q&&segmentHitsRect(p,q,rect,true);}
+        const p=homogeneous.get(s.startNode),q=homogeneous.get(s.endNode),clipped=p&&q&&clipDepth(p,q);
+        return clipped&&segmentHitsRect(screen(clipped[0]),screen(clipped[1]),rect,false);
+      }).map(s=>s.id);
       setSelectedNodeId(null);setSelectedItems({nodes:pickedNodes,segments:pickedSegments});onComplete?.();
     };
     const key=e=>{if(e.key==='Escape'){cancel();onComplete?.();}};

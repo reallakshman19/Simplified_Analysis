@@ -11,7 +11,7 @@ test('typed routing, undo, real UXML import and catalogue UI',async({page},testI
   await input.fill('1000,200,300');await page.getByRole('button',{name:'Commit point'}).click();
   const snap=()=>page.evaluate(()=>{const s=window.__SIMPLIFIED_ANALYSIS_SKETCHER_STORE__.getState();return {nodes:s.nodes,segments:s.segments};});
   const graph=await snap();expect(graph.segments).toHaveLength(1);
-  await page.keyboard.press('Escape');await page.locator('canvas').first().click({position:{x:30,y:30},button:'middle'});await page.keyboard.press('Control+z');
+  await page.keyboard.press('Escape');await page.getByTestId('sketcher-fit-all').click();await page.keyboard.press('Control+z');
   expect((await snap()).segments).toHaveLength(0);await page.keyboard.press('Control+y');expect(await snap()).toEqual(graph);
   await testInfo.attach('typed-routing',{body:await page.screenshot(),contentType:'image/png'});
   await page.getByTestId('sketcher-source-import').setInputFiles(path.resolve('tests/fixtures/uxml/glb-pcf-route-z.uxml'));
