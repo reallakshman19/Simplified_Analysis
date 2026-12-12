@@ -1,3 +1,5 @@
+import {localRenderPoint,renderOrigin} from './localRenderOrigin.js';
+import {SourceElbowBodies,sourceElbowRenderGroups} from './SourceElbowBodies.jsx';
 import React, { useLayoutEffect, useMemo, useRef } from 'react';
 import { useThree } from '@react-three/fiber';
 import * as THREE from 'three';
@@ -54,8 +56,10 @@ function NodeBatch({ entries, type, is3D, editable, onContext }) {
     const m=mesh.current,old=previous.current;
     const changed=old&&old.mesh===m&&old.size===size?nodeSlots(old.entries,entries):null;
     const slots=changed??entries.map((_,i)=>i),matrix=new THREE.Matrix4();
-    updateMatrices(m,slots,changed===null,i=>matrix.makeTranslation(...entries[i][1].pos));
-    previous.current={mesh:m,entries,size};if(slots.length)invalidate();
+    const origin=changed===null?renderOrigin(entries[0]?.[1]?.pos):old.origin;
+    if(changed===null){m.position.set(...origin);m.updateMatrixWorld(true);}
+    updateMatrices(m,slots,changed===null,i=>matrix.makeTranslation(...localRenderPoint(entries[i][1].pos,origin)));
+    previous.current={mesh:m,entries,size,origin};if(slots.length)invalidate();
   },[entries,size,invalidate]);
   const selectedSet=useMemo(()=>new Set(multi),[multi]);
   useInstanceColors(mesh,entries,([id])=>id===selected||selectedSet.has(id)?'#38bdf8':id===snapped?'#facc15':nodeColor[type]||nodeColor.free,invalidate);
@@ -105,15 +109,17 @@ function PipeBatch({ entries, nodes, adjacency, editable, onContext }) {
     const m=mesh.current,old=previous.current,full=!old||old.mesh!==m||old.entries!==entries;
     const slots=full?entries.map((_,i)=>i):affectedSegmentSlots(adjacency,changedNodePositions(old.nodes,nodes));
     const matrix=new THREE.Matrix4(),q=new THREE.Quaternion();
+    const origin=full?renderOrigin(nodes[entries[0]?.startNode]?.pos):old.origin;
+    if(full){m.position.set(...origin);m.updateMatrixWorld(true);}
     updateMatrices(m,slots,full,i=>{
       const item=entries[i],pa=nodes[item.startNode]?.pos,pb=nodes[item.endNode]?.pos;
       if(!pa||!pb)return matrix.makeScale(0,0,0);
-      const a=new THREE.Vector3(...pa),b=new THREE.Vector3(...pb),d=b.clone().sub(a),length=d.length();
+      const a=new THREE.Vector3(...localRenderPoint(pa,origin)),b=new THREE.Vector3(...localRenderPoint(pb,origin)),d=b.clone().sub(a),length=d.length();
       if(!length)return matrix.makeScale(0,0,0).setPosition(a);
       q.setFromUnitVectors(axisY,d.normalize());
       return matrix.compose(a.lerp(b,.5),q,new THREE.Vector3(item.radius,length,item.radius));
     });
-    previous.current={mesh:m,entries,nodes};if(slots.length)invalidate();
+    previous.current={mesh:m,entries,nodes,origin};if(slots.length)invalidate();
   },[entries,nodes,adjacency,invalidate]);
   const selectedSet=useMemo(()=>new Set(multi),[multi]);
   useInstanceColors(mesh,entries,item=>item.id===selected||selectedSet.has(item.id)?'#f59e0b':item.fitting?'#32cd32':item.unknownOD?'#b4a284':'#94a3b8',invalidate);
@@ -127,12 +133,13 @@ export function BatchedSketchGeometry({nodes,segments,is3D,editable,onContext}){
   // This radius is a display symbol, not an inferred engineering diameter.
   const schematicRadius=gridSize*.4;
   const groups=useMemo(()=>{const g={};for(const entry of Object.entries(nodes)){const type=entry[1].type||'free';(g[type]??=[]).push(entry);}return g;},[nodes]);
-  const pipeSegments=useMemo(()=>is3D?segments.filter(s=>!hasWeldNeckBody(s)):segments,[segments,is3D]);
+  const elbowGroups=useMemo(()=>is3D?sourceElbowRenderGroups(segments,nodes):null,[segments,nodes,is3D]);
+  const pipeSegments=useMemo(()=>is3D?segments.filter(s=>!hasWeldNeckBody(s)&&!elbowGroups.ids.has(s.id)):segments,[segments,is3D,elbowGroups]);
   const wnSegments=useMemo(()=>is3D?segments.filter(hasWeldNeckBody):[],[segments,is3D]);
   const adjacency=useMemo(()=>buildSegmentAdjacency(pipeSegments),[pipeSegments]);
   const pipes=useMemo(()=>pipeSegments.map(s=>{
     const od=Number(s.properties?.pipe?.od_mm??s.properties?.od_mm??s.od_mm??s.properties?.pipeOdMm??s.pipeOdMm);
     return {id:s.id,startNode:s.startNode,endNode:s.endNode,radius:segmentVisualRadius(s,is3D,schematicRadius),unknownOD:is3D&&!(od>0&&Number.isFinite(od)),fitting:(s.properties?.type??s.type)==='FITTING_LEG'};
   }),[pipeSegments,is3D,schematicRadius]);
-  return <group>{Object.entries(groups).map(([type,entries])=><NodeBatch key={type+':'+entries.length} {...{entries,type,is3D,editable,onContext}}/>)}{pipes.length>0&&<PipeBatch key={pipes.length} entries={pipes} nodes={nodes} adjacency={adjacency} editable={editable} onContext={onContext}/>}<WeldNeckBodies segments={wnSegments} {...{nodes,editable,onContext}}/></group>;
+  return <group>{Object.entries(groups).map(([type,entries])=><NodeBatch key={type+':'+entries.length} {...{entries,type,is3D,editable,onContext}}/>)}{pipes.length>0&&<PipeBatch key={pipes.length} entries={pipes} nodes={nodes} adjacency={adjacency} editable={editable} onContext={onContext}/>}<WeldNeckBodies segments={wnSegments} {...{nodes,editable,onContext}}/>{elbowGroups&&<SourceElbowBodies groups={elbowGroups.groups} {...{editable,onContext}}/>}</group>;
 }

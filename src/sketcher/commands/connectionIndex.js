@@ -2,20 +2,20 @@
 const cache=new WeakMap();
 export function connectionIndex(segments){
   let hit=cache.get(segments);if(hit)return hit;
-  const byId=new Map(),byNode=new Map();
+  const byId=new Map(),byNode=new Map(),slots=new Map();
   for(const seg of segments){
-    byId.set(seg.id,seg);
+    slots.set(seg.id,slots.size);byId.set(seg.id,seg);
     for(const id of new Set([seg.startNode,seg.endNode])){
       if(!byNode.has(id))byNode.set(id,[]);
       byNode.get(id).push(seg);
     }
   }
-  hit={byId,byNode};cache.set(segments,hit);return hit;
+  hit={byId,byNode,slots};cache.set(segments,hit);return hit;
 }
 export function incidentSegments(segments,ids){
-  const {byNode}=connectionIndex(segments),out=new Map();
+  const {byNode,slots}=connectionIndex(segments),out=new Map();
   for(const id of ids)for(const s of byNode.get(id)||[])out.set(s.id,s);
-  return [...out.values()];
+  return [...out.values()].sort((a,b)=>slots.get(a.id)-slots.get(b.id));
 }
 export function rigidSpan(s){
   return !!s.properties?.componentLengthBasis||!['PIPE','TUBE'].includes(String(s.properties?.type??s.type??'').toUpperCase());

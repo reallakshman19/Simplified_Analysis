@@ -1,0 +1,48 @@
+import React,{useLayoutEffect,useMemo,useRef} from 'react';
+import * as THREE from 'three';
+import {useThree} from '@react-three/fiber';
+import {useSketchStore} from '../SketcherStore';
+import {elbowRenderPose} from '../adapters/sourcePhysicalEvidence.js';
+import {refreshInstanceIndex,indexedInstanceRaycast} from './instancePicking.js';
+import {localRenderPoint,renderOrigin} from './localRenderOrigin.js';
+const noPick=()=>{};
+export function sourceElbowRenderGroups(segments,nodes){
+  const groups=new Map(),ids=new Set();
+  for(const seg of segments){
+    const pose=elbowRenderPose(seg,nodes);if(!pose)continue;
+    // Group by display mesh ratio only; original dimensions remain in the graph.
+    const ratio=Number((pose.od/(2*pose.radius)).toFixed(8));
+    if(!(ratio>0&&ratio<1))continue;
+    if(!groups.has(ratio))groups.set(ratio,[]);
+    groups.get(ratio).push({id:seg.id,pose});ids.add(seg.id);
+  }
+  return {groups,ids};
+}
+function ElbowGroup({items,ratio,editable,onContext}){
+  const mesh=useRef(null),invalidate=useThree(s=>s.invalidate);
+  const selected=useSketchStore(s=>s.selectedSegmentId),multi=useSketchStore(s=>s.selectedItems.segments);
+  const chosen=useMemo(()=>new Set(multi),[multi]);
+  useLayoutEffect(()=>{
+    const m=mesh.current,origin=renderOrigin(items[0]?.pose.center);
+    m.position.set(...origin);m.updateMatrixWorld(true);
+    const matrix=new THREE.Matrix4(),basis=new THREE.Matrix4(),q=new THREE.Quaternion();
+    items.forEach(({pose},i)=>{
+      const x=new THREE.Vector3(...pose.start),y=new THREE.Vector3(...pose.end),z=x.clone().cross(y).normalize();
+      q.setFromRotationMatrix(basis.makeBasis(x,y,z));
+      m.setMatrixAt(i,matrix.compose(new THREE.Vector3(...localRenderPoint(pose.center,origin)),q,new THREE.Vector3().setScalar(pose.radius)));
+    });
+    m.instanceMatrix.needsUpdate=true;m.computeBoundingSphere();refreshInstanceIndex(m,[],true);invalidate();
+  },[items,invalidate]);
+  useLayoutEffect(()=>{
+    const m=mesh.current,color=new THREE.Color();
+    items.forEach(({id},i)=>m.setColorAt(i,color.set(id===selected||chosen.has(id)?'#f59e0b':'#94a3b8')));
+    m.instanceColor.needsUpdate=true;invalidate();
+  },[items,selected,chosen,invalidate]);
+  const pick=(e,context)=>{const id=items[e.instanceId]?.id,s=useSketchStore.getState();if(!id||(!context&&s.activeTool!=='select'))return;e.stopPropagation();s.setSelectedItems({nodes:[],segments:[]});s.setSelectedSegmentId(id);if(context)onContext?.(e,'segment');};
+  return <instancedMesh key={items.length} ref={mesh} args={[undefined,undefined,items.length]} {...(editable?{raycast:indexedInstanceRaycast,onClick:e=>pick(e,false),onContextMenu:e=>pick(e,true)}:{raycast:noPick})}>
+    <torusGeometry args={[1,ratio,8,16,Math.PI/2]}/><meshBasicMaterial/>
+  </instancedMesh>;
+}
+export function SourceElbowBodies({groups,editable,onContext}){
+  return <group>{[...groups].map(([ratio,items])=><ElbowGroup key={ratio+':'+items.length} {...{items,ratio,editable,onContext}}/>)}</group>;
+}

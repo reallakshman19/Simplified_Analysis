@@ -189,3 +189,28 @@ test('history retention trims oldest operations, unlimited remains previous beha
  assert.deepEqual(past,Array.from({length:20},(_,i)=>i+80));
  assert.equal(appendHistory(past,100,null).length,21);assert.deepEqual(trimHistory(past,2),[98,99]);
 });
+
+import {localRenderPoint} from '../src/sketcher/viewport/localRenderOrigin.js';
+import {elbowRenderPose,sourceOrientationFrame} from '../src/sketcher/adapters/sourcePhysicalEvidence.js';
+test('ASIM source physical elbows, explicit support orientation and local-origin precision',()=>{
+ const raw=JSON.parse(readFileSync(new URL('../benchmarks/ATTRIBUTE-AML_ASIM-1835_managed_stage_enriched_stage.json',import.meta.url),'utf8'));
+ const g=stagedToSketch(raw),arcs=g.segments.filter(s=>s.properties?.sourceElbowArc);
+ assert.ok(arcs.length>0);const origin=g.nodes[arcs[0].startNode].pos;
+ for(const s of arcs){
+   const a=s.properties.sourceElbowArc,p=elbowRenderPose(s,g.nodes);
+   assert.ok(p);for(const [pos,direction] of [[a.arrival,a.start],[a.departure,a.end]]){
+     assert.ok(pos.every((v,i)=>Math.abs(v-(a.center[i]+a.radius*direction[i]))<1e-5));
+   }
+   assert.equal(a.od,s.properties.od_mm);
+ }
+ const allSupports=Object.values(g.nodes).flatMap(n=>n.meta?.sourceSupportEvidence??[]);
+ assert.equal(allSupports.length,1331);assert.ok(allSupports.some(s=>s.frame));assert.equal(sourceOrientationFrame('uninterpreted'),null);
+ for(const n of Object.values(g.nodes)){const q=localRenderPoint(n.pos,origin);assert.ok(q.every((v,i)=>Math.abs(v+origin[i]-n.pos[i])<1e-7));}
+});
+test('ASIM local-origin indexed instance picking retains native world-space result',()=>{
+ const raw=JSON.parse(readFileSync(new URL('../benchmarks/ATTRIBUTE-AML_ASIM-1835_managed_stage_enriched_stage.json',import.meta.url),'utf8'));
+ const g=stagedToSketch(raw),points=Object.values(g.nodes).slice(0,100).map(n=>n.pos),origin=points[0];
+ const mesh=new THREE.InstancedMesh(new THREE.SphereGeometry(30,8,6),new THREE.MeshBasicMaterial(),points.length),m=new THREE.Matrix4();
+ mesh.position.set(...origin);points.forEach((p,i)=>mesh.setMatrixAt(i,m.makeTranslation(...localRenderPoint(p,origin))));mesh.updateMatrixWorld(true);mesh.computeBoundingSphere();refreshInstanceIndex(mesh,[],true);
+ for(const p of points.slice(0,20)){const ray=new THREE.Raycaster(new THREE.Vector3(p[0]-200,p[1],p[2]),new THREE.Vector3(1,0,0),0,400),a=[],b=[];mesh.raycast(ray,a);indexedInstanceRaycast.call(mesh,ray,b);assert.deepEqual(a.map(h=>h.instanceId).sort(),b.map(h=>h.instanceId).sort());assert.ok(a.length>0);}
+});

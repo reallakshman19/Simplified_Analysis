@@ -113,7 +113,7 @@ export const NodeEditorPanel = () => {
           >
             <option value="free">Free Node</option>
             <option value="anchor">Anchor Node</option>
-            <option value="support">Resting Support (+Y)</option>
+            <option value="support">Resting Support (+Z)</option>
             <option value="guide">Directional Guide</option>
             <option value="fitting">Fitting (legacy)</option>
             <option value="elbow">Elbow (needs 2 pipes)</option>
@@ -143,6 +143,7 @@ export const NodeEditorPanel = () => {
           </div>
         )}
 
+        {!!node.meta?.sourceSupportEvidence?.length&&<details className="border border-slate-700 rounded p-2"><summary className="cursor-pointer font-semibold">Source support orientation ({node.meta.sourceSupportEvidence.length})</summary><p className="text-amber-200">Source axes are not assigned restraints. Review the actual support function before defining solver constraints.</p>{node.meta.sourceSupportEvidence.map(e=><div key={e.recordId} className="mt-1 border-t border-slate-700 pt-1"><div>{e.recordId} · {e.kind??'Unclassified'}</div><div>{e.orientation??'No orientation'}</div>{e.frame?['x','y','z'].map(k=><div key={k}>{k.toUpperCase()}: {e.frame[k].map(v=>v.toFixed(5)).join(', ')}</div>):<div>Orientation not resolved</div>}{e.nodeType!=null&&<div>Raw node type {e.nodeType}; gap {e.gap}; stiffness {e.stiffness}; friction {e.friction}</div>}</div>)}</details>}
         {['support', 'anchor', 'rest', 'guide', 'free'].includes(String(node.type || '').toLowerCase()) && (
           <div
             data-testid="sketcher-support-editor"

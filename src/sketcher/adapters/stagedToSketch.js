@@ -1,3 +1,4 @@
+import {deriveSourceElbow90,supportEvidence} from './sourcePhysicalEvidence.js';
 // Managed-stage source adapter. Exact coordinates are joined only within a branch.
 // Branch cross-links and component-specific physical geometry remain explicit diagnostics.
 import {reconcileStagedLinks} from './stagedBranchLinks.js';
@@ -18,6 +19,7 @@ export function stagedToSketch(data){
       const props={type:c.type,sourceComponentUid:sourceUid,sourceRecordId:id,sourceBranchId:branchId,
         bore:numeric(e.nominalBoreMm),od_mm:numeric(e.pipeOdMm),wall_mm:numeric(e.wallThicknessMm),
         schedule:e.schedule??null,material:e.material??null,ratingClass:numeric(e.pressureRating),sourceAttributes:e};
+      if(c.type==='ELBO'){const arc=deriveSourceElbow90(p,q,at,a.ANGL,props.od_mm);if(arc)props.sourceElbowArc=arc;}
       if(props.od_mm>0&&props.wall_mm>=props.od_mm/2)diagnostics.push({severity:'warn',code:'SOURCE_WALL_INCONSISTENT',recordId:id,message:id+' wall thickness inconsistent with OD; source preserved'});
       const add=(a,b,suffix='')=>{if(!a||!b||a.every((v,i)=>v===b[i]))return false;const sid=id+suffix;segments.push({id:sid,startNode:nodeAt(a),endNode:nodeAt(b),sourceComponentUid:sourceUid,properties:{...props}});row.entityIds.push(sid);return true;};
       if(c.type==='SUPPORT'){
@@ -33,7 +35,7 @@ export function stagedToSketch(data){
   const recordsById=new Map(records.map(r=>[r.id,r]));
   const links=reconcileStagedLinks(nodes,segments,branches,records);
   for(const l of links)if(l.status!=='exact')diagnostics.push({severity:'warn',code:'BRANCH_LINK_UNRESOLVED',message:l.branchId+' '+l.field+' '+l.status,link:l});
-  for(const n of Object.values(nodes)){const ids=n.meta.sourceSupportRecords||[];if(!ids.length)continue;const types=[...new Set(ids.map(id=>recordsById.get(id)?.raw?.attributes?.SUPPORT_TYPE).filter(Boolean))];n.meta.sourceSupportTypes=types;}
+  for(const n of Object.values(nodes)){const ids=n.meta.sourceSupportRecords||[];if(!ids.length)continue;const types=[...new Set(ids.map(id=>recordsById.get(id)?.raw?.attributes?.SUPPORT_TYPE).filter(Boolean))];n.meta.sourceSupportTypes=types;n.meta.sourceSupportEvidence=ids.map(id=>supportEvidence(recordsById.get(id)));}
   diagnostics.push({severity:'warn',code:'BRANCH_LINKS_NOT_INFERRED',message:'Only explicit references with exact matching connected ports were joined; unresolved links are retained.'});
   const supportRecords=records.filter(r=>r.type==='SUPPORT');
   const supportTypes={};for(const r of supportRecords){const type=r.raw.attributes?.SUPPORT_TYPE||'(unclassified)';supportTypes[type]=(supportTypes[type]||0)+1;}

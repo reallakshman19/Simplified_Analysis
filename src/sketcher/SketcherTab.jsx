@@ -51,6 +51,9 @@ export const SketcherTab = () => {
     const orbitActive=orbitMode||transientOrbit;
     const historyLimit=useSketchStore(s=>s.historyLimit);
     const setHistoryLimit=useSketchStore(s=>s.setHistoryLimit);
+    const [historyDraft,setHistoryDraft]=useState(String(historyLimit??''));
+    useEffect(()=>setHistoryDraft(String(historyLimit??'')),[historyLimit]);
+    const applyHistoryLimit=()=>{const n=Number(historyDraft);if(historyDraft.trim()===''||Number.isSafeInteger(n)&&n>0)setHistoryLimit(historyDraft);else setHistoryDraft(String(historyLimit??''));};
     const [selectedOnlyLabels, setSelectedOnlyLabels] = useState(true);
     const [menu, setMenu] = useState(null);
     const host = useRef(null);
@@ -128,7 +131,7 @@ export const SketcherTab = () => {
                 <button className="ws-btn ws-btn-sm" onClick={undo}>Undo edit</button><button className="ws-btn ws-btn-sm" onClick={redo}>Redo edit</button>
                 {scope&&<button className="ws-btn ws-btn-sm" onClick={()=>changeScope(null)}>Exit isolation</button>}
                 {scope&&<span className="text-amber-200">Drafting opens full model</span>}
-                <span className="flex-1"/><label className="flex items-center gap-1" title="Blank retains all editing history">History <input aria-label="History entries limit" className="ws-input w-20" type="number" min="1" step="1" placeholder="All" value={historyLimit??""} onChange={e=>setHistoryLimit(e.target.value)}/></label><button className="ws-btn ws-btn-sm" aria-pressed={inspector} onClick={()=>setInspector(v=>!v)}>Properties</button>
+                <span className="flex-1"/><label className="flex items-center gap-1" title="Blank retains all editing history">History <input aria-label="History entries limit" className="ws-input w-20" type="number" min="1" step="1" placeholder="All" value={historyDraft} onChange={e=>setHistoryDraft(e.target.value)} onBlur={applyHistoryLimit} onKeyDown={e=>{if(e.key==='Enter')e.currentTarget.blur();}}/></label><button className="ws-btn ws-btn-sm" aria-pressed={inspector} onClick={()=>setInspector(v=>!v)}>Properties</button>
             </header>
             <div className="flex flex-1 min-h-0 min-w-0 overflow-hidden">
             <div className={dock==='commands'?'flex min-h-0 shrink-0':'hidden'}><SketcherToolbar /></div>
