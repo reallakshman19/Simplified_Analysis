@@ -4,13 +4,14 @@ import {previewTransform,commitTransform} from './commands/transformPreview.js';
 export function GroupTranslationPanel(){
   const [delta,setDelta]=useState(['','','']),[message,setMessage]=useState('');
   const [axis,setAxis]=useState(''),[angle,setAngle]=useState(''),[pivot,setPivot]=useState(['','','']);
+  const [preserveRigid,setPreserveRigid]=useState(false);
   const preview=useSketchStore(s=>s.transformPreview);
   const count=useSketchStore(s=>s.selectedItems.nodes.length+s.selectedItems.segments.length+(s.selectedNodeId?1:0)+(s.selectedSegmentId?1:0));
   const clear=()=>useSketchStore.setState({transformPreview:null});
   const build=kind=>{
     const valid=v=>v.trim()!==''&&Number.isFinite(Number(v));
     if(kind==='translate'&&!delta.every(valid)||kind==='rotate'&&(!axis||!valid(angle)||!pivot.every(valid))){clear();setMessage('Enter all required coordinates and a finite offset or angle.');return;}
-    const s=useSketchStore.getState(),p=previewTransform(s,kind==='translate'?{kind,delta:delta.map(Number)}:{kind,axis,angle:Number(angle),pivot:pivot.map(Number)});
+    const s=useSketchStore.getState(),p=previewTransform(s,kind==='translate'?{kind,delta:delta.map(Number),preserveRigid}:{kind,axis,angle:Number(angle),pivot:pivot.map(Number),preserveRigid});
     if(!p){clear();setMessage('Select entities and enter a nonzero transform.');return;}
     useSketchStore.setState({transformPreview:p});setMessage('');
   };
@@ -22,6 +23,7 @@ export function GroupTranslationPanel(){
   };
   const field=(setter,i)=>e=>{clear();setter(old=>old.map((v,j)=>i===j?e.target.value:v));};
   return <details className="space-y-1"><summary className="cursor-pointer text-slate-300">Move selection ({count})</summary>
+    <label className="flex items-center gap-2"><input type="checkbox" checked={preserveRigid} onChange={e=>{clear();setPreserveRigid(e.target.checked);}}/> Include connected rigid component ports</label>
     <div className="grid grid-cols-3 gap-1">{['X','Y','Z'].map((a,i)=><label key={a}>{a} mm<input aria-label={'Move '+a+' mm'} className="ws-input w-full" type="number" value={delta[i]} onChange={field(setDelta,i)}/></label>)}</div>
     <button className="ws-btn ws-btn-sm w-full" onClick={()=>build('translate')}>Preview translation</button>
     <div className="border-t border-slate-700 mt-2 pt-1">Rotate selection</div>
@@ -30,6 +32,7 @@ export function GroupTranslationPanel(){
     <div className="grid grid-cols-3 gap-1">{['X','Y','Z'].map((x,i)=><label key={x}>Pivot {x}<input aria-label={'Pivot '+x+' mm'} className="ws-input w-full" type="number" value={pivot[i]} onChange={field(setPivot,i)}/></label>)}</div>
     <button className="ws-btn ws-btn-sm w-full" onClick={()=>build('rotate')}>Preview rotation</button>
     {preview&&<div className="rounded border border-slate-600 p-2 space-y-1" data-testid="sketcher-transform-preview"><div>{preview.result.moved} nodes · {preview.lines.length} affected spans · {preview.result.boundaryIds.length} boundary spans</div>
+      {!!preview.expandedNodeCount&&<div className="text-sky-300">{preview.expandedNodeCount} additional connected rigid ports included.</div>}
       <div className="text-sky-300">Blue: moved spans. Amber: connected boundary spans (including hidden branches).</div>
       {!!preview.rigidChanges.length&&<div className="text-amber-200">{preview.rigidChanges.length} rigid or unclassified spans change length; review these before analysis.</div>}
       {!!preview.supportIds.length&&<div className="text-amber-200">{preview.supportIds.length} support locations move; existing restraint definitions are unchanged.</div>}

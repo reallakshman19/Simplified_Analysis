@@ -1,3 +1,4 @@
+import {appendHistory,normalizeHistoryLimit,trimHistory} from './commands/historyRetention.js';
 import { create } from 'zustand';
 import { routePipe } from './commands/routeTransaction.js';
 import {captureNodePatch,swapNodePatch,validNodeUpdate,translateSelectedNodes,rotateSelectedNodes} from './commands/nodePatchHistory.js';
@@ -171,13 +172,15 @@ function buildComponentSegmentProperties(pipeProperties = {}, masterProps = {}, 
 
 export const useSketchStore = create((set, get) => ({
   history: { past: [], future: [] },
+  historyLimit:null,
+  setHistoryLimit:value=>set(state=>{const historyLimit=normalizeHistoryLimit(value);return {historyLimit,history:{past:trimHistory(state.history.past,historyLimit),future:trimHistory(state.history.future,historyLimit)}};}),
   transformPreview:null,
   saveSnapshot: () => set((state) => {
       const {sourceModel,...graph}=sketchGraph(state);
       const snapshot = {...cloneJson(graph),sourceModel}; // raw source custody shared; editing commands do not mutate it
       return {
           history: {
-              past: [...state.history.past, snapshot],
+              past: appendHistory(state.history.past,snapshot,state.historyLimit),
               future: []
           }
       };
@@ -185,19 +188,19 @@ export const useSketchStore = create((set, get) => ({
 
   saveNodePatch: ids => set(state => {
       const entry=captureNodePatch(state.nodes,ids);
-      return entry?{history:{past:[...state.history.past,entry],future:[]}}:state;
+      return entry?{history:{past:appendHistory(state.history.past,entry,state.historyLimit),future:[]}}:state;
   }),
   translateSelection: delta => {
       const result=translateSelectedNodes(get(),delta);
       if(!result)return null;
-      set(state=>({nodes:result.nodes,history:{past:[...state.history.past,result.patch],future:[]}}));
+      set(state=>({nodes:result.nodes,history:{past:appendHistory(state.history.past,result.patch,state.historyLimit),future:[]}}));
       return {moved:result.moved,boundaryIds:result.boundaryIds};
   },
 
   rotateSelection: (axis,angle,pivot) => {
       const result=rotateSelectedNodes(get(),axis,angle,pivot);
       if(!result)return null;
-      set(state=>({nodes:result.nodes,history:{past:[...state.history.past,result.patch],future:[]}}));
+      set(state=>({nodes:result.nodes,history:{past:appendHistory(state.history.past,result.patch,state.historyLimit),future:[]}}));
       return {moved:result.moved,boundaryIds:result.boundaryIds,restraintIds:result.restraintIds};
   },
   undo: () => set((state) => {
@@ -211,10 +214,12 @@ export const useSketchStore = create((set, get) => ({
       const currentSnapshot = {
           ...sketchGraph(state),
           ...(previousState.sketchSettings && { sketchSettings: sketchSettings(state) }),
+          ...(previousState.draftingPreferences&&{draftingPreferences:{gridSize:state.gridSize,snapToGrid:state.snapToGrid,routeBore:state.routeBore,historyLimit:state.historyLimit}}),
       };
       return {
           ...sketchGraph(previousState),
           ...previousState.sketchSettings,
+          ...previousState.draftingPreferences,
           draftingState:{isDrawing:false,startNodeId:null,currentPos:null},
           selectedNodeId:null,selectedSegmentId:null,selectedItems:{nodes:[],segments:[]},
           history: { past, future: [...state.history.future, currentSnapshot] }
@@ -227,18 +232,20 @@ export const useSketchStore = create((set, get) => ({
       const nextState = future.pop();
       if(nextState.nodePatch){
           const {nodes,inverse}=swapNodePatch(state.nodes,nextState);
-          return {nodes,draftingState:{isDrawing:false,startNodeId:null,currentPos:null},snapNodeId:null,selectedNodeId:null,selectedSegmentId:null,selectedItems:{nodes:[],segments:[]},history:{past:[...state.history.past,inverse],future}};
+          return {nodes,draftingState:{isDrawing:false,startNodeId:null,currentPos:null},snapNodeId:null,selectedNodeId:null,selectedSegmentId:null,selectedItems:{nodes:[],segments:[]},history:{past:appendHistory(state.history.past,inverse,state.historyLimit),future}};
       }
       const currentSnapshot = {
           ...sketchGraph(state),
           ...(nextState.sketchSettings && { sketchSettings: sketchSettings(state) }),
+          ...(nextState.draftingPreferences&&{draftingPreferences:{gridSize:state.gridSize,snapToGrid:state.snapToGrid,routeBore:state.routeBore,historyLimit:state.historyLimit}}),
       };
       return {
           ...sketchGraph(nextState),
           ...nextState.sketchSettings,
+          ...nextState.draftingPreferences,
           draftingState:{isDrawing:false,startNodeId:null,currentPos:null},
           selectedNodeId:null,selectedSegmentId:null,selectedItems:{nodes:[],segments:[]},
-          history: { past: [...state.history.past, currentSnapshot], future }
+          history: { past: appendHistory(state.history.past,currentSnapshot,state.historyLimit), future }
       };
   }),
 
@@ -317,7 +324,7 @@ export const useSketchStore = create((set, get) => ({
       if(!validNodeUpdate(get().nodes[id],updates))return false;
       set(s=>({
           nodes:{...s.nodes,[id]:{...s.nodes[id],...updates,...(updates.pos?{pos:[...updates.pos]}:{})}},
-          ...(!skipSnapshot?{history:{past:[...s.history.past,captureNodePatch(s.nodes,[id])],future:[]}}:{})
+          ...(!skipSnapshot?{history:{past:appendHistory(s.history.past,captureNodePatch(s.nodes,[id]),s.historyLimit),future:[]}}:{})
       }));
       return true;
   },
@@ -820,7 +827,8 @@ export const useSketchStore = create((set, get) => ({
 
   exportSketch: (options = {}) => {
       const { nodes, segments, workingPlane, workingElevation, designTemperature, sourceModel } = get();
-      const data = { version: 1, workingPlane, workingElevation, designTemperature, nodes, segments, sourceModel };
+      const {gridSize,snapToGrid,routeBore,historyLimit}=get();
+      const data = { version: 1, workingPlane, workingElevation, designTemperature, nodes, segments, sourceModel, draftingPreferences:{gridSize,snapToGrid,routeBore,historyLimit} };
       const json = JSON.stringify(data, null, 2);
       const blob = new Blob([json], { type: 'application/json' });
       const url = URL.createObjectURL(blob);
@@ -840,12 +848,17 @@ export const useSketchStore = create((set, get) => ({
       try {
           const data = JSON.parse(jsonText);
           if(data.schema==='inputxml-managed-stage/v1')return get().importStaged(data);
-          if (!data.nodes || !data.segments) throw new Error('Invalid sketch file — missing nodes or segments.');
-          set(state=>({history:{past:[...state.history.past,{...cloneJson({nodes:state.nodes,segments:state.segments,sketchSettings:sketchSettings(state)}),sourceModel:state.sourceModel}],future:[]}}));
+          if (!data.nodes || typeof data.nodes!=='object'||Array.isArray(data.nodes)||!Array.isArray(data.segments)) throw new Error('Invalid sketch file — missing nodes or segments.');
+          const prefs=data.draftingPreferences??{};
+          set(state=>({history:{past:appendHistory(state.history.past,{...cloneJson({nodes:state.nodes,segments:state.segments,sketchSettings:sketchSettings(state)}),draftingPreferences:{gridSize:state.gridSize,snapToGrid:state.snapToGrid,routeBore:state.routeBore,historyLimit:state.historyLimit},sourceModel:state.sourceModel},state.historyLimit),future:[]}}));
           set({
               nodes: data.nodes,
               segments: data.segments,
               sourceModel:data.sourceModel??null,
+              ...(Number.isFinite(prefs.gridSize)&&prefs.gridSize>0?{gridSize:prefs.gridSize}:{}),
+              ...(typeof prefs.snapToGrid==='boolean'?{snapToGrid:prefs.snapToGrid}:{}),
+              ...(Number.isFinite(prefs.routeBore)&&prefs.routeBore>0?{routeBore:prefs.routeBore}:{}),
+              ...(Object.hasOwn(prefs,'historyLimit')?{historyLimit:normalizeHistoryLimit(prefs.historyLimit)}:{}),
               draftingState:{isDrawing:false,startNodeId:null,currentPos:null},selectedNodeId:null,selectedSegmentId:null,selectedItems:{nodes:[],segments:[]},
               workingPlane: data.workingPlane || 'XY',
               workingElevation: data.workingElevation ?? 0,
@@ -957,7 +970,7 @@ export const useSketchStore = create((set, get) => ({
       nodes: result.nodes,
       segments: result.segments,
       sourceModel:null,
-      history: { past: [...state.history.past, { ...cloneJson({nodes:state.nodes,segments:state.segments,sketchSettings:sketchSettings(state)}),sourceModel:state.sourceModel }], future: [] },
+      history: { past: appendHistory(state.history.past,{...cloneJson({nodes:state.nodes,segments:state.segments,sketchSettings:sketchSettings(state)}),sourceModel:state.sourceModel},state.historyLimit), future: [] },
       selectedNodeId: null,
       selectedSegmentId: null,
       selectedItems: { nodes: [], segments: [] },

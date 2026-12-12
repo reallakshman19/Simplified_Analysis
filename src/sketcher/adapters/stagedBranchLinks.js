@@ -20,8 +20,8 @@ export function reconcileStagedLinks(nodes,segments,branches,records){
       const t=targets[0],a=coords.get(b.id+'|'+p),z=coords.get(t.branchId+'|'+p);
       const allowed=!t.recordId||byRecord.get(t.recordId)?.entityIds.some(id=>id===z||[bySegment.get(id)?.startNode,bySegment.get(id)?.endNode].includes(z));
       if(a&&z&&allowed){const ra=find(a),rz=find(z);if(ra!==rz)parent.set(rz,ra);Object.assign(row,{status:'exact',sourceNode:a,targetNode:z,targetBranchId:t.branchId});}
-      else row.status='coordinate-or-port-mismatch';
-    }else if(targets.length>1)row.status='ambiguous';
+      else {row.status='coordinate-or-port-mismatch';Object.assign(row,{targetBranchId:t.branchId,targetRecordId:t.recordId??null,sourcePortCoordinate:p.split('|').map(Number),sourceNode:a??null,targetNode:z??null,explicitTargetPortMatches:!!allowed});}
+    }else if(targets.length>1){row.status='ambiguous';row.candidateTargets=targets.map(({branchId,recordId})=>({branchId,recordId:recordId??null}));}
     links.push(row);
   }
   for(const [id,n] of Object.entries(nodes)){const root=find(id);if(root===id)continue;const target=nodes[root];

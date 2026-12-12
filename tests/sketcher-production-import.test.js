@@ -166,3 +166,26 @@ test('straight pipe canonical length is derived from edited endpoints without mo
 });
 
 test('branch index handles absent source and repeat lookup without mutation',()=>{const nodes={a:{pos:[0,0,0]}},segments=[];assert.equal(branchIndex(nodes,segments,undefined).size,0);assert.equal(branchIndex(nodes,segments,undefined),branchIndex(nodes,segments,undefined));assert.equal(scopedGraph(nodes,segments,undefined,'unknown').nodes,nodes);});
+
+import {connectionIndex,incidentSegments,rigidSelectionClosure} from '../src/sketcher/commands/connectionIndex.js';
+import {appendHistory,trimHistory} from '../src/sketcher/commands/historyRetention.js';
+test('actual ASIM indexed incident membership agrees with complete scan and rigid closure',()=>{
+ const data=JSON.parse(readFileSync(new URL('../benchmarks/ATTRIBUTE-AML_ASIM-1835_managed_stage_enriched_stage.json',import.meta.url),'utf8'));
+ const g=stagedToSketch(data),idx=connectionIndex(g.segments);
+ assert.equal(idx,connectionIndex(g.segments));
+ const ids=Object.keys(g.nodes).filter(id=>idx.byNode.has(id)).slice(0,100);
+ for(const id of ids){
+   assert.deepEqual(new Set(incidentSegments(g.segments,new Set([id])).map(s=>s.id)),new Set(g.segments.filter(s=>s.startNode===id||s.endNode===id).map(s=>s.id)));
+   const closure=rigidSelectionClosure(g,[id]);
+   for(const seg of incidentSegments(g.segments,closure)){
+     const type=String(seg.properties?.type??seg.type??'').toUpperCase();
+     if(seg.properties?.componentLengthBasis||!['PIPE','TUBE'].includes(type))assert.ok(closure.has(seg.startNode)&&closure.has(seg.endNode));
+   }
+ }
+ assert.equal(g.sourceModel.links.filter(l=>l.status==='coordinate-or-port-mismatch'&&l.targetBranchId&&l.sourcePortCoordinate?.length===3).length,228);
+});
+test('history retention trims oldest operations, unlimited remains previous behavior',()=>{
+ let past=[];for(let i=0;i<100;i++)past=appendHistory(past,i,20);
+ assert.deepEqual(past,Array.from({length:20},(_,i)=>i+80));
+ assert.equal(appendHistory(past,100,null).length,21);assert.deepEqual(trimHistory(past,2),[98,99]);
+});

@@ -19,7 +19,7 @@ export function ModelExplorer({scope,onSelect,onIsolate,onShowAll}){
       {filtered.slice(current*pageSize,(current+1)*pageSize).map(b=><div key={b.id} className={'rounded border p-1.5 '+(scope===b.id?'border-sky-500 bg-sky-950':'border-slate-700')}>
         <div className="font-medium break-words" title={b.name}>{b.name}</div>
         <div className="text-slate-400">{b.id} · {b.segmentIds.size} spans · {b.nodeIds.size} nodes</div>
-        {!!links.get(b.id)?.length&&<details className="text-amber-200"><summary>{links.get(b.id).length} unresolved / mismatched references</summary>{links.get(b.id).map((l,i)=><div className="break-words" key={i}>{l.field}: {l.reference} — {l.status}</div>)}</details>}
+        {!!links.get(b.id)?.length&&<details className="text-amber-200"><summary>{links.get(b.id).length} unresolved / mismatched references</summary>{links.get(b.id).map((l,i)=><div className="break-words" key={i}>{l.field}: {l.reference} — {l.status}{l.targetBranchId&&<div>Target: {l.targetBranchId}{l.targetRecordId?' / '+l.targetRecordId:''}</div>}{l.sourcePortCoordinate&&<div>Source port: {l.sourcePortCoordinate.join(', ')} mm; {l.sourceNode?'source node found':'source port missing'} / {l.targetNode?'target node found':'target port missing'}</div>}{l.candidateTargets&&<div>{l.candidateTargets.length} explicit candidates</div>}</div>)}</details>}
         <div className="flex gap-1 mt-1"><button className="ws-btn ws-btn-sm flex-1" data-testid={'sketcher-select-branch-'+b.id} onClick={()=>onSelect(b.id)}>Select</button><button className="ws-btn ws-btn-sm flex-1" data-testid={'sketcher-isolate-branch-'+b.id} onClick={()=>onIsolate(b.id)}>Isolate</button></div>
       </div>)}
     </div>

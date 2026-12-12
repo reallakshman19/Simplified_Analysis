@@ -1,3 +1,4 @@
+import {connectionIndex,incidentSegments} from './connectionIndex.js';
 // Sparse reversible node transactions. Legacy topology/import snapshots coexist.
 export function captureNodePatch(nodes, ids) {
   const nodePatch = {};
@@ -20,7 +21,7 @@ export function validNodeUpdate(node, updates) {
 export function selectedNodeIds(state) {
   const ids=new Set([...state.selectedItems.nodes,state.selectedNodeId].filter(id=>id&&state.nodes[id]));
   const segments=new Set([...state.selectedItems.segments,state.selectedSegmentId].filter(Boolean));
-  for(const s of state.segments)if(segments.has(s.id)){
+  for(const id of segments){const s=connectionIndex(state.segments).byId.get(id);if(!s)continue;
     if(state.nodes[s.startNode])ids.add(s.startNode);
     if(state.nodes[s.endNode])ids.add(s.endNode);
   }
@@ -35,7 +36,7 @@ export function translateSelectedNodes(state,delta) {
     if(pos.length!==3||!pos.every(Number.isFinite))return null;
     nodes[id]={...node,pos};
   }
-  const boundaryIds=state.segments.filter(s=>ids.has(s.startNode)!==ids.has(s.endNode)).map(s=>s.id);
+  const boundaryIds=incidentSegments(state.segments,ids).filter(s=>ids.has(s.startNode)!==ids.has(s.endNode)).map(s=>s.id);
   return {nodes,patch:captureNodePatch(state.nodes,ids),moved:ids.size,boundaryIds};
 }
 
@@ -50,7 +51,7 @@ export function rotateSelectedNodes(state,axis,angleDeg,pivot){
     pos[a]=pivot[a]+c*u-s*v;pos[b]=pivot[b]+s*u+c*v;
     if(!pos.every(Number.isFinite))return null;nodes[id]={...node,pos};
   }
-  const boundaryIds=state.segments.filter(s=>ids.has(s.startNode)!==ids.has(s.endNode)).map(s=>s.id);
+  const boundaryIds=incidentSegments(state.segments,ids).filter(s=>ids.has(s.startNode)!==ids.has(s.endNode)).map(s=>s.id);
   const restraintIds=[...ids].filter(id=>{const n=state.nodes[id];return n.support||n.supportType||n.restraint||['support','anchor','guide'].includes(n.type)||n.meta?.sourceSupportRecords?.length;});
   return {nodes,patch:captureNodePatch(state.nodes,ids),moved:ids.size,boundaryIds,restraintIds};
 }

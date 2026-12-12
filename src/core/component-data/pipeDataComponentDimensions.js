@@ -73,12 +73,16 @@ function toMasterDbRowShape(componentType, hit) {
     mapped.thickness_mm = thk;
     mapped.thickness_in = thk / INCH_TO_MM;
   }
-  const c2e = Number(row.centerlineRadiusMm);
+  const c2e = row.centerlineRadiusMm==null?NaN:Number(row.centerlineRadiusMm);
   if (Number.isFinite(c2e)) {
     mapped.c2e_mm = c2e;
     mapped.c2e_in = c2e / INCH_TO_MM;
   }
-  const wt = Number(row.weightKg);
+  // These values are original dimensional witnesses, not a fabricated body envelope.
+  for(const [from,to] of [['developedLengthMm','developedLength_mm'],['heightMm','height_mm'],['handwheelDiaMm','handwheelDiameter_mm'],['boreMm','bore_mm'],['angleDeg','angle_deg']]){
+    const v=row[from];if(v!=null&&Number.isFinite(Number(v))&&Number(v)>0)mapped[to]=Number(v);
+  }
+  const wt = row.weightKg==null?NaN:Number(row.weightKg);
   if (Number.isFinite(wt)) mapped.componentWeight_kg = wt;
   return mapped;
 }

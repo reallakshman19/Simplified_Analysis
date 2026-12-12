@@ -46,6 +46,11 @@ export const SketcherTab = () => {
     const [request, setRequest] = useState(null);
     const [boxSelect, setBoxSelect] = useState(false);
     const [orbitMode, setOrbitMode] = useState(false);
+    const [spaceOrbit,setSpaceOrbit]=useState(false);
+    const transientOrbit=spaceOrbit&&(view==='ISO'||view==='Perspective')&&!boxSelect;
+    const orbitActive=orbitMode||transientOrbit;
+    const historyLimit=useSketchStore(s=>s.historyLimit);
+    const setHistoryLimit=useSketchStore(s=>s.setHistoryLimit);
     const [selectedOnlyLabels, setSelectedOnlyLabels] = useState(true);
     const [menu, setMenu] = useState(null);
     const host = useRef(null);
@@ -70,6 +75,7 @@ export const SketcherTab = () => {
     useEffect(() => {
         const handleKeyDown = (e) => {
             if (e.target?.matches?.('input, textarea, select, [contenteditable=true]')) return;
+            if (e.code==='Space'&&!e.target?.closest?.('button, [role=button], a')) { e.preventDefault();setSpaceOrbit(true); }
             if (e.key === 'Alt') {
                 e.preventDefault(); // prevent browser menu stealing
                 setIsAltHeld(true);
@@ -92,6 +98,7 @@ export const SketcherTab = () => {
             }
         };
         const handleKeyUp = (e) => {
+            if(e.code==='Space')setSpaceOrbit(false);
             if (e.key === 'Alt') {
                 e.preventDefault();
                 setIsAltHeld(false);
@@ -102,7 +109,7 @@ export const SketcherTab = () => {
         window.addEventListener('keyup', handleKeyUp);
 
         // Also clear if window loses focus
-        const handleBlur = () => setIsAltHeld(false);
+        const handleBlur = () => {setIsAltHeld(false);setSpaceOrbit(false);};
         window.addEventListener('blur', handleBlur);
 
         return () => {
@@ -121,7 +128,7 @@ export const SketcherTab = () => {
                 <button className="ws-btn ws-btn-sm" onClick={undo}>Undo edit</button><button className="ws-btn ws-btn-sm" onClick={redo}>Redo edit</button>
                 {scope&&<button className="ws-btn ws-btn-sm" onClick={()=>changeScope(null)}>Exit isolation</button>}
                 {scope&&<span className="text-amber-200">Drafting opens full model</span>}
-                <span className="flex-1"/><button className="ws-btn ws-btn-sm" aria-pressed={inspector} onClick={()=>setInspector(v=>!v)}>Properties</button>
+                <span className="flex-1"/><label className="flex items-center gap-1" title="Blank retains all editing history">History <input aria-label="History entries limit" className="ws-input w-20" type="number" min="1" step="1" placeholder="All" value={historyLimit??""} onChange={e=>setHistoryLimit(e.target.value)}/></label><button className="ws-btn ws-btn-sm" aria-pressed={inspector} onClick={()=>setInspector(v=>!v)}>Properties</button>
             </header>
             <div className="flex flex-1 min-h-0 min-w-0 overflow-hidden">
             <div className={dock==='commands'?'flex min-h-0 shrink-0':'hidden'}><SketcherToolbar /></div>
@@ -161,11 +168,11 @@ export const SketcherTab = () => {
 
                 <ErrorBoundary>
                     <Canvas frameloop="demand" tabIndex={0} data-testid="sketcher-main-canvas" style={{ cursor: activeTool !== 'select' || boxSelect ? 'crosshair' : 'default' }}>
-                        <SketchViewportCamera view={view} request={request} selectionMode={boxSelect} orbitMode={orbitMode} branchId={scope}/>
+                        <SketchViewportCamera view={view} request={request} selectionMode={boxSelect} orbitMode={orbitActive} branchId={scope}/>
                         <MarqueeSelection enabled={boxSelect} onComplete={finishBox} branchId={scope}/>
                         <DynamicGrid workingPlane={workingPlane} />
-                        {!orbitMode&&!boxSelect&&<InteractivePlane isAltHeld={isAltHeld} />}
-                        <GraphRenderer is3D={view==='ISO'||view==='Perspective'} editable={!orbitMode&&!boxSelect} onContext={openMenu} selectedOnlyLabels={selectedOnlyLabels} branchId={scope}/>
+                        {!orbitActive&&!boxSelect&&<InteractivePlane isAltHeld={isAltHeld} />}
+                        <GraphRenderer is3D={view==='ISO'||view==='Perspective'} editable={!orbitActive&&!boxSelect} onContext={openMenu} selectedOnlyLabels={selectedOnlyLabels} branchId={scope}/>
                         <TransformGhost/>
                     </Canvas>
                 </ErrorBoundary>
@@ -174,7 +181,7 @@ export const SketcherTab = () => {
                     <div className="text-slate-400 px-2 py-1">{menu.kind==='node'?'Node':menu.kind==='segment'?'Pipe / component':'Workspace'}</div>
                     {(menu.kind==='node'?[['Show properties',()=>{setInspector(true);useSketchStore.getState().setActiveTool('select');}],['Convert to bend',()=>useSketchStore.getState().convertSelectedToBend()],['Convert to tee',()=>useSketchStore.getState().convertSelectedToTee()],['Delete node',()=>useSketchStore.getState().deleteNode(useSketchStore.getState().selectedNodeId)]]:menu.kind==='segment'?[['Show properties',()=>{setInspector(true);useSketchStore.getState().setActiveTool('select');}],['Fit selection',()=>fit('selection')],['Draw pipe',()=>useSketchStore.getState().setActiveTool('draw_pipe')]]:[['Draw pipe',()=>useSketchStore.getState().setActiveTool('draw_pipe')],['Fit all',()=>fit('all')],['Box select',()=>{setOrbitMode(false);setBoxSelect(true)}],['Undo',undo],['Redo',redo]]).map(([label,fn])=><button key={label} role="menuitem" className="block text-left text-slate-100 w-full rounded px-2 py-1.5 hover:bg-slate-700" onClick={()=>invoke(fn)}>{label}</button>)}
                 </div>}
-                <div className="absolute bottom-2 left-2 z-20 text-xs rounded bg-slate-900/90 border border-slate-700 px-2 py-1 text-slate-200" data-testid="sketcher-view-hud">{view} · Plane {workingPlane} · {activeTool.replaceAll('_',' ')} · {nodeCount} nodes / {segmentCount} segments · {selectedItems.nodes.length+selectedItems.segments.length+(selectedNodeId||selectedSegmentId?1:0)} selected{boxSelect?' · Drag right for window, left for crossing':orbitMode?' · Drag to orbit':' · Middle drag to pan · Wheel to zoom'}</div>
+                <div className="absolute bottom-2 left-2 z-20 text-xs rounded bg-slate-900/90 border border-slate-700 px-2 py-1 text-slate-200" data-testid="sketcher-view-hud">{view} · Plane {workingPlane} · {activeTool.replaceAll('_',' ')} · {nodeCount} nodes / {segmentCount} segments · {selectedItems.nodes.length+selectedItems.segments.length+(selectedNodeId||selectedSegmentId?1:0)} selected{boxSelect?' · Drag right for window, left for crossing':orbitActive?' · Drag to orbit':' · Hold Space to orbit in 3D · Middle drag to pan · Wheel to zoom'}</div>
             </div>
 
             {/* Right Dock: 3D Verification Preview + Node/Segment Properties (Zero PiP Overlap) */}
