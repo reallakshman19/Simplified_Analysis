@@ -21,5 +21,7 @@ export function placeCatalogueInline(state,id,result,ratio,facePort){
   const used=new Set(state.segments.map(s=>s.id));let suffix=1;while(used.has(id+'-down-'+suffix)||used.has(id+'-component-'+suffix))suffix++;
   const cid=id+'-component-'+suffix,did=id+'-down-'+suffix;
   const component={...seg,id:cid,startNode:n1,endNode:n2,length,type:q.componentType.startsWith('VALVE_')?'VALVE':'FLANGE',properties:{...(seg.properties||{}),type:q.componentType.startsWith('VALVE_')?'VALVE':'FLANGE',componentType:q.componentType,componentLength_mm:length,componentLengthBasis:q.componentType.startsWith('VALVE_')?'CATALOGUE_FACE_TO_FACE':wn?'CATALOGUE_WN_LENGTH':'CATALOGUE_DISK_THICKNESS_ONLY',...(wn?{flangeFacePort:facePort}:{}),componentWeight_kg:row.componentWeight_kg??null,propertySource:result.source,catalogueRecord:row,catalogueQuery:q,ratingClass:q.rating,sourceParentSegmentId:id}};
-  return {nodes:{...state.nodes,[n1]:{pos:p(lo),type:'free'},[n2]:{pos:p(hi),type:'free'}},segments:state.segments.flatMap(s=>s.id===id?[{...seg,endNode:n1,length:L*lo},component,{...seg,id:did,startNode:n2,length:L*(1-hi)}]:[s]),selectedSegmentId:cid};
+  const sourceBranchId=seg.properties?.sourceBranchId??seg.sourceBranchId;
+  const port=pos=>({pos,type:'free',...(sourceBranchId?{meta:{sourceBranchId,derivedFromSegmentId:id}}:{})});
+  return {nodes:{...state.nodes,[n1]:port(p(lo)),[n2]:port(p(hi))},segments:state.segments.flatMap(s=>s.id===id?[{...seg,endNode:n1,length:L*lo},component,{...seg,id:did,startNode:n2,length:L*(1-hi)}]:[s]),selectedSegmentId:cid};
 }

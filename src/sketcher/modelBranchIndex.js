@@ -1,27 +1,39 @@
-// View-only branch membership derived from live graph provenance. No geometry mutation.
-export function branchIndex(nodes,segments,sourceModel){
-  const result=new Map((sourceModel?.branches||[]).map(b=>[b.id,{id:b.id,name:b.name||b.id,nodeIds:new Set(),segmentIds:new Set()}]));
+// Derived view-only branch index. Cache by immutable graph identities, never by source name.
+const graphCache=new WeakMap();
+function indexEntry(nodes,segments,sourceModel){
+  let bySegment=graphCache.get(nodes);
+  if(!bySegment){bySegment=new WeakMap();graphCache.set(nodes,bySegment);}
+  let entry=bySegment.get(segments);
+  if(entry?.sourceModel===sourceModel)return entry;
+  const index=new Map((sourceModel?.branches||[]).map(b=>[b.id,{id:b.id,name:b.name||b.id,nodeIds:new Set(),segmentIds:new Set()}]));
   for(const [id,n] of Object.entries(nodes)){
-    for(const b of new Set([n.meta?.sourceBranchId,...(n.meta?.sourceBranchIds||[])]))result.get(b)?.nodeIds.add(id);
+    for(const b of new Set([n.meta?.sourceBranchId,...(n.meta?.sourceBranchIds||[])]))index.get(b)?.nodeIds.add(id);
   }
+  const segmentByBranch=new Map();
   for(const s of segments){
-    const b=result.get(s.properties?.sourceBranchId??s.sourceBranchId);
+    const b=index.get(s.properties?.sourceBranchId??s.sourceBranchId);
     if(!b)continue;
     b.segmentIds.add(s.id);
     if(nodes[s.startNode])b.nodeIds.add(s.startNode);
     if(nodes[s.endNode])b.nodeIds.add(s.endNode);
+    if(!segmentByBranch.has(b.id))segmentByBranch.set(b.id,[]);
+    segmentByBranch.get(b.id).push(s);
   }
-  return result;
+  entry={sourceModel,index,segmentByBranch,views:new Map()};
+  bySegment.set(segments,entry);
+  return entry;
 }
-// Retain exact shared port IDs even when the opposite branch is hidden.
+export function branchIndex(nodes,segments,sourceModel){return indexEntry(nodes,segments,sourceModel).index;}
+// Retain shared port IDs even when an adjacent branch is hidden.
 export function scopedGraph(nodes,segments,sourceModel,branchId){
   if(!branchId)return {nodes,segments};
-  const branch=branchIndex(nodes,segments,sourceModel).get(branchId);
+  const entry=indexEntry(nodes,segments,sourceModel),branch=entry.index.get(branchId);
   if(!branch)return {nodes,segments};
-  return {nodes:Object.fromEntries([...branch.nodeIds].filter(id=>nodes[id]).map(id=>[id,nodes[id]])),
-    segments:segments.filter(s=>branch.segmentIds.has(s.id))};
+  if(!entry.views.has(branchId))entry.views.set(branchId,{nodes:Object.fromEntries([...branch.nodeIds].filter(id=>nodes[id]).map(id=>[id,nodes[id]])),segments:entry.segmentByBranch.get(branchId)||[]});
+  return entry.views.get(branchId);
 }
 export function branchSelection(index,id){
   const b=index.get(id);
   return b?{nodes:[...b.nodeIds],segments:[...b.segmentIds]}:null;
 }
+export function scopeAfterTool(scope,tool){return tool==='select'?scope:null;}

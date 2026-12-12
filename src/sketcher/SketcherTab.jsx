@@ -14,7 +14,8 @@ import MarqueeSelection from './MarqueeSelection';
 import { DraftingHUD } from './DraftingHUD';
 import { CataloguePanel } from './CataloguePanel';
 import { ModelExplorer } from './ModelExplorer';
-import { branchIndex,branchSelection } from './modelBranchIndex.js';
+import { branchIndex,branchSelection,scopeAfterTool } from './modelBranchIndex.js';
+import {TransformGhost} from './viewport/TransformGhost.jsx';
 export const SketcherTab = () => {
     const workingPlane = useSketchStore(s => s.workingPlane);
     const activeTool = useSketchStore(s => s.activeTool);
@@ -38,7 +39,8 @@ export const SketcherTab = () => {
     const [scope,setScope]=useState(null);
     const sourceModel=useSketchStore(s=>s.sourceModel);
     useEffect(()=>{setScope(null);},[sourceModel]);
-    const changeScope=id=>{setScope(id);setRequest({kind:'all'});useSketchStore.setState({selectedNodeId:null,selectedSegmentId:null,selectedItems:{nodes:[],segments:[]},snapNodeId:null});};
+    useEffect(()=>{setScope(old=>scopeAfterTool(old,activeTool));},[activeTool]);
+    const changeScope=id=>{if(id)useSketchStore.getState().setActiveTool('select');setScope(id);setRequest({kind:'all'});useSketchStore.setState({selectedNodeId:null,selectedSegmentId:null,selectedItems:{nodes:[],segments:[]},snapNodeId:null});};
     const selectBranch=id=>{const s=useSketchStore.getState(),selection=branchSelection(branchIndex(s.nodes,s.segments,s.sourceModel),id);if(!selection)return;if(scope&&scope!==id)setScope(null);s.setActiveTool('select');useSketchStore.setState({selectedNodeId:null,selectedSegmentId:null,selectedItems:selection,snapNodeId:null});setRequest({kind:'selection'});};
     const [view, setView] = useState(workingPlane);
     const [request, setRequest] = useState(null);
@@ -118,6 +120,7 @@ export const SketcherTab = () => {
                 <button className={"ws-btn ws-btn-sm "+(dock==='model'?'ws-btn-primary':'')} data-testid="sketcher-model-explorer" aria-pressed={dock==='model'} onClick={()=>setDock(dock==='model'?null:'model')}>Model tree</button>
                 <button className="ws-btn ws-btn-sm" onClick={undo}>Undo edit</button><button className="ws-btn ws-btn-sm" onClick={redo}>Redo edit</button>
                 {scope&&<button className="ws-btn ws-btn-sm" onClick={()=>changeScope(null)}>Exit isolation</button>}
+                {scope&&<span className="text-amber-200">Drafting opens full model</span>}
                 <span className="flex-1"/><button className="ws-btn ws-btn-sm" aria-pressed={inspector} onClick={()=>setInspector(v=>!v)}>Properties</button>
             </header>
             <div className="flex flex-1 min-h-0 min-w-0 overflow-hidden">
@@ -163,12 +166,13 @@ export const SketcherTab = () => {
                         <DynamicGrid workingPlane={workingPlane} />
                         {!orbitMode&&!boxSelect&&<InteractivePlane isAltHeld={isAltHeld} />}
                         <GraphRenderer is3D={view==='ISO'||view==='Perspective'} editable={!orbitMode&&!boxSelect} onContext={openMenu} selectedOnlyLabels={selectedOnlyLabels} branchId={scope}/>
+                        <TransformGhost/>
                     </Canvas>
                 </ErrorBoundary>
                 <DraftingHUD/>
                 {menu&&<div role="menu" data-testid="sketcher-context-menu" className="absolute z-40 rounded border border-slate-600 bg-slate-900 p-1 shadow-xl text-xs w-44" style={{left:menu.x,top:menu.y}} onPointerDown={e=>e.stopPropagation()}>
                     <div className="text-slate-400 px-2 py-1">{menu.kind==='node'?'Node':menu.kind==='segment'?'Pipe / component':'Workspace'}</div>
-                    {(menu.kind==='node'?[['Show properties',()=>useSketchStore.getState().setActiveTool('select')],['Convert to bend',()=>useSketchStore.getState().convertSelectedToBend()],['Convert to tee',()=>useSketchStore.getState().convertSelectedToTee()],['Delete node',()=>useSketchStore.getState().deleteNode(useSketchStore.getState().selectedNodeId)]]:menu.kind==='segment'?[['Show properties',()=>useSketchStore.getState().setActiveTool('select')],['Fit selection',()=>fit('selection')],['Draw pipe',()=>useSketchStore.getState().setActiveTool('draw_pipe')]]:[['Draw pipe',()=>useSketchStore.getState().setActiveTool('draw_pipe')],['Fit all',()=>fit('all')],['Box select',()=>{setOrbitMode(false);setBoxSelect(true)}],['Undo',undo],['Redo',redo]]).map(([label,fn])=><button key={label} role="menuitem" className="block text-left text-slate-100 w-full rounded px-2 py-1.5 hover:bg-slate-700" onClick={()=>invoke(fn)}>{label}</button>)}
+                    {(menu.kind==='node'?[['Show properties',()=>{setInspector(true);useSketchStore.getState().setActiveTool('select');}],['Convert to bend',()=>useSketchStore.getState().convertSelectedToBend()],['Convert to tee',()=>useSketchStore.getState().convertSelectedToTee()],['Delete node',()=>useSketchStore.getState().deleteNode(useSketchStore.getState().selectedNodeId)]]:menu.kind==='segment'?[['Show properties',()=>{setInspector(true);useSketchStore.getState().setActiveTool('select');}],['Fit selection',()=>fit('selection')],['Draw pipe',()=>useSketchStore.getState().setActiveTool('draw_pipe')]]:[['Draw pipe',()=>useSketchStore.getState().setActiveTool('draw_pipe')],['Fit all',()=>fit('all')],['Box select',()=>{setOrbitMode(false);setBoxSelect(true)}],['Undo',undo],['Redo',redo]]).map(([label,fn])=><button key={label} role="menuitem" className="block text-left text-slate-100 w-full rounded px-2 py-1.5 hover:bg-slate-700" onClick={()=>invoke(fn)}>{label}</button>)}
                 </div>}
                 <div className="absolute bottom-2 left-2 z-20 text-xs rounded bg-slate-900/90 border border-slate-700 px-2 py-1 text-slate-200" data-testid="sketcher-view-hud">{view} · Plane {workingPlane} · {activeTool.replaceAll('_',' ')} · {nodeCount} nodes / {segmentCount} segments · {selectedItems.nodes.length+selectedItems.segments.length+(selectedNodeId||selectedSegmentId?1:0)} selected{boxSelect?' · Drag right for window, left for crossing':orbitMode?' · Drag to orbit':' · Middle drag to pan · Wheel to zoom'}</div>
             </div>

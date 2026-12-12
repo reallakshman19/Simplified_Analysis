@@ -6,6 +6,7 @@ export function ModelExplorer({scope,onSelect,onIsolate,onShowAll}){
   const [query,setQuery]=useState(''),[page,setPage]=useState(0);
   const index=useMemo(()=>branchIndex(nodes,segments,source),[nodes,segments,source]);
   const filtered=useMemo(()=>[...index.values()].filter(b=>(b.id+' '+b.name).toLowerCase().includes(query.trim().toLowerCase())),[index,query]);
+  const links=useMemo(()=>{const m=new Map();for(const l of source?.links||[]){if(l.status==='exact')continue;const a=m.get(l.branchId)||[];a.push(l);m.set(l.branchId,a);}return m;},[source]);
   const pageSize=20, pageCount=Math.max(1,Math.ceil(filtered.length/pageSize)),current=Math.min(page,pageCount-1);
   return <section className="h-full flex flex-col min-h-0 gap-2 p-2 text-xs text-slate-200" aria-label="Model explorer">
     <div className="font-semibold text-sm">Model explorer</div>
@@ -18,6 +19,7 @@ export function ModelExplorer({scope,onSelect,onIsolate,onShowAll}){
       {filtered.slice(current*pageSize,(current+1)*pageSize).map(b=><div key={b.id} className={'rounded border p-1.5 '+(scope===b.id?'border-sky-500 bg-sky-950':'border-slate-700')}>
         <div className="font-medium break-words" title={b.name}>{b.name}</div>
         <div className="text-slate-400">{b.id} · {b.segmentIds.size} spans · {b.nodeIds.size} nodes</div>
+        {!!links.get(b.id)?.length&&<details className="text-amber-200"><summary>{links.get(b.id).length} unresolved / mismatched references</summary>{links.get(b.id).map((l,i)=><div className="break-words" key={i}>{l.field}: {l.reference} — {l.status}</div>)}</details>}
         <div className="flex gap-1 mt-1"><button className="ws-btn ws-btn-sm flex-1" data-testid={'sketcher-select-branch-'+b.id} onClick={()=>onSelect(b.id)}>Select</button><button className="ws-btn ws-btn-sm flex-1" data-testid={'sketcher-isolate-branch-'+b.id} onClick={()=>onIsolate(b.id)}>Isolate</button></div>
       </div>)}
     </div>

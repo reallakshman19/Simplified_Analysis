@@ -36,5 +36,17 @@ test('full ASIM through production file import',async({page},testInfo)=>{
   await testInfo.attach('ASIM-branch-isolation',{body:await page.screenshot(),contentType:'image/png'});
   await page.getByTestId('sketcher-show-all-branches').click();
   expect(await page.evaluate(()=>{const s=window.__SIMPLIFIED_ANALYSIS_SKETCHER_STORE__.getState();return JSON.stringify({nodes:s.nodes,segments:s.segments});})).toBe(graphBefore);
+  await page.getByTestId('sketcher-select-branch-B0').click();
+  await page.getByRole('button',{name:'Commands',exact:true}).click();
+  await page.getByText(/Move selection \(/).click();
+  for(const [axis,value] of [['X','10'],['Y','20'],['Z','30']])await page.getByLabel('Move '+axis+' mm').fill(value);
+  await page.getByRole('button',{name:'Preview translation'}).click();
+  await expect(page.getByTestId('sketcher-transform-preview')).toBeVisible();
+  expect(await page.evaluate(()=>{const s=window.__SIMPLIFIED_ANALYSIS_SKETCHER_STORE__.getState();return JSON.stringify({nodes:s.nodes,segments:s.segments});})).toBe(graphBefore);
+  await testInfo.attach('ASIM-transform-preview',{body:await page.screenshot(),contentType:'image/png'});
+  await page.getByRole('button',{name:'Apply preview'}).click();
+  expect(await page.evaluate(()=>{const s=window.__SIMPLIFIED_ANALYSIS_SKETCHER_STORE__.getState();return JSON.stringify({nodes:s.nodes,segments:s.segments});})).not.toBe(graphBefore);
+  await page.getByRole('button',{name:'Undo edit'}).click();
+  expect(await page.evaluate(()=>{const s=window.__SIMPLIFIED_ANALYSIS_SKETCHER_STORE__.getState();return JSON.stringify({nodes:s.nodes,segments:s.segments});})).toBe(graphBefore);
   for(const v of ['XY','ISO','Perspective']){await page.getByTestId('sketcher-view-'+v).click();await page.getByTestId('sketcher-fit-all').click();await testInfo.attach('production-ASIM-'+v,{body:await page.screenshot(),contentType:'image/png'});}
 });

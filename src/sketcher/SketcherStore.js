@@ -171,6 +171,7 @@ function buildComponentSegmentProperties(pipeProperties = {}, masterProps = {}, 
 
 export const useSketchStore = create((set, get) => ({
   history: { past: [], future: [] },
+  transformPreview:null,
   saveSnapshot: () => set((state) => {
       const {sourceModel,...graph}=sketchGraph(state);
       const snapshot = {...cloneJson(graph),sourceModel}; // raw source custody shared; editing commands do not mutate it
@@ -1018,6 +1019,7 @@ if (typeof window !== 'undefined' && window.__SIMPLIFIED_ANALYSIS_E2E__) {
 }
 
 useSketchStore.subscribe((state, previous) => {
+  if(state.transformPreview&&(state.nodes!==previous.nodes||state.segments!==previous.segments||state.selectedItems!==previous.selectedItems||state.selectedNodeId!==previous.selectedNodeId||state.selectedSegmentId!==previous.selectedSegmentId||state.activeTool!==previous.activeTool))useSketchStore.setState({transformPreview:null});
   if (state.nodes === previous.nodes && state.segments === previous.segments && state.designTemperature === previous.designTemperature) return;
   const app = useAppStore.getState();
   app.markResultsStale();

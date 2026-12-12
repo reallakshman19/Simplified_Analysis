@@ -137,3 +137,30 @@ test('ASIM branch isolation preserves source graph and exact shared endpoints',(
  assert.equal(scopedGraph(g.nodes,g.segments,g.sourceModel,null).segments,g.segments);
  assert.equal(branchSelection(index,'not-a-source-branch'),null);
 });
+
+import {previewTransform,commitTransform} from '../src/sketcher/commands/transformPreview.js';
+import {scopeAfterTool} from '../src/sketcher/modelBranchIndex.js';
+import {sketcherToCanonicalGeometry} from '../src/core/geometry/adapters/sketcherToCanonicalGeometry.js';
+test('real ASIM transform preview is immutable and exactly committed or discarded on stale selection',()=>{
+ const data=JSON.parse(readFileSync(new URL('../benchmarks/ATTRIBUTE-AML_ASIM-1835_managed_stage_enriched_stage.json',import.meta.url),'utf8'));
+ const g=stagedToSketch(data),index=branchIndex(g.nodes,g.segments,g.sourceModel);
+ let exercised=0;
+ for(const b of [...index.values()].filter(b=>b.segmentIds.size).slice(0,20)){
+   const state={...g,selectedItems:branchSelection(index,b.id),history:{past:[],future:[]}};
+   const old=state.nodes, p=previewTransform(state,{kind:'translate',delta:[10,-20,30]});
+   assert.ok(p);assert.equal(state.nodes,old);
+   for(const id of Object.keys(p.result.patch.nodePatch))assert.deepEqual(p.result.nodes[id].pos,old[id].pos.map((x,i)=>x+[10,-20,30][i]));
+   const applied=commitTransform(state,p);assert.equal(applied.nodes,p.result.nodes);
+   assert.deepEqual(swapNodePatch(applied.nodes,applied.history.past[0]).nodes,old);
+   assert.equal(commitTransform({...state,selectedItems:{nodes:[],segments:[]}},p),null);
+   assert.equal(commitTransform({...state,nodes:{...old}},p),null);exercised++;
+ }
+ assert.equal(exercised,20);
+ assert.equal(scopeAfterTool('B0','draw_pipe'),null);assert.equal(scopeAfterTool('B0','add_node'),null);assert.equal(scopeAfterTool('B0','select'),'B0');
+ const view=scopedGraph(g.nodes,g.segments,g.sourceModel,'B0');assert.equal(scopedGraph(g.nodes,g.segments,g.sourceModel,'B0'),view);
+});
+test('straight pipe canonical length is derived from edited endpoints without modifying source component dimensions',()=>{
+ const nodes={a:{pos:[0,0,0]},b:{pos:[300,400,0]},c:{pos:[300,400,84]}};
+ const segments=[{id:'p',type:'PIPE',startNode:'a',endNode:'b',length:100},{id:'f',type:'FLANGE',startNode:'b',endNode:'c',length:84}];
+ const c=sketcherToCanonicalGeometry(nodes,segments);assert.equal(c.segments[0].length,500);assert.equal(c.segments[1].length,84);assert.equal(segments[0].length,100);
+});

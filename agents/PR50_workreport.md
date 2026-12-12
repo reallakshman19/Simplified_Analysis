@@ -8,11 +8,11 @@
 | PR | #50 draft, open; no merge approved |
 | Branch | feat/sketcher-professional-asim |
 | Base | 301dc274fd44a316eb3d3ca05b95cf0b70e064aa |
-| Production HEAD | Workspace checkpoint (parent b883ff6998a41e42ac9ff4db659d911a5cba84b1) |
-| Stage | SK01-R4 professional workspace and branch isolation; SK02-D integration partial |
+| Production HEAD | Connected-edit preview checkpoint (parent ad6a849f48d235bd74a1026f4bc3319b9b7ee213) |
+| Stage | SK01-R4–SK05-C grouped production continuation, partial |
 | Last completed | Parent 72acf80 CI: 57/57 release E2E, 32/32 targeted math/import, 4/4 targeted E2E |
 | Engineering status | Indexed raycast, group rotation, staged worker, catalogue provenance and persistence implemented; integrated validation pending |
-| Exact next action | Inspect new CI, verify isolation and selection in Chromium, extend navigation and connected previews |
+| Exact next action | Inspect candidate CI, test preview, improve origin-relative rendering and rerouting |
 
 Handover in 60 seconds: parent a4a15fef sparse edit helpers passed 7 targeted V8 source checks on ASIM (100 edits, 100 undo, 100 redo, 198 incident slots vs 314600 full rebuild). New checkpoint implements spatial instance AABB picking with native triangle narrow phase, selected-only label lookup, rotation with explicit pivot, cancellable worker staged import, source support/reference inventory, raw catalogue dimensions/facing and flange disk visualization, and native sketch temperature/plane persistence. Full actual-browser and solver validation remains pending. No merge.
 
@@ -85,3 +85,7 @@ SK04-C physical WN correction: source audit found `wnLengthMm` distinct from dis
 
 ## Owner-reconciled SK01-R4 workspace checkpoint
 Parent b883ff6 CI 48930981926 certify succeeded. Owner endorsed UI/large model priorities. IMP-008: live branch explorer, paginated search, branch selection, isolate and restore; renderer, annotation, camera fit and marquee share scope, full graph retained. IMP-009: separate workspace commands/model tree and collapsible inspector, explicit undo/redo. Branch selection feeds existing group commands. New real ASIM 276-branch integrity test and browser branch select/isolate/restore workflow; awaiting execution. Remaining: transient navigation gestures, origin rebasing, render profiling 10k/25k, connected preview/constraints/reroute, history retention, remaining topology/catalogue/transfer. No mock data, new gate or merge. All five critical and two general complete falsifiers remain pending.
+
+
+## SK01-R4–SK05-C grouped continuation
+Parent ad6a849f CI 48934497638 was in progress at start. IMP-010 branch scope cache by immutable graph identity and automatic exit isolation for drafting; context Show properties opens inspector. IMP-011 nonmutating group transform line preview, affected/boundary spans, rigid length and support warnings, exact atomic commit and stale preview rejection. IMP-012 per-branch unresolved source reference inspection. ISS-012 catalogue split ports retain derived branch provenance. ISS-013 canonical straight PIPE/TUBE length derived from edited endpoints; rigid component nominal dimensions unchanged. Actual ASIM source-level 20 branch translation/undo/stale-preview checks added, browser preview/commit/undo scenario added. Native browser and integrated five critical/two general falsifiers not yet run on this checkpoint. No guessed joins/restraints, warning not gate, no merge. Remaining origin-relative rendering, transient navigation, 100 mixed ops/5 views/2 resolutions/10k/25k, graphical reroute & retention, 256 refs and 1331 supports, >=5 catalogue families/30 lookups, 10 families/58 transfer cases. Existing oversized store debt retained, new modules small.
