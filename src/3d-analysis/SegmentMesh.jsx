@@ -38,10 +38,16 @@ export const SegmentMesh = ({ id, startPos, endPos, compType, length_in }) => {
 
   const legResults = useAnalysisStore(s => s.legResults);
   const params = useAnalysisStore(s => s.params);
+  // Stress method "B31.3 code stress": colour by the worst code ratio of this segment (SUS, EXP, OCC).
+  const codeRatio = useAnalysisStore(s => (s.calcMethod === 'CODE_PCD' ? s.codeStress?.ratios?.[id] : undefined));
+  const byCode = useAnalysisStore(s => s.calcMethod === 'CODE_PCD');
 
   let baseColor = COLORS[compType] || COLORS.PIPE;
 
-  if (colorMode === 'stress') {
+  if (colorMode === 'stress' && byCode) {
+      if (Number.isFinite(codeRatio)) baseColor = codeRatio < 0.5 ? '#32cd32' : codeRatio < 1.0 ? '#ffff00' : '#ff0000';
+      else baseColor = '#475569'; // no ratio yet (running, or no source on the allowables)
+  } else if (colorMode === 'stress') {
       // Allow for both GC3D (legId, Sb_psi) and Extended (id, ratio, stress) formats
       const res = legResults.find(r => r.legId === id || r.id === id);
       const SA = params.Sa_psi;

@@ -36,7 +36,7 @@ import {
   create3DSimplifiedReport,
   create3DSimplifiedReportMarkdown,
 } from './reporting/create3DSimplifiedReport.js';
-import { CALC_METHODS } from '../core/solvers/gc3d/calcMethods.js';
+import { CALC_METHODS, isCodeStressMethod } from '../core/solvers/gc3d/calcMethods.js';
 import {
   download3DSimplifiedReportText,
   make3DSimplifiedReportFilename,
@@ -65,6 +65,7 @@ export function ModelContractPanel({
   const gc3dStatus = useAnalysisStore((state) => state.overallResult);
   const gc3dDiagnostics = useAnalysisStore((state) => state.solverDiagnostics);
   const calcMethodId = useAnalysisStore((state) => state.calcMethod);
+  const codeStress = useAnalysisStore((state) => state.codeStress);
   const forceConvention = useAnalysisStore((state) => state.forceConvention);
   const nozzleChecks = useAnalysisStore((state) => state.nozzleChecks);
   const toggleSegmentSelection = useAnalysisStore((state) => state.toggleSegmentSelection);
@@ -111,8 +112,9 @@ export function ModelContractPanel({
         calcMethod: { id: calcMethodId, label: CALC_METHODS.find((m) => m.id === calcMethodId)?.label, short: CALC_METHODS.find((m) => m.id === calcMethodId)?.short, forceConvention },
         nozzleChecks: nozzleChecks || [],
         modes: modesResult,
+        codeStress: isCodeStressMethod(calcMethodId) ? codeStress : null,
       }),
-    [model, validation, summary, propertySummary, supportLoads, gc3dStatus, gc3dDiagnostics, calcMethodId, forceConvention, nozzleChecks, modesResult],
+    [model, validation, summary, propertySummary, supportLoads, gc3dStatus, gc3dDiagnostics, calcMethodId, forceConvention, nozzleChecks, modesResult, codeStress],
   );
 
   const reportMarkdown = useMemo(
@@ -422,7 +424,8 @@ export function ModelContractPanel({
 
           <SupportLoadTable supportLoads={supportLoads} open={supportsOpen} />
           {supportsOpen && <LoadCaseSupportTable loadCases={supportLoads.pending ? null : supportLoads.loadCases} />}
-          {supportsOpen && <CodeStressTable code={supportLoads.pending ? null : supportLoads.loadCases?.code} />}
+          {/* With the B31.3 Stress method the code table sits in the Stress card instead. */}
+          {supportsOpen && !isCodeStressMethod(calcMethodId) && <CodeStressTable code={supportLoads.pending ? null : supportLoads.loadCases?.code} />}
           {supportsOpen && <FlangeCheckTable />}
           {supportsOpen && <SupportLoadCompareTable model={model} verticalAxis={verticalAxis} weightDefaults={weightDefaults} />}
         </div>

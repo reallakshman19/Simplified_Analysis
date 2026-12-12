@@ -26,9 +26,16 @@ export const CALC_METHODS = Object.freeze([
     id: 'LUMPED_2D_BUNDLE', label: 'Lumped route (2D Bundle, friction)', short: 'Lumped 2D Bundle', methodology: '2D_BUNDLE',
     note: 'As the lumped guided cantilever, with the force raised by (1 + friction factor) for a bundle on sleepers.',
   },
+  {
+    // Owner, 2026-12-11: the solver stress is a Stress method, not only a support-load option.
+    id: 'CODE_PCD', label: 'B31.3 code stress (Load cases, PCD)', short: 'B31.3 (PCD)', codeStress: true,
+    note: 'PCD solves SUS, OPE and EXP (and OCC when set) as a 3D frame with rests that lift off and friction, then B31.3: S_L vs Sh, S_E vs S_A, OCC vs 1.33 Sh. Ratios need a source on the allowables card. The per-leg screen still runs underneath for the nozzle check.',
+  },
 ]);
 export const DEFAULT_CALC_METHOD = 'PER_LEG';
 export const isLumpedMethod = (id) => Boolean(CALC_METHODS.find((m) => m.id === id)?.methodology);
+/** The Stress method that takes its stresses from the PCD load-case solve. */
+export const isCodeStressMethod = (id) => Boolean(CALC_METHODS.find((m) => m.id === id)?.codeStress);
 
 export const FORCE_CONVENTIONS = Object.freeze([
   { id: '12EI', label: '12EI (guided)', note: 'Guided cantilever: F = 12EIΔ/L³, consistent with the bending stress 3EDΔ/L².' },

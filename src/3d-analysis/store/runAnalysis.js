@@ -13,13 +13,15 @@ import { supportLoadOptionsOf, pressureMPaOf } from './supportLoadOptions.js';
 import { cancelBackgroundSupportLoads, startBackgroundSupportLoads } from './backgroundSupportLoads.js';
 import { cancelNozzleRun, startNozzleChecks } from './backgroundNozzleChecks.js';
 import { cancelFlangeRun, startFlangeChecks } from './backgroundFlangeChecks.js';
-import { CALC_METHODS, isLumpedMethod, applyForceConventionToLegs, runLumpedMethodFor3DCalc } from '../../core/solvers/gc3d/calcMethods.js';
+import { CALC_METHODS, isLumpedMethod, isCodeStressMethod, applyForceConventionToLegs, runLumpedMethodFor3DCalc } from '../../core/solvers/gc3d/calcMethods.js';
+import { startCodeStress, codeStressOf, cancelCodeStressRun } from './codeStressRun.js';
 import { solveByTopologyRouterSync } from '../../core/solvers/routing/solveByTopologyRouter.js';
 import { create3DSimplifiedReport } from '../reporting/create3DSimplifiedReport.js';
 
 export { lastBackgroundRun } from './backgroundSupportLoads.js';
 export { lastNozzleRun } from './backgroundNozzleChecks.js';
 export { lastFlangeRun } from './backgroundFlangeChecks.js';
+export { lastCodeStressRun } from './codeStressRun.js';
 
 let paused = 0;
 
@@ -35,6 +37,7 @@ export function createRunAnalysis(set, get) {
     cancelBackgroundSupportLoads();
     cancelNozzleRun();
     cancelFlangeRun();
+    cancelCodeStressRun();
     const revision = (get().analysisRevision || 0) + 1;
     set({ analysisRevision: revision, backgroundRun: null });
     get().clearLog();
@@ -100,6 +103,7 @@ export function createRunAnalysis(set, get) {
         model, supportLoads, validation, gc3dStatus: status, gc3dDiagnostics: diagnostics,
         calcMethod: { id: calcMethod, label: CALC_METHODS.find((m) => m.id === calcMethod)?.label, short: CALC_METHODS.find((m) => m.id === calcMethod)?.short, forceConvention },
         nozzleChecks: nozzle.checks,
+        codeStress: isCodeStressMethod(calcMethod) ? get().codeStress : null,
         summary: build3DSimplifiedModelSummary(model), propertySummary: build3DSimplifiedPropertySummary(model),
       });
       publishActiveReportContext({
@@ -135,12 +139,18 @@ export function createRunAnalysis(set, get) {
         debugLog: [...get().debugLog, ...(res.debugLog || [])]
     });
     startFlangeChecks({ get, set, revision, model }); // S8a: in the worker; lands in flangeChecks
+    // Stress method "B31.3 code stress": the load-case solve, shared with Load cases (PCD) support loads.
+    const sharesLoads = startCodeStress({ get, set, revision, model, onDone: () => { if (supportLoads) publish(); } });
     if (!model) {
       useAppStore.getState().markResultsStale();
       return;
     }
     const supportLoadOptions = supportLoadOptionsOf(get());
-    const publishLoads = (loads) => { supportLoads = loads; publish(); };
+    const publishLoads = (loads) => {
+      supportLoads = loads;
+      if (sharesLoads) set({ codeStress: codeStressOf(loads, segments) });
+      publish();
+    };
     publishLoads(solveSupportLoadsCached(model, supportLoadOptions));
     startBackgroundSupportLoads({ get, set, revision, model, options: supportLoadOptions, shown: supportLoads, publish: publishLoads });
   };

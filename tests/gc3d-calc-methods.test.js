@@ -31,7 +31,7 @@ function as3DCalc(input) {
 test('3D Calc opens on per leg with 12EI; short drops ignored by default only in the lumped methods', () => {
   assert.equal(DEFAULT_CALC_METHOD, 'PER_LEG');
   assert.equal(DEFAULT_FORCE_CONVENTION, '12EI');
-  assert.deepEqual(CALC_METHODS.map((m) => m.id), ['PER_LEG', 'LUMPED_GUIDED_CANTILEVER', 'LUMPED_2D_BUNDLE']);
+  assert.deepEqual(CALC_METHODS.map((m) => m.id), ['PER_LEG', 'LUMPED_GUIDED_CANTILEVER', 'LUMPED_2D_BUNDLE', 'CODE_PCD']);
   assert.equal(defaultIgnoreShortDrops('PER_LEG'), false);
   assert.equal(defaultIgnoreShortDrops('LUMPED_2D_BUNDLE'), true);
 });
