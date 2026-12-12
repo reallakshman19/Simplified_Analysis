@@ -22,7 +22,7 @@ test('typed routing, undo, real UXML import and catalogue UI',async({page},testI
   await testInfo.attach('uxml-catalogue',{body:await page.screenshot(),contentType:'image/png'});
 });
 test('full ASIM through production file import',async({page},testInfo)=>{
-  test.setTimeout(180000);await page.setViewportSize({width:1920,height:1080});await enableE2EMode(page);await openApp(page);await openSketcher(page);
+  test.setTimeout(360000);await page.setViewportSize({width:1920,height:1080});await enableE2EMode(page);await openApp(page);await openSketcher(page);
   await page.getByTestId('sketcher-source-import').setInputFiles(path.resolve('benchmarks/ATTRIBUTE-AML_ASIM-1835_managed_stage_enriched_stage.json'));
   await expect(page.getByTestId('sketcher-import-summary')).toContainText('4608 source records / 276 branches',{timeout:90000});
   const graphBefore=await page.evaluate(()=>{const s=window.__SIMPLIFIED_ANALYSIS_SKETCHER_STORE__.getState();return JSON.stringify({nodes:s.nodes,segments:s.segments});});
@@ -37,7 +37,6 @@ test('full ASIM through production file import',async({page},testInfo)=>{
   await page.getByTestId('sketcher-show-all-branches').click();
   expect(await page.evaluate(()=>{const s=window.__SIMPLIFIED_ANALYSIS_SKETCHER_STORE__.getState();return JSON.stringify({nodes:s.nodes,segments:s.segments});})).toBe(graphBefore);
   await page.getByTestId('sketcher-select-branch-B0').click();
-  await page.getByRole('button',{name:'Commands',exact:true}).click();
   await page.getByText(/Move selection \(/).click();
   for(const [axis,value] of [['X','10'],['Y','20'],['Z','30']])await page.getByLabel('Move '+axis+' mm').fill(value);
   await page.getByRole('button',{name:'Preview translation'}).click();
@@ -48,7 +47,18 @@ test('full ASIM through production file import',async({page},testInfo)=>{
   expect(await page.evaluate(()=>{const s=window.__SIMPLIFIED_ANALYSIS_SKETCHER_STORE__.getState();return JSON.stringify({nodes:s.nodes,segments:s.segments});})).not.toBe(graphBefore);
   await page.getByRole('button',{name:'Undo edit'}).click();
   expect(await page.evaluate(()=>{const s=window.__SIMPLIFIED_ANALYSIS_SKETCHER_STORE__.getState();return JSON.stringify({nodes:s.nodes,segments:s.segments});})).toBe(graphBefore);
-  for(const v of ['XY','ISO','Perspective']){await page.getByTestId('sketcher-view-'+v).click();await page.getByTestId('sketcher-fit-all').click();await testInfo.attach('production-ASIM-'+v,{body:await page.screenshot(),contentType:'image/png'});}
+  const views=['XY','XZ','YZ','ISO','Perspective'],operationTimes=[];
+  for(const viewport of [{width:1440,height:900},{width:1920,height:1080}]){
+    await page.setViewportSize(viewport);
+    for(let i=0;i<10;i++){
+      const actions=[['view',()=>page.getByTestId('sketcher-view-'+views[i%5]).click()],['select',()=>page.getByTestId('sketcher-select-branch-B0').click()],['isolate',()=>page.getByTestId('sketcher-isolate-branch-B0').click()],['show-all',()=>page.getByTestId('sketcher-show-all-branches').click()],['fit-all',()=>page.getByTestId('sketcher-fit-all').click()]];
+      for(const [name,run] of actions){const start=Date.now();await run();await page.locator('canvas').first().evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));operationTimes.push({viewport:viewport.width,action:name,automationWallMs:Date.now()-start});}
+    }
+    await testInfo.attach('production-ASIM-'+viewport.width,{body:await page.screenshot(),contentType:'image/png'});
+  }
+  expect(operationTimes).toHaveLength(100);
+  expect(await page.evaluate(()=>{const s=window.__SIMPLIFIED_ANALYSIS_SKETCHER_STORE__.getState();return JSON.stringify({nodes:s.nodes,segments:s.segments});})).toBe(graphBefore);
+  await testInfo.attach('ASIM-100-native-operations',{body:JSON.stringify(operationTimes,null,2),contentType:'application/json'});
 });
 
 test('native Sketcher offset reroute preview and topology undo/redo',async({page},testInfo)=>{

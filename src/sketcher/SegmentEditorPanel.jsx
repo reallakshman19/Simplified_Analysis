@@ -57,6 +57,11 @@ export const SegmentEditorPanel = () => {
     n1 && n2 ? new THREE.Vector3(...n1.pos).distanceTo(new THREE.Vector3(...n2.pos)) : 0;
 
   const props = seg.properties || {};
+  const sourceBacked=!!props.sourceRecordId;
+  const typeValue=props.type??seg.type??'PIPE';
+  const boreValue=props.pipe?.dn_mm??props.bore??seg.bore??(sourceBacked?'':100);
+  const scheduleValue=props.pipe?.schedule??props.schedule??(sourceBacked?'':'STD');
+  const materialValue=props.pipe?.material??props.material??seg.material??(sourceBacked?'':defaultMaterial||'CARBON STEEL');
   const masterRows = listSketcherMasterComponentRows();
 
   const set = (key, val) =>
@@ -123,9 +128,10 @@ export const SegmentEditorPanel = () => {
             <label className="ws-label">Type</label>
             <select
               className="ws-select w-full py-1 px-2"
-              value={props.type || seg.type || 'PIPE'}
+              value={typeValue}
               onChange={(e) => set('type', e.target.value)}
             >
+              {!TYPES.includes(typeValue)&&<option value={typeValue}>{typeValue} (source)</option>}
               {TYPES.map((t) => (
                 <option key={t} value={t}>
                   {t}
@@ -175,10 +181,12 @@ export const SegmentEditorPanel = () => {
               max="1200"
               step="25"
               className="ws-input w-full py-1 px-2 font-mono"
-              value={props.pipe?.dn_mm ?? props.bore ?? seg.bore ?? 100}
+              value={boreValue}
               onChange={(e) => {
                 const newBore = Number(e.target.value);
-                const currentSched = props.pipe?.schedule || props.schedule || 'STD';
+                const currentSched=scheduleValue;
+                if(!(newBore>0))return;
+                if(!currentSched){setMany({bore:newBore,pipe:{...(props.pipe||{}),dn_mm:newBore}});return;}
                 const dims = getPipeDimensions(newBore, currentSched);
 
                 setMany({
@@ -198,10 +206,11 @@ export const SegmentEditorPanel = () => {
             <label className="ws-label">Schedule</label>
             <select
               className="ws-select w-full py-1 px-2"
-              value={props.pipe?.schedule || props.schedule || 'STD'}
+              value={scheduleValue}
               onChange={(e) => {
                 const newSched = e.target.value;
-                const currentBore = props.pipe?.dn_mm ?? props.dn_mm ?? props.bore ?? seg.bore ?? 100;
+                const currentBore=Number(boreValue);
+                if(!(currentBore>0)){setMany({schedule:newSched,pipe:{...(props.pipe||{}),schedule:newSched}});return;}
                 const dims = getPipeDimensions(currentBore, newSched);
 
                 setMany({
@@ -215,7 +224,8 @@ export const SegmentEditorPanel = () => {
                 });
               }}
             >
-              {getAvailableSchedules(props.pipe?.dn_mm ?? props.bore ?? seg.bore ?? 100).map((s) => (
+              {!scheduleValue&&<option value="">Unassigned</option>}
+              {[...new Set([...(scheduleValue?[scheduleValue]:[]),...(Number(boreValue)>0?getAvailableSchedules(Number(boreValue)):[])])].map((s) => (
                 <option key={s} value={s}>
                   {s}
                 </option>
@@ -232,12 +242,7 @@ export const SegmentEditorPanel = () => {
               step="0.1"
               className="ws-input w-full py-1 px-2 font-mono"
               value={
-                props.pipe?.wall_mm ??
-                props.wt ??
-                getPipeDimensions(
-                  props.pipe?.dn_mm ?? props.bore ?? seg.bore ?? 100,
-                  props.pipe?.schedule || props.schedule || 'STD',
-                ).wt
+                props.pipe?.wall_mm ?? props.wall_mm ?? props.wt ?? (sourceBacked?'':getPipeDimensions(Number(boreValue),scheduleValue).wt)
               }
               onChange={(e) => {
                 const wall = numberOrUndefined(e.target.value);
@@ -257,9 +262,7 @@ export const SegmentEditorPanel = () => {
             <select
               data-testid="sketcher-segment-material"
               className="ws-select w-full py-1 px-2"
-              value={
-                props.pipe?.material || props.material || seg.material || defaultMaterial || 'CARBON STEEL'
-              }
+              value={materialValue}
               onChange={(e) => {
                 const material = e.target.value;
                 setMany({
@@ -272,6 +275,7 @@ export const SegmentEditorPanel = () => {
                 });
               }}
             >
+              {!MATERIALS.includes(materialValue)&&<option value={materialValue}>{materialValue||'Unassigned'}</option>}
               {MATERIALS.map((m) => (
                 <option key={m} value={m}>
                   {m}

@@ -1,3 +1,5 @@
+import {WorkspaceRibbon} from './WorkspaceRibbon.jsx';
+import {GroupTranslationPanel} from './GroupTranslationPanel.jsx';
 import {SelectionMoveGizmo} from './viewport/SelectionMoveGizmo.jsx';
 import {commitTransform} from './commands/transformPreview.js';
 import React, { useEffect, useState, useCallback, useRef } from 'react';
@@ -36,14 +38,14 @@ export const SketcherTab = () => {
     const selectedSegmentId = useSketchStore(s => s.selectedSegmentId);
     const [isAltHeld, setIsAltHeld] = useState(false);
     const [preview3DOpen, setPreview3DOpen] = useState(false);
-    const [dock,setDock]=useState('commands');
+    const [commandsOpen,setCommandsOpen]=useState(true),[modelOpen,setModelOpen]=useState(false);
     const [inspector,setInspector]=useState(true);
     const [scope,setScope]=useState(null);
     const sourceModel=useSketchStore(s=>s.sourceModel);
     useEffect(()=>{setScope(null);},[sourceModel]);
     useEffect(()=>{setScope(old=>scopeAfterTool(old,activeTool));},[activeTool]);
     const changeScope=id=>{if(id)useSketchStore.getState().setActiveTool('select');setScope(id);setRequest({kind:'all'});useSketchStore.setState({selectedNodeId:null,selectedSegmentId:null,selectedItems:{nodes:[],segments:[]},snapNodeId:null});};
-    const selectBranch=id=>{const s=useSketchStore.getState(),selection=branchSelection(branchIndex(s.nodes,s.segments,s.sourceModel),id);if(!selection)return;if(scope&&scope!==id)setScope(null);s.setActiveTool('select');useSketchStore.setState({selectedNodeId:null,selectedSegmentId:null,selectedItems:selection,snapNodeId:null});setRequest({kind:'selection'});};
+    const selectBranch=id=>{setInspector(true);const s=useSketchStore.getState(),selection=branchSelection(branchIndex(s.nodes,s.segments,s.sourceModel),id);if(!selection)return;if(scope&&scope!==id)setScope(null);s.setActiveTool('select');useSketchStore.setState({selectedNodeId:null,selectedSegmentId:null,selectedItems:selection,snapNodeId:null});setRequest({kind:'selection'});};
     const [view, setView] = useState(workingPlane);
     const [request, setRequest] = useState(null);
     const [boxSelect, setBoxSelect] = useState(false);
@@ -53,7 +55,8 @@ export const SketcherTab = () => {
     const orbitActive=orbitMode||transientOrbit;
     const [gizmoMode,setGizmoMode]=useState(false),[gizmoRigid,setGizmoRigid]=useState(true);
     const gizmoPreview=useSketchStore(s=>s.transformPreview?.command.source==='gizmo'?s.transformPreview:null);
-    const gizmoActive=gizmoMode&&activeTool==='select'&&(view==='ISO'||view==='Perspective')&&!orbitActive&&!boxSelect;
+    const hasSelection=useSketchStore(s=>!!(s.selectedNodeId||s.selectedSegmentId||s.selectedItems.nodes.length||s.selectedItems.segments.length));
+    const gizmoActive=gizmoMode&&hasSelection&&activeTool==='select'&&(view==='ISO'||view==='Perspective')&&!orbitActive&&!boxSelect;
     const toggleGizmo=()=>{useSketchStore.setState({transformPreview:null});setGizmoMode(v=>!v);};
     const applyGizmo=()=>{const s=useSketchStore.getState(),next=commitTransform(s,s.transformPreview);if(next)useSketchStore.setState(next);else useSketchStore.setState({transformPreview:null});setGizmoMode(false);};
     const historyLimit=useSketchStore(s=>s.historyLimit);
@@ -133,19 +136,21 @@ export const SketcherTab = () => {
         <div className="flex flex-1 min-h-0 flex-col overflow-hidden bg-[#020617]">
             <header className="flex shrink-0 flex-wrap items-center gap-1 border-b border-slate-700 bg-slate-900 px-2 py-1 text-xs text-slate-200">
                 <span className="font-semibold mr-2">Model workspace</span>
-                <button className={"ws-btn ws-btn-sm "+(dock==='commands'?'ws-btn-primary':'')} aria-pressed={dock==='commands'} onClick={()=>setDock(dock==='commands'?null:'commands')}>Commands</button>
-                <button className={"ws-btn ws-btn-sm "+(dock==='model'?'ws-btn-primary':'')} data-testid="sketcher-model-explorer" aria-pressed={dock==='model'} onClick={()=>setDock(dock==='model'?null:'model')}>Model tree</button>
+                <button className={"ws-btn ws-btn-sm "+(commandsOpen?'ws-btn-primary':'')} aria-pressed={commandsOpen} onClick={()=>setCommandsOpen(v=>!v)}>Commands</button>
+                <button className={"ws-btn ws-btn-sm "+(modelOpen?'ws-btn-primary':'')} data-testid="sketcher-model-explorer" aria-pressed={modelOpen} onClick={()=>setModelOpen(v=>!v)}>Model tree</button>
                 <button className="ws-btn ws-btn-sm" onClick={undo}>Undo edit</button><button className="ws-btn ws-btn-sm" onClick={redo}>Redo edit</button>
                 {(view==='ISO'||view==='Perspective')&&activeTool==='select'&&<button className={'ws-btn ws-btn-sm '+(gizmoMode?'ws-btn-primary':'')} aria-pressed={gizmoMode} onClick={toggleGizmo}>Move gizmo</button>}
+                {gizmoMode&&!hasSelection&&<span className="text-slate-400">Select geometry for the move gizmo.</span>}
                 {gizmoMode&&<label className="flex gap-1 items-center"><input type="checkbox" checked={gizmoRigid} onChange={e=>{useSketchStore.setState({transformPreview:null});setGizmoRigid(e.target.checked);}}/>Preserve rigid ports</label>}
                 {gizmoPreview&&<><span className="text-sky-300">Δ {gizmoPreview.command.delta.map(v=>v.toFixed(2)).join(', ')} mm · {gizmoPreview.result.moved} nodes</span>{!!gizmoPreview.rigidChanges.length&&<span className="text-amber-200">{gizmoPreview.rigidChanges.length} rigid spans changed</span>}{!!gizmoPreview.supportIds.length&&<span className="text-amber-200">{gizmoPreview.supportIds.length} support locations move</span>}<button className="ws-btn ws-btn-sm ws-btn-primary" onClick={applyGizmo}>Apply gizmo</button><button className="ws-btn ws-btn-sm" onClick={toggleGizmo}>Cancel gizmo</button></>}
                 {scope&&<button className="ws-btn ws-btn-sm" onClick={()=>changeScope(null)}>Exit isolation</button>}
                 {scope&&<span className="text-amber-200">Drafting opens full model</span>}
                 <span className="flex-1"/><label className="flex items-center gap-1" title="Blank retains all editing history">History <input aria-label="History entries limit" className="ws-input w-20" type="number" min="1" step="1" placeholder="All" value={historyDraft} onChange={e=>setHistoryDraft(e.target.value)} onBlur={applyHistoryLimit} onKeyDown={e=>{if(e.key==='Enter')e.currentTarget.blur();}}/></label><button className="ws-btn ws-btn-sm" aria-pressed={inspector} onClick={()=>setInspector(v=>!v)}>Properties</button>
             </header>
+            <WorkspaceRibbon/>
             <div className="flex flex-1 min-h-0 min-w-0 overflow-hidden">
-            <div className={dock==='commands'?'flex min-h-0 shrink-0':'hidden'}><SketcherToolbar /></div>
-            {dock==='model'&&<aside className="w-[224px] resize-x min-w-[168px] max-w-[40%] shrink-0 overflow-hidden bg-[#0f172a] border-r border-slate-700"><ModelExplorer scope={scope} onSelect={selectBranch} onIsolate={changeScope} onShowAll={()=>changeScope(null)}/></aside>}
+            <div className={commandsOpen?'flex min-h-0 shrink-0':'hidden'}><SketcherToolbar /></div>
+            {modelOpen&&<aside className="w-[224px] resize-x min-w-[168px] max-w-[40%] shrink-0 overflow-hidden bg-[#0f172a] border-r border-slate-700"><ModelExplorer scope={scope} onSelect={selectBranch} onIsolate={changeScope} onShowAll={()=>changeScope(null)}/></aside>}
 
             {/* Main 2D Canvas */}
             <div ref={host} className="flex-1 min-w-0 min-h-0 relative overflow-hidden" onContextMenu={e=>{e.preventDefault();if(e.target.tagName==="CANVAS")setMenu(old=>old??{kind:"background",x:Math.max(0,Math.min(e.clientX-host.current.getBoundingClientRect().left,host.current.clientWidth-180)),y:Math.max(0,Math.min(e.clientY-host.current.getBoundingClientRect().top,host.current.clientHeight-180))});}} onPointerDown={()=>setMenu(null)}>
@@ -199,7 +204,7 @@ export const SketcherTab = () => {
             </div>
 
             {/* Right Dock: 3D Verification Preview + Node/Segment Properties (Zero PiP Overlap) */}
-            <aside className={(inspector?'flex':'hidden')+" w-[296px] xl:w-[316px] shrink-0 flex-col min-h-0 bg-[#0f172a] border-l border-slate-700/90 overflow-hidden"}>
+            <aside className={(inspector?'flex':'hidden')+" w-[296px] xl:w-[316px] min-w-[220px] max-w-[42%] resize-x shrink-0 flex-col min-h-0 bg-[#0f172a] border-l border-slate-700/90 overflow-hidden"}>
                 {/* Collapsible 3D Verification View */}
                 <div className="border-b border-slate-700/90 shrink-0 bg-[#091020]">
                     <div
@@ -236,10 +241,11 @@ export const SketcherTab = () => {
 
                 {/* Scrollable Selection Inspector */}
                 <div className="flex-1 min-h-0 overflow-y-auto p-3 space-y-3 custom-scrollbar">
+                    {hasSelection&&<div className="ws-card p-2 space-y-1 text-xs"><div className="font-semibold text-slate-200">Selection editing</div><GroupTranslationPanel/></div>}
                     <NodeEditorPanel />
                     <SegmentEditorPanel />
                     <CataloguePanel/>
-                    {!selectedNodeId && !selectedSegmentId && (
+                    {!hasSelection && (
                         <div className="ws-card">
                             <div className="ws-card-header">
                                 <span className="flex items-center gap-1.5 text-slate-300">

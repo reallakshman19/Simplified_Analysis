@@ -12,7 +12,7 @@ export function SelectionMoveGizmo({preserveRigid}){
  },[nodes,segments,selectedItems,selectedNodeId,selectedSegmentId]);
  useEffect(()=>{if(!preview&&target.current&&center&&!gesture.current)target.current.position.set(...center);},[preview,center]);
  if(!center)return null;
- const begin=()=>{if(!target.current)return;const state=useSketchStore.getState();gesture.current={state,start:target.current.position.toArray()};useSketchStore.setState({transformPreview:null});};
+ const begin=()=>{if(!target.current)return;const state=useSketchStore.getState();gesture.current={state,start:[...center]};useSketchStore.setState({transformPreview:null});};
  const change=()=>{
    const g=gesture.current;if(!g||!target.current)return;const state=useSketchStore.getState();
    if(state.nodes!==g.state.nodes||state.segments!==g.state.segments)return;

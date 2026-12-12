@@ -1,6 +1,5 @@
 import React, { useEffect } from 'react';
 import { SourceImport } from './SourceImport';
-import {GroupTranslationPanel} from './GroupTranslationPanel';
 import {useShallow} from 'zustand/react/shallow';
 import { useAppStore } from '../store/appStore';
 import { useSketchStore } from './SketcherStore';
@@ -150,32 +149,8 @@ export const SketcherToolbar = () => {
         <aside
           className="w-[196px] shrink-0 bg-[#0f172a] border-r border-slate-700/90 flex flex-col p-2 gap-1.5 overflow-y-auto min-h-0 custom-scrollbar text-xs"
         >
-            <button type="button" title="Select / Edit" className={toolBtn(activeTool === 'select')} onClick={() => setActiveTool('select')}>
-                <MousePointer2 size={14} aria-hidden="true" />
-                <span>Select / Edit</span>
-            </button>
-            <button type="button" title="Draw Pipe" className={toolBtn(activeTool === 'draw_pipe')} onClick={() => setActiveTool('draw_pipe')}>
-                <PenTool size={14} aria-hidden="true" />
-                <span>Draw Pipe</span>
-            </button>
-            <button type="button" title="Place Anchor" className={toolBtn(activeTool === 'add_node')} onClick={() => setActiveTool('add_node')}>
-                <Triangle size={14} aria-hidden="true" />
-                <span>Place Anchor</span>
-            </button>
-
-            <button type="button" title="Working Plane" className={toolBtn(false)} onClick={() => {
-                let next = 'XY';
-                if (workingPlane === 'XY') next = 'XZ';
-                else if (workingPlane === 'XZ') next = 'YZ';
-                setWorkingPlane(next);
-            }}>
-                <span className="font-bold text-sky-300">Plane: {workingPlane}</span>
-            </button>
-
-            <div className="h-px bg-slate-800 my-0.5 shrink-0" />
-
+            <span className="text-[10px] uppercase tracking-wider font-bold text-slate-400">File and source</span>
             <SourceImport/>
-            <GroupTranslationPanel/>
             {/* View & Annotation Toggles */}
             <div className="flex flex-col gap-1 w-full">
                 <span className="text-[10px] font-bold tracking-wider uppercase text-slate-400">Annotations</span>
@@ -245,6 +220,7 @@ export const SketcherToolbar = () => {
             </div>
 
             <div className="flex flex-col gap-1 w-full">
+                <span className="text-[10px] font-bold tracking-wider uppercase text-slate-400">Model / analysis transfer</span>
                 <button type="button" title="Pull from 3D Viewer" className={toolBtn(false)} onClick={handleImport}>
                     <DownloadCloud size={14} className="text-emerald-400" />
                     <span>Import 3D</span>
@@ -273,7 +249,7 @@ export const SketcherToolbar = () => {
 
             <div className="flex flex-col gap-1 w-full">
                 <span className="text-[10px] font-bold tracking-wider uppercase text-slate-400">
-                    Insert Component
+                    Legacy master DB presets (4 in / CL150)
                 </span>
                 <div className="grid grid-cols-2 gap-1">
                     <button
@@ -307,7 +283,7 @@ export const SketcherToolbar = () => {
 
                 <div className="flex items-center justify-between gap-1 mt-1">
                     <span className="text-[10px] font-bold tracking-wider uppercase text-slate-400">
-                        Place / Split
+                        Place / Split preset
                     </span>
                     <label className="flex items-center gap-1 text-[10px] text-slate-300">
                         <span>Component position %</span>
