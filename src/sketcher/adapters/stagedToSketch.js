@@ -1,4 +1,4 @@
-import {deriveSourceElbow90,supportEvidence} from './sourcePhysicalEvidence.js';
+import {deriveSourceElbow,supportEvidence} from './sourcePhysicalEvidence.js';
 // Managed-stage source adapter. Exact coordinates are joined only within a branch.
 // Branch cross-links and component-specific physical geometry remain explicit diagnostics.
 import {reconcileStagedLinks} from './stagedBranchLinks.js';
@@ -19,7 +19,7 @@ export function stagedToSketch(data){
       const props={type:c.type,sourceComponentUid:sourceUid,sourceRecordId:id,sourceBranchId:branchId,
         bore:numeric(e.nominalBoreMm),od_mm:numeric(e.pipeOdMm),wall_mm:numeric(e.wallThicknessMm),
         schedule:e.schedule??null,material:e.material??null,ratingClass:numeric(e.pressureRating),sourceAttributes:e};
-      if(c.type==='ELBO'){const arc=deriveSourceElbow90(p,q,at,a.ANGL,props.od_mm);if(arc)props.sourceElbowArc=arc;}
+      if(c.type==='ELBO'){const arc=deriveSourceElbow(p,q,at,a.ANGL,props.od_mm);if(arc)props.sourceElbowArc=arc;}
       if(props.od_mm>0&&props.wall_mm>=props.od_mm/2)diagnostics.push({severity:'warn',code:'SOURCE_WALL_INCONSISTENT',recordId:id,message:id+' wall thickness inconsistent with OD; source preserved'});
       const add=(a,b,suffix='')=>{if(!a||!b||a.every((v,i)=>v===b[i]))return false;const sid=id+suffix;segments.push({id:sid,startNode:nodeAt(a),endNode:nodeAt(b),sourceComponentUid:sourceUid,properties:{...props}});row.entityIds.push(sid);return true;};
       if(c.type==='SUPPORT'){

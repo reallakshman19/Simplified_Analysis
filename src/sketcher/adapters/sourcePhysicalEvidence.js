@@ -41,3 +41,34 @@ export function elbowRenderPose(seg,nodes){
   if(mag(sub(da,db))>1e-6*Math.max(1,arc.radius))return null;
   return {...arc,center:arc.center.map((v,i)=>v+da[i])};
 }
+
+// Source ASIM positions are reported to millimetre thousandths. Fit a circle
+// through the actual ports, only when the explicit bend angle and both tangent
+// legs agree within their rounding evidence. Keep the residuals auditable.
+export function deriveSourceElbow(a,b,vertex,angle,od){
+  const exact=deriveSourceElbow90(a,b,vertex,angle,od);
+  if(exact)return {...exact,sweep:Math.PI/2};
+  const m=/^(\d+(?:\.\d+)?)degree$/i.exec(String(angle));
+  if(!m||!a||!b||!vertex||!Number.isFinite(od)||od<=0)return null;
+  const nominal=Number(m[1]);if(!(nominal>0&&nominal<180))return null;
+  const av=sub(a,vertex),bv=sub(b,vertex),la=mag(av),lb=mag(bv),u=unit(av),v=unit(bv);
+  const quantum=0.001,rounding=2*Math.sqrt(3)*quantum;
+  if(!u||!v||Math.abs(la-lb)>rounding)return null;
+  const sweep=Math.PI-Math.acos(Math.max(-1,Math.min(1,dot(u,v))));
+  if(!(sweep>0&&sweep<Math.PI))return null;
+  const degrees=sweep*180/Math.PI,decimals=(m[1].split('.')[1]||'').length;
+  const angleTolerance=Math.asin(Math.min(1,rounding/Math.min(la,lb)))*180/Math.PI+Math.min(.005,.5*10**(-decimals));
+  if(Math.abs(degrees-nominal)>angleTolerance)return null;
+  const chord=sub(b,a),chordLength=mag(chord),axis=unit(chord);
+  if(!axis)return null;
+  const midpoint=a.map((x,i)=>(x+b[i])/2),toward=sub(midpoint,vertex);
+  const normal=unit(toward.map((x,i)=>x-dot(toward,axis)*axis[i]));
+  const radius=chordLength/(2*Math.sin(sweep/2));
+  if(!normal||!(radius>od/2))return null;
+  const center=midpoint.map((x,i)=>x+normal[i]*radius*Math.cos(sweep/2));
+  const start=unit(sub(a,center)),end=unit(sub(b,center));
+  if(!start||!end)return null;
+  const tangentResidualMm=Math.max(Math.abs(dot(sub(a,center),u)),Math.abs(dot(sub(b,center),v)));
+  if(tangentResidualMm>rounding)return null;
+  return {arrival:[...a],departure:[...b],center,radius,od,start,end,sweep,basis:'SOURCE_TANGENT_PORTS_ROUNDING_BOUNDED',sourceAngleDegrees:nominal,tangentResidualMm,legDifferenceMm:Math.abs(la-lb),sourceCoordinateQuantumMm:quantum};
+}

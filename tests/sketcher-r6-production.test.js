@@ -4,7 +4,7 @@ import {groupNodeEntries} from '../src/sketcher/viewport/renderIndex.js';
 import {recordNodeChanges} from '../src/sketcher/commands/nodeChanges.js';
 import {previewTransform,commitTransform} from '../src/sketcher/commands/transformPreview.js';
 import {swapNodePatch} from '../src/sketcher/commands/nodePatchHistory.js';
-import {placeCatalogueInline} from '../src/sketcher/commands/placeCatalogueInline.js';
+import {placeCatalogueInline,currentCataloguePorts} from '../src/sketcher/commands/placeCatalogueInline.js';
 import {analysisToSketcher} from '../src/3d-analysis/project/analysisToSketcher.js';
 import {reconcileStagedLinks} from '../src/sketcher/adapters/stagedBranchLinks.js';
 const n=(pos,type='free')=>({pos,type});
@@ -25,7 +25,7 @@ test('connected direct move preserves rigid port spacing and sparse exact undo',
 test('inline source ports are axial, opposite and exact face-to-face',()=>{
  const state={nodes:{A:n([0,0,0]),B:n([1000,0,0])},segments:[{id:'P',startNode:'A',endNode:'B',properties:{type:'PIPE',nps:4}}]};
  const r=placeCatalogueInline(state,'P',{query:{componentType:'VALVE_GATE',nps:4,rating:300},row:{faceToFace_mm:200},source:'reference-case'},.5);
- const c=r.segments[1],ports=c.properties.cataloguePorts;
+ const c=r.segments[1],ports=currentCataloguePorts(c,r.nodes);
  assert.deepEqual(ports.map(p=>p.direction.map(v=>v||0)),[[-1,0,0],[1,0,0]]);
  assert.equal(r.nodes[c.endNode].pos[0]-r.nodes[c.startNode].pos[0],200);
 });
@@ -36,4 +36,19 @@ test('analysis return retains source provenance and uses edited physical section
 test('missing explicit reference remains unresolved with precise evidence',()=>{
  const nodes={},segments=[],records=[],branches=[{id:'B0',name:'branch',attributes:{HREF:'missing',HPOS:{x:0,y:0,z:0}}}];
  const l=reconcileStagedLinks(nodes,segments,branches,records)[0];assert.equal(l.status,'unresolved');assert.equal(l.evidenceClass,'REFERENCE_NOT_FOUND');assert.equal(l.referenceCandidateCount,0);
+});
+
+import {deriveSourceElbow} from '../src/sketcher/adapters/sourcePhysicalEvidence.js';
+test('source 45 degree bend keeps exact ports and rejects degenerate or conflicting records',()=>{
+  const a=[-95,0,0],b=[95/Math.sqrt(2),0,-95/Math.sqrt(2)],v=[0,0,0];
+  const arc=deriveSourceElbow(a,b,v,'45degree',168.3);
+  assert.ok(arc);assert.ok(Math.abs(arc.sweep-Math.PI/4)<1e-12);
+  for(const [pos,d] of [[a,arc.start],[b,arc.end]])assert.ok(pos.every((x,i)=>Math.abs(x-arc.center[i]-arc.radius*d[i])<1e-8));
+  assert.equal(deriveSourceElbow(a,b,v,'90degree',168.3),null);
+  assert.equal(deriveSourceElbow(v,v,v,'0.2865degree',168.3),null);
+});
+test('live catalogue ports reflect changed coordinates without rewriting placement evidence',()=>{
+  const s={startNode:'A',endNode:'B',properties:{cataloguePorts:[{role:'start',placementDirection:[-1,0,0]},{role:'end',placementDirection:[1,0,0]}]}};
+  const p=currentCataloguePorts(s,{A:n([0,0,0]),B:n([0,100,0])});
+  assert.deepEqual(p[1].direction,[0,1,0]);assert.deepEqual(p[1].placementDirection,[1,0,0]);
 });

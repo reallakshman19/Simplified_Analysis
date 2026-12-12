@@ -21,9 +21,20 @@ export function placeCatalogueInline(state,id,result,ratio,facePort){
   const used=new Set(state.segments.map(s=>s.id));let suffix=1;while(used.has(id+'-down-'+suffix)||used.has(id+'-component-'+suffix))suffix++;
   const cid=id+'-component-'+suffix,did=id+'-down-'+suffix;
   const axis=b.map((v,i)=>(v-a[i])/L);
-  const cataloguePorts=[{nodeId:n1,role:'start',direction:axis.map(v=>-v)},{nodeId:n2,role:'end',direction:axis}];
+  const cataloguePorts=[{nodeId:n1,role:'start',placementDirection:axis.map(v=>-v)},{nodeId:n2,role:'end',placementDirection:axis}];
   const component={...seg,id:cid,startNode:n1,endNode:n2,length,type:q.componentType.startsWith('VALVE_')?'VALVE':'FLANGE',properties:{...(seg.properties||{}),type:q.componentType.startsWith('VALVE_')?'VALVE':'FLANGE',componentType:q.componentType,componentLength_mm:length,componentLengthBasis:q.componentType.startsWith('VALVE_')?'CATALOGUE_FACE_TO_FACE':wn?'CATALOGUE_WN_LENGTH':'CATALOGUE_DISK_THICKNESS_ONLY',...(wn?{flangeFacePort:facePort}:{}),componentWeight_kg:row.componentWeight_kg??null,propertySource:result.source,catalogueRecord:row,catalogueQuery:q,cataloguePorts,ratingClass:q.rating,sourceParentSegmentId:id}};
   const sourceBranchId=seg.properties?.sourceBranchId??seg.sourceBranchId;
   const port=pos=>({pos,type:'free',...(sourceBranchId?{meta:{sourceBranchId,derivedFromSegmentId:id}}:{})});
   return {nodes:{...state.nodes,[n1]:port(p(lo)),[n2]:port(p(hi))},segments:state.segments.flatMap(s=>s.id===id?[{...seg,endNode:n1,length:L*lo},component,{...seg,id:did,startNode:n2,length:L*(1-hi)}]:[s]),selectedSegmentId:cid};
+}
+
+// Live port vectors come from current graph endpoints, never stale placement metadata.
+export function currentCataloguePorts(segment,nodes){
+  const ports=segment.properties?.cataloguePorts;
+  if(!Array.isArray(ports)||ports.length!==2)return [];
+  const a=nodes[segment.startNode]?.pos,b=nodes[segment.endNode]?.pos;
+  if(!a||!b)return [];
+  const v=b.map((x,i)=>x-a[i]),length=Math.hypot(...v);
+  if(!(length>0))return [];
+  return [{...ports[0],nodeId:segment.startNode,position:a,direction:v.map(x=>-x/length)},{...ports[1],nodeId:segment.endNode,position:b,direction:v.map(x=>x/length)}];
 }

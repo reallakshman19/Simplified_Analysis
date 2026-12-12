@@ -18,12 +18,14 @@ export function sourceElbowRenderGroups(segments,nodes){
     // Group by display mesh ratio only; original dimensions remain in the graph.
     const ratio=Number((pose.od/(2*pose.radius)).toFixed(8));
     if(!(ratio>0&&ratio<1))continue;
-    if(!groups.has(ratio))groups.set(ratio,[]);
-    groups.get(ratio).push({id:seg.id,pose});ids.add(seg.id);
+    const sweep=pose.sweep??Math.PI/2;
+    const key=ratio+':'+sweep.toFixed(8);
+    if(!groups.has(key))groups.set(key,[]);
+    groups.get(key).push({id:seg.id,pose});ids.add(seg.id);
   }
   return {groups,ids};
 }
-function ElbowGroup({items,ratio,editable,onContext}){
+function ElbowGroup({items,ratio,sweep,editable,onContext}){
   const mesh=useRef(null),invalidate=useThree(s=>s.invalidate);
   const selected=useSketchStore(s=>s.selectedSegmentId),multi=useSketchStore(s=>s.selectedItems.segments);
   const chosen=useMemo(()=>new Set(multi),[multi]);
@@ -32,7 +34,7 @@ function ElbowGroup({items,ratio,editable,onContext}){
     m.position.set(...origin);m.updateMatrixWorld(true);
     const matrix=new THREE.Matrix4(),basis=new THREE.Matrix4(),q=new THREE.Quaternion();
     items.forEach(({pose},i)=>{
-      const x=new THREE.Vector3(...pose.start),y=new THREE.Vector3(...pose.end),z=x.clone().cross(y).normalize();
+      const x=new THREE.Vector3(...pose.start),z=x.clone().cross(new THREE.Vector3(...pose.end)).normalize(),y=z.clone().cross(x).normalize();
       q.setFromRotationMatrix(basis.makeBasis(x,y,z));
       m.setMatrixAt(i,matrix.compose(new THREE.Vector3(...localRenderPoint(pose.center,origin)),q,new THREE.Vector3().setScalar(pose.radius)));
     });
@@ -45,9 +47,9 @@ function ElbowGroup({items,ratio,editable,onContext}){
   },[items,selected,chosen,invalidate]);
   const pick=(e,context)=>{const id=items[e.instanceId]?.id,s=useSketchStore.getState();if(!id||(!context&&s.activeTool!=='select'))return;e.stopPropagation();s.setSelectedItems({nodes:[],segments:[]});s.setSelectedSegmentId(id);if(context)onContext?.(e,'segment');};
   return <instancedMesh key={items.length} ref={mesh} args={[undefined,undefined,items.length]} {...(editable?{raycast:indexedInstanceRaycast,onClick:e=>pick(e,false),onContextMenu:e=>pick(e,true)}:{raycast:noPick})}>
-    <torusGeometry args={[1,ratio,8,16,Math.PI/2]}/><meshBasicMaterial/>
+    <torusGeometry args={[1,ratio,8,16,sweep]}/><meshBasicMaterial/>
   </instancedMesh>;
 }
 export function SourceElbowBodies({groups,editable,onContext}){
-  return <group>{[...groups].map(([ratio,items])=><ElbowGroup key={ratio+':'+items.length} {...{items,ratio,editable,onContext}}/>)}</group>;
+  return <group>{[...groups].map(([key,items])=>{const [ratio,sweep]=key.split(':').map(Number);return <ElbowGroup key={key+':'+items.length} {...{items,ratio,sweep,editable,onContext}}/>;})}</group>;
 }
