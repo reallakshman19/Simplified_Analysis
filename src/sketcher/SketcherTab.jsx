@@ -65,6 +65,7 @@ export const SketcherTab = () => {
     useEffect(()=>setHistoryDraft(String(historyLimit??'')),[historyLimit]);
     const applyHistoryLimit=()=>{const n=Number(historyDraft);if(historyDraft.trim()===''||Number.isSafeInteger(n)&&n>0)setHistoryLimit(historyDraft);else setHistoryDraft(String(historyLimit??''));};
     const [selectedOnlyLabels, setSelectedOnlyLabels] = useState(true);
+    const [labelBudget,setLabelBudget]=useState('200');
     const [menu, setMenu] = useState(null);
     const host = useRef(null);
     const selectedItems = useSketchStore(s => s.selectedItems);
@@ -79,7 +80,7 @@ export const SketcherTab = () => {
     const finishBox = useCallback(()=>setBoxSelect(false),[]);
     const chooseView = next => { setOrbitMode(false);setView(next); if(['XY','XZ','YZ'].includes(next))useSketchStore.getState().setWorkingPlane(next); };
     useEffect(()=>{setView(old=>['XY','XZ','YZ'].includes(old)?workingPlane:old);},[workingPlane]);
-    const openMenu = (e,kind='background') => { const r=host.current?.getBoundingClientRect();if(!r)return; const native=e.nativeEvent??e;setMenu({kind,x:Math.max(0,Math.min(native.clientX-r.left,r.width-180)),y:Math.max(0,Math.min(native.clientY-r.top,r.height-180))}); };
+    const openMenu = useCallback((e,kind='background') => { const r=host.current?.getBoundingClientRect();if(!r)return; const native=e.nativeEvent??e;setMenu({kind,x:Math.max(0,Math.min(native.clientX-r.left,r.width-180)),y:Math.max(0,Math.min(native.clientY-r.top,r.height-180))}); },[]);
     const invoke = fn => {fn();setMenu(null);};
     const cancelMenu = e => {if(e.key==='Escape'){setMenu(null);setBoxSelect(false);setGizmoMode(false);useSketchStore.setState({transformPreview:null});}};
     useEffect(()=>{window.addEventListener('keydown',cancelMenu);return()=>window.removeEventListener('keydown',cancelMenu);},[]);
@@ -101,13 +102,13 @@ export const SketcherTab = () => {
                 e.preventDefault();
                 redo();
             }
-            if ((e.key === 'Delete' || e.key === 'Backspace') && selectedNodeId) {
+            if ((e.key === 'Delete' || e.key === 'Backspace') && (useSketchStore.getState().selectedNodeId||useSketchStore.getState().selectedSegmentId||useSketchStore.getState().selectedItems.nodes.length||useSketchStore.getState().selectedItems.segments.length)) {
                 // If focus is in an input, don't delete node
                 if (document.activeElement.tagName === 'INPUT' || document.activeElement.tagName === 'SELECT') {
                     return;
                 }
                 e.preventDefault();
-                deleteNode(selectedNodeId);
+                useSketchStore.getState().deleteSelection();
             }
         };
         const handleKeyUp = (e) => {
@@ -159,7 +160,7 @@ export const SketcherTab = () => {
                     className="absolute top-3 left-3 z-20 rounded-md bg-slate-900/90 backdrop-blur-md px-3 py-1.5 border border-slate-700/90 text-slate-100 text-xs font-semibold"
                     style={{ boxShadow: 'var(--ws-shadow-hud)' }}
                 >
-                    <div className="flex gap-1 flex-wrap items-center" aria-label="Sketcher viewport controls">{['XY','XZ','YZ','ISO','Perspective'].map(v=><button key={v} data-testid={'sketcher-view-'+v} className={'ws-btn ws-btn-sm '+(v===view?'ws-btn-primary':'')} onClick={()=>chooseView(v)}>{v}</button>)}<button className="ws-btn ws-btn-sm" data-testid="sketcher-fit-all" onClick={()=>fit('all')}>Fit all</button><button className="ws-btn ws-btn-sm" data-testid="sketcher-fit-selection" onClick={()=>fit('selection')}>Fit selection</button><button className={'ws-btn ws-btn-sm '+(boxSelect?'ws-btn-primary':'')} onClick={()=>{setOrbitMode(false);setBoxSelect(v=>!v);}} data-testid="sketcher-box-select">Box select</button>{(view==='ISO'||view==='Perspective')&&<button data-testid="sketcher-orbit-mode" className={'ws-btn ws-btn-sm '+(orbitMode?'ws-btn-primary':'')} onClick={()=>{setBoxSelect(false);setOrbitMode(v=>!v);}}>Orbit</button>}<button className="ws-btn ws-btn-sm" aria-pressed={selectedOnlyLabels} onClick={()=>setSelectedOnlyLabels(v=>!v)}>{selectedOnlyLabels?'Labels: selected':'Labels: all'}</button></div>
+                    <div className="flex gap-1 flex-wrap items-center" aria-label="Sketcher viewport controls">{['XY','XZ','YZ','ISO','Perspective'].map(v=><button key={v} data-testid={'sketcher-view-'+v} className={'ws-btn ws-btn-sm '+(v===view?'ws-btn-primary':'')} onClick={()=>chooseView(v)}>{v}</button>)}<button className="ws-btn ws-btn-sm" data-testid="sketcher-fit-all" onClick={()=>fit('all')}>Fit all</button><button className="ws-btn ws-btn-sm" data-testid="sketcher-fit-selection" onClick={()=>fit('selection')}>Fit selection</button><button className={'ws-btn ws-btn-sm '+(boxSelect?'ws-btn-primary':'')} onClick={()=>{setOrbitMode(false);setBoxSelect(v=>!v);}} data-testid="sketcher-box-select">Box select</button>{(view==='ISO'||view==='Perspective')&&<button data-testid="sketcher-orbit-mode" className={'ws-btn ws-btn-sm '+(orbitMode?'ws-btn-primary':'')} onClick={()=>{setBoxSelect(false);setOrbitMode(v=>!v);}}>Orbit</button>}<button className="ws-btn ws-btn-sm" aria-pressed={selectedOnlyLabels} onClick={()=>setSelectedOnlyLabels(v=>!v)}>{selectedOnlyLabels?'Labels: selected':'Labels: all'}</button><label title="Viewport label budget; zero means unlimited" className="flex items-center gap-1">Label limit <input aria-label="Viewport label limit" type="number" min="0" className="ws-input w-16" value={labelBudget} onChange={e=>setLabelBudget(e.target.value)} /></label></div>
                     <div className="flex items-center gap-2 mt-1"><label className="flex items-center gap-1">Plane offset (mm) <input data-testid="sketcher-plane-offset" className="ws-input w-24" value={elevationText} onChange={e=>setElevationText(e.target.value)} onBlur={setElevation} onKeyDown={e=>{if(e.key==='Enter')setElevation();}}/></label><button className="ws-btn ws-btn-sm" onClick={planeAtSelection} disabled={!selectedNodeId&&!selectedSegmentId}>Plane at selection</button></div>
                 </div>
 
@@ -190,7 +191,7 @@ export const SketcherTab = () => {
                         <MarqueeSelection enabled={boxSelect} onComplete={finishBox} branchId={scope}/>
                         <DynamicGrid workingPlane={workingPlane} />
                         {!orbitActive&&!boxSelect&&!gizmoActive&&<InteractivePlane isAltHeld={isAltHeld} />}
-                        <GraphRenderer is3D={view==='ISO'||view==='Perspective'} editable={!orbitActive&&!boxSelect&&!gizmoActive} onContext={openMenu} selectedOnlyLabels={selectedOnlyLabels} branchId={scope}/>
+                        <GraphRenderer is3D={view==='ISO'||view==='Perspective'} editable={!orbitActive&&!boxSelect&&!gizmoActive} onContext={openMenu} selectedOnlyLabels={selectedOnlyLabels} labelBudget={labelBudget===''?0:Number(labelBudget)} branchId={scope}/>
                         <TransformGhost/>
                         {gizmoActive&&<SelectionMoveGizmo preserveRigid={gizmoRigid}/>}
                     </Canvas>

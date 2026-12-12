@@ -3,7 +3,15 @@ import {swapNodePatch} from './nodePatchHistory.js';
 // array order and the node patch records newly created nodes as null.
 export function swapGraphPatch(nodes,segments,entry){
   let nextSegments,inverse;
-  if(entry.spanPatch){
+  if(entry.spanPatches){
+    nextSegments=segments.slice();const inversePatches=[];
+    for(const patch of entry.spanPatches){const {index,removeIds,insertSegments}=patch;const removed=nextSegments.slice(index,index+removeIds.length);
+      if(index<0||index>nextSegments.length||removed.length!==removeIds.length||removed.some((s,i)=>s.id!==removeIds[i]))return null;
+      nextSegments.splice(index,removeIds.length,...insertSegments);
+      inversePatches.unshift({index,removeIds:insertSegments.map(s=>s.id),insertSegments:removed});
+    }
+    inverse={spanPatches:inversePatches};
+  }else if(entry.spanPatch){
     const {index,removeIds,insertSegments}=entry.spanPatch;
     const removed=segments.slice(index,index+removeIds.length);
     if(index<0||removed.length!==removeIds.length||removed.some((s,i)=>s.id!==removeIds[i]))return null;

@@ -52,3 +52,26 @@ test('live catalogue ports reflect changed coordinates without rewriting placeme
   const p=currentCataloguePorts(s,{A:n([0,0,0]),B:n([0,100,0])});
   assert.deepEqual(p[1].direction,[0,1,0]);assert.deepEqual(p[1].placementDirection,[1,0,0]);
 });
+
+import {integrateSourceSupportTopology} from '../src/sketcher/adapters/sourceSupportTopology.js';
+import {deleteGraphSelection} from '../src/sketcher/commands/multiSpanTransaction.js';
+import {swapGraphPatch} from '../src/sketcher/commands/graphPatchHistory.js';
+import {limitViewportLabels} from '../src/sketcher/viewport/labelBudget.js';
+test('support integration splits only a unique exact interior and preserves the restraint state',()=>{
+ const nodes={A:n([0,0,0]),B:n([1000,0,0]),S:{...n([400,0,0]),meta:{sourceBranchId:'B0',sourceSupportRecords:['R']}},T:{...n([400,1,0]),meta:{sourceBranchId:'B0',sourceSupportRecords:['T']}}};
+ const seg={id:'P',startNode:'A',endNode:'B',properties:{type:'PIPE',sourceBranchId:'B0'}},records=[{entityIds:['P']}];
+ const r=integrateSourceSupportTopology(nodes,[seg],records);
+ assert.equal(r.counts.attachedInterior,1);assert.equal(r.counts.offPipe,1);assert.equal(r.segments.reduce((s,x)=>s+x.length,0),1000);assert.equal(r.segments[0].endNode,'S');assert.equal(nodes.S.type,'free');assert.equal(records[0].entityIds.length,2);
+});
+test('multi-span delete restores noncontiguous original topology and order',()=>{
+ const nodes={A:n([0,0,0]),B:n([1,0,0]),C:n([2,0,0]),D:n([3,0,0])},segments=[{id:'P1',startNode:'A',endNode:'B'},{id:'P2',startNode:'C',endNode:'D'},{id:'P3',startNode:'B',endNode:'C'}];
+ const state={nodes,segments,history:{past:[],future:[]}},r=deleteGraphSelection(state,['B'],[]);
+ assert.deepEqual(r.segments.map(s=>s.id),['P2']);assert.equal(r.nodes.B,undefined);
+ const u=swapGraphPatch(r.nodes,r.segments,r.history.past[0]);assert.deepEqual(u.nodes,nodes);assert.deepEqual(u.segments,segments);
+ const redo=swapGraphPatch(u.nodes,u.segments,u.inverse);assert.deepEqual(redo.nodes,r.nodes);assert.deepEqual(redo.segments,r.segments);
+});
+test('label budget retains individual selection and does not mutate inputs',()=>{
+ const ns=Array.from({length:1000},(_,i)=>['N'+i,{}]),ss=Array.from({length:1000},(_,i)=>({id:'S'+i}));
+ const r=limitViewportLabels(ns,ss,'N999','S999',100);
+ assert.equal(r.nodes.length+r.segments.length,100);assert.equal(r.nodes[0][0],'N999');assert.equal(r.segments[0].id,'S999');assert.equal(ns.length,1000);
+});

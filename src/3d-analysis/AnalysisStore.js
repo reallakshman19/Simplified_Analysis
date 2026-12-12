@@ -693,6 +693,7 @@ export const useAnalysisStore = create((set, get) => ({
       // Convert sketcher nodes — preserve type (anchor, elbow, tee, free)
       Object.entries(sketchNodes).forEach(([id, node]) => {
           const nodeProps = node.properties || {};
+          if(node.meta?.sourceSupportEvidence?.length&&!node.supportType&&!nodeProps.supportType&&!node.support&&!Object.values(node.restraint||{}).some(Boolean))importDiagnostics.push({severity:'warn',code:'SOURCE_SUPPORT_FUNCTION_UNRESOLVED',message:'Source support at '+id+' has no assigned restraint; geometry is retained.'});
 
           nodes[id] = {
               pos: node.pos,

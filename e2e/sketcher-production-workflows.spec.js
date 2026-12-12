@@ -52,7 +52,7 @@ test('full ASIM through production file import',async({page},testInfo)=>{
   const [download]=await Promise.all([page.waitForEvent('download'),page.getByTitle('Save Sketch to JSON').click()]);
   const saved=await download.path();expect(saved).toBeTruthy();
   await page.getByTestId('sketcher-native-file-input').setInputFiles(saved);
-  await expect(page.getByTestId('sketcher-view-hud')).toContainText('3146 segments');
+  await expect(page.getByTestId('sketcher-view-hud')).toContainText(JSON.parse(graphBefore).segments.length+' segments');
   expect(await page.evaluate(()=>{const s=window.__SIMPLIFIED_ANALYSIS_SKETCHER_STORE__.getState();return JSON.stringify({nodes:s.nodes,segments:s.segments});})).toBe(graphBefore);
   await testInfo.attach('ASIM-native-save-reopen',{body:await page.screenshot(),contentType:'image/png'});
 });

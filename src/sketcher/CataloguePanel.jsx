@@ -1,3 +1,4 @@
+import {fitCatalogueElbow} from './commands/fitCatalogueElbow.js';
 import {lookupNormalizedComponent} from './masterDb/normalizedComponentLookup.js';
 import {inlineInsertionTransaction} from './commands/segmentTransactions.js';
 import React,{useRef,useState} from 'react';
@@ -8,7 +9,7 @@ import {useSketchStore} from './SketcherStore';
 import {resolveComponentDimensionFromPackage} from '../core/component-data/pipeDataComponentDimensions.js';
 import {resolvePipeSectionFromPackage} from '../core/engineering-data/pipeDataComponentSource.js';
 export function CataloguePanel(){
-  const id=useSketchStore(s=>s.selectedSegmentId);
+  const id=useSketchStore(s=>s.selectedSegmentId),nodeId=useSketchStore(s=>s.selectedNodeId);
   const [type,setType]=useState('PIPE'),[nps,setNps]=useState(''),[rating,setRating]=useState(''),[schedule,setSchedule]=useState(''),[result,setResult]=useState(null),[message,setMessage]=useState('');
   const [position,setPosition]=useState(''),[facing,setFacing]=useState('RF'),[facePort,setFacePort]=useState('');
   const generation=useRef(0);
@@ -46,6 +47,7 @@ export function CataloguePanel(){
   const place=()=>{const s=useSketchStore.getState(),next=placeCatalogueInline(s,id,result,Number(position)/100,facePort);
     if(!next){setMessage('Placement needs matching pipe size, catalogue length, explicit weld-neck face direction (when available) and valid in-pipe ports. No geometry changed.');return;}
     const transaction=inlineInsertionTransaction(s,id,next);if(!transaction){setMessage('Insertion could not be reconciled with the current model.');return;}useSketchStore.setState(transaction);setMessage(result.row.weldNeckEnvelope?'Inserted source-backed weld-neck length and external envelope; bolt holes and bore not modeled.':result.query.componentType.startsWith('FLANGE_')?'Inserted disk thickness only; complete weld-neck length unavailable. Review before analysis.':'Inserted catalogue face-to-face length; review valve body envelope.');};
+  const fitBend=()=>{const next=fitCatalogueElbow(useSketchStore.getState(),nodeId,result);if(!next){setMessage('Select a two-pipe 90° corner with matching nominal sizes, sufficient tangent lengths and no assigned support. Geometry unchanged.');return;}useSketchStore.setState(next);setMessage('Fitted catalogue bend at exact tangent ports; one undo reverses the operation.');};
   return <section className="ws-card p-2 space-y-1 text-xs"><div className="font-bold">PipeComponentData lookup</div>
     <select aria-label="Catalogue type" value={type} onChange={reset(setType)} className="ws-input w-full">{['PIPE','VALVE_GATE','FLANGE_WN','FLANGE_BLIND','ELBOW_90','TEE_STRAIGHT','CAP','ELBOW_90_LR','TEE_EQUAL','OLET_WELD'].map(t=><option key={t}>{t}</option>)}</select>
     <input aria-label="Catalogue NPS" value={nps} onChange={reset(setNps)} placeholder="NPS (in)" className="ws-input w-full"/>
@@ -54,6 +56,7 @@ export function CataloguePanel(){
     <input aria-label="Catalogue schedule" value={schedule} onChange={reset(setSchedule)} placeholder="Schedule" className="ws-input w-full"/>
     <button className="ws-btn ws-btn-sm" onClick={lookup}>Find exact record</button>
     {result&&<div className="space-y-1"><div className="font-medium">Source dimensions</div>{[['Outside diameter (mm)',result.row.od_mm],['Wall thickness (mm)',result.row.wall_mm],['Face-to-face (mm)',result.row.faceToFace_mm],['Centreline / centre-to-end (mm)',result.row.c2e_mm],['Branch centre-to-end (mm)',result.row.branchC2e_mm],['Cap overall length (mm)',result.row.overCap_mm],['Developed length (mm)',result.row.developedLength_mm],['Height (mm)',result.row.height_mm],['Handwheel diameter (mm)',result.row.handwheelDiameter_mm],['Weight (kg)',result.row.componentWeight_kg]].filter(([,v])=>Number.isFinite(v)&&v>0).map(([name,v])=><div key={name} className="flex justify-between gap-2"><span>{name}</span><span>{v}</span></div>)}<details><summary className="cursor-pointer">Raw source record and provenance</summary><pre className="whitespace-pre-wrap break-words max-h-40 overflow-auto">{JSON.stringify(result.row,null,2)}</pre></details></div>}
+    {result&&nodeId&&result.query.componentType==='ELBOW_90'&&<button className="ws-btn ws-btn-sm" onClick={fitBend}>Fit physical elbow at selected corner</button>}
     {result&&id&&<button className="ws-btn ws-btn-sm" onClick={apply}>Attach to selected segment</button>}
     {result&&id&&(/^(VALVE|FLANGE)_/.test(result.query.componentType)&&result.query.componentType!=='FLANGE_BLIND')&&<div><input aria-label="Component position percent" className="ws-input w-full" placeholder="Position along pipe (%)" value={position} onChange={e=>setPosition(e.target.value)}/>{result.row.weldNeckEnvelope&&<select aria-label="Weld neck face direction" className="ws-input w-full" value={facePort} onChange={e=>setFacePort(e.target.value)}><option value="">Select flange face port</option><option value="start">Face at start / hub at end</option><option value="end">Face at end / hub at start</option></select>}<button className="ws-btn ws-btn-sm" onClick={place}>Insert inline at catalogue length</button></div>}
     <div role="status">{message}</div>

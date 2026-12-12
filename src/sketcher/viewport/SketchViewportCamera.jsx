@@ -4,6 +4,7 @@ import { OrthographicCamera, PerspectiveCamera, OrbitControls, GizmoHelper, Gizm
 import * as THREE from 'three';
 import { useSketchStore } from '../SketcherStore';
 import { fitSketchBounds } from './viewportMath.js';
+import {connectionIndex} from '../commands/connectionIndex.js';
 import {scopedGraph} from '../modelBranchIndex.js';
 
 const directions = { XY: [[0,0,1],[0,1,0]], XZ: [[0,-1,0],[0,0,1]], YZ: [[1,0,0],[0,0,1]], ISO: [[1,-1,1],[0,0,1]], Perspective: [[1,-1,1],[0,0,1]] };
@@ -16,15 +17,15 @@ export function SketchCamera({view, request,branchId}) {
     if(!controls || !size.width || !size.height)return;
     const current=useSketchStore.getState();
     const visible=scopedGraph(current.nodes,current.segments,current.sourceModel,branchId);
-    const all=Object.values(visible.nodes).map(n=>n.pos);
-    const ids=new Set([...current.selectedItems.nodes, current.selectedNodeId].filter(Boolean));
-    const segments=new Set([...current.selectedItems.segments,current.selectedSegmentId].filter(Boolean));
-    for(const s of current.segments)if(segments.has(s.id)){ids.add(s.startNode);ids.add(s.endNode);}
-    const selected=[...ids].map(id=>visible.nodes[id]?.pos).filter(Boolean);
     const explicit=previous.current?.request!==request;
     const viewChanged=previous.current?.view!==view;
-    const fitSelection=explicit && request?.kind==='selection' && selected.length;
-    const points=fitSelection?selected:all;
+    let points;
+    if(explicit&&request?.kind==='selection'){
+      const ids=new Set([...current.selectedItems.nodes,current.selectedNodeId].filter(Boolean)),byId=connectionIndex(current.segments).byId;
+      for(const id of [...current.selectedItems.segments,current.selectedSegmentId]){const s=byId.get(id);if(s){ids.add(s.startNode);ids.add(s.endNode);}}
+      points=[...ids].map(id=>visible.nodes[id]?.pos).filter(Boolean);
+    }
+    if(!points?.length)points=Object.values(visible.nodes).map(n=>n.pos);
     const [baseDir,baseUp]=directions[view];
     const currentDirection=camera.position.clone().sub(controls.target);
     const direction=!viewChanged&&view==='Perspective'&&currentDirection.lengthSq()>0&&Math.abs(currentDirection.clone().normalize().dot(new THREE.Vector3(...baseUp)))<0.9999?currentDirection.toArray():baseDir;

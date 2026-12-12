@@ -154,7 +154,7 @@ const TeeFitting = ({ nodePos, dirs, pipeR, isSelected }) => {
 };
 
 // ── GraphRenderer ──────────────────────────────────────────────────────
-export const GraphRenderer = ({ is3D, editable = true, onContext, selectedOnlyLabels = false,branchId=null }) => {
+export const GraphRenderer = ({ is3D, editable = true, onContext, selectedOnlyLabels = false,labelBudget=0,branchId=null }) => {
     const allNodes = useSketchStore(s => s.nodes);
     const allSegments = useSketchStore(s => s.segments);
     const source=useSketchStore(s=>s.sourceModel);
@@ -228,7 +228,7 @@ export const GraphRenderer = ({ is3D, editable = true, onContext, selectedOnlyLa
                 return null;
             })}
 
-            <SketcherAnnotations is3D={is3D} selectedOnly={selectedOnlyLabels} visibleGraph={{nodes,segments}} />
+            <SketcherAnnotations is3D={is3D} selectedOnly={selectedOnlyLabels} labelBudget={labelBudget} visibleGraph={{nodes,segments}} />
 
             {/* Phantom Drawing Segment */}
             {editable && draftingState.isDrawing && draftingState.startNodeId && draftingState.currentPos && nodes[draftingState.startNodeId] && (

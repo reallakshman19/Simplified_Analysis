@@ -7,7 +7,7 @@ import {refreshInstanceIndex,indexedInstanceRaycast} from './instancePicking.js'
 import {localRenderPoint,renderOrigin} from './localRenderOrigin.js';
 const noPick=()=>{};
 const poseCache=new WeakMap();
-export function sourceElbowRenderGroups(segments,nodes){
+export function sourceElbowRenderGroups(segments,nodes,previous){
   const groups=new Map(),ids=new Set();
   for(const seg of segments){
     if(!seg.properties?.sourceElbowArc&&!seg.properties?.editedElbowArc)continue;
@@ -23,9 +23,10 @@ export function sourceElbowRenderGroups(segments,nodes){
     if(!groups.has(key))groups.set(key,[]);
     groups.get(key).push({id:seg.id,pose});ids.add(seg.id);
   }
+  if(previous)for(const [key,items] of groups){const old=previous.groups.get(key);if(old&&old.length===items.length&&items.every((x,i)=>x.id===old[i].id&&x.pose===old[i].pose))groups.set(key,old);}
   return {groups,ids};
 }
-function ElbowGroup({items,ratio,sweep,editable,onContext}){
+const ElbowGroup=React.memo(function ElbowGroup({items,ratio,sweep,editable,onContext}){
   const mesh=useRef(null),invalidate=useThree(s=>s.invalidate);
   const selected=useSketchStore(s=>s.selectedSegmentId),multi=useSketchStore(s=>s.selectedItems.segments);
   const chosen=useMemo(()=>new Set(multi),[multi]);
@@ -49,7 +50,7 @@ function ElbowGroup({items,ratio,sweep,editable,onContext}){
   return <instancedMesh key={items.length} ref={mesh} args={[undefined,undefined,items.length]} {...(editable?{raycast:indexedInstanceRaycast,onClick:e=>pick(e,false),onContextMenu:e=>pick(e,true)}:{raycast:noPick})}>
     <torusGeometry args={[1,ratio,8,16,sweep]}/><meshBasicMaterial/>
   </instancedMesh>;
-}
+});
 export function SourceElbowBodies({groups,editable,onContext}){
   return <group>{[...groups].map(([key,items])=>{const [ratio,sweep]=key.split(':').map(Number);return <ElbowGroup key={key+':'+items.length} {...{items,ratio,sweep,editable,onContext}}/>;})}</group>;
 }

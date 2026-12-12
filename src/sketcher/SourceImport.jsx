@@ -29,7 +29,7 @@ export function SourceImport(){
         if(data.error){finish('Import error: '+data.error);return;}
         if(!unchanged()){finish('Model changed during import; source not applied. Reopen source to replace current model.');return;}
         try{const r=useSketchStore.getState().applyStagedImport(data.result);
-          finish(r.summary.records+' source records / '+r.summary.branches+' branches; '+r.summary.represented+' represented; '+r.summary.unrepresented+' retained without geometry; '+r.summary.unresolvedLinks+' unresolved links; '+r.summary.supportRecords+' supports');}
+          finish(r.summary.records+' source records / '+r.summary.branches+' branches; '+r.summary.represented+' represented; '+r.summary.unrepresented+' retained without geometry; '+r.summary.unresolvedLinks+' unresolved links; '+r.summary.supportRecords+' supports; '+r.summary.supportTopology.attachedInterior+' exact interior attachments');}
         catch(error){finish('Import error: '+error.message);}
       };
       w.onerror=e=>finish('Import worker error: '+e.message);w.onmessageerror=()=>finish('Import worker response could not be decoded.');w.postMessage({file});

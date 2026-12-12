@@ -147,7 +147,8 @@ export const BatchedSketchGeometry=React.memo(function BatchedSketchGeometry({no
   const grouped=useRef(null);
   const groups=useMemo(()=>{const next=groupNodeEntries(nodes,grouped.current);grouped.current=next;return next.groups;},[nodes]);
   const elbowSegments=useMemo(()=>segments.filter(s=>s.properties?.sourceElbowArc||s.properties?.editedElbowArc),[segments]);
-  const elbowGroups=useMemo(()=>is3D?sourceElbowRenderGroups(elbowSegments,nodes):null,[elbowSegments,nodes,is3D]);
+  const lastElbows=useRef(null);
+  const elbowGroups=useMemo(()=>{const next=is3D?sourceElbowRenderGroups(elbowSegments,nodes,lastElbows.current):null;lastElbows.current=next;return next;},[elbowSegments,nodes,is3D]);
   // Preserve pipe instance-array identity when an elbow pose changes but its
   // physical/schematic membership does not.
   const elbowMembership=elbowGroups?[...elbowGroups.ids].join('\u0000'):'';

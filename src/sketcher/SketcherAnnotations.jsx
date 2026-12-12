@@ -1,3 +1,4 @@
+import {limitViewportLabels} from './viewport/labelBudget.js';
 import React, { useMemo, useEffect } from 'react';
 import { useSketchStore } from './SketcherStore';
 import * as THREE from 'three';
@@ -58,7 +59,7 @@ const SpriteLabel = ({ position, text, worldHeight = 200, color = '#f8fafc', bgA
     );
 };
 
-export const SketcherAnnotations = ({ is3D, selectedOnly = false,visibleGraph }) => {
+export const SketcherAnnotations = ({ is3D, selectedOnly = false,labelBudget=0,visibleGraph }) => {
     const selectedNodeId = useSketchStore(s => s.selectedNodeId);
     const selectedSegmentId = useSketchStore(s => s.selectedSegmentId);
     const allNodes=useSketchStore(s=>s.nodes),allSegments=useSketchStore(s=>s.segments);
@@ -73,6 +74,7 @@ export const SketcherAnnotations = ({ is3D, selectedOnly = false,visibleGraph })
     const showNodeCoordinates = useSketchStore(s => s.showNodeCoordinates ?? true);
     const labelOpacity = useSketchStore(s => s.labelOpacity ?? 0.75);
 
+    const limited=limitViewportLabels(showNodeLabels?nodeEntries:[],showLengthLabels?segmentEntries:[],selectedNodeId,selectedSegmentId,labelBudget);
     // World height of a label in mm — scales with annotationScale but is
     // independent of the blurry fontSize-based canvas logic we had before.
     const labelH = (is3D ? 120 : 180) * annotationScale;
@@ -83,7 +85,7 @@ export const SketcherAnnotations = ({ is3D, selectedOnly = false,visibleGraph })
     return (
         <group>
             {/* ── Node Labels ─────────────────────────────────── */}
-            {showNodeLabels && nodeEntries.map(([id, node]) => {
+            {showNodeLabels && limited.nodes.map(([id, node]) => {
                 const labelStr = showNodeCoordinates
                     ? `${id} (${Math.round(node.pos[0])}, ${Math.round(node.pos[1])}, ${Math.round(node.pos[2])})`
                     : id;
@@ -106,7 +108,7 @@ export const SketcherAnnotations = ({ is3D, selectedOnly = false,visibleGraph })
             })}
 
             {/* ── Segment Length Labels ────────────────────────── */}
-            {showLengthLabels && segmentEntries.map(seg => {
+            {showLengthLabels && limited.segments.map(seg => {
                 const n1 = nodes[seg.startNode];
                 const n2 = nodes[seg.endNode];
                 if (!n1 || !n2) return null;

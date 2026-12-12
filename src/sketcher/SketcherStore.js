@@ -1,3 +1,4 @@
+import {deleteGraphSelection} from './commands/multiSpanTransaction.js';
 import {createNativeFileActions} from './adapters/createNativeFileActions.js';
 import {createMasterDbActions} from './commands/createMasterDbActions.js';
 import {recordNodeChanges} from './commands/nodeChanges.js';
@@ -147,19 +148,8 @@ export const useSketchStore = create((set, get) => ({
       return true;
   },
 
-  deleteNode: (id) => {
-      get().saveSnapshot();
-      set((s) => {
-          const newNodes = { ...s.nodes };
-          delete newNodes[id];
-          const newSegments = s.segments.filter(seg => seg.startNode !== id && seg.endNode !== id);
-          return {
-              nodes: newNodes,
-              segments: newSegments,
-              selectedNodeId: s.selectedNodeId === id ? null : s.selectedNodeId
-          };
-      });
-  },
+  deleteNode: id => {const next=deleteGraphSelection(get(),[id],[]);if(next)set(next);return !!next;},
+  deleteSelection: () => {const s=get(),next=deleteGraphSelection(s,[s.selectedNodeId,...s.selectedItems.nodes].filter(Boolean),[s.selectedSegmentId,...s.selectedItems.segments].filter(Boolean));if(next)set(next);return !!next;},
 
   selectedSegmentId: null,
   setSelectedSegmentId: (id) => set({ selectedSegmentId: id, selectedNodeId: null }),
@@ -168,13 +158,7 @@ export const useSketchStore = create((set, get) => ({
       if(!next)return false;
       set(next);return true;
   },
-  deleteSegment: (id) => {
-      get().saveSnapshot();
-      set((s) => ({
-          segments: s.segments.filter(seg => seg.id !== id),
-          selectedSegmentId: null,
-      }));
-  },
+  deleteSegment: id => {const next=deleteGraphSelection(get(),[],[id]);if(next)set(next);return !!next;},
 
   ...createMasterDbActions(set,get),
 
