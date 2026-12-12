@@ -81,3 +81,29 @@ test('ASIM group rotations preserve selected span and exact undo',()=>{
   assert.equal(v[2],b[2]);assert.deepEqual(swapNodePatch(out.nodes,out.patch).nodes,g.nodes);
  }
 });
+
+import {resolveNormalizedFlange,numericNps} from '../src/sketcher/masterDb/normalizedFlangeLookup.js';
+import {refreshInstanceIndex,indexedInstanceRaycast} from '../src/sketcher/viewport/instancePicking.js';
+import * as THREE from 'three';
+test('actual normalized PCD catalogue exact lookup and provenance across 30 unique rows',()=>{
+ const flanges=JSON.parse(readFileSync(new URL('../src/vendors/pcd/data/normalized/flanges.json',import.meta.url),'utf8'));
+ const rtjFlanges=JSON.parse(readFileSync(new URL('../src/vendors/pcd/data/normalized/flanges-rtj-expanded.json',import.meta.url),'utf8'));
+ const catalog={flanges,rtjFlanges},all=[...flanges.rows,...rtjFlanges.rows];
+ const keys=new Map();for(const r of all){const key=[r.subtype,numericNps(r.nps),r.classRating,r.facing].join('|');keys.set(key,(keys.get(key)||0)+1);}
+ const sample=all.filter(r=>r.dataStatus==='READY'&&keys.get([r.subtype,numericNps(r.nps),r.classRating,r.facing].join('|'))===1);
+ assert.ok(sample.length>=30);const selected=[...sample.filter(r=>r.facing==='RF'&&r.subtype==='WN').slice(0,15),...sample.filter(r=>r.facing==='RTJ'&&r.subtype==='WN').slice(0,15)];
+ assert.equal(selected.length,30);
+ for(const r of selected){const q={componentType:'FLANGE_'+r.subtype,nps:numericNps(r.nps),rating:Number(r.classRating),facing:r.facing};const hit=resolveNormalizedFlange(q,catalog);assert.ok(hit);assert.equal(hit.row.rawCatalogueRow.id,r.id);assert.equal(hit.row.rawCatalogueRow.flangeOdMm,r.flangeOdMm);assert.equal(hit.row.thickness_mm,r.flangeThicknessMm);assert.ok(hit.source.includes(r.source));}
+ assert.equal(resolveNormalizedFlange({componentType:'FLANGE_WN',nps:4,rating:300,facing:'not-real'},catalog),null);
+ assert.equal(numericNps('1+1/2'),1.5);
+});
+test('actual ASIM node instances indexed raycast matches native Three before and after refit',()=>{
+ const data=JSON.parse(readFileSync(new URL('../benchmarks/ATTRIBUTE-AML_ASIM-1835_managed_stage_enriched_stage.json',import.meta.url),'utf8')),g=stagedToSketch(data),points=Object.values(g.nodes).map(n=>n.pos);
+ const mesh=new THREE.InstancedMesh(new THREE.SphereGeometry(50,8,6),new THREE.MeshBasicMaterial(),points.length),m=new THREE.Matrix4();
+ points.forEach((p,i)=>mesh.setMatrixAt(i,m.makeTranslation(...p)));mesh.updateMatrixWorld(true);mesh.computeBoundingSphere();refreshInstanceIndex(mesh,[],true);
+ const verify=(p)=>{const origin=new THREE.Vector3(p[0]-500,p[1],p[2]),ray=new THREE.Raycaster(origin,new THREE.Vector3(1,0,0),0,1000),a=[],b=[];mesh.raycast(ray,a);indexedInstanceRaycast.call(mesh,ray,b);
+   const compare=hits=>hits.map(x=>[x.instanceId,Math.round(x.distance*1e6)/1e6]).sort((x,y)=>x[0]-y[0]||x[1]-y[1]);assert.deepEqual(compare(b),compare(a));};
+ for(let i=0;i<10;i++)verify(points[i*37]);
+ const moved=points[0].map((v,i)=>i===1?v+1000000:v);mesh.setMatrixAt(0,m.makeTranslation(...moved));mesh.computeBoundingSphere();refreshInstanceIndex(mesh,[0],false);verify(moved);verify(points[0]);
+ mesh.geometry.dispose();mesh.material.dispose();mesh.dispose();
+});
