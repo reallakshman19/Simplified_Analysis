@@ -1,0 +1,21 @@
+import React,{useEffect,useRef,useState} from 'react';
+import {FolderOpen} from 'lucide-react';
+import {useSketchStore} from './SketcherStore';
+export function NativeFileLoad({className}){
+ const [busy,setBusy]=useState(false),[message,setMessage]=useState(''),active=useRef(null);
+ const stop=()=>{active.current?.terminate();active.current=null;};
+ useEffect(()=>()=>stop(),[]);
+ const load=e=>{
+  const file=e.target.files?.[0];e.target.value='';if(!file)return;stop();setBusy(true);setMessage('Reading model…');
+  const initial=useSketchStore.getState();
+  const unchanged=()=>{const s=useSketchStore.getState();return s.modelRevision===initial.modelRevision&&s.nodes===initial.nodes&&s.segments===initial.segments&&s.sourceModel===initial.sourceModel;};
+  try{
+   const worker=new Worker(new URL('./adapters/nativeImport.worker.js',import.meta.url),{type:'module'});active.current=worker;
+   const finish=msg=>{if(active.current!==worker)return;stop();setBusy(false);setMessage(msg);};
+   worker.onmessage=({data})=>{if(active.current!==worker)return;if(data.error){finish('Load error: '+data.error);return;}if(!unchanged()){finish('Model changed during load; current edits retained.');return;}
+    const s=useSketchStore.getState();const result=data.kind==='staged'?s.applyStagedImport(data.document):s.applyNativeDocument(data.document);finish(result?'Model loaded.':'Model not loaded.');};
+   worker.onerror=e=>finish('Load worker error: '+e.message);worker.onmessageerror=()=>finish('Load worker response invalid.');worker.postMessage({file});
+  }catch(err){stop();setBusy(false);setMessage('Load error: '+err.message);}
+ };
+ return <><label title="Load Sketch from JSON" className={className+' cursor-pointer'}><FolderOpen size={13} className="text-violet-400"/><span>Load</span><input data-testid="sketcher-native-file-input" type="file" accept=".json" className="hidden" onChange={load}/></label>{busy&&<button className="ws-btn ws-btn-sm" onClick={()=>{stop();setBusy(false);setMessage('Load cancelled; model unchanged.');}}>Cancel load</button>}{message&&<p className="col-span-2 text-[10px]" role="status">{message}</p>}</>;
+}

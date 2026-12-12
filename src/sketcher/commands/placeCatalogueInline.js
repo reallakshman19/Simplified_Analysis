@@ -1,3 +1,4 @@
+import {retainedPipeProperties,newCatalogueComponentProperties} from './pipeMassCustody.js';
 import {makeValveDimensionFrame} from './valveDimensionFrame.js';
 // Exact catalogue length placement on an existing straight pipe; no assumed port dimensions.
 export function placeCatalogueInline(state,id,result,ratio,facePort,valveEnvelope){
@@ -25,10 +26,10 @@ export function placeCatalogueInline(state,id,result,ratio,facePort,valveEnvelop
   const cataloguePorts=[{nodeId:n1,role:'start',placementDirection:axis.map(v=>-v)},{nodeId:n2,role:'end',placementDirection:axis}];
   const section=Number.isFinite(row.od_mm)&&row.od_mm>0?{...seg.properties?.pipe,od_mm:row.od_mm,...(Number.isFinite(row.wall_mm)&&row.wall_mm>0?{wall_mm:row.wall_mm}:{})}:null;
   const valve=q.componentType.startsWith('VALVE_')?makeValveDimensionFrame(row,valveEnvelope,axis):null;
-  const component={...seg,id:cid,startNode:n1,endNode:n2,length,type:q.componentType.startsWith('VALVE_')?'VALVE':'FLANGE',properties:{...(seg.properties||{}),type:q.componentType.startsWith('VALVE_')?'VALVE':'FLANGE',componentType:q.componentType,componentLength_mm:length,componentLengthBasis:q.componentType.startsWith('VALVE_')?'CATALOGUE_FACE_TO_FACE':wn?'CATALOGUE_WN_LENGTH':'CATALOGUE_DISK_THICKNESS_ONLY',...(wn?{flangeFacePort:facePort}:{}),...(valve?{valveDisplayEnvelope:valve}:{}),...(section?{pipe:section,od_mm:section.od_mm,...(section.wall_mm?{wall_mm:section.wall_mm}:{})}:{}),componentWeight_kg:row.componentWeight_kg??null,propertySource:result.source,catalogueRecord:row,catalogueQuery:q,cataloguePorts,ratingClass:q.rating,sourceParentSegmentId:id}};
+  const component={...seg,id:cid,startNode:n1,endNode:n2,length,type:q.componentType.startsWith('VALVE_')?'VALVE':'FLANGE',properties:{...newCatalogueComponentProperties(seg.properties,row.componentWeight_kg),type:q.componentType.startsWith('VALVE_')?'VALVE':'FLANGE',componentType:q.componentType,componentLength_mm:length,componentLengthBasis:q.componentType.startsWith('VALVE_')?'CATALOGUE_FACE_TO_FACE':wn?'CATALOGUE_WN_LENGTH':'CATALOGUE_DISK_THICKNESS_ONLY',...(wn?{flangeFacePort:facePort}:{}),...(valve?{valveDisplayEnvelope:valve}:{}),...(section?{pipe:section,od_mm:section.od_mm,...(section.wall_mm?{wall_mm:section.wall_mm}:{})}:{}),componentWeight_kg:row.componentWeight_kg??null,propertySource:result.source,catalogueRecord:row,catalogueQuery:q,cataloguePorts,ratingClass:q.rating,sourceParentSegmentId:id}};
   const sourceBranchId=seg.properties?.sourceBranchId??seg.sourceBranchId;
   const port=pos=>({pos,type:'free',...(sourceBranchId?{meta:{sourceBranchId,derivedFromSegmentId:id}}:{})});
-  return {nodes:{...state.nodes,[n1]:port(p(lo)),[n2]:port(p(hi))},segments:state.segments.flatMap(s=>s.id===id?[{...seg,endNode:n1,length:L*lo},component,{...seg,id:did,startNode:n2,length:L*(1-hi)}]:[s]),selectedSegmentId:cid};
+  return {nodes:{...state.nodes,[n1]:port(p(lo)),[n2]:port(p(hi))},segments:state.segments.flatMap(s=>s.id===id?[{...seg,endNode:n1,length:L*lo,properties:retainedPipeProperties(seg.properties,lo)},component,{...seg,id:did,startNode:n2,length:L*(1-hi),properties:retainedPipeProperties(seg.properties,1-hi)}]:[s]),selectedSegmentId:cid};
 }
 
 // Live port vectors come from current graph endpoints, never stale placement metadata.

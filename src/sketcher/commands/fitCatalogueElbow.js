@@ -1,3 +1,4 @@
+import {retainedPipeProperties} from './pipeMassCustody.js';
 import {connectionIndex} from './connectionIndex.js';
 import {multiSpanTransaction} from './multiSpanTransaction.js';
 import {deriveSourceElbow90} from '../adapters/sourcePhysicalEvidence.js';
@@ -25,7 +26,7 @@ export function fitCatalogueElbow(state,nodeId,result){
   const secondMeta={derivedFromCorner:nodeId,...(branch?{sourceBranchId:branch}:{})};
   const p0=spans[0].properties||{},section={...p0.pipe,od_mm:od,nps:q.nps,dn_mm:Number(row.dn),schedule:q.schedule};
   const bend={id:bendId,startNode:nodeId,endNode:portId,type:'ELBOW',length:radius*Math.PI/2,properties:{type:'ELBOW',componentType:'ELBOW_90',componentLengthBasis:'CATALOGUE_BEND_ARC',componentLength_mm:radius*Math.PI/2,od_mm:od,bore:Number(row.dn),nps:q.nps,schedule:q.schedule,material:p0.material,wall_mm:p0.pipe?.wall_mm??p0.wall_mm,pipe:section,componentWeight_kg:row.componentWeight_kg??null,catalogueRecord:row,catalogueQuery:q,propertySource:result.source,sourceElbowArc:{...arc,sweep:Math.PI/2,basis:'CATALOGUE_CENTER_TO_END'},...(branch?{sourceBranchId:branch}:{}),derivedFromCorner:nodeId}};
-  const edit=(s,i)=>({...s,...(s.startNode===nodeId?{startNode:i?portId:nodeId}:{endNode:i?portId:nodeId}),length:lengths[i]-radius});
+  const edit=(s,i)=>({...s,...(s.startNode===nodeId?{startNode:i?portId:nodeId}:{endNode:i?portId:nodeId}),length:lengths[i]-radius,properties:retainedPipeProperties(s.properties,(lengths[i]-radius)/lengths[i])});
   const tx=multiSpanTransaction(state,[{id:spans[0].id,segments:[edit(spans[0],0),bend]},{id:spans[1].id,segments:[edit(spans[1],1)]}],{[nodeId]:{...n,type:'free',pos:arrival,meta},[portId]:{type:'free',pos:departure,meta:secondMeta}});
   return tx?{...tx,selectedSegmentId:bendId}:null;
 }

@@ -6,7 +6,7 @@ import {updateSegmentTransaction} from './commands/segmentTransactions.js';
 import {createHistoryActions} from './commands/createHistoryActions.js';
 import {appendHistory,normalizeHistoryLimit} from './commands/historyRetention.js';
 import { create } from 'zustand';
-import { routePipe } from './commands/routeTransaction.js';
+import { routeHistoryTransaction } from './commands/routeTransaction.js';
 import {captureNodePatch,validNodeUpdate} from './commands/nodePatchHistory.js';
 import { resolveDraftingTarget as resolveDraftTarget } from './commands/draftingCoordinates.js';
 import { useAppStore } from '../store/appStore.js';
@@ -279,9 +279,8 @@ export const useSketchStore = create((set, get) => ({
   ...createNativeFileActions(set,get,{cloneJson,sketchSettings}),
 
   commitRoutePoint: (pos,targetId=null) => {
-      const state=get(),next=routePipe(state,pos,targetId);
+      const state=get(),next=routeHistoryTransaction(state,pos,targetId);
       if(!next)return false;
-      if(next.nodes!==state.nodes||next.segments!==state.segments)get().saveSnapshot();
       set(next);return true;
   },
   setShowTopologyDiagnostics: (show) => set({ showTopologyDiagnostics: show }),

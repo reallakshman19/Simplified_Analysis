@@ -1,3 +1,4 @@
+import {NativeFileLoad} from './NativeFileLoad.jsx';
 import React, { useEffect } from 'react';
 import { SourceImport } from './SourceImport';
 import {useShallow} from 'zustand/react/shallow';
@@ -201,19 +202,7 @@ export const SketcherToolbar = () => {
                     <Save size={13} className="text-sky-400" />
                     <span>Save</span>
                 </button>
-                <label title="Load Sketch from JSON" className={`${compactBtn} cursor-pointer`}>
-                    <FolderOpen size={13} className="text-violet-400" />
-                    <span>Load</span>
-                    <input data-testid="sketcher-native-file-input" type="file" accept=".json" className="hidden" onChange={(e) => {
-                        const file = e.target.files[0];
-                        e.target.value='';
-                        if (!file) return;
-                        const reader = new FileReader();
-                        reader.onload = (evt) => importSketch(evt.target.result);
-                        reader.readAsText(file);
-                        e.target.value = '';
-                    }} />
-                </label>
+                <NativeFileLoad className={compactBtn}/>
             </div>
 
             <div className="flex flex-col gap-1 w-full">

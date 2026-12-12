@@ -1,3 +1,4 @@
+import {retainedPipeProperties} from './pipeMassCustody.js';
 import {connectionIndex} from './connectionIndex.js';
 import {multiSpanTransaction} from './multiSpanTransaction.js';
 const length=v=>Math.hypot(...v);
@@ -12,7 +13,7 @@ const sizeMatches=(s,q,row)=>{
 };
 function uniqueId(base,used){let id=base,i=1;while(used.has(id))id=base+'-'+i++;used.add(id);return id;}
 function portNode(s,id,pos){const branch=s.properties?.sourceBranchId??s.sourceBranchId;return {type:'free',pos,meta:{derivedFromSegmentId:s.id,derivedFromNodeId:id,...(branch?{sourceBranchId:branch}:{})}};}
-function replaceEndpoint(s,nodeId,portId,remaining){return {...s,...(s.startNode===nodeId?{startNode:portId}:{endNode:portId}),length:remaining};}
+function replaceEndpoint(s,nodeId,portId,remaining,original){return {...s,...(s.startNode===nodeId?{startNode:portId}:{endNode:portId}),length:remaining,properties:retainedPipeProperties(s.properties,remaining/original)};}
 function section(s,row,q){const p=s.properties||{};return {...p.pipe,od_mm:row.od_mm,dn_mm:Number(row.dn),nps:q.nps,schedule:q.schedule};}
 function componentProps(s,result,type,basis,L,extra){const row=result.row,q=result.query,p=s.properties||{},branch=p.sourceBranchId??s.sourceBranchId;
   return {type,componentType:q.componentType,componentLengthBasis:basis,componentLength_mm:L,od_mm:row.od_mm,bore:Number(row.dn),nps:q.nps,schedule:q.schedule,
@@ -33,7 +34,7 @@ export function fitCatalogueCap(state,nodeId,result,variant){
   const {n,row,rays,index}=data,[ray]=rays,L=variant==='E1'?row.overCapE1_mm:variant==='E'?row.overCap_mm:null;
   if(!(L>0&&ray.L>L))return null;
   const portId=uniqueId(nodeId+'-cap-weld',new Set(Object.keys(state.nodes))),capId=uniqueId(nodeId+'-cap',new Set(index.byId.keys()));
-  const pos=scaleAdd(n.pos,ray.u,L),pipeSeg=replaceEndpoint(ray.s,nodeId,portId,ray.L-L);
+  const pos=scaleAdd(n.pos,ray.u,L),pipeSeg=replaceEndpoint(ray.s,nodeId,portId,ray.L-L,ray.L);
   const cap={id:capId,startNode:portId,endNode:nodeId,type:'CAP',length:L,properties:componentProps(ray.s,result,'CAP','CATALOGUE_CAP_'+variant,L,{componentWeight_kg:row.componentWeight_kg??null,cataloguePorts:[{nodeId:portId,role:'start',placementDirection:ray.u}],catalogueCapVariant:variant})};
   const tx=multiSpanTransaction(state,[{id:ray.s.id,segments:[pipeSeg,cap]}],{[portId]:portNode(ray.s,nodeId,pos),[nodeId]:{...n,type:'free'}});
   return tx?{...tx,selectedSegmentId:capId}:null;
@@ -56,7 +57,7 @@ export function fitCatalogueTee(state,nodeId,result){
     const pos=scaleAdd(n.pos,ray.u,L);ports.push({nodeId:portId,legId,role,direction:ray.u,centerToEndMm:L});
     nodePatch[portId]=portNode(ray.s,nodeId,pos);
     const leg={id:legId,startNode:nodeId,endNode:portId,type:'TEE',length:L,properties:componentProps(ray.s,result,'TEE','CATALOGUE_TEE_CENTER_TO_END',L,{catalogueGroupId:groupId,cataloguePortRole:role,cataloguePorts:[{nodeId:portId,role:'end',placementDirection:ray.u}],componentWeight_kg:null})};
-    edits.push({id:ray.s.id,segments:[replaceEndpoint(ray.s,nodeId,portId,ray.L-L),leg]});
+    edits.push({id:ray.s.id,segments:[replaceEndpoint(ray.s,nodeId,portId,ray.L-L,ray.L),leg]});
   }
   nodePatch[nodeId]={...n,type:'tee',meta:{...n.meta,catalogueTeeGroup:{id:groupId,ports,catalogueRecord:row,catalogueQuery:result.query,source:result.source,componentWeight_kg:row.componentWeight_kg??null,massAssignment:'GROUP_TOTAL_NOT_DISTRIBUTED'}}};
   const tx=multiSpanTransaction(state,edits,nodePatch);

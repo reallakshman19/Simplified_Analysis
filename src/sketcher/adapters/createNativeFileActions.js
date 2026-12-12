@@ -25,11 +25,17 @@ export function createNativeFileActions(set,get,{cloneJson,sketchSettings}){retu
       try {
           const data = JSON.parse(jsonText);
           if(data.schema==='inputxml-managed-stage/v1')return get().importStaged(data);
+          return get().applyNativeDocument(data);
+      } catch(e){alert('Failed to import sketch: '+e.message);return false;}
+  },
+
+  applyNativeDocument: data => {
+      try {
           const nativeSettings=validateNativeSketch(data);
           const prefs=data.draftingPreferences??{};
           const diagnostics=Array.isArray(data.sourceDiagnostics)?data.sourceDiagnostics.filter(d=>d&&typeof d.message==='string'):[];
           set(state=>({
-              history:{past:appendHistory(state.history.past,{...cloneJson({nodes:state.nodes,segments:state.segments,sketchSettings:sketchSettings(state)}),draftingPreferences:{gridSize:state.gridSize,snapToGrid:state.snapToGrid,routeBore:state.routeBore,historyLimit:state.historyLimit},sourceModel:state.sourceModel,sourceDiagnosticState:{lastImportDiagnostics:state.lastImportDiagnostics,importWarnings:state.importWarnings,topologyDiagnostics:state.topologyDiagnostics}},state.historyLimit),future:[]},
+              history:{past:appendHistory(state.history.past,{nodes:state.nodes,segments:state.segments,sketchSettings:sketchSettings(state),draftingPreferences:{gridSize:state.gridSize,snapToGrid:state.snapToGrid,routeBore:state.routeBore,historyLimit:state.historyLimit},sourceModel:state.sourceModel,sourceDiagnosticState:{lastImportDiagnostics:state.lastImportDiagnostics,importWarnings:state.importWarnings,topologyDiagnostics:state.topologyDiagnostics}},state.historyLimit),future:[]},
               nodes: data.nodes,
               segments: data.segments,
               sourceModel:data.sourceModel??null,
