@@ -2,6 +2,7 @@ import React, { useLayoutEffect, useMemo, useRef } from 'react';
 import { useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import { useSketchStore } from '../SketcherStore';
+import {refreshInstanceIndex,indexedInstanceRaycast} from './instancePicking.js';
 import {buildSegmentAdjacency,changedNodePositions,affectedSegmentSlots,nodeSlots} from './renderIndex.js';
 
 const axisY = new THREE.Vector3(0, 1, 0);
@@ -23,6 +24,7 @@ function updateMatrices(m,slots,full,write){
   }
   m.instanceMatrix.needsUpdate=true;
   if(full||!m.boundingSphere)m.computeBoundingSphere();
+  refreshInstanceIndex(m,slots,full);
 }
 function useInstanceColors(mesh,entries,colorFor,invalidate){
   const previous=useRef(null);
@@ -81,7 +83,7 @@ function NodeBatch({ entries, type, is3D, editable, onContext }) {
     s.updateNode(d.id,{pos},true);
   };
   const up=e=>{if(!drag.current)return;e.stopPropagation();drag.current=null;e.target.releasePointerCapture(e.pointerId);};
-  const handlers=editable?{onPointerDown:down,onPointerMove:move,onPointerUp:up,onPointerCancel:()=>{drag.current=null;},onPointerOver:e=>{const id=idAt(e);if(id){e.stopPropagation();useSketchStore.getState().setSnapNodeId(id);}},onPointerOut:e=>{const s=useSketchStore.getState();if(s.snapNodeId===idAt(e))s.setSnapNodeId(null);},onContextMenu:e=>{const id=idAt(e);if(id){e.stopPropagation();const s=useSketchStore.getState();s.setSelectedItems({nodes:[],segments:[]});s.setSelectedNodeId(id);onContext?.(e,'node');}}}:{raycast:silentRaycast};
+  const handlers=editable?{raycast:indexedInstanceRaycast,onPointerDown:down,onPointerMove:move,onPointerUp:up,onPointerCancel:()=>{drag.current=null;},onPointerOver:e=>{const id=idAt(e);if(id){e.stopPropagation();useSketchStore.getState().setSnapNodeId(id);}},onPointerOut:e=>{const s=useSketchStore.getState();if(s.snapNodeId===idAt(e))s.setSnapNodeId(null);},onContextMenu:e=>{const id=idAt(e);if(id){e.stopPropagation();const s=useSketchStore.getState();s.setSelectedItems({nodes:[],segments:[]});s.setSelectedNodeId(id);onContext?.(e,'node');}}}:{raycast:silentRaycast};
   return <instancedMesh key={entries.length} ref={mesh} args={[undefined,undefined,entries.length]} {...handlers}>
     {type==='anchor'?<tetrahedronGeometry args={[size*1.5,0]}/>:type==='support'?<boxGeometry args={[size*1.5,size*1.5,size*1.5]}/>:type==='guide'?<cylinderGeometry args={[size,size,size*2,8]}/>:<sphereGeometry args={[size,8,6]}/>}
     <meshBasicMaterial/>
@@ -90,6 +92,8 @@ function NodeBatch({ entries, type, is3D, editable, onContext }) {
 
 export function segmentVisualRadius(seg,is3D,schematicRadius){
   const od=Number(seg.properties?.pipe?.od_mm ?? seg.properties?.od_mm ?? seg.od_mm ?? seg.properties?.pipeOdMm ?? seg.pipeOdMm);
+  const flangeOD=Number(seg.properties?.catalogueRecord?.rawCatalogueRow?.flangeOdMm);
+  if(is3D&&(seg.properties?.type??seg.type)==='FLANGE'&&Number.isFinite(flangeOD)&&flangeOD>0)return flangeOD/2;
   return is3D&&Number.isFinite(od)&&od>0?od/2:schematicRadius;
 }
 function PipeBatch({ entries, nodes, adjacency, editable, onContext }) {
@@ -113,7 +117,7 @@ function PipeBatch({ entries, nodes, adjacency, editable, onContext }) {
   const selectedSet=useMemo(()=>new Set(multi),[multi]);
   useInstanceColors(mesh,entries,item=>item.id===selected||selectedSet.has(item.id)?'#f59e0b':item.fitting?'#32cd32':item.unknownOD?'#b4a284':'#94a3b8',invalidate);
   const pick=(e,context)=>{const item=entries[e.instanceId],id=item?.id,s=useSketchStore.getState();if(!id||(!context&&s.activeTool!=='select'))return;const a=s.nodes[item.startNode]?.pos,b=s.nodes[item.endNode]?.pos;if(!a||!b||a.every((v,i)=>v===b[i]))return;e.stopPropagation();s.setSelectedItems({nodes:[],segments:[]});s.setSelectedSegmentId(id);if(context)onContext?.(e,'segment');};
-  return <instancedMesh key={entries.length} ref={mesh} args={[undefined,undefined,entries.length]} {...(editable?{onClick:e=>pick(e,false),onContextMenu:e=>pick(e,true)}:{raycast:silentRaycast})}>
+  return <instancedMesh key={entries.length} ref={mesh} args={[undefined,undefined,entries.length]} {...(editable?{raycast:indexedInstanceRaycast,onClick:e=>pick(e,false),onContextMenu:e=>pick(e,true)}:{raycast:silentRaycast})}>
     <cylinderGeometry args={[1,1,1,8]}/><meshBasicMaterial/>
   </instancedMesh>;
 }

@@ -177,6 +177,7 @@ export const GraphRenderer = ({ is3D, editable = true, onContext, selectedOnlyLa
 
             {/* ── Node-based fittings ── */}
             {Object.entries(nodes).map(([id, node]) => {
+                if(node.type!=='elbow'&&node.type!=='tee')return null;
                 const conns = nodeConnections[id] || [];
                 const nodePos = node.pos;
                 const connectedBores = conns.map(c => {

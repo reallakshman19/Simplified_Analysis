@@ -63,6 +63,10 @@ export const SketcherAnnotations = ({ is3D, selectedOnly = false }) => {
     const selectedSegmentId = useSketchStore(s => s.selectedSegmentId);
     const nodes      = useSketchStore(s => s.nodes);
     const segments   = useSketchStore(s => s.segments);
+    const selectedItems=useSketchStore(s=>s.selectedItems);
+    const segmentIndex=useMemo(()=>new Map(segments.map(s=>[s.id,s])),[segments]);
+    const nodeEntries=selectedOnly?[...new Set([selectedNodeId,...selectedItems.nodes])].filter(id=>id&&nodes[id]).map(id=>[id,nodes[id]]):Object.entries(nodes);
+    const segmentEntries=selectedOnly?[...new Set([selectedSegmentId,...selectedItems.segments])].map(id=>segmentIndex.get(id)).filter(Boolean):segments;
     const annotationScale = useSketchStore(s => s.annotationScale);
     const showNodeLabels   = useSketchStore(s => s.showNodeLabels);
     const showLengthLabels = useSketchStore(s => s.showLengthLabels);
@@ -79,7 +83,7 @@ export const SketcherAnnotations = ({ is3D, selectedOnly = false }) => {
     return (
         <group>
             {/* ── Node Labels ─────────────────────────────────── */}
-            {showNodeLabels && Object.entries(nodes).filter(([id]) => !selectedOnly || id === selectedNodeId).map(([id, node]) => {
+            {showNodeLabels && nodeEntries.map(([id, node]) => {
                 const labelStr = showNodeCoordinates
                     ? `${id} (${Math.round(node.pos[0])}, ${Math.round(node.pos[1])}, ${Math.round(node.pos[2])})`
                     : id;
@@ -102,7 +106,7 @@ export const SketcherAnnotations = ({ is3D, selectedOnly = false }) => {
             })}
 
             {/* ── Segment Length Labels ────────────────────────── */}
-            {showLengthLabels && segments.filter(seg => !selectedOnly || seg.id === selectedSegmentId).map(seg => {
+            {showLengthLabels && segmentEntries.map(seg => {
                 const n1 = nodes[seg.startNode];
                 const n2 = nodes[seg.endNode];
                 if (!n1 || !n2) return null;

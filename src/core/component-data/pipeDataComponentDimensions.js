@@ -22,7 +22,7 @@ function lookupForComponentType(query) {
       valveType: componentType.slice('VALVE_'.length) || 'GATE',
       nps,
       classRating: rating,
-      facing: 'RF',
+      facing: query.facing || 'RF',
     });
   }
   if (componentType.startsWith('FLANGE_')) {
@@ -30,7 +30,7 @@ function lookupForComponentType(query) {
       subtype: componentType.slice('FLANGE_'.length) || 'WN',
       nps,
       classRating: rating,
-      facing: 'RF',
+      facing: query.facing || 'RF',
     });
   }
   if (componentType.startsWith('ELBOW_') || componentType.startsWith('TEE_') || componentType.startsWith('OLET_')) {
@@ -48,6 +48,9 @@ function toMasterDbRowShape(componentType, hit) {
   const mapped = {
     id: `PCD|${hit.matchKey}`,
     componentType,
+    rawCatalogueRow: structuredClone(row),
+    matchKey: hit.matchKey,
+    facing: row.facing ?? null,
     standard: row.standard,
     nps: Number(row.nps),
     dn: Number(row.dn),
@@ -59,12 +62,13 @@ function toMasterDbRowShape(componentType, hit) {
     source: `${PIPE_DATA_SOURCE_ID}: ${row.source}`,
   };
 
-  const ff = Number(row.ffRfMm);
+  const faceLength = row.facing==='RTJ'?row.ffRtjMm:row.facing==='BW'?row.ffBwMm:row.ffRfMm;
+  const ff = faceLength==null?NaN:Number(faceLength);
   if (Number.isFinite(ff)) {
     mapped.faceToFace_mm = ff;
     mapped.faceToFace_in = ff / INCH_TO_MM;
   }
-  const thk = Number(row.flangeThicknessMm);
+  const thk = row.flangeThicknessMm==null?NaN:Number(row.flangeThicknessMm);
   if (Number.isFinite(thk)) {
     mapped.thickness_mm = thk;
     mapped.thickness_in = thk / INCH_TO_MM;

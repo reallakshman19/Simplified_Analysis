@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 import { routePipe } from './commands/routeTransaction.js';
-import {captureNodePatch,swapNodePatch,validNodeUpdate,translateSelectedNodes} from './commands/nodePatchHistory.js';
+import {captureNodePatch,swapNodePatch,validNodeUpdate,translateSelectedNodes,rotateSelectedNodes} from './commands/nodePatchHistory.js';
 import { stagedToSketch } from './adapters/stagedToSketch.js';
 import { resolveDraftingTarget as resolveDraftTarget } from './commands/draftingCoordinates.js';
 import { useAppStore } from '../store/appStore.js';
@@ -193,6 +193,12 @@ export const useSketchStore = create((set, get) => ({
       return {moved:result.moved,boundaryIds:result.boundaryIds};
   },
 
+  rotateSelection: (axis,angle,pivot) => {
+      const result=rotateSelectedNodes(get(),axis,angle,pivot);
+      if(!result)return null;
+      set(state=>({nodes:result.nodes,history:{past:[...state.history.past,result.patch],future:[]}}));
+      return {moved:result.moved,boundaryIds:result.boundaryIds,restraintIds:result.restraintIds};
+  },
   undo: () => set((state) => {
       if (state.history.past.length === 0) return state;
       const past = [...state.history.past];
@@ -812,8 +818,8 @@ export const useSketchStore = create((set, get) => ({
   },
 
   exportSketch: (options = {}) => {
-      const { nodes, segments, workingPlane, workingElevation, sourceModel } = get();
-      const data = { version: 1, workingPlane, workingElevation, nodes, segments, sourceModel };
+      const { nodes, segments, workingPlane, workingElevation, designTemperature, sourceModel } = get();
+      const data = { version: 1, workingPlane, workingElevation, designTemperature, nodes, segments, sourceModel };
       const json = JSON.stringify(data, null, 2);
       const blob = new Blob([json], { type: 'application/json' });
       const url = URL.createObjectURL(blob);
@@ -834,7 +840,7 @@ export const useSketchStore = create((set, get) => ({
           const data = JSON.parse(jsonText);
           if(data.schema==='inputxml-managed-stage/v1')return get().importStaged(data);
           if (!data.nodes || !data.segments) throw new Error('Invalid sketch file — missing nodes or segments.');
-          get().saveSnapshot();
+          set(state=>({history:{past:[...state.history.past,{...cloneJson({nodes:state.nodes,segments:state.segments,sketchSettings:sketchSettings(state)}),sourceModel:state.sourceModel}],future:[]}}));
           set({
               nodes: data.nodes,
               segments: data.segments,
@@ -842,6 +848,8 @@ export const useSketchStore = create((set, get) => ({
               draftingState:{isDrawing:false,startNodeId:null,currentPos:null},selectedNodeId:null,selectedSegmentId:null,selectedItems:{nodes:[],segments:[]},
               workingPlane: data.workingPlane || 'XY',
               workingElevation: data.workingElevation ?? 0,
+              ...(Number.isFinite(data.designTemperature)?{designTemperature:data.designTemperature}:{}),
+              snapNodeId:null,
               importWarnings: [],
           });
           get().triggerAutoCenter();
@@ -850,8 +858,8 @@ export const useSketchStore = create((set, get) => ({
       }
   },
 
-  importStaged: data => {
-      const result=stagedToSketch(data);
+  importStaged: data => get().applyStagedImport(stagedToSketch(data)),
+  applyStagedImport: result => {
       get().saveSnapshot();
       set({nodes:result.nodes,segments:result.segments,sourceModel:result.sourceModel,
           selectedNodeId:null,selectedSegmentId:null,selectedItems:{nodes:[],segments:[]},

@@ -38,3 +38,19 @@ export function translateSelectedNodes(state,delta) {
   const boundaryIds=state.segments.filter(s=>ids.has(s.startNode)!==ids.has(s.endNode)).map(s=>s.id);
   return {nodes,patch:captureNodePatch(state.nodes,ids),moved:ids.size,boundaryIds};
 }
+
+// Rigid coordinate rotation about an explicit world-axis and pivot. Boundary spans remain connected.
+export function rotateSelectedNodes(state,axis,angleDeg,pivot){
+  const k=['X','Y','Z'].indexOf(axis);
+  if(k<0||!Number.isFinite(angleDeg)||angleDeg%360===0||!Array.isArray(pivot)||pivot.length!==3||!pivot.every(Number.isFinite))return null;
+  const ids=selectedNodeIds(state);if(!ids.size)return null;
+  const a=(k+1)%3,b=(k+2)%3,t=angleDeg*Math.PI/180,c=Math.cos(t),s=Math.sin(t),nodes={...state.nodes};
+  for(const id of ids){
+    const node=state.nodes[id],pos=[...node.pos],u=pos[a]-pivot[a],v=pos[b]-pivot[b];
+    pos[a]=pivot[a]+c*u-s*v;pos[b]=pivot[b]+s*u+c*v;
+    if(!pos.every(Number.isFinite))return null;nodes[id]={...node,pos};
+  }
+  const boundaryIds=state.segments.filter(s=>ids.has(s.startNode)!==ids.has(s.endNode)).map(s=>s.id);
+  const restraintIds=[...ids].filter(id=>{const n=state.nodes[id];return n.support||n.supportType||n.restraint||['support','anchor','guide'].includes(n.type)||n.meta?.sourceSupportRecords?.length;});
+  return {nodes,patch:captureNodePatch(state.nodes,ids),moved:ids.size,boundaryIds,restraintIds};
+}

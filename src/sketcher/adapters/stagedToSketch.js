@@ -35,5 +35,8 @@ export function stagedToSketch(data){
   for(const l of links)if(l.status!=='exact')diagnostics.push({severity:'warn',code:'BRANCH_LINK_UNRESOLVED',message:l.branchId+' '+l.field+' '+l.status,link:l});
   for(const n of Object.values(nodes)){const ids=n.meta.sourceSupportRecords||[];if(!ids.length)continue;const types=[...new Set(ids.map(id=>recordsById.get(id)?.raw?.attributes?.SUPPORT_TYPE).filter(Boolean))];n.meta.sourceSupportTypes=types;}
   diagnostics.push({severity:'warn',code:'BRANCH_LINKS_NOT_INFERRED',message:'Only explicit references with exact matching connected ports were joined; unresolved links are retained.'});
-  return {nodes,segments,sourceModel:{schema:data.schema,branches,records,links},diagnostics,summary:{branches:branches.length,records:records.length,represented:records.filter(r=>r.entityIds.length).length,unrepresented:records.filter(r=>!r.entityIds.length).length,exactLinks:links.filter(l=>l.status==='exact').length,unresolvedLinks:links.filter(l=>l.status!=='exact').length}};
+  const supportRecords=records.filter(r=>r.type==='SUPPORT');
+  const supportTypes={};for(const r of supportRecords){const type=r.raw.attributes?.SUPPORT_TYPE||'(unclassified)';supportTypes[type]=(supportTypes[type]||0)+1;}
+  const linkStatuses={};for(const l of links)linkStatuses[l.status]=(linkStatuses[l.status]||0)+1;
+  return {nodes,segments,sourceModel:{schema:data.schema,branches,records,links},diagnostics,summary:{supportRecords:supportRecords.length,supportTypeCounts:supportTypes,supportRecordsWithGeometry:supportRecords.filter(r=>r.entityIds.length).length,linkStatuses,branches:branches.length,records:records.length,represented:records.filter(r=>r.entityIds.length).length,unrepresented:records.filter(r=>!r.entityIds.length).length,exactLinks:links.filter(l=>l.status==='exact').length,unresolvedLinks:links.filter(l=>l.status!=='exact').length}};
 }

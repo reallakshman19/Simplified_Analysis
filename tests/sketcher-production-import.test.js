@@ -50,3 +50,34 @@ test('ASIM sparse history, local pipe dirty slots and 100 reverse operations',()
  assert.deepEqual(swapNodePatch(r.nodes,r.patch).nodes,original);
  assert.deepEqual(r.boundaryIds,segments.filter(x=>[s.startNode,s.endNode].includes(x.startNode)!==[s.startNode,s.endNode].includes(x.endNode)).map(x=>x.id));
 });
+
+import {createInstanceAabbIndex,rayHitsBounds} from '../src/sketcher/viewport/instanceAabbIndex.js';
+import {rotateSelectedNodes} from '../src/sketcher/commands/nodePatchHistory.js';
+test('ASIM ray broad phase matches independent slab scan and refit',()=>{
+ const source=JSON.parse(readFileSync(new URL('../benchmarks/ATTRIBUTE-AML_ASIM-1835_managed_stage_enriched_stage.json',import.meta.url),'utf8'));
+ const g=stagedToSketch(source),points=Object.values(g.nodes).map(n=>n.pos),bounds=points.map(p=>[...p.map(x=>x-50),...p.map(x=>x+50)]);
+ const index=createInstanceAabbIndex(bounds);
+ for(let i=0;i<20;i++){
+  const p=points[i*31],o=[p[0]-1000,p[1],p[2]],d=[1,0,0];
+  const expected=bounds.flatMap((b,j)=>o[0]<=b[3]&&o[1]>=b[1]&&o[1]<=b[4]&&o[2]>=b[2]&&o[2]<=b[5]?[j]:[]);
+  assert.deepEqual(index.query(o,d).sort((a,b)=>a-b),expected);
+ }
+ const newBox=bounds[0].map((v,i)=>i%3===1?v+10000000:v);index.refit(0,newBox);bounds[0]=newBox;
+ const o=[newBox[0]-1000,(newBox[1]+newBox[4])/2,(newBox[2]+newBox[5])/2],d=[1,0,0];
+ assert.ok(index.query(o,d).includes(0));assert.deepEqual(index.query(o,d).sort((a,b)=>a-b),bounds.flatMap((b,j)=>rayHitsBounds(o,d,b)?[j]:[]));
+ assert.equal(g.summary.supportRecords,source.objects.flatMap(x=>x.children).filter(x=>x.type==='SUPPORT').length);
+ assert.equal(Object.values(g.summary.supportTypeCounts).reduce((a,b)=>a+b,0),g.summary.supportRecords);
+ assert.equal(Object.values(g.summary.linkStatuses).reduce((a,b)=>a+b,0),g.sourceModel.links.length);
+});
+test('ASIM group rotations preserve selected span and exact undo',()=>{
+ const source=JSON.parse(readFileSync(new URL('../benchmarks/ATTRIBUTE-AML_ASIM-1835_managed_stage_enriched_stage.json',import.meta.url),'utf8'));
+ const g=stagedToSketch(source);
+ for(let i=0;i<20;i++){
+  const s=g.segments[i*17],a=g.nodes[s.startNode].pos,b=g.nodes[s.endNode].pos;
+  const out=rotateSelectedNodes({...g,selectedItems:{nodes:[],segments:[s.id]}},'Z',90,a);
+  assert.ok(out);const v=out.nodes[s.endNode].pos;
+  assert.ok(Math.abs(v[0]-(a[0]-(b[1]-a[1])))<1e-7);
+  assert.ok(Math.abs(v[1]-(a[1]+b[0]-a[0]))<1e-7);
+  assert.equal(v[2],b[2]);assert.deepEqual(swapNodePatch(out.nodes,out.patch).nodes,g.nodes);
+ }
+});
