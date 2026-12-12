@@ -1,7 +1,8 @@
 import { readFiniteNumber } from '../../core/solvers/readFiniteNumber.js';
-import { explicitFlags, extraHeld, pipeAxesAt, resolveRestraint, supportKind } from './supportPresets.js';
+import { DOF_KEYS, explicitFlags, extraHeld, pipeAxesAt, resolveRestraint, supportKind } from './supportPresets.js';
 
 export const MODEL_3D_SIMPLIFIED_SCHEMA_VERSION = '3d-simplified-model-v1';
+const COMPONENT_STIFFNESS_KEYS = ['EA_N', 'EIy_Nmm2', 'EIz_Nmm2', 'GJ_Nmm2'];
 
 function finite(value, fallback = null) {
   return readFiniteNumber(value) ?? fallback;
@@ -27,6 +28,7 @@ function toPoint3(node = {}) {
 }
 
 function normalizeNode(id, node = {}) {
+  const preload = finite(node.springPreload_N);
   return {
     id,
     type: text(node.type, 'free'),
@@ -36,10 +38,12 @@ function normalizeNode(id, node = {}) {
     // Slice E — preserve support properties for support-load solver.
     supportType: text(node.supportType, ''),
     supportTag: text(node.supportTag, ''),
+    ...(node.springMount === 'hanger' ? { springMount: 'hanger' } : {}),
     // Only the flags the user set; the support type's preset fills the rest (supportPresets.js).
     restraint: explicitFlags(node.restraint),
     frictionFactor: finite(node.frictionFactor, null),
     spring_N_per_mm: finite(node.spring_N_per_mm, null),
+    ...(preload != null ? { springPreload_N: preload } : {}),
     gap_mm: finite(node.gap_mm, null),
 
     raw: clone(node),
@@ -62,6 +66,15 @@ function normalizeSegment(segment = {}, index = 0) {
   const wall_mm =
     readFiniteNumber(segment.pipe?.wall_mm ?? segment.properties?.pipe?.wall_mm ?? segment.wall_mm ?? segment.wt_mm) ??
     (wallIn == null ? null : wallIn * 25.4);
+  const outletOD = finite(segment.reducerOutlet?.od_mm);
+  const outletWall = finite(segment.reducerOutlet?.wall_mm);
+  const hasOutlet = compType === 'REDUCER' && outletWall > 0 && outletOD > 2 * outletWall;
+  const temperature = finite(segment.operating?.temperature_C);
+  const meanExpansion = finite(segment.operating?.meanExpansion_per_C);
+  const pressure = finite(segment.operating?.pressure_barg);
+  const componentStiffness = Object.fromEntries(COMPONENT_STIFFNESS_KEYS
+    .map(key => [key, finite(segment.componentStiffness?.[key])])
+    .filter(([, value]) => value > 0));
 
   const dn_mm =
     finite(segment.pipe?.dn_mm) ??
@@ -78,6 +91,9 @@ function normalizeSegment(segment = {}, index = 0) {
     endNode: text(segment.endNode),
     length_mm,
     axis: text(segment.axis, 'UNSPECIFIED'),
+    ...(segment.rigid === true ? { rigid: true } : {}),
+    ...(hasOutlet ? { reducerOutlet: { od_mm: outletOD, wall_mm: outletWall } } : {}),
+    ...(Object.keys(componentStiffness).length ? { componentStiffness } : {}),
 
     placement: {
       placementRatio: finite(segment.placementRatio, null),
@@ -116,6 +132,9 @@ function normalizeSegment(segment = {}, index = 0) {
     operating: {
       designTemperature_C: finite(segment.operating?.designTemperature_C ?? segment.properties?.operating?.designTemperature_C ?? segment.designTemperature_C, null),
       designPressure_barg: finite(segment.operating?.designPressure_barg ?? segment.properties?.operating?.designPressure_barg ?? segment.designPressure_barg, null),
+      ...(temperature != null ? { temperature_C: temperature } : {}),
+      ...(meanExpansion > 0 ? { meanExpansion_per_C: meanExpansion } : {}),
+      ...(pressure != null && pressure >= 0 ? { pressure_barg: pressure } : {}),
     },
 
     contents: {
@@ -129,6 +148,7 @@ function normalizeSegment(segment = {}, index = 0) {
 
     component: {
       componentWeight_kg: finite(segment.component?.componentWeight_kg ?? segment.properties?.component?.componentWeight_kg ?? segment.componentWeight_kg, null),
+      ...(segment.component?.weightIncludesBody === true ? { weightIncludesBody: true } : {}),
       componentLength_mm: finite(segment.component?.componentLength_mm ?? segment.properties?.component?.componentLength_mm ?? segment.componentLength_mm, null),
     },
 
@@ -148,13 +168,20 @@ function normalizeSegment(segment = {}, index = 0) {
 
 /** One support: its six flags (set flags win, the type's preset fills the rest), spring, gap, friction. */
 function supportEntry({ id, nodeId, type, raw, given, segments, nodes, verticalAxis }) {
+  const spring = supportKind(type) === 'spring';
+  const anchorSpringRates = supportKind(type) === 'anchor' ? Object.fromEntries(DOF_KEYS
+    .map(axis => [axis, finite((given.anchorSpringRates ?? given.raw?.anchorSpringRates)?.[axis])])
+    .filter(([, rate]) => rate > 0)) : {};
+  const preload = spring ? finite(given.springPreload_N) : null;
   const pointOf = (n) => { const p = nodes[n]?.point; return p ? [p.x_mm, p.y_mm, p.z_mm] : null; };
   const context = { verticalAxis, pipeAxes: pipeAxesAt(nodeId, segments, pointOf) };
   const restraint = resolveRestraint(type, given.restraint, context);
   return {
     id, nodeId, type, restraint,
+    ...(Object.keys(anchorSpringRates).length ? { anchorSpringRates } : {}),
     frictionFactor: finite(given.frictionFactor, null),
-    spring_N_per_mm: supportKind(type) === 'spring' ? finite(given.spring_N_per_mm, null) : null,
+    spring_N_per_mm: spring ? finite(given.spring_N_per_mm, null) : null,
+    ...(preload != null ? { springPreload_N: preload } : {}),
     gap_mm: finite(given.gap_mm, null),
     extraHeld: extraHeld(type, restraint, context),
     raw: clone(raw),
@@ -165,7 +192,7 @@ function deriveSupportsFromNodes(nodes = {}, segments = [], verticalAxis = 'Z') 
   return Object.entries(nodes)
     .filter(([, node]) => supportKind(node.supportType) || supportKind(node.type))
     .map(([id, node]) => supportEntry({
-      id: text(node.supportTag, `SUP-${id}`),
+      id: text(node.supportTag, node.springMount === 'hanger' && (supportKind(node.supportType) || supportKind(node.type)) === 'spring' ? `SH-${id}` : `SUP-${id}`),
       nodeId: id,
       type: text(supportKind(node.supportType) ? node.supportType : node.type, 'support'),
       raw: node, given: node, segments, nodes, verticalAxis,
@@ -280,7 +307,10 @@ export function validate3DSimplifiedModelContract(model = {}) {
       });
     }
 
-    if (!(segment.length_mm > 0)) {
+    const a = nodes[segment.startNode]?.point, b = nodes[segment.endNode]?.point;
+    const pointFlange = segment.type === 'FLANGE' && segment.length_mm === 0 && segment.component?.weightIncludesBody
+      && a && b && a.x_mm === b.x_mm && a.y_mm === b.y_mm && a.z_mm === b.z_mm;
+    if (!(segment.length_mm > 0) && !pointFlange) {
       diagnostics.push({
         severity: 'error',
         code: 'MODEL_SEGMENT_LENGTH_INVALID',

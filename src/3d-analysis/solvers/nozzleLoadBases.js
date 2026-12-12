@@ -4,7 +4,7 @@
  */
 export const NOZZLE_LOAD_BASES = Object.freeze([
   { id: 'FRAME_PCD', label: 'Frame (PCD): weight + heat', background: true, note: 'One PCD frame solve of weight + heat + anchor movement, same E, alpha and deltaT as per leg. Signed loads; runs in the background.' },
-  { id: 'LOAD_CASES_PCD', label: 'Load cases (PCD): OPE, rests lift off', background: true, note: 'The OPE case of Load cases (PCD): weight + heat + anchor movement, with rests that push up only and friction from the support editor. Signed loads; runs in the background.' },
+  { id: 'LOAD_CASES_PCD', label: 'Load cases (PCD): OPE, rests lift off', background: true, note: 'The OPE case of Load cases (PCD): weight + heat + anchor movement. Rests push up only. Friction follows the toolbar setting. Signed loads run in the background.' },
   { id: 'FLEX_PCD', label: 'Flexibility (PCD): OPE, force method', background: true, note: 'The OPE case of Flexibility (PCD): weight + heat + anchor movement by PCD\'s force method; rests hold both ways (no lift-off, no friction). Signed loads; runs in the background.' },
   { id: 'METHOD', label: 'Calc method (heat only)', note: 'Loads from the chosen calc method: per leg or lumped route, heat only, magnitudes. A screening value; it can read low at a nozzle.' },
 ]);

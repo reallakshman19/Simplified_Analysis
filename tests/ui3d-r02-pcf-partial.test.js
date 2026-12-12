@@ -1,0 +1,10 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {preparePcfGraph,representablePcfGraph,nominalNps} from '../src/3d-analysis/advanced/pcfExport.js';import {npsToDn} from '../src/core/geometry/pipeSchedules.js';
+const model={nodes:{A:{pos:[0,0,0],supportType:'anchor'},B:{pos:[1,0,0]},O:{pos:[0,1,0]},I:{pos:[NaN,0,0]}},segments:[{id:'S',startNode:'A',endNode:'B',properties:{nps:'6'}},{id:'bad',startNode:'A',endNode:'I',properties:{nps:'6'}},{id:'missing',startNode:'B',endNode:'Z',properties:{nps:'6'}}]};
+const prep=()=>preparePcfGraph(model,npsToDn);
+test('invalid endpoints excluded but valid connected member exports',()=>{const g=representablePcfGraph(prep());assert.deepEqual(g.segments.map(s=>s.id),['S']);assert.equal(g.omittedMembers,2);});
+test('isolated and invalid nodes excluded from native PCF',()=>{const g=representablePcfGraph(prep());assert.deepEqual(Object.keys(g.nodes),['A','B']);assert.equal(g.omittedNodes,2);});
+test('support and directed endpoints retained',()=>{const g=representablePcfGraph(prep());assert.equal(g.nodes.A.supportType,'anchor');assert.equal(g.segments[0].startNode,'A');assert.equal(g.segments[0].endNode,'B');});
+test('DN not replaced by OD',()=>assert.equal(representablePcfGraph(prep()).segments[0].properties.bore,150));
+test('all omitted members yield no representable data',()=>assert.equal(representablePcfGraph({...prep(),invalidEndpoints:['S','bad','missing']}).segments.length,0));
+test('loss report retains IDs of invalid and isolated records',()=>{const g=representablePcfGraph(prep());assert.ok(g.issues.some(s=>s.startsWith('bad:'))&&g.issues.some(s=>s.startsWith('missing:'))&&g.issues.some(s=>s.startsWith('O:')));});
+test('source unchanged and zero fractional NPS unknown',()=>{const before=structuredClone(model);representablePcfGraph(prep());assert.deepEqual(model,before);assert.equal(nominalNps('0/4'),null);});

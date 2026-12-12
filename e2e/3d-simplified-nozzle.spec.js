@@ -1,19 +1,21 @@
 import { test, expect } from '@playwright/test';
+import { chooseCalcSample, openResultDetail } from './calc3d-viewport-helpers.js';
 
 // Step 4 of the 3D merge plan, nozzle only: an anchor marked as a vessel nozzle is checked with
 // MIST and the vendor allowables, from the chosen method's loads. L-bend mock [SIMULATED].
 test('3D Calc vessel nozzle check at an anchor, per leg and lumped [SIMULATED]', async ({ page }) => {
   await page.goto('/Simplified_Analysis/');
   await page.getByTestId('nav-tab-3d-analysis').click();
-  await page.getByTestId('3d-simplified-mock-l-bend').click();
+  await chooseCalcSample(page, 'l-bend');
   const result = async () => page.evaluate(() => window.useAppStore.getState().activeReportContext?.result);
 
-  await page.locator('section', { hasText: 'Nodal Stress Summary' }).locator('td', { hasText: /^C$/ }).first().click();
+  await openResultDetail(page, 'Nodal Stress Summary');
+  await page.getByRole('region', { name: 'Nodal Stress Summary', exact: true }).locator('td', { hasText: /^C$/ }).first().click();
   await page.getByTestId('3d-simplified-nozzle-enabled').check();
   await page.getByTestId('3d-simplified-nozzle-vesselOD_in').fill('96');
   await page.getByTestId('3d-simplified-nozzle-vesselThk_in').fill('0.75');
-  // The frame is the default nozzle basis (S3b); this test checks the calc-method basis.
-  await expect(page.getByTestId('3d-simplified-nozzle-load-basis')).toHaveValue('FRAME_PCD');
+  await expect(page.getByTestId('3d-simplified-nozzle-load-basis')).toHaveValue('LOAD_CASES_PCD');
+  await page.getByTestId('3d-simplified-calc-method').selectOption('PER_LEG');
   await page.getByTestId('3d-simplified-nozzle-load-basis').selectOption('METHOD');
   await expect(page.getByTestId('3d-simplified-nozzle-result')).toBeVisible();
   await expect.poll(async () => (await result())?.nozzleChecks?.[0]?.loads?.basis).toBe('PER_LEG');

@@ -1,0 +1,13 @@
+import test from 'node:test';import assert from 'node:assert/strict';
+import {requestedWindCoverage,completedWindCoverage,codeWithWindCoverage,flangeWithWindCoverage,unsupportedWindCoverage,coverageMessage} from '../src/3d-analysis/advanced/windCoverage.js';
+const occ={wind:{enabled:true}},native={entry:{settings:{wind:{enabled:true}}},notes:[]},basis={covered:new Set(['S']),issues:[]};
+const done=completedWindCoverage(requestedWindCoverage(occ,native,basis),{status:'CALCULATED'});
+const partial=completedWindCoverage(requestedWindCoverage(occ,native,{...basis,issues:['F: omitted']}),{status:'CALCULATED'});
+test('no wind leaves legacy result unchanged',()=>{assert.equal(requestedWindCoverage({},native,basis),null);const a=[{id:'SUS'}];assert.equal(codeWithWindCoverage(a,null),a);});
+test('complete wind requires returned calculated OCC',()=>{assert.equal(done.state,'complete');assert.equal(completedWindCoverage(requestedWindCoverage(occ,native,basis),null).state,'not-applied');});
+test('omitted fitting forces partial even if native solve calculated',()=>{assert.equal(partial.state,'partial');assert.match(coverageMessage(partial),/omitted/);});
+test('native partial result cannot be marked complete',()=>assert.equal(completedWindCoverage(requestedWindCoverage(occ,native,basis),{status:'PARTIAL'}).state,'partial'));
+test('unsupported method never invents OCC',()=>{const c=unsupportedWindCoverage(occ,'FRAME_PCD');assert.equal(c.state,'not-applied');assert.deepEqual(codeWithWindCoverage([{id:'SUS'}],c),[{id:'SUS'}]);});
+test('preserve computed stress and annotate only OCC',()=>{const a=[{id:'SUS',rows:[{ratio:.4}]},{id:'OCC',label:'Occasional',rows:[{ratio:.8}]}],r=codeWithWindCoverage(a,partial);assert.equal(r[0],a[0]);assert.equal(r[1].rows,a[1].rows);assert.match(r[1].label,/incomplete/);assert.equal(a[1].windCoverage,undefined);});
+test('partial flange cannot claim within; known exceeds stays exceeds',()=>{const out={status:'WITHIN',rows:[{status:'WITHIN',missing:[],governing:{ratio:.7}},{status:'EXCEEDS',missing:[],governing:{ratio:1.4}}]},r=flangeWithWindCoverage(out,partial);assert.equal(r.status,'PARTIAL');assert.equal(r.rows[0].status,'NEEDS_INPUT');assert.equal(r.rows[1].status,'EXCEEDS');assert.equal(r.rows[0].governing.ratio,.7);assert.equal(out.rows[0].status,'WITHIN');});
+test('complete flange values retained and blank coverage omitted',()=>{const o={status:'WITHIN',rows:[{status:'WITHIN'}]};assert.equal(flangeWithWindCoverage(o,null),o);assert.equal(flangeWithWindCoverage(o,done).rows,o.rows);assert.equal(coverageMessage(done),'');});

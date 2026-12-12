@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { openScreening } from './calc3d-viewport-helpers.js';
 import { readFileSync } from 'node:fs';
 
 test('PCF Stage 2 previews the loaded geometry and Debug downloads its session log', async ({ page }) => {
@@ -93,6 +94,7 @@ test('Viewer sends its own selected pipe and guide after an independent Sketcher
   await pcfxInput.setInputFiles({ name: 'unrelated.json', mimeType: 'application/json', buffer: Buffer.from('{"other":1}') });
   await expect(page.getByTestId('topology-diagnostics-summary')).toContainText('IMPORT_PCFX_FAILED');
   await page.getByTestId('sketcher-push-to-3d-simplified').click();
+  await openScreening(page);
   const summary = page.getByTestId('3d-simplified-imported-model-summary');
   await expect(summary).toContainText('Segments: 2');
 
@@ -102,6 +104,7 @@ test('Viewer sends its own selected pipe and guide after an independent Sketcher
     viewer.toggleSelection(viewer.components.find(component => component.type === 'PIPE').id);
   });
   await page.getByRole('button', { name: 'Send to GC 3D' }).click();
+  await openScreening(page);
   await expect(summary).toContainText('Segments: 1');
   await expect(summary).toContainText('Supports: 1');
   const supports = await page.evaluate(() => window.useAppStore.getState().activeReportContext.input.model.supports);
@@ -140,6 +143,7 @@ test('the GC3D workspace and Reports show the same qualification verdict', async
   await page.getByRole('button', { name: /Edit in 2D Sketcher/i }).click();
   await page.getByTestId('sketcher-push-to-3d-simplified').click();
   await expect(page.getByTestId('3d-simplified-model-validation-status')).toHaveText('PASSED_WITH_WARNINGS');
+  await page.getByTestId('3d-simplified-calc-method').selectOption('PER_LEG');
   await expect(page.getByTestId('3d-simplified-gc3d-status')).toHaveText('GC3D: NOT_QUALIFIED');
   const workspaceReport = JSON.parse(await page.getByTestId('3d-simplified-report-json').textContent());
   expect(workspaceReport.gc3dStatus).toBe('NOT_QUALIFIED');
@@ -159,6 +163,7 @@ test('GC3D blocks a nominal-bore-only PCF until actual dimensions are entered [S
   const before = await context();
   expect(before.input.segments[0]).toMatchObject({ dn_mm: 100, od_in: null, wt_in: null });
   expect(before.result.results.legResults).toEqual([]);
+  await openScreening(page);
   await expect(page.getByRole('alert').filter({ hasText: 'Pipe dimensions are missing' })).toBeVisible();
 
   const od = page.getByRole('spinbutton', { name: 'Outside Diameter (in)' });

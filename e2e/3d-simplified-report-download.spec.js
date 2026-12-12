@@ -46,6 +46,7 @@ async function prepareWorkflow(page, caseData) {
   await page.getByTestId('sketcher-push-to-3d-simplified').click();
 
   await expect(page.getByTestId('3d-simplified-analysis-tab')).toBeVisible();
+  await page.getByTestId('3d-simplified-support-load-method').selectOption('THREE_MOMENT');
   await expect(page.getByRole('heading', { name: '3D Simplified Calculation' })).toBeVisible();
 
   await expect(page.getByTestId('3d-simplified-model-validation-status')).toContainText(

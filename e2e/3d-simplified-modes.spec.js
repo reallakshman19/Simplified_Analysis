@@ -1,10 +1,13 @@
 import { test, expect } from '@playwright/test';
+import { chooseCalcSample } from './calc3d-viewport-helpers.js';
 
 // Modes (PCD), step S10 of docs/PLAN_3D_ONE_TAB_2026-12-10.md (Advanced), on the L-bend mock.
 test('Modes (PCD): Run modes, low-frequency flag, modes in the report [SIMULATED]', async ({ page }) => {
   await page.goto('/Simplified_Analysis/');
   await page.getByTestId('nav-tab-3d-analysis').click();
-  await page.getByTestId('3d-simplified-mock-l-bend').click();
+  await chooseCalcSample(page, 'l-bend');
+  await page.getByTestId('3d-simplified-results-drawer-toggle').click();
+  await page.getByTestId('3d-simplified-results-tab-modes').click();
 
   const card = page.getByTestId('3d-simplified-modes-card');
   await card.locator('summary').click();

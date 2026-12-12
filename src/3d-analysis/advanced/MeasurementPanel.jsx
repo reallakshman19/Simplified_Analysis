@@ -1,0 +1,9 @@
+import React from 'react';
+import {Line,Html} from '@react-three/drei';
+import {useAnalysisStore} from '../AnalysisStore';
+import {useAdvancedView} from './viewStore.js';
+import {measure} from './measurement.js';
+function useMeasurement(){const ids=useAdvancedView(s=>s.measurement),nodes=useAnalysisStore(s=>s.nodes),axis=useAnalysisStore(s=>s.verticalAxis),unit=useAnalysisStore(s=>s.unitSystem==='si'?'mm':'in');const a=nodes[ids[0]]?.pos,b=nodes[ids[1]]?.pos;return {ids,a,b,value:measure(a,b,axis,unit)};}
+const fmt=x=>Number(x.toPrecision(7)).toString();
+export function MeasurementPanel(){const {ids,value}=useMeasurement(),selected=useAnalysisStore(s=>s.selectedNodeId),set=useAdvancedView(s=>s.setPoint);return <section className="ws-card p-2 text-xs space-y-1" data-testid="3d-simplified-measurement"><b>Measure nodes</b><div className="flex gap-1">{ids.map((id,i)=><button type="button" key={i} disabled={!selected} className="ws-btn ws-btn-sm" data-testid={`3d-simplified-measure-${i}`} onClick={()=>set(i,selected)}>{i?'B':'A'}: {id??'Pick selected node'}</button>)}<button type="button" className="ws-btn ws-btn-sm" onClick={()=>{set(0,null);set(1,null);}}>Clear</button></div>{value?<div data-testid="3d-simplified-measure-value">Distance {fmt(value.distance)} {value.unit}; ΔX/Y/Z {value.delta.map(fmt).join(' / ')} {value.unit}; elevation A → B {fmt(value.elevationA)} → {fmt(value.elevationB)} {value.unit} (model origin)</div>:<p>Select a node and assign it to A or B.</p>}</section>;}
+export function MeasurementLine(){const {a,b,value}=useMeasurement();if(!value)return null;return <group><Line points={[a,b]} color="#fbbf24" lineWidth={2}/><Html position={a.map((x,i)=>(x+b[i])/2)} style={{pointerEvents:'none',whiteSpace:'nowrap',color:'#fbbf24',background:'#0f172a'}}>{fmt(value.distance)} {value.unit}</Html></group>;}

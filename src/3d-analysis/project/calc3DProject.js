@@ -6,22 +6,27 @@
  * - Old Pipe Solver project files of the `3d` variant (`pipe-solver-project-v1`) open in 3D
  *   Calc: the 3D Solver route, pipe, temperatures, vessel and boundary movement are converted
  *   to a 3D Calc model on the lumped-route method they were calculated with.
+ * - Pipe Solver Equipment Loads and Spatial Frame projects open as geometry previews with
+ *   the original calculation inputs retained in a compatibility archive.
  *
  * Pure functions: no store access, so the conversion is tested in node.
  */
 import { FORCE_CONVENTIONS } from '../../core/solvers/gc3d/calcMethods.js';
-import { resolveMethod } from '../methods/registry.js';
-import { DEFAULT_NOZZLE_LOAD_BASIS, isNozzleLoadBasis } from '../solvers/nozzleLoadBases.js';
+import { findMethod } from '../methods/registry.js';
+import { isNozzleLoadBasis } from '../solvers/nozzleLoadBases.js';
 import { normalizeLoadCases } from '../model/loadCases.js';
 import { normalizeCodeBasis } from '../model/codeAllowables.js';
 import { normalizeFlangeCheck } from '../model/flangeCheck.js';
 import { normalizeModes } from '../model/modesSettings.js';
+import { normalizeEquipmentConfig } from '../model/equipmentConfig.js';
 import { pipeSolver3DToCalc3D } from './pipeSolver3DImport.js';
+import { isPipeSolverEngineeringVariant, pipeSolverEngineeringPreview } from './pipeSolverEngineeringPreview.js';
 
 export { pipeSolver3DToCalc3D };
 
 export const CALC3D_PROJECT_SCHEMA_VERSION = '3d-calc-project-v1';
 const PIPE_SOLVER_SCHEMA = 'pipe-solver-project-v1';
+const HISTORICAL_METHODS = Object.freeze({ calcMethod: 'PER_LEG', supportLoadMethod: 'THREE_MOMENT', nozzleLoadBasis: 'FRAME_PCD' });
 
 export const CALC3D_SETTING_FIELDS = Object.freeze([
   'calcMethod', 'forceConvention', 'ignoreShortDrops', 'frictionFactor', 'expansionRule',
@@ -43,21 +48,23 @@ export function buildCalc3DProject(state) {
     settings,
     weightDefaults: state.weightDefaults || null,
     loadCases: state.loadCases || null, // S4b: added field; files without it open on the defaults
-    codeBasis: state.codeBasis || null, // S6b: added field; the allowables source line
+    codeBasis: normalizeCodeBasis(state.codeBasis),
     flangeCheck: state.flangeCheck || null, // S8a: added field; flange check settings
     modes: state.modes || null, // S10: added field; Modes (PCD) count and low-frequency limit
+    equipmentConfig: normalizeEquipmentConfig(state.equipmentConfig),
+    ...(state.compatibility ? { compatibility: state.compatibility } : {}),
   });
 }
 
-// A method this version does not have opens on the default with a note (S1), so a file saved
-// by a newer version, or with a method later moved, still opens.
+// Older files omitted method settings. Use their historical defaults independently of new models.
 function checkSettings(settings = {}, notes = []) {
-  const out = {};
-  for (const [key, kind] of [['calcMethod', 'calc'], ['supportLoadMethod', 'supportLoad']]) {
+  if (!isObject(settings)) throw new Error('settings must be a JSON object.');
+  const out = { ...HISTORICAL_METHODS };
+  for (const [key, kind, label] of [['calcMethod', 'calc', 'calculation method'], ['supportLoadMethod', 'supportLoad', 'support-load method']]) {
     if (settings[key] === undefined) continue;
-    const { id, note } = resolveMethod(kind, String(settings[key]));
-    out[key] = id;
-    if (note) notes.push(note);
+    const id = String(settings[key]);
+    if (findMethod(kind, id)) out[key] = id;
+    else notes.push(`This file uses the ${label} "${id}", which this version does not have; it opened on ${findMethod(kind, out[key]).label}.`);
   }
   if (settings.forceConvention !== undefined) {
     if (!FORCE_CONVENTIONS.some((c) => c.id === settings.forceConvention)) throw new Error(`Unknown force convention "${settings.forceConvention}".`);
@@ -71,8 +78,8 @@ function checkSettings(settings = {}, notes = []) {
   }
   // An unknown nozzle load basis (a newer file) opens on the default, as an unknown method does.
   if (settings.nozzleLoadBasis !== undefined) {
-    out.nozzleLoadBasis = isNozzleLoadBasis(settings.nozzleLoadBasis) ? settings.nozzleLoadBasis : DEFAULT_NOZZLE_LOAD_BASIS;
-    if (out.nozzleLoadBasis !== settings.nozzleLoadBasis) notes.push(`Nozzle load basis "${settings.nozzleLoadBasis}" is not in this version; opened on the default.`);
+    if (isNozzleLoadBasis(settings.nozzleLoadBasis)) out.nozzleLoadBasis = settings.nozzleLoadBasis;
+    else notes.push(`Nozzle load basis "${settings.nozzleLoadBasis}" is not in this version; opened on Frame (PCD).`);
   }
   for (const key of ['expansionRule', 'verticalAxis']) {
     if (settings[key] !== undefined) out[key] = String(settings[key]);
@@ -91,7 +98,7 @@ function checkModel(model) {
 }
 
 /**
- * Read a project file for 3D Calc: its own format, or an old Pipe Solver `3d` project.
+ * Read a native 3D Calc project, a former 3D Solver project, or a Pipe Solver geometry preview.
  * Throws with a plain message when the file cannot be used.
  */
 export function parseCalc3DProject(rawInput) {
@@ -102,6 +109,15 @@ export function parseCalc3DProject(rawInput) {
   if (!isObject(raw)) throw new Error('The project file must be a JSON object.');
   if (raw.schemaVersion === CALC3D_PROJECT_SCHEMA_VERSION) {
     checkModel(raw.model);
+    let compatibility = null;
+    if (raw.compatibility != null) {
+      if (!isObject(raw.compatibility) || !Object.hasOwn(raw.compatibility, 'mode')) {
+        throw new Error('The saved Pipe Solver compatibility archive needs a mode and original project.');
+      }
+      const preview = pipeSolverEngineeringPreview(raw.compatibility.project, raw.compatibility.mode);
+      if (preview.compatibility.mode === 'preview') return preview;
+      compatibility = preview.compatibility;
+    }
     const notes = [];
     const settings = checkSettings(raw.settings, notes);
     return {
@@ -114,12 +130,15 @@ export function parseCalc3DProject(rawInput) {
       codeBasis: normalizeCodeBasis(raw.codeBasis),
       flangeCheck: normalizeFlangeCheck(raw.flangeCheck, notes),
       modes: normalizeModes(raw.modes),
+      equipmentConfig: normalizeEquipmentConfig(raw.equipmentConfig, notes),
+      ...(compatibility ? { compatibility } : {}),
       notes,
     };
   }
   if (raw.schemaVersion === PIPE_SOLVER_SCHEMA) {
-    if (raw.projectVariant !== '3d') throw new Error(`This Pipe Solver project is a "${raw.projectVariant}" project; only 3D Solver projects open in 3D Calc.`);
-    return pipeSolver3DToCalc3D(raw.extended, raw.methodology);
+    if (raw.projectVariant === '3d') return { ...pipeSolver3DToCalc3D(raw.extended, raw.methodology), equipmentConfig: normalizeEquipmentConfig() };
+    if (isPipeSolverEngineeringVariant(raw.projectVariant)) return pipeSolverEngineeringPreview(raw, 'preview');
+    throw new Error(`This Pipe Solver project uses the "${raw.projectVariant}" workspace. Open it in its corresponding Pipe Solver workspace.`);
   }
-  throw new Error(`Unknown project file (schema "${raw.schemaVersion ?? 'none'}"). 3D Calc opens ${CALC3D_PROJECT_SCHEMA_VERSION} files and Pipe Solver 3D Solver projects.`);
+  throw new Error(`Unknown project file (schema "${raw.schemaVersion ?? 'none'}"). 3D Calc opens ${CALC3D_PROJECT_SCHEMA_VERSION} files and supported Pipe Solver projects.`);
 }

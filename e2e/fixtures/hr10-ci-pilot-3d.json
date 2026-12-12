@@ -1,0 +1,357 @@
+{
+  "schemaVersion": "3d-calc-project-v1",
+  "savedFrom": "3d-calc",
+  "model": {
+    "nodes": {
+      "n1": {
+        "pos": [
+          0,
+          0,
+          0
+        ],
+        "type": "anchor",
+        "label": "n1",
+        "support": null,
+        "frictionFactor": null,
+        "supportType": "anchor",
+        "restraint": {},
+        "spring_N_per_mm": null,
+        "gap_mm": null,
+        "supportTag": "",
+        "rawProperties": {},
+        "nozzle": {
+          "vesselOD_in": 48,
+          "vesselThk_in": 0.5,
+          "nozzleOD_in": 8.625,
+          "radialAxis": "X",
+          "vesselAxis": "Z",
+          "allowables": {},
+          "flange": {
+            "ratingClass": 300,
+            "designPress_psi": 250,
+            "loads": "ARM",
+            "momentArm_in": 24
+          }
+        }
+      },
+      "n2": {
+        "pos": [
+          6096,
+          0,
+          0
+        ],
+        "type": "elbow",
+        "label": "n2",
+        "support": null,
+        "frictionFactor": null,
+        "supportType": "elbow",
+        "restraint": {},
+        "spring_N_per_mm": null,
+        "gap_mm": null,
+        "supportTag": "",
+        "rawProperties": {}
+      },
+      "n3": {
+        "pos": [
+          6096,
+          4572,
+          0
+        ],
+        "type": "elbow",
+        "label": "n3",
+        "support": null,
+        "frictionFactor": null,
+        "supportType": "elbow",
+        "restraint": {},
+        "spring_N_per_mm": null,
+        "gap_mm": null,
+        "supportTag": "",
+        "rawProperties": {}
+      },
+      "n4": {
+        "pos": [
+          6096,
+          4572,
+          3657.6000000000004
+        ],
+        "type": "anchor",
+        "label": "n4",
+        "support": null,
+        "frictionFactor": null,
+        "supportType": "anchor",
+        "restraint": {},
+        "spring_N_per_mm": null,
+        "gap_mm": null,
+        "supportTag": "",
+        "rawProperties": {}
+      }
+    },
+    "segments": [
+      {
+        "id": "s1",
+        "startNode": "n1",
+        "endNode": "n2",
+        "compType": "ELBOW",
+        "type": "ELBOW",
+        "axis": "X",
+        "length_in": 240,
+        "length_mm": 6096,
+        "od_in": 8.625,
+        "wt_in": 0.32199999999999995,
+        "dn_mm": null,
+        "nps": "8",
+        "schedule": "40",
+        "od_mm": 219.075,
+        "wall_mm": 8.178799999999999,
+        "material": "Carbon steels, C ≤ 0.3%",
+        "materialDensity_kg_m3": 7850,
+        "ratingClass": null,
+        "designTemperature_C": null,
+        "designPressure_barg": null,
+        "fluidDensity_kg_m3": null,
+        "insulationThickness_mm": null,
+        "insulationDensity_kg_m3": null,
+        "componentWeight_kg": null,
+        "componentLength_mm": null,
+        "placementRatio": null,
+        "requestedPlacementRatio": null,
+        "actualPlacementRatio": null,
+        "placementWasClamped": false,
+        "minimumPipeStub_mm": null,
+        "componentStartDistance_mm": null,
+        "componentEndDistance_mm": null,
+        "splitParentSegmentId": "",
+        "splitRole": "",
+        "pipe": {
+          "od_mm": 219.075,
+          "wall_mm": 8.178799999999999,
+          "nps": "8",
+          "schedule": "40"
+        },
+        "contents": null,
+        "insulation": null,
+        "operating": null,
+        "lineClass": null,
+        "propertySource": "sketcher-segment-properties",
+        "pipeSectionSource": "sketcher-segment-properties",
+        "masterDbRowId": "",
+        "masterDbVersion": "",
+        "masterDbProvenance": null,
+        "rawProperties": {
+          "pipe": {
+            "od_mm": 219.075,
+            "wall_mm": 8.178799999999999,
+            "nps": "8",
+            "schedule": "40"
+          },
+          "material": "Carbon steels, C ≤ 0.3%",
+          "materialDensity_kg_m3": 7850
+        }
+      },
+      {
+        "id": "s2",
+        "startNode": "n2",
+        "endNode": "n3",
+        "compType": "ELBOW",
+        "type": "ELBOW",
+        "axis": "Y",
+        "length_in": 180,
+        "length_mm": 4572,
+        "od_in": 8.625,
+        "wt_in": 0.32199999999999995,
+        "dn_mm": null,
+        "nps": "8",
+        "schedule": "40",
+        "od_mm": 219.075,
+        "wall_mm": 8.178799999999999,
+        "material": "Carbon steels, C ≤ 0.3%",
+        "materialDensity_kg_m3": 7850,
+        "ratingClass": null,
+        "designTemperature_C": null,
+        "designPressure_barg": null,
+        "fluidDensity_kg_m3": null,
+        "insulationThickness_mm": null,
+        "insulationDensity_kg_m3": null,
+        "componentWeight_kg": null,
+        "componentLength_mm": null,
+        "placementRatio": null,
+        "requestedPlacementRatio": null,
+        "actualPlacementRatio": null,
+        "placementWasClamped": false,
+        "minimumPipeStub_mm": null,
+        "componentStartDistance_mm": null,
+        "componentEndDistance_mm": null,
+        "splitParentSegmentId": "",
+        "splitRole": "",
+        "pipe": {
+          "od_mm": 219.075,
+          "wall_mm": 8.178799999999999,
+          "nps": "8",
+          "schedule": "40"
+        },
+        "contents": null,
+        "insulation": null,
+        "operating": null,
+        "lineClass": null,
+        "propertySource": "sketcher-segment-properties",
+        "pipeSectionSource": "sketcher-segment-properties",
+        "masterDbRowId": "",
+        "masterDbVersion": "",
+        "masterDbProvenance": null,
+        "rawProperties": {
+          "pipe": {
+            "od_mm": 219.075,
+            "wall_mm": 8.178799999999999,
+            "nps": "8",
+            "schedule": "40"
+          },
+          "material": "Carbon steels, C ≤ 0.3%",
+          "materialDensity_kg_m3": 7850
+        }
+      },
+      {
+        "id": "s3",
+        "startNode": "n3",
+        "endNode": "n4",
+        "compType": "ELBOW",
+        "type": "ELBOW",
+        "axis": "Z",
+        "length_in": 144.00000000000003,
+        "length_mm": 3657.6000000000004,
+        "od_in": 8.625,
+        "wt_in": 0.32199999999999995,
+        "dn_mm": null,
+        "nps": "8",
+        "schedule": "40",
+        "od_mm": 219.075,
+        "wall_mm": 8.178799999999999,
+        "material": "Carbon steels, C ≤ 0.3%",
+        "materialDensity_kg_m3": 7850,
+        "ratingClass": null,
+        "designTemperature_C": null,
+        "designPressure_barg": null,
+        "fluidDensity_kg_m3": null,
+        "insulationThickness_mm": null,
+        "insulationDensity_kg_m3": null,
+        "componentWeight_kg": null,
+        "componentLength_mm": null,
+        "placementRatio": null,
+        "requestedPlacementRatio": null,
+        "actualPlacementRatio": null,
+        "placementWasClamped": false,
+        "minimumPipeStub_mm": null,
+        "componentStartDistance_mm": null,
+        "componentEndDistance_mm": null,
+        "splitParentSegmentId": "",
+        "splitRole": "",
+        "pipe": {
+          "od_mm": 219.075,
+          "wall_mm": 8.178799999999999,
+          "nps": "8",
+          "schedule": "40"
+        },
+        "contents": null,
+        "insulation": null,
+        "operating": null,
+        "lineClass": null,
+        "propertySource": "sketcher-segment-properties",
+        "pipeSectionSource": "sketcher-segment-properties",
+        "masterDbRowId": "",
+        "masterDbVersion": "",
+        "masterDbProvenance": null,
+        "rawProperties": {
+          "pipe": {
+            "od_mm": 219.075,
+            "wall_mm": 8.178799999999999,
+            "nps": "8",
+            "schedule": "40"
+          },
+          "material": "Carbon steels, C ≤ 0.3%",
+          "materialDensity_kg_m3": 7850
+        }
+      }
+    ],
+    "fittingData": {
+      "s1": {
+        "h": 0.2417108524336062,
+        "k": 6.826338095238096,
+        "i_i": 2.3194147221360817,
+        "i_o": 1.9328456017800681,
+        "R_e": 12.9375
+      },
+      "s2": {
+        "h": 0.2417108524336062,
+        "k": 6.826338095238096,
+        "i_i": 2.3194147221360817,
+        "i_o": 1.9328456017800681,
+        "R_e": 12.9375
+      },
+      "s3": {
+        "h": 0.2417108524336062,
+        "k": 6.826338095238096,
+        "i_i": 2.3194147221360817,
+        "i_o": 1.9328456017800681,
+        "R_e": 12.9375
+      }
+    }
+  },
+  "params": {
+    "deltaT_F": 230,
+    "installTemp_F": 70,
+    "designTemp_F": 300,
+    "E_psi": 28300042.35100279,
+    "alpha_in_in_F": 0.000006594444444444444,
+    "Sc_psi": 20000,
+    "Sh_psi": 19400,
+    "f": 1,
+    "Sa_psi": 20000,
+    "corrosionAllowance_in": 0,
+    "millTolerance_pct": 0
+  },
+  "settings": {
+    "calcMethod": "LUMPED_GUIDED_CANTILEVER",
+    "forceConvention": "3EI",
+    "ignoreShortDrops": true,
+    "frictionFactor": 0.3,
+    "expansionRule": "ANCHOR_NET",
+    "verticalAxis": "Z",
+    "supportLoadMethod": "THREE_MOMENT",
+    "includeSIF": true,
+    "nozzleLoadBasis": "METHOD"
+  },
+  "weightDefaults": {
+    "enabled": true,
+    "fluidDensity_kg_m3": 1000,
+    "ratingClass": 150,
+    "valveType": "Flanged Gate Valve",
+    "flangeType": "Weldneck Flange"
+  },
+  "loadCases": {
+    "install": null,
+    "operating": null,
+    "pressure": {
+      "value": 0,
+      "unit": "psig"
+    },
+    "occasional": {
+      "enabled": false,
+      "gx": 0,
+      "gy": 0,
+      "gz": 0
+    },
+    "elbows": "ARCS"
+  },
+  "codeBasis": {
+    "source": ""
+  },
+  "flangeCheck": {
+    "basis": "LOAD_CASES_PCD",
+    "gasket": "SPIRAL_WOUND",
+    "F_M": 1,
+    "perFlange": {}
+  },
+  "modes": {
+    "count": 6,
+    "lowFrequencyHz": 4
+  }
+}

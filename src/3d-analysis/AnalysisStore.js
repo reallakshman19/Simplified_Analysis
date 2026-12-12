@@ -1,19 +1,30 @@
+import { applySupportBatch } from './workspace/batchSupports.js';
+import { segmentTransaction } from './workspace/segmentTransaction.js';
+import { installHistory } from './store/history.js';
+import { splitPoint } from './view/supportTool.js';
+import { useAdvancedView } from './advanced/viewStore.js';
+import { useViewOptions } from './view/viewOptions.js';
+import { unitOnlyChange } from './advanced/units.js';
 import { create } from 'zustand';
 import { getSIFData } from './GC3DSIFEngine.js';
 import { getMaterialProperties } from '../utils/materialUtils.js';
 import { resolveEffectivePipeSection } from '../core/solvers/gc3d/GC3DCalcEngine.js';
 import { useAppStore } from '../store/appStore.js';
-import { DEFAULT_SUPPORT_LOAD_METHOD, SUPPORT_LOAD_METHODS, VERTICAL_AXES } from './solvers/supportLoadMethods.js';
-import { DEFAULT_NOZZLE_LOAD_BASIS, isNozzleLoadBasis } from './solvers/nozzleLoadBases.js';
+import { SUPPORT_LOAD_METHODS, VERTICAL_AXES } from './solvers/supportLoadMethods.js';
+import { isNozzleLoadBasis } from './solvers/nozzleLoadBases.js';
 import { DEFAULT_WEIGHT_SETTINGS } from './solvers/weightDefaults.js';
 import { EXPANSION_RULES } from '../core/solvers/gc3d/expansionRules.js';
-import { CALC_METHODS, DEFAULT_CALC_METHOD, FORCE_CONVENTIONS, DEFAULT_FORCE_CONVENTION, defaultIgnoreShortDrops } from '../core/solvers/gc3d/calcMethods.js';
+import { CALC_METHODS, FORCE_CONVENTIONS, DEFAULT_FORCE_CONVENTION, defaultIgnoreShortDrops } from '../core/solvers/gc3d/calcMethods.js';
 import { createRunAnalysis, withRunsPaused } from './store/runAnalysis.js';
 import { applySupportEdit } from './store/supportEdits.js';
+import { canMarkRigid, closesRigidLoop, rigidSplitMass } from './model/rigidMembers.js';
+import { insertCatalogRigid } from './model/catalogRigid.js';
 import { explicitFlags } from './model/supportPresets.js';
 import { DEFAULT_LOAD_CASES, applyLoadCaseEdit } from './model/loadCases.js';
 import { DEFAULT_CODE_BASIS, normalizeCodeBasis } from './model/codeAllowables.js';
 import { DEFAULT_FLANGE_CHECK, applyFlangeEdit } from './model/flangeCheck.js';
+import { normalizeEquipmentConfig } from './model/equipmentConfig.js';
+import { BEAM_ELEMENT_FEA_SETTINGS, usesBeamElementFEA } from './model/solverWorkflow.js';
 import { DEFAULT_MODES, normalizeModes } from './model/modesSettings.js';
 import { startModes } from './store/runModes.js';
 import { resolvePipeDimensions } from '../core/geometry/pipeSchedules.js';
@@ -77,12 +88,10 @@ function buildInitialAnalysisState() {
     segments: [],
     includeSIF: true,
     activeSolver: 'GC3D',
-    supportLoadMethod: DEFAULT_SUPPORT_LOAD_METHOD,
-    nozzleLoadBasis: DEFAULT_NOZZLE_LOAD_BASIS, // S3b: where the nozzle check takes its loads
+    ...BEAM_ELEMENT_FEA_SETTINGS,
     expansionRule: 'ANCHOR_NET', // owner, 2026-12-07: net between anchors by default; total run stays selectable
-    calcMethod: DEFAULT_CALC_METHOD, // owner, 2026-12-07: 3D Calc opens on per leg; the lumped-route methods are selectable
     forceConvention: DEFAULT_FORCE_CONVENTION, // owner, 2026-12-07: keep 12EI and 3EI, 12EI by default
-    ignoreShortDrops: defaultIgnoreShortDrops(DEFAULT_CALC_METHOD),
+    ignoreShortDrops: defaultIgnoreShortDrops(BEAM_ELEMENT_FEA_SETTINGS.calcMethod),
     frictionFactor: 0.3,
     lumpedResult: null,
     nozzleChecks: null,
@@ -92,6 +101,10 @@ function buildInitialAnalysisState() {
     codeBasis: { ...DEFAULT_CODE_BASIS }, // S6b: the source line for Sc, Sh, f (model/codeAllowables.js)
     flangeCheck: { ...DEFAULT_FLANGE_CHECK, perFlange: {} }, // S8a: basis, gasket, F_M, per flange (model/flangeCheck.js)
     flangeChecks: null, // S8a: the result, filled by the background run (store/backgroundFlangeChecks.js)
+    equipmentConfig: { connections: [] },
+    equipmentLoads: null,
+    compatibility: null,
+    resultWorkspaceRequest: null,
     modes: { ...DEFAULT_MODES }, // S10: mode count and low-frequency limit (model/modesSettings.js)
     modesResult: null, // S10: Modes (PCD), filled when the owner presses Run modes (store/runModes.js)
     codeStress: null, // Stress method "B31.3 code stress (Load cases, PCD)": {status, code, ratios} (store/codeStressRun.js)
@@ -118,6 +131,7 @@ function buildInitialAnalysisState() {
     debugLog: [],
     logCounter: 0,
     splitCounter: 0,
+    propertyEditWarnings: [],
     analysisRevision: 0, // runs so far (store/runAnalysis.js)
     backgroundRun: null, // { revision, status: 'running' | 'done' | 'failed' } for Frame (PCD), step S3
     selectedSegmentIds: new Set(),
@@ -126,10 +140,12 @@ function buildInitialAnalysisState() {
     colorMode: 'type', // 'type', 'material', 'od', 'wt'
     activeTool: 'select', // 'select', 'anchor'
     snapNodeId: null, // OSnap support for GC3D
-    cameraViewMode: 'auto', // 'auto', 'top', 'iso', 'front', 'selected'
+    cameraCommand: null,
+    viewSupportLoads: null,
+    cameraViewMode: 'auto', // legacy callers
+    hoverId: null,
     unitSystem: toAnalysisUnitSystem(resolved.projectUnitSystem),
     consoleCollapsed: false,
-    dataGridCollapsed: false,
     config: {
       gridSnap_mm: 100,
       displayPrecision: { stress: 0, sif: 3, length: 1, force: 0 },
@@ -174,6 +190,10 @@ export const useAnalysisStore = create((set, get) => ({
     get().runAnalysis();
   },
   /** Support editor (step S4a): type, six flags, spring rate, gap and friction; see supportEdits.js. */
+  setNodeSupports: (ids, patch) => {
+    const nodes=get().nodes,next=applySupportBatch(nodes,ids,patch);
+    if(next!==nodes){set({nodes:next});get().runAnalysis();}
+  },
   setNodeSupport: (id, patch) => {
     const node = get().nodes[id];
     if (!node) return;
@@ -211,7 +231,16 @@ export const useAnalysisStore = create((set, get) => ({
    * project converted to a 3D Calc model (step 5 of the 3D merge plan).
    */
   loadCalc3DProject: (project) => {
-    const clearSelection = { selectedSegmentIds: new Set(), selectedNodeId: null, snapNodeId: null };
+    useAdvancedView.setState({runs:[null,null],comparePaint:false,modeId:null});useViewOptions.setState({resultCase:null,stressCategory:null,context:null,hoverTip:null,picture:null,pictureMessage:'',animateThermal:false});
+    useAdvancedView.getState().resetVisibility();useAdvancedView.getState().setPoint(0,null);useAdvancedView.getState().setPoint(1,null);
+    const clearSelection = { selectedSegmentIds: new Set(), selectedNodeId: null, snapNodeId: null, propertyEditWarnings: [] };
+    if (project?.kind === 'legacy-pipe-solver-preview') {
+      const imported = withRunsPaused(() => get().importFromCanonicalGeometry(project.geometry));
+      if (!imported) return false;
+      set({ compatibility: project.compatibility, ...clearSelection });
+      get().runAnalysis();
+      return true;
+    }
     if (project?.kind === 'calc3d') {
       const { nodes, segments, fittingData } = project.model;
       set({
@@ -220,14 +249,17 @@ export const useAnalysisStore = create((set, get) => ({
         loadCases: project.loadCases || { ...DEFAULT_LOAD_CASES },
         codeBasis: project.codeBasis || { ...DEFAULT_CODE_BASIS },
         flangeCheck: project.flangeCheck || { ...DEFAULT_FLANGE_CHECK, perFlange: {} },
+        equipmentConfig: normalizeEquipmentConfig(project.equipmentConfig),
+        compatibility: project.compatibility ?? null,
         modes: normalizeModes(project.modes), modesResult: null,
         importDiagnostics: [], ...clearSelection,
       });
+      get().requestCamera('fit', 'iso');
       get().runAnalysis();
       return true;
     }
     if (project?.kind !== 'legacy-3d') return false;
-    set({ ...project.settings, loadCases: { ...DEFAULT_LOAD_CASES }, codeBasis: { ...DEFAULT_CODE_BASIS }, flangeCheck: { ...DEFAULT_FLANGE_CHECK, perFlange: {} }, modes: { ...DEFAULT_MODES }, modesResult: null });
+    set({ ...project.settings, loadCases: { ...DEFAULT_LOAD_CASES }, codeBasis: { ...DEFAULT_CODE_BASIS }, flangeCheck: { ...DEFAULT_FLANGE_CHECK, perFlange: {} }, equipmentConfig: { connections: [] }, compatibility: null, modes: { ...DEFAULT_MODES }, modesResult: null });
     // One run at the end, not one inside importFromSketcher and another below (S1).
     withRunsPaused(() => get().importFromSketcher(project.sketch.nodes, project.sketch.segments));
     const { params, segments, nodes, fittingData } = get();
@@ -245,7 +277,15 @@ export const useAnalysisStore = create((set, get) => ({
     get().runAnalysis();
     return true;
   },
-  setCameraViewMode: (mode) => set({ cameraViewMode: mode }),
+  requestCamera: (kind, view = null, points = null) => set(s => ({ cameraCommand: { kind, view, points, seq: (s.cameraCommand?.seq ?? 0) + 1 } })),
+  setCameraViewMode: (mode) => {
+    set({ cameraViewMode: mode });
+    if (mode === 'auto') get().requestCamera('fit');
+    else if (mode === 'selected') get().requestCamera('selected');
+    else if (['top','front','right','iso'].includes(mode)) get().requestCamera('fit', mode);
+  },
+  setHoverId: (hoverId) => set(s => s.hoverId === hoverId ? s : { hoverId }),
+  selectSegments: (ids, add = false) => set(s => ({ selectedSegmentIds: new Set([...(add ? s.selectedSegmentIds : []), ...ids]), selectedNodeId: null })),
   getUnitSystem: () => toAnalysisUnitSystem(useAppStore.getState().getResolvedEngineeringSettings().projectUnitSystem),
   syncDefaultsFromAppStore: ({ force = false, previousDefaults = null } = {}) => set((state) => {
     const next = useAppStore.getState().getResolvedEngineeringSettings();
@@ -297,7 +337,6 @@ export const useAnalysisStore = create((set, get) => ({
       },
     };
   }),
-  toggleDataGrid: () => set(s => ({ dataGridCollapsed: !s.dataGridCollapsed })),
 
   setNodes: (nodes) => {
     set({ nodes, legResults: [], nodeResults: [], criticalNode: null, overallResult: null, solverDiagnostics: [], importDiagnostics: [] });
@@ -313,6 +352,30 @@ export const useAnalysisStore = create((set, get) => ({
     if (!CALC_METHODS.some((m) => m.id === method)) return;
     set({ calcMethod: method, ignoreShortDrops: defaultIgnoreShortDrops(method) }); get().runAnalysis();
   },
+  useBeamElementFEA: () => {
+    const state = get();
+    if (state.compatibility?.mode === 'preview' || usesBeamElementFEA(state)) return;
+    set({ ...BEAM_ELEMENT_FEA_SETTINGS, flangeCheck: { ...state.flangeCheck, basis: 'LOAD_CASES_PCD' } });
+    get().runAnalysis();
+  },
+  convertLegacyGeometry: () => {
+    const state = get();
+    if (state.compatibility?.mode !== 'preview') return;
+    const defaults = buildInitialAnalysisState();
+    const material = state.segments[0]?.material;
+    const props = material ? getMaterialProperties(material, (defaults.params.designTemp_F - 32) * 5 / 9, null, null) : null;
+    const params = Number(props?.E) > 0 ? { ...defaults.params, E_psi: Number(props.E) / 0.00689476, alpha_in_in_F: Number(props.alpha) / 1.8 } : defaults.params;
+    set({
+      ...BEAM_ELEMENT_FEA_SETTINGS, compatibility: { ...state.compatibility, mode: 'converted' },
+      params, fittingData: recomputeFittingMap(state.segments, state.fittingData, params),
+      loadCases: defaults.loadCases, codeBasis: defaults.codeBasis, weightDefaults: defaults.weightDefaults,
+      flangeCheck: defaults.flangeCheck, equipmentConfig: defaults.equipmentConfig, modes: defaults.modes,
+      expansionRule: defaults.expansionRule, forceConvention: defaults.forceConvention, ignoreShortDrops: defaults.ignoreShortDrops,
+      includeSIF: defaults.includeSIF, verticalAxis: defaults.verticalAxis, frictionFactor: defaults.frictionFactor,
+    });
+    get().runAnalysis();
+  },
+  requestEquipmentWorkspace: () => set({ resultWorkspaceRequest: 'equipment' }),
   setForceConvention: (convention) => {
     if (!FORCE_CONVENTIONS.some((c) => c.id === convention)) return;
     set({ forceConvention: convention }); get().runAnalysis();
@@ -334,7 +397,7 @@ export const useAnalysisStore = create((set, get) => ({
   setWeightDefaults: (settings) => { set({ weightDefaults: { ...DEFAULT_WEIGHT_SETTINGS, ...settings } }); get().runAnalysis(); },
   setVerticalAxis: (axis) => {
     if (!VERTICAL_AXES.includes(axis)) return;
-    set({ verticalAxis: axis }); get().runAnalysis();
+    set({ verticalAxis: axis }); get().requestCamera('fit', 'iso'); get().runAnalysis();
   },
   setActiveSolver: (solver) => {
     if (!['GC3D', 'BRANCH_SCREENING'].includes(solver)) {
@@ -356,10 +419,14 @@ export const useAnalysisStore = create((set, get) => ({
     set({ flangeCheck: applyFlangeEdit(get().flangeCheck, patch) });
     get().runAnalysis();
   },
+  setEquipmentConfig: (equipmentConfig) => {
+    set({ equipmentConfig: normalizeEquipmentConfig(equipmentConfig) });
+    get().runAnalysis();
+  },
   /** Modes (PCD) settings (S10): {count | lowFrequencyHz}. Changes take effect on the next Run modes. */
   setModes: (patch) => set({ modes: normalizeModes({ ...get().modes, ...patch }) }),
   /** Modes (PCD) (S10): solve now in the worker; resolves when the result is in modesResult. */
-  runModes: () => startModes({ get, set }),
+  runModes: () => get().compatibility?.mode === 'preview' ? Promise.resolve() : startModes({ get, set }),
   /** Case editor (S4b): temperatures write the params every method reads; see model/loadCases.js. */
   setLoadCases: (patch, preferUnit = 'F') => {
     const { loadCases, params } = applyLoadCaseEdit(get().params, get().loadCases, patch, preferUnit);
@@ -445,76 +512,52 @@ export const useAnalysisStore = create((set, get) => ({
     set({ segments: updated });
   },
 
-  updateSegmentProperty: (segIds, updates) => {
-    const { segments, fittingData } = get();
-    const ids = Array.isArray(segIds) ? segIds : [segIds];
-
-    let newSegments = [...segments];
-    let newFittingData = { ...fittingData };
-    let firstUpdatedSegIdx = -1;
-
-    ids.forEach(segId => {
-      const segIdx = newSegments.findIndex(s => s.id === segId);
-      if (segIdx === -1) return;
-
-      if (firstUpdatedSegIdx === -1) firstUpdatedSegIdx = segIdx;
-
-      const seg = newSegments[segIdx];
-      newSegments[segIdx] = { ...seg, ...updates };
-
-      if (updates.od_in !== undefined || updates.wt_in !== undefined || updates.corrosionAllowance_in !== undefined || updates.millTolerance_pct !== undefined) {
-        const edited = newSegments[segIdx];
-        edited.od_mm = edited.od_in == null ? null : edited.od_in * 25.4;
-        edited.wall_mm = edited.wt_in == null ? null : edited.wt_in * 25.4;
-        edited.pipe = { ...edited.pipe, od_mm: edited.od_mm, wall_mm: edited.wall_mm };
-        edited.pipeSectionSource = 'manual-3d-segment-properties';
-        const data = fittingDataForSegment(edited, get().params);
-        if (data) newFittingData[segId] = data;
-        else delete newFittingData[segId];
-      }
-    });
-
-    if (firstUpdatedSegIdx === -1) return;
-
-    set({ segments: newSegments, fittingData: newFittingData });
-
-    // If material changed, attempt to update global params (simplified assumption: system uses 1 material)
-    if (updates.material) {
-        const tempC = (get().params.designTemp_F - 32) * 5 / 9;
-        const props = getMaterialProperties(
-            updates.material,
-            tempC,
-            newSegments[firstUpdatedSegIdx].od_in * 25.4,
-            newSegments[firstUpdatedSegIdx].wt_in * 25.4
-        );
-        if (props && props.E) {
-            const E_psi = parseFloat(props.E) / 0.00689476;
-            const alpha_F = parseFloat(props.alpha) / 1.8;
-            set(s => ({
-                params: {
-                    ...s.params,
-                    E_psi,
-                    alpha_in_in_F: alpha_F,
-                    Sa_psi: computeAllowableSa(s.params.f, s.params.Sc_psi, s.params.Sh_psi),
-                }
-            }));
-        }
-    }
-
-    get().runAnalysis();
+  updateSegmentProperty: (segIds, updates, engineeringBatch = false) => {
+    const {patch,changedCount,warnings}=segmentTransaction(get(),segIds,updates,engineeringBatch,{fittingDataForSegment,getMaterialProperties,computeAllowableSa});
+    if(patch){set({...patch,propertyEditWarnings:warnings});get().runAnalysis();}
+    else if(warnings.length)set({propertyEditWarnings:warnings});
+    return {changedCount,warnings};
   },
 
-  splitSegmentAtPoint: (segId, point) => {
+  setSegmentRigid: (id, rigid) => {
+    const { segments, nodes } = get();
+    const segment = segments.find(member => member.id === id);
+    if (!segment || (segment.rigid === true) === rigid) return false;
+    if (rigid && (!canMarkRigid(segment, nodes) || closesRigidLoop(segment, nodes, segments))) {
+      set({ propertyEditWarnings: ['A rigid member must be straight, have distinct ends, and leave its rigid links free of loops.'] });
+      return false;
+    }
+    const next = { ...segment };
+    if (rigid) next.rigid = true;
+    else delete next.rigid;
+    set({ segments: segments.map(member => member === segment ? next : member), propertyEditWarnings: [] });
+    get().runAnalysis();
+    return true;
+  },
+
+  placeCatalogRigid: (id, point, rowId) => {
+    const result = insertCatalogRigid(get(), id, point, rowId);
+    if (result.error) return result;
+    set({ ...result.patch, selectedSegmentIds: new Set([result.rigidId]), selectedNodeId: null, propertyEditWarnings: [] });
+    get().runAnalysis();
+    return result;
+  },
+
+  splitSegmentAtPoint: (segId, point, supportType = 'anchor') => {
     const { nodes, segments, fittingData } = get();
     const segIdx = segments.findIndex(s => s.id === segId);
     if (segIdx === -1) return;
 
     const origSeg = segments[segIdx];
+    if (origSeg.arc) return;
     const startNode = nodes[origSeg.startNode];
     const endNode = nodes[origSeg.endNode];
 
     if (!startNode || !endNode) return;
 
+    const projected = splitPoint(startNode.pos, endNode.pos, [point.x,point.y,point.z]);
+    if (!projected) return;
+    point = {x:projected[0],y:projected[1],z:projected[2]};
     // Create deterministic support node id for snapshot-safe split operations
     const safeSegId = String(segId).replace(/[^A-Za-z0-9_-]/g, '_');
     const existingIds = new Set(Object.keys(nodes));
@@ -526,11 +569,7 @@ export const useAnalysisStore = create((set, get) => ({
     }
     const newNodes = {
         ...nodes,
-        [newNodeId]: {
-            pos: [point.x, point.y, point.z],
-            type: 'anchor',
-            label: 'Support'
-        }
+        [newNodeId]: applySupportEdit({pos: projected, type:'free', label: newNodeId},{type:supportType})
     };
 
     // Calculate lengths
@@ -547,16 +586,18 @@ export const useAnalysisStore = create((set, get) => ({
     // Create 2 new segments
     const seg1 = {
         ...origSeg,
+        ...rigidSplitMass(origSeg, len1_in / (len1_in + len2_in)),
         id: `${origSeg.id}-A`,
         endNode: newNodeId,
-        length_in: len1_in
+        length_in: len1_in, length_mm: len1_in*25.4
     };
 
     const seg2 = {
         ...origSeg,
+        ...rigidSplitMass(origSeg, len2_in / (len1_in + len2_in)),
         id: `${origSeg.id}-B`,
         startNode: newNodeId,
-        length_in: len2_in
+        length_in: len2_in, length_mm: len2_in*25.4
     };
 
     const newSegments = [...segments];
@@ -576,14 +617,17 @@ export const useAnalysisStore = create((set, get) => ({
         }
     }
 
-    set({ nodes: newNodes, segments: newSegments, fittingData: newFittingData, activeTool: 'select', splitCounter: splitCounter + 1 });
+    set({ nodes: newNodes, segments: newSegments, fittingData: newFittingData, activeTool: 'select', splitCounter: splitCounter + 1, selectedNodeId:newNodeId, selectedSegmentIds:new Set() });
     get().runAnalysis();
+    return newNodeId;
   },
 
   runAnalysis: createRunAnalysis(set, get),
 
   /** Hydrate the 3D workspace from the Viewer model after canonical validation. */
   importFromCanonicalGeometry: (geometry) => {
+    useAdvancedView.setState({runs:[null,null],comparePaint:false,modeId:null});useViewOptions.setState({resultCase:null,stressCategory:null,context:null,hoverTip:null,picture:null,pictureMessage:'',animateThermal:false});
+    useAdvancedView.getState().resetVisibility();useAdvancedView.getState().setPoint(0,null);useAdvancedView.getState().setPoint(1,null);
     const { config, params, includeSIF } = get();
     const { nodes, segments, fittingData, diagnostics, summary } = canonicalToGC3D(geometry, {
       params,
@@ -608,11 +652,14 @@ export const useAnalysisStore = create((set, get) => ({
       segments,
       fittingData: recomputeFittingMap(segments, fittingData, nextParams),
       importDiagnostics: diagnostics,
+      equipmentConfig: { connections: [] },
+      compatibility: null,
       params: nextParams,
       selectedSegmentIds: new Set(),
       selectedNodeId: null,
       snapNodeId: null,
     });
+    get().requestCamera('fit', 'iso');
     get().runAnalysis();
     return true;
   },
@@ -641,6 +688,7 @@ export const useAnalysisStore = create((set, get) => ({
     if (segIdx === -1) return;
 
     const seg = state.segments[segIdx];
+    if (seg.arc || (seg.rigid && !(ratio > 0 && ratio < 1))) return;
     const n1 = state.nodes[seg.startNode];
     const n2 = state.nodes[seg.endNode];
 
@@ -666,8 +714,13 @@ export const useAnalysisStore = create((set, get) => ({
     newSegments.splice(segIdx, 1); // Remove old segment
 
     // Push new segments (preserving OD, WT, Material, etc.)
-    newSegments.push({ ...seg, id: newSeg1Id, endNode: newNodeId, length_in: seg.length_in * ratio });
-    newSegments.push({ ...seg, id: newSeg2Id, startNode: newNodeId, length_in: seg.length_in * (1 - ratio) });
+    const lengths = (share) => {
+      if (!seg.rigid) return { length_in: seg.length_in * share };
+      const length_mm = Math.hypot(...n2.pos.map((coordinate, axis) => coordinate - n1.pos[axis])) * share;
+      return { length_in: length_mm / 25.4, length_mm, ...rigidSplitMass(seg, share) };
+    };
+    newSegments.push({ ...seg, id: newSeg1Id, endNode: newNodeId, ...lengths(ratio) });
+    newSegments.push({ ...seg, id: newSeg2Id, startNode: newNodeId, ...lengths(1 - ratio) });
 
     set({ nodes: newNodes, segments: newSegments, splitCounter: splitCounter + 1 });
     get().runAnalysis();
@@ -686,6 +739,8 @@ export const useAnalysisStore = create((set, get) => ({
 
   // Import directly from the Sketcher graph (nodes: {id: {pos, type}}, segments: [{id, startNode, endNode, properties}], settings: { designTemperature })
   importFromSketcher: (sketchNodes, sketchSegments, sketchSettings = {}) => {
+    useAdvancedView.setState({runs:[null,null],comparePaint:false,modeId:null});useViewOptions.setState({resultCase:null,stressCategory:null,context:null,hoverTip:null,picture:null,pictureMessage:'',animateThermal:false});
+    useAdvancedView.getState().resetVisibility();useAdvancedView.getState().setPoint(0,null);useAdvancedView.getState().setPoint(1,null);
       const nodes = {};
       const segments = [];
       const fittingData = {};
@@ -788,6 +843,8 @@ export const useAnalysisStore = create((set, get) => ({
               endNode: seg.endNode,
               compType,
               type: compType,
+              ...(props.calc3dRigid === true ? { rigid: true } : {}),
+              ...(props.component ? { component: structuredClone(props.component) } : {}),
               axis,
               length_in,
               length_mm,
@@ -860,14 +917,21 @@ export const useAnalysisStore = create((set, get) => ({
           currentParams.deltaT_F = Math.max(0, sketchSettings.designTemperature - (currentParams.installTemp_F ?? 70));
       }
 
-      set({ nodes, segments, fittingData, params: currentParams, importDiagnostics: [] });
+      set({ nodes, segments, fittingData, params: currentParams, importDiagnostics: [], equipmentConfig: { connections: [] }, compatibility: null, selectedNodeId: null, selectedSegmentIds: new Set(), snapNodeId: null });
+      get().requestCamera('fit', 'iso');
       get().runAnalysis();
   },
 
 }));
 
+installHistory(useAnalysisStore);
+
 useAppStore.subscribe((state, previous) => {
   if (state.engineeringDefaults !== previous.engineeringDefaults) {
+    if(unitOnlyChange(state.engineeringDefaults,previous.engineeringDefaults)){
+      useAnalysisStore.setState({unitSystem:toAnalysisUnitSystem(state.engineeringDefaults.projectUnitSystem)});
+      return;
+    }
     useAnalysisStore.getState().syncDefaultsFromAppStore({ previousDefaults: previous.engineeringDefaults });
     if (useAnalysisStore.getState().overallResult !== null) {
       useAnalysisStore.setState({ legResults: [], nodeResults: [], criticalNode: null, overallResult: null });

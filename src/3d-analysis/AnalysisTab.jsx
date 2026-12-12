@@ -1,9 +1,7 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   Activity,
-  ChevronDown,
-  ChevronUp,
-  FlaskConical,
+  ClipboardList,
   FileInput,
   FolderOpen,
   PanelRightClose,
@@ -12,22 +10,44 @@ import {
   Play,
   Save,
   SlidersHorizontal,
+  ToggleLeft,
+  ToggleRight,
   X,
 } from 'lucide-react';
 import { useAnalysisStore } from './AnalysisStore';
 import { EXPANSION_RULES } from '../core/solvers/gc3d/expansionRules.js';
-import { CALC_METHODS, isLumpedMethod, isCodeStressMethod } from '../core/solvers/gc3d/calcMethods.js';
+import { CALC_METHODS, isLumpedMethod } from '../core/solvers/gc3d/calcMethods.js';
 import { METHOD_GROUPS, methodsOf } from './methods/registry.js';
-import CodeStressCard from './CodeStressCard.jsx';
 import { LumpedRouteResultPanel } from './LumpedRouteResultPanel';
-import { MOCK_MODELS, loadMockModel } from './mockModels.js';
 import { buildCalc3DProject, parseCalc3DProject } from './project/calc3DProject.js';
 import { downloadTextFile } from '../core/pcfx/pcfxFileUtils.js';
+import { ResultCaseControl } from './view/Legend.jsx';
+import { useResultView } from './view/useResultView.js';
+import { ModelCheckCard } from './ModelCheckCard.jsx';
+import { useModelChecks } from './professional/useProfessionalView.js';
+import { ResultsDrawer } from './professional/ResultsDrawer.jsx';
+import { StatusBar } from './professional/StatusBar.jsx';
+import { BatchInspector } from './workspace/BatchInspector.jsx';
+import { WorkspacePrefs } from './workspace/WorkspacePrefs.jsx';
+import { ModelSamples } from './workspace/ModelSamples.jsx';
+import { ModelIntakeGuide } from './workspace/ModelIntakeGuide.jsx';
+import { FloatingWindow } from './workspace/FloatingWindow.jsx';
+import { ModelScreening } from './workspace/ModelScreening.jsx';
+import { RigidsPanel } from './workspace/RigidsPanel.jsx';
+import { CatalogRigidPicker } from './workspace/CatalogRigidPicker.jsx';
+import { useScreeningModel } from './model/useScreeningModel.js';
+import { ConfigPanel } from './ConfigPanel';
+import { loadPrefs } from './workspace/preferences.js';
+import { useViewOptions } from './view/viewOptions.js';
+import { ModelBrowser } from './browser/ModelBrowser.jsx';
+import { fitDocks } from './browser/dockLayout.js';
+import { ElementInput } from './professional/ElementInput.jsx';
+import { MeasurementPanel } from './advanced/MeasurementPanel.jsx';
+import { ComparePanel } from './advanced/ComparePanel.jsx';
+import { PcfExportButton } from './advanced/PcfExportButton.jsx';
 import { AnalysisCanvas } from './AnalysisCanvas';
 import { ComponentPanel } from './ComponentPanel';
-import { ConfigPanel } from './ConfigPanel';
 import { DebugConsole } from './DebugConsole';
-import { DebugTable } from './DebugTable';
 import { ModelContractPanel } from './ModelContractPanel';
 import SupportLoadToolbar from './SupportLoadToolbar.jsx';
 import { analysisToSketcher } from './project/analysisToSketcher.js';
@@ -35,6 +55,9 @@ import { sketcherToCanonicalGeometry } from '../core/geometry/adapters/sketcherT
 import { useAppStore } from '../store/appStore.js';
 import { useSketchStore } from '../sketcher/SketcherStore';
 import { statusWords } from './run/statusWords.js';
+import { BEAM_ELEMENT_FEA_LABEL, usesBeamElementFEA } from './model/solverWorkflow.js';
+import { equipmentNodeId } from './model/equipmentConfig.js';
+import { supportKind } from './model/supportPresets.js';
 
 const MIN_DOCK_WIDTH = 340;
 const MAX_DOCK_WIDTH = 560;
@@ -42,7 +65,6 @@ const MAX_DOCK_WIDTH = 560;
 export const AnalysisTab = () => {
   const {
     segments,
-    nodeResults,
     overallResult,
     includeSIF,
     setIncludeSIF,
@@ -52,16 +74,70 @@ export const AnalysisTab = () => {
     setCalcMethod,
     colorMode,
     setColorMode,
-    dataGridCollapsed,
-    toggleDataGrid,
     runAnalysis,
     selectedSegmentIds,
     selectedNodeId,
+    useBeamElementFEA,
+    convertLegacyGeometry,
+    compatibility,
+    resultWorkspaceRequest,
   } = useAnalysisStore();
+  const legacyPreview = compatibility?.mode === 'preview';
+  const beamElementFEA = useAnalysisStore(usesBeamElementFEA);
+  const includeFriction = useAnalysisStore(state => state.loadCases?.includeFriction !== false);
+  const setLoadCases = useAnalysisStore(state => state.setLoadCases);
 
-  const [dockCollapsed, setDockCollapsed] = useState(false);
-  const [paramsOpen, setParamsOpen] = useState(false);
+  const browserSupportLoads=useAnalysisStore(s=>s.viewSupportLoads);
+  const resultView=useResultView();
+  const findings=useModelChecks();
+  const contract = useScreeningModel();
+  const errorCount=findings.filter(f=>f.level==='error').length;
+  const [prefs]=useState(()=>loadPrefs(()=>window.localStorage));
+  const [dockCollapsed, setDockCollapsed] = useState(prefs.rightClosed??false);
+  const [resultNav,setResultNav]=useState(null),[resultHeight,setResultHeight]=useState(prefs.resultHeight??240),[resultsOpen,setResultsOpen]=useState(prefs.resultsOpen??false);
+  useEffect(()=>{const fields=['labels','labelBudget','showPipeLabels','showSupportTags'];useViewOptions.setState(Object.fromEntries(fields.filter(k=>prefs[k]!==undefined).map(k=>[k,prefs[k]])));},[prefs]);
+  const navigateResult = (tab, caseId, category, detail, connectionId) => {
+    if (caseId) useViewOptions.getState().setResultCase(caseId);
+    setResultNav(previous => ({ tab, category, detail, connectionId, seq: (previous?.seq ?? 0) + 1 }));
+    setResultsOpen(true);
+  };
+  useEffect(() => {
+    if (!resultWorkspaceRequest) return;
+    setResultNav((previous) => ({ tab: resultWorkspaceRequest, seq: (previous?.seq ?? 0) + 1 }));
+    setResultsOpen(true);
+    useAnalysisStore.setState({ resultWorkspaceRequest: null });
+  }, [resultWorkspaceRequest]);
+  const [floating, setFloating] = useState(null);
+  const [consoleOpen, setConsoleOpen] = useState(false);
+  const [rigidsOpen, setRigidsOpen] = useState(false);
+  const [catalogHit, setCatalogHit] = useState(null);
+  const [loadCasesRequest, setLoadCasesRequest] = useState(0);
+  const floatingTrigger = useRef(null);
+  const paramsOpen = floating === 'params';
+  const screeningOpen = floating === 'screening';
+  const resultsFloating = floating === 'results';
+  const closeFloating = useCallback(() => {
+    setFloating(null);
+    const trigger = floatingTrigger.current;
+    requestAnimationFrame(() => trigger?.focus({ preventScroll: true }));
+  }, []);
+  const openFloating = (event, panel, loadCases = false) => {
+    floatingTrigger.current = event.currentTarget;
+    setFloating(panel);
+    if (loadCases) setLoadCasesRequest(request => request + 1);
+  };
   const [projectMessage, setProjectMessage] = useState(null);
+  const openOriginalCalculation = async () => {
+    try {
+      const { importPipeSolverProjectSnapshot } = await import('../calc-extended/project/pipeSolverProjectPersistence.js');
+      const result = importPipeSolverProjectSnapshot(compatibility.project);
+      if (!result.ok) throw new Error(result.error);
+      useAppStore.getState().setActiveTab('simpAnalysis');
+    } catch (error) {
+      setProjectMessage({ error: true, text: error.message });
+    }
+  };
+  const editWarnings=useAnalysisStore(s=>s.propertyEditWarnings);
   // S9b: a 3D Solver project opened from Pipe Solver lands here with its notes.
   const openNotice = useAnalysisStore((s) => s.openNotice);
   useEffect(() => {
@@ -107,22 +183,47 @@ export const AnalysisTab = () => {
     }
   };
   const [dockWidth, setDockWidth] = useState(() =>
-    typeof window !== 'undefined' && window.innerWidth >= 1400 ? 420 : 380,
+    prefs.rightWidth??(typeof window !== 'undefined' && window.innerWidth >= 1400 ? 420 : 380),
   );
   const resizingRef = useRef(false);
+  const workspaceRef=useRef(null),[workspaceWidth,setWorkspaceWidth]=useState(()=>window.innerWidth);
+  const [browserClosed,setBrowserClosed]=useState(prefs.leftClosed??false),[browserWidth,setBrowserWidth]=useState(prefs.leftWidth??240),[dockPriority,setDockPriority]=useState(prefs.priority??'right');
+  const layout=fitDocks(workspaceWidth,browserWidth,dockWidth,browserClosed,dockCollapsed,dockPriority);
+  const inspectorClosed=layout.rightCollapsed;
+  const showInspector=()=>{setDockPriority('right');setDockCollapsed(false);};
+  useEffect(()=>{const el=workspaceRef.current;if(!el)return;const read=()=>setWorkspaceWidth(el.clientWidth);read();const observer=new ResizeObserver(read);observer.observe(el);return()=>observer.disconnect();},[]);
 
-  const summaryRef = useRef(null);
-  const supportRef = useRef(null);
   const propertiesRef = useRef(null);
-  const stressRef = useRef(null);
+  const rigidsRef = useRef(null);
   const reportRef = useRef(null);
   const consoleRef = useRef(null);
 
   const scrollToSection = (ref) => {
-    if (dockCollapsed) setDockCollapsed(false);
+    if (inspectorClosed) showInspector();
     requestAnimationFrame(() => {
       ref?.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
     });
+  };
+  const locateHanger = (nodeId) => {
+    useAnalysisStore.getState().setSelectedNode(nodeId);
+    scrollToSection(propertiesRef);
+  };
+  const showRigids = () => {
+    setRigidsOpen(true);
+    scrollToSection(rigidsRef);
+  };
+  const openEquipment = (connectionId, nodeId) => {
+    useAnalysisStore.getState().setSelectedNode(nodeId);
+    navigateResult('equipment', null, null, null, connectionId);
+  };
+  const locateLoad = (nodeId, caseId) => {
+    const state = useAnalysisStore.getState();
+    const node = state.nodes[nodeId];
+    if (!node) return;
+    state.setSelectedNode(nodeId);
+    const pump = state.equipmentConfig.connections.find(connection => connection.kind === 'pump' && equipmentNodeId(connection, state.segments) === nodeId);
+    if (pump && caseId) navigateResult('equipment', caseId, null, null, pump.id);
+    else navigateResult('supports', caseId, null, supportKind(node.supportType || node.type) === 'spring' ? 'hangers' : null);
   };
 
   useEffect(() => {
@@ -130,7 +231,7 @@ export const AnalysisTab = () => {
       if (!resizingRef.current) return;
       const nextWidth = Math.min(
         MAX_DOCK_WIDTH,
-        Math.max(MIN_DOCK_WIDTH, window.innerWidth - event.clientX),
+        Math.max(MIN_DOCK_WIDTH, (workspaceRef.current?.getBoundingClientRect().right??window.innerWidth) - event.clientX),
       );
       setDockWidth(nextWidth);
     };
@@ -146,13 +247,15 @@ export const AnalysisTab = () => {
   }, []);
 
   useEffect(() => {
-    if (!paramsOpen) return undefined;
+    if (!floating) return undefined;
     const onKeyDown = (event) => {
-      if (event.key === 'Escape') setParamsOpen(false);
+      if (event.key === 'Escape' && !event.defaultPrevented && !document.querySelector('dialog:modal')) {
+        closeFloating();
+      }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [paramsOpen]);
+  }, [closeFloating, floating]);
 
   const hasGeometry = segments.length > 0;
   const headerBadgeStatus = overallResult || (hasGeometry ? 'READY' : 'NOT_RUN');
@@ -160,42 +263,8 @@ export const AnalysisTab = () => {
 
   const propertiesSection = (
     <div ref={propertiesRef}>
-      <ComponentPanel />
+      {selectedSegmentIds.size>1?<BatchInspector/>:<ComponentPanel />}
     </div>
-  );
-
-  const stressSection = (
-    <section ref={stressRef} className="ws-card">
-      <div
-        role="button"
-        tabIndex={0}
-        onClick={toggleDataGrid}
-        onKeyDown={(e) => {
-          if (e.key === 'Enter' || e.key === ' ') {
-            e.preventDefault();
-            toggleDataGrid();
-          }
-        }}
-        className="ws-card-header cursor-pointer select-none"
-      >
-        <span className="flex items-center gap-1.5">
-          <span>Nodal Stress Summary</span>
-          {nodeResults.length > 0 && (
-            <span className="font-mono text-[10px] text-slate-400">({nodeResults.length})</span>
-          )}
-        </span>
-        {dataGridCollapsed ? <ChevronDown size={15} /> : <ChevronUp size={15} />}
-      </div>
-      {!dataGridCollapsed && (
-        <div className="p-2 space-y-2">
-          {isCodeStressMethod(calcMethod) && <CodeStressCard />}
-          {isCodeStressMethod(calcMethod) && (
-            <div className="text-[11px] text-slate-400">Per-leg screen (runs underneath for the nozzle check):</div>
-          )}
-          <DebugTable />
-        </div>
-      )}
-    </section>
   );
 
   return (
@@ -203,93 +272,96 @@ export const AnalysisTab = () => {
       data-testid="3d-simplified-analysis-tab"
       className="flex flex-1 min-h-0 flex-col overflow-hidden bg-[#020617] text-slate-100 relative"
     >
-      {/* Unified Action & Analysis Toolbar */}
-      <div className="ws-toolbar justify-between flex-wrap gap-y-1.5">
+      <div className="ws-toolbar flex overflow-x-auto whitespace-nowrap px-3 py-1.5"
+        data-testid="3d-simplified-analysis-toolbar" role="group" aria-label="3D Calc analysis">
         <div
           data-testid="3d-simplified-analysis-header"
-          className="flex items-center gap-2.5 min-w-0"
+          className="flex items-center gap-1.5 shrink-0"
         >
-          <Activity size={18} className="text-sky-400 shrink-0" aria-hidden="true" />
-          <h2 className="m-0 text-sm font-bold tracking-tight text-slate-100 whitespace-nowrap">
-            3D Simplified Calculation
+          <Activity size={15} className="text-sky-400 shrink-0" aria-hidden="true" />
+          <h2 aria-label="3D Simplified Calculation" className="m-0 text-sm font-bold text-slate-100">
+            3D Calc
           </h2>
           {/* No pass / qualified label here (owner 2026-12-11); the status stays for tests and the report. */}
           <span hidden data-testid="3d-simplified-header-status" title={headerWords?.title || undefined}>{headerWords?.label || headerBadgeStatus}</span>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2.5">
-          <button
-            type="button"
-            onClick={runAnalysis}
-            disabled={!hasGeometry}
-            className="ws-btn ws-btn-sm ws-btn-primary"
-            title={hasGeometry ? 'Run 3D guided cantilever & support load screening' : 'Load piping geometry first'}
+        <button
+          type="button"
+          data-testid="3d-simplified-run"
+          onClick={runAnalysis}
+          disabled={!hasGeometry || legacyPreview}
+          className="ws-btn ws-btn-sm ws-btn-primary"
+          title={legacyPreview ? 'Use the geometry in a 3D Calc model to run Beam-element FEA' : hasGeometry ? 'Calculate the active 3D piping model' : 'Load piping geometry first'}
+        >
+          <Play size={12} aria-hidden="true" />
+          <span>Run</span>{errorCount>0&&<span className="bg-red-800 text-white rounded px-1" data-testid="3d-simplified-run-errors" title="Model errors; Run is still available">{errorCount}</span>}
+        </button>
+
+        <button type="button" data-testid="3d-simplified-friction-toggle" aria-label="Include friction" aria-pressed={includeFriction}
+          title="Recalculate with the saved friction coefficients or with friction set to zero"
+          className={`ws-btn ws-btn-sm ${includeFriction ? '' : 'text-amber-300'}`} disabled={legacyPreview}
+          onClick={() => setLoadCases({ includeFriction: !includeFriction })}>
+          {includeFriction ? <ToggleRight size={14} aria-hidden="true" /> : <ToggleLeft size={14} aria-hidden="true" />}
+          <span>Friction {includeFriction ? 'on' : 'off'}</span>
+        </button>
+
+        <button type="button" className={`ws-btn ws-btn-sm ${beamElementFEA && !legacyPreview ? 'ws-btn-primary' : ''}`}
+          data-testid="3d-simplified-beam-element-fea" aria-pressed={beamElementFEA && !legacyPreview}
+          disabled={legacyPreview} onClick={useBeamElementFEA}
+          title="Use the same PCD load-case solve for stress, reactions, movement, nozzle, flange and equipment loads">
+          {BEAM_ELEMENT_FEA_LABEL}
+        </button>
+        {!beamElementFEA && hasGeometry && !legacyPreview && (
+          <span className="shrink-0 text-[11px] text-amber-300" data-testid="3d-simplified-mixed-basis"
+            title="Result bases are selected independently. Choose Beam-element FEA (PCD) to share one solve.">Custom methods</span>
+        )}
+
+        <label className="flex items-center gap-1.5 text-xs text-slate-200">
+          <span className="text-slate-400">Color</span>
+          <select
+            data-testid="3d-simplified-color-mode"
+            value={colorMode}
+            onChange={(e) => setColorMode(e.target.value)}
+            className="ws-select py-1 px-2 text-xs"
           >
-            <Play size={12} aria-hidden="true" />
-            <span>Run</span>
-          </button>
+            <option value="type">Component Type</option>
+            <option value="stress">Stress Heatmap</option>
+            {(resultView.current||colorMode==='disp')&&<option value="disp">Movement</option>}
+          </select>
+        </label>
+        <ResultCaseControl />
 
-          <label className="flex items-center gap-1.5 text-xs text-slate-200">
-            <span className="text-slate-400">Color Mode:</span>
-            <select
-              data-testid="3d-simplified-color-mode"
-              value={colorMode}
-              onChange={(e) => setColorMode(e.target.value)}
-              className="ws-select py-1 px-2 text-xs"
-            >
-              <option value="type">Component Type</option>
-              <option value="stress">Stress Heatmap</option>
-            </select>
-          </label>
+        <label className="flex items-center gap-1.5 text-xs text-slate-200" title={CALC_METHODS.find((m) => m.id === calcMethod)?.note}>
+          <span className="text-slate-400">Stress method</span>
+          <select
+            data-testid="3d-simplified-calc-method"
+            value={calcMethod}
+            onChange={(e) => setCalcMethod(e.target.value)}
+            className="ws-select w-[228px] py-1 px-2 text-xs"
+            aria-label="Calculation method"
+          >
+            {METHOD_GROUPS.map((group) => {
+              const options = methodsOf('calc').filter((m) => m.group === group);
+              return options.length ? (
+                <optgroup key={group} label={group}>
+                  {options.map((m) => <option key={m.id} value={m.id}>{m.label}</option>)}
+                </optgroup>
+              ) : null;
+            })}
+          </select>
+        </label>
 
-          <label className="flex items-center gap-1.5 text-xs text-slate-200 cursor-pointer select-none">
-            <input
-              data-testid="3d-simplified-include-sif"
-              type="checkbox"
-              checked={includeSIF}
-              onChange={(e) => setIncludeSIF(e.target.checked)}
-              className="accent-blue-500 cursor-pointer"
-            />
-            <span>Include SIF &amp; k</span>
-          </label>
+        <SupportLoadToolbar />
+      </div>
 
-          <label className="flex items-center gap-1.5 text-xs text-slate-200" title={CALC_METHODS.find((m) => m.id === calcMethod)?.note}>
-            <span className="text-slate-400">Stress:</span>
-            <select
-              data-testid="3d-simplified-calc-method"
-              value={calcMethod}
-              onChange={(e) => setCalcMethod(e.target.value)}
-              className="ws-select py-1 px-2 text-xs"
-              aria-label="Calculation method"
-            >
-              {METHOD_GROUPS.map((group) => {
-                const options = methodsOf('calc').filter((m) => m.group === group);
-                return options.length ? (
-                  <optgroup key={group} label={group}>
-                    {options.map((m) => <option key={m.id} value={m.id}>{m.label}</option>)}
-                  </optgroup>
-                ) : null;
-              })}
-            </select>
-          </label>
-
-          <SupportLoadToolbar />
-
-          {!isLumpedMethod(calcMethod) && (
-          <label className="flex items-center gap-1.5 text-xs text-slate-200" title={EXPANSION_RULES.find((r) => r.id === expansionRule)?.note}>
-            <span className="text-slate-400">Expansion:</span>
-            <select
-              data-testid="3d-simplified-expansion-rule"
-              value={expansionRule}
-              onChange={(e) => setExpansionRule(e.target.value)}
-              className="ws-select py-1 px-2 text-xs"
-              aria-label="Thermal expansion rule"
-            >
-              {EXPANSION_RULES.map((r) => <option key={r.id} value={r.id}>{r.label}</option>)}
-            </select>
-          </label>
-          )}
-
+      <div className="ws-toolbar shrink-0 gap-1.5 px-3 py-1.5"
+        data-testid="3d-simplified-project-toolbar" role="group" aria-label="3D Calc project and settings">
+        <ModelSamples />
+        <ModelIntakeGuide />
+        <ElementInput />
+        <PcfExportButton />
+        <div className="flex flex-1 min-w-0 items-center gap-1.5 overflow-x-auto whitespace-nowrap">
           <button
             type="button"
             data-testid="3d-simplified-save-project"
@@ -360,49 +432,60 @@ export const AnalysisTab = () => {
           <button
             type="button"
             data-testid="3d-simplified-params-toggle"
-            onClick={() => setParamsOpen((prev) => !prev)}
+            onClick={event => paramsOpen ? closeFloating() : openFloating(event, 'params')}
+            aria-expanded={paramsOpen}
+            aria-controls={paramsOpen ? 'calc3d-parameters' : undefined}
             title="Edit process, material, and corrosion parameters"
             className={`ws-btn ws-btn-sm ${paramsOpen ? 'ws-btn-primary' : ''}`}
           >
             <SlidersHorizontal size={13} aria-hidden="true" />
             <span>Params</span>
           </button>
-
+          <button type="button" className={'ws-btn ws-btn-sm' + (screeningOpen ? ' ws-btn-primary' : '')}
+            aria-expanded={screeningOpen} aria-controls={screeningOpen ? 'calc3d-screening' : undefined}
+            onClick={event => screeningOpen ? closeFloating() : openFloating(event, 'screening')}>
+            <ClipboardList size={13} aria-hidden="true" />
+            <span>Model and Inputs</span>
+          </button>
+          <button type="button" className="ws-btn ws-btn-sm" onClick={event => openFloating(event, 'params', true)}>Load cases</button>
+          <label className="flex shrink-0 items-center gap-1 text-xs text-slate-200 cursor-pointer select-none">
+            <input
+              data-testid="3d-simplified-include-sif"
+              type="checkbox"
+              checked={includeSIF}
+              onChange={(e) => setIncludeSIF(e.target.checked)}
+              className="accent-blue-500 cursor-pointer"
+            />
+            <span>Include SIF &amp; k</span>
+          </label>
+          {!isLumpedMethod(calcMethod) && (
+            <label className="flex items-center gap-1 text-xs text-slate-200" title={EXPANSION_RULES.find((r) => r.id === expansionRule)?.note}>
+              <span className="text-slate-400">Expansion:</span>
+              <select
+                data-testid="3d-simplified-expansion-rule"
+                value={expansionRule}
+                onChange={(e) => setExpansionRule(e.target.value)}
+                className="ws-select py-1 px-2 text-xs"
+                aria-label="Thermal expansion rule"
+              >
+                {EXPANSION_RULES.map((r) => <option key={r.id} value={r.id}>{r.label}</option>)}
+              </select>
+            </label>
+          )}
+          <WorkspacePrefs snapshot={{leftWidth:browserWidth,rightWidth:dockWidth,leftClosed:browserClosed,rightClosed:dockCollapsed,priority:dockPriority,resultHeight,resultsOpen}}/>
           <button
             type="button"
-            onClick={() => setDockCollapsed((prev) => !prev)}
-            title={dockCollapsed ? 'Expand Inspector Dock' : 'Collapse Inspector Dock'}
+            onClick={()=>inspectorClosed?showInspector():setDockCollapsed(true)}
+            title={inspectorClosed ? 'Expand Inspector Dock' : 'Collapse Inspector Dock'}
             className="ws-btn ws-btn-sm"
           >
-            {dockCollapsed ? <PanelRightOpen size={14} /> : <PanelRightClose size={14} />}
-            <span className="hidden lg:inline">{dockCollapsed ? 'Show Dock' : 'Hide Dock'}</span>
+            {inspectorClosed ? <PanelRightOpen size={14} /> : <PanelRightClose size={14} />}
+            <span className="sr-only 2xl:not-sr-only">{inspectorClosed ? 'Show Dock' : 'Hide Dock'}</span>
           </button>
         </div>
       </div>
 
-      {/* Mock test models: one click loads a [SIMULATED] model, for testing. */}
-      <div
-        data-testid="3d-simplified-mock-bar"
-        className="flex flex-wrap items-center gap-1.5 border-b border-amber-500/30 bg-amber-500/10 px-3 py-1.5 text-xs"
-      >
-        <FlaskConical size={14} className="text-amber-400 shrink-0" aria-hidden="true" />
-        <span className="font-semibold text-amber-300">Mock test models</span>
-        <span className="text-amber-200/70">[SIMULATED]</span>
-        {MOCK_MODELS.map((mock) => (
-          <button
-            key={mock.id}
-            type="button"
-            data-testid={`3d-simplified-mock-${mock.id}`}
-            title={mock.note}
-            onClick={() => loadMockModel(useAnalysisStore.getState(), mock.id)}
-            className="ws-btn ws-btn-sm border-amber-500/40 text-amber-100"
-          >
-            <FlaskConical size={12} aria-hidden="true" />
-            <span>{mock.label}</span>
-          </button>
-        ))}
-      </div>
-
+      {editWarnings.length>0&&<div role="status" className="flex items-center gap-2 px-3 py-1 text-xs text-amber-300 bg-amber-950/20"><span className="flex-1">Last property edit: {editWarnings.join(' ')}</span><button type="button" className="ws-btn ws-btn-sm" onClick={()=>useAnalysisStore.setState({propertyEditWarnings:[]})}>Dismiss</button></div>}
       {projectMessage && (
         <div
           data-testid="3d-simplified-project-message"
@@ -417,10 +500,32 @@ export const AnalysisTab = () => {
       )}
 
       {/* True CAD Split Workspace: Viewport (Left/Center) + Docked Inspector (Right) */}
-      <div className="flex-1 min-h-0 flex flex-row overflow-hidden relative">
-        <AnalysisCanvas />
+      {compatibility && <section data-testid="3d-simplified-legacy-compatibility" className="flex flex-wrap items-center gap-2 border-b border-slate-700 px-3 py-2 text-xs">
+        <span className="font-semibold">{legacyPreview ? 'Legacy Pipe Solver geometry preview' : 'Converted Pipe Solver geometry'}</span>
+        <span className="text-slate-300">{legacyPreview ? 'The original case and equipment settings are available in the legacy calculation.' : 'This 3D Calc model uses Beam-element FEA. The original project is available separately.'}</span>
+        {legacyPreview && <button type="button" className="ws-btn ws-btn-sm ws-btn-primary" onClick={convertLegacyGeometry}>Use geometry in 3D Calc</button>}
+        <button type="button" className="ws-btn ws-btn-sm" onClick={openOriginalCalculation}>Open legacy calculation</button>
+        <button type="button" className="ws-btn ws-btn-sm" onClick={() => downloadTextFile('original-pipe-solver-project.json', `${JSON.stringify(compatibility.project, null, 2)}\n`, 'application/json')}>Export original project</button>
+      </section>}
+      <div ref={workspaceRef} inert={legacyPreview} className="flex-1 min-h-0 flex flex-row overflow-hidden relative">
+        <ModelBrowser onResultNavigate={navigateResult} onEquipment={openEquipment} dock={{collapsed:layout.leftCollapsed,width:layout.left,setCollapsed:closed=>{setBrowserClosed(closed);if(!closed)setDockPriority('left');},setWidth:v=>{setDockPriority('left');setBrowserWidth(typeof v==='function'?v(layout.left):v);}}} findings={findings} supportLoads={browserSupportLoads} onNavigate={() => scrollToSection(propertiesRef)}/>
+        <div className="flex-1 min-w-0 min-h-0 flex flex-col overflow-hidden">
+          <AnalysisCanvas onProperties={() => scrollToSection(propertiesRef)} onEquipment={openEquipment} onLoadResult={locateLoad} onRigids={showRigids}
+            onCatalogRigid={hit => {
+              floatingTrigger.current = workspaceRef.current?.querySelector('[data-testid="3d-simplified-viewport"]');
+              setCatalogHit(hit);
+              setFloating('catalog-rigid');
+            }} />
+          <ResultsDrawer nav={resultNav} open={resultsOpen} setOpen={setResultsOpen} height={resultHeight} setHeight={setResultHeight}
+            model={contract.model} onHangerLocate={locateHanger} workspace={workspaceRef} floating={resultsFloating}
+            onDock={closeFloating} onPopOut={event => {
+              setResultsOpen(true);
+              openFloating(event, 'results');
+            }} />
+          <StatusBar />
+        </div>
 
-        {!dockCollapsed && (
+        {!inspectorClosed && (
           <div
             role="separator"
             aria-orientation="vertical"
@@ -435,14 +540,14 @@ export const AnalysisTab = () => {
 
         <aside
           data-testid="3d-simplified-results-panel"
-          style={{ width: dockCollapsed ? 40 : dockWidth }}
+          style={{ width: layout.right }}
           className="shrink-0 flex flex-col min-h-0 bg-[#0f172a] border-l border-slate-700/90 overflow-hidden"
         >
-          {dockCollapsed ? (
+          {inspectorClosed ? (
             <div className="flex flex-col items-center py-3 gap-3">
               <button
                 type="button"
-                onClick={() => setDockCollapsed(false)}
+                onClick={showInspector}
                 title="Expand 3D Calc Inspector"
                 className="ws-btn ws-btn-sm ws-btn-ghost p-1.5"
               >
@@ -452,24 +557,25 @@ export const AnalysisTab = () => {
           ) : (
             <>
               {/* Sticky Dock Jump Bar */}
-              <div className="flex items-center justify-between gap-0.5 px-2 py-1.5 bg-[#0b1120] border-b border-slate-800 shrink-0">
+              <div className="flex flex-wrap items-center justify-between gap-0.5 px-2 py-1.5 bg-[#0b1120] border-b border-slate-800 shrink-0">
                 {[
-                  ['Summary', summaryRef],
-                  ['Supports', supportRef],
-                  ['Properties', propertiesRef],
-                  ['Stress', stressRef],
-                  ['Export', reportRef],
-                  ['Console', consoleRef],
-                ].map(([label, targetRef]) => {
-                  const isPropsActive =
-                    label === 'Properties' && (selectedSegmentIds.size > 0 || Boolean(selectedNodeId));
+                  ['Summary', event => openFloating(event, 'screening')],
+                  ['Rigids', () => rigidsOpen ? setRigidsOpen(false) : showRigids()],
+                  ['Properties', () => scrollToSection(propertiesRef)],
+                  ['Export', () => scrollToSection(reportRef)],
+                  ['Console', () => { setConsoleOpen(true); scrollToSection(consoleRef); }],
+                ].map(([label, activate]) => {
+                  const active = label === 'Rigids' ? rigidsOpen
+                    : label === 'Properties' && (selectedSegmentIds.size > 0 || Boolean(selectedNodeId));
                   return (
                     <button
                       key={label}
                       type="button"
-                      onClick={() => scrollToSection(targetRef)}
+                      onClick={activate}
+                      aria-expanded={label === 'Rigids' ? rigidsOpen : undefined}
+                      aria-controls={label === 'Rigids' && rigidsOpen ? 'calc3d-rigids' : undefined}
                       className={`px-1.5 py-1 rounded text-[11px] font-semibold whitespace-nowrap cursor-pointer transition-colors ${
-                        isPropsActive
+                        active
                           ? 'bg-blue-600/30 text-sky-300 border border-blue-500/50'
                           : 'text-slate-300 hover:text-white hover:bg-slate-800 border border-transparent'
                       }`}
@@ -482,49 +588,40 @@ export const AnalysisTab = () => {
 
               {/* Scrollable Inspector Stack */}
               <div className="flex-1 min-h-0 overflow-y-auto p-3 space-y-3 custom-scrollbar">
+                {rigidsOpen && <div ref={rigidsRef}><RigidsPanel /></div>}
+                {propertiesSection}
+                <ModelCheckCard findings={findings} />
+                <MeasurementPanel />
+                <ComparePanel />
                 <LumpedRouteResultPanel />
-                <ModelContractPanel
-                  onJumpToProperties={() => scrollToSection(propertiesRef)}
-                  sectionRefs={{ summaryRef, supportRef, reportRef }}
-                  propertiesSection={propertiesSection}
-                  stressSection={stressSection}
-                />
+                <ModelContractPanel contract={contract} reportRef={reportRef} />
 
                 <div ref={consoleRef}>
-                  <DebugConsole />
+                  <DebugConsole open={consoleOpen} setOpen={setConsoleOpen} />
                 </div>
               </div>
             </>
           )}
         </aside>
 
-        {/* Solver Parameters Slide-Over Drawer */}
-        {paramsOpen && (
-          <div
-            role="dialog"
-            aria-label="3D Solver Process and Material Parameters"
-            className="absolute top-3 right-3 z-30 w-96 max-w-[calc(100%-24px)] max-h-[calc(100%-24px)] ws-card flex flex-col shadow-2xl"
-            style={{ boxShadow: 'var(--ws-shadow-popover)' }}
-          >
-            <div className="ws-card-header">
-              <span className="flex items-center gap-1.5">
-                <SlidersHorizontal size={13} className="text-sky-400" />
-                <span>3D Solver Parameters</span>
-              </span>
-              <button
-                type="button"
-                onClick={() => setParamsOpen(false)}
-                aria-label="Close parameters"
-                className="ws-btn ws-btn-sm ws-btn-ghost p-1"
-              >
-                <X size={13} />
-              </button>
-            </div>
-            <div className="flex-1 min-h-0 overflow-y-auto p-3 custom-scrollbar">
-              <ConfigPanel compact />
-            </div>
-          </div>
-        )}
+        <FloatingWindow workspace={workspaceRef} open={paramsOpen} onClose={closeFloating}
+          id="calc3d-parameters" title="3D Solver Parameters" label="3D Solver Process and Material Parameters"
+          closeLabel="Close parameters" icon={<SlidersHorizontal size={13} className="text-sky-400" aria-hidden="true" />}
+          scrollRequest={loadCasesRequest} scrollSelector='[data-testid="3d-simplified-load-cases"]'>
+          <ConfigPanel compact />
+        </FloatingWindow>
+        <FloatingWindow workspace={workspaceRef} open={floating === 'catalog-rigid'} onClose={closeFloating}
+          id="calc3d-catalog-rigid" title="Add rigid component" closeLabel="Close rigid catalog" width={470} height={355}>
+          {catalogHit && <CatalogRigidPicker hit={catalogHit} onPlaced={() => { closeFloating(); showRigids(); }} />}
+        </FloatingWindow>
+        <FloatingWindow workspace={workspaceRef} open={screeningOpen} onClose={closeFloating}
+          id="calc3d-screening" title="Model and Inputs" closeLabel="Close Model and Inputs" width={500} height={420}
+          icon={<ClipboardList size={14} className="text-sky-400" aria-hidden="true" />}>
+          <ModelScreening summary={contract.summary} propertySummary={contract.propertySummary} onJumpToProperties={() => {
+            closeFloating();
+            scrollToSection(propertiesRef);
+          }} />
+        </FloatingWindow>
       </div>
     </div>
   );

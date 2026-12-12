@@ -4,7 +4,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { solvePcdFlexibility, FLEX_METHOD_ID } from '../src/3d-analysis/solvers/pcdFlexibility.js';
-import { loadCaseInput } from '../src/3d-analysis/solvers/pcdLoadCases.js';
+import { loadCaseInput, solvePcdLoadCases } from '../src/3d-analysis/solvers/pcdLoadCases.js';
 import { appDElbow } from '../src/3d-analysis/solvers/pcdArcs.js';
 import { solveLoadCaseSupportLoads } from '../src/3d-analysis/solvers/loadCaseSupportLoads.js';
 import { solvePcdFrameSupportLoads } from '../src/3d-analysis/solvers/pcdFrameSupportLoads.js';
@@ -95,11 +95,18 @@ test('every mock: rests are never dropped; SUS = Frame (PCD) with sharp corners;
     loadMockModel(useAnalysisStore.getState(), mock.id);
     const s = useAnalysisStore.getState(), raw = useAppStore.getState().activeReportContext.input.model;
     const model = s.weightDefaults?.enabled ? applyWeightDefaults(raw, s.weightDefaults).model : raw;
-    const run = solvePcdFlexibility(model, { verticalAxis: s.verticalAxis, params: s.params, elbows: 'CHORDS' });
     const frame = solvePcdFrameSupportLoads(model, { verticalAxis: s.verticalAxis });
+    // Match the weight frame's modulus so the pipe and springs have the same relative stiffness.
+    const options = { verticalAxis: s.verticalAxis, pressureAxialBasis: 'MEMBRANE_ONLY',
+      params: { ...s.params, E_psi: frame.frame.modulusMPa / MPA_PER_PSI }, elbows: 'CHORDS' };
+    // Explicit arcs remain curved with the CHORDS setting. Use the same frame formulation
+    // for strict parity on those models and the consistency tolerance below for the force method.
+    const run = model.segments.some((segment) => segment.raw?.arc)
+      ? solvePcdLoadCases(model, { ...options, twoWayRests: true })
+      : solvePcdFlexibility(model, options);
     if (frame.status === 'UNDEFINED' || run.status === 'UNDEFINED') continue;
     for (const r of frame.supportReactions) near(sus(run, r.supportId).F_N[s.verticalAxis], r.knownReaction_N, `${mock.id} ${r.supportId}`, 1e-6 * Math.max(1, Math.abs(r.knownReaction_N)) + 1e-6);
-    const arcs = solvePcdFlexibility(model, { verticalAxis: s.verticalAxis, params: s.params });
+    const arcs = solvePcdFlexibility(model, { verticalAxis: s.verticalAxis, pressureAxialBasis: 'MEMBRANE_ONLY', params: s.params });
     const size = Math.max(1, ...arcs.consistency.rows.map((r) => r.F_N));
     assert.ok(arcs.consistency.maxDF_N <= 2e-3 * size, `${mock.id}: ${arcs.consistency.maxDF_N} N of ${size} N`);
   }

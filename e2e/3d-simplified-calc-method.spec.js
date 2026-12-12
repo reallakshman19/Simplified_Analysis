@@ -1,13 +1,16 @@
 import { test, expect } from '@playwright/test';
+import { chooseCalcSample } from './calc3d-viewport-helpers.js';
 
 // Step 2 of the 3D merge plan: 3D Calc runs the lumped-route methods (former Pipe Solver ›
 // 3D Solver) side by side with per leg, on the [SIMULATED] Z-shape mock.
-test('3D Calc method selector: per leg by default, lumped route per axis, 3EI/12EI force [SIMULATED]', async ({ page }) => {
+test('3D Calc opens on Beam-element FEA; lumped route and 3EI/12EI still work [SIMULATED]', async ({ page }) => {
   await page.goto('/Simplified_Analysis/');
   await page.getByTestId('nav-tab-3d-analysis').click();
-  await page.getByTestId('3d-simplified-mock-z-shape').click();
+  await chooseCalcSample(page, 'z-shape');
   const method = page.getByTestId('3d-simplified-calc-method');
-  await expect(method).toHaveValue('PER_LEG');
+  await expect(method).toHaveValue('CODE_PCD');
+  await expect(page.getByTestId('3d-simplified-support-load-method')).toHaveValue('LOAD_CASES_PCD');
+  await expect(page.getByTestId('3d-simplified-beam-element-fea')).toHaveAttribute('aria-pressed', 'true');
   await expect(page.getByTestId('3d-simplified-lumped-result')).toHaveCount(0);
 
   await method.selectOption('LUMPED_GUIDED_CANTILEVER');
@@ -23,7 +26,7 @@ test('3D Calc method selector: per leg by default, lumped route per axis, 3EI/12
   await page.getByTestId('gc3d-config-force-convention').selectOption('3EI');
   await expect.poll(force).toBeCloseTo(guided / 4, 6);
 
-  await page.getByTestId('3d-simplified-mock-bm01').click();
+  await chooseCalcSample(page, 'bm01');
   await expect(panel).toContainText('NOT_QUALIFIED');
 });
 
@@ -32,7 +35,7 @@ test('3D Calc method selector: per leg by default, lumped route per axis, 3EI/12
 test('3D Calc load cases: OPE temperature drives the stress, units kept, OCC optional [SIMULATED]', async ({ page }) => {
   await page.goto('/Simplified_Analysis/');
   await page.getByTestId('nav-tab-3d-analysis').click();
-  await page.getByTestId('3d-simplified-mock-l-bend').click();
+  await chooseCalcSample(page, 'l-bend');
   await page.getByTestId('3d-simplified-params-toggle').click();
   const delta = async () => page.evaluate(() => window.useAppStore.getState().activeReportContext?.input?.params?.deltaT_F ?? null);
   await expect(page.getByTestId('3d-simplified-case-row-EXP')).toBeVisible();

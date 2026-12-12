@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { chooseCalcSample, openResultDetail } from './calc3d-viewport-helpers.js';
 
 // Owner request 2026-12-11: the solver stress is a Stress method. Picking "B31.3 code stress
 // (Load cases, PCD)" runs the load cases even with three-moment support loads, and its table sits in
@@ -6,14 +7,15 @@ import { test, expect } from '@playwright/test';
 test('Stress method B31.3 code stress (Load cases, PCD) [SIMULATED]', async ({ page }) => {
   await page.goto('/Simplified_Analysis/');
   await page.getByTestId('nav-tab-3d-analysis').click();
-  await page.getByTestId('3d-simplified-mock-l-bend').click();
-  await expect(page.getByTestId('3d-simplified-support-load-method')).toHaveValue('THREE_MOMENT');
+  await chooseCalcSample(page, 'l-bend');
+  await page.getByTestId('3d-simplified-support-load-method').selectOption('THREE_MOMENT');
 
   const stress = page.getByTestId('3d-simplified-calc-method');
   await expect(stress.locator('optgroup[label="Solver"] option[value="CODE_PCD"]')).toHaveCount(1);
   await expect(stress.locator('optgroup[label="Empirical"] option')).toHaveCount(3);
   await stress.selectOption('CODE_PCD');
 
+  await openResultDetail(page, 'Nodal Stress Summary');
   const card = page.getByTestId('3d-simplified-code-stress-card');
   await expect(card.getByTestId('3d-simplified-code-table')).toBeVisible({ timeout: 30000 });
   await expect(card.getByTestId('3d-simplified-code-stress-no-source')).toBeVisible();

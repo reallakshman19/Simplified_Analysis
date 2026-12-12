@@ -1,0 +1,9 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {supportArrows} from '../src/3d-analysis/view/loadArrows.js';import {rowTarget} from '../src/3d-analysis/view/supportTool.js';
+const nodes={A:{pos:[0,0,0]},B:{pos:[1000,0,0]}},segments=[{id:'S1',startNode:'A',endNode:'B',od_mm:100}],rows=[{nodeId:'A',F_N:{X:0,Y:0,Z:1000}},{nodeId:'B',F_N:{X:0,Y:-300,Z:400}}],cases=[{id:'SUS',rows}];const input={nodes,segments,verticalAxis:'Z',caseId:'SUS',loads:{loadCases:{cases}}};
+test('force vector length, sign, and maximum',()=>{const r=supportArrows(input);assert.equal(r.length,2);assert.equal(r[0].length,300);assert.equal(r[1].length,150);assert.equal(r[1].direction[1],-.6);assert.equal(r[1].direction[2],.8);});
+test('unavailable case never falls back',()=>{assert.deepEqual(supportArrows({...input,caseId:'OCC'}),[]);});
+test('pending and failed results suppressed',()=>{for(const k of ['pending','failed'])assert.deepEqual(supportArrows({...input,loads:{...input.loads,[k]:true}}),[]);});
+test('released zero and invalid forces suppressed',()=>{const rs=[{nodeId:'A',released:true,F_N:{X:1,Y:0,Z:0}},{nodeId:'B',F_N:{X:0,Y:0,Z:0}},{nodeId:'B',F_N:{X:1,Y:2}}];assert.deepEqual(supportArrows({...input,loads:{loadCases:{cases:[{id:'SUS',rows:rs}]}}}),[]);});
+test('scalar reaction follows configured axis',()=>{const r=supportArrows({...input,verticalAxis:'Y',loads:{verticalAxis:'Y',supportReactions:[{nodeId:'A',reaction_N:-100}]}});assert.equal(r[0].direction[1],-1);});
+test('row targets are actual existing objects',()=>{assert.deepEqual(rowTarget('elbow B','code',nodes,segments),{kind:'node',id:'B'});assert.deepEqual(rowTarget('S1','code',nodes,segments),{kind:'pipe',id:'S1'});assert.equal(rowTarget('elbow C','code',nodes,segments),null);});
+test('axisless scalar cannot become a directional arrow',()=>assert.deepEqual(supportArrows({...input,loads:{verticalAxis:null,supportReactions:[{nodeId:'A',reaction_N:100}]}}),[]));

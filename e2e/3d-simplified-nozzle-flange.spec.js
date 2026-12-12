@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { chooseCalcSample, openResultDetail } from './calc3d-viewport-helpers.js';
 
 // Step S9a: the Koves flange screen of the former Pipe Solver › 3D Solver at 3D Calc nozzles, and
 // the vendor combine rule and signed limits from Equipment Loads. [SIMULATED] mock models.
@@ -10,7 +11,7 @@ const result = (page) => page.evaluate(() => window.useAppStore.getState().activ
 test('old 3D Solver projects open with their flange screen and the 3D Solver numbers [SIMULATED]', async ({ page }) => {
   await page.goto('/Simplified_Analysis/');
   await page.getByTestId('nav-tab-3d-analysis').click();
-  await page.getByTestId('3d-simplified-mock-ps-3d-l').click();
+  await chooseCalcSample(page, 'ps-3d-l');
   await expect.poll(async () => (await result(page))?.nozzleChecks?.[0]?.flange?.status).toBe('WITHIN');
   const c = (await result(page)).nozzleChecks[0];
   expect(c.loads.basis).toBe('LUMPED_ROUTE');
@@ -21,7 +22,7 @@ test('old 3D Solver projects open with their flange screen and the 3D Solver num
   close(c.flange.equivalentLoad, 141218.0764835205); // the 3D Solver's own value for this fixture
   close(c.flange.allowableCapacity, Math.PI * G_8_300 ** 3 * (2 * 655 - 435));
 
-  await page.getByTestId('3d-simplified-mock-ps-3d-ten-leg').click();
+  await chooseCalcSample(page, 'ps-3d-ten-leg');
   // S9b: its vendor nozzle loads are the nozzle's typed loads; the flange takes the nozzle check loads.
   await expect.poll(async () => (await result(page))?.nozzleChecks?.[0]?.loads?.basis).toBe('TYPED');
   expect((await result(page)).nozzleChecks[0].flange.loads).toBe('METHOD');
@@ -31,8 +32,9 @@ test('old 3D Solver projects open with their flange screen and the 3D Solver num
 test('nozzle flange in the panel: class, gasket, typed loads; combine rule and negative limits [SIMULATED]', async ({ page }) => {
   await page.goto('/Simplified_Analysis/');
   await page.getByTestId('nav-tab-3d-analysis').click();
-  await page.getByTestId('3d-simplified-mock-l-bend').click();
-  await page.locator('section', { hasText: 'Nodal Stress Summary' }).locator('td', { hasText: /^C$/ }).first().click();
+  await chooseCalcSample(page, 'l-bend');
+  await openResultDetail(page, 'Nodal Stress Summary');
+  await page.getByRole('region', { name: 'Nodal Stress Summary', exact: true }).locator('td', { hasText: /^C$/ }).first().click();
   await page.getByTestId('3d-simplified-nozzle-enabled').check();
   await page.getByTestId('3d-simplified-nozzle-load-basis').selectOption('METHOD');
   await page.getByTestId('3d-simplified-nozzle-flange-enabled').check();

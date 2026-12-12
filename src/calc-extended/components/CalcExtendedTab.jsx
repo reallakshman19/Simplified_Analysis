@@ -95,6 +95,19 @@ export function CalcExtendedTab() {
     setActiveSubTab(subtab);
   }
 
+  async function openAnalysisWorkspace(equipment = false) {
+    setProjectError('');
+    try {
+      if (equipment) {
+        const { useAnalysisStore } = await import('../../3d-analysis/AnalysisStore.js');
+        useAnalysisStore.getState().requestEquipmentWorkspace();
+      }
+      useAppStore.getState().setActiveTab('3d-analysis');
+    } catch (error) {
+      setProjectError(error instanceof Error ? error.message : String(error));
+    }
+  }
+
   function handleSaveProject() {
     setProjectError('');
     setProjectStatus('');
@@ -152,11 +165,15 @@ export function CalcExtendedTab() {
   return (
     <div style={styles.container}>
       <div style={styles.subNav}>
-        {[['workspace', 'Workspace'], ['2d', '2D Solver'], ['piperack', 'Pipe Rack Calc'], ['equipment', 'Equipment Loads'], ['spatial-frame','Spatial Frame'], ['config', 'Config & DB'], ['debug', 'Debug Steps']].map(([id, label]) => (
+        {[['workspace', 'Workspace'], ['2d', '2D Solver'], ['piperack', 'Pipe Rack Calc'], ['config', 'Config & DB'], ['debug', 'Debug Steps']].map(([id, label]) => (
           <button key={id} type="button" data-testid={`pipe-solver-subtab-${id}`} aria-pressed={activeSubTab === id}
             style={{ ...styles.subTab(activeSubTab === id), background: 'transparent', borderTop: 0, borderLeft: 0, borderRight: 0, whiteSpace: 'nowrap' }}
             onClick={() => selectSubTab(id)}>{label}</button>
         ))}
+        <button type="button" className="ws-btn ws-btn-sm" data-testid="pipe-solver-open-3d-calc"
+          onClick={() => openAnalysisWorkspace()}>3D Calc · Beam-element FEA (PCD)</button>
+        <button type="button" className="ws-btn ws-btn-sm" data-testid="pipe-solver-open-equipment-in-3d-calc"
+          onClick={() => openAnalysisWorkspace(true)}>Equipment Loads in 3D Calc</button>
 
         <div style={styles.toggleWrapper}>
           <label htmlFor="pipe-solver-methodology">Methodology</label>
@@ -168,6 +185,13 @@ export function CalcExtendedTab() {
       </div>
 
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center', padding: '7px 16px', background: '#0b1120', borderBottom: '1px solid #1e293b', color: '#e2e8f0', flexShrink: 0 }}>
+        <div role="group" aria-label="Legacy calculations" className="flex flex-wrap items-center gap-1 text-xs">
+          <span className="text-slate-400">Legacy calculations</span>
+          {[['spatial-frame', 'Spatial Frame'], ['equipment', 'Equipment Loads']].map(([id, label]) => (
+            <button key={id} type="button" data-testid={`pipe-solver-subtab-${id}`} aria-pressed={activeSubTab === id}
+              className={`ws-btn ws-btn-sm ${activeSubTab === id ? 'ws-btn-primary' : ''}`} onClick={() => selectSubTab(id)}>{label}</button>
+          ))}
+        </div>
         <button
           type="button"
           data-testid="pipe-solver-save-project"

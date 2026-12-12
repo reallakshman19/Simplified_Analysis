@@ -1,0 +1,3 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {validPrefs} from '../src/3d-analysis/workspace/preferences.js';import {fitDocks} from '../src/3d-analysis/browser/dockLayout.js';
+test('integer label budget after persisted fractional value',()=>assert.equal(validPrefs({labelBudget:37.4}).labelBudget,37));
+test('five desktop widths x four dock states preserve 520 canvas where feasible',()=>{for(const width of [1024,1280,1366,1440,1920])for(const left of [false,true])for(const right of [false,true]){const x=fitDocks(width,420,560,left,right);assert.ok(x.canvas>=520,JSON.stringify({width,left,right,x}));assert.ok(x.left+x.right+x.canvas<=width)}});

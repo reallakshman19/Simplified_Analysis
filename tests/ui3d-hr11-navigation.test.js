@@ -1,0 +1,9 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {resultIndex,indexedResultTarget} from '../src/3d-analysis/workspace/navigation.js';import {pageRows} from '../src/3d-analysis/browser/pageRows.js';import {tableCsv} from '../src/3d-analysis/professional/csv.js';
+const nodes={A:{},B:{}},segments=[{id:'P'},{id:'elbow A'},{id:'D'},{id:'D'}],i=resultIndex(nodes,segments);
+test('ambiguous literal elbow member and corner cannot locate wrong entity',()=>assert.equal(indexedResultTarget({id:'elbow A'},'stress',i),null));
+test('duplicate member ID cannot locate arbitrary row',()=>assert.equal(indexedResultTarget({id:'D'},'stress',i),null));
+test('unambiguous actual corner and literal elbow-like member',()=>{assert.deepEqual(indexedResultTarget({id:'elbow B'},'stress',i),{kind:'node',id:'B'});assert.deepEqual(indexedResultTarget({id:'elbow A'},'stress',resultIndex({},segments)),{kind:'pipe',id:'elbow A'})});
+test('support tag distinct from node identity; movement identity exact',()=>{assert.deepEqual(indexedResultTarget({id:'SUP-A',nodeId:'B'},'supports',i),{kind:'node',id:'B'});assert.deepEqual(indexedResultTarget({id:'A'},'movements',i),{kind:'node',id:'A'})});
+test('flange uses explicit segmentId; modes have no spatial row',()=>{assert.deepEqual(indexedResultTarget({id:'display',segmentId:'P'},'flanges',i),{kind:'pipe',id:'P'});assert.equal(indexedResultTarget({id:'P'},'modes',i),null)});
+test('unknown and prototype keys not admitted',()=>{assert.equal(indexedResultTarget({nodeId:'toString'},'supports',i),null);assert.equal(indexedResultTarget({id:'missing'},'stress',i),null)});
+test('large result pages bounded and export retains every row',()=>{const rows=Array.from({length:10001},(_,k)=>({id:'N'+k}));for(const size of [50,100,250]){const p=pageRows(rows,9999,size);assert.equal(p.rows.at(-1).id,'N10000');assert.ok(p.rows.length<=size)}assert.equal(tableCsv([['id','Node']],rows).trim().split(/\r?\n/).length,10002)});

@@ -1,0 +1,15 @@
+import test from 'node:test';import assert from 'node:assert/strict';
+import {planElbows,trimmedEnds} from '../src/3d-analysis/view/elbowGeometry.js';
+import {norm,sub,dot,unit} from '../src/3d-analysis/view/vectorMath.js';
+const close=(a,b,e=1e-6)=>assert.ok(Math.abs(a-b)<e,`${a} != ${b}`);
+const model=(points=[[0,0,0],[6096,0,0],[6096,3048,0]])=>{const nodes=Object.fromEntries(points.map((pos,i)=>[String.fromCharCode(65+i),{pos,type:i===0||i===points.length-1?'anchor':'elbow'}]));const segments=points.slice(1).map((_,i)=>({id:`S${i+1}`,startNode:String.fromCharCode(65+i),endNode:String.fromCharCode(66+i),compType:'ELBOW',od_mm:168.3,wall_mm:7.11}));return {nodes,segments,verticalAxis:'Z'};};
+test('LR elbow analytic radius and tangent',()=>{const p=planElbows(model()),a=p.arcs[0];close(a.R_mm,228.6);close(a.T_mm,228.6);close(a.angleRad,Math.PI/2);close(p.trims.S1.end_mm,228.6);for(const point of a.points)close(norm(sub(point,a.center)),a.R_mm);close(norm(sub(a.points.at(-1),a.p2)),0);close(dot(unit(sub(a.p1,a.center)),[1,0,0]),0);});
+test('45 degree bend',()=>{const a=planElbows(model([[0,0,0],[1000,0,0],[2000,1000,0]])).arcs[0];close(a.T_mm/a.R_mm,Math.tan(Math.PI/8));});
+test('rest on corner remains sharp',()=>{const m=model();m.nodes.B.supportType='rest';assert.equal(planElbows(m).sharp[0].reason,'support on the corner');});
+test('different OD remains sharp',()=>{const m=model();m.segments[1].od_mm=219.1;assert.equal(planElbows(m).sharp[0].reason,'the two pipes differ in size');});
+test('PCF-style tangent lengths trim both legs, display only warning',()=>{const m=model([[0,0,0],[228.6,0,0],[228.6,228.6,0]]),p=planElbows(m);close(p.arcs[0].R_mm,228.6);assert.ok(p.arcs[0].solverReason);assert.equal(trimmedEnds(m.nodes.A.pos,m.nodes.B.pos,p.trims.S1),null);});
+test('adjacent elbows have nonoverlapping trims',()=>{const m=model([[0,0,0],[1000,0,0],[1000,300,0],[2000,300,0]]),p=planElbows(m);assert.equal(p.arcs.length,2);for(const a of p.arcs){close(a.R_mm,150);assert.ok(a.solverReason);}close(p.trims.S2.start_mm+p.trims.S2.end_mm,300);});
+test('display planning cannot mutate source inputs',()=>{const m=model(),before=JSON.stringify(m);planElbows(m);assert.equal(JSON.stringify(m),before);});
+test('imposed movement and nonstandard OD handled distinctly',()=>{const m=model();m.nodes.B.imposedMovement_in={x:1};assert.equal(planElbows(m).sharp[0].reason,'movement on the corner');delete m.nodes.B.imposedMovement_in;m.segments.forEach(s=>s.od_mm=190);assert.equal(planElbows(m).arcs[0].solverReason,'nonstandard OD');});
+test('CHORDS explicitly identified',()=>assert.equal(planElbows({...model(),loadCases:{elbows:'CHORDS'}}).arcs[0].solverReason,'solver uses chords'));
+test('degenerate lengths do not emit invalid geometry',()=>assert.equal(planElbows(model([[0,0,0],[0,0,0],[1000,0,0]])).arcs.length,0));

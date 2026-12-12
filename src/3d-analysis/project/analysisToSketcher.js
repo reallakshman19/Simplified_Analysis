@@ -8,6 +8,7 @@ const PROPERTY_KEYS = [
   'dn_mm', 'nps', 'schedule', 'od_mm', 'wall_mm', 'material', 'materialDensity_kg_m3', 'ratingClass',
   'designTemperature_C', 'designPressure_barg', 'fluidDensity_kg_m3', 'insulationThickness_mm',
   'insulationDensity_kg_m3', 'componentWeight_kg', 'componentLength_mm', 'pipe', 'contents', 'insulation',
+  'component', 'lineClass', 'propertySource', 'masterDbRowId', 'masterDbVersion', 'masterDbProvenance',
 ];
 
 export function analysisToSketcher(nodes = {}, segments = []) {
@@ -28,6 +29,8 @@ export function analysisToSketcher(nodes = {}, segments = []) {
   }
   const sketchSegments = segments.map((s) => {
     const properties = { type: s.compType || s.type || 'PIPE' };
+    // Distinguish an explicit 3D Calc edit from legacy catalog rigid metadata.
+    if (s.rigid === true) properties.calc3dRigid = true;
     for (const key of PROPERTY_KEYS) if (s[key] != null && s[key] !== '') properties[key] = structuredClone(s[key]);
     // A section edited in 3D Calc lives in od_in / wt_in; carry it as mm so it wins on the way back.
     if (Number.isFinite(s.od_in)) properties.od_mm = s.od_in * 25.4;

@@ -8,15 +8,23 @@
  * - occasional (OCC): 1.33 Sh, B31.3 302.3.6(a)
  */
 export const CODE_EDITION = 'ASME B31.3-2022';
-export const DEFAULT_CODE_BASIS = Object.freeze({ source: '' });
+export const DEFAULT_SUSTAINED_SIF_MULTIPLIER = 0.75;
+export const DEFAULT_CODE_BASIS = Object.freeze({ source: '', sustainedSifMultiplier: DEFAULT_SUSTAINED_SIF_MULTIPLIER });
 const MPA_PER_PSI = 0.006894757293168;
 const MM_PER_IN = 25.4;
 
-export function normalizeCodeBasis(raw) {
-  return { source: typeof raw?.source === 'string' ? raw.source : '' };
+export function normalizeSustainedSifMultiplier(value) {
+  return value === 1 ? 1 : DEFAULT_SUSTAINED_SIF_MULTIPLIER;
 }
 
-/** The allowables (MPa) the code-stress solve reads, from params and the source line. */
+export function normalizeCodeBasis(raw) {
+  return {
+    source: typeof raw?.source === 'string' ? raw.source : '',
+    sustainedSifMultiplier: normalizeSustainedSifMultiplier(raw?.sustainedSifMultiplier),
+  };
+}
+
+/** Allowables (MPa) and the project's sustained bending index setting. */
 export function codeAllowables(params = {}, codeBasis = DEFAULT_CODE_BASIS) {
   const Sc = Number(params.Sc_psi) * MPA_PER_PSI, Sh = Number(params.Sh_psi) * MPA_PER_PSI, f = Number(params.f);
   const source = String(codeBasis?.source ?? '').trim();
@@ -24,6 +32,7 @@ export function codeAllowables(params = {}, codeBasis = DEFAULT_CODE_BASIS) {
   return {
     edition: CODE_EDITION,
     source,
+    sustainedSifMultiplier: normalizeSustainedSifMultiplier(codeBasis?.sustainedSifMultiplier),
     ready: values && source.length > 0,
     missing: [!values && 'Sc, Sh and f', !source && 'a source for the allowables'].filter(Boolean),
     sustained_MPa: values ? Sh : null,

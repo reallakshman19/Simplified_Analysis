@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { chooseCalcSample } from './calc3d-viewport-helpers.js';
 
 // Flange check, step S8a of docs/PLAN_3D_ONE_TAB_2026-12-10.md, on the BM-01 [SIMULATED] mock: the
 // shown ratio is re-worked by hand from the shown F, M, G and P_R (UG-44(b) form, P_D = 0, F_M = 1).
@@ -22,7 +23,9 @@ async function rowOf(page, id) {
 test('Flange check at every BM-01 flange: spiral wound by default, RTJ and a typed G per flange, three bases [SIMULATED]', async ({ page }) => {
   await page.goto('/Simplified_Analysis/');
   await page.getByTestId('nav-tab-3d-analysis').click();
-  await page.getByTestId('3d-simplified-mock-bm01').click();
+  await chooseCalcSample(page, 'bm01');
+  await page.getByTestId('3d-simplified-results-drawer-toggle').click();
+  await page.getByTestId('3d-simplified-results-tab-flanges').click();
 
   const table = page.getByTestId('3d-simplified-flange-table');
   await expect(page.getByTestId('3d-simplified-flange-max')).toBeVisible({ timeout: 30000 });

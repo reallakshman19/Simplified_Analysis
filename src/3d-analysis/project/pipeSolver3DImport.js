@@ -107,6 +107,7 @@ export function pipeSolver3DToCalc3D(extended, methodology = 'GUIDED_CANTILEVER'
   };
   const settings = {
     calcMethod: METHOD_FROM_METHODOLOGY[methodology] || 'LUMPED_GUIDED_CANTILEVER',
+    supportLoadMethod: 'THREE_MOMENT',
     // The 3D Solver reported 3EI forces; keep them so the numbers match the old project.
     forceConvention: '3EI',
     // S9a: nozzle loads from the lumped route, as the 3D Solver took them (not the PCD frame default).

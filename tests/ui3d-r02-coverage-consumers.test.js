@@ -1,0 +1,16 @@
+import test from 'node:test';import assert from 'node:assert/strict';
+import {codeWithWindCoverage} from '../src/3d-analysis/advanced/windCoverage.js';
+import {codeRows,columns} from '../src/3d-analysis/professional/resultRows.js';
+import {tableCsv} from '../src/3d-analysis/professional/csv.js';
+import {supportSchedule} from '../src/3d-analysis/professional/supportSchedule.js';
+import {legendFor} from '../src/3d-analysis/view/resultView.js';
+import {markerState} from '../src/3d-analysis/advanced/equipmentMarkers.js';
+const coverage={requested:true,applied:true,state:'partial',issues:['F omitted'],coveredMembers:['S']};
+const code=codeWithWindCoverage([{id:'SUS',rows:[{segmentId:'S',ratio:.4}]},{id:'OCC',rows:[{segmentId:'S',ratio:.8,stress_MPa:120,allowable_MPa:150}]}],coverage);
+test('OCC row retains partial status and actual ratio',()=>assert.deepEqual(codeRows(code,'OCC')[0],{id:'S',category:'OCC',ratio:.8,stress:120,allowable:150,sif:null,coverage:'partial'}));
+test('unchanged SUS CSV shape',()=>assert.equal(codeRows(code,'SUS')[0].coverage,undefined));
+test('optional stress CSV coverage with numeric data',()=>{const csv=tableCsv([...columns.stress,['coverage','Wind coverage']],codeRows(code,'OCC'));assert.match(csv,/Wind coverage\r\nS,OCC,120,150,0.8,,partial/);});
+test('stress legend warns despite computed ratio',()=>assert.match(legendFor({colorMode:'stress',calcMethod:'CODE_PCD',codeStress:{status:'done',windCoverage:coverage}}).note,/incomplete|partial/));
+test('partial flange marker not green',()=>assert.equal(markerState('flange',{status:'WITHIN',windCoverage:coverage},true),'needs-input'));
+test('known flange exceedance preserved',()=>assert.equal(markerState('flange',{status:'EXCEEDS',windCoverage:coverage},true),'exceeds'));
+test('support schedule carries wind coverage and signed loads',()=>{const nodes={A:{pos:[0,0,0],type:'anchor'}},loads={loadCases:{windCoverage:coverage,cases:[{id:'OCC',rows:[{supportId:'SUP-A',nodeId:'A',F_N:{Y:-504.9},M_Nm:{Z:-757.35}}]}]}};const s=supportSchedule({nodes,loads,verticalAxis:'Z',method:'PCD',modelName:'C',date:'2026-12-11'});assert.match(s.csv,/Wind coverage,partial/);assert.match(s.csv,/-504.9/);assert.match(s.csv,/-757.35/);});

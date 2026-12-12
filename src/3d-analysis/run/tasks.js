@@ -5,6 +5,36 @@
  * Input and result must be plain data: they cross into the worker by structured clone.
  */
 export const TASKS = Object.freeze({
+  'pcd-caepipe-problem-2-benchmark': async () => {
+    const [{ runCaepipeProblem2Benchmark }, { PCD_UPSTREAM }] = await Promise.all([
+      import('../benchmarks/caepipeProblem2Benchmark.js'), import('../../core/pcd/pcdApi.js'),
+    ]);
+    return () => ({ ...runCaepipeProblem2Benchmark(), pcdCommit: PCD_UPSTREAM.commit });
+  },
+  'pcd-caesar-tutorial-b-benchmark': async () => {
+    const [{ runCaesarTutorialBBenchmark }, { PCD_UPSTREAM }] = await Promise.all([
+      import('../benchmarks/caesarTutorialBBenchmark.js'), import('../../core/pcd/pcdApi.js'),
+    ]);
+    return () => ({ ...runCaesarTutorialBBenchmark(), pcdCommit: PCD_UPSTREAM.commit });
+  },
+  'pcd-caesar-tutorial-a-benchmark': async () => {
+    const [{ runCaesarTutorialABenchmark }, { PCD_UPSTREAM }] = await Promise.all([
+      import('../benchmarks/caesarTutorialABenchmark.js'), import('../../core/pcd/pcdApi.js'),
+    ]);
+    return () => ({ ...runCaesarTutorialABenchmark(), pcdCommit: PCD_UPSTREAM.commit });
+  },
+  'pcd-s301-benchmark': async () => {
+    const [{ runS301Benchmark }, { PCD_UPSTREAM }] = await Promise.all([
+      import('../benchmarks/s301Benchmark.js'), import('../../core/pcd/pcdApi.js'),
+    ]);
+    return () => ({ ...runS301Benchmark(), pcdCommit: PCD_UPSTREAM.commit });
+  },
+  'pcd-s302-benchmark': async () => {
+    const [{ runS302Benchmark }, { PCD_UPSTREAM }] = await Promise.all([
+      import('../benchmarks/s302Benchmark.js'), import('../../core/pcd/pcdApi.js'),
+    ]);
+    return () => ({ ...runS302Benchmark(), pcdCommit: PCD_UPSTREAM.commit });
+  },
   'support-loads': async () => {
     const { solveSupportLoads } = await import('../solvers/supportLoadMethods.js');
     return ({ model, options }) => solveSupportLoads(model, options);
@@ -21,7 +51,24 @@ export const TASKS = Object.freeze({
     const [{ withWeightDefaults }, { solveLoadCaseSupportLoads }] = await Promise.all([
       import('../solvers/supportLoadMethods.js'), import('../solvers/loadCaseSupportLoads.js'),
     ]);
-    return ({ model, options }) => withWeightDefaults((m, verticalAxis) => solveLoadCaseSupportLoads(m, { verticalAxis, cases: options.cases }), model, options);
+    return async ({ model, options }) => {
+      let weightedModel = model;
+      const cases = { ...options.cases, ...(options.flange ? { flangeIds: options.flange.ids } : {}), ...(options.equipment ? { equipment: options.equipment } : {}) };
+      const rawLoads = withWeightDefaults((m, verticalAxis) => {
+        weightedModel = m;
+        return solveLoadCaseSupportLoads(m, { verticalAxis, cases });
+      }, model, options);
+      const { equipmentLoads, ...loadCases } = rawLoads.loadCases;
+      const loads = equipmentLoads ? { ...rawLoads, loadCases, equipmentLoads } : rawLoads;
+      if (!options.flange) return loads;
+      const { ids: _ids, ...flange } = options.flange;
+      try {
+        const { solveFlangeChecks } = await import('../flanges/solveFlangeChecks.js');
+        return { ...loads, flangeChecks: await solveFlangeChecks(weightedModel, { ...flange, pressure_MPa: cases.pressure_MPa, loadCaseRun: loads.loadCases }) };
+      } catch (error) {
+        return { ...loads, flangeChecks: { status: 'UNDEFINED', rows: [], basis: flange.settings?.basis, message: `the flange check failed (${error.message}).` } };
+      }
+    };
   },
   // Flexibility (PCD), step S7: the same cases by PCD's force method; rests hold both ways.
   'pcd-flex-support-loads': async () => {

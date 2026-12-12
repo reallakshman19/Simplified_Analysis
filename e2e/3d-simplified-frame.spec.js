@@ -1,11 +1,12 @@
 import { test, expect } from '@playwright/test';
+import { chooseCalcSample, openToolGroup, openResultDetail } from './calc3d-viewport-helpers.js';
 
 // Step S3: Frame (PCD) runs in a real browser worker and its loads replace the running rows.
 // The L-bend [SIMULATED] mock: the PCD frame equals Simplified's own frame (consistency check).
 test('Frame (PCD) runs in the background and shows its support loads [SIMULATED]', async ({ page }) => {
   await page.goto('/Simplified_Analysis/');
   await page.getByTestId('nav-tab-3d-analysis').click();
-  await page.getByTestId('3d-simplified-mock-l-bend').click();
+  await chooseCalcSample(page, 'l-bend');
 
   const method = page.getByTestId('3d-simplified-support-load-method');
   await method.selectOption('FRAME');
@@ -13,6 +14,7 @@ test('Frame (PCD) runs in the background and shows its support loads [SIMULATED]
   expect(own.every(Number.isFinite)).toBe(true);
 
   await method.selectOption('FRAME_PCD');
+  await openResultDetail(page, 'Support Reactions');
   await expect(page.getByTestId('3d-simplified-support-load-running')).toHaveCount(0, { timeout: 15000 });
   const loads = await page.evaluate(() => window.useAppStore.getState().activeReportContext.result.supportLoads);
   expect(loads.methodId).toBe('SL-F-PCD-SPATIAL-FRAME-WEIGHT');
@@ -28,12 +30,17 @@ test('Frame (PCD) runs in the background and shows its support loads [SIMULATED]
 test('Frame (PCD) shows six reaction parts, node movement and the deflected shape [SIMULATED]', async ({ page }) => {
   await page.goto('/Simplified_Analysis/');
   await page.getByTestId('nav-tab-3d-analysis').click();
-  await page.getByTestId('3d-simplified-mock-l-bend').click();
+  await chooseCalcSample(page, 'l-bend');
+  await page.getByTestId('3d-simplified-calc-method').selectOption('PER_LEG');
+  await page.getByTestId('3d-simplified-support-load-method').selectOption('THREE_MOMENT');
+  await openToolGroup(page, 'results');
   const toggle = page.getByTestId('3d-simplified-deflected-toggle');
   await expect(toggle).toBeDisabled();
 
   await page.getByTestId('3d-simplified-support-load-method').selectOption('FRAME_PCD');
+  await openResultDetail(page, 'Support Reactions');
   await expect(page.getByTestId('3d-simplified-support-load-running')).toHaveCount(0, { timeout: 15000 });
+  await openResultDetail(page, 'Support Reactions');
   await expect(page.getByTestId('3d-simplified-support-part-my_Nm')).toHaveCount(1);
   const loads = await page.evaluate(() => window.useAppStore.getState().activeReportContext.result.supportLoads);
   const anchor = loads.supportReactions.find((r) => r.type === 'anchor');
@@ -49,26 +56,28 @@ test('Frame (PCD) shows six reaction parts, node movement and the deflected shap
   // The inspector of a free node shows its movement; the sag is downward.
   const free = Object.keys(loads.frame.nodeDisplacements).find((id) => !loads.supportReactions.some((r) => r.nodeId === id));
   expect(free).toBe('B');
-  await page.locator('section', { hasText: 'Nodal Stress Summary' }).locator('td', { hasText: /^B$/ }).first().click();
+  await openResultDetail(page, 'Nodal Stress Summary');
+  await page.getByRole('region', { name: 'Nodal Stress Summary', exact: true }).locator('td', { hasText: /^B$/ }).first().click();
   const z = page.getByTestId('3d-simplified-node-move-z');
   await expect(z).toContainText(loads.frame.nodeDisplacements[free].dz_mm.toFixed(3));
   expect(loads.frame.nodeDisplacements[free].dz_mm).toBeLessThan(0);
 });
 
-// Step S3b, nozzle part: the nozzle check takes its loads from the PCD frame (weight + heat) by
-// default (owner, 2026-12-10): "running" first, then signed loads. Calc method stays selectable.
+// Step S3b, nozzle part: select PCD frame weight + heat for signed loads, then check Per-leg fallback.
 test('Nozzle loads from Frame (PCD): weight + heat, signed [SIMULATED]', async ({ page }) => {
   await page.goto('/Simplified_Analysis/');
   await page.getByTestId('nav-tab-3d-analysis').click();
-  await page.getByTestId('3d-simplified-mock-l-bend').click();
+  await chooseCalcSample(page, 'l-bend');
+  await page.getByTestId('3d-simplified-calc-method').selectOption('PER_LEG');
   const result = async () => page.evaluate(() => window.useAppStore.getState().activeReportContext?.result);
 
-  await page.locator('section', { hasText: 'Nodal Stress Summary' }).locator('td', { hasText: /^C$/ }).first().click();
+  await openResultDetail(page, 'Nodal Stress Summary');
+  await page.getByRole('region', { name: 'Nodal Stress Summary', exact: true }).locator('td', { hasText: /^C$/ }).first().click();
   await page.getByTestId('3d-simplified-nozzle-enabled').check();
   await page.getByTestId('3d-simplified-nozzle-vesselOD_in').fill('96');
   await page.getByTestId('3d-simplified-nozzle-vesselThk_in').fill('0.75');
   const basis = page.getByTestId('3d-simplified-nozzle-load-basis');
-  await expect(basis).toHaveValue('FRAME_PCD');
+  await basis.selectOption('FRAME_PCD');
   await expect(page.getByTestId('3d-simplified-nozzle-result')).toHaveAttribute('data-basis', 'FRAME_PCD_OPERATING', { timeout: 15000 });
   await expect(page.getByTestId('3d-simplified-nozzle-running')).toHaveCount(0);
   const check = (await result()).nozzleChecks[0];
@@ -86,10 +95,12 @@ test('Nozzle loads from Frame (PCD): weight + heat, signed [SIMULATED]', async (
 test('Support editor: guide preset, extra hold warning, back to preset [SIMULATED]', async ({ page }) => {
   await page.goto('/Simplified_Analysis/');
   await page.getByTestId('nav-tab-3d-analysis').click();
-  await page.getByTestId('3d-simplified-mock-l-bend').click();
-  await page.locator('section', { hasText: 'Nodal Stress Summary' }).locator('td', { hasText: /^B$/ }).first().click();
+  await chooseCalcSample(page, 'l-bend');
+  await openResultDetail(page, 'Nodal Stress Summary');
+  await page.getByRole('region', { name: 'Nodal Stress Summary', exact: true }).locator('td', { hasText: /^B$/ }).first().click();
 
   await page.getByTestId('3d-simplified-support-type').selectOption('guide');
+  await openResultDetail(page, 'Support Reactions');
   await expect(page.getByTestId('3d-simplified-support-reaction-SUP-B')).toHaveCount(1);
   const model = () => page.evaluate(() => window.useAppStore.getState().activeReportContext.input.model.supports.find((s) => s.nodeId === 'B'));
   // X and Y pipes meet at B, so the guide holds vertical (Z) only.

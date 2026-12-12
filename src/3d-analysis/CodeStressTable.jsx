@@ -1,4 +1,9 @@
-import React, { useState } from 'react';
+import { rowClick } from './view/meshInteraction.js';
+import {useAnalysisStore} from './AnalysisStore';
+import React from 'react';
+import { useViewOptions } from './view/viewOptions.js';
+import { useResultView } from './view/useResultView.js';
+import { pickStressCategory } from './view/resultView.js';
 
 const num = (v, d = 1) => (Number.isFinite(v) ? v.toFixed(d) : '—');
 const ratioClass = (r) => (!Number.isFinite(r) ? 'text-slate-400' : r > 1 ? 'text-red-300' : r > 0.9 ? 'text-amber-300' : 'text-emerald-300');
@@ -8,21 +13,26 @@ const ratioClass = (r) => (!Number.isFinite(r) ? 'text-slate-400' : r > 1 ? 'tex
  * (S_L vs 1.33 Sh), one row per pipe member, its highest point. No ratio until the allowables have a source.
  */
 export default function CodeStressTable({ code }) {
-  const [picked, setPicked] = useState('SUS');
+  const selectedNode=useAnalysisStore(s=>s.selectedNodeId),selectedPipes=useAnalysisStore(s=>s.selectedSegmentIds);
+  const picked = useViewOptions(state => state.stressCategory);
+  const setPicked = useViewOptions(state => state.setStressCategory);
+  const view = useResultView();
   if (!code?.length) return null;
-  const current = code.find((c) => c.id === picked) ?? code[0];
+  const current = pickStressCategory(code, view.current?.id, picked);
   return (
     <div data-testid="3d-simplified-code-table" className="space-y-1">
       <div className="flex items-center gap-1 text-[11px]">
         <span className="text-slate-400">Code stress:</span>
         {code.map((c) => (
           <button key={c.id} type="button" data-testid={`3d-simplified-code-pick-${c.id}`}
+            aria-pressed={c.id === current.id}
             className={`px-1.5 py-0.5 rounded border ${c.id === current.id ? 'border-sky-400 text-sky-200' : 'border-slate-600 text-slate-400'}`}
             onClick={() => setPicked(c.id)}>
             {c.id} <span className={ratioClass(c.maxRatio)}>{num(c.maxRatio, 2)}</span>
           </button>
         ))}
         <span className="text-slate-400 ml-1">{current.label}</span>
+        {current.id === 'EXP' && <span className="text-slate-400">· OPE − SUS</span>}
       </div>
       <div className="ws-table-wrap max-h-52">
         <table className="ws-table">
@@ -38,7 +48,7 @@ export default function CodeStressTable({ code }) {
           </thead>
           <tbody>
             {current.rows.map((r) => (
-              <tr key={r.segmentId} data-testid={`3d-simplified-code-row-${current.id}-${r.segmentId}`}>
+              <tr key={r.segmentId} data-testid={`3d-simplified-code-row-${current.id}-${r.segmentId}`} data-segment-id={r.segmentId} onClick={e=>rowClick(e,r.segmentId,'code')} className={(selectedPipes.has(r.segmentId)||`elbow ${selectedNode}`===r.segmentId)?'bg-sky-900/40':'cursor-pointer'}>
                 <td className="ws-td font-mono text-sky-300" title={`${r.equation}; at ${num(r.position_mm, 0)} mm from its start`}>{r.segmentId}</td>
                 <td className="ws-td font-mono">{num(r.stress_MPa)}</td>
                 <td className="ws-td font-mono">{num(r.allowable_MPa)}</td>

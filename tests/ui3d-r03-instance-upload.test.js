@@ -1,0 +1,10 @@
+import test from 'node:test';import assert from 'node:assert/strict';
+import {hoverUploadRanges,retainedInstanceHover,hoverPaintChanges,instanceIndex} from '../src/3d-analysis/advanced/instancing.js';
+const index=instanceIndex(Array.from({length:5000},(_,i)=>({id:`S${i}`})));const changes=hoverPaintChanges(index,'S0','S4999');
+test('pending initial full GPU upload not narrowed by hover',()=>assert.deepEqual(hoverUploadRanges(changes,true),[]));
+test('after actual full upload, only two RGB slot ranges',()=>assert.deepEqual(hoverUploadRanges(changes,false),[{start:0,count:3},{start:14997,count:3}]));
+test('rapid hover before full upload keeps full buffer pending',()=>{assert.deepEqual(hoverUploadRanges(hoverPaintChanges(index,'S4999','S100'),true),[]);});
+test('removed selected or hidden identity no longer hovered in batch',()=>assert.equal(retainedInstanceHover(instanceIndex([{id:'B'}]),'A'),null));
+test('reordering retains identity not old slot',()=>{const reordered=instanceIndex([{id:'S4999'},{id:'S0'}]);assert.equal(retainedInstanceHover(reordered,'S4999'),'S4999');assert.deepEqual(hoverUploadRanges(hoverPaintChanges(reordered,'S0','S4999'),false),[{start:0,count:3},{start:3,count:3}]);});
+test('empty batch clears former hover without invalid range',()=>{assert.equal(retainedInstanceHover(instanceIndex([]),'S0'),null);assert.deepEqual(hoverUploadRanges(hoverPaintChanges(instanceIndex([]),'S0',null),false),[]);});
+test('same hover no range and original index unchanged',()=>{assert.deepEqual(hoverUploadRanges(hoverPaintChanges(index,'S0','S0'),false),[]);assert.equal(index.size,5000);});

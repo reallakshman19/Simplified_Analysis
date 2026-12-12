@@ -1,7 +1,7 @@
 /**
  * Load cases (PCD) as a support-load method (step S6a of docs/PLAN_3D_ONE_TAB_2026-12-10.md).
- * The support load is the SUS case (weight), as for every other method; a rest that lifts off
- * carries nothing. Every case's six parts, contact states and movements stay in `loadCases`
+ * The reported vertical load is from SUS. At lift-off the vertical bearing carries zero force.
+ * Every case's six parts, contact states and movements stay in `loadCases`
  * for the case table and the nozzle check. Runs in the 3D Calc worker (run/tasks.js).
  * Flexibility (PCD) (step S7, pcdFlexibility.js) uses the same rows: its rests hold both ways, and a
  * rest the model needs to pull down is a warning that points to Load cases (PCD) for lift-off.
@@ -18,7 +18,6 @@ const SOLVERS = {
     methodId: LOAD_CASES_METHOD_ID, upstream: 'PipeComponentData piping-load-cases', solve: solvePcdLoadCases, name: 'Load cases (PCD)',
     rests: [
       'Support load = the SUS case (weight) from a linear 3D frame solve with one-way rests: a rest or guide pushes up and never pulls down, so the pipe can lift off it.',
-      'Each rest or guide: gap = clearance under the pipe; friction mu limits sliding to mu x N in its free directions (one load step from the installed position). Its other held directions are rigid.',
     ],
     formula: 'K·u = F per case, with contact: N ≥ 0, gap ≥ 0, N·gap = 0; |friction| ≤ mu·N',
   },
@@ -36,6 +35,9 @@ const SOLVERS = {
 export function solveLoadCaseSupportLoads(model = {}, { verticalAxis = 'Z', cases = {}, solver = 'LOAD_CASES' } = {}) {
   const how = SOLVERS[solver];
   const run = how.solve(model, { verticalAxis, ...cases });
+  const frictionAssumption = run.includeFriction === false
+    ? 'Friction is off (μ = 0). Rests and guides retain their gaps, bearing contact and specified restraints.'
+    : 'Each rest or guide: gap = clearance under the pipe; friction mu limits sliding to mu x N in its free directions (one load step from the installed position). Its other held directions are rigid.';
   const pulled = new Set((run.pullDowns || []).filter((p) => p.caseId === 'SUS').map((p) => p.supportId));
   const sus = run.cases.find((c) => c.id === 'SUS');
   const rowOf = new Map((sus?.rows || []).map((r) => [r.supportId, r]));
@@ -56,7 +58,7 @@ export function solveLoadCaseSupportLoads(model = {}, { verticalAxis = 'Z', case
   if (run.status === 'UNDEFINED') diagnostics.push({ severity: 'warn', code: 'SUPPORT_LOAD_LOAD_CASES_NOT_SOLVED', message: `${how.name} could not be solved: ${run.message}`, data: {} });
   for (const note of run.notes) diagnostics.push({ severity: 'info', code: 'SUPPORT_LOAD_LOAD_CASES_NOTE', message: note, data: {} });
   for (const p of run.pullDowns || []) diagnostics.push({ severity: 'warn', code: 'SUPPORT_LOAD_FLEX_PULLS_DOWN', message: pullDownMessage(p), data: p });
-  for (const s of supportMap.values()) if (s.released) diagnostics.push({ severity: 'warn', code: 'SUPPORT_LOAD_LIFTS_OFF', message: `The pipe lifts off support ${s.supportId} under its own weight, so it carries nothing in SUS.`, data: { supportId: s.supportId } });
+  for (const s of supportMap.values()) if (s.released) diagnostics.push({ severity: 'warn', code: 'SUPPORT_LOAD_LIFTS_OFF', message: `The ${verticalAxis} bearing at support ${s.supportId} lifts off in SUS. Its vertical reaction is zero.`, data: { supportId: s.supportId } });
   for (const s of model.segments || []) if (masses.get(s.id).incomplete) diagnostics.push({ severity: 'warn', code: 'SUPPORT_LOAD_MASS_UNRESOLVED', message: `Segment ${s.id} has unresolved mass terms. Review its dimensions, densities and component weight.`, data: { segmentId: s.id, missingMassTerms: masses.get(s.id).missingMassTerms } });
   const supportNodeIds = sus ? [...supportMap.values()].filter((s) => !s.notVertical).map((s) => s.nodeId) : [];
   const segmentLoads = (model.segments || []).map((s) => ({ ...segmentLoadRow(s, masses.get(s.id)), supportNodeIds, reactionShare_N: null, knownReactionShare_N: null, formulaIds: [...MASS_FORMULAS.map((f) => f.id), how.methodId] }));
@@ -67,7 +69,10 @@ export function solveLoadCaseSupportLoads(model = {}, { verticalAxis = 'Z', case
       verticalAxis,
       assumptions: [
         ...how.rests,
-        'SUS includes the design pressure on closed ends (it stretches the pipe). OPE adds heat (alpha x deltaT, E as per leg) and anchor movements; OCC adds the g-load.',
+        ...(solver === 'LOAD_CASES' ? [frictionAssumption] : []),
+        cases.pressureAxialBasis === 'MEMBRANE_ONLY'
+          ? 'Pressure contributes membrane stress. OPE adds heat and anchor movements. OCC adds the g-load.'
+          : 'SUS includes the design pressure on closed ends (it stretches the pipe). OPE adds heat (alpha x deltaT, E as per leg) and anchor movements; OCC adds the g-load.',
         'Corners are B16.9 long-radius elbow arcs (R = 1.5 NPS, App D flexibility k = 1.65/h) unless Sharp corners is chosen; a corner with a support, a movement or a tee stays sharp.',
         'An anchor holds all six directions. Same segment weights as the other methods.',
       ],

@@ -1,6 +1,4 @@
-// Step S3b (nozzle part): the nozzle load basis through the 3D Calc store. "Frame (PCD)" is the
-// default (owner, 2026-12-10); it runs in the background (inline under Node), shows as running
-// first, then checks with the frame's operating loads. "Calc method" keeps the per-leg loads.
+// Nozzle load bases through the 3D Calc store, including the shared PCD default and legacy bases.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { useAnalysisStore } from '../src/3d-analysis/AnalysisStore.js';
@@ -15,15 +13,33 @@ const published = () => useAppStore.getState().activeReportContext.result;
 
 function lBendWithNozzle() {
   loadMockModel(store(), 'l-bend');
+  store().setCalcMethod('PER_LEG');
   store().setNozzleLoadBasis('METHOD');
   store().setAnchorNozzle('C', { vesselOD_in: 96, vesselThk_in: 0.75 });
 }
 
-test('Frame (PCD) is the default basis; Calc method keeps the per-leg loads', () => {
-  assert.equal(store().nozzleLoadBasis, 'FRAME_PCD', 'a new session opens on the frame');
+test('Beam-element FEA is the default workflow; Calc method keeps the per-leg loads', () => {
+  assert.equal(store().calcMethod, 'CODE_PCD');
+  assert.equal(store().supportLoadMethod, 'LOAD_CASES_PCD');
+  assert.equal(store().nozzleLoadBasis, 'LOAD_CASES_PCD');
+  assert.equal(store().flangeCheck.basis, 'LOAD_CASES_PCD');
   lBendWithNozzle();
   assert.equal(store().nozzleLoadBasis, 'METHOD');
   assert.equal(store().nozzleChecks[0].loads.basis, 'PER_LEG');
+});
+
+test('selecting Beam-element FEA restores the solver family in one revision', () => {
+  lBendWithNozzle();
+  store().setSupportLoadMethod('THREE_MOMENT');
+  store().setFlangeCheck({ basis: 'FRAME_PCD', F_M: 2 });
+  const revision = store().analysisRevision;
+  store().useBeamElementFEA();
+  assert.equal(store().analysisRevision, revision + 1);
+  assert.equal(store().calcMethod, 'CODE_PCD');
+  assert.equal(store().supportLoadMethod, 'LOAD_CASES_PCD');
+  assert.equal(store().nozzleLoadBasis, 'LOAD_CASES_PCD');
+  assert.equal(store().flangeCheck.basis, 'LOAD_CASES_PCD');
+  assert.equal(store().flangeCheck.F_M, 2);
 });
 
 test('Frame (PCD): running first, then the operating loads from the worker task', async () => {

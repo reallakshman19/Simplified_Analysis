@@ -204,10 +204,15 @@ test('Phase 1: runtime stores, splits, logs, diagnostics, and RVM imports avoid 
   useRvmWorkspaceStore.getState().importWorkspacePackage(withoutCapturedAt, 'unit-test');
   assert.equal(useRvmWorkspaceStore.getState().workspace.importedAt, 'import-0001');
 
-  // 6. Verify no Date.now() / new Date( / performance.now() outside whitelisted & vendor files
-  const allowed = new Set([
-    path.normalize('src/reporting/index.js'),
-  ]);
+  // 6. Wall time is confined to export metadata and monotonic time to display timing.
+  // Solver inputs, output, and saved model state must stay independent of both.
+  const reporting = path.normalize('src/reporting/index.js');
+  const viewClock = path.normalize('src/3d-analysis/view/viewClock.js');
+  const allowedClockReads = [
+    ['Date.now()', []],
+    ['new Date(', [reporting, viewClock]],
+    ['performance.now()', [viewClock]],
+  ];
   const vendorPrefix = path.normalize('src/vendors/pcd');
   const offending = [];
   function scan(dir) {
@@ -217,9 +222,9 @@ test('Phase 1: runtime stores, splits, logs, diagnostics, and RVM imports avoid 
       if (entry.isDirectory()) {
         scan(full);
       } else if (/\.(js|jsx|mjs|cjs)$/.test(entry.name) && !entry.name.includes('.test.') && !entry.name.includes('.spec.')) {
-        if (allowed.has(rel) || rel.startsWith(vendorPrefix)) continue;
+        if (rel.startsWith(vendorPrefix)) continue;
         const text = fs.readFileSync(full, 'utf8');
-        if (text.includes('Date.now()') || text.includes('new Date(') || text.includes('performance.now()')) {
+        if (allowedClockReads.some(([call, paths]) => text.includes(call) && !paths.includes(rel))) {
           offending.push(rel);
         }
       }

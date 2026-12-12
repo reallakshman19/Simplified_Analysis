@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { closeScreening, openResultDetail, openScreening } from './calc3d-viewport-helpers.js';
 import fixture from './fixtures/3d-simplified/component-insert-button-run.json' with { type: 'json' };
 
 test.describe('Slice M — Sketcher component insertion buttons', () => {
@@ -50,18 +51,22 @@ test.describe('Slice M — Sketcher component insertion buttons', () => {
     await page.getByTestId('sketcher-push-to-3d-simplified').click();
 
     await expect(page.getByTestId('3d-simplified-analysis-tab')).toBeVisible();
+    await page.getByTestId('3d-simplified-support-load-method').selectOption('THREE_MOMENT');
     await expect(page.getByRole('heading', { name: '3D Simplified Calculation' })).toBeVisible();
 
     await expect(page.getByTestId('3d-simplified-model-validation-status')).toContainText(
       fixture.expected.validationStatus
     );
 
+    await openScreening(page);
     const propertySummary = page.getByTestId('3d-simplified-property-contract-summary');
 
     await expect(propertySummary).toContainText(
       `Component weights assigned: ${fixture.expected.componentWeightsAssigned}`
     );
 
+    await closeScreening(page);
+    await openResultDetail(page, 'Support Reactions');
     const supportSummary = page.getByTestId('3d-simplified-support-load-summary');
 
     await expect(supportSummary.locator(`[title="${fixture.expected.methodId}"]`)).toHaveCount(1); // method ID is the note title

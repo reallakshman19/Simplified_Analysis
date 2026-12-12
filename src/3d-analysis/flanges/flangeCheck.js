@@ -43,7 +43,9 @@ export function checkFlanges(model, { sections = {}, pressure_psi = 0, temperatu
     const missing = [];
     if (!(g.G_mm > 0)) missing.push(`G: ${g.missing}`);
     if (!(rating.ratingPsi > 0)) missing.push(`rating: ${rating.note}`);
-    if (!cases.length) missing.push('forces: no solved case');
+    const unavailable = Object.keys(sections).filter((id) => !sections[id]?.[seg.id]);
+    if (unavailable.length) missing.push(`forces unavailable in ${unavailable.join(', ')}`);
+    else if (!cases.length) missing.push('forces: no solved case');
     const governing = cases.reduce((a, c) => (Number.isFinite(c.ratio) && (!a || c.ratio > a.ratio) ? c : a), null);
     const ptRatio = rating.ratingPsi > 0 ? pressure_psi / rating.ratingPsi : null;
     const exceeds = (governing?.ratio ?? 0) > 1 || (ptRatio ?? 0) > 1;

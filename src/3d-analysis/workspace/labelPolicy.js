@@ -1,0 +1,4 @@
+import {supportKind} from '../model/supportPresets.js';
+export function labelSet(nodes,segments,budget){const ids=Object.keys(nodes);if(!Number.isInteger(budget)||budget<1)return new Set();const priority=ids.filter(id=>supportKind(nodes[id].supportType)||supportKind(nodes[id].type));const preferred=new Set(priority);const all=[...priority,...ids.filter(id=>!preferred.has(id))];const result=new Set(all.slice(0,budget));return result;}
+export function showNodeLabel(mode,allowed,support,active){return active||mode==='all'||(mode==='supports'&&support)||(mode==='auto'&&allowed);}
+export function pipeLabel(s,ratio,mode){if(!s)return '';const label=[s.id,s.nps?`NPS ${s.nps}`:null].filter(Boolean);if(mode==='stress'&&Number.isFinite(ratio))label.push(`Ratio ${ratio.toFixed(3)}`);return label.join(' · ');}
