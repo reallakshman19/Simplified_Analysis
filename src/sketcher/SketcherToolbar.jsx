@@ -1,4 +1,5 @@
 import React, { useEffect } from 'react';
+import { SourceImport } from './SourceImport';
 import { useAppStore } from '../store/appStore';
 import { useSketchStore } from './SketcherStore';
 import { Activity, ArrowRight, DownloadCloud, Eye, EyeOff, FileJson, Focus, FolderOpen, MousePointer2, PenTool, Repeat, Save, Trash2, Triangle, Type, UploadCloud, ZoomIn, ZoomOut } from 'lucide-react';
@@ -171,6 +172,7 @@ export const SketcherToolbar = () => {
 
             <div className="h-px bg-slate-800 my-0.5 shrink-0" />
 
+            <SourceImport/>
             {/* View & Annotation Toggles */}
             <div className="flex flex-col gap-1 w-full">
                 <span className="text-[10px] font-bold tracking-wider uppercase text-slate-400">Annotations</span>

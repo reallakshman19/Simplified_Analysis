@@ -59,7 +59,7 @@ function NodeBatch({ entries, type, is3D, editable, onContext }) {
 }
 
 export function segmentVisualRadius(seg,is3D,schematicRadius){
-  const od=Number(seg.properties?.od_mm ?? seg.od_mm ?? seg.properties?.pipeOdMm ?? seg.pipeOdMm);
+  const od=Number(seg.properties?.pipe?.od_mm ?? seg.properties?.od_mm ?? seg.od_mm ?? seg.properties?.pipeOdMm ?? seg.pipeOdMm);
   return is3D&&Number.isFinite(od)&&od>0?od/2:schematicRadius;
 }
 function PipeBatch({ entries, editable, onContext }) {
@@ -89,7 +89,7 @@ export function BatchedSketchGeometry({nodes,segments,is3D,editable,onContext}){
   const pipes=useMemo(()=>segments.flatMap(s=>{
     const a=nodes[s.startNode]?.pos,b=nodes[s.endNode]?.pos;
     if(!a||!b||Math.hypot(...a.map((v,i)=>v-b[i]))===0)return [];
-    const od=Number(s.properties?.od_mm??s.od_mm??s.properties?.pipeOdMm??s.pipeOdMm);
+    const od=Number(s.properties?.pipe?.od_mm??s.properties?.od_mm??s.od_mm??s.properties?.pipeOdMm??s.pipeOdMm);
     return [{id:s.id,a,b,radius:segmentVisualRadius(s,is3D,schematicRadius),unknownOD:is3D&&!(od>0&&Number.isFinite(od)),fitting:(s.properties?.type??s.type)==='FITTING_LEG'}];
   }),[nodes,segments,is3D,schematicRadius]);
   return <group>{Object.entries(groups).map(([type,entries])=><NodeBatch key={type+':'+entries.length} {...{entries,type,is3D,editable,onContext}}/>)}{pipes.length>0&&<PipeBatch key={pipes.length} entries={pipes} editable={editable} onContext={onContext}/>}</group>;

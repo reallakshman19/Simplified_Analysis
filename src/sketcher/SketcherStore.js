@@ -1,4 +1,6 @@
 import { create } from 'zustand';
+import { routePipe } from './commands/routeTransaction.js';
+import { stagedToSketch } from './adapters/stagedToSketch.js';
 import { resolveDraftingTarget as resolveDraftTarget } from './commands/draftingCoordinates.js';
 import { useAppStore } from '../store/appStore.js';
 import { resolveEngineeringSettings } from '../core/settings/resolveEngineeringSettings.js';
@@ -22,8 +24,8 @@ function sketchSettings({ workingPlane, workingElevation, designTemperature }) {
   return { workingPlane, workingElevation, designTemperature };
 }
 
-function sketchGraph({ nodes, segments }) {
-  return { nodes, segments };
+function sketchGraph({ nodes, segments, sourceModel }) {
+  return { nodes, segments, sourceModel: sourceModel ?? null };
 }
 
 function finiteOrNull(value) {
@@ -189,6 +191,8 @@ export const useSketchStore = create((set, get) => ({
       return {
           ...sketchGraph(previousState),
           ...previousState.sketchSettings,
+          draftingState:{isDrawing:false,startNodeId:null,currentPos:null},
+          selectedNodeId:null,selectedSegmentId:null,selectedItems:{nodes:[],segments:[]},
           history: { past, future: [...state.history.future, currentSnapshot] }
       };
   }),
@@ -204,12 +208,17 @@ export const useSketchStore = create((set, get) => ({
       return {
           ...sketchGraph(nextState),
           ...nextState.sketchSettings,
+          draftingState:{isDrawing:false,startNodeId:null,currentPos:null},
+          selectedNodeId:null,selectedSegmentId:null,selectedItems:{nodes:[],segments:[]},
           history: { past: [...state.history.past, currentSnapshot], future }
       };
   }),
 
   nodes: {},
   segments: [],
+  sourceModel: null,
+  routeBore: 100, // existing drafting bore, now exposed as a setting
+  setRouteBore: value => set({routeBore:value}),
   workingPlane: 'XY', // 'XY', 'XZ', 'YZ'
   workingElevation: 0,
   activeTool: 'select', // 'select', 'draw_pipe', 'add_node'
@@ -685,6 +694,7 @@ export const useSketchStore = create((set, get) => ({
       set({
           nodes: result.nodes || {},
           segments: result.segments || [],
+          sourceModel:null,
           importWarnings: (result.diagnostics || []).map((item) => item.message || String(item)),
           lastImportDiagnostics: result.diagnostics || [],
           lastImportLossContract: result.lossContract || [],
@@ -700,7 +710,7 @@ export const useSketchStore = create((set, get) => ({
   importFromCanonicalGeometry: (geometry) => {
       get().saveSnapshot();
       const { nodes, segments, warnings } = canonicalGeometryToSketcher(geometry);
-      set({ nodes, segments, selectedNodeId: null, selectedSegmentId: null, selectedItems: {nodes: [], segments: []}, importWarnings: warnings || [], ...(Number.isFinite(geometry?.summary?.designTemperature_F) ? { designTemperature: geometry.summary.designTemperature_F } : {}) });
+      set({ nodes, segments, sourceModel:null, selectedNodeId: null, selectedSegmentId: null, selectedItems: {nodes: [], segments: []}, importWarnings: warnings || [], ...(Number.isFinite(geometry?.summary?.designTemperature_F) ? { designTemperature: geometry.summary.designTemperature_F } : {}) });
       get().triggerAutoCenter();
   },
 
@@ -777,12 +787,12 @@ export const useSketchStore = create((set, get) => ({
   
   clearSketch: () => {
       get().saveSnapshot();
-      set({ nodes: {}, segments: [] });
+      set({ nodes: {}, segments: [],sourceModel:null,draftingState:{isDrawing:false,startNodeId:null,currentPos:null} });
   },
 
   exportSketch: (options = {}) => {
-      const { nodes, segments, workingPlane, workingElevation } = get();
-      const data = { version: 1, workingPlane, workingElevation, nodes, segments };
+      const { nodes, segments, workingPlane, workingElevation, sourceModel } = get();
+      const data = { version: 1, workingPlane, workingElevation, nodes, segments, sourceModel };
       const json = JSON.stringify(data, null, 2);
       const blob = new Blob([json], { type: 'application/json' });
       const url = URL.createObjectURL(blob);
@@ -801,11 +811,14 @@ export const useSketchStore = create((set, get) => ({
   importSketch: (jsonText) => {
       try {
           const data = JSON.parse(jsonText);
+          if(data.schema==='inputxml-managed-stage/v1')return get().importStaged(data);
           if (!data.nodes || !data.segments) throw new Error('Invalid sketch file — missing nodes or segments.');
           get().saveSnapshot();
           set({
               nodes: data.nodes,
               segments: data.segments,
+              sourceModel:data.sourceModel??null,
+              draftingState:{isDrawing:false,startNodeId:null,currentPos:null},selectedNodeId:null,selectedSegmentId:null,selectedItems:{nodes:[],segments:[]},
               workingPlane: data.workingPlane || 'XY',
               workingElevation: data.workingElevation ?? 0,
               importWarnings: [],
@@ -816,6 +829,30 @@ export const useSketchStore = create((set, get) => ({
       }
   },
 
+  importStaged: data => {
+      const result=stagedToSketch(data);
+      get().saveSnapshot();
+      set({nodes:result.nodes,segments:result.segments,sourceModel:result.sourceModel,
+          selectedNodeId:null,selectedSegmentId:null,selectedItems:{nodes:[],segments:[]},
+          snapNodeId:null,draftingState:{isDrawing:false,startNodeId:null,currentPos:null},
+          importWarnings:result.diagnostics.map(d=>d.message),lastImportDiagnostics:result.diagnostics,
+          topologyDiagnostics:result.diagnostics,lastDraftingCommand:'IMPORT_MANAGED_STAGE'});
+      get().triggerAutoCenter();return result;
+  },
+  importUxmlText: async text => {
+      const {uxmlToCanonical}=await import('../core/geometry/adapters/uxmlToCanonical.js');
+      const result=uxmlToCanonical(text);
+      get().importFromCanonicalGeometry(result.geometry);
+      set(s=>({sourceModel:{schema:'uxml-source/v1',rawText:text,notes:result.notes},
+          importWarnings:[...s.importWarnings,...result.notes],lastDraftingCommand:'IMPORT_UXML'}));
+      return result;
+  },
+  commitRoutePoint: (pos,targetId=null) => {
+      const state=get(),next=routePipe(state,pos,targetId);
+      if(!next)return false;
+      if(next.nodes!==state.nodes||next.segments!==state.segments)get().saveSnapshot();
+      set(next);return true;
+  },
   setShowTopologyDiagnostics: (show) => set({ showTopologyDiagnostics: show }),
 
   applyDraftingCommandResult: (result) => set({
@@ -890,6 +927,7 @@ export const useSketchStore = create((set, get) => ({
       ...result.sketchSettings,
       nodes: result.nodes,
       segments: result.segments,
+      sourceModel:null,
       history: { past: [...state.history.past, cloneJson({ ...sketchGraph(state), sketchSettings: sketchSettings(state) })], future: [] },
       selectedNodeId: null,
       selectedSegmentId: null,
@@ -942,25 +980,7 @@ export const useSketchStore = create((set, get) => ({
               updateNode(targetId, { type: 'anchor' });
           }
       }
-      else if (activeTool === 'draw_pipe') {
-          if (!draftingState.isDrawing) {
-              // First click: start drawing
-              const startId = targetId || createNode(pt3D, 'free');
-              const nextPos = { x: pt3D[0], y: pt3D[1], z: pt3D[2] };
-              set(s => ({ draftingState: { ...s.draftingState, isDrawing: true, startNodeId: startId, currentPos: nextPos } }));
-          } else {
-              // Second click: end drawing, create segment, continue from new node
-              // Do not allow zero length segments (clicking on start node)
-              if (!nodes[draftingState.startNodeId] || pt3D.every((v,i)=>v===nodes[draftingState.startNodeId].pos[i])) return;
-
-              const endId = targetId || createNode(pt3D, 'free');
-              createSegment(draftingState.startNodeId, endId, { type: 'PIPE', bore: 100, material: state.defaultMaterial || 'CARBON STEEL' });
-
-              // Continue drawing from the new end node
-              const nextPos = { x: pt3D[0], y: pt3D[1], z: pt3D[2] };
-              set(s => ({ draftingState: { ...s.draftingState, startNodeId: endId, currentPos: nextPos } }));
-          }
-      }
+      else if (activeTool === 'draw_pipe') state.commitRoutePoint(pt3D,targetId);
   }
 }));
 

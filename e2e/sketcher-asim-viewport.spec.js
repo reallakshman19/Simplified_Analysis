@@ -39,6 +39,7 @@ for(const viewport of [{width:1366,height:768},{width:1920,height:1080}]){
       const t=Date.now();await page.getByTestId('sketcher-view-'+v).click();await expect(hud).toContainText(v);
       await page.locator('canvas').first().evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
       times.views.push({view:v,ms:Date.now()-t});
+      await testInfo.attach('asim-'+viewport.width+'-'+v,{body:await page.screenshot(),contentType:'image/png'});
     }
     await page.getByTestId('sketcher-fit-all').click();
     await page.getByTestId('sketcher-orbit-mode').click();

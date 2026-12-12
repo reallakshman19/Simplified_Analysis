@@ -50,6 +50,6 @@ export function canonicalGeometryToSketcher(geometry) {
       meta: structuredClone(meta),
     };
   });
-  const segments = canonicalSegments.map((segment) => ({ id: segment.id, startNode: segment.startNodeId, endNode: segment.endNodeId, properties: { ...structuredClone(segment.meta || {}), type: segment.type || segment.meta?.type || 'PIPE', bore: segment.diameter ?? segment.meta?.bore, material: segment.material ?? segment.meta?.material ?? 'UNKNOWN', ...(segment.thickness != null ? { wall_mm: segment.thickness } : {}), sourceComponentUid: segment.sourceComponentUid ?? segment.meta?.sourceComponentUid } }));
+  const segments = canonicalSegments.map((segment) => ({ id: segment.id, startNode: segment.startNodeId, endNode: segment.endNodeId, properties: { ...structuredClone(segment.meta || {}), type: segment.type || segment.meta?.type || 'PIPE', bore: segment.diameter ?? segment.meta?.bore, material: segment.material ?? segment.meta?.material ?? 'UNKNOWN', ...(segment.thickness != null ? { wall_mm: segment.thickness } : {}), sourceComponentUid: segment.sourceComponentUid ?? segment.sourceComponentId ?? segment.meta?.sourceComponentUid } }));
   return { nodes, segments, warnings: (geometry?.diagnostics || []).filter((diagnostic) => diagnostic.severity === 'warn') };
 }

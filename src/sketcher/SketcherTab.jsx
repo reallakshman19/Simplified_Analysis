@@ -12,6 +12,7 @@ import { GraphRenderer, InteractivePlane } from './SketcherScene';
 import { DynamicGrid } from './DynamicGrid';
 import MarqueeSelection from './MarqueeSelection';
 import { DraftingHUD } from './DraftingHUD';
+import { CataloguePanel } from './CataloguePanel';
 export const SketcherTab = () => {
     const workingPlane = useSketchStore(s => s.workingPlane);
     const activeTool = useSketchStore(s => s.activeTool);
@@ -193,6 +194,7 @@ export const SketcherTab = () => {
                 <div className="flex-1 min-h-0 overflow-y-auto p-3 space-y-3 custom-scrollbar">
                     <NodeEditorPanel />
                     <SegmentEditorPanel />
+                    <CataloguePanel/>
                     {!selectedNodeId && !selectedSegmentId && (
                         <div className="ws-card">
                             <div className="ws-card-header">
