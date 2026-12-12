@@ -75,3 +75,39 @@ test('label budget retains individual selection and does not mutate inputs',()=>
  const r=limitViewportLabels(ns,ss,'N999','S999',100);
  assert.equal(r.nodes.length+r.segments.length,100);assert.equal(r.nodes[0][0],'N999');assert.equal(r.segments[0].id,'S999');assert.equal(ns.length,1000);
 });
+
+import {readFileSync} from 'node:fs';
+import {stagedToSketch} from '../src/sketcher/adapters/stagedToSketch.js';
+import {fitCatalogueElbow} from '../src/sketcher/commands/fitCatalogueElbow.js';
+import {resolveNormalizedComponent} from '../src/sketcher/masterDb/normalizedComponentLookup.js';
+import {numericNps} from '../src/sketcher/masterDb/normalizedFlangeLookup.js';
+test('original ASIM supports connect at exact original locations without inferred restraint or pipe length loss',()=>{
+ const raw=JSON.parse(readFileSync(new URL('../benchmarks/ATTRIBUTE-AML_ASIM-1835_managed_stage_enriched_stage.json',import.meta.url),'utf8')),g=stagedToSketch(raw);
+ assert.deepEqual(g.summary.supportTopology,{existingPort:56,attachedInterior:1021,ambiguous:0,offPipe:254,splitNodes:524});
+ assert.equal(g.segments.length,3670);assert.equal(g.summary.records,4608);assert.equal(g.summary.exactLinks,164);
+ const byId=new Map(g.segments.map(s=>[s.id,s])),used=new Set(g.segments.flatMap(s=>[s.startNode,s.endNode]));
+ const supportNodes=Object.entries(g.nodes).filter(([,n])=>n.meta?.sourceSupportRecords?.length);
+ assert.equal(supportNodes.filter(([id])=>used.has(id)).reduce((t,[,n])=>t+n.meta.sourceSupportRecords.length,0),1077);
+ assert.ok(supportNodes.every(([,n])=>n.type==='free'));
+ for(const r of g.sourceModel.records.filter(r=>r.type==='PIPE'&&r.entityIds.length>1)){
+   const a=r.raw.attributes.APOS,b=r.raw.attributes.LPOS;
+   if(!a||!b)continue;
+   const expected=Math.hypot(a.x-b.x,a.y-b.y,a.z-b.z),actual=r.entityIds.reduce((t,id)=>{const s=byId.get(id),x=g.nodes[s.startNode].pos,y=g.nodes[s.endNode].pos;return t+Math.hypot(...x.map((v,i)=>v-y[i]));},0);
+   assert.ok(Math.abs(expected-actual)<1e-7);
+ }
+});
+test('30 actual upstream catalogue elbows fit exact tangent lengths and undo topology',()=>{
+ const d=JSON.parse(readFileSync(new URL('../src/sketcher/masterDb/data/ELBOW_90.json',import.meta.url),'utf8')),keys=new Map();
+ for(const r of d.rows){const k=numericNps(r.nps)+'|'+r.schedule;keys.set(k,(keys.get(k)||0)+1);}
+ let cases=0;
+ for(const r of d.rows.filter(r=>r.dataStatus==='READY'&&keys.get(numericNps(r.nps)+'|'+r.schedule)===1)){
+   const q={componentType:'ELBOW_90',nps:numericNps(r.nps),schedule:r.schedule},hit=resolveNormalizedComponent(q,d),R=hit?.row.c2e_mm;
+   if(!(R>hit.row.od_mm/2))continue;
+   const L=R*10,props={type:'PIPE',nps:q.nps,bore:Number(r.dn),schedule:q.schedule},nodes={A:n([-L,0,0]),B:n([0,0,0]),C:n([0,L,0])},segments=[{id:'P1',startNode:'A',endNode:'B',properties:props},{id:'P2',startNode:'B',endNode:'C',properties:props}],state={nodes,segments,history:{past:[],future:[]}};
+   const tx=fitCatalogueElbow(state,'B',hit),bend=tx.segments.find(s=>s.id===tx.selectedSegmentId);assert.ok(Math.abs(bend.length-R*Math.PI/2)<1e-9);
+   const undo=swapGraphPatch(tx.nodes,tx.segments,tx.history.past[0]);assert.deepEqual(undo.nodes,nodes);assert.deepEqual(undo.segments,segments);
+   const redo=swapGraphPatch(undo.nodes,undo.segments,undo.inverse);assert.deepEqual(redo.nodes,tx.nodes);assert.deepEqual(redo.segments,tx.segments);
+   if(++cases===30)break;
+ }
+ assert.equal(cases,30);
+});

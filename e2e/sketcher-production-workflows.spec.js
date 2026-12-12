@@ -120,6 +120,8 @@ async function mixedOperations(page,testInfo,branchId,graphName){
   await testInfo.attach(graphName+'-'+viewport.width,{body:await page.screenshot(),contentType:'image/png'});
  }
  expect(times).toHaveLength(100);
+ const p95=values=>values.slice().sort((a,b)=>a-b)[Math.ceil(values.length*.95)-1];
+ console.log('SKETCHER_BROWSER_TIMING '+JSON.stringify({graph:graphName,operations:times.length,wallP95Ms:p95(times.map(t=>t.automationWallMs)),postActionRafP95Ms:p95(times.flatMap(t=>t.rafIntervalsMs))}));
  await testInfo.attach(graphName+'-mixed-100',{body:JSON.stringify(times,null,2),contentType:'application/json'});
 }
 for(const size of [10000,25000]){
