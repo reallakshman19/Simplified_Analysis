@@ -7,6 +7,12 @@ test('rest one-way arrow and plate',()=>{const p=parts('rest'),[a,b]=p.parts;ass
 test('guide resolves Y and Z, both ways',()=>{const p=parts('guide');assert.equal(p.parts.length,4);assert.equal(p.parts.filter(x=>x.color==='#39ff6a').length,2);assert.equal(p.parts.filter(x=>x.color==='#22d3ee').length,2);});
 test('line stop adds collar and axial arrows',()=>{const p=parts('rest',{x:true});assert.equal(p.parts.filter(x=>x.type==='collar').length,1);assert.equal(p.parts.filter(x=>x.color==='#ff3b3b').length,2);});
 test('spring coil, no arrow shaft',()=>assert.deepEqual(parts('spring').parts.map(p=>p.type),['coil','plate']));
+test('hanger coil and rod are above the pipe on the chosen vertical',()=>{
+  const p=parts('spring',{},['x'],'Y',{springMount:'hanger'});
+  const [rod,coil,plate]=p.parts;
+  assert.deepEqual(p.parts.map(item=>item.type),['rod','coil','plate']);
+  close(rod.from[1],.5*p.s);close(coil.from[1],rod.to[1]);assert.ok(plate.center[1]>coil.to[1]);
+});
 test('vertical rest collar and offset',()=>{const p=parts('rest',{},['z'],'Z',{pipeAxis:[0,0,1]});assert.equal(p.parts[0].type,'collar');close(p.parts[1].to[0],.9*p.s);});
 test('OD scaling',()=>{const a=parts('rest',{},['x'],'Z',{od_mm:60.3}),b=parts('rest',{},['x'],'Z',{od_mm:610});close(b.parts[0].from[2]/a.parts[0].from[2],610/60.3);});
 test('gap represented without reversal',()=>{close(parts('rest',{},['x'],'Z',{gap_mm:3}).parts[0].to[2],-100.98);const a=parts('rest',{},['x'],'Z',{gap_mm:1000}).parts[0];assert.ok(a.from[2]<a.to[2]);});

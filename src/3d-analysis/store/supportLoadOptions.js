@@ -17,12 +17,14 @@ export const movementsOf = (nodes = {}) => Object.fromEntries(Object.entries(nod
 export function supportLoadOptionsOf({ supportLoadMethod, verticalAxis, weightDefaults, params = {}, nodes = {}, loadCases = null, codeBasis = null }) {
   const options = { method: supportLoadMethod, verticalAxis, weightDefaults };
   if (!LOAD_CASE_METHODS.has(supportLoadMethod)) return options;
-  const { E_psi, alpha_in_in_F, deltaT_F } = params;
+  const { E_psi, alpha_in_in_F, deltaT_F, installTemp_F } = params;
   return {
     ...options,
     cases: {
-      params: { E_psi, alpha_in_in_F, deltaT_F }, movements_in: movementsOf(nodes), occasional: loadCases?.occasional ?? null,
-      pressure_MPa: pressureMPaOf(loadCases), code: codeAllowables(params, codeBasis), elbows: loadCases?.elbows ?? 'ARCS',
+      params: { E_psi, alpha_in_in_F, deltaT_F, installTemp_F }, movements_in: movementsOf(nodes), occasional: loadCases?.occasional ?? null,
+      pressure_MPa: pressureMPaOf(loadCases), pressureAxialBasis: loadCases?.pressure?.axialBasis,
+      poisson: loadCases?.poisson, code: codeAllowables(params, codeBasis), elbows: loadCases?.elbows ?? 'ARCS',
+      includeFriction: loadCases?.includeFriction,
     },
   };
 }

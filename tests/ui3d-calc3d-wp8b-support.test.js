@@ -4,4 +4,4 @@ test('inclined pipe split preserves total centreline length',()=>{const a=[10,20
 test('endpoint, zero and out-of-segment split rejected',()=>{for(const p of [[0,0,0],[1000,0,0],[-10,0,0],[1001,0,0]])assert.equal(splitPoint([0,0,0],[1000,0,0],p),null);assert.equal(splitPoint([0,0,0],[0,0,0],[0,0,0]),null);});
 test('context menu not opened after pan',()=>{assert.equal(contextAllowed([10,10],[14,10]),true);assert.equal(contextAllowed([10,10],[15,10]),false);assert.equal(contextAllowed(null,[10,10]),false);});
 test('history shortcut ignores editable and modifiers',()=>{assert.equal(historyKey({key:'z',ctrlKey:true}),'undo');assert.equal(historyKey({key:'Z',ctrlKey:true,shiftKey:true}),'redo');assert.equal(historyKey({key:'y',ctrlKey:true,target:{closest:()=>true}}),null);assert.equal(historyKey({key:'z',ctrlKey:true,altKey:true}),null);});
-test('five exact support options',()=>{assert.deepEqual(SUPPORT_OPTIONS,['anchor','rest','guide','spring','']);});
+test('support options include both base spring and variable spring hanger',()=>{assert.deepEqual(SUPPORT_OPTIONS,['anchor','rest','guide','spring','spring-hanger','']);});

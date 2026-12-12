@@ -7,7 +7,7 @@ import { fitCamera, upVector, viewDirection } from './cameraMath.js';
 import { finitePoint, odMm } from './vectorMath.js';
 
 const v3 = a => new THREE.Vector3(...a);
-export function pointsFor(state,kind,extra) {
+function pointsFor(state,kind,extra) {
   if(kind==='points') return (extra??[]).filter(finitePoint);
   if(kind==='selected') {
     const node=state.nodes[state.selectedNodeId];

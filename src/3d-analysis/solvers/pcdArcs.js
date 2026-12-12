@@ -58,7 +58,7 @@ export function elbowArcs(geometry, { keep = new Set(), fitting = {} } = {}) {
   for (const s of geometry.segments) for (const [id, far] of [[s.startNodeId, s.endNodeId], [s.endNodeId, s.startNodeId]]) ends.set(id, [...(ends.get(id) || []), { s, far }]);
   const notes = [], plan = [];
   for (const [c, list] of ends) {
-    if (list.length !== 2) continue;
+    if (list.length !== 2 || list.some(({ s }) => s.meta.arc || s.type === 'RIGID')) continue;
     const p = at.get(c), [u1, u2] = list.map(({ far }) => unit(sub(at.get(far), p)));
     const theta = Math.PI - Math.acos(Math.max(-1, Math.min(1, dot(u1, u2))));
     if (theta < STRAIGHT_RAD) continue;

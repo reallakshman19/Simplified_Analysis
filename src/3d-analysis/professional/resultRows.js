@@ -4,12 +4,22 @@ export const finite = v => Number.isFinite(v) ? v : null;
 export const settled = loads => Boolean(loads && !loads.pending && !loads.failed);
 export const columns = {
     movements: [['id', 'Node'], ...['dx', 'dy', 'dz'].map(k => [k, `${k} mm`]), ...['rx', 'ry', 'rz'].map(k => [k, `${k} mrad`])],
-    supports: [['id', 'Tag'], ['nodeId', 'Node'], ['kind', 'Kind'], ...AXES.map(a => [`F${a}`, `F${a} N`]), ...AXES.map(a => [`M${a}`, `M${a} N·m`]), ['reported', 'Reported reaction N'], ['state', 'State']],
+    supports: [['id', 'Tag'], ['nodeId', 'Node'], ['kind', 'Kind'], ['fixedDofs', 'Fixed DOFs'], ...AXES.map(a => [`F${a}`, `F${a} N`]), ...AXES.map(a => [`M${a}`, `M${a} N·m`]), ['reported', 'Reported reaction N'], ['stateLabel', 'State']],
     stress: [['id', 'Location'], ['category', 'Category'], ['stress', 'Stress MPa'], ['allowable', 'Allowable MPa'], ['ratio', 'Ratio'], ['sif', 'SIF']]
 };
 export function movementRows(ds) { return Object.entries(ds ?? {}).filter(([, v]) => v && typeof v === 'object').map(([id, v]) => ({ id, kind: 'node', ...Object.fromEntries(['dx', 'dy', 'dz'].map(k => [k, finite(v[`${k}_mm`])])), ...Object.fromEntries(['rx', 'ry', 'rz'].map(k => [k, finite(Number.isFinite(v[`${k}_rad`]) ? 1000 * v[`${k}_rad`] : null)])) })); }
 export function supportCases(loads) { if (!settled(loads))
     return []; const cases = loads.loadCases?.cases ?? []; return cases.filter(c => c.id && Array.isArray(c.rows)); }
+
+export function contactStateLabel(state, axis) {
+    return state && axis ? `${state} (${axis.toUpperCase()} contact)` : state;
+}
+
+export function fixedDofsLabel(dofs) {
+    if (!Array.isArray(dofs)) return null;
+    return dofs.length ? dofs.join(', ').toUpperCase() : 'None';
+}
+
 export function supportRows(loads, caseId, verticalAxis) {
     if (!settled(loads))
         return [];
@@ -17,7 +27,11 @@ export function supportRows(loads, caseId, verticalAxis) {
     if (loads.loadCases && !c)
         return [];
     return (c?.rows ?? loads.supportReactions ?? []).map(r => {
-        const row = { id: r.supportId, nodeId: r.nodeId, kind: r.type ?? r.supportType ?? null, reported: c ? null : finite(r.reaction_N), state: r.state ?? (r.released ? 'lifted off' : r.pullsDown ? 'would lift off' : null) };
+        const state = r.state ?? (r.released ? 'lifted off' : r.pullsDown ? 'would lift off' : null);
+        const row = {
+            id: r.supportId, nodeId: r.nodeId, kind: r.type ?? r.supportType ?? null, reported: c ? null : finite(r.reaction_N),
+            state, stateLabel: contactStateLabel(state, r.contactAxis), fixedDofs: fixedDofsLabel(r.fixedDofs),
+        };
         for (const a of AXES) {
             const low = a.toLowerCase(), parts = r.reactionComponents;
             row[`F${a}`] = finite(c ? r.F_N?.[a] : parts ? parts[`f${low}_N`] : a === verticalAxis && loads.verticalAxis === verticalAxis ? r.reaction_N : null);

@@ -1,4 +1,4 @@
-import {visibleHit} from './advanced/SectionPlanes.jsx';
+import {visibleHit} from './advanced/sectionHit.js';
 import React,{useMemo} from 'react';
 import {Outlines} from '@react-three/drei';
 import {hoverMesh,clearHover,openContext} from './view/meshInteraction.js';

@@ -61,6 +61,41 @@ test('gap: a rest with a gap the pipe never closes carries nothing; with no gap 
   near(row(open, 'SUS', 'B').gap_mm, 100, 'gap shown');
 });
 
+test('an open vertical rest still transfers line-stop and guide loads on a cantilever', async () => {
+  const length = 6000, movementIn = 0.5;
+  const params = { ...COLD.params, deltaT_F: 100 };
+  const solve = (restraint) => runTaskInline('pcd-load-case-support-loads', {
+    model: {
+      nodes: Object.fromEntries([node('A', 0), node('B', length)]),
+      segments: [seg('AB', 'A', 'B', length)],
+      supports: [sup('A', 'anchor', ALL), sup('B', 'rest', { z: true, ...restraint }, { gap_mm: 100 })],
+    },
+    options: { verticalAxis: 'Z', cases: { params, movements_in: { A: { y: movementIn } } } },
+  });
+  const open = row(await solve({}), 'OPE', 'B');
+  const restrained = row(await solve({ x: true, y: true }), 'OPE', 'B');
+  for (const result of [open, restrained]) {
+    assert.equal(result.state, 'lifted off');
+    assert.equal(result.contactAxis, 'z');
+    near(result.F_N.Z, 0, 'no vertical reaction');
+  }
+  assert.deepEqual(open.fixedDofs, []);
+  assert.deepEqual(restrained.fixedDofs, ['x', 'y']);
+
+  const E = params.E_psi * 0.006894757293168;
+  const strain = params.alpha_in_in_F * params.deltaT_F;
+  const delta = movementIn * 25.4;
+  const bore = pipe.od_mm - 2 * pipe.wall_mm;
+  const area = Math.PI * (pipe.od_mm ** 2 - bore ** 2) / 4;
+  const inertia = Math.PI * (pipe.od_mm ** 4 - bore ** 4) / 64;
+  near(open.move_mm.X, strain * length, 'free thermal expansion');
+  near(open.move_mm.Y, delta, 'free lateral translation');
+  near(restrained.move_mm.X, 0, 'line stop suppresses axial movement');
+  near(restrained.move_mm.Y, 0, 'guide suppresses lateral movement');
+  near(restrained.F_N.X, -E * area * strain, 'line-stop reaction');
+  near(restrained.F_N.Y, -3 * E * inertia * delta / length ** 3, 'guide reaction');
+});
+
 test('friction: in OPE each rest slides with mu x N, and the anchor takes their sum', () => {
   const mu = 0.3;
   const model = {
@@ -73,6 +108,7 @@ test('friction: in OPE each rest slides with mu x N, and the anchor takes their 
   for (const id of ['B', 'C', 'D']) {
     const ope = row(r, 'OPE', id);
     assert.equal(ope.state, 'sliding', id);
+    assert.deepEqual(ope.fixedDofs, ['y', 'z'], 'sliding friction does not fix X');
     near(Math.abs(ope.F_N.X), mu * ope.F_N.Z, `friction ${id}`, 1e-6 * ope.F_N.Z);
     assert.ok(ope.F_N.X < 0, `${id} friction resists the growth (+X)`);
     assert.ok(ope.move_mm.X > 0, `${id} grows away from the anchor`);
@@ -80,6 +116,18 @@ test('friction: in OPE each rest slides with mu x N, and the anchor takes their 
   }
   near(row(r, 'OPE', 'A').F_N.X, -sum, 'anchor takes the sum', 1e-6);
   near(r.summary.totalReaction_N, w * 9000, 'SUS total = weight');
+
+  const without = solveLoadCaseSupportLoads(model, { cases: {
+    params: { E_psi: 29.5e6, alpha_in_in_F: 6.5e-6, deltaT_F: 300 }, includeFriction: false,
+  } });
+  assert.equal(without.loadCases.includeFriction, false);
+  for (const id of ['B', 'C', 'D']) {
+    const solved = row(without, 'OPE', id);
+    near(solved.F_N.X, 0, `${id} frictionless axial reaction`);
+    near(solved.F_N.Z, row(r, 'OPE', id).F_N.Z, `${id} retains bearing load`);
+    assert.deepEqual(solved.fixedDofs, ['y', 'z']);
+  }
+  assert.ok(model.supports.slice(1).every(support => support.frictionFactor === mu));
 });
 
 test('OCC: a 0.2 g load along X goes to the anchor when the rests have no friction', () => {
@@ -103,7 +151,11 @@ test('every mock: with no friction and no lift-off, SUS equals the Frame (PCD) w
     const model = { ...filled, supports: filled.supports.map((x) => ({ ...x, frictionFactor: null, gap_mm: null })) };
     const frame = solvePcdFrameSupportLoads(model, { verticalAxis: s.verticalAxis });
     if (frame.supportReactions.some((x) => x.pullsDown)) continue;
-    const r = solveLoadCaseSupportLoads(model, { verticalAxis: s.verticalAxis, cases: { params: s.params, elbows: 'CHORDS' } }); // Frame (PCD) draws corners as chords
+    // An elastic support redistributes weight when the pipe modulus changes.
+    // Match the legacy weight frame's modulus and corner geometry for this comparison.
+    const params = { ...s.params, E_psi: frame.frame.modulusMPa / 0.006894757293168 };
+    const r = solveLoadCaseSupportLoads(model, { verticalAxis: s.verticalAxis,
+      cases: { params, elbows: 'CHORDS', pressureAxialBasis: 'MEMBRANE_ONLY' } });
     for (const f of frame.supportReactions) near(at(r, f.nodeId).knownReaction_N, f.knownReaction_N, `${mock.id} ${f.supportId}`, 1e-6 * Math.max(1, Math.abs(f.knownReaction_N)) + 1e-3);
     assert.ok(frame.summary.knownReaction_N > 0, `${mock.id} has weight`);
     compared.push(mock.id);

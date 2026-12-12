@@ -15,7 +15,7 @@ export function planElbows({nodes,segments,loadCases,verticalAxis}){
   const adjacency=new Map(),candidates=[],sharp=[],arcs=[],trims={},radii=new Map(),angles=new Map();
   for(const s of segments){for(const [id,far] of [[s.startNode,s.endNode],[s.endNode,s.startNode]]){if(!adjacency.has(id))adjacency.set(id,[]);adjacency.get(id).push({s,far});}}
   for(const [corner,legs] of adjacency){
-    if(legs.length!==2||legs.some(l=>!isPipe(l.s)))continue;
+    if(legs.length!==2||legs.some(l=>!isPipe(l.s)||l.s.arc||l.s.rigid))continue;
     const node=nodes[corner],c=node?.pos,ends=legs.map(l=>nodes[l.far]?.pos);
     if(!finitePoint(c)||ends.some(p=>!finitePoint(p)))continue;
     const vectors=ends.map(p=>sub(p,c)),lengths=vectors.map(norm),[u1,u2]=vectors.map(unit);

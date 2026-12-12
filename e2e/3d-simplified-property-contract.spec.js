@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { openScreening } from './calc3d-viewport-helpers.js';
 import propertyFixture from './fixtures/3d-simplified/sketcher-property-contract-run.json' with { type: 'json' };
 
 test.describe('Slice D — 3D Simplified property contract', () => {
@@ -33,6 +34,7 @@ test.describe('Slice D — 3D Simplified property contract', () => {
     await expect(page.getByTestId('3d-simplified-analysis-tab')).toBeVisible();
     await expect(page.getByRole('heading', { name: '3D Simplified Calculation' })).toBeVisible();
 
+    await openScreening(page);
     const summary = page.getByTestId('3d-simplified-imported-model-summary');
     await expect(summary).toContainText(`Nodes: ${propertyFixture.expected.nodes}`);
     await expect(summary).toContainText(`Segments: ${propertyFixture.expected.segments}`);

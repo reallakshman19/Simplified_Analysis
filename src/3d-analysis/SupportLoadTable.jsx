@@ -49,7 +49,7 @@ export default function SupportLoadTable({ supportLoads, open }) {
                 <td className="ws-td font-mono">{support.nodeId}</td>
                 <td className="ws-td font-mono">
                   {support.reaction_N ?? 'Unresolved'}
-                  {support.released && <span className="ml-1 text-amber-300" title="This rest support would pull down, so it is released (the pipe lifts off it).">lifted off</span>}
+                  {support.released && <span className="ml-1 text-amber-300" title="The pipe has lifted off the vertical bearing.">lifted off</span>}
                   {support.notVertical && <span className="ml-1 text-slate-400" title="This support is free in the vertical axis (for example a side guide), so it takes no weight.">not vertical</span>}
                   {support.pullsDown && <span className="ml-1 text-amber-300" title="The frame keeps this support two-way, and it pulls the pipe down. A rest support would lift off; compare three-moment.">pulls down</span>}
                 </td>

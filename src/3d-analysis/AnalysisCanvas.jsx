@@ -1,9 +1,8 @@
-import React, { Suspense, useMemo,useEffect,useRef } from 'react';
+import React, { Suspense, useMemo,useEffect,useRef,useState } from 'react';
 import {observeLabelCollision} from './workspace/labelCollision.js';
 import { Canvas } from '@react-three/fiber';
 import { PerspectiveCamera, OrthographicCamera, GizmoHelper, GizmoViewport } from '@react-three/drei';
-import { Anchor, Box, BoxSelect, Compass, Crosshair, Layers, Maximize2, PenTool, Table, FolderOpen } from 'lucide-react';
-import { useAppStore } from '../store/appStore';
+import { Anchor, Box, BoxSelect, ChartNoAxesCombined, Compass, Crosshair, Eye, Layers, Maximize2 } from 'lucide-react';
 import { useAnalysisStore } from './AnalysisStore';
 import { NodeMesh } from './NodeMesh';
 import { SupportGlyph } from './SupportGlyph.jsx';
@@ -12,7 +11,7 @@ import { Legend } from './view/Legend.jsx';
 import { HoverTip } from './view/HoverTip.jsx';
 import { ContextMenu } from './view/ContextMenu.jsx';
 import { SupportLoadArrows } from './view/SupportLoadArrows.jsx';
-import { SUPPORT_OPTIONS } from './view/supportTool.js';
+import { SUPPORT_OPTIONS, supportOptionLabel } from './view/supportTool.js';
 import { useResultView } from './view/useResultView.js';
 import { PictureButton, ReportCapture } from './professional/ReportCapture.jsx';
 import { ThermalControl, ThermalGrowth } from './professional/ThermalGrowth.jsx';
@@ -22,7 +21,7 @@ import { SectionPlanes } from './advanced/SectionPlanes.jsx';
 import { MeasurementLine } from './advanced/MeasurementPanel.jsx';
 import { useAdvancedView } from './advanced/viewStore.js';
 import { visibility,insideSection } from './advanced/section.js';
-import { EquipmentMarkers,EquipmentControls } from './advanced/EquipmentMarkers.jsx';
+import { EquipmentMarkers, EquipmentControls, PumpMarkers, PumpControls } from './advanced/EquipmentMarkers.jsx';
 import { UnitsControl } from './advanced/UnitsControl.jsx';
 import { ModeShape } from './advanced/ModeShape.jsx';
 import { InstancedStraightPipes } from './advanced/InstancedStraightPipes.jsx';
@@ -40,7 +39,15 @@ import { sharedElbowPlan as planElbows,trimmedEnds } from './view/elbowGeometry.
 import { ElbowMesh } from './ElbowMesh.jsx';
 import { DeflectedShape, DeflectedShapeToggle } from './DeflectedShape.jsx';
 
-export const AnalysisCanvas = () => {
+const toolGroups = [
+  { id: 'camera', label: 'Camera', icon: <Compass size={14} aria-hidden="true" /> },
+  { id: 'edit', label: 'Edit', icon: <BoxSelect size={14} aria-hidden="true" /> },
+  { id: 'display', label: 'Display', icon: <Eye size={14} aria-hidden="true" /> },
+  { id: 'results', label: 'Overlays', icon: <ChartNoAxesCombined size={14} aria-hidden="true" /> },
+];
+
+export const AnalysisCanvas = ({ onProperties, onEquipment, onLoadResult, onRigids, onCatalogRigid }) => {
+  const [toolGroup, setToolGroup] = useState(null);
   const labelContainer=useRef(null),labelMode=useViewOptions(s=>s.labels);
   useEffect(()=>{const el=labelContainer.current;if(el)return observeLabelCollision(el,()=>useViewOptions.getState().labels==='auto');},[labelMode]);
   const isOrtho = useViewOptions(s=>s.ortho), toggleOrtho = useViewOptions(s=>s.toggleOrtho);
@@ -59,13 +66,13 @@ export const AnalysisCanvas = () => {
   const activeTool = useAnalysisStore((s) => s.activeTool);
   const setActiveTool = useAnalysisStore((s) => s.setActiveTool);
   const setCameraViewMode = useAnalysisStore((s) => s.setCameraViewMode);
-  const setActiveTab = useAppStore((s) => s.setActiveTab);
 
   const verticalAxis=useAnalysisStore(s=>s.verticalAxis),loadCases=useAnalysisStore(s=>s.loadCases);
   const grid=useMemo(()=>{let maxOd=0;for(const s of segments){const od=odMm(s);if(Number.isFinite(od))maxOd=Math.max(maxOd,od);}return gridPlacement({points:Object.values(nodes).map(n=>n.pos).filter(finitePoint),verticalAxis,maxOd});},[nodes,segments,verticalAxis]);
   const plan=useMemo(()=>planElbows({nodes,segments,verticalAxis,loadCases}),[nodes,segments,verticalAxis,loadCases]);
   const displayElbowLegs=useMemo(()=>new Set(plan.arcs.flatMap(a=>a.legs)),[plan]);
   const hidden=useAdvancedView(s=>s.hidden),isolated=useAdvancedView(s=>s.isolated),section=useAdvancedView(s=>s.section),demand=useAdvancedView(s=>s.demand);
+  const showHangers=useAdvancedView(s=>s.showHangers),setShowHangers=useAdvancedView(s=>s.setShowHangers);
   const nodeCount=useMemo(()=>Object.keys(nodes).length,[nodes]);
   const labelBudget=useViewOptions(s=>s.labelBudget),setLabelBudget=useViewOptions(s=>s.setLabelBudget),showPipeLabels=useViewOptions(s=>s.showPipeLabels),setShowPipeLabels=useViewOptions(s=>s.setShowPipeLabels);
   const labelsAllowed=useMemo(()=>labelSet(nodes,segments,labelBudget),[nodes,segments,labelBudget]);
@@ -76,108 +83,140 @@ export const AnalysisCanvas = () => {
   const isEmpty = segments.length === 0 || nodeCount === 0;
 
   return (
-    <div ref={labelContainer} data-testid="3d-simplified-viewport" tabIndex={0} aria-label="3D viewport; keyboard shortcuts active when focused" className="flex-1 relative min-w-0 min-h-0 bg-[#020617] overflow-hidden" onPointerDownCapture={e=>{if(e.target?.tagName==='CANVAS')e.currentTarget.focus({preventScroll:true});if(e.button===2)useViewOptions.getState().setRightStart([e.clientX,e.clientY]);}} onPointerMoveCapture={e=>{const v=useViewOptions.getState();if((e.buttons&2)&&v.rightStart&&Math.hypot(e.clientX-v.rightStart[0],e.clientY-v.rightStart[1])>4)v.setRightStart(null);}} onPointerLeave={()=>useViewOptions.getState().setHoverTip(null)} onContextMenu={e=>e.preventDefault()}>
-      {/* Unified CAD Viewport HUD Toolbar */}
+    <div ref={labelContainer} data-testid="3d-simplified-viewport" tabIndex={0} aria-label="3D viewport; keyboard shortcuts active when focused" className="flex-1 relative isolate min-w-0 min-h-0 bg-[#020617] overflow-hidden" onPointerDownCapture={e=>{if(e.target?.tagName==='CANVAS')e.currentTarget.focus({preventScroll:true});if(e.button===2)useViewOptions.getState().setRightStart([e.clientX,e.clientY]);}} onPointerMoveCapture={e=>{const v=useViewOptions.getState();if((e.buttons&2)&&v.rightStart&&Math.hypot(e.clientX-v.rightStart[0],e.clientY-v.rightStart[1])>4)v.setRightStart(null);}} onPointerLeave={()=>useViewOptions.getState().setHoverTip(null)} onContextMenu={e=>e.preventDefault()}>
       <div
-        className="absolute top-3 left-3 right-3 z-20 max-h-[35%] overflow-y-auto flex flex-wrap items-center gap-1 rounded-lg bg-slate-900/90 backdrop-blur-md px-2 py-1.5 border border-slate-700/90"
+        data-testid="3d-simplified-viewport-tools"
+        className="absolute top-2 left-2 right-2 z-[21] flex flex-col max-h-[max(72px,42%)] rounded-lg bg-slate-900/95 backdrop-blur-md border border-slate-700/90"
         style={{ boxShadow: 'var(--ws-shadow-hud)' }}
       >
-        <button
-          type="button"
-          data-testid="3d-simplified-view-fit"
-          onClick={() => setCameraViewMode('auto')}
-          title="Fit entire piping model to viewport"
-          className="ws-btn ws-btn-sm ws-btn-primary"
-        >
-          <Maximize2 size={12} aria-hidden="true" />
-          <span>Auto Center</span>
-        </button>
-        <button
-          type="button"
-          data-testid="3d-simplified-view-selected"
-          onClick={() => setCameraViewMode('selected')}
-          title="Zoom camera to selected node or segment"
-          className="ws-btn ws-btn-sm"
-        >
-          <Crosshair size={12} aria-hidden="true" />
-          <span>Zoom Selected</span>
-        </button>
-        <button
-          type="button"
-          data-testid="3d-simplified-tool-box-zoom" aria-pressed={activeTool==='marquee'} onClick={()=>useAnalysisStore.setState({activeTool:activeTool==='marquee'?'select':'marquee'})}
-          title="Click and drag to box-zoom"
-          className={`ws-btn ws-btn-sm ${activeTool === 'marquee' ? 'ws-btn-danger' : ''}`}
-        >
-          <BoxSelect size={12} aria-hidden="true" />
-          <span>Box zoom</span>
-        </button>
-        <button type="button" data-testid="3d-simplified-tool-box-select" aria-pressed={activeTool==='box-select'} className="ws-btn ws-btn-sm" onClick={()=>useAnalysisStore.setState({activeTool:activeTool==='box-select'?'select':'box-select'})}><BoxSelect size={12}/>Box select</button>
-
-        <div className="w-px h-4 bg-slate-700 mx-0.5" aria-hidden="true" />
-
-        <div className="inline-flex items-center rounded bg-slate-950/80 border border-slate-800 p-0.5 gap-0.5">
-          <button
-            type="button"
-            data-testid="3d-simplified-view-top"
-          onClick={() => setCameraViewMode('top')}
-            className="px-2 py-0.5 rounded text-[11px] font-semibold text-slate-300 hover:text-white hover:bg-slate-800 cursor-pointer"
-          >
-            Top
-          </button>
-          <button
-            type="button"
-            data-testid="3d-simplified-view-front"
-          onClick={() => setCameraViewMode('front')}
-            className="px-2 py-0.5 rounded text-[11px] font-semibold text-slate-300 hover:text-white hover:bg-slate-800 cursor-pointer"
-          >
-            Front
-          </button>
-          <button
-            type="button"
-            data-testid="3d-simplified-view-iso"
-          onClick={() => setCameraViewMode('iso')}
-            className="px-2 py-0.5 rounded text-[11px] font-semibold text-slate-300 hover:text-white hover:bg-slate-800 cursor-pointer"
-          >
-            Iso
-          </button>
-          <button type="button" data-testid="3d-simplified-view-right" onClick={()=>setCameraViewMode('right')} className="px-2 py-0.5 rounded text-[11px] font-semibold text-slate-300 hover:text-white hover:bg-slate-800 cursor-pointer">Right</button>
+        <div className="flex shrink-0 items-center gap-1 px-2 py-1 overflow-x-auto" role="group" aria-label="Viewport tool groups">
+          {toolGroups.map(({ id, label, icon }) => (
+            <button
+              key={id}
+              type="button"
+              data-testid={'3d-simplified-tool-group-' + id}
+              aria-expanded={toolGroup === id}
+              aria-controls={'calc3d-tools-' + id}
+              title={label}
+              className={'ws-btn ws-btn-sm' + (toolGroup === id ? ' ws-btn-primary' : '')}
+              onClick={() => setToolGroup(current => current === id ? null : id)}
+            >
+              {icon}
+              <span>{label}</span>
+            </button>
+          ))}
         </div>
+        <div hidden={toolGroup !== 'camera'} id="calc3d-tools-camera" className="min-h-0 overflow-auto border-t border-slate-700">
+          <div className="flex w-max min-w-full items-center gap-1 px-1.5 py-1.5">
+            <button
+              type="button"
+              data-testid="3d-simplified-view-fit"
+              onClick={() => setCameraViewMode('auto')}
+              title="Fit entire piping model to viewport"
+              className="ws-btn ws-btn-sm ws-btn-primary"
+            >
+              <Maximize2 size={12} aria-hidden="true" />
+              <span>Auto Center</span>
+            </button>
+            <button
+              type="button"
+              data-testid="3d-simplified-view-selected"
+              onClick={() => setCameraViewMode('selected')}
+              title="Zoom camera to selected node or segment"
+              className="ws-btn ws-btn-sm"
+            >
+              <Crosshair size={12} aria-hidden="true" />
+              <span>Zoom Selected</span>
+            </button>
+            <button
+              type="button"
+              data-testid="3d-simplified-tool-box-zoom" aria-pressed={activeTool==='marquee'} onClick={()=>useAnalysisStore.setState({activeTool:activeTool==='marquee'?'select':'marquee'})}
+              title="Click and drag to box-zoom"
+              className={`ws-btn ws-btn-sm ${activeTool === 'marquee' ? 'ws-btn-danger' : ''}`}
+            >
+              <BoxSelect size={12} aria-hidden="true" />
+              <span>Box zoom</span>
+            </button>
 
-        <button
-          type="button"
-          data-testid="3d-simplified-view-ortho" aria-pressed={isOrtho} onClick={toggleOrtho}
-          title="Toggle Orthographic / Perspective projection"
-          className={`ws-btn ws-btn-sm ${isOrtho ? 'ws-btn-success' : ''}`}
-        >
-          {isOrtho ? <Box size={12} aria-hidden="true" /> : <Compass size={12} aria-hidden="true" />}
-          <span>{isOrtho ? 'Ortho' : 'Persp'}</span>
-        </button>
-        <details className="basis-full"><summary className="ws-btn ws-btn-sm">Display / section / results</summary><div className="flex flex-wrap items-center gap-1 py-1"><DeflectedShapeToggle />
-        <ThermalControl />
-        <PictureButton />
-        <SectionControls />
-        <UnitsControl />
-        <EquipmentControls />
-        <label className="text-xs text-slate-300">Symbols <select aria-label="Symbol scale" data-testid="3d-simplified-symbol-scale" className="ws-input" value={scale} onChange={e=>setScale(Number(e.target.value))}>{[.5,1,2,4].map(v=><option key={v} value={v}>×{v}</option>)}</select></label>
-        <label className="text-xs text-slate-300"><input data-testid="3d-simplified-support-tags" type="checkbox" checked={tags} onChange={toggleTags}/> Tags</label><label className="text-xs">Auto label budget <input aria-label="Auto label budget" type="number" min="1" max="500" className="ws-input w-16" value={labelBudget} onChange={e=>setLabelBudget(Number(e.target.value))}/></label><label className="text-xs"><input type="checkbox" checked={showPipeLabels} onChange={e=>setShowPipeLabels(e.target.checked)}/> Selected pipe details</label></div></details>
+            <div className="inline-flex items-center rounded bg-slate-950/80 border border-slate-800 p-0.5 gap-0.5">
+              <button
+                type="button"
+                data-testid="3d-simplified-view-top"
+              onClick={() => setCameraViewMode('top')}
+                className="px-2 py-0.5 rounded text-[11px] font-semibold text-slate-300 hover:text-white hover:bg-slate-800 cursor-pointer"
+              >
+                Top
+              </button>
+              <button
+                type="button"
+                data-testid="3d-simplified-view-front"
+              onClick={() => setCameraViewMode('front')}
+                className="px-2 py-0.5 rounded text-[11px] font-semibold text-slate-300 hover:text-white hover:bg-slate-800 cursor-pointer"
+              >
+                Front
+              </button>
+              <button
+                type="button"
+                data-testid="3d-simplified-view-iso"
+              onClick={() => setCameraViewMode('iso')}
+                className="px-2 py-0.5 rounded text-[11px] font-semibold text-slate-300 hover:text-white hover:bg-slate-800 cursor-pointer"
+              >
+                Iso
+              </button>
+              <button type="button" data-testid="3d-simplified-view-right" onClick={()=>setCameraViewMode('right')} className="px-2 py-0.5 rounded text-[11px] font-semibold text-slate-300 hover:text-white hover:bg-slate-800 cursor-pointer">Right</button>
+            </div>
 
-        <div className="w-px h-4 bg-slate-700 mx-0.5" aria-hidden="true" />
-
-        <button
-          type="button"
-          data-testid="3d-simplified-tool-support" onClick={() => setActiveTool(activeTool === 'support' ? 'select' : 'support')}
-          title="Place or change a support"
-          className={`ws-btn ws-btn-sm ${activeTool === 'support' ? 'ws-btn-danger' : ''}`}
-        >
-          <Anchor size={12} aria-hidden="true" />
-          <span>Support</span>
-        </button>
-        <select aria-label="Support kind" className="ws-select" data-testid="3d-simplified-tool-support-kind" value={supportToolKind} onChange={e=>setSupportToolKind(e.target.value)}>{SUPPORT_OPTIONS.map(k=><option key={k} value={k}>{k||'None'}</option>)}</select>
-        <label className="text-xs">Labels <select className="ws-select" data-testid="3d-simplified-labels" value={labels} onChange={e=>setLabels(e.target.value)}>{['auto','all','supports','none'].map(k=><option key={k}>{k}</option>)}</select></label>
-        <label className="text-xs"><input type="checkbox" data-testid="3d-simplified-show-loads" checked={showLoads} onChange={toggleLoads}/> Loads</label>
-        <button type="button" className="ws-btn ws-btn-sm" data-testid="3d-simplified-undo" disabled={!history.past.length} onClick={undo}>Undo</button>
-        <button type="button" className="ws-btn ws-btn-sm" data-testid="3d-simplified-redo" disabled={!history.future.length} onClick={redo}>Redo</button>
-        <label className="text-xs">History <input className="ws-input w-12" type="number" min="1" max="200" value={history.limit} onChange={e=>setHistoryLimit(Number(e.target.value))}/></label>
+            <button
+              type="button"
+              data-testid="3d-simplified-view-ortho" aria-pressed={isOrtho} onClick={toggleOrtho}
+              title="Toggle Orthographic / Perspective projection"
+              className={`ws-btn ws-btn-sm ${isOrtho ? 'ws-btn-success' : ''}`}
+            >
+              {isOrtho ? <Box size={12} aria-hidden="true" /> : <Compass size={12} aria-hidden="true" />}
+              <span>{isOrtho ? 'Ortho' : 'Persp'}</span>
+            </button>
+          </div>
+        </div>
+        <div hidden={toolGroup !== 'edit'} id="calc3d-tools-edit" className="min-h-0 overflow-auto border-t border-slate-700">
+          <div className="flex w-max min-w-full items-center gap-1.5 px-2 py-1.5">
+            <button type="button" data-testid="3d-simplified-tool-box-select" aria-pressed={activeTool==='box-select'} className="ws-btn ws-btn-sm" onClick={()=>useAnalysisStore.setState({activeTool:activeTool==='box-select'?'select':'box-select'})}><BoxSelect size={12}/>Box select</button>
+            <button
+              type="button"
+              data-testid="3d-simplified-tool-support" onClick={() => setActiveTool(activeTool === 'support' ? 'select' : 'support')}
+              title="Place or change a support"
+              className={`ws-btn ws-btn-sm ${activeTool === 'support' ? 'ws-btn-danger' : ''}`}
+            >
+              <Anchor size={12} aria-hidden="true" />
+              <span>Support</span>
+            </button>
+            <select aria-label="Support kind" className="ws-select" data-testid="3d-simplified-tool-support-kind" value={supportToolKind} onChange={e=>setSupportToolKind(e.target.value)}>{SUPPORT_OPTIONS.map(k=><option key={k} value={k}>{supportOptionLabel(k)}</option>)}</select>
+            <button type="button" className="ws-btn ws-btn-sm" data-testid="3d-simplified-undo" disabled={!history.past.length} onClick={undo}>Undo</button>
+            <button type="button" className="ws-btn ws-btn-sm" data-testid="3d-simplified-redo" disabled={!history.future.length} onClick={redo}>Redo</button>
+            <label className="text-xs">History <input className="ws-input w-12" type="number" min="1" max="200" value={history.limit} onChange={e=>setHistoryLimit(Number(e.target.value))}/></label>
+          </div>
+        </div>
+        <div hidden={toolGroup !== 'display'} id="calc3d-tools-display" className="min-h-0 overflow-auto border-t border-slate-700">
+          <div className="flex flex-wrap items-center gap-1.5 px-2 py-1.5">
+            <SectionControls />
+            <UnitsControl />
+            <label className="text-xs">Labels <select className="ws-select" data-testid="3d-simplified-labels" value={labels} onChange={e=>setLabels(e.target.value)}>{['auto','all','supports','none'].map(k=><option key={k}>{k}</option>)}</select></label>
+            <label className="text-xs text-slate-300">Symbols <select aria-label="Symbol scale" data-testid="3d-simplified-symbol-scale" className="ws-input" value={scale} onChange={e=>setScale(Number(e.target.value))}>{[.5,1,2,4].map(v=><option key={v} value={v}>×{v}</option>)}</select></label>
+            <label className="text-xs text-slate-300"><input data-testid="3d-simplified-support-tags" type="checkbox" checked={tags} onChange={toggleTags}/> Tags</label>
+            <label className="text-xs">Auto label budget <input aria-label="Auto label budget" type="number" min="1" max="500" className="ws-input w-16" value={labelBudget} onChange={e=>setLabelBudget(Number(e.target.value))}/></label>
+            <label className="text-xs"><input type="checkbox" checked={showPipeLabels} onChange={e=>setShowPipeLabels(e.target.checked)}/> Selected pipe details</label>
+          </div>
+        </div>
+        <div hidden={toolGroup !== 'results'} id="calc3d-tools-results" className="min-h-0 overflow-auto border-t border-slate-700">
+          <div className="flex flex-wrap items-center gap-1.5 px-2 py-1.5">
+            <DeflectedShapeToggle />
+            <ThermalControl />
+            <label className="text-xs"><input type="checkbox" data-testid="3d-simplified-show-loads" checked={showLoads} onChange={toggleLoads}/> Loads</label>
+            <EquipmentControls />
+            <PumpControls />
+            {Object.values(nodes).some(node=>node.springMount==='hanger')&&<label className="text-xs"><input type="checkbox" checked={showHangers} onChange={e=>setShowHangers(e.target.checked)}/> Hanger symbols</label>}
+            <PictureButton />
+          </div>
+        </div>
       </div>
 
       {/* Contextual Empty-State Card */}
@@ -196,41 +235,13 @@ export const AnalysisCanvas = () => {
             <h3 className="m-0 mb-1.5 text-sm font-bold text-slate-100">
               No 3D Piping Geometry Loaded
             </h3>
-            <p className="m-0 mb-4 text-xs text-slate-300 leading-relaxed">
-              Import geometry from Home/Viewer, Sketcher, or PCF to begin 3D screening.
-            </p>
-            <div className="flex flex-wrap items-center justify-center gap-2">
-              <button
-                type="button"
-                onClick={() => setActiveTab('home')}
-                className="ws-btn ws-btn-sm ws-btn-primary"
-              >
-                <FolderOpen size={12} aria-hidden="true" />
-                <span>Home / Viewer</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => setActiveTab('sketcher')}
-                className="ws-btn ws-btn-sm"
-              >
-                <PenTool size={12} aria-hidden="true" />
-                <span>Open Sketcher</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => setActiveTab('pcf')}
-                className="ws-btn ws-btn-sm"
-              >
-                <Table size={12} aria-hidden="true" />
-                <span>PCF Table</span>
-              </button>
-            </div>
+            <p className="text-xs text-slate-300">Open a project or choose a sample to get started.</p>
           </div>
         </div>
       )}
 
       <style>{`[data-calc3d-label][data-label-overlap]{visibility:hidden}`}</style>
-      <Canvas frameloop={demand?'demand':'always'}
+      <Canvas className="isolate" frameloop={demand?'demand':'always'}
         onPointerMissed={() => {
           if (activeTool === 'select') clearSelection();
         }}
@@ -263,7 +274,7 @@ export const AnalysisCanvas = () => {
             {Object.entries(visible.nodes).filter(([,n])=>insideSection(n.pos,section)).map(([id, n]) => (
               <NodeMesh key={id} id={id} pos={n.pos} type={n.type} label={n.label} nodeCount={nodeCount} autoLabel={labelsAllowed.has(id)} />
             ))}
-            {Object.entries(visible.nodes).filter(([,n])=>insideSection(n.pos,section)).map(([id, n]) => <SupportGlyph key={`g-${id}`} id={id} node={n} />)}
+            {Object.entries(visible.nodes).filter(([,n])=>insideSection(n.pos,section)).map(([id, n]) => <SupportGlyph key={`g-${id}`} id={id} node={n} onProperties={onProperties} />)}
             <InstancedStraightPipes rows={batch.rows} />
             {batch.individual.map((s) => {
               const startNode = nodes[s.startNode];
@@ -285,16 +296,17 @@ export const AnalysisCanvas = () => {
             <ThermalGrowth />
             <MeasurementLine />
             <EquipmentMarkers />
+            <PumpMarkers nodes={visible.nodes} section={section} onSelect={onEquipment} />
             <ModeShape />
             <ReportCapture displaySegments={[...segments.map(s=>({...s,compType:s.compType==='ELBOW'&&displayElbowLegs.has(s.id)?'PIPE':s.compType})),...plan.arcs.map(()=>({compType:'ELBOW'}))]} />
-            <SupportLoadArrows />
+            <SupportLoadArrows onSelect={onLoadResult} />
           </group>
         </Suspense>
       </Canvas>
       <BoxOverlay />
       {comparison?<div className="absolute bottom-2 left-2 z-10 bg-slate-900 text-xs p-2">Ratio change B−A · {comparison.category}<br/><span className="text-red-300">Increase</span> · <span className="text-blue-300">Decrease</span> · Grey: unchanged/missing (see table)</div>:<Legend displaySegments={[...segments.map(s=>({...s,compType:s.compType==='ELBOW'&&displayElbowLegs.has(s.id)?'PIPE':s.compType})),...plan.arcs.map(()=>({compType:'ELBOW'}))]} />}
       <HoverTip />
-      <ContextMenu />
+      <ContextMenu onRigids={onRigids} onCatalogRigid={onCatalogRigid} />
     </div>
   );
 };

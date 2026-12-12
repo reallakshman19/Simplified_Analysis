@@ -67,6 +67,7 @@ export default function LoadCaseEditor({ isSI }) {
             onValue={(value) => edit({ pressure: { value } })}
             onUnit={(unit) => edit({ pressure: { value: fromPsig(toPsig(pressure), unit), unit } })} />
         </div>
+        {pressure.axialBasis === 'MEMBRANE_ONLY' && <p className="text-slate-400">Pressure contributes membrane stress. Axial pressure elongation is omitted.</p>}
         <div className="flex flex-wrap items-center gap-2">
           <label className="flex items-center gap-1.5">
             <input data-testid="3d-simplified-case-occ-enabled" type="checkbox" checked={occ.enabled} onChange={(e) => edit({ occasional: { enabled: e.target.checked } })} />

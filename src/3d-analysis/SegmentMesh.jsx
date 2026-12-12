@@ -1,11 +1,11 @@
 import { segmentById } from './advanced/modelIndex.js';
-import { visibleHit } from './advanced/SectionPlanes.jsx';
+import { visibleHit } from './advanced/sectionHit.js';
 import React, { useState } from 'react';
 import * as THREE from 'three';
 import { Html,Outlines } from '@react-three/drei';
 import {pipeLabel} from './workspace/labelPolicy.js';
 import {useViewOptions} from './view/viewOptions.js';
-import {movementOfSegment,moveColor,legRatio} from './view/resultView.js';
+import {movementOfSegment,moveColor,legRatio,TYPE_COLORS} from './view/resultView.js';
 import {hoverMesh,clearHover,openContext} from './view/meshInteraction.js';
 import { useAnalysisStore } from './AnalysisStore';
 
@@ -19,6 +19,18 @@ const COLORS = {
   REDUCER: '#fcd34d', // Light Yellow
   SUPPORT: '#94a3b8' // Light Slate
 };
+
+function buildArcCurve(arc, start, end, mid, quaternion) {
+  if (!Array.isArray(arc?.centerMm) || !Array.isArray(arc.normal) || !Number.isFinite(arc.sweepRad)) return null;
+  const center = new THREE.Vector3(...arc.centerMm);
+  const normal = new THREE.Vector3(...arc.normal).normalize();
+  const radial = start.clone().sub(center);
+  if (radial.clone().applyAxisAngle(normal, arc.sweepRad).add(center).distanceTo(end) > 1e-4) return null;
+  const inverseRotation = quaternion.clone().invert();
+  const points = Array.from({ length: 19 }, (_, index) => radial.clone()
+    .applyAxisAngle(normal, index * arc.sweepRad / 18).add(center).sub(mid).applyQuaternion(inverseRotation));
+  return new THREE.CatmullRomCurve3(points);
+}
 
 export const SegmentMesh = ({ id, startPos, endPos, compType, length_in, view, comparisonColor }) => {
   const [hovered, setHovered] = useState(false);
@@ -37,12 +49,20 @@ export const SegmentMesh = ({ id, startPos, endPos, compType, length_in, view, c
   const endVec = new THREE.Vector3(...endPos);
   const diff = new THREE.Vector3().subVectors(endVec, startVec);
   const length = diff.length();
+  const pointFlange = compType === 'FLANGE' && length === 0;
+  const direction = pointFlange ? new THREE.Vector3(
+    segmentData?.axis === 'X' ? 1 : 0,
+    !['X', 'Z'].includes(segmentData?.axis) ? 1 : 0,
+    segmentData?.axis === 'Z' ? 1 : 0
+  ) : diff.clone().normalize();
   const mid = startVec.clone().add(diff.clone().multiplyScalar(0.5));
 
   const quaternion = new THREE.Quaternion().setFromUnitVectors(
     new THREE.Vector3(0, 1, 0),
-    diff.clone().normalize()
+    direction
   );
+  const arc = segmentData?.arc;
+  const curve = buildArcCurve(arc, startVec, endVec, mid, quaternion);
 
   const legResults = useAnalysisStore(s => s.legResults);
   const params = useAnalysisStore(s => s.params);
@@ -50,7 +70,7 @@ export const SegmentMesh = ({ id, startPos, endPos, compType, length_in, view, c
   const codeRatio = useAnalysisStore(s => (s.calcMethod === 'CODE_PCD' ? s.codeStress?.ratios?.[id] : undefined));
   const byCode = useAnalysisStore(s => s.calcMethod === 'CODE_PCD');
 
-  let baseColor = COLORS[compType] || COLORS.PIPE;
+  let baseColor = segmentData?.rigid ? TYPE_COLORS.RIGID : COLORS[compType] || COLORS.PIPE;
 
   if (colorMode === 'stress' && byCode) {
       if (Number.isFinite(codeRatio)) baseColor = codeRatio < 0.5 ? '#32cd32' : codeRatio < 1.0 ? '#ffff00' : '#ff0000';
@@ -76,6 +96,7 @@ export const SegmentMesh = ({ id, startPos, endPos, compType, length_in, view, c
 
   // Dynamic radius based on segment OD if available, otherwise fallback to 80
   const radius = segmentData?.od_in ? (segmentData.od_in * 25.4) / 2 : 80;
+  const outletRadius = segmentData?.reducerOutlet?.od_mm > 0 ? segmentData.reducerOutlet.od_mm / 2 : radius;
 
   return (
     <group position={mid} quaternion={quaternion}>
@@ -84,8 +105,9 @@ export const SegmentMesh = ({ id, startPos, endPos, compType, length_in, view, c
         onClick={(e) => {
           if(!visibleHit(e))return;
           e.stopPropagation();
-          if(activeTool==='support'){const kind=useViewOptions.getState().supportToolKind;if(kind&&e.point)splitSegmentAtPoint(id,e.point,kind);}
-          else if (activeTool === 'anchor') {
+          const tool = useAnalysisStore.getState().activeTool;
+          if(tool==='support'){const kind=useViewOptions.getState().supportToolKind;if(kind&&e.point)splitSegmentAtPoint(id,e.point,kind);}
+          else if (tool === 'anchor') {
               if (e.point) splitSegmentAtPoint(id, e.point);
           } else {
               toggleSegmentSelection(id, e.shiftKey || e.ctrlKey || e.metaKey);
@@ -105,7 +127,9 @@ export const SegmentMesh = ({ id, startPos, endPos, compType, length_in, view, c
           if (activeTool === 'anchor') document.body.style.cursor = 'default';
         }}
       >
-        <cylinderGeometry args={[radius, radius, length, 16]} />
+        {curve ? <tubeGeometry args={[curve, 36, radius, 16, false]} />
+          : pointFlange ? <cylinderGeometry args={[radius * 1.3, radius * 1.3, radius * 0.22, 24]} />
+            : <cylinderGeometry args={[outletRadius, radius, length, 16]} />}
         <meshStandardMaterial color={color} roughness={0.3} metalness={0.2} emissive={hovered||browserHover?'#444444':'#000000'} />
         {isSelected&&<Outlines color="white" thickness={3}/>}
       </mesh>

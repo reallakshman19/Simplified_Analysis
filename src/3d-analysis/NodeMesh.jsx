@@ -4,7 +4,7 @@ import {nodeRadius,labelVisible} from './view/resultView.js';
 import {supportKind} from './model/supportPresets.js';
 import {hoverMesh,clearHover,openContext} from './view/meshInteraction.js';
 import {upVector} from './view/cameraMath.js';
-import { visibleHit } from './advanced/SectionPlanes.jsx';
+import { visibleHit } from './advanced/sectionHit.js';
 import React, { useState } from 'react';
 import { Html, Outlines } from '@react-three/drei';
 import { useAnalysisStore } from './AnalysisStore';
@@ -37,8 +37,9 @@ export const NodeMesh = ({ id, pos, type, label, nodeCount, autoLabel }) => {
   const handleClick = (e) => {
       if(!visibleHit(e))return;
       e.stopPropagation();
-      if(activeTool==='support'){useAnalysisStore.getState().setNodeSupport(id,{type:useViewOptions.getState().supportToolKind});setSelectedNode(id);}
-      else if (activeTool === 'anchor' && type !== 'anchor') {
+      const store = useAnalysisStore.getState();
+      if(store.activeTool==='support'){store.setNodeSupport(id,{type:useViewOptions.getState().supportToolKind});setSelectedNode(id);}
+      else if (store.activeTool === 'anchor' && type !== 'anchor') {
           convertNodeToAnchor(id);
       } else {
           setSelectedNode(id);

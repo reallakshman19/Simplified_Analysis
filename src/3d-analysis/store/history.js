@@ -1,11 +1,11 @@
-const FIELDS=['nodes','segments','fittingData','params','calcMethod','forceConvention','ignoreShortDrops','frictionFactor','expansionRule','verticalAxis','supportLoadMethod','includeSIF','nozzleLoadBasis','weightDefaults','loadCases','codeBasis','flangeCheck','modes'];
+const FIELDS=['nodes','segments','fittingData','params','calcMethod','forceConvention','ignoreShortDrops','frictionFactor','expansionRule','verticalAxis','supportLoadMethod','includeSIF','nozzleLoadBasis','weightDefaults','loadCases','codeBasis','flangeCheck','equipmentConfig','compatibility','modes'];
 export const snapshot=s=>structuredClone(Object.fromEntries(FIELDS.filter(k=>s[k]!==undefined).map(k=>[k,s[k]])));
 export const equal=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
 export const createHistory=(limit=50)=>({past:[],future:[],limit});
 export const push=(h,before,after)=>equal(before,after)?h:{...h,past:[...h.past,structuredClone(before)].slice(-h.limit),future:[]};
 export function undo(h,current){if(!h.past.length)return null;return {state:structuredClone(h.past.at(-1)),history:{...h,past:h.past.slice(0,-1),future:[structuredClone(current),...h.future]}};}
 export function redo(h,current){if(!h.future.length)return null;return {state:structuredClone(h.future[0]),history:{...h,past:[...h.past,structuredClone(current)].slice(-h.limit),future:h.future.slice(1)}};}
-const EDITS=['convertNodeToAnchor','setAnchorMovement','setNodeSupport','setNodeSupports','setAnchorNozzle','setNodes','setSegments','setIncludeSIF','setExpansionRule','setCalcMethod','setForceConvention','setIgnoreShortDrops','setFrictionFactor','setSupportLoadMethod','setNozzleLoadBasis','setWeightDefaults','setVerticalAxis','setCodeBasis','setFlangeCheck','setModes','setLoadCases','setParams','moveNode','adjustSegmentDelta','updateSegmentProperty','splitSegmentAtPoint','splitSegment','deleteNode'];
+const EDITS=['convertNodeToAnchor','setAnchorMovement','setNodeSupport','setNodeSupports','setAnchorNozzle','setNodes','setSegments','setIncludeSIF','setExpansionRule','setCalcMethod','useBeamElementFEA','convertLegacyGeometry','setForceConvention','setIgnoreShortDrops','setFrictionFactor','setSupportLoadMethod','setNozzleLoadBasis','setWeightDefaults','setVerticalAxis','setCodeBasis','setFlangeCheck','setEquipmentConfig','setModes','setLoadCases','setParams','moveNode','adjustSegmentDelta','updateSegmentProperty','setSegmentRigid','placeCatalogRigid','splitSegmentAtPoint','splitSegment','deleteNode'];
 const LOADS=['loadCalc3DProject','importFromCanonicalGeometry','importFromUxmlResult','importFromSketcher'];
 export function installHistory(store){
  const get=store.getState,set=store.setState;let depth=0;

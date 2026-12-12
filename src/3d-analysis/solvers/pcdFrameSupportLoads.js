@@ -25,6 +25,7 @@ function plainNotes(warnings = []) {
 
 export const PCD_FRAME_ENGINE = Object.freeze({
   methodId: PCD_FRAME_METHOD_ID,
+  exactRigids: true,
   upstreamMethod: 'PipeComponentData spatial-frame-3d',
   solve(geometry, settings) {
     const run = runPcdSolver('spatial-frame-3d', { geometry, settings });

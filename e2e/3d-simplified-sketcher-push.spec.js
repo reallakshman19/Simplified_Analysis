@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { openScreening } from './calc3d-viewport-helpers.js';
 import minimalPipeRun from './fixtures/3d-simplified/minimal-sketcher-pipe-run.json' with { type: 'json' };
 
 function countSupportsFromFixture(sketcher) {
@@ -48,6 +49,7 @@ test.describe('Slice C — 2D Sketcher push to 3D Simplified Calculation', () =>
     const expectedSegments = minimalPipeRun.sketcher.segments.length;
     const expectedSupports = countSupportsFromFixture(minimalPipeRun.sketcher);
 
+    await openScreening(page);
     const summary = page.getByTestId('3d-simplified-imported-model-summary');
 
     await expect(summary).toContainText(`Nodes: ${expectedNodes}`);

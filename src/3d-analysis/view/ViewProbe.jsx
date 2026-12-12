@@ -15,7 +15,7 @@ export function ViewProbe(){
       renderStats:()=>({calls:gl.info.render.calls,triangles:gl.info.render.triangles}),
       loads:()=>{const rows=[];scene.traverse(o=>{if(o.userData?.supportLoad)rows.push({node:o.userData.supportLoad,F_N:o.userData.force});});return rows;},
       elbows:()=>{const p=planElbows(useAnalysisStore.getState());return [...p.arcs.map(a=>({corner:a.corner,R_mm:a.R_mm,angle_deg:a.angleRad*180/Math.PI,drawn:'arc',solverReason:a.solverReason})),...p.sharp.map(a=>({...a,drawn:'sharp'}))];},
-      supports:()=>{const s=useAnalysisStore.getState(),scale=useViewOptions.getState().symbolScale;return Object.entries(s.nodes).flatMap(([id,node])=>{const d=supportDisplay({...s,id,node,scale});if(!d)return [];const p=d.parts[0];const relative=p?.center??(p?.from&&p?.to?p.from.map((x,i)=>(x+p.to[i])/2):[0,0,0]);return [{node:id,kind:d.kind,parts:d.parts,screen:project(node.pos.map((x,i)=>x+relative[i]))}];});},
+      supports:()=>{const s=useAnalysisStore.getState(),scale=useViewOptions.getState().symbolScale;return Object.entries(s.nodes).flatMap(([id,node])=>{const d=supportDisplay({...s,id,node,scale});if(!d)return [];const p=d.parts.find(part=>part.type==='plate')??d.parts[0];const relative=p?.center??(p?.from&&p?.to?p.from.map((x,i)=>(x+p.to[i])/2):[0,0,0]);return [{node:id,kind:d.kind,parts:d.parts,screen:project(node.pos.map((x,i)=>x+relative[i]))}];});},
     };return()=>{delete window.__SIMPLIFIED_ANALYSIS_VIEW__;};
   },[camera,size,controls,scene,gl]);return null;
 }

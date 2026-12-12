@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { openScreening } from './calc3d-viewport-helpers.js';
 import fixture from './fixtures/3d-simplified/component-placement-diagnostic-run.json' with { type: 'json' };
 
 test.describe('Slice S — component placement clamp diagnostics', () => {
@@ -57,6 +58,7 @@ test.describe('Slice S — component placement clamp diagnostics', () => {
       fixture.expected.validationStatus
     );
 
+    await openScreening(page);
     const modelSummary = page.getByTestId('3d-simplified-imported-model-summary');
     await expect(modelSummary).toContainText(`Nodes: ${fixture.expected.nodes}`);
     await expect(modelSummary).toContainText(`Segments: ${fixture.expected.segments}`);

@@ -3,6 +3,7 @@ export const REPORT_3D_SIMPLIFIED_SCHEMA_VERSION = '3d-simplified-report-v1';
 import { pictureMarkdown } from '../professional/reportPicture.js';
 
 import { coverageMessage } from '../advanced/windCoverage.js';
+import { equipmentMarkdownLines, equipmentTableOf } from './equipmentReport.js';
 function text(value, fallback = '') {
   const normalized = String(value ?? '').trim();
   return normalized || fallback;
@@ -138,6 +139,7 @@ export function create3DSimplifiedReport({
   gc3dDiagnostics,
   calcMethod = null,
   nozzleChecks = [],
+  equipmentLoads = null,
   modes = null,
   codeStress = null,
   picture = null,
@@ -147,6 +149,7 @@ export function create3DSimplifiedReport({
   const formulaIds = collectFormulaIds(supportLoads);
   const componentPlacementTable = collectComponentPlacementTable(model);
   const placementDiagnostics = collectComponentPlacementDiagnostics(componentPlacementTable);
+  const equipmentTable = equipmentTableOf(equipmentLoads);
 
   const diagnostics = [
     ...(gc3dDiagnostics || []),
@@ -172,6 +175,7 @@ export function create3DSimplifiedReport({
         mistRatio: c.mist.interactionRatio, mistStatus: c.mist.status, vendorRatio: c.vendor.ratio, vendorStatus: c.vendor.status, vendorCompared: c.vendor.compared,
       })),
     } : {}),
+    ...(equipmentTable ? { equipmentTable } : {}),
 
     // S10: Modes (PCD), only when run for this model (Advanced; added field).
     ...(modes?.modes?.length ? {
@@ -271,6 +275,8 @@ export function create3DSimplifiedReportMarkdown(report = {}) {
     }
     lines.push('');
   }
+
+  lines.push(...equipmentMarkdownLines(report.equipmentTable));
 
   if (report.windCoverage) { lines.push('## Code-stress wind coverage', '', coverageMessage(report.windCoverage) || 'Wind coverage: complete.', ''); }
   if (report.supportWindCoverage) {

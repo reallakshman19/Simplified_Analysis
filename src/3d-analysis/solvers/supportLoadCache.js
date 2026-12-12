@@ -12,23 +12,24 @@ const KEEP = 12;
 const cache = new Map();
 let solves = 0;
 
-// `cases` only for Load cases (PCD) (step S6a): the other methods' keys are as before.
-const keyOf = (model, { method = DEFAULT_SUPPORT_LOAD_METHOD, verticalAxis = 'Z', weightDefaults = null, cases } = {}) => JSON.stringify(cases === undefined ? [method, verticalAxis, weightDefaults ?? null, model] : [method, verticalAxis, weightDefaults ?? null, model, cases]);
+// Case settings and requested specialist projections are part of a load-case worker's inputs.
+const keyOf = (model, { method = DEFAULT_SUPPORT_LOAD_METHOD, verticalAxis = 'Z', weightDefaults = null, cases, flange, equipment } = {}) =>
+  JSON.stringify([method, verticalAxis, weightDefaults ?? null, model, cases ?? null, flange ?? null, equipment ?? null]);
 const remember = (key, result) => {
   cache.delete(key);
   cache.set(key, result);
   if (cache.size > KEEP) cache.delete(cache.keys().next().value);
 };
 
-export function solveSupportLoadsCached(model = {}, { method = DEFAULT_SUPPORT_LOAD_METHOD, verticalAxis = 'Z', weightDefaults = null, cases } = {}) {
-  const key = keyOf(model, { method, verticalAxis, weightDefaults, cases });
+export function solveSupportLoadsCached(model = {}, options = {}) {
+  const key = keyOf(model, options);
   if (cache.has(key)) {
     const hit = cache.get(key);
     cache.delete(key);
     cache.set(key, hit);
     return hit;
   }
-  const result = solveSupportLoads(model, { method, verticalAxis, weightDefaults });
+  const result = solveSupportLoads(model, options);
   solves += 1;
   remember(key, result);
   return result;

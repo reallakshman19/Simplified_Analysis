@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { closeScreening, openResultDetail, openScreening } from './calc3d-viewport-helpers.js';
 import fixture from './fixtures/3d-simplified/component-split-placement-run.json' with { type: 'json' };
 
 test.describe('Slice N — real Sketcher component placement/splitting', () => {
@@ -107,8 +108,10 @@ test.describe('Slice N — real Sketcher component placement/splitting', () => {
     await page.getByTestId('sketcher-push-to-3d-simplified').click();
 
     await expect(page.getByTestId('3d-simplified-analysis-tab')).toBeVisible();
+    await page.getByTestId('3d-simplified-support-load-method').selectOption('THREE_MOMENT');
     await expect(page.getByRole('heading', { name: '3D Simplified Calculation' })).toBeVisible();
 
+    await openScreening(page);
     const modelSummary = page.getByTestId('3d-simplified-imported-model-summary');
 
     await expect(modelSummary).toContainText(`Nodes: ${fixture.expected.nodes}`);
@@ -127,6 +130,8 @@ test.describe('Slice N — real Sketcher component placement/splitting', () => {
       `Component weights assigned: ${fixture.expected.componentWeightsAssigned}`
     );
 
+    await closeScreening(page);
+    await openResultDetail(page, 'Support Reactions');
     const supportSummary = page.getByTestId('3d-simplified-support-load-summary');
 
     await expect(supportSummary.locator(`[title="${fixture.expected.methodId}"]`)).toHaveCount(1); // method ID is the note title

@@ -11,12 +11,13 @@ import { build3DSimplifiedModelContract, validate3DSimplifiedModelContract, buil
 import { solveSupportLoadsCached } from '../solvers/supportLoadCache.js';
 import { supportLoadOptionsOf, pressureMPaOf } from './supportLoadOptions.js';
 import { cancelBackgroundSupportLoads, startBackgroundSupportLoads } from './backgroundSupportLoads.js';
-import { cancelNozzleRun, startNozzleChecks } from './backgroundNozzleChecks.js';
-import { cancelFlangeRun, startFlangeChecks } from './backgroundFlangeChecks.js';
+import { cancelNozzleRun, checkNozzlesWithFrame, startNozzleChecks } from './backgroundNozzleChecks.js';
+import { cancelFlangeRun, flangeIdsOf, flangeScreenOptionsOf, startFlangeChecks } from './backgroundFlangeChecks.js';
 import { CALC_METHODS, isLumpedMethod, isCodeStressMethod, applyForceConventionToLegs, runLumpedMethodFor3DCalc } from '../../core/solvers/gc3d/calcMethods.js';
 import { startCodeStress, codeStressOf, cancelCodeStressRun } from './codeStressRun.js';
 import { solveByTopologyRouterSync } from '../../core/solvers/routing/solveByTopologyRouter.js';
-import { beginViewRun, completeViewRun } from '../professional/runStatus.js';
+import { beginViewRun, completeViewRun, isCurrentViewRun } from '../professional/runStatus.js';
+import { viewNow } from '../view/viewClock.js';
 import { create3DSimplifiedReport } from '../reporting/create3DSimplifiedReport.js';
 
 export { lastBackgroundRun } from './backgroundSupportLoads.js';
@@ -39,10 +40,22 @@ export function createRunAnalysis(set, get) {
     cancelNozzleRun();
     cancelFlangeRun();
     cancelCodeStressRun();
-    const revision = (get().analysisRevision || 0) + 1;
-    set(s=>({ analysisRevision: revision, backgroundRun: null, viewSupportLoads: null, viewRun: beginViewRun({...s,analysisRevision:revision},performance.now()) }));
+    const state = get();
+    const revision = (state.analysisRevision || 0) + 1;
+    if (state.compatibility?.mode === 'preview') {
+      set({
+        analysisRevision: revision, viewRun: null, overallResult: null, solverDiagnostics: [], legResults: [], nodeResults: [], criticalNode: null, lumpedResult: null,
+        backgroundRun: null, viewSupportLoads: null, codeStress: null, equipmentLoads: null, flangeChecks: null, nozzleChecks: null, modesResult: null,
+      });
+      useAppStore.getState().markResultsStale();
+      return;
+    }
+    const viewRun = beginViewRun({ ...state, analysisRevision: revision }, viewNow());
+    const current = () => isCurrentViewRun(viewRun, get());
+    set({ analysisRevision: revision, backgroundRun: null, viewSupportLoads: null, codeStress: null, nozzleChecks: null, flangeChecks: null, equipmentLoads: null, viewRun });
+    if (!current()) return;
     get().clearLog();
-    const { nodes, segments, params, includeSIF, fittingData, importDiagnostics, expansionRule, calcMethod, forceConvention, ignoreShortDrops, frictionFactor, verticalAxis } = get();
+    const { nodes, segments, params, includeSIF, fittingData, importDiagnostics, expansionRule, calcMethod, forceConvention, ignoreShortDrops, frictionFactor, verticalAxis } = state;
     const resolvedSettings = useAppStore.getState().getResolvedEngineeringSettings();
     const lumped = isLumpedMethod(calcMethod);
     // Per-leg short-drop option: only sent when on, so default payloads stay as before.
@@ -63,7 +76,7 @@ export function createRunAnalysis(set, get) {
     let lumpedResult = null;
     if (lumped) {
       lumpedResult = runLumpedMethodFor3DCalc({ nodes, segments }, {
-        params, methodId: calcMethod, forceConvention, frictionFactor, ignoreShortDrops,
+        params, methodId: calcMethod, forceConvention, frictionFactor: state.loadCases?.includeFriction === false ? 0 : frictionFactor, ignoreShortDrops,
         shortDropLimit_ft: resolvedSettings.shortDropLimit_ft,
       });
       result = {
@@ -85,6 +98,19 @@ export function createRunAnalysis(set, get) {
     const modelBlocksResult = (result.status === 'PASSED' && validation?.status !== 'READY') ||
         (['SCREENING_ONLY', 'BRANCH_SCREENING_ONLY'].includes(result.status) && validation?.status === 'BLOCKED');
     const res = result.results || {};
+    const supportLoadOptions = supportLoadOptionsOf(state);
+    const usesLoadCases = supportLoadOptions.method === 'LOAD_CASES_PCD';
+    const sharesStress = usesLoadCases && isCodeStressMethod(calcMethod);
+    const sharesNozzle = usesLoadCases && state.nozzleLoadBasis === 'LOAD_CASES_PCD';
+    const flangeIds = flangeIdsOf(model);
+    const sharesFlange = usesLoadCases && state.flangeCheck?.basis === 'LOAD_CASES_PCD' && flangeIds.length > 0;
+    if (sharesFlange) supportLoadOptions.flange = { ...flangeScreenOptionsOf(state), ids: flangeIds };
+    const hasEquipment = usesLoadCases && state.equipmentConfig?.connections.length > 0;
+    if (hasEquipment) supportLoadOptions.equipment = state.equipmentConfig;
+    const nozzleInputs = {
+      nodes, segments, params, legResults: res.legResults || [], lumped: lumpedResult,
+      pressure_MPa: pressureMPaOf(state.loadCases),
+    };
 
     // Vessel nozzle checks at anchors marked as nozzles (step 4). With the frame load basis
     // (S3b) they run in the background and land later through settle().
@@ -95,24 +121,34 @@ export function createRunAnalysis(set, get) {
       // A nozzle that exceeds fails the calculation, as in the former 3D Solver.
       const status = nozzle.status === 'FAIL' ? 'FAILED' : modelBlocksResult ? 'NOT_QUALIFIED' : result.status;
       shown = { nozzle, status, diagnostics };
-      set({ nozzleChecks: nozzle.checks.length ? nozzle.checks : null, overallResult: hasGeometry ? status : null, solverDiagnostics: hasGeometry ? diagnostics : [] });
+      return { nozzleChecks: nozzle.checks.length ? nozzle.checks : null, overallResult: hasGeometry ? status : null, solverDiagnostics: hasGeometry ? diagnostics : [] };
     };
-    const publish = () => {
-      set(s=>({viewRun:completeViewRun(s.viewRun,s,performance.now())}));
-      const { nozzle, status, diagnostics } = shown;
+    const publish = (results = {}) => {
+      if (!current()) return;
+      const equipmentLoads = results.equipmentLoads ?? get().equipmentLoads;
+      const { nozzle } = shown;
+      let { status, diagnostics } = shown;
+      if (equipmentLoads?.status === 'FAILED') {
+        status = 'FAILED';
+        diagnostics = [...diagnostics, { severity: 'ERROR', code: 'EQUIPMENT_LOAD_CHECK_EXCEEDED', message: 'An equipment connection exceeded a screening limit.', data: {} }];
+        results = { ...results, overallResult: status, solverDiagnostics: diagnostics };
+      }
+      set(s => ({ ...results, viewRun: completeViewRun(s.viewRun, { ...s, ...results }, viewNow()) }));
+      if (!current()) return;
       const nozzleResult = nozzle.checks.length ? { nozzleChecks: nozzle.checks, nozzleStatus: nozzle.status } : {};
       const report = create3DSimplifiedReport({
         model, supportLoads, validation, gc3dStatus: status, gc3dDiagnostics: diagnostics,
         calcMethod: { id: calcMethod, label: CALC_METHODS.find((m) => m.id === calcMethod)?.label, short: CALC_METHODS.find((m) => m.id === calcMethod)?.short, forceConvention },
         nozzleChecks: nozzle.checks,
+        equipmentLoads,
         codeStress: isCodeStressMethod(calcMethod) ? get().codeStress : null,
         summary: build3DSimplifiedModelSummary(model), propertySummary: build3DSimplifiedPropertySummary(model),
       });
       publishActiveReportContext({
         title: '3D Simplified Calculation', moduleId: '3d-guided-cantilever',
-        input: { ...payload, model },
+        input: { ...payload, model, ...(state.loadCases?.includeFriction === false ? { includeFriction: false } : {}), ...(hasEquipment ? { equipmentConfig: state.equipmentConfig } : {}) },
         result: {
-          ...result, ...nozzleResult, status, results: { ...res, overallResult: status },
+          ...result, ...nozzleResult, ...(equipmentLoads ? { equipmentLoads } : {}), status, results: { ...res, overallResult: status },
           engineeringDataSource: {
             pipeDataSource: resolvedSettings.pipeDataSource,
             materialDataSource: resolvedSettings.materialDataSource,
@@ -123,14 +159,13 @@ export function createRunAnalysis(set, get) {
         },
       });
     };
-    settle(hasGeometry
-      ? startNozzleChecks({
-        nodes, segments, params, legResults: res.legResults || [], lumped: lumped ? lumpedResult : null,
-        basis: get().nozzleLoadBasis, model, verticalAxis, weightDefaults: get().weightDefaults, pressure_MPa: pressureMPaOf(get().loadCases), elbows: get().loadCases?.elbows ?? 'ARCS',
-        current: () => get().analysisRevision === revision,
-        onDone: (nozzle) => { settle(nozzle); if (supportLoads) publish(); },
-      })
-      : { checks: [], diagnostics: [], status: null });
+    const runNozzle = (shared) => startNozzleChecks({
+      ...nozzleInputs, basis: state.nozzleLoadBasis, model, verticalAxis, weightDefaults: state.weightDefaults, elbows: state.loadCases?.elbows ?? 'ARCS',
+      includeFriction: state.loadCases?.includeFriction,
+      current, shared, onDone: (nozzle) => publish(settle(nozzle)),
+    });
+    if (!current()) return;
+    set(settle(hasGeometry ? runNozzle(sharesNozzle) : { checks: [], diagnostics: [], status: null }));
 
     set({
         activeSolver: selectedSolver,
@@ -140,21 +175,41 @@ export function createRunAnalysis(set, get) {
         criticalNode: res.criticalNode || null,
         debugLog: [...get().debugLog, ...(res.debugLog || [])]
     });
-    startFlangeChecks({ get, set, revision, model }); // S8a: in the worker; lands in flangeChecks
-    // Stress method "B31.3 code stress": the load-case solve, shared with Load cases (PCD) support loads.
-    const sharesLoads = startCodeStress({ get, set, revision, model, onDone: () => { if (supportLoads) publish(); } });
+    if (!current()) return;
     if (!model) {
       useAppStore.getState().markResultsStale();
       return;
     }
-    const supportLoadOptions = supportLoadOptionsOf(get());
-    const publishLoads = (loads) => {
+    startFlangeChecks({ state, set, current, model, shared: sharesFlange });
+    if (!current()) return;
+    if (!sharesStress) startCodeStress({ state, set, current, model, onDone: () => publish() });
+    if (!current()) return;
+    const publishLoads = (loads, run) => {
       supportLoads = loads;
-      set({ viewSupportLoads: loads });
-      if (sharesLoads) set({ codeStress: codeStressOf(loads, segments) });
-      publish();
+      const patch = { ...run, viewSupportLoads: loads };
+      if (sharesStress) patch.codeStress = codeStressOf(loads, segments);
+      if (!loads.pending && hasEquipment) {
+        patch.equipmentLoads = { ...(loads.equipmentLoads ?? {
+          status: 'UNDEFINED', basis: 'Beam-element FEA (PCD)', connections: {}, caseDiagnostics: [],
+          warnings: [run?.backgroundRun?.message ?? 'The solved frame did not supply equipment loads.'],
+        }), revision };
+      }
+      if (!loads.pending && sharesNozzle) {
+        const loadCases = loads.loadCases;
+        if (loadCases?.failedCaseId === 'OCC') {
+          // The nozzle basis requires only SUS and OPE and can still solve when OCC fails.
+          Object.assign(patch, settle(runNozzle(false)));
+        } else {
+          const failedContact = loadCases?.cases.find((c) => c.id !== 'OCC' && c.contactConverged === false);
+          const failure = failedContact ? `the ${failedContact.id} contact states did not settle.` : run?.backgroundRun?.message;
+          const frame = failure ? { status: 'UNDEFINED', anchors: {}, message: failure } : loadCases;
+          Object.assign(patch, settle(checkNozzlesWithFrame(nozzleInputs, frame)));
+        }
+      }
+      if (!loads.pending && sharesFlange) patch.flangeChecks = loads.flangeChecks ?? { status: 'UNDEFINED', basis: state.flangeCheck.basis, rows: [], message: run?.backgroundRun?.message };
+      publish(patch);
     };
     publishLoads(solveSupportLoadsCached(model, supportLoadOptions));
-    startBackgroundSupportLoads({ get, set, revision, model, options: supportLoadOptions, shown: supportLoads, publish: publishLoads });
+    if (current()) startBackgroundSupportLoads({ current, set, revision, model, options: supportLoadOptions, shown: supportLoads, publish: publishLoads });
   };
 }

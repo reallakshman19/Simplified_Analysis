@@ -1,17 +1,21 @@
 import { supportKind,resolveRestraint,pipeAxesAt } from '../model/supportPresets.js';
 import { odMm,wallMm,norm,sub } from '../view/vectorMath.js';
 import {convertDisplay,isImperial} from '../advanced/units.js';
+import {equipmentNodeId} from '../model/equipmentConfig.js';
 const fmt=(n,d=1)=>Number.isFinite(n)?n.toFixed(d):'—';
-export function browserTree({nodes,segments,elbowPlan,results={},query='',verticalAxis,caseRows=[],findings=[],unitSystem='si'}){
-  const sections=[['nodes','Nodes'],['pipes','Pipes'],['elbows','Elbows'],['supports','Supports'],['fittings','Fittings'],['cases','Load cases'],['results','Results'],['checks','Checks']].map(([key,title])=>({key,title,rows:[]}));
+export function browserTree({nodes,segments,elbowPlan,results={},query='',verticalAxis,caseRows=[],findings=[],unitSystem='si',connections=[]}){
+  const sections=[['nodes','Nodes'],['pipes','Pipes'],['elbows','Elbows'],['supports','Supports'],['equipment','Equipment'],['fittings','Fittings'],['cases','Load cases'],['results','Results'],['checks','Checks']].map(([key,title])=>({key,title,rows:[]}));
   const by=Object.fromEntries(sections.map(s=>[s.key,s.rows]));
   const row=(kind,id,text,extra={})=>({kind,id,text,...extra});
   const incident=new Map();for(const s of segments)for(const id of [s.startNode,s.endNode]){if(!incident.has(id))incident.set(id,[]);incident.get(id).push(s);}
   for(const [id,n] of Object.entries(nodes)){
     const kind=supportKind(n.supportType||n.type);
     by.nodes.push(row('node',id,`${n.label||id} · ${kind||n.type||'Node'}`,{nodeId:id}));
-    if(kind){const flags=resolveRestraint(kind,n.restraint,{verticalAxis,pipeAxes:pipeAxesAt(id,incident.get(id)??[],k=>nodes[k]?.pos)});const held=Object.keys(flags).filter(k=>flags[k]).map(k=>k.toUpperCase()).join(', ');by.supports.push(row('support',id,`${n.label||id} · ${kind} · ${held||'free'}`,{nodeId:id}));}
+    if(kind){const flags=resolveRestraint(kind,n.restraint,{verticalAxis,pipeAxes:pipeAxesAt(id,incident.get(id)??[],k=>nodes[k]?.pos)});const held=Object.keys(flags).filter(k=>flags[k]).map(k=>k.toUpperCase()).join(', ');
+      const hanger=kind==='spring'&&n.springMount==='hanger';
+      by.supports.push(row('support',id,`${hanger?n.supportTag||`SH-${id}`:n.label||id} · ${hanger?'Spring hanger':kind} · ${held||'free'}`,{nodeId:id,icon:hanger?'hanger':null}));}
   }
+  for(const connection of connections){if(connection.kind!=='pump')continue;const nodeId=equipmentNodeId(connection,segments);if(nodes[nodeId])by.equipment.push(row('equipment',connection.id,`${connection.id} · ${nodes[nodeId].supportTag||nodeId}`,{nodeId,icon:'pump'}));}
   for(const s of segments){const a=nodes[s.startNode]?.pos,b=nodes[s.endNode]?.pos;const length=a&&b?norm(sub(b,a)):NaN,od=convertDisplay(odMm(s),'length',unitSystem),wall=convertDisplay(wallMm(s),'length',unitSystem),l=convertDisplay(length,'length',unitSystem);
     const item=row('pipe',s.id,`${s.id} · ${s.startNode}→${s.endNode} · ${fmt(od.value)}×${fmt(wall.value,2)} ${od.unit} · ${fmt(isImperial(unitSystem)?l.value:length/1000,2)} ${isImperial(unitSystem)?l.unit:'m'}`,{segmentId:s.id,searchText:[s.nps,s.schedule,s.material,s.pipe?.material,s.pipe?.nps,s.pipe?.schedule].filter(Boolean).join(' ')});
     by.pipes.push(item);if(['TEE','VALVE','FLANGE','REDUCER'].includes(s.compType))by.fittings.push({...item,kind:'fitting',text:`${s.compType} · ${item.text}`});}
@@ -27,5 +31,5 @@ export function browserTree({nodes,segments,elbowPlan,results={},query='',vertic
   if(results.nozzleChecks?.length)by.results.push(row('result','nozzle','Nozzle checks',{section:'stress'}));
   const f=results.modesResult?.modes?.[0]?.frequencyHz;if(Number.isFinite(f))by.results.push(row('result','modes',`Modes · f1 ${fmt(f,3)} Hz`,{section:'supports'}));
   for(const [i,f] of findings.entries())by.checks.push(row('check',`${f.code}-${i}`,`${f.code} · ${f.text}`,{nodeId:f.nodeId,segmentId:f.segmentId,section:'properties'}));
-  const q=query.trim().toLowerCase();return sections.map(s=>({...s,count:s.rows.length,rows:q?s.rows.filter(r=>`${r.id} ${r.text} ${r.searchText??''}`.toLowerCase().includes(q)):s.rows}));
+  const q=query.trim().toLowerCase();return sections.filter(s=>s.key!=='equipment'||s.rows.length).map(s=>({...s,count:s.rows.length,rows:q?s.rows.filter(r=>`${r.id} ${r.text} ${r.searchText??''}`.toLowerCase().includes(q)):s.rows}));
 }

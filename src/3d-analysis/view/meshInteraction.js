@@ -1,4 +1,4 @@
-import {visibleHit} from '../advanced/SectionPlanes.jsx';
+import {visibleHit} from '../advanced/sectionHit.js';
 import {useAnalysisStore} from '../AnalysisStore';
 import {useViewOptions} from './viewOptions.js';
 import {contextAllowed,rowTarget} from './supportTool.js';

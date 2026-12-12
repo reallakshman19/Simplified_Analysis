@@ -1,4 +1,4 @@
-export const resultTabs=[['movements','Movements'],['supports','Support loads'],['stress','Code stress'],['flanges','Flanges'],['nozzles','Nozzles'],['modes','Modes']];
+export const resultTabs=[['movements','Movements'],['supports','Support loads'],['stress','Code stress'],['flanges','Flanges'],['nozzles','Nozzles'],['equipment','Equipment Loads'],['modes','Modes']];
 // The source result may carry an original member ID containing arbitrary characters.
 // Never guess a destination when two identity families can match the same string.
 export function resultIndex(nodes,segments){

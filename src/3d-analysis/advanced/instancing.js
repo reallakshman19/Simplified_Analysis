@@ -8,7 +8,7 @@ export function batchStraightPipes({segments,nodes,trims,selected,enabled,colorM
   const type=String(s.compType??s.type).toUpperCase(),a=nodes[s.startNode]?.pos,b=nodes[s.endNode]?.pos,od=odMm(s);
   const straight=type==='PIPE'||type==='ELBOW'&&elbowLegs?.has(s.id);
   const ends=finitePoint(a)&&finitePoint(b)?trimmedEnds(a,b,trims[s.id]):null;
-  if(!enabled||colorMode!=='type'||tool!=='select'||!straight||selected.has(s.id)||counts.get(s.id)!==1||seen.has(s.id)||!(od>0&&Number.isFinite(od))||!ends){individual.push(s);continue;}
+  if(!enabled||colorMode!=='type'||tool!=='select'||!straight||s.rigid||selected.has(s.id)||counts.get(s.id)!==1||seen.has(s.id)||!(od>0&&Number.isFinite(od))||!ends){individual.push(s);continue;}
   const vector=sub(ends.end,ends.start),length=norm(vector);
   if(!(length>0)){individual.push(s);continue;}
   seen.add(s.id);rows.push({id:s.id,mid:ends.start.map((v,i)=>(v+ends.end[i])/2),axis:vector.map(v=>v/length),length,radius:od/2});

@@ -1,6 +1,9 @@
 import { rowClick } from './view/meshInteraction.js';
 import {useAnalysisStore} from './AnalysisStore';
-import React, { useState } from 'react';
+import React from 'react';
+import { useViewOptions } from './view/viewOptions.js';
+import { useResultView } from './view/useResultView.js';
+import { pickStressCategory } from './view/resultView.js';
 
 const num = (v, d = 1) => (Number.isFinite(v) ? v.toFixed(d) : '—');
 const ratioClass = (r) => (!Number.isFinite(r) ? 'text-slate-400' : r > 1 ? 'text-red-300' : r > 0.9 ? 'text-amber-300' : 'text-emerald-300');
@@ -11,21 +14,25 @@ const ratioClass = (r) => (!Number.isFinite(r) ? 'text-slate-400' : r > 1 ? 'tex
  */
 export default function CodeStressTable({ code }) {
   const selectedNode=useAnalysisStore(s=>s.selectedNodeId),selectedPipes=useAnalysisStore(s=>s.selectedSegmentIds);
-  const [picked, setPicked] = useState('SUS');
+  const picked = useViewOptions(state => state.stressCategory);
+  const setPicked = useViewOptions(state => state.setStressCategory);
+  const view = useResultView();
   if (!code?.length) return null;
-  const current = code.find((c) => c.id === picked) ?? code[0];
+  const current = pickStressCategory(code, view.current?.id, picked);
   return (
     <div data-testid="3d-simplified-code-table" className="space-y-1">
       <div className="flex items-center gap-1 text-[11px]">
         <span className="text-slate-400">Code stress:</span>
         {code.map((c) => (
           <button key={c.id} type="button" data-testid={`3d-simplified-code-pick-${c.id}`}
+            aria-pressed={c.id === current.id}
             className={`px-1.5 py-0.5 rounded border ${c.id === current.id ? 'border-sky-400 text-sky-200' : 'border-slate-600 text-slate-400'}`}
             onClick={() => setPicked(c.id)}>
             {c.id} <span className={ratioClass(c.maxRatio)}>{num(c.maxRatio, 2)}</span>
           </button>
         ))}
         <span className="text-slate-400 ml-1">{current.label}</span>
+        {current.id === 'EXP' && <span className="text-slate-400">· OPE − SUS</span>}
       </div>
       <div className="ws-table-wrap max-h-52">
         <table className="ws-table">

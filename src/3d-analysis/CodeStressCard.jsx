@@ -29,6 +29,7 @@ export default function CodeStressCard() {
           Stresses shown; no ratios until the allowables card (Params) names a source.
         </div>
       )}
+      {codeStress.ratioBasis && <p className="text-amber-300" data-testid="3d-simplified-code-ratio-basis">{codeStress.ratioBasis}</p>}
       {codeStress.windCoverage && coverageMessage(codeStress.windCoverage) && <p className="text-amber-300" role="status">{coverageMessage(codeStress.windCoverage)}</p>}
       <CodeStressTable code={codeStress.status === 'done' ? codeStress.code : null} />
     </div>

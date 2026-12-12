@@ -1,7 +1,7 @@
 import { add,mul,dot,unit,cross } from '../view/vectorMath.js';
 import {upVector} from '../view/cameraMath.js';
 const AXES=[[1,0,0],[0,1,0],[0,0,1]],KEYS=['x','y','z'],COLORS=['#ff3b3b','#39ff6a','#22d3ee'];
-export function supportGlyphParts({kind,held,verticalAxis,pipeAxis,od_mm,gap_mm=0,scale=1}){
+export function supportGlyphParts({kind,held,verticalAxis,pipeAxis,od_mm,gap_mm=0,scale=1,springMount}){
   const s=od_mm*scale,parts=[];
   if(!kind||!held||!(s>0))return {s,parts};
   if(kind==='anchor'&&['x','y','z','rx','ry','rz'].every(k=>held[k]))return {s,parts:[{type:'box',size:[1.4*s,1.4*s,1.4*s]}]};
@@ -16,6 +16,15 @@ export function supportGlyphParts({kind,held,verticalAxis,pipeAxis,od_mm,gap_mm=
   for(let i=0;i<3;i++){
     if(!held[KEYS[i]])continue;
     const d=AXES[i],up=dot(d,v)>.99;
+    if (up && kind === 'spring' && springMount === 'hanger') {
+      const offset = vertical ? mul(l,.9*s) : [0,0,0];
+      if (vertical) collar();
+      const at = height => add(offset,mul(v,height*s));
+      parts.push({type:'rod',from:at(vertical?0:.5),to:at(1),color:'#f59e0b'});
+      parts.push({type:'coil',from:at(1),to:at(2.25),radius:.3*s,turns:5,color:'#f59e0b'});
+      plate(at(2.3),v);
+      continue;
+    }
     if(up&&oneWay){
       const offset=vertical?mul(l,.9*s):[0,0,0];if(vertical)collar();
       const from=add(offset,mul(v,-distance)),to=add(offset,mul(v,vertical?-.1*s-(clearance-.5*s):-clearance));

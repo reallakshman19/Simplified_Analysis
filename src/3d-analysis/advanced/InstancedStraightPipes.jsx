@@ -2,7 +2,7 @@ import React,{useLayoutEffect,useRef,useMemo} from 'react';
 import * as THREE from 'three';
 import {useThree} from '@react-three/fiber';
 import {useAnalysisStore} from '../AnalysisStore';
-import {visibleHit} from './SectionPlanes.jsx';
+import {visibleHit} from './sectionHit.js';
 import {hoverMesh,clearHover,openContext} from '../view/meshInteraction.js';
 import {instanceId,instanceIndex,hoverPaintChanges,effectiveInstanceHover,hoverUploadRanges,retainedInstanceHover} from './instancing.js';
 import {useViewOptions} from '../view/viewOptions.js';

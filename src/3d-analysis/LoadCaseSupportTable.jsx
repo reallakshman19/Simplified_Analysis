@@ -1,6 +1,9 @@
 import { rowClick } from './view/meshInteraction.js';
 import {useAnalysisStore} from './AnalysisStore';
-import React, { useState } from 'react';
+import React from 'react';
+import { useViewOptions } from './view/viewOptions.js';
+import { contactStateLabel, fixedDofsLabel } from './professional/resultRows.js';
+import { pickCase } from './view/resultView.js';
 
 const AXES = ['X', 'Y', 'Z'];
 const num = (value, digits = 1) => (Number.isFinite(value) ? (Math.abs(value) < 0.5 * 10 ** -digits ? 0 : value).toFixed(digits) : '—');
@@ -36,14 +39,16 @@ function Consistency({ consistency, caseId }) {
  */
 export default function LoadCaseSupportTable({ loadCases }) {
   const selectedNode=useAnalysisStore(s=>s.selectedNodeId);
-  const [picked, setPicked] = useState('SUS');
+  const picked = useViewOptions((s) => s.resultCase);
+  const setPicked = useViewOptions((s) => s.setResultCase);
   if (!loadCases) return null;
   if (!loadCases.cases.length) {
     return <p data-testid="3d-simplified-case-table-message" className="m-0 text-[11px] text-amber-300">{loadCases.methodId === FLEX_ID ? 'Flexibility (PCD)' : 'Load cases (PCD)'} gave no result: {loadCases.message}</p>;
   }
-  const current = loadCases.cases.find((c) => c.id === picked) ?? loadCases.cases[0];
+  const current = pickCase(loadCases.cases, picked);
   const pulls = new Set((loadCases.pullDowns || []).filter((p) => p.caseId === current.id).map((p) => p.supportId));
   const stateOf = (r) => r.state ?? (pulls.has(r.supportId) ? 'would lift off' : 'rigid');
+  const hasFixedDofs = current.rows.some((r) => Array.isArray(r.fixedDofs));
   return (
     <div data-testid="3d-simplified-case-table" className="space-y-1">
       <div className="flex items-center gap-1 text-[11px]">
@@ -64,6 +69,7 @@ export default function LoadCaseSupportTable({ loadCases }) {
               {AXES.map((a) => <th key={`F${a}`} className="ws-th">F{a.toLowerCase()} N</th>)}
               {AXES.map((a) => <th key={`M${a}`} className="ws-th">M{a.toLowerCase()} N·m</th>)}
               {AXES.map((a) => <th key={`d${a}`} className="ws-th" title="How the support point moves in this case">d{a.toLowerCase()} mm</th>)}
+              {hasFixedDofs && <th className="ws-th" title="Fixed or prescribed directions in this case">Fixed DOFs</th>}
             </tr>
           </thead>
           <tbody>
@@ -72,11 +78,12 @@ export default function LoadCaseSupportTable({ loadCases }) {
                 <td className="ws-td font-mono text-sky-300" title={`${r.type} at node ${r.nodeId}`}>{r.supportId}</td>
                 <td className={`ws-td ${STATE_CLASS[stateOf(r)] ?? 'text-slate-400'}`} data-testid={`3d-simplified-case-state-${current.id}-${r.supportId}`}
                   title={r.state ? `Friction limit ${num(r.frictionLimit_N)} N; gap ${num(r.gap_mm, 2)} mm; clearance now ${num(r.clearance_mm, 2)} mm` : pulls.has(r.supportId) ? 'The model needs this rest to pull the pipe down; a rest cannot, so the pipe lifts off here. Load cases (PCD) shows it.' : 'Rigid in the directions it holds'}>
-                  {stateOf(r)}
+                  {contactStateLabel(stateOf(r), r.contactAxis)}
                 </td>
                 {AXES.map((a) => <td key={`F${a}`} className="ws-td font-mono">{num(r.F_N[a])}</td>)}
                 {AXES.map((a) => <td key={`M${a}`} className="ws-td font-mono">{num(r.M_Nm[a])}</td>)}
                 {AXES.map((a) => <td key={`d${a}`} className="ws-td font-mono">{num(r.move_mm[a], 2)}</td>)}
+                {hasFixedDofs && <td className="ws-td font-mono">{fixedDofsLabel(r.fixedDofs) ?? '—'}</td>}
               </tr>
             ))}
           </tbody>

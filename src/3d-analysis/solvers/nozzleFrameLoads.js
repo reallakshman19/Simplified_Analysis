@@ -64,6 +64,6 @@ export function solveNozzleFrameLoads(model = {}, { verticalAxis = 'Z', params =
     const id = find(s.nodeId);
     out.anchors[s.nodeId] = { operating: loadOnAnchor(operating.nodeResults[id].reaction), heat: loadOnAnchor(heat.nodeResults[id].reaction) };
   }
-  if (flangeIds) out.sections = { OPE: memberSections(operating.results, flangeIds) }; // S8a flange check
+  if (flangeIds) out.sections = { OPE: memberSections(operating.results, flangeIds, undefined, geometry) }; // S8a flange check
   return { ...out, status: 'CALCULATED', warnings: [...new Set(operating.warnings)] };
 }

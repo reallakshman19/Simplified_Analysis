@@ -14,27 +14,32 @@
  * a frame member does not change the solution. The bend zone takes a B31.3 App D SIF: the model's
  * own row (fittingData, as per leg) when it has one, else an assumed long-radius elbow (R = 1.5 D)
  * where two pipes meet, or an assumed unreinforced fabricated tee where three or more meet. In-plane
- * = out-of-plane = the larger i; sustained 0.75i (not below 1). The straight rest has i = 1. Each
+ * = out-of-plane = the larger i. SUS and OCC scale it with the project multiplier and a minimum
+ * index of 1. The straight rest has i = 1. Each
  * model member shows its governing piece.
  */
 import { getSIFData } from '../GC3DSIFEngine.js';
+import { normalizeSustainedSifMultiplier } from '../model/codeAllowables.js';
 
 const MM_PER_IN = 25.4;
 const BEND_COS = Math.cos((179 * Math.PI) / 180); // two pipes within 1° of straight are a straight run
 
 function bendNodes(model, find) {
   const point = (id) => { const p = model.nodes?.[id]?.point || {}; return [p.x_mm, p.y_mm, p.z_mm].map(Number); };
-  const dirs = new Map();
+  const dirs = new Map(), explicitArcEnds = new Set();
   for (const s of model.segments || []) {
     const a = point(s.startNode), b = point(s.endNode), d = b.map((v, i) => v - a[i]), n = Math.hypot(...d);
     if (!(n > 1e-6)) continue;
     const u = d.map((v) => v / n);
-    for (const [id, dir] of [[find(s.startNode), u], [find(s.endNode), u.map((v) => -v)]]) dirs.set(id, [...(dirs.get(id) || []), dir]);
+    for (const [id, dir] of [[find(s.startNode), u], [find(s.endNode), u.map((v) => -v)]]) {
+      dirs.set(id, [...(dirs.get(id) || []), dir]);
+      if (s.raw?.arc) explicitArcEnds.add(id);
+    }
   }
   const bends = new Map(); // node -> 'ELBOW' (two pipes) or 'TEE' (three or more)
   for (const [id, list] of dirs) {
     if (list.length < 2) continue;
-    const straight = list.length === 2 && list[0].reduce((sum, v, i) => sum + v * list[1][i], 0) <= BEND_COS;
+    const straight = list.length === 2 && (explicitArcEnds.has(id) || list[0].reduce((sum, v, i) => sum + v * list[1][i], 0) <= BEND_COS);
     if (!straight) bends.set(id, list.length === 2 ? 'ELBOW' : 'TEE');
   }
   return bends;
@@ -55,6 +60,8 @@ function bendSif(kind, row, pipe) {
  */
 export function codeSetup(model, input, code) {
   if (!code) return null;
+  const multiplier = normalizeSustainedSifMultiplier(code.sustainedSifMultiplier);
+  const sustainedIndex = (sif) => Math.max(1, multiplier * sif);
   const bends = bendNodes(model, input.find);
   const fitting = model.fittingData || {};
   const typeOf = new Map((model.segments || []).map((s) => [s.id, String(s.type || 'PIPE').toUpperCase()]));
@@ -66,14 +73,19 @@ export function codeSetup(model, input, code) {
   };
   const withSif = (b) => ({
     ...base, factorSource: `${b.source}, on the bend zone of the chord`, sustainedAxial: 1, sustainedTorsion: 1,
-    sustainedInPlane: Math.max(1, 0.75 * b.i), sustainedOutOfPlane: Math.max(1, 0.75 * b.i), rangeAxial: 1, rangeTorsion: 1, rangeInPlane: b.i, rangeOutOfPlane: b.i,
+    sustainedInPlane: sustainedIndex(b.i), sustainedOutOfPlane: sustainedIndex(b.i), rangeAxial: 1, rangeTorsion: 1, rangeInPlane: b.i, rangeOutOfPlane: b.i,
   });
   const props = {}, pieceOf = {}, nodes = [...input.geometry.nodes], segments = [];
   for (const s of input.geometry.segments) {
-    if (s.meta.elbow) { // an LR elbow arc (S6c, pcdArcs.js): its own App D SIF on the arc, by plane
-      const e = s.meta.elbow;
-      segments.push({ ...s, meta: { ...s.meta, codeProperties: { ...base, factorSource: e.source, sustainedAxial: 1, sustainedTorsion: 1, sustainedInPlane: Math.max(1, 0.75 * e.i_i), sustainedOutOfPlane: Math.max(1, 0.75 * e.i_o), rangeAxial: 1, rangeTorsion: 1, rangeInPlane: e.i_i, rangeOutOfPlane: e.i_o } } });
-      pieceOf[s.id] = { segmentId: `elbow ${e.corner}`, offset_mm: 0, zone: 'elbow', note: e.note };
+    if (s.type === 'RIGID') {
+      segments.push(s);
+      continue;
+    }
+    if (s.meta.arc) {
+      const e = s.meta.elbow, factors = s.meta.bendFactors;
+      const i = e?.i_i ?? factors?.sifInPlane ?? 1, o = e?.i_o ?? factors?.sifOutOfPlane ?? 1;
+      segments.push({ ...s, meta: { ...s.meta, codeProperties: { ...base, factorSource: e?.source ?? factors?.source, sustainedAxial: 1, sustainedTorsion: 1, sustainedInPlane: sustainedIndex(i), sustainedOutOfPlane: sustainedIndex(o), rangeAxial: 1, rangeTorsion: 1, rangeInPlane: i, rangeOutOfPlane: o } } });
+      pieceOf[s.id] = { segmentId: e ? `elbow ${e.corner}` : s.id, offset_mm: 0, zone: 'elbow', note: e?.note ?? factors?.source };
       props[s.id] = true;
       continue;
     }
@@ -97,7 +109,6 @@ export function codeSetup(model, input, code) {
   return { props, pieceOf, geometry: { ...input.geometry, nodes, segments }, settings: { codeEdition: code.edition }, ranges: [{ id: 'EXP', from: 'SUS', to: 'OPE', displacementOnly: true }] };
 }
 
-const KEEP_WARNING = (w) => !/^Incomplete load basis/u.test(w);
 const worse = (p, q) => (Number.isFinite(p.ratio) && Number.isFinite(q.ratio) ? q.ratio > p.ratio : q.stress_MPa > p.stress_MPa);
 
 /** One row per model member: its governing piece (bend zone or straight part), with every piece kept. */
@@ -110,7 +121,7 @@ function rowsOf(members, setup) {
     const p = {
       zone: piece.zone, stress_MPa: c.stressMPa, allowable_MPa: c.allowableMPa, ratio: c.ratio, equation: c.equation,
       position_mm: piece.offset_mm + (c.positionMm ?? 0), sif: c.factors ? Math.max(c.factors.inPlane, c.factors.outOfPlane) : null,
-      note: piece.note, warnings: (c.warnings || []).filter(KEEP_WARNING),
+      note: piece.note, warnings: c.warnings || [],
     };
     bySegment.set(piece.segmentId, [...(bySegment.get(piece.segmentId) || []), p]);
   }

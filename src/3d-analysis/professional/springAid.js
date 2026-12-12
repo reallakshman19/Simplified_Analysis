@@ -14,3 +14,15 @@ export function springCaseInputs(loads,nodeId,axis){
   if(![hot_N,a,b].every(Number.isFinite))return null;
   return {hot_N,travel_mm:b-a};
 }
+
+export function solvedSpringCase(loads, nodeId, axis) {
+  const input = springCaseInputs(loads, nodeId, axis);
+  if (!input) return null;
+  const cases = loads.loadCases.cases;
+  if (cases.some(c => (c.id === 'SUS' || c.id === 'OPE') && c.contactConverged === false)) return null;
+  const coldRows = cases.find(c => c.id === 'SUS')?.rows?.filter(row => row.nodeId === nodeId) ?? [];
+  const cold_N = coldRows.length === 1 ? coldRows[0].F_N?.[axis] : null;
+  if (!Number.isFinite(cold_N)) return null;
+  return { ...input, cold_N,
+    variationPct: input.hot_N > 0 ? 100 * Math.abs(cold_N - input.hot_N) / input.hot_N : null };
+}
