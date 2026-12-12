@@ -50,3 +50,25 @@ test('full ASIM through production file import',async({page},testInfo)=>{
   expect(await page.evaluate(()=>{const s=window.__SIMPLIFIED_ANALYSIS_SKETCHER_STORE__.getState();return JSON.stringify({nodes:s.nodes,segments:s.segments});})).toBe(graphBefore);
   for(const v of ['XY','ISO','Perspective']){await page.getByTestId('sketcher-view-'+v).click();await page.getByTestId('sketcher-fit-all').click();await testInfo.attach('production-ASIM-'+v,{body:await page.screenshot(),contentType:'image/png'});}
 });
+
+test('native Sketcher offset reroute preview and topology undo/redo',async({page},testInfo)=>{
+ await page.setViewportSize({width:1440,height:900});await enableE2EMode(page);await openApp(page);await openSketcher(page);
+ await page.getByRole('button',{name:'Draw Pipe',exact:true}).click();
+ const input=page.getByTestId('sketcher-typed-coordinate');
+ await input.fill('100,200,300');await page.getByRole('button',{name:'Commit point'}).click();
+ await input.fill('1100,200,300');await page.getByRole('button',{name:'Commit point'}).click();await page.keyboard.press('Escape');
+ await page.getByRole('button',{name:'Select / Edit',exact:true}).click();
+ await page.evaluate(()=>{const s=window.__SIMPLIFIED_ANALYSIS_SKETCHER_STORE__.getState();s.setSelectedSegmentId(s.segments[0].id);});
+ const graph=()=>page.evaluate(()=>{const s=window.__SIMPLIFIED_ANALYSIS_SKETCHER_STORE__.getState();return JSON.stringify({nodes:s.nodes,segments:s.segments});});
+ const before=await graph();
+ await page.getByText('Offset reroute',{exact:true}).click();
+ await page.getByLabel('Reroute offset axis').selectOption('Y');
+ for(const [label,value] of [['Reroute offset mm','200'],['Reroute start distance mm','250'],['Reroute end distance mm','250']])await page.getByLabel(label).fill(value);
+ await page.getByRole('button',{name:'Preview reroute'}).click();
+ await expect(page.getByTestId('sketcher-reroute-preview')).toContainText('1400.00');expect(await graph()).toBe(before);
+ await page.getByRole('button',{name:'Apply reroute'}).click();const after=await graph();expect(JSON.parse(after).segments).toHaveLength(5);
+ await page.getByRole('button',{name:'Undo edit'}).click();expect(await graph()).toBe(before);
+ await page.getByRole('button',{name:'Redo edit'}).click();expect(await graph()).toBe(after);
+ await page.getByTestId('sketcher-view-ISO').click();await page.getByTestId('sketcher-fit-all').click();
+ await testInfo.attach('native-offset-reroute',{body:await page.screenshot(),contentType:'image/png'});
+});

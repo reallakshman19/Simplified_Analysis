@@ -33,7 +33,7 @@ export function deriveSourceElbow90(a,b,vertex,angle,od){
   return {arrival:[...a],departure:[...b],center,radius:r,od,start:unit(sub(a,center)),end:unit(sub(b,center)),basis:'SOURCE_90_DEG_TANGENT_PORTS'};
 }
 export function elbowRenderPose(seg,nodes){
-  const arc=seg.properties?.sourceElbowArc;if(!arc)return null;
+  const arc=seg.properties?.editedElbowArc??seg.properties?.sourceElbowArc;if(!arc)return null;
   const a=nodes[seg.startNode]?.pos,b=nodes[seg.endNode]?.pos;if(!a||!b)return null;
   const da=sub(a,arc.arrival),db=sub(b,arc.departure);
   // A translation has an unambiguous current frame. For other edits leave

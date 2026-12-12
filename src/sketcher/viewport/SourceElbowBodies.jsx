@@ -6,10 +6,15 @@ import {elbowRenderPose} from '../adapters/sourcePhysicalEvidence.js';
 import {refreshInstanceIndex,indexedInstanceRaycast} from './instancePicking.js';
 import {localRenderPoint,renderOrigin} from './localRenderOrigin.js';
 const noPick=()=>{};
+const poseCache=new WeakMap();
 export function sourceElbowRenderGroups(segments,nodes){
   const groups=new Map(),ids=new Set();
   for(const seg of segments){
-    const pose=elbowRenderPose(seg,nodes);if(!pose)continue;
+    if(!seg.properties?.sourceElbowArc&&!seg.properties?.editedElbowArc)continue;
+    const a=nodes[seg.startNode],b=nodes[seg.endNode],cached=poseCache.get(seg);
+    const pose=cached&&cached.a===a&&cached.b===b?cached.pose:elbowRenderPose(seg,nodes);
+    if(!cached||cached.a!==a||cached.b!==b)poseCache.set(seg,{a,b,pose});
+    if(!pose)continue;
     // Group by display mesh ratio only; original dimensions remain in the graph.
     const ratio=Number((pose.od/(2*pose.radius)).toFixed(8));
     if(!(ratio>0&&ratio<1))continue;

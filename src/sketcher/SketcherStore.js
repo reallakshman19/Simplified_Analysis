@@ -1,7 +1,8 @@
-import {appendHistory,normalizeHistoryLimit,trimHistory} from './commands/historyRetention.js';
+import {createHistoryActions} from './commands/createHistoryActions.js';
+import {appendHistory,normalizeHistoryLimit} from './commands/historyRetention.js';
 import { create } from 'zustand';
 import { routePipe } from './commands/routeTransaction.js';
-import {captureNodePatch,swapNodePatch,validNodeUpdate,translateSelectedNodes,rotateSelectedNodes} from './commands/nodePatchHistory.js';
+import {captureNodePatch,validNodeUpdate} from './commands/nodePatchHistory.js';
 import { stagedToSketch } from './adapters/stagedToSketch.js';
 import { resolveDraftingTarget as resolveDraftTarget } from './commands/draftingCoordinates.js';
 import { useAppStore } from '../store/appStore.js';
@@ -171,83 +172,7 @@ function buildComponentSegmentProperties(pipeProperties = {}, masterProps = {}, 
 }
 
 export const useSketchStore = create((set, get) => ({
-  history: { past: [], future: [] },
-  historyLimit:null,
-  setHistoryLimit:value=>set(state=>{const historyLimit=normalizeHistoryLimit(value);return {historyLimit,history:{past:trimHistory(state.history.past,historyLimit),future:trimHistory(state.history.future,historyLimit)}};}),
-  transformPreview:null,
-  saveSnapshot: () => set((state) => {
-      const {sourceModel,...graph}=sketchGraph(state);
-      const snapshot = {...cloneJson(graph),sourceModel}; // raw source custody shared; editing commands do not mutate it
-      return {
-          history: {
-              past: appendHistory(state.history.past,snapshot,state.historyLimit),
-              future: []
-          }
-      };
-  }),
-
-  saveNodePatch: ids => set(state => {
-      const entry=captureNodePatch(state.nodes,ids);
-      return entry?{history:{past:appendHistory(state.history.past,entry,state.historyLimit),future:[]}}:state;
-  }),
-  translateSelection: delta => {
-      const result=translateSelectedNodes(get(),delta);
-      if(!result)return null;
-      set(state=>({nodes:result.nodes,history:{past:appendHistory(state.history.past,result.patch,state.historyLimit),future:[]}}));
-      return {moved:result.moved,boundaryIds:result.boundaryIds};
-  },
-
-  rotateSelection: (axis,angle,pivot) => {
-      const result=rotateSelectedNodes(get(),axis,angle,pivot);
-      if(!result)return null;
-      set(state=>({nodes:result.nodes,history:{past:appendHistory(state.history.past,result.patch,state.historyLimit),future:[]}}));
-      return {moved:result.moved,boundaryIds:result.boundaryIds,restraintIds:result.restraintIds};
-  },
-  undo: () => set((state) => {
-      if (state.history.past.length === 0) return state;
-      const past = [...state.history.past];
-      const previousState = past.pop();
-      if(previousState.nodePatch){
-          const {nodes,inverse}=swapNodePatch(state.nodes,previousState);
-          return {nodes,draftingState:{isDrawing:false,startNodeId:null,currentPos:null},snapNodeId:null,selectedNodeId:null,selectedSegmentId:null,selectedItems:{nodes:[],segments:[]},history:{past,future:[...state.history.future,inverse]}};
-      }
-      const currentSnapshot = {
-          ...sketchGraph(state),
-          ...(previousState.sketchSettings && { sketchSettings: sketchSettings(state) }),
-          ...(previousState.draftingPreferences&&{draftingPreferences:{gridSize:state.gridSize,snapToGrid:state.snapToGrid,routeBore:state.routeBore,historyLimit:state.historyLimit}}),
-      };
-      return {
-          ...sketchGraph(previousState),
-          ...previousState.sketchSettings,
-          ...previousState.draftingPreferences,
-          draftingState:{isDrawing:false,startNodeId:null,currentPos:null},
-          selectedNodeId:null,selectedSegmentId:null,selectedItems:{nodes:[],segments:[]},
-          history: { past, future: [...state.history.future, currentSnapshot] }
-      };
-  }),
-
-  redo: () => set((state) => {
-      if (state.history.future.length === 0) return state;
-      const future = [...state.history.future];
-      const nextState = future.pop();
-      if(nextState.nodePatch){
-          const {nodes,inverse}=swapNodePatch(state.nodes,nextState);
-          return {nodes,draftingState:{isDrawing:false,startNodeId:null,currentPos:null},snapNodeId:null,selectedNodeId:null,selectedSegmentId:null,selectedItems:{nodes:[],segments:[]},history:{past:appendHistory(state.history.past,inverse,state.historyLimit),future}};
-      }
-      const currentSnapshot = {
-          ...sketchGraph(state),
-          ...(nextState.sketchSettings && { sketchSettings: sketchSettings(state) }),
-          ...(nextState.draftingPreferences&&{draftingPreferences:{gridSize:state.gridSize,snapToGrid:state.snapToGrid,routeBore:state.routeBore,historyLimit:state.historyLimit}}),
-      };
-      return {
-          ...sketchGraph(nextState),
-          ...nextState.sketchSettings,
-          ...nextState.draftingPreferences,
-          draftingState:{isDrawing:false,startNodeId:null,currentPos:null},
-          selectedNodeId:null,selectedSegmentId:null,selectedItems:{nodes:[],segments:[]},
-          history: { past: appendHistory(state.history.past,currentSnapshot,state.historyLimit), future }
-      };
-  }),
+  ...createHistoryActions(set,get,{sketchGraph,sketchSettings,cloneJson}),
 
   nodes: {},
   segments: [],

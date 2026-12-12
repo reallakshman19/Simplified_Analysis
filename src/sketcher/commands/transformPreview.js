@@ -1,13 +1,15 @@
+import {rotatePhysicalFrames} from './rotateComponentFrames.js';
 import {incidentSegments,rigidSpan,rigidSelectionClosure} from './connectionIndex.js';
 import {appendHistory} from './historyRetention.js';
 import {translateSelectedNodes,rotateSelectedNodes,selectedNodeIds} from './nodePatchHistory.js';
 const length=(a,b)=>Math.hypot(...a.map((v,i)=>v-b[i]));
-const selectionKey=s=>JSON.stringify([s.selectedNodeId??null,s.selectedSegmentId??null,s.selectedItems.nodes,s.selectedItems.segments]);
+export const selectionKey=s=>JSON.stringify([s.selectedNodeId??null,s.selectedSegmentId??null,s.selectedItems.nodes,s.selectedItems.segments]);
 export function previewTransform(state,command){
   const seed=selectedNodeIds(state),expanded=command.preserveRigid?rigidSelectionClosure(state,seed):seed;
   const effective=command.preserveRigid?{...state,selectedItems:{nodes:[...expanded],segments:[]},selectedNodeId:null,selectedSegmentId:null}:state;
-  const result=command.kind==='translate'?translateSelectedNodes(effective,command.delta):command.kind==='rotate'?rotateSelectedNodes(effective,command.axis,command.angle,command.pivot):null;
+  let result=command.kind==='translate'?translateSelectedNodes(effective,command.delta):command.kind==='rotate'?rotateSelectedNodes(effective,command.axis,command.angle,command.pivot):null;
   if(!result)return null;
+  result=rotatePhysicalFrames(state,result,command);
   const moved=new Set(Object.keys(result.patch.nodePatch)),lines=[],rigidChanges=[],supportIds=[];
   for(const id of moved){const n=state.nodes[id];if(n.support||n.supportType||n.restraint||['anchor','guide','support'].includes(n.type)||n.meta?.sourceSupportRecords?.length)supportIds.push(id);}
   for(const s of incidentSegments(state.segments,moved)){
@@ -29,5 +31,5 @@ export function previewIsCurrent(state,preview){
 }
 export function commitTransform(state,preview){
   if(!previewIsCurrent(state,preview))return null;
-  return {nodes:preview.result.nodes,history:{past:appendHistory(state.history.past,preview.result.patch,state.historyLimit),future:[]},transformPreview:null};
+  return {nodes:preview.result.nodes,...(preview.result.segments?{segments:preview.result.segments}:{}),history:{past:appendHistory(state.history.past,preview.result.patch,state.historyLimit),future:[]},transformPreview:null};
 }

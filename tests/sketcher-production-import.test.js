@@ -214,3 +214,33 @@ test('ASIM local-origin indexed instance picking retains native world-space resu
  mesh.position.set(...origin);points.forEach((p,i)=>mesh.setMatrixAt(i,m.makeTranslation(...localRenderPoint(p,origin))));mesh.updateMatrixWorld(true);mesh.computeBoundingSphere();refreshInstanceIndex(mesh,[],true);
  for(const p of points.slice(0,20)){const ray=new THREE.Raycaster(new THREE.Vector3(p[0]-200,p[1],p[2]),new THREE.Vector3(1,0,0),0,400),a=[],b=[];mesh.raycast(ray,a);indexedInstanceRaycast.call(mesh,ray,b);assert.deepEqual(a.map(h=>h.instanceId).sort(),b.map(h=>h.instanceId).sort());assert.ok(a.length>0);}
 });
+
+import {previewOffsetReroute} from '../src/sketcher/commands/offsetReroute.js';
+import {swapGraphPatch} from '../src/sketcher/commands/graphPatchHistory.js';
+test('ASIM fixed-port offset reroute is sparse, reversible and source-derived',()=>{
+ const raw=JSON.parse(readFileSync(new URL('../benchmarks/ATTRIBUTE-AML_ASIM-1835_managed_stage_enriched_stage.json',import.meta.url),'utf8'));
+ const g=stagedToSketch(raw),pipes=g.segments.filter(s=>s.properties.type==='PIPE'&&Math.hypot(...g.nodes[s.startNode].pos.map((v,i)=>v-g.nodes[s.endNode].pos[i]))>10).slice(0,20);
+ assert.equal(pipes.length,20);
+ for(const s of pipes){
+   const a=g.nodes[s.startNode].pos,b=g.nodes[s.endNode].pos,L=Math.hypot(...a.map((v,i)=>v-b[i])),axis='XYZ'[[0,1,2].sort((i,j)=>Math.abs(b[i]-a[i])-Math.abs(b[j]-a[j]))[0]];
+   const state={...g,selectedSegmentId:s.id,selectedItems:{nodes:[],segments:[]},history:{past:[],future:[]}};
+   const p=previewOffsetReroute(state,{segmentId:s.id,axis,offset:L/5,lead:L/4,tail:L/4});assert.ok(p);
+   assert.ok(Math.abs(p.newLength-(L+2*L/5))<1e-6*Math.max(1,L));
+   const next=commitTransform(state,p);assert.equal(next.segments.length,g.segments.length+4);
+   assert.equal(next.nodes[s.startNode],g.nodes[s.startNode]);assert.equal(next.nodes[s.endNode],g.nodes[s.endNode]);
+   const restored=swapGraphPatch(next.nodes,next.segments,p.result.patch);assert.deepEqual(restored.nodes,g.nodes);assert.deepEqual(restored.segments,g.segments);
+   const redo=swapGraphPatch(restored.nodes,restored.segments,restored.inverse);assert.deepEqual(redo.nodes,next.nodes);assert.deepEqual(redo.segments,next.segments);
+ }
+});
+test('ASIM rigid elbow rotation retains physical frame with exact mixed history',()=>{
+ const raw=JSON.parse(readFileSync(new URL('../benchmarks/ATTRIBUTE-AML_ASIM-1835_managed_stage_enriched_stage.json',import.meta.url),'utf8'));
+ const g=stagedToSketch(raw),elbows=g.segments.filter(s=>s.properties.sourceElbowArc).slice(0,20);
+ for(const s of elbows){
+  const state={...g,selectedSegmentId:s.id,selectedItems:{nodes:[],segments:[]},history:{past:[],future:[]}};
+  const p=previewTransform(state,{kind:'rotate',axis:'Z',angle:90,pivot:g.nodes[s.startNode].pos,preserveRigid:true});assert.ok(p?.result.patch.segmentReplacements);
+  const next=commitTransform(state,p),changed=next.segments.find(x=>x.id===s.id),pose=elbowRenderPose(changed,next.nodes);assert.ok(pose);
+  assert.equal(pose.radius,s.properties.sourceElbowArc.radius);assert.equal(pose.od,s.properties.sourceElbowArc.od);
+  for(const [id,d] of [[s.startNode,pose.start],[s.endNode,pose.end]])assert.ok(next.nodes[id].pos.every((v,i)=>Math.abs(v-pose.center[i]-pose.radius*d[i])<1e-5));
+  const undo=swapGraphPatch(next.nodes,next.segments,p.result.patch);assert.deepEqual(undo.nodes,g.nodes);assert.deepEqual(undo.segments,g.segments);
+ }
+});

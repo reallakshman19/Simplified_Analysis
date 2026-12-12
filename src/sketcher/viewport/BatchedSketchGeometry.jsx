@@ -134,7 +134,10 @@ export function BatchedSketchGeometry({nodes,segments,is3D,editable,onContext}){
   const schematicRadius=gridSize*.4;
   const groups=useMemo(()=>{const g={};for(const entry of Object.entries(nodes)){const type=entry[1].type||'free';(g[type]??=[]).push(entry);}return g;},[nodes]);
   const elbowGroups=useMemo(()=>is3D?sourceElbowRenderGroups(segments,nodes):null,[segments,nodes,is3D]);
-  const pipeSegments=useMemo(()=>is3D?segments.filter(s=>!hasWeldNeckBody(s)&&!elbowGroups.ids.has(s.id)):segments,[segments,is3D,elbowGroups]);
+  // Preserve pipe instance-array identity when an elbow pose changes but its
+  // physical/schematic membership does not.
+  const elbowMembership=elbowGroups?[...elbowGroups.ids].join('\u0000'):'';
+  const pipeSegments=useMemo(()=>is3D?segments.filter(s=>!hasWeldNeckBody(s)&&!elbowGroups.ids.has(s.id)):segments,[segments,is3D,elbowMembership]);
   const wnSegments=useMemo(()=>is3D?segments.filter(hasWeldNeckBody):[],[segments,is3D]);
   const adjacency=useMemo(()=>buildSegmentAdjacency(pipeSegments),[pipeSegments]);
   const pipes=useMemo(()=>pipeSegments.map(s=>{

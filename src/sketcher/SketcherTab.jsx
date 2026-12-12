@@ -1,3 +1,5 @@
+import {SelectionMoveGizmo} from './viewport/SelectionMoveGizmo.jsx';
+import {commitTransform} from './commands/transformPreview.js';
 import React, { useEffect, useState, useCallback, useRef } from 'react';
 import { useSketchStore } from './SketcherStore';
 import { Canvas } from '@react-three/fiber';
@@ -49,6 +51,11 @@ export const SketcherTab = () => {
     const [spaceOrbit,setSpaceOrbit]=useState(false);
     const transientOrbit=spaceOrbit&&(view==='ISO'||view==='Perspective')&&!boxSelect;
     const orbitActive=orbitMode||transientOrbit;
+    const [gizmoMode,setGizmoMode]=useState(false),[gizmoRigid,setGizmoRigid]=useState(true);
+    const gizmoPreview=useSketchStore(s=>s.transformPreview?.command.source==='gizmo'?s.transformPreview:null);
+    const gizmoActive=gizmoMode&&activeTool==='select'&&(view==='ISO'||view==='Perspective')&&!orbitActive&&!boxSelect;
+    const toggleGizmo=()=>{useSketchStore.setState({transformPreview:null});setGizmoMode(v=>!v);};
+    const applyGizmo=()=>{const s=useSketchStore.getState(),next=commitTransform(s,s.transformPreview);if(next)useSketchStore.setState(next);else useSketchStore.setState({transformPreview:null});setGizmoMode(false);};
     const historyLimit=useSketchStore(s=>s.historyLimit);
     const setHistoryLimit=useSketchStore(s=>s.setHistoryLimit);
     const [historyDraft,setHistoryDraft]=useState(String(historyLimit??''));
@@ -71,7 +78,7 @@ export const SketcherTab = () => {
     useEffect(()=>{setView(old=>['XY','XZ','YZ'].includes(old)?workingPlane:old);},[workingPlane]);
     const openMenu = (e,kind='background') => { const r=host.current?.getBoundingClientRect();if(!r)return; const native=e.nativeEvent??e;setMenu({kind,x:Math.max(0,Math.min(native.clientX-r.left,r.width-180)),y:Math.max(0,Math.min(native.clientY-r.top,r.height-180))}); };
     const invoke = fn => {fn();setMenu(null);};
-    const cancelMenu = e => {if(e.key==='Escape'){setMenu(null);setBoxSelect(false);useSketchStore.setState({transformPreview:null});}};
+    const cancelMenu = e => {if(e.key==='Escape'){setMenu(null);setBoxSelect(false);setGizmoMode(false);useSketchStore.setState({transformPreview:null});}};
     useEffect(()=>{window.addEventListener('keydown',cancelMenu);return()=>window.removeEventListener('keydown',cancelMenu);},[]);
 
 
@@ -129,6 +136,9 @@ export const SketcherTab = () => {
                 <button className={"ws-btn ws-btn-sm "+(dock==='commands'?'ws-btn-primary':'')} aria-pressed={dock==='commands'} onClick={()=>setDock(dock==='commands'?null:'commands')}>Commands</button>
                 <button className={"ws-btn ws-btn-sm "+(dock==='model'?'ws-btn-primary':'')} data-testid="sketcher-model-explorer" aria-pressed={dock==='model'} onClick={()=>setDock(dock==='model'?null:'model')}>Model tree</button>
                 <button className="ws-btn ws-btn-sm" onClick={undo}>Undo edit</button><button className="ws-btn ws-btn-sm" onClick={redo}>Redo edit</button>
+                {(view==='ISO'||view==='Perspective')&&activeTool==='select'&&<button className={'ws-btn ws-btn-sm '+(gizmoMode?'ws-btn-primary':'')} aria-pressed={gizmoMode} onClick={toggleGizmo}>Move gizmo</button>}
+                {gizmoMode&&<label className="flex gap-1 items-center"><input type="checkbox" checked={gizmoRigid} onChange={e=>{useSketchStore.setState({transformPreview:null});setGizmoRigid(e.target.checked);}}/>Preserve rigid ports</label>}
+                {gizmoPreview&&<><span className="text-sky-300">Δ {gizmoPreview.command.delta.map(v=>v.toFixed(2)).join(', ')} mm · {gizmoPreview.result.moved} nodes</span>{!!gizmoPreview.rigidChanges.length&&<span className="text-amber-200">{gizmoPreview.rigidChanges.length} rigid spans changed</span>}{!!gizmoPreview.supportIds.length&&<span className="text-amber-200">{gizmoPreview.supportIds.length} support locations move</span>}<button className="ws-btn ws-btn-sm ws-btn-primary" onClick={applyGizmo}>Apply gizmo</button><button className="ws-btn ws-btn-sm" onClick={toggleGizmo}>Cancel gizmo</button></>}
                 {scope&&<button className="ws-btn ws-btn-sm" onClick={()=>changeScope(null)}>Exit isolation</button>}
                 {scope&&<span className="text-amber-200">Drafting opens full model</span>}
                 <span className="flex-1"/><label className="flex items-center gap-1" title="Blank retains all editing history">History <input aria-label="History entries limit" className="ws-input w-20" type="number" min="1" step="1" placeholder="All" value={historyDraft} onChange={e=>setHistoryDraft(e.target.value)} onBlur={applyHistoryLimit} onKeyDown={e=>{if(e.key==='Enter')e.currentTarget.blur();}}/></label><button className="ws-btn ws-btn-sm" aria-pressed={inspector} onClick={()=>setInspector(v=>!v)}>Properties</button>
@@ -174,9 +184,10 @@ export const SketcherTab = () => {
                         <SketchViewportCamera view={view} request={request} selectionMode={boxSelect} orbitMode={orbitActive} branchId={scope}/>
                         <MarqueeSelection enabled={boxSelect} onComplete={finishBox} branchId={scope}/>
                         <DynamicGrid workingPlane={workingPlane} />
-                        {!orbitActive&&!boxSelect&&<InteractivePlane isAltHeld={isAltHeld} />}
-                        <GraphRenderer is3D={view==='ISO'||view==='Perspective'} editable={!orbitActive&&!boxSelect} onContext={openMenu} selectedOnlyLabels={selectedOnlyLabels} branchId={scope}/>
+                        {!orbitActive&&!boxSelect&&!gizmoActive&&<InteractivePlane isAltHeld={isAltHeld} />}
+                        <GraphRenderer is3D={view==='ISO'||view==='Perspective'} editable={!orbitActive&&!boxSelect&&!gizmoActive} onContext={openMenu} selectedOnlyLabels={selectedOnlyLabels} branchId={scope}/>
                         <TransformGhost/>
+                        {gizmoActive&&<SelectionMoveGizmo preserveRigid={gizmoRigid}/>}
                     </Canvas>
                 </ErrorBoundary>
                 <DraftingHUD/>

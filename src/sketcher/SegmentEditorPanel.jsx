@@ -1,3 +1,5 @@
+import {ReroutePanel} from './ReroutePanel.jsx';
+import {elbowRenderPose} from './adapters/sourcePhysicalEvidence.js';
 import React from 'react';
 import { Sliders, Trash2, X } from 'lucide-react';
 import * as THREE from 'three';
@@ -100,6 +102,8 @@ export const SegmentEditorPanel = () => {
           </div>
         </div>
 
+        {['PIPE','TUBE'].includes(String(props.type??seg.type??'').toUpperCase())&&!props.componentLengthBasis&&<ReroutePanel key={selectedSegmentId} segmentId={selectedSegmentId}/>}
+        {props.sourceElbowArc&&<div className="rounded border border-slate-700 p-2 text-xs"><div>Source bend R {props.sourceElbowArc.radius.toFixed(3)} mm; OD {props.sourceElbowArc.od} mm</div><div className={elbowRenderPose(seg,nodes)?'text-sky-300':'text-amber-200'}>{elbowRenderPose(seg,nodes)?'Physical source frame retained':'Port edit changed bend frame; schematic shown until frame is resolved'}</div></div>}
         {props.placementWasClamped && (
           <div
             data-testid="sketcher-component-placement-warning"
