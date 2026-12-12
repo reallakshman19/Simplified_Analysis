@@ -1,3 +1,4 @@
+import {createLocalSelection} from './localSelection.js';
 import {AuthoredProfileBodies} from './AuthoredProfileBodies.jsx';
 import {hasAuthoredProfile} from '../commands/authoredRevolvedProfile.js';
 import {changedColorSlots} from './colorSlots.js';
@@ -58,9 +59,10 @@ const NodeBatch=React.memo(function NodeBatch({ entries, type, is3D, editable, o
   const mesh = useRef(null);
   const drag = useRef(null);
   const invalidate = useThree(s=>s.invalidate);
-  const selected = useSketchStore(s=>s.selectedNodeId);
-  const multi = useSketchStore(s=>s.selectedItems.nodes);
-  const snapped = useSketchStore(s=>s.snapNodeId);
+  const localIndex=indexFor(entries,nodeIdFor);
+  const selectLocal=useMemo(()=>createLocalSelection(localIndex,'nodes'),[localIndex]);
+  const selectedSet=useSketchStore(selectLocal);
+  const snapped=useSketchStore(s=>localIndex.has(s.snapNodeId)?s.snapNodeId:null);
   const size = is3D ? 100 : 50;
   const previous=useRef(null);
   useLayoutEffect(()=>{
@@ -72,7 +74,6 @@ const NodeBatch=React.memo(function NodeBatch({ entries, type, is3D, editable, o
     updateMatrices(m,slots,changed===null,i=>visibleInstance(entries[i][0],scope)?matrix.makeTranslation(...localRenderPoint(entries[i][1].pos,origin)):matrix.makeScale(0,0,0));
     previous.current={mesh:m,entries,size,origin,scope};if(slots.length)invalidate();
   },[entries,size,invalidate,scope]);
-  const selectedSet=useMemo(()=>new Set([...multi,selected].filter(Boolean)),[multi,selected]);
   useInstanceColors(mesh,entries,([id])=>selectedSet.has(id)?'#38bdf8':id===snapped?'#facc15':nodeColor[type]||nodeColor.free,invalidate,selectedSet,snapped,nodeIdFor,type);
   const idAt=e=>entries[e.instanceId]?.[0];
   const down=e=>{
@@ -126,7 +127,9 @@ export function segmentVisualRadius(seg,is3D,schematicRadius){
 const PipeBatch=React.memo(function PipeBatch({ entries, nodes, editable, onContext,scope }) {
   const adjacency=useMemo(()=>buildSegmentAdjacency(entries),[entries]);
   const mesh=useRef(null), invalidate=useThree(s=>s.invalidate);
-  const selected=useSketchStore(s=>s.selectedSegmentId),multi=useSketchStore(s=>s.selectedItems.segments);
+  const localIndex=indexFor(entries,pipeIdFor);
+  const selectLocal=useMemo(()=>createLocalSelection(localIndex,'segments'),[localIndex]);
+  const selectedSet=useSketchStore(selectLocal);
   const previous=useRef(null);
   useLayoutEffect(()=>{
     const m=mesh.current,old=previous.current,full=!old||old.mesh!==m||old.entries!==entries;
@@ -144,7 +147,6 @@ const PipeBatch=React.memo(function PipeBatch({ entries, nodes, editable, onCont
     });
     previous.current={mesh:m,entries,nodes,origin,scope};if(slots.length)invalidate();
   },[entries,nodes,adjacency,invalidate,scope]);
-  const selectedSet=useMemo(()=>new Set([...multi,selected].filter(Boolean)),[multi,selected]);
   useInstanceColors(mesh,entries,item=>selectedSet.has(item.id)?'#f59e0b':item.fitting?'#32cd32':item.unknownOD?'#b4a284':'#94a3b8',invalidate,selectedSet,null,pipeIdFor,'pipe');
   const pick=(e,context)=>{const item=entries[e.instanceId],id=item?.id,s=useSketchStore.getState();if(!id||(!context&&s.activeTool!=='select'))return;const a=s.nodes[item.startNode]?.pos,b=s.nodes[item.endNode]?.pos;if(!a||!b||a.every((v,i)=>v===b[i]))return;e.stopPropagation();s.setSelectedItems({nodes:[],segments:[]});s.setSelectedSegmentId(id);if(context)onContext?.(e,'segment');};
   return <instancedMesh key={entries.length} ref={mesh} args={[undefined,undefined,entries.length]} {...(editable?{raycast:indexedInstanceRaycast,onClick:e=>pick(e,false),onContextMenu:e=>pick(e,true)}:{raycast:silentRaycast})}>

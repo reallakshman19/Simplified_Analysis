@@ -1,3 +1,4 @@
+import {cachedNodeCount} from './localSelection.js';
 import React, { useEffect, useRef } from 'react';
 import { useThree } from '@react-three/fiber';
 import { OrthographicCamera, PerspectiveCamera, OrbitControls, GizmoHelper, GizmoViewport } from '@react-three/drei';
@@ -11,7 +12,7 @@ const directions = { XY: [[0,0,1],[0,1,0]], XZ: [[0,-1,0],[0,0,1]], YZ: [[1,0,0]
 export function SketchCamera({view, request,branchId}) {
   const { camera, controls, size, invalidate } = useThree();
   const trigger=useSketchStore(s=>s.autoCenterTrigger);
-  const hasNodes=useSketchStore(s=>Object.keys(s.nodes).length>0);
+  const hasNodes=useSketchStore(s=>cachedNodeCount(s.nodes)>0);
   const previous=useRef(null);
   useEffect(()=>{
     if(!controls || !size.width || !size.height)return;

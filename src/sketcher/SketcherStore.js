@@ -421,7 +421,7 @@ if (typeof window !== 'undefined' && window.__SIMPLIFIED_ANALYSIS_E2E__) {
 
 useSketchStore.subscribe((state, previous) => {
   if(state.transformPreview&&(state.nodes!==previous.nodes||state.segments!==previous.segments||state.selectedItems!==previous.selectedItems||state.selectedNodeId!==previous.selectedNodeId||state.selectedSegmentId!==previous.selectedSegmentId||state.activeTool!==previous.activeTool))useSketchStore.setState({transformPreview:null});
-  if (state.nodes === previous.nodes && state.segments === previous.segments && state.designTemperature === previous.designTemperature) return;
+  if (state.nodes === previous.nodes && state.segments === previous.segments && state.designTemperature === previous.designTemperature && state.sourceModel===previous.sourceModel) return;
   useSketchStore.setState({modelRevision:(state.modelRevision??0)+1});
   const app = useAppStore.getState();
   app.markResultsStale();

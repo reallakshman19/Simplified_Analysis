@@ -786,11 +786,12 @@ export const useAnalysisStore = create((set, get) => ({
           const node1Type = sketchNodes[seg.startNode]?.type;
           const node2Type = sketchNodes[seg.endNode]?.type;
           
-          if (compType === 'PIPE' || compType === 'FITTING_LEG') {
+          if (!Number.isSafeInteger(sketchSettings.sourceModelRevision)&&(compType === 'PIPE' || compType === 'FITTING_LEG')) {
               if (node1Type === 'elbow' || node2Type === 'elbow') compType = 'ELBOW';
               else if (node1Type === 'tee' || node2Type === 'tee') compType = 'TEE';
           }
 
+          if(Number.isSafeInteger(sketchSettings.sourceModelRevision)&&(props.sourceElbowArc||props.editedElbowArc))importDiagnostics.push({severity:'warn',code:'SKETCHER_CURVED_MEMBER_IDEALIZATION',message:seg.id+': physical arc retained in source; current analytical member uses its chord. Review curved-member flexibility before interpreting results.'});
           const gcSeg = {
               id: seg.id || `S${idx}`,
               startNode: seg.startNode,

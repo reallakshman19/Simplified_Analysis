@@ -4,7 +4,7 @@ import {previewTransform,commitTransform} from './commands/transformPreview.js';
 export function GroupTranslationPanel(){
   const [delta,setDelta]=useState(['','','']),[message,setMessage]=useState('');
   const [axis,setAxis]=useState(''),[angle,setAngle]=useState(''),[pivot,setPivot]=useState(['','','']);
-  const [preserveRigid,setPreserveRigid]=useState(false);
+  const [preserveRigid,setPreserveRigid]=useState(true);
   const preview=useSketchStore(s=>s.transformPreview?.command.kind!=='reroute'&&!['gizmo','node-drag'].includes(s.transformPreview?.command.source)?s.transformPreview:null);
   const count=useSketchStore(s=>s.selectedItems.nodes.length+s.selectedItems.segments.length+(s.selectedNodeId?1:0)+(s.selectedSegmentId?1:0));
   const clear=()=>useSketchStore.setState({transformPreview:null});

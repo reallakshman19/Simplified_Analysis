@@ -1,3 +1,4 @@
+import {SourceReferenceReview} from './SourceReferenceReview.jsx';
 import React,{useMemo,useState} from 'react';
 import {useSketchStore} from './SketcherStore';
 import {SourceSupportReview} from './SourceSupportReview.jsx';
@@ -13,6 +14,7 @@ export function ModelExplorer({scope,onSelect,onIsolate,onShowAll}){
     <div className="font-semibold text-sm">Model explorer</div>
     <div data-testid="sketcher-branch-count">{index.size} source branches · {segments.length} segments</div>
     <SourceSupportReview/>
+    <SourceReferenceReview/>
     <input aria-label="Search branches" className="ws-input w-full" placeholder="Branch ID or name" value={query} onChange={e=>{setQuery(e.target.value);setPage(0);}}/>
     <button className="ws-btn ws-btn-sm" onClick={onShowAll} data-testid="sketcher-show-all-branches">Show all branches</button>
     {scope&&<div className="text-sky-300 break-words" role="status">Isolated: {index.get(scope)?.name??scope}</div>}

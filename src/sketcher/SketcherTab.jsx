@@ -1,3 +1,4 @@
+import {cachedNodeCount} from './viewport/localSelection.js';
 import {WorkspaceRibbon} from './WorkspaceRibbon.jsx';
 import {GroupTranslationPanel} from './GroupTranslationPanel.jsx';
 import {SelectionMoveGizmo} from './viewport/SelectionMoveGizmo.jsx';
@@ -75,7 +76,7 @@ export const SketcherTab = () => {
     useEffect(()=>setElevationText(String(workingElevation)),[workingElevation]);
     const setElevation = () => {const v=Number(elevationText);if(elevationText.trim()&&Number.isFinite(v))useSketchStore.setState({workingElevation:v});else setElevationText(String(workingElevation));};
     const planeAtSelection = () => {const s=useSketchStore.getState();const n=s.nodes[s.selectedNodeId]??s.nodes[s.segments.find(x=>x.id===s.selectedSegmentId)?.startNode];if(n)useSketchStore.setState({workingElevation:n.pos[workingPlane==='XY'?2:workingPlane==='XZ'?1:0]});};
-    const nodeCount = useSketchStore(s => Object.keys(s.nodes).length);
+    const nodeCount = useSketchStore(s => cachedNodeCount(s.nodes));
     const segmentCount = useSketchStore(s => s.segments.length);
     const fit = kind => setRequest({kind});
     const finishBox = useCallback(()=>setBoxSelect(false),[]);

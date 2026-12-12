@@ -8,13 +8,13 @@
 | PR | #50 draft, open; no merge approved |
 | Branch | feat/sketcher-professional-asim |
 | Base | 301dc274fd44a316eb3d3ca05b95cf0b70e064aa |
-| Production HEAD | R10–J current commit; parent a995b23d, exact head in PR metadata |
-| Stage | R10–J production development (partial) |
+| Production HEAD | R11–K current commit, exact head in PR metadata |
+| Stage | R11–K grouped production (partial) |
 | Last completed | 5 scoped source checks; 100 chunk edits, 20 connected typed moves/undo, batch attachment, connected extraction |
 | Engineering status | 1077/1331 supports connected; 368/386 elbows; 58 straight-pipe numerical cases passed; integrated browser and multi-family solver pending |
-| Exact next action | Verify actual marquee and label layout; profile 50k, continue source resolution and integrated numerical analysis |
+| Exact next action | Review exact-head native Chromium and solver transfer; advance real source reconciliation and full component geometry |
 
-Handover in 60 seconds: R10–J addresses observed viewport DOM interception/label overlap, atomic XYZ, support choice authoring, blind flange disk and engineering property transfer. 800 previous CI browser actions completed, 7/8 targeted tests passed. 50k spatial RAF p95 916.6ms. New candidate requires browser proof and full numerical/persistence integration. No merge.
+Handover in 60 seconds: R11–K localizes selection rendering, adds reversible explicit reference connection and measured-section mass comparison, and preserves authored analysis types. Actual browser and 10-family solver proof outstanding. Next inspect exact-head CI and finish integrated production workflows. No merge.
 
 ## 1. Mission and engineering intent
 Provide a professional editable 3D and orthographic model without creating independent geometry or altering analysis methods. Use true source data, no mock substitutions. Missing engineering data should remain visible as warnings. Preserve existing PCFX and analysis transfer, and avoid a parallel catalogue. PR49 is independent (one commit ahead of main, no Sketcher files changed). Non-goals: solver rewrite, qualification infrastructure, cosmetic-only patch, merge without owner approval.
@@ -168,3 +168,7 @@ Parent 70041cd4279f53a67aa1c7cba5758f3a39f3871d. Five source-level checks execut
 
 ## R10–J production increment
 Parent a995b23d247eaa21456368d55d413dff87826729. Actual CI 48967963564: 800 paired browser operations, p95 post-operation RAF single/spatial ASIM 116.7/16.8, 10k 266.6/250.0, 25k 600/499.9, 50k 1133.3/916.6 ms. Targeted Chromium 7/8; 1366px screenshot shows toolbar text highlighted where marquee started, indicating DOM interception. New code clears obstructing HUD during marquee, implements screen-constant collision-filtered labels, atomic XYZ coordinate edits, explicit unique support choice preparation with owner displacement bound (not automatic attachment), gap/spring authoring, source blind terminal disk fitting and structured property precedence in actual analysis import; revisioned transfers no longer infer free terminal anchors. Five new scoped tests authored, not yet native executed. Large model performance remains deficient, 251 interior support records/3 off-pipe/256 links not automatically resolved, blind disk is not complete flange body, 58 ten-family integrated numerical cases outstanding. No merge; no artificial qualification gate.
+
+
+## R11–K grouped production increment
+Parent f43e6143c37bbe82ef0348e02f5bf3c8c0c5bfeb. Selection subscriptions are now batch-local with stable sets; repeated node counts cached by immutable graph identity. Group move includes rigid ports by default with existing UI control. Explicit reference review connects only a live free straight-pipe source terminal to an explicitly referenced live port, with engineer-entered displacement and drawing basis, raw source preserved, reversible topology; resolved status derived from live adjacent branch membership and warnings remain for unresolved references. Measured revolved material section volume and explicit-density mass comparison added (no automatic solver weight override). Revision-bound analysis retains explicit component types rather than reclassifying adjacent pipes and warns of curved-member chord idealization; source-model changes invalidate revision. Four scoped tests authored, native browser and integrated solver validation outstanding. 254 support records and 256 references remain raw-source baseline; no automatic joins. No merge or qualification gates.
