@@ -1,3 +1,4 @@
+import {makeValveDimensionFrame} from './valveDimensionFrame.js';
 // Exact catalogue length placement on an existing straight pipe; no assumed port dimensions.
 export function placeCatalogueInline(state,id,result,ratio,facePort,valveEnvelope){
   const seg=state.segments.find(s=>s.id===id),row=result?.row,q=result?.query;
@@ -23,7 +24,7 @@ export function placeCatalogueInline(state,id,result,ratio,facePort,valveEnvelop
   const axis=b.map((v,i)=>(v-a[i])/L);
   const cataloguePorts=[{nodeId:n1,role:'start',placementDirection:axis.map(v=>-v)},{nodeId:n2,role:'end',placementDirection:axis}];
   const section=Number.isFinite(row.od_mm)&&row.od_mm>0?{...seg.properties?.pipe,od_mm:row.od_mm,...(Number.isFinite(row.wall_mm)&&row.wall_mm>0?{wall_mm:row.wall_mm}:{})}:null;
-  const valve=valveEnvelope&&q.componentType.startsWith('VALVE_')&&row.height_mm>0&&row.handwheelDiameter_mm>0&&['X','Y','Z','-X','-Y','-Z'].includes(valveEnvelope.direction)&&['AXIS_TO_WHEEL_CENTER','AXIS_TO_WHEEL_OUTER_TOP'].includes(valveEnvelope.heightDatum)?{direction:valveEnvelope.direction,heightDatum:valveEnvelope.heightDatum,heightMm:row.height_mm,wheelDiameterMm:row.handwheelDiameter_mm}:null;
+  const valve=q.componentType.startsWith('VALVE_')?makeValveDimensionFrame(row,valveEnvelope,axis):null;
   const component={...seg,id:cid,startNode:n1,endNode:n2,length,type:q.componentType.startsWith('VALVE_')?'VALVE':'FLANGE',properties:{...(seg.properties||{}),type:q.componentType.startsWith('VALVE_')?'VALVE':'FLANGE',componentType:q.componentType,componentLength_mm:length,componentLengthBasis:q.componentType.startsWith('VALVE_')?'CATALOGUE_FACE_TO_FACE':wn?'CATALOGUE_WN_LENGTH':'CATALOGUE_DISK_THICKNESS_ONLY',...(wn?{flangeFacePort:facePort}:{}),...(valve?{valveDisplayEnvelope:valve}:{}),...(section?{pipe:section,od_mm:section.od_mm,...(section.wall_mm?{wall_mm:section.wall_mm}:{})}:{}),componentWeight_kg:row.componentWeight_kg??null,propertySource:result.source,catalogueRecord:row,catalogueQuery:q,cataloguePorts,ratingClass:q.rating,sourceParentSegmentId:id}};
   const sourceBranchId=seg.properties?.sourceBranchId??seg.sourceBranchId;
   const port=pos=>({pos,type:'free',...(sourceBranchId?{meta:{sourceBranchId,derivedFromSegmentId:id}}:{})});

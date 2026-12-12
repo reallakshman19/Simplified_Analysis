@@ -2,7 +2,7 @@ import React from 'react';
 import * as THREE from 'three';
 import {useSketchStore} from '../SketcherStore';
 const axisY=new THREE.Vector3(0,1,0),noPick=()=>{};
-const axes={X:[1,0,0],Y:[0,1,0],Z:[0,0,1],'-X':[-1,0,0],'-Y':[0,-1,0],'-Z':[0,0,-1]};
+import {valveDimensionPose} from '../commands/valveDimensionFrame.js';
 export function hasCatalogueEnvelope(s){return s.properties?.catalogueEnvelopeOnly===true&&s.properties.od_mm>0&&s.properties.componentLength_mm>0;}
 const Body=React.memo(function Body({segment,a,b,editable,onContext}){
  const selected=useSketchStore(s=>s.selectedSegmentId===segment.id||s.selectedItems.segments.includes(segment.id));
@@ -24,16 +24,10 @@ export function CatalogueEnvelopeBodies({segments,nodes,editable,onContext}){
 
 // Dimension-only valve witness: a handwheel diameter ring and height line, not an invented valve body.
 export function ValveDimensionWitnesses({segments,nodes}){
- return <group>{segments.filter(s=>s.properties?.valveDisplayEnvelope).map(s=>{
-  const a=nodes[s.startNode]?.pos,b=nodes[s.endNode]?.pos,e=s.properties.valveDisplayEnvelope,dir=axes[e.direction];
-  if(!a||!b||!dir)return null;
-  const axial=new THREE.Vector3(...b).sub(new THREE.Vector3(...a)).normalize(),up=new THREE.Vector3(...dir);
-  if(Math.abs(axial.dot(up))>1e-8)return null;
-  const center=new THREE.Vector3(...a).lerp(new THREE.Vector3(...b),.5),h=e.heightMm;
-  // Handwheel plane is normal to the stem; height is explicitly interpreted by the user.
-  // Both supported datums coincide for a zero-thickness horizontal dimension ring.
-  const wheel=center.clone().addScaledVector(up,h),q=new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0,0,1),up);
-  const points=[...center.toArray(),...wheel.toArray()];
-  return <group key={s.id}><lineSegments raycast={noPick}><bufferGeometry><bufferAttribute attach="attributes-position" args={[new Float32Array(points),3]}/></bufferGeometry><lineBasicMaterial color="#38bdf8"/></lineSegments><mesh position={wheel} quaternion={q} raycast={noPick}><ringGeometry args={[e.wheelDiameterMm*.49,e.wheelDiameterMm*.5,32]}/><meshBasicMaterial color="#38bdf8" side={THREE.DoubleSide} transparent opacity={.55}/></mesh></group>;
+ return <group>{segments.map(s=>{
+  const p=valveDimensionPose(s,nodes);if(!p)return null;
+  const q=new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0,0,1),new THREE.Vector3(...p.up));
+  const points=[0,0,0,...p.wheel.map((v,i)=>v-p.center[i])];
+  return <group key={s.id} position={p.center}><lineSegments raycast={noPick}><bufferGeometry><bufferAttribute attach="attributes-position" args={[new Float32Array(points),3]}/></bufferGeometry><lineBasicMaterial color="#38bdf8"/></lineSegments><mesh position={points.slice(3)} quaternion={q} raycast={noPick}><ringGeometry args={[p.wheelDiameterMm*.49,p.wheelDiameterMm*.5,32]}/><meshBasicMaterial color="#38bdf8" side={THREE.DoubleSide} transparent opacity={.55}/></mesh></group>;
  })}</group>;
 }

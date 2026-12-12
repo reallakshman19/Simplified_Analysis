@@ -206,3 +206,22 @@ test('canonical transfer retains actual component mass and does not duplicate gr
  assert.equal(sketcherToCanonicalGeometry(nodes,[s]).segments[0].meta.massKg,42);
  assert.equal(sketcherToCanonicalGeometry(nodes,[{...s,properties:{...s.properties,catalogueGroupId:'T'}}]).segments[0].meta.massKg,undefined);
 });
+
+import {buildSpatialChunks,updateSpatialChunks} from '../src/sketcher/viewport/spatialRenderChunks.js';
+import {valveDimensionPose} from '../src/sketcher/commands/valveDimensionFrame.js';
+test('spatial chunks preserve stable membership and update only a dirty leaf',()=>{
+ const nodes=Object.fromEntries(Array.from({length:25000},(_,i)=>['N'+i,n([i*100,0,0])])),g=groupNodeEntries(nodes,null),a=buildSpatialChunks(g.groups.free,e=>e[1].pos,1024);
+ assert.equal(a.chunks.flat().length,25000);assert.ok(a.chunks.every(c=>c.length<=1024));
+ const next=recordNodeChanges(nodes,{...nodes,N100:n([10000,20,0])},['N100']),h=groupNodeEntries(next,g),b=updateSpatialChunks(h.groups.free,e=>e[1].pos,1024,a);
+ assert.equal(b.chunks.filter((c,i)=>c!==a.chunks[i]).length,1);assert.equal(b.slots,a.slots);
+ assert.deepEqual(b.chunks.flat().find(e=>e[0]==='N100')[1].pos,[10000,20,0]);
+});
+test('actual valve dimension frame survives rigid rotation and exact undo',()=>{
+ const d=JSON.parse(readFileSync(new URL('../src/sketcher/masterDb/data/VALVE_GATE.json',import.meta.url),'utf8')),r=d.rows.find(r=>r.dataStatus==='READY'&&r.nps==='1'&&r.classRating==='150'&&r.facing==='RF'),q={componentType:'VALVE_GATE',nps:1,rating:150,facing:'RF'},hit=resolveNormalizedComponent(q,d);
+ const state={nodes:{A:n([0,0,0]),B:n([1000,0,0])},segments:[{id:'P',startNode:'A',endNode:'B',properties:{type:'PIPE',nps:1}}]};
+ const placed=placeCatalogueInline(state,'P',hit,.5,null,{direction:'Z',heightDatum:'AXIS_TO_WHEEL_CENTER'}),s={...placed,selectedItems:{nodes:[],segments:[]},history:{past:[],future:[]}},component=s.segments.find(x=>x.id===s.selectedSegmentId),before=valveDimensionPose(component,s.nodes);
+ assert.equal(before.heightMm,r.dimensions.heightMm.value);assert.equal(before.wheelDiameterMm,r.dimensions.handwheelDiaMm.value);
+ const p=previewTransform(s,{kind:'rotate',axis:'X',angle:90,pivot:[0,0,0],preserveRigid:true}),next=commitTransform(s,p),after=valveDimensionPose(next.segments.find(x=>x.id===component.id),next.nodes);
+ assert.ok(Math.abs(after.up[1]+1)<1e-12);assert.ok(Math.abs(after.up[2])<1e-12);assert.equal(after.heightMm,before.heightMm);
+ const u=swapGraphPatch(next.nodes,next.segments,next.history.past.at(-1));assert.deepEqual(u.nodes,s.nodes);assert.deepEqual(u.segments,s.segments);
+});

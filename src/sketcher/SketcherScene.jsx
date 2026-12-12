@@ -154,7 +154,7 @@ const TeeFitting = ({ nodePos, dirs, pipeR, isSelected }) => {
 };
 
 // ── GraphRenderer ──────────────────────────────────────────────────────
-export const GraphRenderer = ({ is3D, editable = true, onContext, selectedOnlyLabels = false,labelBudget=0,branchId=null }) => {
+export const GraphRenderer = ({ is3D, editable = true, onContext, selectedOnlyLabels = false,labelBudget=0,branchId=null,chunkSize=0 }) => {
     const allNodes = useSketchStore(s => s.nodes);
     const allSegments = useSketchStore(s => s.segments);
     const source=useSketchStore(s=>s.sourceModel);
@@ -178,7 +178,7 @@ export const GraphRenderer = ({ is3D, editable = true, onContext, selectedOnlyLa
 
     return (
         <group>
-            <BatchedSketchGeometry nodes={allNodes} segments={allSegments} is3D={is3D} editable={editable} onContext={onContext} nodeScope={scope?.nodeIds??null} segmentScope={scope?.segmentIds??null}/>
+            <BatchedSketchGeometry nodes={allNodes} segments={allSegments} is3D={is3D} editable={editable} onContext={onContext} nodeScope={scope?.nodeIds??null} segmentScope={scope?.segmentIds??null} chunkSize={chunkSize}/>
 
             {/* ── Node-based fittings ── */}
             {fittingNodes.map(([id, node]) => {
