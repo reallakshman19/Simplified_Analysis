@@ -28,6 +28,8 @@ export const SketcherToolbar = () => {
     componentPlacementRatio,
     setComponentPlacementRatio,
 } = useSketchStore(useShallow(s=>({activeTool:s.activeTool,setActiveTool:s.setActiveTool,workingPlane:s.workingPlane,setWorkingPlane:s.setWorkingPlane,importFromComponents:s.importFromComponents,importFromCanonicalGeometry:s.importFromCanonicalGeometry,exportToComponents:s.exportToComponents,exportToCanonicalGeometry:s.exportToCanonicalGeometry,clearSketch:s.clearSketch,exportSketch:s.exportSketch,importSketch:s.importSketch,selectedSegmentId:s.selectedSegmentId,applyMasterDbComponentToSegment:s.applyMasterDbComponentToSegment,splitInsertMasterDbComponentIntoSegment:s.splitInsertMasterDbComponentIntoSegment,componentPlacementRatio:s.componentPlacementRatio,setComponentPlacementRatio:s.setComponentPlacementRatio})));
+    const autoConnectSettings=useSketchStore(s=>s.autoConnectSettings);
+    const autoConnectBusy=useSketchStore(s=>s.autoConnectBusy);
     const appComponents = useAppStore(s => s.components);
     const canonicalGeometry = useAppStore(s => s.canonicalGeometry);
     const setViewerSketchGeometry = useAppStore(s => s.setViewerSketchGeometry);
@@ -332,9 +334,20 @@ export const SketcherToolbar = () => {
                     <button type="button" data-testid="sketcher-convert-olet" title="Convert to Olet" className={compactBtn} onClick={() => useSketchStore.getState().convertSelectedToOlet()}>
                         Convert Olet
                     </button>
-                    <button type="button" data-testid="sketcher-auto-connect" title="Auto Connect" className={compactBtn} onClick={() => useSketchStore.getState().autoConnectPipes()}>
-                        Auto Connect
+                    <button type="button" data-testid="sketcher-auto-connect" title="Connect compatible physical ports; preserve gasket and fitting spans" className={compactBtn} disabled={autoConnectBusy} onClick={() => useSketchStore.getState().autoConnectPipes()}>
+                        {autoConnectBusy?'Connecting…':'Auto Connect'}
                     </button>
+                    <button type="button" className={compactBtn} disabled={autoConnectBusy} onClick={()=>useSketchStore.getState().autoConnectPipes(undefined,true)}>Connect selection</button>
+                    <details className="col-span-2 text-[10px]">
+                      <summary>Auto Connect settings</summary>
+                      {[
+                        ['toleranceMm','Gap (mm)',0,25,0.1],
+                        ['lateralMm','Lateral (mm)',0,25,0.001],
+                        ['angleDeg','Facing angle (°)',0,90,0.1],
+                        ['diameterMm','Diameter (mm)',0,25,0.1],
+                        ['maxPasses','Pass limit',1,50,1]
+                      ].map(([key,label,min,max,step])=><label className="flex items-center justify-between gap-1" key={key}>{label}<input aria-label={label} className="ws-input w-16" type="number" min={min} max={max} step={step} value={autoConnectSettings[key]} onChange={e=>{const v=e.target.valueAsNumber;if(Number.isFinite(v)&&v>=min&&v<=max&&(key!=='maxPasses'||Number.isInteger(v)))useSketchStore.getState().setAutoConnectSetting(key,v);}}/></label>)}
+                    </details>
                 </div>
                 <button type="button" data-testid="sketcher-validate-topology" title="Validate Topology" className={compactBtn} onClick={() => useSketchStore.getState().validateTopology()}>
                     Validate

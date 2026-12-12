@@ -1,3 +1,4 @@
+import { solve } from './physicalPortAutoConnect.js';
 import { buildConnectionIndex, validateSketchTopology } from '../topology/validateSketchTopology.js';
 import { classifyTeeMainBranch } from '../topology/classifyTeeMainBranch.js';
 import { resolveElbowC2E, resolveTeeC2E, resolveOletBRLEN } from '../../core/component-data/resolveComponentDimensions.js';
@@ -76,49 +77,15 @@ export function convertSelectedNodeToOlet({ nodes = {}, segments = [], selectedN
   return convertSelectedNodeType({ nodes, segments, selectedNodeId, targetType: 'olet', minConnectionCount: 2, command: 'CONVERT_OLET', componentDataResolver });
 }
 
-export function autoConnectPipes({ nodes = {}, segments = [], toleranceMm = 1.0 } = {}) {
-  const { nodes: newNodes, segments: newSegments } = cloneGraph(nodes, segments);
-  const nodeIds = Object.keys(newNodes);
-  const remap = {};
-  let mergeCount = 0;
-
-  for (let i = 0; i < nodeIds.length; i++) {
-    for (let j = i + 1; j < nodeIds.length; j++) {
-      const a = nodeIds[i];
-      const b = nodeIds[j];
-      if (remap[b] || remap[a]) continue;
-      const pa = newNodes[a]?.pos;
-      const pb = newNodes[b]?.pos;
-      if (!pa || !pb) continue;
-      const dist = Math.hypot(pb[0] - pa[0], pb[1] - pa[1], pb[2] - pa[2]);
-      if (dist <= toleranceMm) {
-        remap[b] = a;
-        mergeCount++;
-      }
-    }
-  }
-
-  for (const seg of newSegments) {
-    if (remap[seg.startNode]) seg.startNode = remap[seg.startNode];
-    if (remap[seg.endNode]) seg.endNode = remap[seg.endNode];
-  }
-
-  const selfLoops = newSegments.filter(s => s.startNode === s.endNode);
-  const cleanedSegments = newSegments.filter(s => s.startNode !== s.endNode);
-  for (const b of Object.keys(remap)) delete newNodes[b];
-
-  const validation = validateSketchTopology(newNodes, cleanedSegments);
-
-  return {
-    schemaVersion: SKETCH_DRAFTING_COMMAND_SCHEMA_VERSION,
-    ok: true,
-    command: 'AUTO_CONNECT_PIPES',
-    nodes: newNodes,
-    segments: cleanedSegments,
-    diagnostics: [diagnostic('info', 'AUTO_CONNECT_PIPES', `Merged ${mergeCount} node pairs within ${toleranceMm}mm.`, { mergeCount, removedSelfLoops: selfLoops.length, remap }), ...validation.issues],
-    message: `Auto-connected ${mergeCount} node pair(s).`,
-    meta: { mergeCount, remap },
-  };
+export const AUTO_CONNECT_INITIAL_SETTINGS=Object.freeze({"toleranceMm":25,"lateralMm":0.01,"angleDeg":5,"diameterMm":0.5,"maxPasses":8});
+export function autoConnectPipes({nodes={},segments=[],sourceModel=null,toleranceMm,config,selectedIds=null}={}) {
+  const settings=config??{...AUTO_CONNECT_INITIAL_SETTINGS,...(Number.isFinite(toleranceMm)?{toleranceMm}:{})};
+  const result=solve({nodes,segments,sourceModel,config:settings,selectedIds});
+  const validation=validateSketchTopology(result.nodes,result.segments);
+  const diagnostics=[diagnostic('info','AUTO_CONNECT_PIPES',`Closed ${result.receipts.length} physical joints; ${result.passes} passes; no component deletion.`,{receipts:result.receipts,comparisons:result.comparisons}),
+    ...result.ambiguous.map(ids=>diagnostic('warn','AMBIGUOUS_PORTS',ids.join(' ↔ '),{ids})),
+    ...result.unresolved.map(ids=>diagnostic('warn','CONSTRAINED_PORTS',ids.join(' ↔ '),{ids})),...validation.issues];
+  return {...result,ok:true,command:'AUTO_CONNECT_PIPES',schemaVersion:SKETCH_DRAFTING_COMMAND_SCHEMA_VERSION,diagnostics,meta:{mergeCount:result.receipts.length,remap:result.remap,validationSummary:{...validation.summary,warningCount:diagnostics.filter(d=>d.severity==='warn').length}}};
 }
 
 export function validateSketchCommand({ nodes = {}, segments = [] } = {}) {

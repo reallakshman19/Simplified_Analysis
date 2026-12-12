@@ -21,6 +21,7 @@ export const buildGraphFromComponents = (components) => {
     const nodes = {};
     const segments = [];
     const warnings = [];
+    const exactNodes = new Map();
     let nodeCounter = 1;
     let segCounter = 1;
 
@@ -35,28 +36,24 @@ export const buildGraphFromComponents = (components) => {
         const ptY = Number(pt.y);
         const ptZ = Number(pt.z);
 
-        if (isNaN(ptX) || isNaN(ptY) || isNaN(ptZ)) {
+        if (![ptX, ptY, ptZ].every(Number.isFinite)) {
             return null;
         }
 
-        const cleanPt = { x: ptX, y: ptY, z: ptZ };
-
-        // Search existing nodes within tolerance
-        for (const [id, node] of Object.entries(nodes)) {
-            const nPt = { x: node.pos[0], y: node.pos[1], z: node.pos[2] };
-            if (distance(cleanPt, nPt) < TOLERANCE) {
-                return id;
-            }
-        }
+        // Exact source positions retain finite gasket/face offsets.
+        const key = [ptX, ptY, ptZ].join('|');
+        const existing = exactNodes.get(key);
+        if (existing) return existing;
 
         // Add new node
         const newId = `N${String(nodeCounter++).padStart(3, '0')}`;
         nodes[newId] = { pos: [ptX, ptY, ptZ], type: 'free' };
+        exactNodes.set(key, newId);
         return newId;
     };
 
     // Filter to only structural piping components for now
-    const structuralComps = components.filter(c => ['PIPE', 'ELBOW', 'BEND', 'TEE', 'VALVE', 'FLANGE', 'REDUCER'].includes(c.type));
+    const structuralComps = components.filter(c => ['PIPE', 'ELBOW', 'BEND', 'TEE', 'VALVE', 'FLANGE', 'REDUCER', 'GASK', 'GASKET'].includes(c.type));
 
     structuralComps.forEach(comp => {
         if (!comp.points || !Array.isArray(comp.points) || comp.points.length < 2) {
@@ -81,8 +78,8 @@ export const buildGraphFromComponents = (components) => {
         const p2 = nodes[endId].pos;
         const segDist = distance({x: p1[0], y: p1[1], z: p1[2]}, {x: p2[0], y: p2[1], z: p2[2]});
 
-        if (segDist < TOLERANCE && comp.type !== 'ELBOW' && comp.type !== 'BEND') {
-            const warningMsg = `[GraphTranslator] Component ${comp.id || 'Unknown'} skipped: Segment length (${segDist}) is below tolerance (${TOLERANCE}).`;
+        if (segDist === 0 && comp.type !== 'ELBOW' && comp.type !== 'BEND') {
+            const warningMsg = `[GraphTranslator] Component ${comp.id || 'Unknown'} skipped: Segment length (${segDist}) is zero.`;
             console.warn(warningMsg);
             warnings.push(warningMsg);
             return;
@@ -99,6 +96,8 @@ export const buildGraphFromComponents = (components) => {
                     material: comp.attributes?.MATERIAL || 'UNKNOWN'
                 }
             });
+        } else if (['GASK','GASKET'].includes(comp.type)) {
+            segments.push({id:comp.id||`S${String(segCounter++).padStart(3,'0')}`,startNode:startId,endNode:endId,sourceComponentUid:comp.id,properties:{type:'GASKET',bore:comp.bore,od_mm:comp.od_mm,sourceComponentUid:comp.id}});
         } else if (['VALVE', 'FLANGE', 'REDUCER'].includes(comp.type)) {
             const midpoint = {
                 x: (comp.points[0].x + comp.points[1].x) / 2,
@@ -114,13 +113,13 @@ export const buildGraphFromComponents = (components) => {
                     id: `${comp.id}-in`,
                     startNode: startId,
                     endNode: midId,
-                    properties: { type: 'PIPE', bore: comp.bore, material: comp.attributes?.MATERIAL || 'UNKNOWN' }
+                    properties: { type: 'PIPE', physicalOwnerType: comp.type, physicalOwnerId: comp.id, bore: comp.bore, material: comp.attributes?.MATERIAL || 'UNKNOWN' }
                 });
                 segments.push({
                     id: `${comp.id}-out`,
                     startNode: midId,
                     endNode: endId,
-                    properties: { type: 'PIPE', bore: comp.bore, material: comp.attributes?.MATERIAL || 'UNKNOWN' }
+                    properties: { type: 'PIPE', physicalOwnerType: comp.type, physicalOwnerId: comp.id, bore: comp.bore, material: comp.attributes?.MATERIAL || 'UNKNOWN' }
                 });
             }
         } else if (comp.type === 'ELBOW' || comp.type === 'BEND') {
@@ -251,12 +250,13 @@ export const buildComponentsFromGraph = (nodes, segments) => {
 
         components.push({
             id: seg.id || `P-${idCounter++}`,
-            type: ['VALVE','FLANGE','REDUCER'].includes(seg.properties?.type ?? seg.type) ? (seg.properties?.type ?? seg.type) : 'PIPE',
+            type: ['VALVE','FLANGE','REDUCER','GASK','GASKET'].includes(seg.properties?.type ?? seg.type) ? (seg.properties?.type ?? seg.type) : 'PIPE',
             points: [
                 { x: n1.pos[0], y: n1.pos[1], z: n1.pos[2] },
                 { x: n2.pos[0], y: n2.pos[1], z: n2.pos[2] }
             ],
-            bore: readSketchSegmentBore(seg),
+            bore: ['GASK','GASKET'].includes(seg.properties?.type ?? seg.type) ? seg.properties?.bore ?? seg.bore ?? null : readSketchSegmentBore(seg),
+            ...(['GASK','GASKET'].includes(seg.properties?.type ?? seg.type) ? {sourceComponentUid:seg.sourceComponentUid ?? seg.properties?.sourceComponentUid ?? seg.id,od_mm:seg.properties?.od_mm??null} : {}),
             attributes: {
                 MATERIAL: readSketchSegmentMaterial(seg),
                 ...(seg.properties?.rating != null ? { RATING: String(seg.properties.rating) } : {}),

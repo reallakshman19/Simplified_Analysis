@@ -52,7 +52,7 @@ export function createHistoryActions(set,get,{sketchGraph,sketchSettings,cloneJs
           ...sketchGraph(state),
           sourceDiagnosticState:sourceDiagnostics(state),
           ...(previousState.sketchSettings && { sketchSettings: sketchSettings(state) }),
-          ...(previousState.draftingPreferences&&{draftingPreferences:{gridSize:state.gridSize,snapToGrid:state.snapToGrid,routeBore:state.routeBore,historyLimit:state.historyLimit}}),
+          ...(previousState.draftingPreferences&&{draftingPreferences:{gridSize:state.gridSize,snapToGrid:state.snapToGrid,routeBore:state.routeBore,historyLimit:state.historyLimit,autoConnectSettings:state.autoConnectSettings}}),
       };
       return {
           ...sketchGraph(previousState),
@@ -81,7 +81,7 @@ export function createHistoryActions(set,get,{sketchGraph,sketchSettings,cloneJs
           ...sketchGraph(state),
           sourceDiagnosticState:sourceDiagnostics(state),
           ...(nextState.sketchSettings && { sketchSettings: sketchSettings(state) }),
-          ...(nextState.draftingPreferences&&{draftingPreferences:{gridSize:state.gridSize,snapToGrid:state.snapToGrid,routeBore:state.routeBore,historyLimit:state.historyLimit}}),
+          ...(nextState.draftingPreferences&&{draftingPreferences:{gridSize:state.gridSize,snapToGrid:state.snapToGrid,routeBore:state.routeBore,historyLimit:state.historyLimit,autoConnectSettings:state.autoConnectSettings}}),
       };
       return {
           ...sketchGraph(nextState),

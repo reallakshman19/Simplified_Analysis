@@ -85,21 +85,13 @@ test('Convert Olet: Node with 2+ connections → olet', () => {
   assert(result.command === 'CONVERT_OLET', 'command should be CONVERT_OLET');
 });
 
-// Test 5: Auto Connect Pipes
-test('Auto Connect: Nodes within tolerance merged', () => {
-  const nodes = {
-    B: { pos: [0, 0, 0], type: 'free' },
-    B2: { pos: [0.5, 0, 0], type: 'free' },
-    C: { pos: [200, 0, 0], type: 'free' },
-  };
-  const segments = [
-    { id: 'S1', startNode: 'B', endNode: 'B2' },
-    { id: 'S2', startNode: 'B2', endNode: 'C' },
-  ];
-  const result = autoConnectPipes({ nodes, segments, toleranceMm: 1.0 });
-  assert(result.meta.mergeCount === 1, 'mergeCount should be 1');
-  assert(!result.nodes.B2, 'B2 should be removed');
-  assert(result.nodes.B, 'B should exist');
+// Test 5: Short physical spans must never collapse.
+test('Auto Connect preserves short connected segments',()=>{
+ const nodes={A:{pos:[0,0,0],type:'free'},B:{pos:[.5,0,0],type:'free'},C:{pos:[200,0,0],type:'free'}};
+ const segments=[{id:'g',startNode:'A',endNode:'B',properties:{type:'GASKET',bore:100}},{id:'p',startNode:'B',endNode:'C',properties:{type:'PIPE',bore:100}}];
+ const result=autoConnectPipes({nodes,segments,toleranceMm:1});
+ assert(result.meta.mergeCount===0,'no false merge');
+ assert(result.segments.length===2&&result.nodes.B,'short physical component preserved');
 });
 
 // Test 6: Validate Topology
