@@ -1,3 +1,6 @@
+import {recordNodeChanges} from './commands/nodeChanges.js';
+import {updateSegmentTransaction} from './commands/segmentTransactions.js';
+import {validateNativeSketch} from './adapters/nativeSketchFile.js';
 import {createHistoryActions} from './commands/createHistoryActions.js';
 import {appendHistory,normalizeHistoryLimit} from './commands/historyRetention.js';
 import { create } from 'zustand';
@@ -248,7 +251,7 @@ export const useSketchStore = create((set, get) => ({
   updateNode: (id, updates, skipSnapshot = false) => {
       if(!validNodeUpdate(get().nodes[id],updates))return false;
       set(s=>({
-          nodes:{...s.nodes,[id]:{...s.nodes[id],...updates,...(updates.pos?{pos:[...updates.pos]}:{})}},
+          nodes:recordNodeChanges(s.nodes,{...s.nodes,[id]:{...s.nodes[id],...updates,...(updates.pos?{pos:[...updates.pos]}:{})}},[id]),
           ...(!skipSnapshot?{history:{past:appendHistory(s.history.past,captureNodePatch(s.nodes,[id]),s.historyLimit),future:[]}}:{})
       }));
       return true;
@@ -271,10 +274,9 @@ export const useSketchStore = create((set, get) => ({
   selectedSegmentId: null,
   setSelectedSegmentId: (id) => set({ selectedSegmentId: id, selectedNodeId: null }),
   updateSegment: (id, updates) => {
-      get().saveSnapshot();
-      set((s) => ({
-          segments: s.segments.map(seg => seg.id === id ? { ...seg, ...updates } : seg)
-      }));
+      const next=updateSegmentTransaction(get(),id,updates);
+      if(!next)return false;
+      set(next);return true;
   },
   deleteSegment: (id) => {
       get().saveSnapshot();
@@ -773,7 +775,7 @@ export const useSketchStore = create((set, get) => ({
       try {
           const data = JSON.parse(jsonText);
           if(data.schema==='inputxml-managed-stage/v1')return get().importStaged(data);
-          if (!data.nodes || typeof data.nodes!=='object'||Array.isArray(data.nodes)||!Array.isArray(data.segments)) throw new Error('Invalid sketch file — missing nodes or segments.');
+          const nativeSettings=validateNativeSketch(data);
           const prefs=data.draftingPreferences??{};
           set(state=>({history:{past:appendHistory(state.history.past,{...cloneJson({nodes:state.nodes,segments:state.segments,sketchSettings:sketchSettings(state)}),draftingPreferences:{gridSize:state.gridSize,snapToGrid:state.snapToGrid,routeBore:state.routeBore,historyLimit:state.historyLimit},sourceModel:state.sourceModel},state.historyLimit),future:[]}}));
           set({
@@ -785,9 +787,8 @@ export const useSketchStore = create((set, get) => ({
               ...(Number.isFinite(prefs.routeBore)&&prefs.routeBore>0?{routeBore:prefs.routeBore}:{}),
               ...(Object.hasOwn(prefs,'historyLimit')?{historyLimit:normalizeHistoryLimit(prefs.historyLimit)}:{}),
               draftingState:{isDrawing:false,startNodeId:null,currentPos:null},selectedNodeId:null,selectedSegmentId:null,selectedItems:{nodes:[],segments:[]},
-              workingPlane: data.workingPlane || 'XY',
-              workingElevation: data.workingElevation ?? 0,
-              ...(Number.isFinite(data.designTemperature)?{designTemperature:data.designTemperature}:{}),
+              ...nativeSettings,
+              transformPreview:null,
               snapNodeId:null,
               importWarnings: [],
           });

@@ -1,3 +1,4 @@
+import {knownNodeChanges} from '../commands/nodeChanges.js';
 // Derived engineering adjacency and stable instance slots.
 export function buildSegmentAdjacency(segments){
   const index=new Map();
@@ -8,7 +9,8 @@ export function buildSegmentAdjacency(segments){
 }
 export function changedNodePositions(previous,current){
   if(previous===current)return [];
-  return [...new Set([...Object.keys(previous),...Object.keys(current)])].filter(id=>{
+  const candidates=knownNodeChanges(previous,current)??[...new Set([...Object.keys(previous),...Object.keys(current)])];
+  return candidates.filter(id=>{
     const a=previous[id]?.pos,b=current[id]?.pos;
     return a!==b&&(!a||!b||a.some((v,i)=>v!==b[i]));
   });

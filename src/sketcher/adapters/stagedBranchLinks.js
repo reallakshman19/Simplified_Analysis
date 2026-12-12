@@ -25,10 +25,12 @@ export function reconcileStagedLinks(nodes,segments,branches,records){
     links.push(row);
   }
   for(const [id,n] of Object.entries(nodes)){const root=find(id);if(root===id)continue;const target=nodes[root];
-    target.meta={...target.meta,sourceBranchIds:[...new Set([...(target.meta.sourceBranchIds||[target.meta.sourceBranchId]),n.meta.sourceBranchId])],sourceSupportRecords:[...new Set([...(target.meta.sourceSupportRecords||[]),...(n.meta.sourceSupportRecords||[])])]};
+    target.meta={...target.meta,sourceBranchIds:[...new Set([...(target.meta.sourceBranchIds||[target.meta.sourceBranchId]),...(n.meta.sourceBranchIds||[n.meta.sourceBranchId])])],sourceSupportRecords:[...new Set([...(target.meta.sourceSupportRecords||[]),...(n.meta.sourceSupportRecords||[])])]};
     delete nodes[id];
   }
   for(const s of segments){s.startNode=find(s.startNode);s.endNode=find(s.endNode);}
-  for(const r of records)r.entityIds=r.entityIds.map(id=>find(id));
+  for(const r of records)r.entityIds=[...new Set(r.entityIds.map(id=>find(id)))];
+  // Original endpoint IDs remain provenance; canonical IDs refer to the live graph.
+  for(const link of links){if(link.sourceNode)link.canonicalSourceNode=find(link.sourceNode);if(link.targetNode)link.canonicalTargetNode=find(link.targetNode);}
   return links;
 }

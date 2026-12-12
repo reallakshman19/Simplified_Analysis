@@ -244,3 +244,39 @@ test('ASIM rigid elbow rotation retains physical frame with exact mixed history'
   const undo=swapGraphPatch(next.nodes,next.segments,p.result.patch);assert.deepEqual(undo.nodes,g.nodes);assert.deepEqual(undo.segments,g.segments);
  }
 });
+
+import {knownNodeChanges} from '../src/sketcher/commands/nodeChanges.js';
+import {updateSegmentTransaction,inlineInsertionTransaction} from '../src/sketcher/commands/segmentTransactions.js';
+import {validateNativeSketch} from '../src/sketcher/adapters/nativeSketchFile.js';
+test('R5 exact dirty transitions and sparse segment history on real ASIM',()=>{
+ const source=JSON.parse(readFileSync(new URL('../benchmarks/ATTRIBUTE-AML_ASIM-1835_managed_stage_enriched_stage.json',import.meta.url),'utf8')),g=stagedToSketch(source);
+ const original=g.nodes;let nodes=original;
+ for(const seg of g.segments.slice(0,100)){
+   const state={...g,nodes,selectedItems:{nodes:[],segments:[seg.id]}},out=translateSelectedNodes(state,[10,20,30]);
+   const expected=[...new Set([seg.startNode,seg.endNode])];
+   assert.deepEqual(knownNodeChanges(nodes,out.nodes),expected);
+   assert.deepEqual(new Set(changedNodePositions(nodes,out.nodes)),new Set(expected));
+   const inverse=swapNodePatch(out.nodes,out.patch);assert.deepEqual(inverse.nodes,nodes);
+   assert.deepEqual(new Set(knownNodeChanges(out.nodes,inverse.nodes)),new Set(expected));
+   nodes=out.nodes;
+ }
+ assert.equal(knownNodeChanges(original,nodes),null);
+ const state={...g,history:{past:[],future:[]}},s=g.segments[0],next=updateSegmentTransaction(state,s.id,{properties:{...s.properties,reviewNote:'engineering edit'}});
+ assert.ok(next);assert.equal(next.history.past.length,1);assert.equal(next.segments[1],g.segments[1]);
+ assert.equal(updateSegmentTransaction(state,s.id,{startNode:'absent'}),null);
+ const undone=swapGraphPatch(g.nodes,next.segments,next.history.past[0]);assert.equal(undone.nodes,g.nodes);assert.deepEqual(undone.segments,g.segments);
+ for(const link of g.sourceModel.links.filter(l=>l.status==='exact')){assert.equal(link.canonicalSourceNode,link.canonicalTargetNode);assert.ok(g.nodes[link.canonicalSourceNode]);}
+ assert.deepEqual(validateNativeSketch({nodes:g.nodes,segments:g.segments}),{});
+ assert.throws(()=>validateNativeSketch({nodes:g.nodes,segments:[...g.segments,g.segments[0]]}),/duplicate/);
+ assert.throws(()=>validateNativeSketch({nodes:g.nodes,segments:[{...s,startNode:'absent'}]}),/endpoint/);
+});
+test('catalogue insert records sparse reversible topology on actual normalized flange',()=>{
+ const flanges=JSON.parse(readFileSync(new URL('../src/vendors/pcd/data/normalized/flanges.json',import.meta.url),'utf8'));
+ const rtjFlanges=JSON.parse(readFileSync(new URL('../src/vendors/pcd/data/normalized/flanges-rtj-expanded.json',import.meta.url),'utf8'));
+ const hit=resolveNormalizedFlange({componentType:'FLANGE_WN',nps:4,rating:300,facing:'RF'},{flanges,rtjFlanges});
+ const state={nodes:{a:{pos:[0,0,0]},b:{pos:[1000,0,0]}},segments:[{id:'p',startNode:'a',endNode:'b',properties:{type:'PIPE',nps:4,bore:100}}],history:{past:[],future:[]}};
+ const placed=placeCatalogueInline(state,'p',hit,.5,'start'),tx=inlineInsertionTransaction(state,'p',placed);
+ assert.ok(tx);assert.equal(Object.keys(tx.history.past[0].nodePatch).length,2);
+ const undo=swapGraphPatch(tx.nodes,tx.segments,tx.history.past[0]);assert.deepEqual(undo.nodes,state.nodes);assert.deepEqual(undo.segments,state.segments);
+ const redo=swapGraphPatch(undo.nodes,undo.segments,undo.inverse);assert.deepEqual(redo.nodes,tx.nodes);assert.deepEqual(redo.segments,tx.segments);
+});

@@ -1,3 +1,4 @@
+import {recordNodeChanges} from './nodeChanges.js';
 import {connectionIndex,incidentSegments} from './connectionIndex.js';
 // Sparse reversible node transactions. Legacy topology/import snapshots coexist.
 export function captureNodePatch(nodes, ids) {
@@ -6,12 +7,14 @@ export function captureNodePatch(nodes, ids) {
   return Object.keys(nodePatch).length ? {nodePatch} : null;
 }
 export function swapNodePatch(nodes, entry) {
+  const ids=Object.keys(entry.nodePatch);
+  if(!ids.length)return {nodes,inverse:{nodePatch:{}}};
   const next={...nodes}, inverse={};
   for (const [id,value] of Object.entries(entry.nodePatch)) {
     inverse[id]=Object.hasOwn(nodes,id)?structuredClone(nodes[id]):null;
     if(value===null)delete next[id];else next[id]=structuredClone(value);
   }
-  return {nodes:next,inverse:{nodePatch:inverse}};
+  return {nodes:recordNodeChanges(nodes,next,ids),inverse:{nodePatch:inverse}};
 }
 export function validNodeUpdate(node, updates) {
   if(!node||!updates||typeof updates!=='object')return false;
@@ -37,7 +40,7 @@ export function translateSelectedNodes(state,delta) {
     nodes[id]={...node,pos};
   }
   const boundaryIds=incidentSegments(state.segments,ids).filter(s=>ids.has(s.startNode)!==ids.has(s.endNode)).map(s=>s.id);
-  return {nodes,patch:captureNodePatch(state.nodes,ids),moved:ids.size,boundaryIds};
+  return {nodes:recordNodeChanges(state.nodes,nodes,ids),patch:captureNodePatch(state.nodes,ids),moved:ids.size,boundaryIds};
 }
 
 // Rigid coordinate rotation about an explicit world-axis and pivot. Boundary spans remain connected.
@@ -53,5 +56,5 @@ export function rotateSelectedNodes(state,axis,angleDeg,pivot){
   }
   const boundaryIds=incidentSegments(state.segments,ids).filter(s=>ids.has(s.startNode)!==ids.has(s.endNode)).map(s=>s.id);
   const restraintIds=[...ids].filter(id=>{const n=state.nodes[id];return n.support||n.supportType||n.restraint||['support','anchor','guide'].includes(n.type)||n.meta?.sourceSupportRecords?.length;});
-  return {nodes,patch:captureNodePatch(state.nodes,ids),moved:ids.size,boundaryIds,restraintIds};
+  return {nodes:recordNodeChanges(state.nodes,nodes,ids),patch:captureNodePatch(state.nodes,ids),moved:ids.size,boundaryIds,restraintIds};
 }
