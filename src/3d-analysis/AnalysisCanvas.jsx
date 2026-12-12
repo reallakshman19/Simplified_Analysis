@@ -1,124 +1,106 @@
-import React, { Suspense, useEffect, useRef } from 'react';
-import { Canvas, useThree, useFrame } from '@react-three/fiber';
+import React, { Suspense, useEffect, useMemo } from 'react';
+import { Canvas, useThree } from '@react-three/fiber';
 import { OrbitControls, Grid, PerspectiveCamera, OrthographicCamera, GizmoHelper, GizmoViewport } from '@react-three/drei';
 import * as THREE from 'three';
 import { Anchor, Box, BoxSelect, Compass, Crosshair, Layers, Maximize2, PenTool, Table, FolderOpen } from 'lucide-react';
 import { useAppStore } from '../store/appStore';
+import { fitSketchBounds } from '../sketcher/viewport/viewportMath.js';
 import { useAnalysisStore } from './AnalysisStore';
 import { NodeMesh } from './NodeMesh';
 import { SupportGlyph } from './SupportGlyph.jsx';
 import { SegmentMesh } from './SegmentMesh';
-import { MarqueeZoom } from './MarqueeZoom';
+import { MarqueeOverlay, MarqueeZoom } from './MarqueeZoom';
 import { DeflectedShape, DeflectedShapeToggle } from './DeflectedShape.jsx';
+import { LargeModelMeshes } from './view/LargeModelMeshes.jsx';
+import { isLargeModel } from './view/modelAppearance.js';
+import { supportKind } from './model/supportPresets.js';
 
-const CameraController = () => {
-  const { camera } = useThree();
-  const controlsRef = useRef();
+const isometricView = { direction: [1, 1, 1], up: [0, 1, 0] };
+const cameraAxes = {
+  top: { direction: [0, 1, 0], up: [0, 0, -1] },
+  front: { direction: [0, 0, 1], up: [0, 1, 0] },
+};
+const validPoint = (point) => Array.isArray(point) && point.length === 3 && point.every(Number.isFinite);
+const FIT_PADDING = 1.2;
+const MIN_FIT_SPAN = 650;
 
-  const selectedSegmentIds = useAnalysisStore((s) => s.selectedSegmentIds);
-  const selectedNodeId = useAnalysisStore((s) => s.selectedNodeId);
-  const nodes = useAnalysisStore((s) => s.nodes);
+function perspectiveFitDistance(points, fit, camera) {
+  const slopeY = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
+  const slopeX = slopeY * camera.aspect;
+  const center = new THREE.Vector3(...fit.center);
+  const axis = new THREE.Vector3(...fit.direction);
+  const right = new THREE.Vector3(...fit.right);
+  const up = new THREE.Vector3(...fit.up);
+  const offset = new THREE.Vector3();
+  let distance = MIN_FIT_SPAN * FIT_PADDING / (2 * Math.min(slopeX, slopeY));
+  // Fit actual model points in their depth planes. A containing sphere can waste most
+  // of the viewport on a long route or one seen nearly end-on.
+  for (const point of points) {
+    offset.fromArray(point).sub(center);
+    const extent = Math.max(Math.abs(offset.dot(right)) / slopeX, Math.abs(offset.dot(up)) / slopeY);
+    distance = Math.max(distance, offset.dot(axis) + Math.max(MIN_FIT_SPAN / 2, extent * FIT_PADDING));
+  }
+  return distance;
+}
+
+const CameraController = ({ large, orthographic }) => {
+  const camera = useThree((state) => state.camera);
+  const controls = useThree((state) => state.controls);
+  const { width, height } = useThree((state) => state.size);
+  const invalidate = useThree((state) => state.invalidate);
+  const get = useThree((state) => state.get);
   const cameraViewMode = useAnalysisStore((s) => s.cameraViewMode);
 
-  const targetCenter = useRef(new THREE.Vector3(0, 0, 0));
-  const targetDistance = useRef(10000);
-  const targetPosition = useRef(new THREE.Vector3(5000, 5000, 5000));
-
   useEffect(() => {
-    const box = new THREE.Box3();
-    let hasSelection = false;
+    if (cameraViewMode === 'none' || !width || !height || get().camera !== camera ||
+        controls?.object !== camera || !!camera.isOrthographicCamera !== orthographic) return;
+    const { nodes, segments, selectedNodeId, selectedSegmentIds, setCameraViewMode } = useAnalysisStore.getState();
+    const points = Object.values(nodes).map(node => node.pos).filter(validPoint);
+    let fitPoints = points;
+    let { direction, up } = cameraAxes[cameraViewMode] ?? isometricView;
 
-    if (selectedNodeId && nodes[selectedNodeId]) {
-      const pos = nodes[selectedNodeId].pos;
-      box.expandByPoint(new THREE.Vector3(pos[0], pos[1], pos[2]));
-      hasSelection = true;
-    } else if (selectedSegmentIds.size > 0) {
-      selectedSegmentIds.forEach((id) => {
-        const seg = useAnalysisStore.getState().segments.find((s) => s.id === id);
-        if (seg) {
-          const n1 = nodes[seg.startNode];
-          const n2 = nodes[seg.endNode];
-          if (n1) box.expandByPoint(new THREE.Vector3(...n1.pos));
-          if (n2) box.expandByPoint(new THREE.Vector3(...n2.pos));
+    if (cameraViewMode === 'selected') {
+      const selected = selectedNodeId ? [nodes[selectedNodeId]?.pos] : segments
+        .filter(segment => selectedSegmentIds.has(segment.id))
+        .flatMap(segment => [nodes[segment.startNode]?.pos, nodes[segment.endNode]?.pos]);
+      const positions = selected.filter(validPoint);
+      if (positions.length) {
+        fitPoints = positions;
+        const currentDirection = camera.position.clone().sub(controls.target).normalize();
+        if (currentDirection.lengthSq() > 0 && Math.abs(currentDirection.dot(camera.up)) < 0.9999) {
+          direction = currentDirection.toArray();
+          up = camera.up.toArray();
         }
-      });
-      if (!box.isEmpty()) hasSelection = true;
-    }
-
-    if (!hasSelection || cameraViewMode === 'auto' || ['top', 'front', 'iso'].includes(cameraViewMode)) {
-      const nodeValues = Object.values(nodes);
-      if (nodeValues.length > 0) {
-        nodeValues.forEach((n) => box.expandByPoint(new THREE.Vector3(...n.pos)));
-      } else {
-        box.min.set(-100, -100, -100);
-        box.max.set(100, 100, 100);
       }
     }
 
-    box.getCenter(targetCenter.current);
-    const size = box.getSize(new THREE.Vector3());
-    const maxDim = Math.max(size.x, size.y, size.z);
-    const safeMaxDim = maxDim === 0 ? 1000 : maxDim;
+    const fit = fitSketchBounds(fitPoints, width, height, direction, up, MIN_FIT_SPAN, FIT_PADDING, camera.fov);
+    const distance = orthographic ? fit.distance : perspectiveFitDistance(fitPoints, fit, camera);
+    const bounds = new THREE.Box3();
+    const corner = new THREE.Vector3();
+    for (const point of points) bounds.expandByPoint(corner.fromArray(point));
+    const span = bounds.getSize(corner).length();
 
-    const fov = (camera.type === 'PerspectiveCamera' ? camera.fov : 50) * (Math.PI / 180);
-    const boundingSphereRadius = (safeMaxDim / 2) * Math.sqrt(3);
-    const dist = (boundingSphereRadius * 1.2) / Math.sin(fov / 2);
-    targetDistance.current = Math.max(dist, 1500);
+    // Consume residual orbit motion before setting the new pose.
+    const damping = controls.enableDamping;
+    controls.enableDamping = false;
+    if (damping) controls.update();
+    camera.up.fromArray(up);
+    controls.target.fromArray(fit.center);
+    camera.position.copy(controls.target).addScaledVector(corner.fromArray(fit.direction), distance);
+    // Leave room to dolly closer, use the marquee, and pan back to the full model.
+    camera.near = Math.min(fit.near, Math.max(1, Math.min(span / 5000, 10)));
+    camera.far = Math.max(fit.far * 4, span * 4, 10000);
+    controls.maxDistance = camera.far / 2;
+    if (orthographic) camera.zoom = fit.zoom;
+    camera.updateProjectionMatrix();
+    controls.update();
+    controls.enableDamping = damping;
+    invalidate();
+    setCameraViewMode('none');
+  }, [camera, controls, width, height, cameraViewMode, orthographic, invalidate, get]);
 
-    if (cameraViewMode === 'iso' || cameraViewMode === 'auto') {
-      const offset = Math.sqrt((targetDistance.current * targetDistance.current) / 3);
-      targetPosition.current.set(
-        targetCenter.current.x + offset,
-        targetCenter.current.y + offset,
-        targetCenter.current.z + offset,
-      );
-    } else if (cameraViewMode === 'top') {
-      targetPosition.current.set(
-        targetCenter.current.x,
-        targetCenter.current.y + targetDistance.current,
-        targetCenter.current.z,
-      );
-    } else if (cameraViewMode === 'front') {
-      targetPosition.current.set(
-        targetCenter.current.x,
-        targetCenter.current.y,
-        targetCenter.current.z + targetDistance.current,
-      );
-    } else if (cameraViewMode === 'selected') {
-      const currentDir = new THREE.Vector3()
-        .subVectors(camera.position, controlsRef.current?.target || targetCenter.current)
-        .normalize();
-      if (currentDir.length() < 0.1) currentDir.set(1, 1, 1).normalize();
-      targetPosition.current.copy(targetCenter.current).add(currentDir.multiplyScalar(targetDistance.current));
-    }
-
-    if (!box.isEmpty()) {
-      camera.near = Math.max(1, safeMaxDim * 0.001);
-      camera.far = Math.max(safeMaxDim * 100, targetDistance.current * 10);
-      camera.updateProjectionMatrix();
-
-      if (controlsRef.current) {
-        controlsRef.current.maxDistance = camera.far * 0.9;
-      }
-    }
-  }, [selectedNodeId, selectedSegmentIds, nodes, camera, cameraViewMode]);
-
-  useFrame((state, delta) => {
-    if (!controlsRef.current) return;
-    const lerpFactor = 1 - Math.exp(-4 * delta);
-    controlsRef.current.target.lerp(targetCenter.current, lerpFactor);
-
-    if (cameraViewMode !== 'none') {
-      camera.position.lerp(targetPosition.current, lerpFactor);
-      if (camera.position.distanceTo(targetPosition.current) < 10) {
-        useAnalysisStore.getState().setCameraViewMode('none');
-      }
-    }
-
-    controlsRef.current.update();
-  });
-
-  return <OrbitControls ref={controlsRef} makeDefault enableDamping dampingFactor={0.1} />;
+  return <OrbitControls makeDefault enableDamping={!large} dampingFactor={0.1} />;
 };
 
 const InteractivePlane = () => {
@@ -153,10 +135,24 @@ export const AnalysisCanvas = () => {
   const setCameraViewMode = useAnalysisStore((s) => s.setCameraViewMode);
   const setActiveTab = useAppStore((s) => s.setActiveTab);
 
-  const isEmpty = segments.length === 0 || Object.keys(nodes).length === 0;
+  const nodeEntries = useMemo(() => Object.entries(nodes), [nodes]);
+  const large = isLargeModel(nodeEntries.length, segments.length);
+  const isEmpty = !segments.length || !nodeEntries.length;
+  const supports = useMemo(() => {
+    const adjacency = new Map(nodeEntries.filter(([, node]) => supportKind(node.supportType || node.type))
+      .map(([id, node]) => [id, { id, node, segments: [] }]));
+    if (!adjacency.size) return { entries: [], span: 0 };
+    for (const segment of segments) {
+      adjacency.get(segment.startNode)?.segments.push(segment);
+      adjacency.get(segment.endNode)?.segments.push(segment);
+    }
+    const bounds = new THREE.Box3(), point = new THREE.Vector3();
+    for (const [, node] of nodeEntries) bounds.expandByPoint(point.fromArray(node.pos));
+    return { entries: [...adjacency.values()], span: Math.max(...bounds.getSize(point).toArray()) };
+  }, [nodeEntries, segments]);
 
   return (
-    <div className="flex-1 relative min-w-0 min-h-0 bg-[#020617] overflow-hidden">
+    <div data-testid="3d-calc-viewport" data-batched={large} className="flex-1 relative min-w-0 min-h-0 bg-[#020617] overflow-hidden">
       {/* Unified CAD Viewport HUD Toolbar */}
       <div
         className="absolute top-3 left-3 z-20 flex flex-wrap items-center gap-1 rounded-lg bg-slate-900/90 backdrop-blur-md px-2 py-1.5 border border-slate-700/90"
@@ -182,7 +178,10 @@ export const AnalysisCanvas = () => {
         </button>
         <button
           type="button"
-          onClick={() => setActiveTool(activeTool === 'marquee' ? 'select' : 'marquee')}
+          onClick={() => {
+            setCameraViewMode('none');
+            setActiveTool(activeTool === 'marquee' ? 'select' : 'marquee');
+          }}
           title="Click and drag to box-zoom"
           className={`ws-btn ws-btn-sm ${activeTool === 'marquee' ? 'ws-btn-danger' : ''}`}
         >
@@ -218,7 +217,10 @@ export const AnalysisCanvas = () => {
 
         <button
           type="button"
-          onClick={() => setIsOrtho((prev) => !prev)}
+          onClick={() => {
+            setIsOrtho(prev => !prev);
+            setCameraViewMode('auto');
+          }}
           title="Toggle Orthographic / Perspective projection"
           className={`ws-btn ws-btn-sm ${isOrtho ? 'ws-btn-success' : ''}`}
         >
@@ -290,17 +292,19 @@ export const AnalysisCanvas = () => {
       )}
 
       <Canvas
+        frameloop={large ? 'demand' : 'always'}
+        dpr={large ? 1 : [1, 2]}
         onPointerMissed={() => {
           if (activeTool === 'select') clearSelection();
         }}
       >
         {isOrtho ? (
-          <OrthographicCamera makeDefault position={[5000, 5000, 5000]} zoom={0.1} />
+          <OrthographicCamera makeDefault position={[5000, 5000, 5000]} />
         ) : (
           <PerspectiveCamera makeDefault position={[5000, 5000, 5000]} fov={50} />
         )}
 
-        <CameraController />
+        <CameraController large={large} orthographic={isOrtho} />
 
         <ambientLight intensity={0.55} />
         <directionalLight position={[10, 10, 5]} intensity={1} />
@@ -323,29 +327,23 @@ export const AnalysisCanvas = () => {
 
         <Suspense fallback={null}>
           <group>
-            {Object.entries(nodes).map(([id, n]) => (
-              <NodeMesh key={id} id={id} pos={n.pos} type={n.type} label={n.label} />
-            ))}
-            {Object.entries(nodes).map(([id, n]) => <SupportGlyph key={`g-${id}`} id={id} node={n} />)}
-            {segments.map((s) => {
-              const startNode = nodes[s.startNode];
-              const endNode = nodes[s.endNode];
-              if (!startNode || !endNode) return null;
-              return (
-                <SegmentMesh
-                  key={s.id}
-                  id={s.id}
-                  startPos={startNode.pos}
-                  endPos={endNode.pos}
-                  compType={s.compType}
-                  length_in={s.length_in}
-                />
-              );
-            })}
+            {large ? <LargeModelMeshes nodes={nodes} nodeEntries={nodeEntries} segments={segments} /> : <>
+              {nodeEntries.map(([id, n]) => (
+                <NodeMesh key={id} id={id} pos={n.pos} type={n.type} label={n.label} />
+              ))}
+              {segments.map(segment => {
+                const startNode = nodes[segment.startNode], endNode = nodes[segment.endNode];
+                return startNode && endNode && <SegmentMesh key={segment.id} segment={segment}
+                  startPos={startNode.pos} endPos={endNode.pos} />;
+              })}
+            </>}
+            {supports.entries.map(({ id, node, segments: attached }) =>
+              <SupportGlyph key={id} id={id} node={node} nodes={nodes} segments={attached} span={supports.span} />)}
             <DeflectedShape />
           </group>
         </Suspense>
       </Canvas>
+      <MarqueeOverlay />
     </div>
   );
 };

@@ -21,22 +21,13 @@ import {
   build3DSimplifiedPropertySummary,
   validate3DSimplifiedModelContract,
 } from './model/3dSimplifiedModelContract.js';
-import { SUPPORT_LOAD_METHODS } from './solvers/supportLoadMethods.js';
-import { solveSupportLoadsCached } from './solvers/supportLoadCache.js';
-import SupportLoadCompareTable from './SupportLoadCompareTable.jsx';
-import SupportLoadTable from './SupportLoadTable.jsx';
-import LoadCaseSupportTable from './LoadCaseSupportTable.jsx';
-import CodeStressTable from './CodeStressTable.jsx';
-import FlangeCheckTable from './FlangeCheckTable.jsx';
-import ModesPanel from './ModesPanel.jsx';
 import GeometryTable from './GeometryTable.jsx';
-import { supportLoadOptionsOf } from './store/supportLoadOptions.js';
-import WeightDefaultsPanel from './WeightDefaultsPanel.jsx';
 import {
   create3DSimplifiedReport,
   create3DSimplifiedReportMarkdown,
 } from './reporting/create3DSimplifiedReport.js';
 import { CALC_METHODS, isCodeStressMethod } from '../core/solvers/gc3d/calcMethods.js';
+import { isLargeModel } from './view/modelAppearance.js';
 import {
   download3DSimplifiedReportText,
   make3DSimplifiedReportFilename,
@@ -46,22 +37,15 @@ export function ModelContractPanel({
   onJumpToProperties,
   sectionRefs = {},
   propertiesSection = null,
-  stressSection = null,
 }) {
   const setActiveTab = useAppStore((state) => state.setActiveTab);
   const nodes = useAnalysisStore((state) => state.nodes);
   const segments = useAnalysisStore((state) => state.segments);
   const fittingData = useAnalysisStore((state) => state.fittingData);
   const params = useAnalysisStore((state) => state.params);
-  const supportLoadMethod = useAnalysisStore((state) => state.supportLoadMethod);
   // S10: modes go into the export only when solved for the model as it is now.
   const modesResult = useAnalysisStore((state) => (state.modesResult?.revision === state.analysisRevision && !state.modesResult?.pending ? state.modesResult : null));
   const verticalAxis = useAnalysisStore((state) => state.verticalAxis);
-  const weightDefaults = useAnalysisStore((state) => state.weightDefaults);
-  const backgroundRun = useAnalysisStore((state) => state.backgroundRun);
-  const loadCases = useAnalysisStore((state) => state.loadCases);
-  const codeBasis = useAnalysisStore((state) => state.codeBasis);
-  const setWeightDefaults = useAnalysisStore((state) => state.setWeightDefaults);
   const gc3dStatus = useAnalysisStore((state) => state.overallResult);
   const gc3dDiagnostics = useAnalysisStore((state) => state.solverDiagnostics);
   const calcMethodId = useAnalysisStore((state) => state.calcMethod);
@@ -71,7 +55,7 @@ export function ModelContractPanel({
   const toggleSegmentSelection = useAnalysisStore((state) => state.toggleSegmentSelection);
   const [previewsExpanded, setPreviewsExpanded] = useState(false);
   const [previewModalOpen, setPreviewModalOpen] = useState(false);
-  const [supportsOpen, setSupportsOpen] = useState(true);
+  const renderReportPreview = previewsExpanded || previewModalOpen || !isLargeModel(Object.keys(nodes).length, segments.length);
 
   const missingSection = gc3dDiagnostics.find(({ code }) => code === 'GC3D_PIPE_SECTION_MISSING');
 
@@ -91,13 +75,7 @@ export function ModelContractPanel({
   const validation = useMemo(() => validate3DSimplifiedModelContract(model), [model]);
   const summary = useMemo(() => build3DSimplifiedModelSummary(model), [model]);
   const propertySummary = useMemo(() => build3DSimplifiedPropertySummary(model), [model]);
-  const supportLoads = useMemo(
-    () => solveSupportLoadsCached(model, supportLoadOptionsOf({ supportLoadMethod, verticalAxis, weightDefaults, params, nodes, loadCases, codeBasis })),
-    // backgroundRun: read again when a background method ends; its result is then in the cache.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [model, supportLoadMethod, verticalAxis, weightDefaults, backgroundRun, params, nodes, loadCases, codeBasis],
-  );
-  const methodInfo = SUPPORT_LOAD_METHODS.find((m) => m.id === supportLoadMethod);
+  const supportLoads = useAnalysisStore((state) => state.supportLoads);
 
   const report = useMemo(
     () =>
@@ -106,7 +84,7 @@ export function ModelContractPanel({
         validation,
         summary,
         propertySummary,
-        supportLoads,
+        supportLoads: supportLoads ?? undefined,
         gc3dStatus,
         gc3dDiagnostics,
         calcMethod: { id: calcMethodId, label: CALC_METHODS.find((m) => m.id === calcMethodId)?.label, short: CALC_METHODS.find((m) => m.id === calcMethodId)?.short, forceConvention },
@@ -118,14 +96,14 @@ export function ModelContractPanel({
   );
 
   const reportMarkdown = useMemo(
-    () => create3DSimplifiedReportMarkdown(report),
-    [report],
+    () => renderReportPreview ? create3DSimplifiedReportMarkdown(report) : '',
+    [report, renderReportPreview],
   );
 
   const handleDownloadMarkdown = () => {
     download3DSimplifiedReportText({
       filename: make3DSimplifiedReportFilename({ report, extension: 'md' }),
-      content: reportMarkdown,
+      content: reportMarkdown || create3DSimplifiedReportMarkdown(report),
       mimeType: 'text/markdown;charset=utf-8',
     });
   };
@@ -147,7 +125,7 @@ export function ModelContractPanel({
 
   const reportJsonString = useMemo(
     () =>
-      JSON.stringify(
+      renderReportPreview ? JSON.stringify(
         {
           schemaVersion: report.schemaVersion,
           reportId: report.reportId,
@@ -163,18 +141,18 @@ export function ModelContractPanel({
         },
         null,
         2,
-      ),
-    [report],
+      ) : '',
+    [report, renderReportPreview],
   );
 
   const contractJsonString = useMemo(
     () =>
-      JSON.stringify(
+      renderReportPreview ? JSON.stringify(
         {
           schemaVersion: model.schemaVersion,
           summary,
           propertySummary,
-          supportLoadSummary: supportLoads.summary,
+          supportLoadSummary: supportLoads?.summary,
           reportSummary: {
             reportId: report.reportId,
             schemaVersion: report.schemaVersion,
@@ -196,8 +174,8 @@ export function ModelContractPanel({
         },
         null,
         2,
-      ),
-    [model, summary, propertySummary, supportLoads.summary, report, validation.status],
+      ) : '',
+    [model, summary, propertySummary, supportLoads?.summary, report, validation.status, renderReportPreview],
   );
 
   if (isEmpty) {
@@ -262,7 +240,6 @@ export function ModelContractPanel({
         </section>
 
         {propertiesSection}
-        {stressSection}
 
         {/* Quiet collapsed contract details when no model is loaded */}
         <details className="ws-card">
@@ -280,7 +257,7 @@ export function ModelContractPanel({
               <span>Component segments: {propertySummary.componentSegments}</span>
             </div>
             <div data-testid="3d-simplified-support-load-summary" ref={sectionRefs.supportRef}>
-              <span>Support-load method: {supportLoads.methodId}</span>
+              <span>Support-load method: {supportLoads?.methodId ?? '—'}</span>
             </div>
             <div data-testid="3d-simplified-support-load-table" />
             <div ref={sectionRefs.reportRef} data-testid="3d-simplified-report-panel">
@@ -371,70 +348,8 @@ export function ModelContractPanel({
         </div>
       </section>
 
-      {/* 2. Support Reactions Card */}
-      <section ref={sectionRefs.supportRef} className="ws-card">
-        <div
-          role="button"
-          tabIndex={0}
-          onClick={() => setSupportsOpen((prev) => !prev)}
-          onKeyDown={(e) => {
-            if (e.key === 'Enter' || e.key === ' ') {
-              e.preventDefault();
-              setSupportsOpen((prev) => !prev);
-            }
-          }}
-          className="ws-card-header cursor-pointer select-none"
-        >
-          <span className="flex items-center gap-1.5">
-            <Table size={13} className="text-sky-400" aria-hidden="true" />
-            <span>Support Reactions</span>
-          </span>
-          <div className="flex items-center gap-2">
-            <span className="font-mono text-[10px] text-slate-400">
-              {supportLoads.supportReactions.length} support{supportLoads.supportReactions.length === 1 ? '' : 's'}
-            </span>
-            {supportsOpen ? <ChevronUp size={14} className="text-slate-400" /> : <ChevronDown size={14} className="text-slate-400" />}
-          </div>
-        </div>
-
-        <div className={supportsOpen ? 'p-3 space-y-2.5' : 'px-3 py-2'}>
-          <div
-            data-testid="3d-simplified-support-load-summary"
-            className="grid grid-cols-2 gap-x-3 gap-y-1 text-[11px] text-slate-300"
-          >
-            <span className="col-span-2 text-[11px] text-slate-300">By {methodInfo?.label ?? supportLoadMethod} (set in the toolbar)</span>
-            {supportLoads.pending && <span data-testid="3d-simplified-support-load-running" className="col-span-2 text-[11px] text-sky-300">Running… the loads appear when the solve ends.</span>}
-            {supportLoads.failed && <span data-testid="3d-simplified-support-load-failed" className="col-span-2 text-[11px] text-amber-300">{supportLoads.diagnostics.find((d) => d.code === 'SUPPORT_LOAD_BACKGROUND_FAILED')?.message}</span>}
-            <span className="col-span-2 text-[10px] text-slate-400" title={supportLoads.methodId}>{methodInfo?.note}</span>
-            <WeightDefaultsPanel usedOnly settings={weightDefaults} onChange={setWeightDefaults} defaultsUsed={supportLoads.defaultsUsed} />
-            <span>Total weight N: {supportLoads.summary.totalSegmentWeight_N ?? 'Unresolved'}</span>
-            <span>Total reaction N: {supportLoads.summary.totalReaction_N ?? 'Unresolved'}</span>
-            <span>Imbalance N: {supportLoads.summary.imbalance_N ?? 'Unresolved'}</span>
-            {supportLoads.summary.unresolvedSegmentCount > 0 && (
-              <span className="col-span-2 text-amber-300">
-                Known weight {supportLoads.summary.knownSegmentWeight_N} N, known reaction {supportLoads.summary.knownReaction_N} N
-              </span>
-            )}
-            {supportLoads.summary.unallocatedSegmentCount > 0 && (
-              <span className="col-span-2 text-amber-300">
-                Unallocated known weight {supportLoads.summary.unallocatedKnownWeight_N} N
-              </span>
-            )}
-          </div>
-
-          <SupportLoadTable supportLoads={supportLoads} open={supportsOpen} />
-          {supportsOpen && <LoadCaseSupportTable loadCases={supportLoads.pending ? null : supportLoads.loadCases} />}
-          {/* With the B31.3 Stress method the code table sits in the Stress card instead. */}
-          {supportsOpen && !isCodeStressMethod(calcMethodId) && <CodeStressTable code={supportLoads.pending ? null : supportLoads.loadCases?.code} />}
-          {supportsOpen && <FlangeCheckTable />}
-          {supportsOpen && <SupportLoadCompareTable model={model} verticalAxis={verticalAxis} weightDefaults={weightDefaults} />}
-        </div>
-      </section>
-
-      {/* 3. Properties & Nodal Stress (docked cleanly before Export & Console) */}
+      {/* 2. Selected model properties */}
       {propertiesSection}
-      {stressSection}
-      <ModesPanel />
 
       {/* 4. Report & Export Card */}
       <section ref={sectionRefs.reportRef} data-testid="3d-simplified-report-panel" className="ws-card">

@@ -10,6 +10,7 @@ import { SUPPORT_KINDS, supportKind } from './model/supportPresets.js';
  * empty or bad entry puts the old value back. Every edit is one store edit and one run.
  */
 const f = (v, d = 1) => (Number.isFinite(v) ? Number(v).toFixed(d) : '');
+const ROWS_PER_PAGE = 100;
 
 function Cell({ testId, value, digits = 1, onCommit, width = 'w-20' }) {
   const commit = (e) => {
@@ -33,28 +34,44 @@ export default function GeometryTable() {
   const setSelectedNode = useAnalysisStore((s) => s.setSelectedNode);
   const toggleSegmentSelection = useAnalysisStore((s) => s.toggleSegmentSelection);
   const [view, setView] = useState('nodes');
+  const [open, setOpen] = useState(false);
+  const [page, setPage] = useState(0);
   const ids = Object.keys(nodes);
   if (!ids.length) return null;
+  const renderRows = open || Math.max(ids.length, segments.length) <= ROWS_PER_PAGE;
+  const total = view === 'nodes' ? ids.length : segments.length;
+  const lastPage = Math.max(0, Math.ceil(total / ROWS_PER_PAGE) - 1);
+  const currentPage = Math.min(page, lastPage);
+  const firstRow = currentPage * ROWS_PER_PAGE;
   const setAxis = (id, i, v) => { const p = [...nodes[id].pos]; p[i] = v; moveNode(id, p); };
   const lengthOf = (s) => { const a = nodes[s.startNode]?.pos, b = nodes[s.endNode]?.pos; return a && b ? Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]) : NaN; };
   return (
-    <details data-testid="3d-simplified-geometry-table" className="rounded border border-slate-800 bg-slate-950/70 px-2.5 py-1.5">
+    <details data-testid="3d-simplified-geometry-table" onToggle={e => setOpen(e.currentTarget.open)}
+      className="rounded border border-slate-800 bg-slate-950/70 px-2.5 py-1.5">
       <summary className="cursor-pointer text-[11px] font-semibold text-sky-300 select-none flex items-center justify-between">
         <span>Geometry table ({ids.length} nodes, {segments.length} pieces)</span>
         <ChevronDown size={12} className="text-slate-400" />
       </summary>
-      <div className="mt-1.5 flex gap-1 text-[11px]">
+      {renderRows && <>
+      <div className="mt-1.5 flex flex-wrap items-center gap-1 text-[11px]">
         {['nodes', 'pieces'].map((v) => (
-          <button key={v} type="button" data-testid={`3d-simplified-geometry-view-${v}`} onClick={() => setView(v)}
+          <button key={v} type="button" data-testid={`3d-simplified-geometry-view-${v}`} onClick={() => { setView(v); setPage(0); }}
             className={`ws-btn ws-btn-sm ${view === v ? 'ws-btn-primary' : ''}`}>{v === 'nodes' ? 'Nodes' : 'Pieces'}</button>
         ))}
+        {lastPage > 0 && <>
+          <button type="button" className="ws-btn ws-btn-sm" aria-label="Previous geometry page" disabled={currentPage === 0}
+            onClick={() => setPage(currentPage - 1)}>‹</button>
+          <span>{firstRow + 1}–{Math.min(total, firstRow + ROWS_PER_PAGE)} of {total}</span>
+          <button type="button" className="ws-btn ws-btn-sm" aria-label="Next geometry page" disabled={currentPage === lastPage}
+            onClick={() => setPage(currentPage + 1)}>›</button>
+        </>}
       </div>
       <div className="ws-table-wrap max-h-72 mt-1.5">
         {view === 'nodes' ? (
           <table className="ws-table">
             <thead><tr><th className="ws-th">Node</th><th className="ws-th">X mm</th><th className="ws-th">Y mm</th><th className="ws-th">Z mm</th><th className="ws-th">Support</th></tr></thead>
             <tbody>
-              {ids.map((id) => {
+              {ids.slice(firstRow, firstRow + ROWS_PER_PAGE).map((id) => {
                 const n = nodes[id], kind = supportKind(n.supportType || n.type) ?? '';
                 const fitting = ['elbow', 'tee', 'olet'].includes(n.type);
                 return (
@@ -77,7 +94,7 @@ export default function GeometryTable() {
           <table className="ws-table">
             <thead><tr><th className="ws-th">Piece</th><th className="ws-th">From</th><th className="ws-th">To</th><th className="ws-th">Type</th><th className="ws-th">L mm</th><th className="ws-th">OD mm</th><th className="ws-th">Wall mm</th><th className="ws-th">Material</th></tr></thead>
             <tbody>
-              {segments.map((s) => (
+              {segments.slice(firstRow, firstRow + ROWS_PER_PAGE).map((s) => (
                 <tr key={s.id} data-testid={`3d-simplified-geometry-piece-${s.id}`}>
                   <td className="ws-td"><button type="button" className="text-sky-300 hover:underline" onClick={() => toggleSegmentSelection(s.id, false)}>{s.id}</button></td>
                   <td className="ws-td">{nodes[s.startNode]?.label || s.startNode}</td>
@@ -97,6 +114,7 @@ export default function GeometryTable() {
           </table>
         )}
       </div>
+      </>}
     </details>
   );
 }

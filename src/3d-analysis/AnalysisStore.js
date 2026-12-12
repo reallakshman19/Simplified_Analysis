@@ -22,6 +22,7 @@ import { resolvePipeDimensions } from '../core/geometry/pipeSchedules.js';
 import { canonicalToGC3D } from '../core/geometry/adapters/canonicalToGC3D.js';
 import { readFiniteNumber } from '../core/solvers/readFiniteNumber.js';
 import { resolveEngineeringSettings } from '../core/settings/resolveEngineeringSettings.js';
+import { isLargeModel } from './view/modelAppearance.js';
 
 const toAnalysisMaterial = (material) => {
   const text = String(material ?? '').trim();
@@ -121,7 +122,10 @@ function buildInitialAnalysisState() {
     logCounter: 0,
     splitCounter: 0,
     sketcherInput: null,
+    importPreview: false,
     analysisRevision: 0, // runs so far (store/runAnalysis.js)
+    runActivity: null,
+    supportLoads: null,
     backgroundRun: null, // { revision, status: 'running' | 'done' | 'failed' } for Frame (PCD), step S3
     selectedSegmentIds: new Set(),
     selectedNodeId: null,
@@ -613,9 +617,11 @@ export const useAnalysisStore = create((set, get) => ({
       importDiagnostics: diagnostics,
       sketcherInput: null,
       params: nextParams,
+      activeTool: 'select',
       selectedSegmentIds: new Set(),
       selectedNodeId: null,
       snapNodeId: null,
+      cameraViewMode: 'auto',
     });
     get().runAnalysis();
     return true;
@@ -698,8 +704,22 @@ export const useAnalysisStore = create((set, get) => ({
       // Convert sketcher nodes — preserve type (anchor, elbow, tee, free)
       Object.entries(sketchNodes).forEach(([id, node]) => {
           const nodeProps = node.properties || {};
-          if(node.meta?.catalogueTeeGroup?.massAssignment==='GROUP_TOTAL_NOT_DISTRIBUTED')importDiagnostics.push({severity:'warn',code:'CATALOGUE_TEE_GROUP_MASS_UNASSIGNED',message:'Tee '+id+' has one source group weight; mass distribution to solver elements is unresolved. Review before interpreting mass-dependent results.'});
-          if(node.meta?.sourceSupportEvidence?.length&&!node.supportType&&!nodeProps.supportType&&!node.support&&!Object.values(node.restraint||{}).some(Boolean))importDiagnostics.push({severity:'warn',code:'SOURCE_SUPPORT_FUNCTION_UNRESOLVED',message:'Source support at '+id+' has no assigned restraint; geometry is retained.'});
+          const nodeLocation = { nodeId: id, sourceBranchId: node.meta?.sourceBranchId };
+          if (node.meta?.catalogueTeeGroup?.massAssignment === 'GROUP_TOTAL_NOT_DISTRIBUTED') {
+              importDiagnostics.push({
+                  severity: 'warn', code: 'CATALOGUE_TEE_GROUP_MASS_UNASSIGNED',
+                  message: `Tee ${id} has one source group weight; mass distribution to solver elements is unresolved. Review before interpreting mass-dependent results.`,
+                  data: nodeLocation,
+              });
+          }
+          const evidence = node.meta?.sourceSupportEvidence;
+          if (evidence?.length && !node.supportType && !nodeProps.supportType && !node.support && !Object.values(node.restraint || {}).some(Boolean)) {
+              importDiagnostics.push({
+                  severity: 'warn', code: 'SOURCE_SUPPORT_FUNCTION_UNRESOLVED',
+                  message: `Source support at ${id} has no assigned restraint; geometry is retained.`,
+                  data: { ...nodeLocation, sourceRecordIds: Array.isArray(evidence) ? evidence.map(record => record?.recordId).filter(Boolean) : [] },
+              });
+          }
 
           nodes[id] = {
               pos: node.pos,
@@ -738,6 +758,8 @@ export const useAnalysisStore = create((set, get) => ({
           if (Math.abs(dz) > Math.abs(dx) && Math.abs(dz) > Math.abs(dy)) axis = 'Z';
 
           const props = seg.properties || {};
+          const segmentId = seg.id || `S${idx}`;
+          const segmentLocation = { segmentId, sourceBranchId: props.sourceBranchId, sourceRecordId: props.sourceRecordId };
 
           const dn_mm = readFiniteNumber(props.pipe?.dn_mm ?? props.dn_mm ?? props.dn ?? props.bore ?? seg.dn_mm ?? seg.dn ?? seg.bore);
           const nps = textOrEmpty(props.pipe?.nps ?? props.nps);
@@ -755,7 +777,13 @@ export const useAnalysisStore = create((set, get) => ({
           const authored=analysisProperties(props);
           const explicitMaterial=textOrEmpty(authored.material)||textOrEmpty(seg.material);
           const material=explicitMaterial||get().config.defaultMaterial;
-          if(!explicitMaterial)importDiagnostics.push({severity:'warn',code:'SKETCHER_MATERIAL_DEFAULT_USED',message:seg.id+': material unspecified; configured analysis material used.'});
+          if (!explicitMaterial) {
+              importDiagnostics.push({
+                  severity: 'warn', code: 'SKETCHER_MATERIAL_DEFAULT_USED',
+                  message: `${seg.id}: material unspecified; configured analysis material used.`,
+                  data: segmentLocation,
+              });
+          }
           const materialDensity_kg_m3=readFiniteNumber(authored.materialDensity_kg_m3);
           const ratingClass=finiteOrNull(authored.ratingClass);
           const designTemperature_C=finiteOrNull(authored.designTemperature_C);
@@ -793,9 +821,15 @@ export const useAnalysisStore = create((set, get) => ({
               else if (node1Type === 'tee' || node2Type === 'tee') compType = 'TEE';
           }
 
-          if(Number.isSafeInteger(sketchSettings.sourceModelRevision)&&(props.sourceElbowArc||props.editedElbowArc))importDiagnostics.push({severity:'warn',code:'SKETCHER_CURVED_MEMBER_IDEALIZATION',message:seg.id+': physical arc retained in source; current analytical member uses its chord. Review curved-member flexibility before interpreting results.'});
+          if (Number.isSafeInteger(sketchSettings.sourceModelRevision) && (props.sourceElbowArc || props.editedElbowArc)) {
+              importDiagnostics.push({
+                  severity: 'warn', code: 'SKETCHER_CURVED_MEMBER_IDEALIZATION',
+                  message: `${seg.id}: physical arc retained in source; current analytical member uses its chord. Review curved-member flexibility before interpreting results.`,
+                  data: segmentLocation,
+              });
+          }
           const gcSeg = {
-              id: seg.id || `S${idx}`,
+              id: segmentId,
               startNode: seg.startNode,
               endNode: seg.endNode,
               compType,
@@ -865,7 +899,11 @@ export const useAnalysisStore = create((set, get) => ({
           if (node.type === 'free' && connCount[id] === 1) {
               const source=sketchNodes[id];
               if(Number.isSafeInteger(sketchSettings.sourceModelRevision)||source.meta?.sourceBranchId||source.meta?.sourceSupportEvidence?.length||source.sourceComponentUid){
-                  importDiagnostics.push({severity:'warn',code:'SOURCE_TERMINAL_RESTRAINT_UNRESOLVED',message:'Source terminal '+id+' remains free; assign the actual boundary condition.'});
+                  importDiagnostics.push({
+                      severity: 'warn', code: 'SOURCE_TERMINAL_RESTRAINT_UNRESOLVED',
+                      message: `Source terminal ${id} remains free; assign the actual boundary condition.`,
+                      data: { nodeId: id, sourceBranchId: source.meta?.sourceBranchId },
+                  });
               }else nodes[id] = { ...node, type: 'anchor' }; // legacy authored route convention
           }
       });
@@ -877,8 +915,14 @@ export const useAnalysisStore = create((set, get) => ({
           currentParams.deltaT_F = Math.max(0, sketchSettings.designTemperature - (currentParams.installTemp_F ?? 70));
       }
 
-      set({ nodes, segments, fittingData, params: currentParams, importDiagnostics, sketcherInput:Number.isSafeInteger(sketchSettings.sourceModelRevision)?{revision:sketchSettings.sourceModelRevision,scope:sketchSettings.analysisScope}:null });
-      get().runAnalysis();
+      set({
+          nodes, segments, fittingData, params: currentParams, importDiagnostics,
+          sketcherInput: Number.isSafeInteger(sketchSettings.sourceModelRevision)
+            ? { revision: sketchSettings.sourceModelRevision, scope: sketchSettings.analysisScope } : null,
+          activeTool: 'select', selectedNodeId: null, selectedSegmentIds: new Set(), snapNodeId: null, cameraViewMode: 'auto',
+      });
+      const previewOnly = sketchSettings.analysisScope === 'FULL_MODEL' && isLargeModel(Object.keys(nodes).length, segments.length);
+      get().runAnalysis({ previewOnly });
   },
 
 }));
