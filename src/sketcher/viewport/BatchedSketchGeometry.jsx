@@ -5,6 +5,7 @@ import React, { useLayoutEffect, useMemo, useRef } from 'react';
 import { useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import { useSketchStore } from '../SketcherStore';
+import {CatalogueEnvelopeBodies,hasCatalogueEnvelope} from './CatalogueEnvelopeBodies.jsx';
 import {WeldNeckBodies,hasWeldNeckBody} from './WeldNeckBodies';
 import {refreshInstanceIndex,indexedInstanceRaycast} from './instancePicking.js';
 import {previewTransform,commitTransform} from '../commands/transformPreview.js';
@@ -105,7 +106,7 @@ function NodeBatch({ entries, type, is3D, editable, onContext,scope }) {
   };
   const handlers=editable?{raycast:indexedInstanceRaycast,onPointerDown:down,onPointerMove:move,onPointerUp:up,onPointerCancel:cancel,onPointerOver:e=>{const id=idAt(e);if(id){e.stopPropagation();useSketchStore.getState().setSnapNodeId(id);}},onPointerOut:e=>{const s=useSketchStore.getState();if(s.snapNodeId===idAt(e))s.setSnapNodeId(null);},onContextMenu:e=>{const id=idAt(e);if(id){e.stopPropagation();const s=useSketchStore.getState();s.setSelectedItems({nodes:[],segments:[]});s.setSelectedNodeId(id);onContext?.(e,'node');}}}:{raycast:silentRaycast};
   return <instancedMesh key={entries.length} ref={mesh} args={[undefined,undefined,entries.length]} {...handlers}>
-    {type==='anchor'?<tetrahedronGeometry args={[size*1.5,0]}/>:type==='support'?<boxGeometry args={[size*1.5,size*1.5,size*1.5]}/>:type==='guide'?<cylinderGeometry args={[size,size,size*2,8]}/>:<sphereGeometry args={[size,8,6]}/>}
+    {type==='anchor'?<tetrahedronGeometry args={[size*1.5,0]}/>:type==='support'?<boxGeometry args={[size*1.5,size*1.5,size*1.5]}/>:type==='guide'?<cylinderGeometry args={[size,size,size*2,8]}/>:<octahedronGeometry args={[size,0]}/>}
     <meshBasicMaterial/>
   </instancedMesh>;
 }
@@ -155,7 +156,9 @@ export const BatchedSketchGeometry=React.memo(function BatchedSketchGeometry({no
   // Preserve pipe instance-array identity when an elbow pose changes but its
   // physical/schematic membership does not.
   const elbowMembership=elbowGroups?[...elbowGroups.ids].join('\u0000'):'';
-  const pipeSegments=useMemo(()=>is3D?segments.filter(s=>!hasWeldNeckBody(s)&&!elbowGroups.ids.has(s.id)):segments,[segments,is3D,elbowMembership]);
+  const pipeSegments=useMemo(()=>is3D?segments.filter(s=>!hasWeldNeckBody(s)&&!hasCatalogueEnvelope(s)&&!elbowGroups.ids.has(s.id)):segments,[segments,is3D,elbowMembership]);
+  const envelopeSegments=useMemo(()=>is3D?segments.filter(hasCatalogueEnvelope):[],[segments,is3D]);
+  const visibleEnvelopes=useMemo(()=>segmentScope?envelopeSegments.filter(s=>segmentScope.has(s.id)):envelopeSegments,[envelopeSegments,segmentScope]);
   const wnSegments=useMemo(()=>is3D?segments.filter(hasWeldNeckBody):[],[segments,is3D]);
   const adjacency=useMemo(()=>buildSegmentAdjacency(pipeSegments),[pipeSegments]);
   const pipes=useMemo(()=>pipeSegments.map(s=>{
@@ -164,5 +167,5 @@ export const BatchedSketchGeometry=React.memo(function BatchedSketchGeometry({no
   }),[pipeSegments,is3D,schematicRadius]);
   const visibleWn=useMemo(()=>segmentScope?wnSegments.filter(s=>segmentScope.has(s.id)):wnSegments,[wnSegments,segmentScope]);
   const visibleElbows=useMemo(()=>elbowGroups&&(segmentScope?new Map([...elbowGroups.groups].map(([key,items])=>[key,items.filter(x=>segmentScope.has(x.id))]).filter(([,items])=>items.length)):elbowGroups.groups),[elbowGroups,segmentScope]);
-  return <group>{Object.entries(groups).map(([type,entries])=><NodeBatch key={type+':'+entries.length} {...{entries,type,is3D,editable,onContext}} scope={nodeScope}/>)}{pipes.length>0&&<PipeBatch key={pipes.length} entries={pipes} nodes={nodes} adjacency={adjacency} editable={editable} onContext={onContext} scope={segmentScope}/>}<WeldNeckBodies segments={visibleWn} {...{nodes,editable,onContext}}/>{visibleElbows&&<SourceElbowBodies groups={visibleElbows} {...{editable,onContext}}/>}</group>;
+  return <group>{Object.entries(groups).map(([type,entries])=><NodeBatch key={type+':'+entries.length} {...{entries,type,is3D,editable,onContext}} scope={nodeScope}/>)}{pipes.length>0&&<PipeBatch key={pipes.length} entries={pipes} nodes={nodes} adjacency={adjacency} editable={editable} onContext={onContext} scope={segmentScope}/>}<CatalogueEnvelopeBodies segments={visibleEnvelopes} {...{nodes,editable,onContext}}/><WeldNeckBodies segments={visibleWn} {...{nodes,editable,onContext}}/>{visibleElbows&&<SourceElbowBodies groups={visibleElbows} {...{editable,onContext}}/>}</group>;
 });

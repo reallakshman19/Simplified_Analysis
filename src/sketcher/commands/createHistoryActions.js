@@ -2,6 +2,7 @@ import {appendHistory,normalizeHistoryLimit,trimHistory} from './historyRetentio
 import {captureNodePatch,swapNodePatch,translateSelectedNodes} from './nodePatchHistory.js';
 import {previewTransform,commitTransform} from './transformPreview.js';
 import {swapGraphPatch} from './graphPatchHistory.js';
+function sourceDiagnostics(s){return {lastImportDiagnostics:s.lastImportDiagnostics??[],importWarnings:s.importWarnings??[],topologyDiagnostics:s.topologyDiagnostics??null};}
 export function createHistoryActions(set,get,{sketchGraph,sketchSettings,cloneJson}){return ({
   history: { past: [], future: [] },
   historyLimit:null,
@@ -9,7 +10,7 @@ export function createHistoryActions(set,get,{sketchGraph,sketchSettings,cloneJs
   transformPreview:null,
   saveSnapshot: () => set((state) => {
       const {sourceModel,...graph}=sketchGraph(state);
-      const snapshot = {...cloneJson(graph),sourceModel}; // raw source custody shared; editing commands do not mutate it
+      const snapshot = {...cloneJson(graph),sourceModel,sourceDiagnosticState:sourceDiagnostics(state)}; // raw source custody shared; editing commands do not mutate it
       return {
           history: {
               past: appendHistory(state.history.past,snapshot,state.historyLimit),
@@ -49,6 +50,7 @@ export function createHistoryActions(set,get,{sketchGraph,sketchSettings,cloneJs
       }
       const currentSnapshot = {
           ...sketchGraph(state),
+          sourceDiagnosticState:sourceDiagnostics(state),
           ...(previousState.sketchSettings && { sketchSettings: sketchSettings(state) }),
           ...(previousState.draftingPreferences&&{draftingPreferences:{gridSize:state.gridSize,snapToGrid:state.snapToGrid,routeBore:state.routeBore,historyLimit:state.historyLimit}}),
       };
@@ -56,6 +58,7 @@ export function createHistoryActions(set,get,{sketchGraph,sketchSettings,cloneJs
           ...sketchGraph(previousState),
           ...previousState.sketchSettings,
           ...previousState.draftingPreferences,
+          ...(previousState.sourceDiagnosticState||{}),
           draftingState:{isDrawing:false,startNodeId:null,currentPos:null},
           selectedNodeId:null,selectedSegmentId:null,selectedItems:{nodes:[],segments:[]},snapNodeId:null,transformPreview:null,
           history: { past, future: [...state.history.future, currentSnapshot] }
@@ -76,6 +79,7 @@ export function createHistoryActions(set,get,{sketchGraph,sketchSettings,cloneJs
       }
       const currentSnapshot = {
           ...sketchGraph(state),
+          sourceDiagnosticState:sourceDiagnostics(state),
           ...(nextState.sketchSettings && { sketchSettings: sketchSettings(state) }),
           ...(nextState.draftingPreferences&&{draftingPreferences:{gridSize:state.gridSize,snapToGrid:state.snapToGrid,routeBore:state.routeBore,historyLimit:state.historyLimit}}),
       };
@@ -83,6 +87,7 @@ export function createHistoryActions(set,get,{sketchGraph,sketchSettings,cloneJs
           ...sketchGraph(nextState),
           ...nextState.sketchSettings,
           ...nextState.draftingPreferences,
+          ...(nextState.sourceDiagnosticState||{}),
           draftingState:{isDrawing:false,startNodeId:null,currentPos:null},
           selectedNodeId:null,selectedSegmentId:null,selectedItems:{nodes:[],segments:[]},snapNodeId:null,transformPreview:null,
           history: { past: appendHistory(state.history.past,currentSnapshot,state.historyLimit), future }

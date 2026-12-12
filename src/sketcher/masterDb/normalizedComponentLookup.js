@@ -9,7 +9,7 @@ export function resolveNormalizedComponent(query,dataset){
  const r=match[0],faceKey={RF:'faceToFaceRfMm',RTJ:'faceToFaceRtjMm',BW:'buttWeldLengthMm'}[query.facing];
  const row={id:r.id,dn:r.dn,nps:numericNps(r.nps),rawCatalogueRow:r,upstreamCommit:dataset.upstreamCommit,upstreamPath:dataset.upstreamPath,
    od_mm:number(r.odMm)??dimension(r,'odMm'),wall_mm:number(r.wallMm)??dimension(r,'wallMm'),
-   c2e_mm:dimension(r,'centerToEndMm'),branchC2e_mm:dimension(r,'branchCenterToEndMm'),overCap_mm:dimension(r,'overCapMm'),developedLength_mm:dimension(r,'developedLengthMm'),
+   c2e_mm:dimension(r,'centerToEndMm'),branchC2e_mm:dimension(r,'branchCenterToEndMm'),overCap_mm:dimension(r,'overCapMm'),overCapE1_mm:dimension(r,'overCapE1Mm'),developedLength_mm:dimension(r,'developedLengthMm'),
    faceToFace_mm:faceKey?dimension(r,faceKey):null,height_mm:dimension(r,'heightMm'),handwheelDiameter_mm:dimension(r,'handwheelDiaMm'),
    componentWeight_kg:tagged(r.weights?.weightKg)??tagged(r.weights?.[query.facing==='BW'?'buttWeldKg':'rfRtjKg']),dataStatus:r.dataStatus};
  return {query,row,source:r.source+' @ '+dataset.upstreamCommit.slice(0,8)};

@@ -32,10 +32,10 @@ export function placeCatalogueInline(state,id,result,ratio,facePort){
 // Live port vectors come from current graph endpoints, never stale placement metadata.
 export function currentCataloguePorts(segment,nodes){
   const ports=segment.properties?.cataloguePorts;
-  if(!Array.isArray(ports)||ports.length!==2)return [];
+  if(!Array.isArray(ports)||!ports.length||ports.length>2)return [];
   const a=nodes[segment.startNode]?.pos,b=nodes[segment.endNode]?.pos;
   if(!a||!b)return [];
   const v=b.map((x,i)=>x-a[i]),length=Math.hypot(...v);
   if(!(length>0))return [];
-  return [{...ports[0],nodeId:segment.startNode,position:a,direction:v.map(x=>-x/length)},{...ports[1],nodeId:segment.endNode,position:b,direction:v.map(x=>x/length)}];
+  return ports.filter(p=>['start','end'].includes(p.role)).map(p=>p.role==='start'?{...p,nodeId:segment.startNode,position:a,direction:v.map(x=>-x/length)}:{...p,nodeId:segment.endNode,position:b,direction:v.map(x=>x/length)});
 }

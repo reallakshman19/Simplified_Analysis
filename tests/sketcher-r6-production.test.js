@@ -138,3 +138,24 @@ test('batch BVH refit excludes hidden slots and restores exact picking candidate
  assert.deepEqual(index.query(origin,direction).sort((a,b)=>a-b),expected);
  index.refitMany(boxes.map((box,i)=>[i,box]));assert.equal(index.query(origin,direction).length,1000);
 });
+
+import {fitCatalogueCap,fitCatalogueTee} from '../src/sketcher/commands/fitCatalogueTerminalAndTee.js';
+test('actual source caps and tees fit exact ports and preserve reversible topology',()=>{
+ for(const type of ['CAP','TEE_STRAIGHT']){
+  const d=JSON.parse(readFileSync(new URL('../src/sketcher/masterDb/data/'+type+'.json',import.meta.url),'utf8'));let cases=0;
+  for(const r of d.rows.filter(r=>r.dataStatus==='READY')){
+   const q={componentType:type,nps:numericNps(r.nps),schedule:r.schedule},hit=resolveNormalizedComponent(q,d);if(!hit)continue;
+   const dim=type==='CAP'?hit.row.overCap_mm:Math.max(hit.row.c2e_mm,hit.row.branchC2e_mm);if(!(dim>0&&hit.row.od_mm>0))continue;
+   const L=dim*10,props={type:'PIPE',nps:q.nps,bore:Number(r.dn),schedule:q.schedule},nodes={A:n([-L,0,0]),B:n([0,0,0]),...(type==='TEE_STRAIGHT'?{C:n([L,0,0]),D:n([0,L,0])}:{})};
+   const segments=[{id:'P1',startNode:'A',endNode:'B',properties:props},...(type==='TEE_STRAIGHT'?[{id:'P2',startNode:'B',endNode:'C',properties:props},{id:'P3',startNode:'B',endNode:'D',properties:props}]:[])],state={nodes,segments,history:{past:[],future:[]}};
+   const tx=type==='CAP'?fitCatalogueCap(state,'B',hit,'E'):fitCatalogueTee(state,'B',hit);assert.ok(tx);
+   const fittings=tx.segments.filter(s=>s.properties.catalogueEnvelopeOnly);assert.equal(fittings.length,type==='CAP'?1:3);
+   for(const fit of fittings){const a=tx.nodes[fit.startNode].pos,b=tx.nodes[fit.endNode].pos;assert.ok(Math.abs(Math.hypot(...a.map((v,i)=>v-b[i]))-fit.properties.componentLength_mm)<1e-8);assert.equal(fit.properties.od_mm,hit.row.od_mm);}
+   if(type==='TEE_STRAIGHT'){assert.equal(tx.nodes.B.meta.catalogueTeeGroup.componentWeight_kg,hit.row.componentWeight_kg);assert.ok(fittings.every(s=>s.properties.componentWeight_kg===null));}
+   const undo=swapGraphPatch(tx.nodes,tx.segments,tx.history.past.at(-1));assert.deepEqual(undo.nodes,nodes);assert.deepEqual(undo.segments,segments);
+   const redo=swapGraphPatch(undo.nodes,undo.segments,undo.inverse);assert.deepEqual(redo.nodes,tx.nodes);assert.deepEqual(redo.segments,tx.segments);
+   if(++cases===15)break;
+  }
+  assert.equal(cases,15);
+ }
+});

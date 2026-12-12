@@ -160,7 +160,7 @@ export const GraphRenderer = ({ is3D, editable = true, onContext, selectedOnlyLa
     const source=useSketchStore(s=>s.sourceModel);
     const {nodes,segments}=useMemo(()=>scopedGraph(allNodes,allSegments,source,branchId),[allNodes,allSegments,source,branchId]);
     const scope=useMemo(()=>branchId?branchIndex(allNodes,allSegments,source).get(branchId):null,[allNodes,allSegments,source,branchId]);
-    const fittingNodes=useMemo(()=>Object.entries(nodes).filter(([,n])=>n.type==='elbow'||n.type==='tee'),[nodes]);
+    const fittingNodes=useMemo(()=>Object.entries(nodes).filter(([,n])=>(n.type==='elbow'||n.type==='tee')&&!n.meta?.catalogueTeeGroup),[nodes]);
     const gridSize=useSketchStore(s=>s.gridSize);
     const draftingState = useSketchStore(s => s.draftingState);
     const selectedNodeId = useSketchStore(s => s.selectedNodeId);

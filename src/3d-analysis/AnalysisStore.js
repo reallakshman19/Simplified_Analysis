@@ -693,6 +693,7 @@ export const useAnalysisStore = create((set, get) => ({
       // Convert sketcher nodes — preserve type (anchor, elbow, tee, free)
       Object.entries(sketchNodes).forEach(([id, node]) => {
           const nodeProps = node.properties || {};
+          if(node.meta?.catalogueTeeGroup?.massAssignment==='GROUP_TOTAL_NOT_DISTRIBUTED')importDiagnostics.push({severity:'warn',code:'CATALOGUE_TEE_GROUP_MASS_UNASSIGNED',message:'Tee '+id+' has one source group weight; mass distribution to solver elements is unresolved. Review before interpreting mass-dependent results.'});
           if(node.meta?.sourceSupportEvidence?.length&&!node.supportType&&!nodeProps.supportType&&!node.support&&!Object.values(node.restraint||{}).some(Boolean))importDiagnostics.push({severity:'warn',code:'SOURCE_SUPPORT_FUNCTION_UNRESOLVED',message:'Source support at '+id+' has no assigned restraint; geometry is retained.'});
 
           nodes[id] = {
