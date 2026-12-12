@@ -10,3 +10,7 @@ Source-declared missing TEE/OLET third-port reconstruction not implemented: 210 
 
 ## Next 5 tasks (one production batch)
 AC-R02-1: reconstruct 210 target-coordinate-missing TEE/OLET connections from source authority, not nearest point; investigate 4 missing source ports. AC-R02-2: exact live model 3976 nodes/3690 segments and ASIM source case census; compare each gasket port and genuine gap, identify missing spans vs real 3.2 mm gaps. AC-R02-3: source termination/port dimensions and legacy import custody incl 682 gasket records. AC-R02-4: 20 real browser edits including whole-model/selection Auto Connect, worker cancellation, diagnostics highlight and native undo/redo save reopen. AC-R02-5: reproduce 10k/25k scaling in browser and compare all 4608 source records, no false links or lost components. No qualification infrastructure; warnings advisory.
+
+
+## AC-R02 follow-up checkpoint
+214 reciprocal TEE/OLET junctions reconstructed as source centerline idealizations (149 TEE, 65 OLET). Four declared vs actual terminal coordinate residuals retained explicitly, with no component movement. Viewer legacy node lookup now uses exact indexing, and all 682 actual source gasket endpoints/type survive the forward/reverse translator test. Actual screenshot native model, complete viewer import, integrated browser history and solver handoff still need inspection. Do not infer missing OD/wall/restraint or increase the snap tolerance. See AC_R02_SOURCE_EVIDENCE.md.

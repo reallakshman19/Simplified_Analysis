@@ -38,6 +38,7 @@ export function stagedToSketch(data){
   const links=reconcileStagedLinks(nodes,segments,branches,records);
   const junctions=recoverSourceJunctions(nodes,segments,branches,records,links);
   if(junctions.receipts.length)diagnostics.push({severity:'info',code:'SOURCE_JUNCTION_RECONSTRUCTION',message:junctions.receipts.length+' reciprocal source junctions reconstructed as centerline idealizations'});
+  for(const j of junctions.receipts)if(j.declaredPortResidualMm!=null)diagnostics.push({severity:'warn',code:'SOURCE_BRANCH_TERMINAL_COORDINATE_MISMATCH',recordId:j.terminalRecordId,message:j.branchId+' declared endpoint differs from raw terminal component by '+j.declaredPortResidualMm.toFixed(3)+' mm; component coordinates retained',evidence:j});
   for(const l of links)if(l.status!=='exact')diagnostics.push({severity:'warn',code:'BRANCH_LINK_UNRESOLVED',message:l.branchId+' '+l.field+' '+l.status,link:l});
   for(const n of Object.values(nodes)){const ids=n.meta.sourceSupportRecords||[];if(!ids.length)continue;const types=[...new Set(ids.map(id=>recordsById.get(id)?.raw?.attributes?.SUPPORT_TYPE).filter(Boolean))];n.meta.sourceSupportTypes=types;n.meta.sourceSupportEvidence=ids.map(id=>supportEvidence(recordsById.get(id)));}
   diagnostics.push({severity:'warn',code:'BRANCH_LINKS_NOT_INFERRED',message:'Only explicit references with exact matching connected ports were joined; unresolved links are retained.'});
