@@ -1,11 +1,10 @@
 import React, { useState, useRef } from 'react';
-import { useThree } from '@react-three/fiber';
 import { useSketchStore } from './SketcherStore';
 import * as THREE from 'three';
 
-export const DraggableNode = ({ id, node, is3D }) => {
+export const DraggableNode = ({ id, node, is3D, editable = true, onContext }) => {
     // Ensure hooks are called unconditionally
-    const { camera } = useThree();
+
     const updateNode = useSketchStore(s => s.updateNode);
     const workingPlane = useSketchStore(s => s.workingPlane);
     const activeTool = useSketchStore(s => s.activeTool);
@@ -21,7 +20,7 @@ export const DraggableNode = ({ id, node, is3D }) => {
     const dragStartPos = useRef(null);
 
     const onPointerDown = (e) => {
-        if (is3D) return;
+        if (!editable || e.button !== 0) return;
         e.stopPropagation();
 
         if (activeTool === 'select') {
@@ -37,25 +36,22 @@ export const DraggableNode = ({ id, node, is3D }) => {
     };
 
     const onPointerUp = (e) => {
-        if (is3D) return;
+        if (!editable || !isDragging) return;
         e.stopPropagation();
         setIsDragging(false);
         e.target.releasePointerCapture(e.pointerId);
     };
 
     const onPointerMove = (e) => {
-        if (!isDragging || activeTool !== 'select' || is3D) return;
+        if (!isDragging || activeTool !== 'select' || !editable) return;
         e.stopPropagation();
 
         // Convert pointer coordinate directly to world space.
         // We use e.pointer which correctly accounts for container offsets.
-        const vec = new THREE.Vector3();
-        vec.set(
-            e.pointer.x,
-            e.pointer.y,
-            0.5
-        );
-        vec.unproject(camera);
+        const axis = workingPlane === 'XY' ? [0,0,1] : workingPlane === 'XZ' ? [0,1,0] : [1,0,0];
+        const plane = new THREE.Plane().setFromNormalAndCoplanarPoint(new THREE.Vector3(...axis),new THREE.Vector3(...dragStartPos.current));
+        const vec = e.ray.intersectPlane(plane,new THREE.Vector3());
+        if (!vec) return;
 
         const newPos = [...node.pos];
 
@@ -118,11 +114,12 @@ export const DraggableNode = ({ id, node, is3D }) => {
     return (
         <mesh
             position={node.pos}
+            onContextMenu={(e) => { if(!editable)return; e.stopPropagation();setSelectedNodeId(id);onContext?.(e,'node'); }}
             onPointerDown={onPointerDown}
             onPointerUp={onPointerUp}
             onPointerMove={onPointerMove}
-            onPointerEnter={(e) => { e.stopPropagation(); setSnapNodeId(id); }}
-            onPointerLeave={(e) => { e.stopPropagation(); if (snapNodeId === id) setSnapNodeId(null); }}
+            onPointerEnter={(e) => { if (!editable) return; e.stopPropagation(); setSnapNodeId(id); }}
+            onPointerLeave={(e) => { if (!editable) return; e.stopPropagation(); if (snapNodeId === id) setSnapNodeId(null); }}
             userData={{ type: 'node', id: id }} // Ensure it can be targeted by Marquee if needed later
         >
             {isAnchor ? (

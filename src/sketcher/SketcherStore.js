@@ -699,7 +699,8 @@ export const useSketchStore = create((set, get) => ({
   importFromCanonicalGeometry: (geometry) => {
       get().saveSnapshot();
       const { nodes, segments, warnings } = canonicalGeometryToSketcher(geometry);
-      set({ nodes, segments, importWarnings: warnings || [], ...(Number.isFinite(geometry?.summary?.designTemperature_F) ? { designTemperature: geometry.summary.designTemperature_F } : {}) });
+      set({ nodes, segments, selectedNodeId: null, selectedSegmentId: null, selectedItems: {nodes: [], segments: []}, importWarnings: warnings || [], ...(Number.isFinite(geometry?.summary?.designTemperature_F) ? { designTemperature: geometry.summary.designTemperature_F } : {}) });
+      get().triggerAutoCenter();
   },
 
   exportToCanonicalGeometry: () => {

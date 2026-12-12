@@ -1,4 +1,4 @@
-import React, { useMemo } from 'react';
+import React, { useMemo, useEffect } from 'react';
 import { useSketchStore } from './SketcherStore';
 import * as THREE from 'three';
 
@@ -44,6 +44,7 @@ const SpriteLabel = ({ position, text, worldHeight = 200, color = '#f8fafc', bgA
         return tex;
     }, [text, color, bgAlpha]);
 
+    useEffect(() => () => texture.dispose(), [texture]);
     // Derive world-space width from the canvas aspect ratio
     const aspect = texture.image
         ? texture.image.width / texture.image.height
@@ -57,7 +58,9 @@ const SpriteLabel = ({ position, text, worldHeight = 200, color = '#f8fafc', bgA
     );
 };
 
-export const SketcherAnnotations = ({ is3D }) => {
+export const SketcherAnnotations = ({ is3D, selectedOnly = false }) => {
+    const selectedNodeId = useSketchStore(s => s.selectedNodeId);
+    const selectedSegmentId = useSketchStore(s => s.selectedSegmentId);
     const nodes      = useSketchStore(s => s.nodes);
     const segments   = useSketchStore(s => s.segments);
     const annotationScale = useSketchStore(s => s.annotationScale);
@@ -76,7 +79,7 @@ export const SketcherAnnotations = ({ is3D }) => {
     return (
         <group>
             {/* ── Node Labels ─────────────────────────────────── */}
-            {showNodeLabels && Object.entries(nodes).map(([id, node]) => {
+            {showNodeLabels && Object.entries(nodes).filter(([id]) => !selectedOnly || id === selectedNodeId).map(([id, node]) => {
                 const labelStr = showNodeCoordinates
                     ? `${id} (${Math.round(node.pos[0])}, ${Math.round(node.pos[1])}, ${Math.round(node.pos[2])})`
                     : id;
@@ -99,7 +102,7 @@ export const SketcherAnnotations = ({ is3D }) => {
             })}
 
             {/* ── Segment Length Labels ────────────────────────── */}
-            {showLengthLabels && segments.map(seg => {
+            {showLengthLabels && segments.filter(seg => !selectedOnly || seg.id === selectedSegmentId).map(seg => {
                 const n1 = nodes[seg.startNode];
                 const n2 = nodes[seg.endNode];
                 if (!n1 || !n2) return null;
