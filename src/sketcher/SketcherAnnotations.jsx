@@ -1,3 +1,4 @@
+import {takeLiveLabels} from './viewport/labelCandidates.js';
 import {limitViewportLabels} from './viewport/labelBudget.js';
 import React, { useMemo, useEffect,useRef } from 'react';
 import {useFrame} from '@react-three/fiber';
@@ -65,14 +66,14 @@ export const SketcherAnnotations = ({ is3D, selectedOnly = false,labelBudget=0,v
     const allNodes=useSketchStore(s=>s.nodes),allSegments=useSketchStore(s=>s.segments);
     const nodes=visibleGraph?.nodes??allNodes,segments=visibleGraph?.segments??allSegments;
     const selectedItems=useSketchStore(s=>s.selectedItems);
-    const segmentIndex=useMemo(()=>new Map(segments.map(s=>[s.id,s])),[segments]);
-    const nodeEntries=selectedOnly?[...new Set([selectedNodeId,...selectedItems.nodes])].filter(id=>id&&nodes[id]).map(id=>[id,nodes[id]]):Object.entries(nodes);
-    const segmentEntries=selectedOnly?[...new Set([selectedSegmentId,...selectedItems.segments])].map(id=>segmentIndex.get(id)).filter(Boolean):segments;
     const annotationScale = useSketchStore(s => s.annotationScale);
-    const showNodeLabels   = useSketchStore(s => s.showNodeLabels);
+    const showNodeLabels = useSketchStore(s => s.showNodeLabels);
     const showLengthLabels = useSketchStore(s => s.showLengthLabels);
     const showNodeCoordinates = useSketchStore(s => s.showNodeCoordinates ?? true);
     const labelOpacity = useSketchStore(s => s.labelOpacity ?? 0.75);
+    const segmentIndex=useMemo(()=>showLengthLabels&&selectedOnly?new Map(segments.map(s=>[s.id,s])):null,[segments,showLengthLabels,selectedOnly]);
+    const nodeEntries=useMemo(()=>!showNodeLabels?[]:selectedOnly?takeLiveLabels(selectedItems.nodes,selectedNodeId,id=>nodes[id]?[id,nodes[id]]:null,labelBudget):Object.entries(nodes),[showNodeLabels,selectedOnly,selectedItems.nodes,selectedNodeId,nodes,labelBudget]);
+    const segmentEntries=useMemo(()=>!showLengthLabels?[]:selectedOnly?takeLiveLabels(selectedItems.segments,selectedSegmentId,id=>segmentIndex.get(id),labelBudget):segments,[showLengthLabels,selectedOnly,selectedItems.segments,selectedSegmentId,segmentIndex,segments,labelBudget]);
 
     const group=useRef(null);
     const scratch=useMemo(()=>({p:new THREE.Vector3(),cameraPoint:new THREE.Vector3(),up:new THREE.Vector3(),ndc:new THREE.Vector3()}),[]);

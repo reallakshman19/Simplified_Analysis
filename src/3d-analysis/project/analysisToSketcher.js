@@ -7,7 +7,7 @@
 const PROPERTY_KEYS = [
   'dn_mm', 'nps', 'schedule', 'od_mm', 'wall_mm', 'material', 'materialDensity_kg_m3', 'ratingClass',
   'designTemperature_C', 'designPressure_barg', 'fluidDensity_kg_m3', 'insulationThickness_mm',
-  'insulationDensity_kg_m3', 'componentWeight_kg', 'componentLength_mm', 'pipe', 'contents', 'insulation',
+  'insulationDensity_kg_m3', 'componentWeight_kg', 'componentLength_mm', 'pipe', 'contents', 'insulation', 'component', 'operating', 'lineClass',
 ];
 
 export function analysisToSketcher(nodes = {}, segments = []) {

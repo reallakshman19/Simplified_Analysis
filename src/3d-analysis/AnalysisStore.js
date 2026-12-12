@@ -832,6 +832,7 @@ export const useAnalysisStore = create((set, get) => ({
               splitRole,
 
               // Slice M — structured properties
+              component: props.component || null,
               pipe: props.pipe || null,
               contents: props.contents || null,
               insulation: props.insulation || null,

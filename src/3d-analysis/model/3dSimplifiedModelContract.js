@@ -128,6 +128,7 @@ function normalizeSegment(segment = {}, index = 0) {
     },
 
     component: {
+      weightIncludesBody: (segment.component?.weightIncludesBody ?? segment.properties?.component?.weightIncludesBody) === true,
       componentWeight_kg: finite(segment.component?.componentWeight_kg ?? segment.properties?.component?.componentWeight_kg ?? segment.componentWeight_kg, null),
       componentLength_mm: finite(segment.component?.componentLength_mm ?? segment.properties?.component?.componentLength_mm ?? segment.componentLength_mm, null),
     },

@@ -8,13 +8,13 @@
 | PR | #50 draft, open; no merge approved |
 | Branch | feat/sketcher-professional-asim |
 | Base | 301dc274fd44a316eb3d3ca05b95cf0b70e064aa |
-| Production HEAD | R12–L commit, exact head in PR metadata |
-| Stage | R12–L production (partial) |
+| Production HEAD | R13–M commit, exact head in PR metadata |
+| Stage | R13–M production (partial) |
 | Last completed | 5 scoped source checks; 100 chunk edits, 20 connected typed moves/undo, batch attachment, connected extraction |
 | Engineering status | 1077/1331 supports connected; 368/386 elbows; 58 straight-pipe numerical cases passed; integrated browser and multi-family solver pending |
-| Exact next action | Inspect browser evidence; complete actual connected editing, source bodies and analysis scenarios |
+| Exact next action | Inspect exact-head browser/solver evidence, complete actual source and multi-family workflows |
 
-Handover in 60 seconds: R12–L scoped rendering, sparse routing, explicit support port custody, catalogue mass and worker native loading. Full 50k performance and integrated analysis still outstanding. No merge.
+Handover in 60 seconds: R13–M bounded label candidate construction, fixed-end length edit, live source support custody, measured mass assignment and indexed analysis support derivation. Browser and full multi-family validation incomplete. No merge.
 
 ## 1. Mission and engineering intent
 Provide a professional editable 3D and orthographic model without creating independent geometry or altering analysis methods. Use true source data, no mock substitutions. Missing engineering data should remain visible as warnings. Preserve existing PCFX and analysis transfer, and avoid a parallel catalogue. PR49 is independent (one commit ahead of main, no Sketcher files changed). Non-goals: solver rewrite, qualification infrastructure, cosmetic-only patch, merge without owner approval.
@@ -176,3 +176,7 @@ Parent f43e6143c37bbe82ef0348e02f5bf3c8c0c5bfeb. Selection subscriptions are now
 
 ## R12–L grouped production increment
 Parent 62ba85fc7bacb038e78bc533971142b7bfab573a. Branch isolation submits actual scoped graph instead of hidden zero-scale full-plant instances; new routing transactions retain only new node/span inverses instead of full graph clones, and snap uses authoritative live port position. Existing-port support attachment preserves source records and target restraint definitions with explicit displacement and drawing basis; no auto join. Catalogue inline/cap/tee/elbow placement apportions explicit straight-pipe weight to retained length; new component weight does not inherit source pipe total. Native JSON loading parses off-thread, allows cancellation, checks revision before replacing current graph; native history keeps immutable prior graph references. Five targeted regression tests authored; full native performance, ASIM actual source reconciliation and 58 ten-family integrated analysis scenarios remain open. No merge. No new release gate.
+
+
+## R13–M grouped production increment
+Parent 5cf941385fc516653a52265e3107a0049d181d97. Selected-only labels now bound candidate work before object allocation; disabled labels avoid candidate work. Precise straight-pipe length edit fixes an explicitly chosen live port and uses the connected rigid closure with sparse undo. Live support custody differentiates connected, unattached, missing/duplicate and assigned restraint; inspector navigation added. Explicit measured complete-body mass assignment with cited profile/density and prior weight restoration; actual 3D model contract retains weightIncludesBody and suppresses duplicated pipe metal in segmentMass. Shared incident support index avoids full-span scan per support. Five scoped tests authored; actual full-model browser timing and integrated 58-family scenarios remain outstanding. Source profiles not fabricated. No merge.
