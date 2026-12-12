@@ -1,3 +1,5 @@
+import {AuthoredProfilePanel} from './AuthoredProfilePanel.jsx';
+import {supportsRevolvedProfile} from './commands/authoredRevolvedProfile.js';
 import {ReroutePanel} from './ReroutePanel.jsx';
 import {currentCataloguePorts} from './commands/placeCatalogueInline.js';
 import {elbowRenderPose} from './adapters/sourcePhysicalEvidence.js';
@@ -109,6 +111,7 @@ export const SegmentEditorPanel = () => {
         </div>
 
         {['PIPE','TUBE'].includes(String(props.type??seg.type??'').toUpperCase())&&!props.componentLengthBasis&&<ReroutePanel key={selectedSegmentId} segmentId={selectedSegmentId}/>}
+        {supportsRevolvedProfile(seg)&&<AuthoredProfilePanel key={seg.id} segment={seg} length={length} update={properties=>updateSegment(seg.id,{properties})}/>}
         {props.cataloguePorts&&<div className="rounded border border-slate-700 p-2 text-xs"><div className="font-medium">Current component ports</div>{currentCataloguePorts(seg,nodes).map(port=><div key={port.role}>{port.role}: {port.nodeId} · [{port.direction.map(v=>v.toFixed(5)).join(', ')}]</div>)}</div>}
         {props.sourceElbowArc&&<div className="rounded border border-slate-700 p-2 text-xs"><div>Source bend R {props.sourceElbowArc.radius.toFixed(3)} mm; OD {props.sourceElbowArc.od} mm</div><div className={elbowRenderPose(seg,nodes)?'text-sky-300':'text-amber-200'}>{elbowRenderPose(seg,nodes)?'Physical source frame retained':'Port edit changed bend frame; schematic shown until frame is resolved'}</div></div>}
         {props.placementWasClamped && (

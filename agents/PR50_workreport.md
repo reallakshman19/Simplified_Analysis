@@ -8,13 +8,13 @@
 | PR | #50 draft, open; no merge approved |
 | Branch | feat/sketcher-professional-asim |
 | Base | 301dc274fd44a316eb3d3ca05b95cf0b70e064aa |
-| Production HEAD | e9c0b52c (R8 spatial chunks, sparse previews, support attachment, valve frame) |
+| Production HEAD | R9–I current commit; parent 70041cd4, exact head in PR metadata |
 | Stage | SK01-R9–SK05-H production increment (partial)|
-| Last completed | 300 sparse pointer samples, 300 chunk edits, 100 attachment undo/redo, 15 actual valve frames |
+| Last completed | 5 scoped source checks; 100 chunk edits, 20 connected typed moves/undo, batch attachment, connected extraction |
 | Engineering status | 1077/1331 supports connected; 368/386 elbows; 58 straight-pipe numerical cases passed; integrated browser and multi-family solver pending |
-| Exact next action | Run exact new candidate browser and numerical checks; finish measured profile bodies and multi-family analysis|
+| Exact next action | Inspect exact-head paired browser CI; complete true source profiles and multi-family engineering cases |
 
-Handover in 60 seconds: parent a4a15fef sparse edit helpers passed 7 targeted V8 source checks on ASIM (100 edits, 100 undo, 100 redo, 198 incident slots vs 314600 full rebuild). New checkpoint implements spatial instance AABB picking with native triangle narrow phase, selected-only label lookup, rotation with explicit pivot, cancellable worker staged import, source support/reference inventory, raw catalogue dimensions/facing and flange disk visualization, and native sketch temperature/plane persistence. Full actual-browser and solver validation remains pending. No merge.
+Handover in 60 seconds: R9–I production edits are on draft PR50. Rendering invalidates only incident chunks; explicit batch support review and connected-system transfer preserve upstream graph. Measured axisymmetric profiles require a real drawing. Browser comparison, 251 source candidates/3 off-pipe and 256 references, full physical bodies and multi-family solver remain incomplete. Highest risk: incomplete source engineering data and unmeasured native responsiveness. Next: inspect exact-head CI and implement evidence-backed geometry/analysis. No merge.
 
 ## 1. Mission and engineering intent
 Provide a professional editable 3D and orthographic model without creating independent geometry or altering analysis methods. Use true source data, no mock substitutions. Missing engineering data should remain visible as warnings. Preserve existing PCFX and analysis transfer, and avoid a parallel catalogue. PR49 is independent (one commit ahead of main, no Sketcher files changed). Non-goals: solver rewrite, qualification infrastructure, cosmetic-only patch, merge without owner approval.
@@ -31,7 +31,7 @@ Provide a professional editable 3D and orthographic model without creating indep
 | Typed drafting and live XYZ HUD | P0 | VALIDATED | SK02 | Parent targeted browser suite 4/4 |
 | Direct UXML/staged import | P0 | IMPLEMENTED | SK03 | Parent ASIM/UXML browser tests passed; topology unresolved |
 | Catalogue integration | P0 | IMPLEMENTED | SK04 | Exact lookup path; broader physical coverage pending |
-| Component rendering and engineering transfer | P0 | NOT_STARTED | SK05 | Plan R02 |
+| Component rendering and engineering transfer | P0 | IN_PROGRESS | SK05-H | Connected extraction and revision-aware return; multi-family solver incomplete |
 
 ## 3. Engineering item register
 | ID | Type | Priority | Status | Summary | PR? |
@@ -160,3 +160,7 @@ Production e9c0b52cdc1e6219847ddfac2435951af914735d. Actual pure modules: 300 po
 
 ## R9–H grouped production increment
 Parent 4c6a187af58bd6a95387450cf9d8ec30305a8cc6. Production: preserve dirty node chunk layout; project pipe chunk-local node maps and memoize unaffected batches; conservative ray sphere; typed connected coordinate commands; branch-indexed explicit batch support attachment with atomic split history and review UI; connected analytical system extraction and revision warning. No guessed joins or restraints. Five targeted source checks added, not yet run; actual browser comparison, 251 support candidates, 3 off-pipe records, 256 source refs, complete physical bodies and 58 multi-family numerical/persistence scenarios remain open. No merge, no artificial gates.
+
+
+## R9–I production checkpoint
+Parent 70041cd4279f53a67aa1c7cba5758f3a39f3871d. Five source-level checks executed on that commit: 100 generated 50k-span boundary edits, 200 incident projection changes vs 5000 broad changes; one stable node slot; 20 rigid typed moves/20 exact undos; two explicit same-pipe support splits plus one rejected beyond limit, zero length residual and exact undo/redo; connected extraction excludes coincident disconnected branch, keeps warning and source revision. JSON clone used only in plain-data V8 harness, not production. Follow-up: explicit cited measured axisymmetric section authoring/rendering and JSON persistence (cap/flange/reducer/valve where appropriate), not fabricated catalogue contours; uniform straight pipe splits conserve explicit total weight by length; analysis return preserves upstream graph and unrelated imports clear source revision. Paired single/spatial native browser suite authored for ASIM and generated 10k/25k/50k (100 operations each per mode), pending execution. 1077/1331 supports connected remains source status, 251 candidates and three without interior require explicit engineering reconciliation; 256 links unresolved. Complete five-family bodies and 58 ten-family numerical/persistence scenarios remain open; prior 58 straight-pipe checks are not that proof. Integrated five critical and two general falsifiers not yet established. No merge.

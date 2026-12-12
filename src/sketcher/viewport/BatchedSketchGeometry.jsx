@@ -1,3 +1,5 @@
+import {AuthoredProfileBodies} from './AuthoredProfileBodies.jsx';
+import {hasAuthoredProfile} from '../commands/authoredRevolvedProfile.js';
 import {changedColorSlots} from './colorSlots.js';
 import {localRenderPoint,renderOrigin} from './localRenderOrigin.js';
 import {SourceElbowBodies,sourceElbowRenderGroups} from './SourceElbowBodies.jsx';
@@ -163,10 +165,10 @@ export const BatchedSketchGeometry=React.memo(function BatchedSketchGeometry({no
   // Preserve pipe instance-array identity when an elbow pose changes but its
   // physical/schematic membership does not.
   const elbowMembership=elbowGroups?[...elbowGroups.ids].join('\u0000'):'';
-  const pipeSegments=useMemo(()=>is3D?segments.filter(s=>!hasWeldNeckBody(s)&&!hasCatalogueEnvelope(s)&&!elbowGroups.ids.has(s.id)):segments,[segments,is3D,elbowMembership]);
-  const envelopeSegments=useMemo(()=>is3D?segments.filter(hasCatalogueEnvelope):[],[segments,is3D]);
+  const pipeSegments=useMemo(()=>is3D?segments.filter(s=>!hasAuthoredProfile(s)&&!hasWeldNeckBody(s)&&!hasCatalogueEnvelope(s)&&!elbowGroups.ids.has(s.id)):segments,[segments,is3D,elbowMembership]);
+  const envelopeSegments=useMemo(()=>is3D?segments.filter(s=>!hasAuthoredProfile(s)&&hasCatalogueEnvelope(s)):[],[segments,is3D]);
   const visibleEnvelopes=useMemo(()=>segmentScope?envelopeSegments.filter(s=>segmentScope.has(s.id)):envelopeSegments,[envelopeSegments,segmentScope]);
-  const wnSegments=useMemo(()=>is3D?segments.filter(hasWeldNeckBody):[],[segments,is3D]);
+  const wnSegments=useMemo(()=>is3D?segments.filter(s=>!hasAuthoredProfile(s)&&hasWeldNeckBody(s)):[],[segments,is3D]);
   const pipes=useMemo(()=>pipeSegments.map(s=>{
     const od=Number(s.properties?.pipe?.od_mm??s.properties?.od_mm??s.od_mm??s.properties?.pipeOdMm??s.pipeOdMm);
     return {id:s.id,startNode:s.startNode,endNode:s.endNode,radius:segmentVisualRadius(s,is3D,schematicRadius),unknownOD:is3D&&!(od>0&&Number.isFinite(od)),fitting:(s.properties?.type??s.type)==='FITTING_LEG'};
@@ -174,8 +176,9 @@ export const BatchedSketchGeometry=React.memo(function BatchedSketchGeometry({no
   const pipeChunks=useMemo(()=>buildSpatialChunks(pipes,e=>{const a=nodes[e.startNode]?.pos,b=nodes[e.endNode]?.pos;return a&&b?a.map((v,i)=>(v+b[i])/2):a??b??[0,0,0];},chunkSize).chunks,[pipes,chunkSize]);
   const pipeProjection=useRef(null);
   const localPipeNodes=useMemo(()=>{const next=projectPipeChunkNodes(pipeChunks,nodes,pipeProjection.current);pipeProjection.current=next;return next.projections;},[pipeChunks,nodes]);
+  const authoredProfiles=useMemo(()=>is3D?segments.filter(s=>hasAuthoredProfile(s)&&(!segmentScope||segmentScope.has(s.id))):[],[segments,is3D,segmentScope]);
   const valveSegments=useMemo(()=>segments.filter(s=>s.properties?.valveDisplayEnvelope&&(!segmentScope||segmentScope.has(s.id))),[segments,segmentScope]);
   const visibleWn=useMemo(()=>segmentScope?wnSegments.filter(s=>segmentScope.has(s.id)):wnSegments,[wnSegments,segmentScope]);
   const visibleElbows=useMemo(()=>elbowGroups&&(segmentScope?new Map([...elbowGroups.groups].map(([key,items])=>[key,items.filter(x=>segmentScope.has(x.id))]).filter(([,items])=>items.length)):elbowGroups.groups),[elbowGroups,segmentScope]);
-  return <group>{Object.entries(nodeChunks).flatMap(([type,part])=>part.chunks.map((entries,i)=><NodeBatch key={type+':'+i} {...{entries,type,is3D,editable,onContext}} scope={nodeScope}/>))}{pipeChunks.map((entries,i)=><PipeBatch key={i} entries={entries} nodes={localPipeNodes[i]} editable={editable} onContext={onContext} scope={segmentScope}/>)}{is3D&&<ValveDimensionWitnesses segments={valveSegments} nodes={nodes}/>}<CatalogueEnvelopeBodies segments={visibleEnvelopes} {...{nodes,editable,onContext}}/><WeldNeckBodies segments={visibleWn} {...{nodes,editable,onContext}}/>{visibleElbows&&<SourceElbowBodies groups={visibleElbows} {...{editable,onContext}}/>}</group>;
+  return <group>{Object.entries(nodeChunks).flatMap(([type,part])=>part.chunks.map((entries,i)=><NodeBatch key={type+':'+i} {...{entries,type,is3D,editable,onContext}} scope={nodeScope}/>))}{pipeChunks.map((entries,i)=><PipeBatch key={i} entries={entries} nodes={localPipeNodes[i]} editable={editable} onContext={onContext} scope={segmentScope}/>)}{is3D&&<ValveDimensionWitnesses segments={valveSegments} nodes={nodes}/>}<AuthoredProfileBodies segments={authoredProfiles} {...{nodes,editable,onContext}}/><CatalogueEnvelopeBodies segments={visibleEnvelopes} {...{nodes,editable,onContext}}/><WeldNeckBodies segments={visibleWn} {...{nodes,editable,onContext}}/>{visibleElbows&&<SourceElbowBodies groups={visibleElbows} {...{editable,onContext}}/>}</group>;
 });

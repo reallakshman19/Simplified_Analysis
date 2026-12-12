@@ -42,3 +42,13 @@ test('connected extraction retains actual full system, excludes nearby disconnec
  const x=extractConnectedSystem(s);assert.deepEqual(x.segments.map(v=>v.id),['P1','P2']);assert.deepEqual(Object.keys(x.nodes),['A','B','C']);const input=buildSketchAnalysisInput(s,'CONNECTED_SELECTION');
  assert.equal(input.geometry.summary.sourceModelRevision,9);assert.equal(input.settings.sourceDiagnostics.length,1);assert.equal(s.segments.length,3);
 });
+
+import {makeRevolvedProfile,validateRevolvedProfile} from '../src/sketcher/commands/authoredRevolvedProfile.js';
+test('analytical section geometry witness: closed measured profile persists; reject crossing or unsupported shape',()=>{
+ const seg={properties:{type:'CAP'}},profile=makeRevolvedProfile(seg,20,'Analytical geometry witness, not catalogue','0,0\n10,0\n5,20\n0,20\n0,0',32);
+ assert.ok(profile);assert.ok(validateRevolvedProfile(JSON.parse(JSON.stringify(profile))));assert.equal(makeRevolvedProfile(seg,20,'witness','0,0\n10,20\n10,0\n0,20\n0,0',32),null);assert.equal(makeRevolvedProfile({...seg,properties:{type:'TEE'}},20,'witness','0,0\n10,0\n5,20\n0,20\n0,0',32),null);
+});
+test('uniform pipe support split conserves declared mass and nested weight',()=>{
+ const s=state({A:n([0,0,0]),B:n([100,0,0]),S:{...n([30,0,0]),meta:{sourceBranchId:'B',sourceSupportRecords:['R']}}},[{...p('P','A','B'),properties:{type:'PIPE',sourceBranchId:'B',massKg:10,componentWeight_kg:10,component:{componentWeight_kg:10}}}]);
+ const t=attachSourceSupports(s,[{nodeId:'S',segmentId:'P'}],0).transaction;assert.ok(t);assert.equal(t.segments.reduce((a,b)=>a+b.properties.massKg,0),10);assert.equal(t.segments.reduce((a,b)=>a+b.properties.component.componentWeight_kg,0),10);assert.equal(t.segments[0].properties.massKg,3);
+});

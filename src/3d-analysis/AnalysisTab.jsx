@@ -305,6 +305,7 @@ export const AnalysisTab = () => {
             disabled={!hasGeometry}
             onClick={() => {
               const sketch = useSketchStore.getState();
+              if(useAnalysisStore.getState().sketcherInput){useAppStore.getState().setActiveTab('sketcher');return;}
               if (Object.keys(sketch.nodes).length > 0
                 && !window.confirm('The Sketcher already has geometry. Replace it with the 3D Calc model?')) return;
               const { nodes: n, segments: s } = useAnalysisStore.getState();
@@ -317,7 +318,7 @@ export const AnalysisTab = () => {
             className="ws-btn ws-btn-sm"
           >
             <PenLine size={13} aria-hidden="true" />
-            <span>Edit in Sketcher</span>
+            <span>{sketcherInput?'Return to upstream sketch':'Edit in Sketcher'}</span>
           </button>
           <button
             type="button"

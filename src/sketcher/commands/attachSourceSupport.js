@@ -37,14 +37,16 @@ export function attachSourceSupports(state,choices,maxDisplacementMm){
   items.sort((x,y)=>x.fraction-y.fraction||x.nodeId.localeCompare(y.nodeId));
   const unique=items.filter((x,i)=>{if(i>0&&x.position.every((v,j)=>v===items[i-1].position[j])){issues.push(x.nodeId+': another selected support occupies the same projected port; review individually');return false;}return true;});
   const p={...s.properties,sourceParentSegmentId:s.properties.sourceParentSegmentId??s.id,sourceSplitRole:'USER_SUPPORT_ATTACHMENT'};
+  // Only uniform straight pipe is eligible; explicit total weights follow length fractions.
+  const splitProperties=f=>{const q={...p};for(const key of ['massKg','componentWeight_kg'])if(Number.isFinite(p[key])){q[key]=p[key]*f;q.sourceSplitMassBasis='UNIFORM_STRAIGHT_PIPE_LENGTH_FRACTION';}if(Number.isFinite(p.component?.componentWeight_kg)){q.component={...p.component,componentWeight_kg:p.component.componentWeight_kg*f};q.sourceSplitMassBasis='UNIFORM_STRAIGHT_PIPE_LENGTH_FRACTION';}return q;};
   const splits=[];let startNode=s.startNode,from=0;
   const nextId=()=>{let id=segmentId+'-attached-support',i=1;while(used.has(id))id=segmentId+'-attached-support-'+i++;used.add(id);return id;};
   for(const c of unique){
-   splits.push({...s,id:splits.length?nextId():s.id,startNode,endNode:c.nodeId,length:L*(c.fraction-from),properties:p});
+   splits.push({...s,id:splits.length?nextId():s.id,startNode,endNode:c.nodeId,length:L*(c.fraction-from),properties:splitProperties(c.fraction-from)});
    nodePatch[c.nodeId]={...c.n,pos:c.position,meta:{...c.n.meta,sourceSupportAttachment:{status:'USER_RECONCILED_PIPE_INTERIOR',sourceSegmentId:s.id,sourceFraction:c.fraction,originalPosition:[...c.n.pos],position:c.position,distanceMm:c.distanceMm,maximumDisplacementMm:maxDisplacementMm,previous:c.n.meta.sourceSupportAttachment??null}}};
    from=c.fraction;startNode=c.nodeId;attached++;
   }
-  if(splits.length){splits.push({...s,id:nextId(),startNode,endNode:s.endNode,length:L*(1-from),properties:p});edits.push({id:s.id,segments:splits});}
+  if(splits.length){splits.push({...s,id:nextId(),startNode,endNode:s.endNode,length:L*(1-from),properties:splitProperties(1-from)});edits.push({id:s.id,segments:splits});}
  }
  const transaction=edits.length?multiSpanTransaction(state,edits,nodePatch):null;
  return {transaction,issues:transaction||!edits.length?issues:[...issues,'Graph changed or split topology could not be reconciled.'],attached:transaction?attached:0};

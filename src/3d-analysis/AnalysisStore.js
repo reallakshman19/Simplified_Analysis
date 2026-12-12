@@ -221,7 +221,7 @@ export const useAnalysisStore = create((set, get) => ({
         codeBasis: project.codeBasis || { ...DEFAULT_CODE_BASIS },
         flangeCheck: project.flangeCheck || { ...DEFAULT_FLANGE_CHECK, perFlange: {} },
         modes: normalizeModes(project.modes), modesResult: null,
-        importDiagnostics: [], ...clearSelection,
+        importDiagnostics: [], sketcherInput: null, ...clearSelection,
       });
       get().runAnalysis();
       return true;
@@ -608,6 +608,7 @@ export const useAnalysisStore = create((set, get) => ({
       segments,
       fittingData: recomputeFittingMap(segments, fittingData, nextParams),
       importDiagnostics: diagnostics,
+      sketcherInput: null,
       params: nextParams,
       selectedSegmentIds: new Set(),
       selectedNodeId: null,

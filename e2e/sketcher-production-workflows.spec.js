@@ -22,7 +22,7 @@ test('typed routing, undo, real UXML import and catalogue UI',async({page},testI
   await testInfo.attach('uxml-catalogue',{body:await page.screenshot(),contentType:'image/png'});
 });
 test('full ASIM through production file import',async({page},testInfo)=>{
-  test.setTimeout(900000);await page.setViewportSize({width:1920,height:1080});await enableE2EMode(page);await openApp(page);await openSketcher(page);
+  test.setTimeout(1800000);await page.setViewportSize({width:1920,height:1080});await enableE2EMode(page);await openApp(page);await openSketcher(page);
   await page.getByTestId('sketcher-source-import').setInputFiles(path.resolve('benchmarks/ATTRIBUTE-AML_ASIM-1835_managed_stage_enriched_stage.json'));
   await expect(page.getByTestId('sketcher-import-summary')).toContainText('4608 source records / 276 branches',{timeout:90000});
   const graphBefore=await page.evaluate(()=>{const s=window.__SIMPLIFIED_ANALYSIS_SKETCHER_STORE__.getState();return JSON.stringify({nodes:s.nodes,segments:s.segments});});
@@ -47,7 +47,7 @@ test('full ASIM through production file import',async({page},testInfo)=>{
   expect(await page.evaluate(()=>{const s=window.__SIMPLIFIED_ANALYSIS_SKETCHER_STORE__.getState();return JSON.stringify({nodes:s.nodes,segments:s.segments});})).not.toBe(graphBefore);
   await page.getByRole('button',{name:'Undo edit'}).click();
   expect(await page.evaluate(()=>{const s=window.__SIMPLIFIED_ANALYSIS_SKETCHER_STORE__.getState();return JSON.stringify({nodes:s.nodes,segments:s.segments});})).toBe(graphBefore);
-  await mixedOperations(page,testInfo,'B0','ASIM');
+  await compareBatchModes(page,testInfo,'B0','ASIM');
   const commands=page.getByRole('button',{name:'Commands',exact:true});if(await commands.getAttribute('aria-pressed')!=='true')await commands.click();
   const [download]=await Promise.all([page.waitForEvent('download'),page.getByTitle('Save Sketch to JSON').click()]);
   const saved=await download.path();expect(saved).toBeTruthy();
@@ -124,12 +124,19 @@ async function mixedOperations(page,testInfo,branchId,graphName){
  console.log('SKETCHER_BROWSER_TIMING '+JSON.stringify({graph:graphName,operations:times.length,wallP95Ms:p95(times.map(t=>t.automationWallMs)),postActionRafP95Ms:p95(times.flatMap(t=>t.rafIntervalsMs))}));
  await testInfo.attach(graphName+'-mixed-100',{body:JSON.stringify(times,null,2),contentType:'application/json'});
 }
-for(const size of [10000,25000]){
+async function compareBatchModes(page,testInfo,branchId,name){
+ for(const batchSize of [0,1024]){
+  await page.getByLabel('Viewport spatial batch size').fill(String(batchSize));
+  await page.locator('canvas').first().evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
+  await mixedOperations(page,testInfo,branchId,name+(batchSize?'-spatial':'-single'));
+ }
+}
+for(const size of [10000,25000,50000]){
  test('generated '+size+' segments through native import and 100 mixed UI operations',async({page},testInfo)=>{
-  test.setTimeout(900000);
+  test.setTimeout(1800000);
   await page.setViewportSize({width:1440,height:900});await enableE2EMode(page);await openApp(page);await openSketcher(page);
   await page.getByTestId('sketcher-native-file-input').setInputFiles({name:'generated-'+size+'.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(stressGraph(size)))});
   await expect(page.getByTestId('sketcher-view-hud')).toContainText(size+' segments',{timeout:120000});
-  await mixedOperations(page,testInfo,'ST0','generated-'+size);
+  await compareBatchModes(page,testInfo,'ST0','generated-'+size);
  });
 }
