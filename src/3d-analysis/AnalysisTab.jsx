@@ -16,7 +16,9 @@ import {
 } from 'lucide-react';
 import { useAnalysisStore } from './AnalysisStore';
 import { EXPANSION_RULES } from '../core/solvers/gc3d/expansionRules.js';
-import { CALC_METHODS, isLumpedMethod } from '../core/solvers/gc3d/calcMethods.js';
+import { CALC_METHODS, isLumpedMethod, isCodeStressMethod } from '../core/solvers/gc3d/calcMethods.js';
+import { METHOD_GROUPS, methodsOf } from './methods/registry.js';
+import CodeStressCard from './CodeStressCard.jsx';
 import { LumpedRouteResultPanel } from './LumpedRouteResultPanel';
 import { MOCK_MODELS, loadMockModel } from './mockModels.js';
 import { buildCalc3DProject, parseCalc3DProject } from './project/calc3DProject.js';
@@ -185,7 +187,11 @@ export const AnalysisTab = () => {
         {dataGridCollapsed ? <ChevronDown size={15} /> : <ChevronUp size={15} />}
       </div>
       {!dataGridCollapsed && (
-        <div className="p-2">
+        <div className="p-2 space-y-2">
+          {isCodeStressMethod(calcMethod) && <CodeStressCard />}
+          {isCodeStressMethod(calcMethod) && (
+            <div className="text-[11px] text-slate-400">Per-leg screen (runs underneath for the nozzle check):</div>
+          )}
           <DebugTable />
         </div>
       )}
@@ -256,7 +262,14 @@ export const AnalysisTab = () => {
               className="ws-select py-1 px-2 text-xs"
               aria-label="Calculation method"
             >
-              {CALC_METHODS.map((m) => <option key={m.id} value={m.id}>{m.label}</option>)}
+              {METHOD_GROUPS.map((group) => {
+                const options = methodsOf('calc').filter((m) => m.group === group);
+                return options.length ? (
+                  <optgroup key={group} label={group}>
+                    {options.map((m) => <option key={m.id} value={m.id}>{m.label}</option>)}
+                  </optgroup>
+                ) : null;
+              })}
             </select>
           </label>
 

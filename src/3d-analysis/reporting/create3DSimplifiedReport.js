@@ -136,6 +136,7 @@ export function create3DSimplifiedReport({
   calcMethod = null,
   nozzleChecks = [],
   modes = null,
+  codeStress = null,
   source = '3d-simplified-panel',
 } = {}) {
   const masterDbProvenance = collectMasterDbProvenance(model);
@@ -173,6 +174,14 @@ export function create3DSimplifiedReport({
         methodId: modes.methodId, status: modes.status, totalMassKg: modes.totalMassKg, lowFrequencyHz: modes.lowFrequencyHz, lowModes: modes.lowModes,
         rows: modes.modes.map((m) => ({ mode: m.mode, frequencyHz: m.frequencyHz, periodSec: m.periodSec, effectiveMassPct: m.effectiveMassPct, cumulativePct: m.cumulativePct, low: m.low })),
       },
+    } : {}),
+
+    // Stress method "B31.3 code stress (Load cases, PCD)" (owner 2026-12-11): the worst row per category.
+    ...(codeStress?.code?.length ? {
+      codeStressTable: codeStress.code.map((c) => ({
+        id: c.id, label: c.label, maxRatio: c.maxRatio,
+        rows: c.rows.map((r) => ({ segmentId: r.segmentId, zone: r.zone, stress_MPa: r.stress_MPa, allowable_MPa: r.allowable_MPa, ratio: r.ratio, sif: r.sif })),
+      })),
     } : {}),
 
     methodIds: unique([
@@ -251,6 +260,22 @@ export function create3DSimplifiedReportMarkdown(report = {}) {
       lines.push(`| ${n.nodeId} | ${n.status} | ${f0(n.local.F_r)} | ${f0(n.local.V_L)} | ${f0(n.local.V_C)} | ${f0(n.local.M_L)} | ${f0(n.local.M_C)} | ${f0(n.local.M_T)} | ${f2(n.mistRatio)} | ${n.vendorStatus === 'NOT_GIVEN' ? 'not given' : f2(n.vendorRatio)} |`);
     }
     lines.push('');
+  }
+
+  if (report.codeStressTable) {
+    const f = (v, d) => (Number.isFinite(v) ? v.toFixed(d) : '-');
+    lines.push('## B31.3 code stress (Load cases, PCD)');
+    lines.push('');
+    lines.push('Ratios show only when the allowables card names a source.');
+    lines.push('');
+    for (const c of report.codeStressTable) {
+      lines.push(`### ${c.label} (max ratio ${f(c.maxRatio, 2)})`);
+      lines.push('');
+      lines.push('| Segment | Zone | Stress MPa | Allowable MPa | Ratio | i |');
+      lines.push('| --- | --- | --- | --- | --- | --- |');
+      for (const r of c.rows) lines.push(`| ${r.segmentId} | ${r.zone ?? '-'} | ${f(r.stress_MPa, 2)} | ${f(r.allowable_MPa, 2)} | ${f(r.ratio, 3)} | ${f(r.sif, 3)} |`);
+      lines.push('');
+    }
   }
 
   if (report.modesTable) {
