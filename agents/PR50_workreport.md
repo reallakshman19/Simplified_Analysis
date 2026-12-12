@@ -9,10 +9,10 @@
 | Branch | feat/sketcher-professional-asim |
 | Base | 301dc274fd44a316eb3d3ca05b95cf0b70e064aa |
 | Production HEAD | a7d9ef20aa1601367834788c2c2c683c9b27d98b |
-| Stage | SK01 production implementation; runtime validation outstanding |
+| Stage | SK01-R production repair + SK02 coordinate foundation; validation pending |
 | Last completed | Full ASIM source audit, 10 viewport fit calculations, 7 clipping cases |
-| Engineering status | Math results pass; browser measurements unverified |
-| Exact next action | Inspect candidate Chromium receipt, correct runtime failures, implement SK02 drafting HUD/typed coordinates and SK03 real import as coordinated batch |
+| Engineering status | Previous ASIM browser tests 0/2 (180 s timeout); repaired candidate not yet validated |
+| Exact next action | Run candidate CI; profile ASIM timings and complete typed drafting / import |
 
 Handover in 60 seconds: Five view modes, viewport-size fit, orbit mode, explicit box select, context actions and model-relative grid/plane implemented. Original SketcherTab 1073 lines separated into tab, toolbar and scene. Existing oversized store remains legacy debt. ASIM source 4,608 records/276 branches/12,842 coordinate observations. Math tests executed using actual fixture; real-source projection Chromium scenario added, not yet run. Highest risk: performance/render correctness on full fixture, and source-preserving staged importer. No solver changes.
 
@@ -43,7 +43,7 @@ Provide a professional editable 3D and orthographic model without creating indep
 | ISS-005 | defect | P0 | NOT_STARTED | Hardcoded catalogue | later |
 | ISS-006 | defect | P0 | IMPLEMENTED | Origin-centered drafting plane excludes ASIM coordinates | yes |
 | RISK-001 | risk | P0 | ACCEPTED | ASIM input has incomplete/physically inconsistent properties; retain raw provenance | yes |
-| RISK-002 | risk | P0 | INVESTIGATING | Browser not executed locally; GitHub DNS unavailable | yes |
+| RISK-002 | risk | P0 | INVESTIGATING | Previous ASIM CI timed out at both resolutions; candidate runtime pending | yes |
 | DEC-001 | decision | P0 | ACCEPTED | Independent feature branch, reuse existing engineering code | yes |
 | DEBT-001 | debt | P1 | ACCEPTED | Existing 1,021-line SketcherStore remains; split when staged import/history are implemented | later |
 
@@ -57,3 +57,6 @@ Recorded real source fixture blob 13442af26a1415b70849f5daaca1766a38ac355c. Ten 
 4. SK04: existing PCD catalogue exact record lookup, 30 selections across >=5 families.
 5. SK05: shared component representations, persistence and analysis transfer; 7 full falsifiers and ASIM operational measurements.
 Rationale: viewport foundation first, not a mock or separate benchmark UI; real import then allows complete operational benchmarking. No merge.
+
+## SK01-R / SK02 implementation — 12 Dec 2026
+Prior CI run 48919665030: existing 57 browser tests passed, ASIM 0/2 at 180 s mouse.move. Failure was advisory. Candidate replaces per-entity React geometry with instanced node/pipe batches and stable instance-to-ID mapping; orbit/marquee disable picking and use demand rendering. Physical pipe OD used when known; missing OD uses explicitly schematic display radius derived from configurable grid size (not engineering data). Full-length pipe rendering avoids disappearing short spans; fitting symbols remain schematic. Shared drafting resolver makes preview/commit obey identical constraints; live XYZ/delta/length/XY azimuth HUD added. Typed XYZ parser added, UI command and transactional undo still next. New coordinate math tests and nonempty selection assertion added. No browser success claimed, no merge. Remaining: actual performance profiling, exact component ports, clipping selection, full source import and engineering transfer. All 5 critical + 2 general end-to-end falsifiers remain unproven.

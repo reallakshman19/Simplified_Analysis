@@ -47,6 +47,8 @@ for(const viewport of [{width:1366,height:768},{width:1920,height:1080}]){
     await page.getByTestId('sketcher-orbit-mode').click();
     await page.getByTestId('sketcher-box-select').click();
     await page.mouse.move(r.x+20,r.y+100);await page.mouse.down();await page.mouse.move(r.x+r.width-20,r.y+r.height-70,{steps:8});await page.mouse.up();
+    const selected=await page.evaluate(()=>window.__SIMPLIFIED_ANALYSIS_SKETCHER_STORE__.getState().selectedItems);
+    expect(selected.nodes.length+selected.segments.length).toBeGreaterThan(0);
     await page.getByTestId('sketcher-fit-selection').click();
     expect(await snapshot()).toEqual(before);
     expect(errors).toEqual([]);

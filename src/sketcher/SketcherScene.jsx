@@ -2,7 +2,7 @@ import React, { useEffect, useMemo } from 'react';
 import * as THREE from 'three';
 import { useSketchStore } from './SketcherStore';
 import SketcherAnnotations from './SketcherAnnotations';
-import { DraggableNode } from './DraggableNode';
+import { BatchedSketchGeometry } from './viewport/BatchedSketchGeometry';
 import { useWorkingPlaneExtent } from './viewport/useWorkingPlaneExtent';
 export const InteractivePlane = ({ isAltHeld }) => {
     const workingPlane = useSketchStore(s=>s.workingPlane);
@@ -14,7 +14,6 @@ export const InteractivePlane = ({ isAltHeld }) => {
     // Adjust invisible plane rotation and position based on working plane and Alt state
     let rotation = [0, 0, 0];
     const {center:position,span} = useWorkingPlaneExtent(workingPlane);
-    const isDrawingAndAlt = draftingState.isDrawing && isAltHeld && draftingState.startNodeId && nodes[draftingState.startNodeId];
 
     // DO NOT rotate the plane when Alt is held.
     // The OrthographicCamera rays are parallel to the depth axis.
@@ -26,65 +25,11 @@ export const InteractivePlane = ({ isAltHeld }) => {
     if (workingPlane === 'YZ') rotation = [0, Math.PI/2, 0];
 
     const handlePointerMove = (e) => {
-        if (draftingState.isDrawing) {
-            let targetPoint = e.point;
-
-            if (isDrawingAndAlt) {
-                 // Alt Key Out-of-Plane Locking
-                 // Since the plane is NOT rotated, e.point gives us movement in the current viewing plane.
-                 // We take the cursor's movement in the screen Y axis (or X axis depending on the view)
-                 // and apply that exact distance to the depth axis instead.
-                 const startVec = new THREE.Vector3(...nodes[draftingState.startNodeId].pos);
-
-                 if (workingPlane === 'XY') {
-                     // Use the cursor's Y position in the XY plane to dictate Z depth
-                     // e.point.y - startVec.y gives us the drag distance.
-                     targetPoint = new THREE.Vector3(startVec.x, startVec.y, startVec.z + (e.point.y - startVec.y));
-                 } else if (workingPlane === 'XZ') {
-                     // Cursor's Z position (which maps to screen Y in the top-down XZ view) dictates Y height
-                     targetPoint = new THREE.Vector3(startVec.x, startVec.y + (e.point.z - startVec.z), startVec.z);
-                 } else if (workingPlane === 'YZ') {
-                     // Cursor's Z position dictates X depth
-                     targetPoint = new THREE.Vector3(startVec.x + (e.point.z - startVec.z), startVec.y, startVec.z);
-                 }
-            } else if (e.shiftKey && draftingState.startNodeId && nodes[draftingState.startNodeId]) {
-                 // Orthogonal locking with Shift key
-                const startPos = nodes[draftingState.startNodeId].pos;
-                // e.point is natively mapped to the rotated plane.
-                // Depending on the working plane, we align the moving point to the X or Y of the e.point,
-                // but we map back to the global coordinate depending on which axis the difference is greater.
-                // e.point represents intersection on the Three.js global axis.
-                const startVec = new THREE.Vector3(...startPos);
-
-                const diffX = Math.abs(e.point.x - startVec.x);
-                const diffY = Math.abs(e.point.y - startVec.y);
-                const diffZ = Math.abs(e.point.z - startVec.z);
-
-                if (workingPlane === 'XY') {
-                    targetPoint = diffX > diffY
-                        ? new THREE.Vector3(e.point.x, startVec.y, startVec.z)
-                        : new THREE.Vector3(startVec.x, e.point.y, startVec.z);
-                } else if (workingPlane === 'XZ') {
-                    targetPoint = diffX > diffZ
-                        ? new THREE.Vector3(e.point.x, startVec.y, startVec.z)
-                        : new THREE.Vector3(startVec.x, startVec.y, e.point.z);
-                } else if (workingPlane === 'YZ') {
-                    targetPoint = diffY > diffZ
-                        ? new THREE.Vector3(startVec.x, e.point.y, startVec.z)
-                        : new THREE.Vector3(startVec.x, startVec.y, e.point.z);
-                }
-            }
-
-            // If snapped, use the exact node position for phantom visual, else use plane pos
-            if (snapNodeId && nodes[snapNodeId] && !e.shiftKey) { // OSNAP overrides shift lock ideally, or shift disables osnap. Let's say OSNAP takes precedence if close, but shift disables it here.
-                const n = nodes[snapNodeId];
-                setDraftingState({ currentPos: new THREE.Vector3(...n.pos) });
-            } else {
-                setDraftingState({ currentPos: targetPoint });
-            }
-        }
+        const s=useSketchStore.getState();
+        if (!s.draftingState.isDrawing) return;
+        const target=s.resolveDraftingTarget(e.point,s.snapNodeId,e.shiftKey,isAltHeld);
+        if(target) setDraftingState({currentPos:new THREE.Vector3(...target.pos)});
     };
-
     const handleClick = (e) => {
         e.stopPropagation();
         useSketchStore.getState().handleInteractionClick(e.point, snapNodeId, e.shiftKey, isAltHeld);
@@ -212,12 +157,7 @@ export const GraphRenderer = ({ is3D, editable = true, onContext, selectedOnlyLa
     const nodes = useSketchStore(s => s.nodes);
     const segments = useSketchStore(s => s.segments);
     const draftingState = useSketchStore(s => s.draftingState);
-    const activeTool = useSketchStore(s => s.activeTool);
-    const selectedSegmentId = useSketchStore(s => s.selectedSegmentId);
-    const setSelectedSegmentId = useSketchStore(s => s.setSelectedSegmentId);
     const selectedNodeId = useSketchStore(s => s.selectedNodeId);
-    const selectedItems = useSketchStore(s => s.selectedItems);
-    const selectedSegments = useMemo(() => new Set(selectedItems.segments), [selectedItems.segments]);
 
     // Build node → connected segments map
     const nodeConnections = useMemo(() => {
@@ -233,60 +173,7 @@ export const GraphRenderer = ({ is3D, editable = true, onContext, selectedOnlyLa
 
     return (
         <group>
-            {/* ── Draggable interaction nodes ── */}
-            {Object.entries(nodes).map(([id, node]) => (
-                <DraggableNode key={id} id={id} node={node} is3D={is3D} editable={editable} onContext={onContext} />
-            ))}
-
-            {/* ── Pipe segments ── */}
-            {segments.map(seg => {
-                const n1 = nodes[seg.startNode];
-                const n2 = nodes[seg.endNode];
-                if (!n1 || !n2) return null;
-
-                const startVec = new THREE.Vector3(...n1.pos);
-                const endVec   = new THREE.Vector3(...n2.pos);
-                const diff     = endVec.clone().sub(startVec);
-                const length   = diff.length();
-                if (length < 1) return null;
-
-                const bore   = seg.properties?.bore || 100;
-                const pipeR  = is3D ? bore / 2 : 40;
-                const isSelected = selectedSegmentId === seg.id || selectedSegments.has(seg.id);
-
-                // Shorten pipe cylinder to leave room for fitting spheres at each end
-                const startNodeType = nodes[seg.startNode]?.type;
-                const endNodeType   = nodes[seg.endNode]?.type;
-                const fittingTypes  = ['elbow', 'tee'];
-                const startFit = fittingTypes.includes(startNodeType);
-                const endFit   = fittingTypes.includes(endNodeType);
-                const stubLen  = pipeR * 3.0;
-                const trimStart = startFit ? stubLen : 0;
-                const trimEnd   = endFit   ? stubLen : 0;
-                const trimmedLen = length - trimStart - trimEnd;
-                if (trimmedLen < 1) return null;
-
-                const dir = diff.clone().normalize();
-                const trimmedStart = startVec.clone().addScaledVector(dir, trimStart);
-                const mid = trimmedStart.clone().addScaledVector(dir, trimmedLen / 2);
-                const quaternion = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir);
-
-                let color = isSelected ? '#f59e0b' : '#94a3b8';
-                if (seg.properties?.type === 'FITTING_LEG') color = '#32cd32';
-
-                return (
-                    <mesh key={seg.id} position={mid.toArray()} quaternion={quaternion}
-                        onClick={(e) => {
-                            if (!editable || activeTool !== 'select') return;
-                            e.stopPropagation();
-                            useSketchStore.getState().setSelectedItems({nodes:[],segments:[]});
-                            setSelectedSegmentId(seg.id);
-                        }} onContextMenu={(e) => { if (!editable) return; e.stopPropagation(); setSelectedSegmentId(seg.id); onContext?.(e, 'segment'); }}>
-                        <cylinderGeometry args={[pipeR, pipeR, trimmedLen, 10]} />
-                        <meshBasicMaterial color={color} />
-                    </mesh>
-                );
-            })}
+            <BatchedSketchGeometry {...{nodes,segments,is3D,editable,onContext}}/>
 
             {/* ── Node-based fittings ── */}
             {Object.entries(nodes).map(([id, node]) => {
@@ -340,7 +227,7 @@ export const GraphRenderer = ({ is3D, editable = true, onContext, selectedOnlyLa
 
             {/* Phantom Drawing Segment */}
             {editable && draftingState.isDrawing && draftingState.startNodeId && draftingState.currentPos && nodes[draftingState.startNodeId] && (
-                <PhantomSegment startPos={nodes[draftingState.startNodeId].pos} endPos={useSketchStore.getState().resolve3DPoint(draftingState.currentPos)} />
+                <PhantomSegment startPos={nodes[draftingState.startNodeId].pos} endPos={[draftingState.currentPos.x,draftingState.currentPos.y,draftingState.currentPos.z]} />
             )}
         </group>
     );

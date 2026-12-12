@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import { resolveDraftingTarget as resolveDraftTarget } from './commands/draftingCoordinates.js';
 import { useAppStore } from '../store/appStore.js';
 import { resolveEngineeringSettings } from '../core/settings/resolveEngineeringSettings.js';
 import { buildGraphFromComponents, buildComponentsFromGraph } from './GraphTranslator.js';
@@ -915,58 +916,20 @@ export const useSketchStore = create((set, get) => ({
     set({ lastPCFXRoundtrip: { pcfx, imported, validation }, topologyDiagnostics: diagnostics, topologyValidationSummary: null, showTopologyDiagnostics: true, lastDraftingCommand: 'ROUNDTRIP_PCFX' });
   },
 
+  resolveDraftingTarget: (point, targetNodeId, shift, alt) => {
+      const s=get(), node=s.nodes[targetNodeId];
+      return resolveDraftTarget({point,plane:s.workingPlane,elevation:s.workingElevation,
+          start:s.nodes[s.draftingState.startNodeId]?.pos,
+          snapNode:node?{id:targetNodeId,pos:node.pos}:null,shift,alt,snap:s.snapCoordinate});
+  },
   // Centralized interaction handler for the canvas
   handleInteractionClick: (ePoint, targetNodeId, shiftKey, isAltHeld) => {
       const state = get();
       const { activeTool, draftingState, resolve3DPoint, createNode, createSegment, setSelectedNodeId, updateNode, nodes } = state;
 
-      let targetId = null;
-      let pt3D;
-
-      if (targetNodeId && nodes[targetNodeId] && !shiftKey) {
-          // Snapped to an existing node
-          targetId = targetNodeId;
-          pt3D = nodes[targetNodeId].pos;
-      } else {
-          // Free space click
-          if ((shiftKey || isAltHeld) && draftingState.isDrawing && draftingState.currentPos) {
-              if (isAltHeld) {
-                  pt3D = [
-                      state.snapCoordinate(draftingState.currentPos.x),
-                      state.snapCoordinate(draftingState.currentPos.y),
-                      state.snapCoordinate(draftingState.currentPos.z)
-                  ];
-              } else {
-                  pt3D = resolve3DPoint(ePoint);
-
-                  if (shiftKey && state.draftingState.currentPos) {
-                      const start = resolve3DPoint(state.draftingState.currentPos);
-                      if (start) {
-                          let dx = 0, dy = 0;
-
-                          if (state.workingPlane === 'XY') {
-                              dx = Math.abs(pt3D[0] - start[0]);
-                              dy = Math.abs(pt3D[1] - start[1]);
-                              if (dx > dy) pt3D[1] = start[1];
-                              else pt3D[0] = start[0];
-                          } else if (state.workingPlane === 'XZ') {
-                              dx = Math.abs(pt3D[0] - start[0]);
-                              dy = Math.abs(pt3D[2] - start[2]);
-                              if (dx > dy) pt3D[2] = start[2];
-                              else pt3D[0] = start[0];
-                          } else if (state.workingPlane === 'YZ') {
-                              dx = Math.abs(pt3D[1] - start[1]);
-                              dy = Math.abs(pt3D[2] - start[2]);
-                              if (dx > dy) pt3D[2] = start[2];
-                              else pt3D[1] = start[1];
-                          }
-                      }
-                  }
-              }
-          } else {
-              pt3D = resolve3DPoint(ePoint);
-          }
-      }
+      const target=state.resolveDraftingTarget(ePoint,targetNodeId,shiftKey,isAltHeld);
+      if(!target)return;
+      const {targetId,pos:pt3D}=target;
 
       if (activeTool === 'select') {
            if (targetId) setSelectedNodeId(targetId);
@@ -988,7 +951,7 @@ export const useSketchStore = create((set, get) => ({
           } else {
               // Second click: end drawing, create segment, continue from new node
               // Do not allow zero length segments (clicking on start node)
-              if (targetId && targetId === draftingState.startNodeId) return;
+              if (!nodes[draftingState.startNodeId] || pt3D.every((v,i)=>v===nodes[draftingState.startNodeId].pos[i])) return;
 
               const endId = targetId || createNode(pt3D, 'free');
               createSegment(draftingState.startNodeId, endId, { type: 'PIPE', bore: 100, material: state.defaultMaterial || 'CARBON STEEL' });

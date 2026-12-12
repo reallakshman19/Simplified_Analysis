@@ -11,6 +11,7 @@ import { SketchViewportCamera } from './viewport/SketchViewportCamera';
 import { GraphRenderer, InteractivePlane } from './SketcherScene';
 import { DynamicGrid } from './DynamicGrid';
 import MarqueeSelection from './MarqueeSelection';
+import { DraftingHUD } from './DraftingHUD';
 export const SketcherTab = () => {
     const workingPlane = useSketchStore(s => s.workingPlane);
     const activeTool = useSketchStore(s => s.activeTool);
@@ -136,14 +137,15 @@ export const SketcherTab = () => {
                 )}
 
                 <ErrorBoundary>
-                    <Canvas data-testid="sketcher-main-canvas" style={{ cursor: activeTool !== 'select' || boxSelect ? 'crosshair' : 'default' }}>
+                    <Canvas frameloop="demand" data-testid="sketcher-main-canvas" style={{ cursor: activeTool !== 'select' || boxSelect ? 'crosshair' : 'default' }}>
                         <SketchViewportCamera view={view} request={request} selectionMode={boxSelect} orbitMode={orbitMode}/>
                         <MarqueeSelection enabled={boxSelect} onComplete={finishBox}/>
                         <DynamicGrid workingPlane={workingPlane} />
-                        {!orbitMode&&<InteractivePlane isAltHeld={isAltHeld} />}
-                        <GraphRenderer is3D={view==='ISO'||view==='Perspective'} editable={!orbitMode} onContext={openMenu} selectedOnlyLabels={selectedOnlyLabels}/>
+                        {!orbitMode&&!boxSelect&&<InteractivePlane isAltHeld={isAltHeld} />}
+                        <GraphRenderer is3D={view==='ISO'||view==='Perspective'} editable={!orbitMode&&!boxSelect} onContext={openMenu} selectedOnlyLabels={selectedOnlyLabels}/>
                     </Canvas>
                 </ErrorBoundary>
+                <DraftingHUD/>
                 {menu&&<div role="menu" data-testid="sketcher-context-menu" className="absolute z-40 rounded border border-slate-600 bg-slate-900 p-1 shadow-xl text-xs w-44" style={{left:menu.x,top:menu.y}} onPointerDown={e=>e.stopPropagation()}>
                     <div className="text-slate-400 px-2 py-1">{menu.kind==='node'?'Node':menu.kind==='segment'?'Pipe / component':'Workspace'}</div>
                     {(menu.kind==='node'?[['Show properties',()=>useSketchStore.getState().setActiveTool('select')],['Convert to bend',()=>useSketchStore.getState().convertSelectedToBend()],['Convert to tee',()=>useSketchStore.getState().convertSelectedToTee()],['Delete node',()=>useSketchStore.getState().deleteNode(useSketchStore.getState().selectedNodeId)]]:menu.kind==='segment'?[['Show properties',()=>useSketchStore.getState().setActiveTool('select')],['Fit selection',()=>fit('selection')],['Draw pipe',()=>useSketchStore.getState().setActiveTool('draw_pipe')]]:[['Draw pipe',()=>useSketchStore.getState().setActiveTool('draw_pipe')],['Fit all',()=>fit('all')],['Box select',()=>{setOrbitMode(false);setBoxSelect(true)}],['Undo',undo],['Redo',redo]]).map(([label,fn])=><button key={label} role="menuitem" className="block text-left text-slate-100 w-full rounded px-2 py-1.5 hover:bg-slate-700" onClick={()=>invoke(fn)}>{label}</button>)}
@@ -176,7 +178,7 @@ export const SketcherTab = () => {
                     {preview3DOpen && (
                         <div className="h-[196px] w-full relative bg-[#020617]">
                             <ErrorBoundary>
-                                <Canvas>
+                                <Canvas frameloop="demand">
                                     <SketchViewportCamera view="Perspective" request={null} preview/>
                                     <ambientLight intensity={0.5} />
                                     <directionalLight position={[10, 10, 5]} intensity={1} />
