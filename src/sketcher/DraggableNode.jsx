@@ -24,6 +24,7 @@ export const DraggableNode = ({ id, node, is3D, editable = true, onContext }) =>
         e.stopPropagation();
 
         if (activeTool === 'select') {
+            useSketchStore.getState().setSelectedItems({nodes:[],segments:[]});
             setSelectedNodeId(id);
             setIsDragging(true);
             dragStartPos.current = [...node.pos];

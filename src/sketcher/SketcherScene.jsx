@@ -1,11 +1,14 @@
 import React, { useEffect, useMemo } from 'react';
-import { useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import { useSketchStore } from './SketcherStore';
 import SketcherAnnotations from './SketcherAnnotations';
 import { DraggableNode } from './DraggableNode';
 export const InteractivePlane = ({ isAltHeld }) => {
-    const { activeTool, workingPlane, setDraftingState, draftingState, createNode, createSegment, resolve3DPoint, snapNodeId, nodes } = useSketchStore();
+    const workingPlane = useSketchStore(s=>s.workingPlane);
+    const setDraftingState = useSketchStore(s=>s.setDraftingState);
+    const draftingState = useSketchStore(s=>s.draftingState);
+    const snapNodeId = useSketchStore(s=>s.snapNodeId);
+    const nodes = useSketchStore(s=>s.nodes);
     
     // Adjust invisible plane rotation and position based on working plane and Alt state
     let rotation = [0, 0, 0];
@@ -276,6 +279,7 @@ export const GraphRenderer = ({ is3D, editable = true, onContext, selectedOnlyLa
                         onClick={(e) => {
                             if (!editable || activeTool !== 'select') return;
                             e.stopPropagation();
+                            useSketchStore.getState().setSelectedItems({nodes:[],segments:[]});
                             setSelectedSegmentId(seg.id);
                         }} onContextMenu={(e) => { if (!editable) return; e.stopPropagation(); setSelectedSegmentId(seg.id); onContext?.(e, 'segment'); }}>
                         <cylinderGeometry args={[pipeR, pipeR, trimmedLen, 10]} />

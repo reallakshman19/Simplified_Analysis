@@ -6,7 +6,7 @@ import { useSketchStore } from '../SketcherStore';
 import { fitSketchBounds } from './viewportMath.js';
 
 const directions = { XY: [[0,0,1],[0,1,0]], XZ: [[0,-1,0],[0,0,1]], YZ: [[1,0,0],[0,0,1]], ISO: [[1,-1,1],[0,0,1]], Perspective: [[1,-1,1],[0,0,1]] };
-export function SketchCamera({view, request, selectionMode, preview=false}) {
+export function SketchCamera({view, request}) {
   const { camera, controls, size, invalidate } = useThree();
   const trigger=useSketchStore(s=>s.autoCenterTrigger);
   const hasNodes=useSketchStore(s=>Object.keys(s.nodes).length>0);
@@ -25,9 +25,9 @@ export function SketchCamera({view, request, selectionMode, preview=false}) {
     const points=fitSelection?selected:all;
     const [baseDir,baseUp]=directions[view];
     const currentDirection=camera.position.clone().sub(controls.target);
-    const direction=!viewChanged&&view==='Perspective'&&currentDirection.lengthSq()>0?currentDirection.toArray():baseDir;
+    const direction=!viewChanged&&view==='Perspective'&&currentDirection.lengthSq()>0&&Math.abs(currentDirection.clone().normalize().dot(new THREE.Vector3(...baseUp)))<0.9999?currentDirection.toArray():baseDir;
     const fit=fitSketchBounds(points,size.width,size.height,direction,baseUp,Math.max(1,current.gridSize),1.2,camera.fov||50);
-    camera.up.set(...fit.up);
+    camera.up.set(...baseUp);
     controls.target.set(...fit.center);
     camera.position.copy(controls.target).addScaledVector(new THREE.Vector3(...fit.direction),fit.distance);
     camera.near=fit.near;camera.far=fit.far;
@@ -38,14 +38,13 @@ export function SketchCamera({view, request, selectionMode, preview=false}) {
   },[camera,controls,size.width,size.height,view,request,trigger,hasNodes,invalidate]);
   return null;
 }
-export function SketchViewportCamera({view,request,selectionMode,preview=false}){
+export function SketchViewportCamera({view,request,selectionMode,orbitMode=false,preview=false}){
   const perspective=view==='Perspective';
   const orbit=perspective||view==='ISO';
-  const tool=useSketchStore(s=>s.activeTool);
   return <>
     {perspective?<PerspectiveCamera makeDefault fov={50} position={[5000,-5000,5000]}/>:<OrthographicCamera makeDefault position={[0,0,10000]} near={0.01} far={10000000}/>}
-    <OrbitControls makeDefault enabled={!selectionMode} enableRotate={orbit} mouseButtons={{LEFT:preview?THREE.MOUSE.ROTATE:null,MIDDLE:THREE.MOUSE.PAN,RIGHT:orbit?THREE.MOUSE.ROTATE:THREE.MOUSE.PAN}} enableDamping={false}/>
-    <SketchCamera view={view} request={request} selectionMode={selectionMode} preview={preview}/>
+    <OrbitControls makeDefault enabled={!selectionMode} enableRotate={orbit} mouseButtons={{LEFT:preview||orbitMode?THREE.MOUSE.ROTATE:null,MIDDLE:THREE.MOUSE.PAN,RIGHT:null}} enableDamping={false}/>
+    <SketchCamera view={view} request={request}/>
     {!preview&&<GizmoHelper alignment="bottom-right" margin={[65,65]}><GizmoViewport axisColors={['#ef4444','#22c55e','#60a5fa']} labelColor="white"/></GizmoHelper>}
   </>;
 }

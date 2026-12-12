@@ -32,6 +32,7 @@ export const SketcherTab = () => {
     const [view, setView] = useState(workingPlane);
     const [request, setRequest] = useState(null);
     const [boxSelect, setBoxSelect] = useState(false);
+    const [orbitMode, setOrbitMode] = useState(false);
     const [selectedOnlyLabels, setSelectedOnlyLabels] = useState(true);
     const [menu, setMenu] = useState(null);
     const host = useRef(null);
@@ -40,7 +41,7 @@ export const SketcherTab = () => {
     const segmentCount = useSketchStore(s => s.segments.length);
     const fit = kind => setRequest({kind});
     const finishBox = useCallback(()=>setBoxSelect(false),[]);
-    const chooseView = next => { setView(next); if(['XY','XZ','YZ'].includes(next))useSketchStore.getState().setWorkingPlane(next); };
+    const chooseView = next => { setOrbitMode(false);setView(next); if(['XY','XZ','YZ'].includes(next))useSketchStore.getState().setWorkingPlane(next); };
     useEffect(()=>{setView(old=>['XY','XZ','YZ'].includes(old)?workingPlane:old);},[workingPlane]);
     const openMenu = (e,kind='background') => { const r=host.current?.getBoundingClientRect();if(!r)return; const native=e.nativeEvent??e;setMenu({kind,x:Math.max(0,Math.min(native.clientX-r.left,r.width-180)),y:Math.max(0,Math.min(native.clientY-r.top,r.height-180))}); };
     const invoke = fn => {fn();setMenu(null);};
@@ -104,7 +105,7 @@ export const SketcherTab = () => {
                     className="absolute top-3 left-3 z-20 rounded-md bg-slate-900/90 backdrop-blur-md px-3 py-1.5 border border-slate-700/90 text-slate-100 text-xs font-semibold"
                     style={{ boxShadow: 'var(--ws-shadow-hud)' }}
                 >
-                    <div className="flex gap-1 flex-wrap items-center" aria-label="Sketcher viewport controls">{['XY','XZ','YZ','ISO','Perspective'].map(v=><button key={v} data-testid={'sketcher-view-'+v} className={'ws-btn ws-btn-sm '+(v===view?'ws-btn-primary':'')} onClick={()=>chooseView(v)}>{v}</button>)}<button className="ws-btn ws-btn-sm" data-testid="sketcher-fit-all" onClick={()=>fit('all')}>Fit all</button><button className="ws-btn ws-btn-sm" data-testid="sketcher-fit-selection" onClick={()=>fit('selection')}>Fit selection</button><button className={'ws-btn ws-btn-sm '+(boxSelect?'ws-btn-primary':'')} onClick={()=>setBoxSelect(v=>!v)} data-testid="sketcher-box-select">Box select</button><button className="ws-btn ws-btn-sm" aria-pressed={selectedOnlyLabels} onClick={()=>setSelectedOnlyLabels(v=>!v)}>{selectedOnlyLabels?'Labels: selected':'Labels: all'}</button></div>
+                    <div className="flex gap-1 flex-wrap items-center" aria-label="Sketcher viewport controls">{['XY','XZ','YZ','ISO','Perspective'].map(v=><button key={v} data-testid={'sketcher-view-'+v} className={'ws-btn ws-btn-sm '+(v===view?'ws-btn-primary':'')} onClick={()=>chooseView(v)}>{v}</button>)}<button className="ws-btn ws-btn-sm" data-testid="sketcher-fit-all" onClick={()=>fit('all')}>Fit all</button><button className="ws-btn ws-btn-sm" data-testid="sketcher-fit-selection" onClick={()=>fit('selection')}>Fit selection</button><button className={'ws-btn ws-btn-sm '+(boxSelect?'ws-btn-primary':'')} onClick={()=>{setOrbitMode(false);setBoxSelect(v=>!v);}} data-testid="sketcher-box-select">Box select</button>{(view==='ISO'||view==='Perspective')&&<button data-testid="sketcher-orbit-mode" className={'ws-btn ws-btn-sm '+(orbitMode?'ws-btn-primary':'')} onClick={()=>{setBoxSelect(false);setOrbitMode(v=>!v);}}>Orbit</button>}<button className="ws-btn ws-btn-sm" aria-pressed={selectedOnlyLabels} onClick={()=>setSelectedOnlyLabels(v=>!v)}>{selectedOnlyLabels?'Labels: selected':'Labels: all'}</button></div>
                 </div>
 
                 {/* Import Warnings UI Toast */}
@@ -130,18 +131,18 @@ export const SketcherTab = () => {
 
                 <ErrorBoundary>
                     <Canvas data-testid="sketcher-main-canvas" style={{ cursor: activeTool !== 'select' || boxSelect ? 'crosshair' : 'default' }}>
-                        <SketchViewportCamera view={view} request={request} selectionMode={boxSelect}/>
+                        <SketchViewportCamera view={view} request={request} selectionMode={boxSelect} orbitMode={orbitMode}/>
                         <MarqueeSelection enabled={boxSelect} onComplete={finishBox}/>
                         <DynamicGrid workingPlane={workingPlane} />
-                        <InteractivePlane isAltHeld={isAltHeld} />
-                        <GraphRenderer is3D={view==='ISO'||view==='Perspective'} onContext={openMenu} selectedOnlyLabels={selectedOnlyLabels}/>
+                        {!orbitMode&&<InteractivePlane isAltHeld={isAltHeld} />}
+                        <GraphRenderer is3D={view==='ISO'||view==='Perspective'} editable={!orbitMode} onContext={openMenu} selectedOnlyLabels={selectedOnlyLabels}/>
                     </Canvas>
                 </ErrorBoundary>
                 {menu&&<div role="menu" data-testid="sketcher-context-menu" className="absolute z-40 rounded border border-slate-600 bg-slate-900 p-1 shadow-xl text-xs w-44" style={{left:menu.x,top:menu.y}} onPointerDown={e=>e.stopPropagation()}>
                     <div className="text-slate-400 px-2 py-1">{menu.kind==='node'?'Node':menu.kind==='segment'?'Pipe / component':'Workspace'}</div>
-                    {(menu.kind==='node'?[['Edit properties',()=>{}],['Convert to bend',()=>useSketchStore.getState().convertSelectedToBend()],['Convert to tee',()=>useSketchStore.getState().convertSelectedToTee()],['Delete node',()=>useSketchStore.getState().deleteNode(useSketchStore.getState().selectedNodeId)]]:menu.kind==='segment'?[['Edit properties',()=>{}],['Fit selection',()=>fit('selection')],['Draw pipe',()=>useSketchStore.getState().setActiveTool('draw_pipe')]]:[['Draw pipe',()=>useSketchStore.getState().setActiveTool('draw_pipe')],['Fit all',()=>fit('all')],['Box select',()=>setBoxSelect(true)],['Undo',undo],['Redo',redo]]).map(([label,fn])=><button key={label} role="menuitem" className="block text-left text-slate-100 w-full rounded px-2 py-1.5 hover:bg-slate-700" onClick={()=>invoke(fn)}>{label}</button>)}
+                    {(menu.kind==='node'?[['Show properties',()=>useSketchStore.getState().setActiveTool('select')],['Convert to bend',()=>useSketchStore.getState().convertSelectedToBend()],['Convert to tee',()=>useSketchStore.getState().convertSelectedToTee()],['Delete node',()=>useSketchStore.getState().deleteNode(useSketchStore.getState().selectedNodeId)]]:menu.kind==='segment'?[['Show properties',()=>useSketchStore.getState().setActiveTool('select')],['Fit selection',()=>fit('selection')],['Draw pipe',()=>useSketchStore.getState().setActiveTool('draw_pipe')]]:[['Draw pipe',()=>useSketchStore.getState().setActiveTool('draw_pipe')],['Fit all',()=>fit('all')],['Box select',()=>{setOrbitMode(false);setBoxSelect(true)}],['Undo',undo],['Redo',redo]]).map(([label,fn])=><button key={label} role="menuitem" className="block text-left text-slate-100 w-full rounded px-2 py-1.5 hover:bg-slate-700" onClick={()=>invoke(fn)}>{label}</button>)}
                 </div>}
-                <div className="absolute bottom-2 left-2 z-20 text-xs rounded bg-slate-900/90 border border-slate-700 px-2 py-1 text-slate-200" data-testid="sketcher-view-hud">{view} · Plane {workingPlane} · {activeTool.replaceAll('_',' ')} · {nodeCount} nodes / {segmentCount} segments · {selectedItems.nodes.length+selectedItems.segments.length+(selectedNodeId||selectedSegmentId?1:0)} selected{boxSelect?' · Drag right for window, left for crossing':''}</div>
+                <div className="absolute bottom-2 left-2 z-20 text-xs rounded bg-slate-900/90 border border-slate-700 px-2 py-1 text-slate-200" data-testid="sketcher-view-hud">{view} · Plane {workingPlane} · {activeTool.replaceAll('_',' ')} · {nodeCount} nodes / {segmentCount} segments · {selectedItems.nodes.length+selectedItems.segments.length+(selectedNodeId||selectedSegmentId?1:0)} selected{boxSelect?' · Drag right for window, left for crossing':orbitMode?' · Drag to orbit':' · Middle drag to pan · Wheel to zoom'}</div>
             </div>
 
             {/* Right Dock: 3D Verification Preview + Node/Segment Properties (Zero PiP Overlap) */}
