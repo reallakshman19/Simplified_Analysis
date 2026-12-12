@@ -4,7 +4,7 @@ function indexEntry(nodes,segments,sourceModel){
   let bySegment=graphCache.get(nodes);
   if(!bySegment){bySegment=new WeakMap();graphCache.set(nodes,bySegment);}
   let entry=bySegment.get(segments);
-  if(entry?.sourceModel===sourceModel)return entry;
+  if(entry&&entry.sourceModel===sourceModel)return entry;
   const index=new Map((sourceModel?.branches||[]).map(b=>[b.id,{id:b.id,name:b.name||b.id,nodeIds:new Set(),segmentIds:new Set()}]));
   for(const [id,n] of Object.entries(nodes)){
     for(const b of new Set([n.meta?.sourceBranchId,...(n.meta?.sourceBranchIds||[])]))index.get(b)?.nodeIds.add(id);

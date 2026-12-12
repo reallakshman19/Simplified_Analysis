@@ -164,3 +164,5 @@ test('straight pipe canonical length is derived from edited endpoints without mo
  const segments=[{id:'p',type:'PIPE',startNode:'a',endNode:'b',length:100},{id:'f',type:'FLANGE',startNode:'b',endNode:'c',length:84}];
  const c=sketcherToCanonicalGeometry(nodes,segments);assert.equal(c.segments[0].length,500);assert.equal(c.segments[1].length,84);assert.equal(segments[0].length,100);
 });
+
+test('branch index handles absent source and repeat lookup without mutation',()=>{const nodes={a:{pos:[0,0,0]}},segments=[];assert.equal(branchIndex(nodes,segments,undefined).size,0);assert.equal(branchIndex(nodes,segments,undefined),branchIndex(nodes,segments,undefined));assert.equal(scopedGraph(nodes,segments,undefined,'unknown').nodes,nodes);});

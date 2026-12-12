@@ -1,6 +1,6 @@
 import React,{useState} from 'react';
 import {useSketchStore} from './SketcherStore';
-import {previewTransform,previewIsCurrent,commitTransform} from './commands/transformPreview.js';
+import {previewTransform,commitTransform} from './commands/transformPreview.js';
 export function GroupTranslationPanel(){
   const [delta,setDelta]=useState(['','','']),[message,setMessage]=useState('');
   const [axis,setAxis]=useState(''),[angle,setAngle]=useState(''),[pivot,setPivot]=useState(['','','']);

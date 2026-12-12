@@ -63,7 +63,7 @@ export const SketcherTab = () => {
     useEffect(()=>{setView(old=>['XY','XZ','YZ'].includes(old)?workingPlane:old);},[workingPlane]);
     const openMenu = (e,kind='background') => { const r=host.current?.getBoundingClientRect();if(!r)return; const native=e.nativeEvent??e;setMenu({kind,x:Math.max(0,Math.min(native.clientX-r.left,r.width-180)),y:Math.max(0,Math.min(native.clientY-r.top,r.height-180))}); };
     const invoke = fn => {fn();setMenu(null);};
-    const cancelMenu = e => {if(e.key==='Escape'){setMenu(null);setBoxSelect(false);}};
+    const cancelMenu = e => {if(e.key==='Escape'){setMenu(null);setBoxSelect(false);useSketchStore.setState({transformPreview:null});}};
     useEffect(()=>{window.addEventListener('keydown',cancelMenu);return()=>window.removeEventListener('keydown',cancelMenu);},[]);
 
 

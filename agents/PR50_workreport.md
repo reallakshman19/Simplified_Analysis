@@ -8,7 +8,7 @@
 | PR | #50 draft, open; no merge approved |
 | Branch | feat/sketcher-professional-asim |
 | Base | 301dc274fd44a316eb3d3ca05b95cf0b70e064aa |
-| Production HEAD | Connected-edit preview checkpoint (parent ad6a849f48d235bd74a1026f4bc3319b9b7ee213) |
+| Production HEAD | Preview robustness checkpoint (parent 6e9080b6c40cee37e3c6e105e1109e50d6a8f480) |
 | Stage | SK01-R4–SK05-C grouped production continuation, partial |
 | Last completed | Parent 72acf80 CI: 57/57 release E2E, 32/32 targeted math/import, 4/4 targeted E2E |
 | Engineering status | Indexed raycast, group rotation, staged worker, catalogue provenance and persistence implemented; integrated validation pending |
@@ -89,3 +89,5 @@ Parent b883ff6 CI 48930981926 certify succeeded. Owner endorsed UI/large model p
 
 ## SK01-R4–SK05-C grouped continuation
 Parent ad6a849f CI 48934497638 was in progress at start. IMP-010 branch scope cache by immutable graph identity and automatic exit isolation for drafting; context Show properties opens inspector. IMP-011 nonmutating group transform line preview, affected/boundary spans, rigid length and support warnings, exact atomic commit and stale preview rejection. IMP-012 per-branch unresolved source reference inspection. ISS-012 catalogue split ports retain derived branch provenance. ISS-013 canonical straight PIPE/TUBE length derived from edited endpoints; rigid component nominal dimensions unchanged. Actual ASIM source-level 20 branch translation/undo/stale-preview checks added, browser preview/commit/undo scenario added. Native browser and integrated five critical/two general falsifiers not yet run on this checkpoint. No guessed joins/restraints, warning not gate, no merge. Remaining origin-relative rendering, transient navigation, 100 mixed ops/5 views/2 resolutions/10k/25k, graphical reroute & retention, 256 refs and 1331 supports, >=5 catalogue families/30 lookups, 10 families/58 transfer cases. Existing oversized store debt retained, new modules small.
+
+Source execution on exact 6e9080b6: actual ASIM data, 20 group translations and 20 rotations checked against explicit coordinate formulas, 40 immediate undo/redo, 80 stale-preview rejections, 20 scoped cache identity checks, 100 sequential edits/undo/redo, original graph invariant. 18 rigid boundary length-change events, 116 support-location movement events (not unique records). Canonical straight-pipe 500 mm vs stale 100 mm, rigid 84 mm unchanged. V8 harness lacked native structuredClone; used recursive clone for plain JSON graph data only; no production substitute. Parent ad6a849f certify job success verified; current CI 48935748220 pending at check. Full browser and engineering integrated falsifiers not demonstrated. Fix undefined-source index cache miss and Escape cancellation.
