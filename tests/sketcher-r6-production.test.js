@@ -126,5 +126,5 @@ test('off-pipe support reports nearest finite segment without snapping or assign
  const nodes={A:n([0,0,0]),B:n([10,0,0]),S:{...n([12,3,0]),meta:{sourceBranchId:'B0',sourceSupportRecords:['R']}}};
  const seg={id:'P',startNode:'A',endNode:'B',properties:{type:'PIPE',sourceBranchId:'B0'}};
  const r=integrateSourceSupportTopology(nodes,[seg],[]);
- assert.equal(r.counts.offPipe,1);assert.deepEqual(nodes.S.pos,[12,3,0]);assert.equal(nodes.S.type,'free');assert.equal(nodes.S.meta.sourceSupportAttachment.nearestSameBranchPipe.distanceMm,Math.sqrt(13));assert.equal(r.segments[0],seg);
+ assert.equal(r.counts.offPipe,1);assert.deepEqual(nodes.S.pos,[12,3,0]);assert.equal(nodes.S.type,'free');assert.ok(Math.abs(nodes.S.meta.sourceSupportAttachment.nearestSameBranchPipe.distanceMm-Math.sqrt(13))<1e-12);assert.equal(r.segments[0],seg);
 });

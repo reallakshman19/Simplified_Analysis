@@ -8,9 +8,9 @@
 | PR | #50 draft, open; no merge approved |
 | Branch | feat/sketcher-professional-asim |
 | Base | 301dc274fd44a316eb3d3ca05b95cf0b70e064aa |
-| Production HEAD | 122dbb9c (source support topology, sparse connected edits, catalogue bends) |
+| Production HEAD | 8be45267 (stable slots, isolation masks, support evidence, final drag sample) |
 | Stage | SK01-R7–SK05-F grouped production increment (partial) |
-| Last completed | Parent 65db06a3 CI passed; seven scoped exact source checks on 122dbb9c |
+| Last completed | Seven scoped source checks on 8be45267; integrated browser/solver pending |
 | Engineering status | 1077/1331 supports connected; 368/386 elbows reconstructed; browser performance and solver accuracy still unproven |
 | Exact next action | Verify current CI and 300-action latency; implement spatial partition and remaining physical families |
 
@@ -136,3 +136,5 @@ Production commit 122dbb9c232b247308014760afffbb58ee962af5; parent 65db06a3 CI 4
 
 ## SK01-R7–SK05-F — owner-authorized grouped production increment
 Parent 1c56e87762c50311f8b2daea84c0fbe4165e82d9. Changes: stable render layout tokens and dirty node slots, color slot index reuse, one node/pipe instance batch with reversible isolation masks, physical subgroups scoped, cached fitting-node list, configurable schematic radius rather than nominal bore substitution; direct drag commits final pointer sample; history clears stale preview; nearest same-branch pipe diagnostic for disconnected supports without moving/assigning restraint; inline catalogue section OD/wall custody and canonical nested wall transfer. Added tests for exact slot transitions, mask deltas and off-pipe diagnostic. Partial increment only: spatial chunking, profiling and measured 300-action performance, full connected graphical scenarios, 254 support locations/1331 functions/256 links, tee/cap/valve physical geometry and 58 solver cases remain. Local GitHub DNS unavailable; CI pending; no integrated falsifier pass claimed. No merge.
+
+R7 exact source checks on 8be4526712d1350579418993a30ab1dfe64a9bfc: 100 coordinate edits in 25k generated nodes preserve layout and exact single dirty slot; 100 scope transitions match independent full scan; structural node type change invalidates layout; support exact split and off-pipe projection preserve coordinates and length; native settings and malformed endpoint check; scope inputs immutable; 100 adjacency queries on 25k segments match independent full scan. Initial support test used exact floating equality; corrected to 1e-12 mm comparison (observed error 4.440892098500626e-16 mm), no production geometry change. Seven scoped source checks now pass, not integrated browser/solver falsifiers. CI 48953703670 in progress at inspection. No fresh browser benchmark or solver proof.
