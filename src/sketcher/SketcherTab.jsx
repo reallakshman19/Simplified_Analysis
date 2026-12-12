@@ -1,3 +1,4 @@
+import {ViewportWitness} from './viewport/ViewportWitness.jsx';
 import {splitDistanceAtPoint,splitStraightPipe} from './commands/splitStraightPipe.js';
 import {cachedNodeCount} from './viewport/localSelection.js';
 import {WorkspaceRibbon} from './WorkspaceRibbon.jsx';
@@ -194,7 +195,7 @@ export const SketcherTab = () => {
 
                 <ErrorBoundary>
                     <Canvas frameloop="demand" tabIndex={0} data-testid="sketcher-main-canvas" style={{ cursor: activeTool !== 'select' || boxSelect ? 'crosshair' : 'default' }}>
-                        <SketchViewportCamera view={view} request={request} selectionMode={boxSelect} orbitMode={orbitActive} branchId={scope}/>
+                        <SketchViewportCamera view={view} request={request} selectionMode={boxSelect} orbitMode={orbitActive} branchId={scope}/><ViewportWitness/>
                         <MarqueeSelection enabled={boxSelect} onComplete={finishBox} branchId={scope}/>
                         <DynamicGrid workingPlane={workingPlane} />
                         {!orbitActive&&!boxSelect&&!gizmoActive&&<InteractivePlane isAltHeld={isAltHeld} />}

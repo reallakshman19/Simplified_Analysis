@@ -3,11 +3,10 @@ import {captureNodePatch} from './nodePatchHistory.js';
 import {rotatePhysicalFrames} from './rotateComponentFrames.js';
 import {incidentSegments,rigidSpan,rigidSelectionClosure} from './connectionIndex.js';
 import {appendHistory} from './historyRetention.js';
-import {translateSelectedNodes,rotateSelectedNodes,selectedNodeIds} from './nodePatchHistory.js';
+import {rotateSelectedNodes,selectedNodeIds} from './nodePatchHistory.js';
 const length=(a,b)=>Math.hypot(...a.map((v,i)=>v-b[i]));
 export const selectionKey=s=>JSON.stringify([s.selectedNodeId??null,s.selectedSegmentId??null,s.selectedItems.nodes,s.selectedItems.segments]);
-// Pointer previews hold only changed node records. The canonical graph is copied once,
- // at commit, rather than for each mouse sample. Non-pointer command contracts stay unchanged.
+// Translation previews hold only changed node records; canonical graph copied once at commit.
 function sparsePointerTranslation(state,ids,delta){
  if(!Array.isArray(delta)||delta.length!==3||!delta.every(Number.isFinite)||delta.every(v=>v===0)||!ids.size)return null;
  const changedNodes={};
@@ -17,8 +16,7 @@ function sparsePointerTranslation(state,ids,delta){
 export function previewTransform(state,command){
   const seed=selectedNodeIds(state),expanded=command.preserveRigid?rigidSelectionClosure(state,seed):seed;
   const effective=command.preserveRigid?{...state,selectedItems:{nodes:[...expanded],segments:[]},selectedNodeId:null,selectedSegmentId:null}:state;
-  const pointer=command.kind==='translate'; // All translation previews defer the canonical graph copy until commit.
-  let result=pointer?sparsePointerTranslation(state,expanded,command.delta):command.kind==='translate'?translateSelectedNodes(effective,command.delta):command.kind==='rotate'?rotateSelectedNodes(effective,command.axis,command.angle,command.pivot):null;
+  let result=command.kind==='translate'?sparsePointerTranslation(state,expanded,command.delta):command.kind==='rotate'?rotateSelectedNodes(effective,command.axis,command.angle,command.pivot):null;
   if(!result)return null;
   result=rotatePhysicalFrames(state,result,command);
   const moved=new Set(Object.keys(result.patch.nodePatch)),lines=[],rigidChanges=[],supportIds=[];

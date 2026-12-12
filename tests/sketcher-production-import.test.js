@@ -149,8 +149,12 @@ test('real ASIM transform preview is immutable and exactly committed or discarde
    const state={...g,selectedItems:branchSelection(index,b.id),history:{past:[],future:[]}};
    const old=state.nodes, p=previewTransform(state,{kind:'translate',delta:[10,-20,30]});
    assert.ok(p);assert.equal(state.nodes,old);
-   for(const id of Object.keys(p.result.patch.nodePatch))assert.deepEqual(p.result.nodes[id].pos,old[id].pos.map((x,i)=>x+[10,-20,30][i]));
-   const applied=commitTransform(state,p);assert.equal(applied.nodes,p.result.nodes);
+   assert.equal(p.result.nodes,undefined,'translation preview must not allocate full graph');
+   assert.deepEqual(Object.keys(p.result.changedNodes).sort(),Object.keys(p.result.patch.nodePatch).sort());
+   for(const id of Object.keys(p.result.patch.nodePatch))assert.deepEqual(p.result.changedNodes[id].pos,old[id].pos.map((x,i)=>x+[10,-20,30][i]));
+   const applied=commitTransform(state,p);assert.notEqual(applied.nodes,old);
+   for(const id of Object.keys(old))if(p.result.changedNodes[id])assert.deepEqual(applied.nodes[id],p.result.changedNodes[id]);else assert.equal(applied.nodes[id],old[id]);
+   assert.equal(applied.segments,undefined,'coordinate-only preview must retain segment array');
    assert.deepEqual(swapNodePatch(applied.nodes,applied.history.past[0]).nodes,old);
    assert.equal(commitTransform({...state,selectedItems:{nodes:[],segments:[]}},p),null);
    assert.equal(commitTransform({...state,nodes:{...old}},p),null);exercised++;
