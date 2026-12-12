@@ -17,6 +17,8 @@ export function refreshInstanceIndex(mesh,slots,full){
 export function indexedInstanceRaycast(raycaster,intersections){
   const index=indexes.get(this);
   if(!index)return THREE.InstancedMesh.prototype.raycast.call(this,raycaster,intersections);
+  // The conservative batch sphere rejects nonintersecting rays before narrow phase.
+  if(this.boundingSphere&&!raycaster.ray.intersectsSphere(this.boundingSphere.clone().applyMatrix4(this.matrixWorld)))return;
   const inverse=new THREE.Matrix4().copy(this.matrixWorld).invert();
   const ray=raycaster.ray.clone().applyMatrix4(inverse);
   const proxy=new THREE.Mesh(this.geometry,this.material),matrix=new THREE.Matrix4(),hits=[];

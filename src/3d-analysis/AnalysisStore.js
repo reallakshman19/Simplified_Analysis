@@ -117,6 +117,7 @@ function buildInitialAnalysisState() {
     debugLog: [],
     logCounter: 0,
     splitCounter: 0,
+    sketcherInput: null,
     analysisRevision: 0, // runs so far (store/runAnalysis.js)
     backgroundRun: null, // { revision, status: 'running' | 'done' | 'failed' } for Frame (PCD), step S3
     selectedSegmentIds: new Set(),
@@ -688,7 +689,7 @@ export const useAnalysisStore = create((set, get) => ({
       const nodes = {};
       const segments = [];
       const fittingData = {};
-      const importDiagnostics = [];
+      const importDiagnostics = Array.isArray(sketchSettings.sourceDiagnostics)?[...sketchSettings.sourceDiagnostics]:[];
 
       // Convert sketcher nodes — preserve type (anchor, elbow, tee, free)
       Object.entries(sketchNodes).forEach(([id, node]) => {
@@ -866,7 +867,7 @@ export const useAnalysisStore = create((set, get) => ({
           currentParams.deltaT_F = Math.max(0, sketchSettings.designTemperature - (currentParams.installTemp_F ?? 70));
       }
 
-      set({ nodes, segments, fittingData, params: currentParams, importDiagnostics });
+      set({ nodes, segments, fittingData, params: currentParams, importDiagnostics, sketcherInput:Number.isSafeInteger(sketchSettings.sourceModelRevision)?{revision:sketchSettings.sourceModelRevision,scope:sketchSettings.analysisScope}:null });
       get().runAnalysis();
   },
 

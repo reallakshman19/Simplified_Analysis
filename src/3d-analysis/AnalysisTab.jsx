@@ -152,6 +152,8 @@ export const AnalysisTab = () => {
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [paramsOpen]);
 
+  const sketcherInput=useAnalysisStore(s=>s.sketcherInput);
+  const currentSketchRevision=useSketchStore(s=>s.modelRevision);
   const hasGeometry = segments.length > 0;
   const headerBadgeStatus = overallResult || (hasGeometry ? 'READY' : 'NOT_RUN');
   const headerWords = overallResult ? statusWords(overallResult) : null; // S3 passes the missing items
@@ -367,6 +369,7 @@ export const AnalysisTab = () => {
         </div>
       </div>
 
+      {sketcherInput&&<div role="status" className={'px-3 py-1 text-xs '+(sketcherInput.revision!==currentSketchRevision?'bg-amber-950 text-amber-200':'text-slate-300')} data-testid="3d-sketcher-revision">{sketcherInput.revision!==currentSketchRevision?'Upstream sketch changed; analysis is from an earlier model. Re-send the current system to update.':'Sketch revision '+sketcherInput.revision+' · '+sketcherInput.scope}</div>}
       {/* Mock test models: one click loads a [SIMULATED] model, for testing. */}
       <div
         data-testid="3d-simplified-mock-bar"

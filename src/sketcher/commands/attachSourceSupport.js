@@ -1,33 +1,55 @@
 import {connectionIndex} from './connectionIndex.js';
 import {multiSpanTransaction} from './multiSpanTransaction.js';
-// Re-evaluate live geometry rather than using stale import diagnostic coordinates.
-export function sourceSupportCandidates(state,nodeId){
- const n=state.nodes[nodeId],index=connectionIndex(state.segments);
- if(!n?.meta?.sourceSupportRecords?.length||index.byNode.get(nodeId)?.length)return [];
- const branch=n.meta.sourceBranchId;if(!branch)return [];
- const rows=[];
- for(const s of state.segments){
-  const p=s.properties||{};if(p.sourceBranchId!==branch||p.type!=='PIPE'||p.componentLengthBasis)continue;
-  const a=state.nodes[s.startNode]?.pos,b=state.nodes[s.endNode]?.pos;if(!a||!b)continue;
-  const v=b.map((x,i)=>x-a[i]),w=n.pos.map((x,i)=>x-a[i]),l2=v.reduce((t,x)=>t+x*x,0);
-  if(!(l2>0))continue;const fraction=w.reduce((t,x,i)=>t+x*v[i],0)/l2;
-  if(!(fraction>0&&fraction<1))continue;
-  const position=a.map((x,i)=>x+fraction*v[i]),distanceMm=Math.hypot(...position.map((x,i)=>x-n.pos[i]));
-  rows.push({segmentId:s.id,position,fraction,distanceMm});
- }
- return rows.sort((a,b)=>a.distanceMm-b.distanceMm||a.segmentId.localeCompare(b.segmentId));
+function candidateFor(state,n,s){
+ const p=s?.properties||{};if(p.sourceBranchId!==n.meta.sourceBranchId||p.type!=='PIPE'||p.componentLengthBasis)return null;
+ const a=state.nodes[s.startNode]?.pos,b=state.nodes[s.endNode]?.pos;if(!a||!b)return null;
+ const v=b.map((x,i)=>x-a[i]),w=n.pos.map((x,i)=>x-a[i]),l2=v.reduce((t,x)=>t+x*x,0);
+ if(!(l2>0))return null;const fraction=w.reduce((t,x,i)=>t+x*v[i],0)/l2;
+ if(!(fraction>0&&fraction<1))return null;
+ const position=a.map((x,i)=>x+fraction*v[i]),distanceMm=Math.hypot(...position.map((x,i)=>x-n.pos[i]));
+ return Number.isFinite(distanceMm)?{segmentId:s.id,position,fraction,distanceMm}:null;
 }
-// Explicit selected pipe and owner-entered maximum displacement; no auto-attachment,
-// no inferred restraint. Raw import evidence remains in sourceModel.
+function unattached(state,nodeId,index){const n=state.nodes[nodeId];return n?.meta?.sourceSupportRecords?.length&&n.meta.sourceBranchId&&!index.byNode.get(nodeId)?.length?n:null;}
+export function sourceSupportCandidates(state,nodeId){
+ const index=connectionIndex(state.segments),n=unattached(state,nodeId,index);
+ if(!n)return [];
+ return (index.byBranch.get(n.meta.sourceBranchId)||[]).map(s=>candidateFor(state,n,s)).filter(Boolean).sort((a,b)=>a.distanceMm-b.distanceMm||a.segmentId.localeCompare(b.segmentId));
+}
+export function sourceSupportReviewRows(state){
+ const index=connectionIndex(state.segments),rows=[];
+ for(const [nodeId,n] of Object.entries(state.nodes))if(n.meta?.sourceSupportRecords?.length&&!index.byNode.get(nodeId)?.length)rows.push({nodeId,branchId:n.meta.sourceBranchId,recordIds:n.meta.sourceSupportRecords,position:n.pos,candidates:sourceSupportCandidates(state,nodeId)});
+ return rows;
+}
+// Each choice is explicit. Multiple attachments to one pipe are ordered splits;
+// one undo restores the whole batch. No restraint is inferred.
+export function attachSourceSupports(state,choices,maxDisplacementMm){
+ const issues=[],groups=new Map(),seen=new Set(),index=connectionIndex(state.segments);
+ if(!Number.isFinite(maxDisplacementMm)||maxDisplacementMm<0)return {transaction:null,issues:['Enter a finite nonnegative displacement limit.'],attached:0};
+ for(const {nodeId,segmentId} of choices){
+  if(seen.has(nodeId)){issues.push(nodeId+': duplicate choice');continue;}seen.add(nodeId);
+  const n=unattached(state,nodeId,index),s=index.byId.get(segmentId),c=n&&s?candidateFor(state,n,s):null;
+  if(!c||c.distanceMm>maxDisplacementMm){issues.push(nodeId+': selected pipe is no longer an eligible interior within entered limit');continue;}
+  if(!groups.has(segmentId))groups.set(segmentId,[]);groups.get(segmentId).push({...c,nodeId,n});
+ }
+ const edits=[],nodePatch={},used=new Set(index.byId.keys());let attached=0;
+ for(const [segmentId,items] of groups){
+  const s=index.byId.get(segmentId),a=state.nodes[s.startNode].pos,b=state.nodes[s.endNode].pos,L=Math.hypot(...b.map((v,i)=>v-a[i]));
+  items.sort((x,y)=>x.fraction-y.fraction||x.nodeId.localeCompare(y.nodeId));
+  const unique=items.filter((x,i)=>{if(i>0&&x.position.every((v,j)=>v===items[i-1].position[j])){issues.push(x.nodeId+': another selected support occupies the same projected port; review individually');return false;}return true;});
+  const p={...s.properties,sourceParentSegmentId:s.properties.sourceParentSegmentId??s.id,sourceSplitRole:'USER_SUPPORT_ATTACHMENT'};
+  const splits=[];let startNode=s.startNode,from=0;
+  const nextId=()=>{let id=segmentId+'-attached-support',i=1;while(used.has(id))id=segmentId+'-attached-support-'+i++;used.add(id);return id;};
+  for(const c of unique){
+   splits.push({...s,id:splits.length?nextId():s.id,startNode,endNode:c.nodeId,length:L*(c.fraction-from),properties:p});
+   nodePatch[c.nodeId]={...c.n,pos:c.position,meta:{...c.n.meta,sourceSupportAttachment:{status:'USER_RECONCILED_PIPE_INTERIOR',sourceSegmentId:s.id,sourceFraction:c.fraction,originalPosition:[...c.n.pos],position:c.position,distanceMm:c.distanceMm,maximumDisplacementMm:maxDisplacementMm,previous:c.n.meta.sourceSupportAttachment??null}}};
+   from=c.fraction;startNode=c.nodeId;attached++;
+  }
+  if(splits.length){splits.push({...s,id:nextId(),startNode,endNode:s.endNode,length:L*(1-from),properties:p});edits.push({id:s.id,segments:splits});}
+ }
+ const transaction=edits.length?multiSpanTransaction(state,edits,nodePatch):null;
+ return {transaction,issues:transaction||!edits.length?issues:[...issues,'Graph changed or split topology could not be reconciled.'],attached:transaction?attached:0};
+}
 export function attachSourceSupport(state,nodeId,segmentId,maxDisplacementMm){
- if(!Number.isFinite(maxDisplacementMm)||maxDisplacementMm<0)return null;
- const candidate=sourceSupportCandidates(state,nodeId).find(c=>c.segmentId===segmentId);
- if(!candidate||candidate.distanceMm>maxDisplacementMm)return null;
- const n=state.nodes[nodeId],index=connectionIndex(state.segments),s=index.byId.get(segmentId),a=state.nodes[s.startNode].pos,b=state.nodes[s.endNode].pos;
- let id=segmentId+'-attached-support',i=1;while(index.byId.has(id))id=segmentId+'-attached-support-'+i++;
- const p={...s.properties,sourceParentSegmentId:s.properties.sourceParentSegmentId??s.id,sourceSplitRole:'USER_SUPPORT_ATTACHMENT'};
- const L=Math.hypot(...b.map((v,i)=>v-a[i]));
- const next={...n,pos:candidate.position,meta:{...n.meta,sourceSupportAttachment:{status:'USER_RECONCILED_PIPE_INTERIOR',sourceSegmentId:s.id,sourceFraction:candidate.fraction,originalPosition:[...n.pos],position:candidate.position,distanceMm:candidate.distanceMm,maximumDisplacementMm:maxDisplacementMm,previous:n.meta.sourceSupportAttachment??null}}};
- const tx=multiSpanTransaction(state,[{id:s.id,segments:[{...s,endNode:nodeId,length:L*candidate.fraction,properties:p},{...s,id,startNode:nodeId,length:L*(1-candidate.fraction),properties:p}]}],{[nodeId]:next});
- return tx?{...tx,selectedNodeId:nodeId}:null;
+ const {transaction}=attachSourceSupports(state,[{nodeId,segmentId}],maxDisplacementMm);
+ return transaction?{...transaction,selectedNodeId:nodeId}:null;
 }

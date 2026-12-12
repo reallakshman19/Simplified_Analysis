@@ -9,10 +9,10 @@
 | Branch | feat/sketcher-professional-asim |
 | Base | 301dc274fd44a316eb3d3ca05b95cf0b70e064aa |
 | Production HEAD | e9c0b52c (R8 spatial chunks, sparse previews, support attachment, valve frame) |
-| Stage | SK01-R8–SK05-G grouped production increment (partial) |
+| Stage | SK01-R9–SK05-H production increment (partial)|
 | Last completed | 300 sparse pointer samples, 300 chunk edits, 100 attachment undo/redo, 15 actual valve frames |
 | Engineering status | 1077/1331 supports connected; 368/386 elbows; 58 straight-pipe numerical cases passed; integrated browser and multi-family solver pending |
-| Exact next action | Verify current CI and 300-action latency; implement spatial partition and remaining physical families |
+| Exact next action | Run exact new candidate browser and numerical checks; finish measured profile bodies and multi-family analysis|
 
 Handover in 60 seconds: parent a4a15fef sparse edit helpers passed 7 targeted V8 source checks on ASIM (100 edits, 100 undo, 100 redo, 198 incident slots vs 314600 full rebuild). New checkpoint implements spatial instance AABB picking with native triangle narrow phase, selected-only label lookup, rotation with explicit pivot, cancellable worker staged import, source support/reference inventory, raw catalogue dimensions/facing and flange disk visualization, and native sketch temperature/plane persistence. Full actual-browser and solver validation remains pending. No merge.
 
@@ -156,3 +156,7 @@ R8 follow-on: spatial median partitioning for node and straight-pipe batches, co
 
 ## R8–G source execution checkpoint
 Production e9c0b52cdc1e6219847ddfac2435951af914735d. Actual pure modules: 300 pointer samples at 25k nodes, one changed node and two incident lines per sample, zero full canonical graph copies during preview; exact final commit and undo. 20 rigid connected translations and stale-selection rejection; 100 explicit support attachment topology undo/redo cases, max pipe-length residual 1.1368683772161603e-13 mm; 5 mass custody and 3 refresh cases; cross-branch and invalid movement rejected. Spatial partition: 10k nodes 16 chunks max625, 25k nodes 32 chunks max782, 150 coordinate edits each and exactly one dirty chunk per edit. 15 actual source valve rows, 15 rotations and undo, zero height residual, source mass custody. Actual ASIM: 143 disconnected nodes/254 records; 141 nodes/251 records have live same-branch interior candidates, 176 <=0.001 mm with no multiple candidate within that bound, 245 <=1 mm, 3 records without interior candidate. No automatic attachment or inferred restraints. Source-level cases not native browser proof. Local Chromium available but GitHub DNS failed. CI 48956056327 in progress. Prior 58 straight-pipe cases do not establish 10-family solver proof. Full integrated 5+2 falsifiers outstanding. Next: 300 browser operations with chunk vs single-batch profiling; 20+20 real graphical edits and 100 native topology cycles; source reconciliation of 251 candidates/3 without interior and 256 links; complete source curved bodies across five families; 58 integrated scenarios across 10 families and browser persistence. No merge.
+
+
+## R9–H grouped production increment
+Parent 4c6a187af58bd6a95387450cf9d8ec30305a8cc6. Production: preserve dirty node chunk layout; project pipe chunk-local node maps and memoize unaffected batches; conservative ray sphere; typed connected coordinate commands; branch-indexed explicit batch support attachment with atomic split history and review UI; connected analytical system extraction and revision warning. No guessed joins or restraints. Five targeted source checks added, not yet run; actual browser comparison, 251 support candidates, 3 off-pipe records, 256 source refs, complete physical bodies and 58 multi-family numerical/persistence scenarios remain open. No merge, no artificial gates.

@@ -1,4 +1,4 @@
-import {entryLayout,entryDirtySlots} from './renderIndex.js';
+import {entryLayout,entryDirtySlots,recordEntryTransition} from './renderIndex.js';
 // Stable spatial leaf membership for an immutable topology. Coordinate-only edits
 // update their existing slots; conservative bounds may grow until topology changes.
 export function buildSpatialChunks(entries,position,capacity){
@@ -21,10 +21,11 @@ export function updateSpatialChunks(entries,position,capacity,previous){
  if(previous.entries===entries)return previous;
  const dirty=entryDirtySlots(previous.entries,entries);
  if(!dirty)return buildSpatialChunks(entries,position,effective);
- const chunks=previous.chunks.slice(),touched=new Set();
+ const chunks=previous.chunks.slice(),touched=new Map();
  for(const i of dirty){
-  const [k,j]=previous.slots.get(i);if(!touched.has(k)){chunks[k]=chunks[k].slice();touched.add(k);}
+  const [k,j]=previous.slots.get(i);if(!touched.has(k)){chunks[k]=chunks[k].slice();touched.set(k,[]);}touched.get(k).push(j);
   chunks[k][j]=entries[i];
  }
+ for(const [k,slots] of touched)recordEntryTransition(previous.chunks[k],chunks[k],slots);
  return {...previous,entries,chunks};
 }

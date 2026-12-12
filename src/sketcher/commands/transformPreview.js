@@ -17,7 +17,7 @@ function sparsePointerTranslation(state,ids,delta){
 export function previewTransform(state,command){
   const seed=selectedNodeIds(state),expanded=command.preserveRigid?rigidSelectionClosure(state,seed):seed;
   const effective=command.preserveRigid?{...state,selectedItems:{nodes:[...expanded],segments:[]},selectedNodeId:null,selectedSegmentId:null}:state;
-  const pointer=command.kind==='translate'&&['node-drag','gizmo'].includes(command.source);
+  const pointer=command.kind==='translate'&&['node-drag','gizmo','typed-coordinate'].includes(command.source);
   let result=pointer?sparsePointerTranslation(state,expanded,command.delta):command.kind==='translate'?translateSelectedNodes(effective,command.delta):command.kind==='rotate'?rotateSelectedNodes(effective,command.axis,command.angle,command.pivot):null;
   if(!result)return null;
   result=rotatePhysicalFrames(state,result,command);

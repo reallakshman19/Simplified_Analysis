@@ -1,4 +1,5 @@
 import React from 'react';
+import {NodeCoordinateEditor} from './NodeCoordinateEditor.jsx';
 import {SourceSupportAttachmentPanel} from './SourceSupportAttachmentPanel.jsx';
 import {connectionIndex} from './commands/connectionIndex.js';
 import { AlertTriangle, CheckCircle2, MapPin, X } from 'lucide-react';
@@ -29,18 +30,6 @@ export const NodeEditorPanel = () => {
   const node = nodes[selectedNodeId];
 
   const connCount = connectionIndex(segments).byNode.get(selectedNodeId)?.length??0;
-
-  const handleCoordChange = (axis, value) => {
-    const numVal = Number(value);
-    if (Number.isNaN(numVal)) return;
-
-    const newPos = [...node.pos];
-    if (axis === 'x') newPos[0] = numVal;
-    if (axis === 'y') newPos[1] = numVal;
-    if (axis === 'z') newPos[2] = numVal;
-
-    updateNode(selectedNodeId, { pos: newPos });
-  };
 
   const handleTypeChange = (e) => {
     updateNode(selectedNodeId, { type: e.target.value });
@@ -85,23 +74,7 @@ export const NodeEditorPanel = () => {
       </div>
 
       <div className="p-3 space-y-2.5">
-        <div className="grid grid-cols-3 gap-1.5">
-          {[
-            ['X', 0, 'x'],
-            ['Y', 1, 'y'],
-            ['Z', 2, 'z'],
-          ].map(([label, idx, axis]) => (
-            <label key={axis} className="grid gap-1">
-              <span className="ws-label">{label} (mm)</span>
-              <input
-                type="number"
-                value={node.pos[idx]}
-                onChange={(e) => handleCoordChange(axis, e.target.value)}
-                className="ws-input w-full font-mono py-1 px-1.5"
-              />
-            </label>
-          ))}
-        </div>
+        <NodeCoordinateEditor key={selectedNodeId} nodeId={selectedNodeId} position={node.pos}/>
 
         <label className="grid gap-1">
           <span className="ws-label">Node Type</span>

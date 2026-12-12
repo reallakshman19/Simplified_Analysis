@@ -32,7 +32,7 @@ const layouts=new WeakMap(),transitions=new WeakMap(),tokens=new WeakMap();
 function token(entries){let k=tokens.get(entries);if(!k){k={};tokens.set(entries,k);}return k;}
 export function entryLayout(entries){let k=layouts.get(entries);if(!k){k={};layouts.set(entries,k);}return k;}
 export function entryDirtySlots(previous,current){if(previous===current)return [];const t=transitions.get(current);return t?.parent===token(previous)?t.slots:null;}
-function recordEntryTransition(previous,current,slots){layouts.set(current,entryLayout(previous));transitions.set(current,{parent:token(previous),slots});}
+export function recordEntryTransition(previous,current,slots){layouts.set(current,entryLayout(previous));transitions.set(current,{parent:token(previous),slots});}
 // Reuse render groups and their slot layout across known coordinate-only edits.
 // Unknown transitions or changed node types rebuild from the authoritative graph.
 export function groupNodeEntries(nodes,previous){

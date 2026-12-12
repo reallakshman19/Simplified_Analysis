@@ -5,7 +5,7 @@ export function createNativeFileActions(set,get,{cloneJson,sketchSettings}){retu
   exportSketch: (options = {}) => {
       const { nodes, segments, workingPlane, workingElevation, designTemperature, sourceModel, lastImportDiagnostics } = get();
       const {gridSize,snapToGrid,routeBore,historyLimit}=get();
-      const data = { version: 1, workingPlane, workingElevation, designTemperature, nodes, segments, sourceModel, sourceDiagnostics:lastImportDiagnostics, draftingPreferences:{gridSize,snapToGrid,routeBore,historyLimit} };
+      const data = { version: 1, savedModelRevision:get().modelRevision, workingPlane, workingElevation, designTemperature, nodes, segments, sourceModel, sourceDiagnostics:lastImportDiagnostics, draftingPreferences:{gridSize,snapToGrid,routeBore,historyLimit} };
       const json = JSON.stringify(data, null, 2);
       const blob = new Blob([json], { type: 'application/json' });
       const url = URL.createObjectURL(blob);

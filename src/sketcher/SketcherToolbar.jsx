@@ -6,6 +6,7 @@ import { useSketchStore } from './SketcherStore';
 import { Activity, ArrowRight, DownloadCloud, Eye, EyeOff, FileJson, Focus, FolderOpen, MousePointer2, PenTool, Repeat, Save, Trash2, Triangle, Type, UploadCloud, ZoomIn, ZoomOut } from 'lucide-react';
 import { canonicalToSimplified2D } from '../core/geometry/adapters/canonicalToSimplified2D';
 import { useAnalysisStore } from '../3d-analysis';
+import {buildSketchAnalysisInput} from './adapters/sketchAnalysisInput.js';
 import { useExtendedStore } from '../calc-extended/store/useExtendedStore';
 export const SketcherToolbar = () => {
     const {
@@ -98,16 +99,11 @@ export const SketcherToolbar = () => {
     };
 
 
-    const handlePushTo3DSimplified = () => {
-        const { nodes, segments, designTemperature } = useSketchStore.getState();
-
-        if (Object.keys(nodes || {}).length === 0 || !segments?.length) {
-            alert('Sketch is empty — draw at least one pipe segment before pushing.');
-            return;
-        }
-
-        setSketcherGeometry(exportToCanonicalGeometry());
-        useAnalysisStore.getState().importFromSketcher(nodes, segments, { designTemperature });
+    const handlePushTo3DSimplified = (scope='FULL_MODEL') => {
+        const state=useSketchStore.getState(),input=buildSketchAnalysisInput(state,scope);
+        if(!input.segments.length){alert(scope==='CONNECTED_SELECTION'?'Select a connected piping system first.':'Sketch is empty — draw at least one pipe segment before pushing.');return;}
+        setSketcherGeometry(input.geometry);
+        useAnalysisStore.getState().importFromSketcher(input.nodes,input.segments,input.settings);
         setActiveTab('3d-analysis');
     };
 
@@ -235,11 +231,12 @@ export const SketcherToolbar = () => {
                     data-testid="sketcher-push-to-3d-simplified"
                     title="Push sketch to 3D Simplified Calculation"
                     className="ws-btn ws-btn-sm ws-btn-primary w-full justify-start"
-                    onClick={handlePushTo3DSimplified}
+                    onClick={()=>handlePushTo3DSimplified('FULL_MODEL')}
                 >
                     <Activity size={14} aria-hidden="true" />
                     <span>Push 3D Calc</span>
                 </button>
+                <button type="button" data-testid="sketcher-push-connected-system" className={toolBtn(false)} onClick={()=>handlePushTo3DSimplified('CONNECTED_SELECTION')}><Activity size={14}/><span>Analyze selected connected system</span></button>
                 <button type="button" title="Sync to 3D Viewer" className={toolBtn(false)} onClick={handleSync}>
                     <UploadCloud size={14} className="text-sky-400" />
                     <span>Sync 3D</span>

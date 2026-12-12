@@ -12,6 +12,7 @@ import {previewTransform,commitTransform} from '../commands/transformPreview.js'
 import {buildSegmentAdjacency,changedNodePositions,affectedSegmentSlots,nodeSlots,groupNodeEntries,entryLayout,entryDirtySlots} from './renderIndex.js';
 
 import {buildSpatialChunks,updateSpatialChunks} from './spatialRenderChunks.js';
+import {projectPipeChunkNodes} from './pipeChunkNodes.js';
 import {visibilityChangedSlots,visibleInstance} from './visibilitySlots.js';
 const indexesByLayout=new WeakMap();
 function indexFor(entries,idFor){const layout=entryLayout(entries);let index=indexesByLayout.get(layout);if(!index){index=new Map(entries.map((e,i)=>[idFor(e),i]));indexesByLayout.set(layout,index);}return index;}
@@ -120,7 +121,7 @@ export function segmentVisualRadius(seg,is3D,schematicRadius){
   if(is3D&&(seg.properties?.type??seg.type)==='FLANGE'&&Number.isFinite(flangeOD)&&flangeOD>0)return flangeOD/2;
   return is3D&&Number.isFinite(od)&&od>0?od/2:schematicRadius;
 }
-function PipeBatch({ entries, nodes, editable, onContext,scope }) {
+const PipeBatch=React.memo(function PipeBatch({ entries, nodes, editable, onContext,scope }) {
   const adjacency=useMemo(()=>buildSegmentAdjacency(entries),[entries]);
   const mesh=useRef(null), invalidate=useThree(s=>s.invalidate);
   const selected=useSketchStore(s=>s.selectedSegmentId),multi=useSketchStore(s=>s.selectedItems.segments);
@@ -147,7 +148,7 @@ function PipeBatch({ entries, nodes, editable, onContext,scope }) {
   return <instancedMesh key={entries.length} ref={mesh} args={[undefined,undefined,entries.length]} {...(editable?{raycast:indexedInstanceRaycast,onClick:e=>pick(e,false),onContextMenu:e=>pick(e,true)}:{raycast:silentRaycast})}>
     <cylinderGeometry args={[1,1,1,8]}/><meshBasicMaterial/>
   </instancedMesh>;
-}
+});
 export const BatchedSketchGeometry=React.memo(function BatchedSketchGeometry({nodes,segments,is3D,editable,onContext,nodeScope=null,segmentScope=null,chunkSize=0}){
   const gridSize=useSketchStore(s=>s.gridSize);
   // This radius is a display symbol, not an inferred engineering diameter.
@@ -171,8 +172,10 @@ export const BatchedSketchGeometry=React.memo(function BatchedSketchGeometry({no
     return {id:s.id,startNode:s.startNode,endNode:s.endNode,radius:segmentVisualRadius(s,is3D,schematicRadius),unknownOD:is3D&&!(od>0&&Number.isFinite(od)),fitting:(s.properties?.type??s.type)==='FITTING_LEG'};
   }),[pipeSegments,is3D,schematicRadius]);
   const pipeChunks=useMemo(()=>buildSpatialChunks(pipes,e=>{const a=nodes[e.startNode]?.pos,b=nodes[e.endNode]?.pos;return a&&b?a.map((v,i)=>(v+b[i])/2):a??b??[0,0,0];},chunkSize).chunks,[pipes,chunkSize]);
+  const pipeProjection=useRef(null);
+  const localPipeNodes=useMemo(()=>{const next=projectPipeChunkNodes(pipeChunks,nodes,pipeProjection.current);pipeProjection.current=next;return next.projections;},[pipeChunks,nodes]);
   const valveSegments=useMemo(()=>segments.filter(s=>s.properties?.valveDisplayEnvelope&&(!segmentScope||segmentScope.has(s.id))),[segments,segmentScope]);
   const visibleWn=useMemo(()=>segmentScope?wnSegments.filter(s=>segmentScope.has(s.id)):wnSegments,[wnSegments,segmentScope]);
   const visibleElbows=useMemo(()=>elbowGroups&&(segmentScope?new Map([...elbowGroups.groups].map(([key,items])=>[key,items.filter(x=>segmentScope.has(x.id))]).filter(([,items])=>items.length)):elbowGroups.groups),[elbowGroups,segmentScope]);
-  return <group>{Object.entries(nodeChunks).flatMap(([type,part])=>part.chunks.map((entries,i)=><NodeBatch key={type+':'+i} {...{entries,type,is3D,editable,onContext}} scope={nodeScope}/>))}{pipeChunks.map((entries,i)=><PipeBatch key={i} entries={entries} nodes={nodes} editable={editable} onContext={onContext} scope={segmentScope}/>)}{is3D&&<ValveDimensionWitnesses segments={valveSegments} nodes={nodes}/>}<CatalogueEnvelopeBodies segments={visibleEnvelopes} {...{nodes,editable,onContext}}/><WeldNeckBodies segments={visibleWn} {...{nodes,editable,onContext}}/>{visibleElbows&&<SourceElbowBodies groups={visibleElbows} {...{editable,onContext}}/>}</group>;
+  return <group>{Object.entries(nodeChunks).flatMap(([type,part])=>part.chunks.map((entries,i)=><NodeBatch key={type+':'+i} {...{entries,type,is3D,editable,onContext}} scope={nodeScope}/>))}{pipeChunks.map((entries,i)=><PipeBatch key={i} entries={entries} nodes={localPipeNodes[i]} editable={editable} onContext={onContext} scope={segmentScope}/>)}{is3D&&<ValveDimensionWitnesses segments={valveSegments} nodes={nodes}/>}<CatalogueEnvelopeBodies segments={visibleEnvelopes} {...{nodes,editable,onContext}}/><WeldNeckBodies segments={visibleWn} {...{nodes,editable,onContext}}/>{visibleElbows&&<SourceElbowBodies groups={visibleElbows} {...{editable,onContext}}/>}</group>;
 });

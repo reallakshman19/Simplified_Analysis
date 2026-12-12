@@ -71,6 +71,7 @@ export const useSketchStore = create((set, get) => ({
   nodes: {},
   segments: [],
   sourceModel: null,
+  modelRevision: 0,
   routeBore: 100, // existing drafting bore, now exposed as a setting
   setRouteBore: value => set({routeBore:value}),
   workingPlane: 'XY', // 'XY', 'XZ', 'YZ'
@@ -421,6 +422,7 @@ if (typeof window !== 'undefined' && window.__SIMPLIFIED_ANALYSIS_E2E__) {
 useSketchStore.subscribe((state, previous) => {
   if(state.transformPreview&&(state.nodes!==previous.nodes||state.segments!==previous.segments||state.selectedItems!==previous.selectedItems||state.selectedNodeId!==previous.selectedNodeId||state.selectedSegmentId!==previous.selectedSegmentId||state.activeTool!==previous.activeTool))useSketchStore.setState({transformPreview:null});
   if (state.nodes === previous.nodes && state.segments === previous.segments && state.designTemperature === previous.designTemperature) return;
+  useSketchStore.setState({modelRevision:(state.modelRevision??0)+1});
   const app = useAppStore.getState();
   app.markResultsStale();
   if (app.analysisPayload?.source === 'sketcher') app.setAnalysisPayload(null);

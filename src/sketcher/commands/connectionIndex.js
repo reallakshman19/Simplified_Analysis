@@ -2,15 +2,16 @@
 const cache=new WeakMap();
 export function connectionIndex(segments){
   let hit=cache.get(segments);if(hit)return hit;
-  const byId=new Map(),byNode=new Map(),slots=new Map();
+  const byId=new Map(),byNode=new Map(),slots=new Map(),byBranch=new Map();
   for(const seg of segments){
     slots.set(seg.id,slots.size);byId.set(seg.id,seg);
+    const branch=seg.properties?.sourceBranchId;if(branch){if(!byBranch.has(branch))byBranch.set(branch,[]);byBranch.get(branch).push(seg);}
     for(const id of new Set([seg.startNode,seg.endNode])){
       if(!byNode.has(id))byNode.set(id,[]);
       byNode.get(id).push(seg);
     }
   }
-  hit={byId,byNode,slots};cache.set(segments,hit);return hit;
+  hit={byId,byNode,slots,byBranch};cache.set(segments,hit);return hit;
 }
 export function incidentSegments(segments,ids){
   const {byNode,slots}=connectionIndex(segments),out=new Map();
