@@ -3,9 +3,9 @@ import {stagedToSketch} from './stagedToSketch.js';
 import {appendHistory,normalizeHistoryLimit} from '../commands/historyRetention.js';
 export function createNativeFileActions(set,get,{cloneJson,sketchSettings}){return ({
   exportSketch: (options = {}) => {
-      const { nodes, segments, workingPlane, workingElevation, designTemperature, sourceModel } = get();
+      const { nodes, segments, workingPlane, workingElevation, designTemperature, sourceModel, lastImportDiagnostics } = get();
       const {gridSize,snapToGrid,routeBore,historyLimit}=get();
-      const data = { version: 1, workingPlane, workingElevation, designTemperature, nodes, segments, sourceModel, draftingPreferences:{gridSize,snapToGrid,routeBore,historyLimit} };
+      const data = { version: 1, workingPlane, workingElevation, designTemperature, nodes, segments, sourceModel, sourceDiagnostics:lastImportDiagnostics, draftingPreferences:{gridSize,snapToGrid,routeBore,historyLimit} };
       const json = JSON.stringify(data, null, 2);
       const blob = new Blob([json], { type: 'application/json' });
       const url = URL.createObjectURL(blob);
@@ -27,6 +27,7 @@ export function createNativeFileActions(set,get,{cloneJson,sketchSettings}){retu
           if(data.schema==='inputxml-managed-stage/v1')return get().importStaged(data);
           const nativeSettings=validateNativeSketch(data);
           const prefs=data.draftingPreferences??{};
+          const diagnostics=Array.isArray(data.sourceDiagnostics)?data.sourceDiagnostics.filter(d=>d&&typeof d.message==='string'):[];
           set(state=>({
               history:{past:appendHistory(state.history.past,{...cloneJson({nodes:state.nodes,segments:state.segments,sketchSettings:sketchSettings(state)}),draftingPreferences:{gridSize:state.gridSize,snapToGrid:state.snapToGrid,routeBore:state.routeBore,historyLimit:state.historyLimit},sourceModel:state.sourceModel},state.historyLimit),future:[]},
               nodes: data.nodes,
@@ -40,7 +41,7 @@ export function createNativeFileActions(set,get,{cloneJson,sketchSettings}){retu
               ...nativeSettings,
               transformPreview:null,
               snapNodeId:null,
-              importWarnings: [],lastImportDiagnostics:[],topologyDiagnostics:null,
+              importWarnings: diagnostics.map(d=>d.message),lastImportDiagnostics:diagnostics,topologyDiagnostics:diagnostics.length?diagnostics:null,
           }));
           get().triggerAutoCenter();return true;
       } catch (e) {
@@ -59,7 +60,7 @@ export function createNativeFileActions(set,get,{cloneJson,sketchSettings}){retu
       get().triggerAutoCenter();return result;
   },
   importUxmlText: async text => {
-      const {uxmlToCanonical}=await import('../core/geometry/adapters/uxmlToCanonical.js');
+      const {uxmlToCanonical}=await import('../../core/geometry/adapters/uxmlToCanonical.js');
       const result=uxmlToCanonical(text);
       get().importFromCanonicalGeometry(result.geometry);
       set(s=>({sourceModel:{schema:'uxml-source/v1',rawText:text,notes:result.notes},

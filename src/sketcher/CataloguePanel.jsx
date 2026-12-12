@@ -29,9 +29,19 @@ export function CataloguePanel(){
     const r=type==='PIPE'?resolvePipeSectionFromPackage(q):resolveComponentDimensionFromPackage(q);
     setResult(r.isQualified?{query:q,row:r.row??r.value,source:r.source}:null);setMessage(r.isQualified?'Catalogue match: '+r.source:'No exact catalogue match. Existing model unchanged.');};
   const apply=()=>{if(!id||!result)return;const s=useSketchStore.getState(),seg=s.segments.find(x=>x.id===id);if(!seg)return;
-    const row=result.row,q=result.query,props={...(seg.properties||{}),catalogueRecord:row,propertySource:result.source,catalogueQuery:q};
+    const row=result.row,q=result.query,existing=seg.properties||{};
+    const actualType=String(existing.componentType??existing.type??seg.type??'').toUpperCase();
+    if(actualType!==q.componentType){setMessage('Catalogue family does not match selected component. Select matching geometry or insert an actual component.');return;}
+    const props={...existing,catalogueRecord:row,propertySource:result.source,catalogueQuery:q};
     // Do not silently retype geometry: apply dimensional metadata, not a physical insertion.
-    if(q.componentType==='PIPE'){if(Number.isFinite(row.od_mm))props.od_mm=row.od_mm;if(Number.isFinite(row.wall_mm??row.wt_mm))props.wall_mm=row.wall_mm??row.wt_mm;props.schedule=q.schedule;props.nps=q.nps;}
+    if(q.componentType==='PIPE'){
+      if(Number.isFinite(row.od_mm))props.od_mm=row.od_mm;
+      if(Number.isFinite(row.wall_mm??row.wt_mm))props.wall_mm=row.wall_mm??row.wt_mm;
+      if(Number.isFinite(Number(row.dn))&&Number(row.dn)>0){props.dn_mm=Number(row.dn);props.bore=Number(row.dn);}
+      props.schedule=q.schedule;props.nps=q.nps;
+      // All readers prefer structured pipe fields; keep both dimensional representations consistent.
+      props.pipe={...(existing.pipe||{}),...(Number.isFinite(props.od_mm)?{od_mm:props.od_mm}:{}),...(Number.isFinite(props.wall_mm)?{wall_mm:props.wall_mm}:{}),...(Number.isFinite(props.dn_mm)?{dn_mm:props.dn_mm}:{}),schedule:q.schedule,nps:q.nps};
+    }
     s.updateSegment(id,{properties:props});setMessage('Catalogue record attached to '+id+'; geometry unchanged.');};
   const place=()=>{const s=useSketchStore.getState(),next=placeCatalogueInline(s,id,result,Number(position)/100,facePort);
     if(!next){setMessage('Placement needs matching pipe size, catalogue length, explicit weld-neck face direction (when available) and valid in-pipe ports. No geometry changed.');return;}

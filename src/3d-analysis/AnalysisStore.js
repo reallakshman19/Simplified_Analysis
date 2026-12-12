@@ -688,6 +688,7 @@ export const useAnalysisStore = create((set, get) => ({
       const nodes = {};
       const segments = [];
       const fittingData = {};
+      const importDiagnostics = [];
 
       // Convert sketcher nodes — preserve type (anchor, elbow, tee, free)
       Object.entries(sketchNodes).forEach(([id, node]) => {
@@ -707,7 +708,8 @@ export const useAnalysisStore = create((set, get) => ({
               spring_N_per_mm: node.spring_N_per_mm ?? nodeProps.spring_N_per_mm ?? null,
               gap_mm: node.gap_mm ?? nodeProps.gap_mm ?? null,
               supportTag: textOrEmpty(node.supportTag || nodeProps.supportTag),
-              rawProperties: { ...nodeProps },
+              rawProperties: { ...nodeProps, ...(node.meta?{sketcherSourceMeta:structuredClone(node.meta)}:{}) },
+              ...(node.sourceComponentUid?{sourceComponentUid:node.sourceComponentUid}:{}),
           };
       });
 
@@ -848,7 +850,10 @@ export const useAnalysisStore = create((set, get) => ({
       });
       Object.entries(nodes).forEach(([id, node]) => {
           if (node.type === 'free' && connCount[id] === 1) {
-              nodes[id] = { ...node, type: 'anchor' };
+              const source=sketchNodes[id];
+              if(source.meta?.sourceBranchId||source.meta?.sourceSupportEvidence?.length||source.sourceComponentUid){
+                  importDiagnostics.push({severity:'warn',code:'SOURCE_TERMINAL_RESTRAINT_UNRESOLVED',message:'Source terminal '+id+' remains free; assign the actual boundary condition.'});
+              }else nodes[id] = { ...node, type: 'anchor' }; // legacy authored route convention
           }
       });
 
@@ -859,7 +864,7 @@ export const useAnalysisStore = create((set, get) => ({
           currentParams.deltaT_F = Math.max(0, sketchSettings.designTemperature - (currentParams.installTemp_F ?? 70));
       }
 
-      set({ nodes, segments, fittingData, params: currentParams, importDiagnostics: [] });
+      set({ nodes, segments, fittingData, params: currentParams, importDiagnostics });
       get().runAnalysis();
   },
 

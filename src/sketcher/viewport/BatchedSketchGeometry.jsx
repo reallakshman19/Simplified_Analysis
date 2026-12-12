@@ -7,7 +7,8 @@ import * as THREE from 'three';
 import { useSketchStore } from '../SketcherStore';
 import {WeldNeckBodies,hasWeldNeckBody} from './WeldNeckBodies';
 import {refreshInstanceIndex,indexedInstanceRaycast} from './instancePicking.js';
-import {buildSegmentAdjacency,changedNodePositions,affectedSegmentSlots,nodeSlots} from './renderIndex.js';
+import {previewTransform,commitTransform} from '../commands/transformPreview.js';
+import {buildSegmentAdjacency,changedNodePositions,affectedSegmentSlots,nodeSlots,groupNodeEntries} from './renderIndex.js';
 
 const axisY = new THREE.Vector3(0, 1, 0);
 const silentRaycast = () => {};
@@ -76,7 +77,7 @@ function NodeBatch({ entries, type, is3D, editable, onContext }) {
     const normal=s.workingPlane==='XY'?[0,0,1]:s.workingPlane==='XZ'?[0,1,0]:[1,0,0];
     const plane=new THREE.Plane().setFromNormalAndCoplanarPoint(new THREE.Vector3(...normal),new THREE.Vector3(...start));
     const hit=e.ray.intersectPlane(plane,new THREE.Vector3());
-    drag.current={id,start,normal,plane,offset:hit?new THREE.Vector3(...start).sub(hit):new THREE.Vector3(),saved:false};
+    drag.current={id,start,normal,plane,offset:hit?new THREE.Vector3(...start).sub(hit):new THREE.Vector3(),base:useSketchStore.getState()};
     e.target.setPointerCapture(e.pointerId);
   };
   const move=e=>{
@@ -84,13 +85,22 @@ function NodeBatch({ entries, type, is3D, editable, onContext }) {
     const hit=e.ray.intersectPlane(d.plane,new THREE.Vector3());if(!hit)return;
     const pos=hit.add(d.offset).toArray();const axes=[0,1,2].filter(i=>!d.normal[i]);
     if(e.shiftKey){const [a,b]=axes;if(Math.abs(pos[a]-d.start[a])>=Math.abs(pos[b]-d.start[b]))pos[b]=d.start[b];else pos[a]=d.start[a];}
-    const s=useSketchStore.getState();if(!s.nodes[d.id])return;
-    if(pos.every((v,i)=>Math.abs(v-s.nodes[d.id].pos[i])<1e-8))return;
-    if(!d.saved){s.saveNodePatch([d.id]);d.saved=true;}
-    s.updateNode(d.id,{pos},true);
+    const s=useSketchStore.getState();
+    if(s.nodes!==d.base.nodes||s.segments!==d.base.segments||s.selectedNodeId!==d.id)return;
+    const delta=pos.map((v,i)=>v-d.start[i]);
+    // Direct graphical drag is one connected transaction; do not stretch a rigid port.
+    const preview=previewTransform(s,{kind:'translate',delta,preserveRigid:true,source:'node-drag'});
+    useSketchStore.setState({transformPreview:preview});
   };
-  const up=e=>{if(!drag.current)return;e.stopPropagation();drag.current=null;e.target.releasePointerCapture(e.pointerId);};
-  const handlers=editable?{raycast:indexedInstanceRaycast,onPointerDown:down,onPointerMove:move,onPointerUp:up,onPointerCancel:()=>{drag.current=null;},onPointerOver:e=>{const id=idAt(e);if(id){e.stopPropagation();useSketchStore.getState().setSnapNodeId(id);}},onPointerOut:e=>{const s=useSketchStore.getState();if(s.snapNodeId===idAt(e))s.setSnapNodeId(null);},onContextMenu:e=>{const id=idAt(e);if(id){e.stopPropagation();const s=useSketchStore.getState();s.setSelectedItems({nodes:[],segments:[]});s.setSelectedNodeId(id);onContext?.(e,'node');}}}:{raycast:silentRaycast};
+  const cancel=()=>{drag.current=null;const s=useSketchStore.getState();if(s.transformPreview?.command.source==='node-drag')useSketchStore.setState({transformPreview:null});};
+  const up=e=>{if(!drag.current)return;e.stopPropagation();drag.current=null;e.target.releasePointerCapture(e.pointerId);
+    const s=useSketchStore.getState(),p=s.transformPreview;
+    if(p?.command.source!=='node-drag')return;
+    const next=commitTransform(s,p);
+    if(next){const warnings=p.supportIds.length?['Graphical move changed '+p.supportIds.length+' support locations; restraint definitions were not changed.']:[];useSketchStore.setState({...next,...(warnings.length?{importWarnings:[...s.importWarnings,...warnings]}:{})});}
+    else useSketchStore.setState({transformPreview:null});
+  };
+  const handlers=editable?{raycast:indexedInstanceRaycast,onPointerDown:down,onPointerMove:move,onPointerUp:up,onPointerCancel:cancel,onPointerOver:e=>{const id=idAt(e);if(id){e.stopPropagation();useSketchStore.getState().setSnapNodeId(id);}},onPointerOut:e=>{const s=useSketchStore.getState();if(s.snapNodeId===idAt(e))s.setSnapNodeId(null);},onContextMenu:e=>{const id=idAt(e);if(id){e.stopPropagation();const s=useSketchStore.getState();s.setSelectedItems({nodes:[],segments:[]});s.setSelectedNodeId(id);onContext?.(e,'node');}}}:{raycast:silentRaycast};
   return <instancedMesh key={entries.length} ref={mesh} args={[undefined,undefined,entries.length]} {...handlers}>
     {type==='anchor'?<tetrahedronGeometry args={[size*1.5,0]}/>:type==='support'?<boxGeometry args={[size*1.5,size*1.5,size*1.5]}/>:type==='guide'?<cylinderGeometry args={[size,size,size*2,8]}/>:<sphereGeometry args={[size,8,6]}/>}
     <meshBasicMaterial/>
@@ -130,12 +140,14 @@ function PipeBatch({ entries, nodes, adjacency, editable, onContext }) {
     <cylinderGeometry args={[1,1,1,8]}/><meshBasicMaterial/>
   </instancedMesh>;
 }
-export function BatchedSketchGeometry({nodes,segments,is3D,editable,onContext}){
+export const BatchedSketchGeometry=React.memo(function BatchedSketchGeometry({nodes,segments,is3D,editable,onContext}){
   const gridSize=useSketchStore(s=>s.gridSize);
   // This radius is a display symbol, not an inferred engineering diameter.
   const schematicRadius=gridSize*.4;
-  const groups=useMemo(()=>{const g={};for(const entry of Object.entries(nodes)){const type=entry[1].type||'free';(g[type]??=[]).push(entry);}return g;},[nodes]);
-  const elbowGroups=useMemo(()=>is3D?sourceElbowRenderGroups(segments,nodes):null,[segments,nodes,is3D]);
+  const grouped=useRef(null);
+  const groups=useMemo(()=>{const next=groupNodeEntries(nodes,grouped.current);grouped.current=next;return next.groups;},[nodes]);
+  const elbowSegments=useMemo(()=>segments.filter(s=>s.properties?.sourceElbowArc||s.properties?.editedElbowArc),[segments]);
+  const elbowGroups=useMemo(()=>is3D?sourceElbowRenderGroups(elbowSegments,nodes):null,[elbowSegments,nodes,is3D]);
   // Preserve pipe instance-array identity when an elbow pose changes but its
   // physical/schematic membership does not.
   const elbowMembership=elbowGroups?[...elbowGroups.ids].join('\u0000'):'';
@@ -147,4 +159,4 @@ export function BatchedSketchGeometry({nodes,segments,is3D,editable,onContext}){
     return {id:s.id,startNode:s.startNode,endNode:s.endNode,radius:segmentVisualRadius(s,is3D,schematicRadius),unknownOD:is3D&&!(od>0&&Number.isFinite(od)),fitting:(s.properties?.type??s.type)==='FITTING_LEG'};
   }),[pipeSegments,is3D,schematicRadius]);
   return <group>{Object.entries(groups).map(([type,entries])=><NodeBatch key={type+':'+entries.length} {...{entries,type,is3D,editable,onContext}}/>)}{pipes.length>0&&<PipeBatch key={pipes.length} entries={pipes} nodes={nodes} adjacency={adjacency} editable={editable} onContext={onContext}/>}<WeldNeckBodies segments={wnSegments} {...{nodes,editable,onContext}}/>{elbowGroups&&<SourceElbowBodies groups={elbowGroups.groups} {...{editable,onContext}}/>}</group>;
-}
+});

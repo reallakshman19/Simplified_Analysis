@@ -26,3 +26,26 @@ export function nodeSlots(previous,current){
   current.forEach(([,n],i)=>{const p=previous[i][1].pos;if(p!==n.pos&&p.some((v,j)=>v!==n.pos[j]))changed.push(i);});
   return changed;
 }
+
+// Reuse render groups and their slot layout across known coordinate-only edits.
+// Unknown transitions or changed node types rebuild from the authoritative graph.
+export function groupNodeEntries(nodes,previous){
+  const dirty=previous?knownNodeChanges(previous.nodes,nodes):null;
+  if(dirty!==null&&dirty.every(id=>nodes[id]&&previous.nodes[id]&&(nodes[id].type||'free')===(previous.nodes[id].type||'free'))){
+    if(!dirty.length)return previous;
+    const groups={...previous.groups},copies=new Set();
+    for(const id of dirty){
+      const type=nodes[id].type||'free',slot=previous.slots.get(id);
+      if(slot===undefined)return groupNodeEntries(nodes,null);
+      if(!copies.has(type)){groups[type]=groups[type].slice();copies.add(type);}
+      groups[type][slot]=[id,nodes[id]];
+    }
+    return {nodes,groups,slots:previous.slots};
+  }
+  const groups={},slots=new Map();
+  for(const entry of Object.entries(nodes)){
+    const type=entry[1].type||'free',group=groups[type]??(groups[type]=[]);
+    slots.set(entry[0],group.length);group.push(entry);
+  }
+  return {nodes,groups,slots};
+}
