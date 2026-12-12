@@ -1,0 +1,44 @@
+# PR52 work report — Sketcher physical-port Auto Connect
+
+## 0. PR Mission Control
+| Field | Value |
+|---|---|
+| Mission | AC01–AC05, Sketcher only |
+| Source task | Owner 3.2 mm gap; reuse XML229 |
+| PR | #52 draft, unmerged |
+| Branch | fix/sketcher-physical-port-autoconnect |
+| Base | 9897e664abbe2dcecc2abfad7cfa518f66d4b7db |
+| Production HEAD | e04b6b5dfe9a783a01cd98458d896a7e347b67c5 |
+| Current stage | Stage 2 — implementation and source replay |
+| Last completed | Stage 1 — source audit/mission initialization |
+| Engineering status | Core implemented; actual source replay; browser and missing-junction work outstanding |
+| Exact next action | Reconstruct explicit missing TEE/OLET ports and verify real browser |
+
+### Handover in 60 seconds
+Core resolver/worker/settings/history/source remap implemented. 14/14 resolver checks; 682/682 gaskets and 2164 rigid span lengths unchanged; 1 actual raw-source joint closed; no span lost. Exact screenshot model unavailable; 210 missing target junction references and 4 missing source ports require separate geometry reconstruction, not tolerance adjustment.
+
+## 1. Mission and Engineering Intent
+Physical gasket thickness is not an open joint. Close actual compatible gaps while preserving finite components, restraints, source ownership, and UI responsiveness. No solver changes, no merge, no artificial gates. All engineering tolerances exposed in Sketcher settings.
+
+## 2. Mission Status
+| Item | Priority | Status | Stage | Evidence |
+|---|---|---|---|---|
+| AC01 | P0 | IMPLEMENTED | 2 | 682 actual gasket lengths preserved; legacy all routes pending |
+| AC02 | P0 | IN_PROGRESS | 2 | Indexed compatible ports; missing junction reconstruction pending |
+| AC03 | P0 | VALIDATED | 2 | 14 direct resolver checks; ASIM length invariants |
+| AC04 | P0 | IMPLEMENTED | 2 | Worker, toolbar, native persistence code; browser pending |
+| AC05 | P0 | IN_PROGRESS | 2 | Full source replay and controlled scaling; real browser pending |
+
+## 3. Engineering Item Register
+| ID | Type | Priority | Status | Summary | Current PR? |
+|---|---|---|---|---|---|
+| ISS-001 | Defect | P0 | IMPLEMENTED | proximity remap deletes short spans; replaced |
+| ISS-002 | Defect | P0 | IMPLEMENTED | omitted source custody; pass/remap sourceModel |
+| ISS-003 | Defect | P0 | INVESTIGATING | missing source TEE/OLET physical port geometry |
+| RISK-001 | Risk | P0 | INVESTIGATING | cross-branch/legacy port ownership and terminal evidence |
+| RISK-002 | Risk | P0 | INVESTIGATING | actual browser history/save/worker behavior unverified |
+| DEC-001 | Decision | P0 | ACCEPTED | native JS port of XML229, configurable settings |
+| QST-001 | Question | P0 | INVESTIGATING | exact live screenshot vs raw source 21 nodes/20 segments difference |
+
+## Evidence and next action
+See agents/onboard-ir/PR52/ASIM_R01_EVIDENCE.md, CONCEPT_NOTE.md and stage prompts. No merge. Current work report renamed from PR_PENDING at Stage 2.
