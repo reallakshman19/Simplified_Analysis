@@ -77,6 +77,8 @@ function normalizeSegment(segment = {}, index = 0) {
     startNode: text(segment.startNode),
     endNode: text(segment.endNode),
     length_mm,
+    materialLength_mm: segment.physicalMemberLength?.basis==='LIVE_SOURCE_BEND_ARC'?finite(segment.physicalMemberLength.materialLengthMm,length_mm):length_mm,
+    materialLengthBasis: segment.physicalMemberLength?.basis==='LIVE_SOURCE_BEND_ARC'?'LIVE_SOURCE_BEND_ARC':'LIVE_PORT_CHORD',
     axis: text(segment.axis, 'UNSPECIFIED'),
 
     placement: {

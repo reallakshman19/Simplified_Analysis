@@ -8,13 +8,13 @@
 | PR | #50 draft, open; no merge approved |
 | Branch | feat/sketcher-professional-asim |
 | Base | 301dc274fd44a316eb3d3ca05b95cf0b70e064aa |
-| Production HEAD | R13–M commit, exact head in PR metadata |
-| Stage | R13–M production (partial) |
+| Production HEAD | R14–N commit; exact head in PR metadata |
+| Stage | R14–N grouped production (partial) |
 | Last completed | 5 scoped source checks; 100 chunk edits, 20 connected typed moves/undo, batch attachment, connected extraction |
 | Engineering status | 1077/1331 supports connected; 368/386 elbows; 58 straight-pipe numerical cases passed; integrated browser and multi-family solver pending |
-| Exact next action | Inspect exact-head browser/solver evidence, complete actual source and multi-family workflows |
+| Exact next action | Inspect exact-head browser and sparse numerical evidence; complete source reconciliation and actual multi-family analysis |
 
-Handover in 60 seconds: R13–M bounded label candidate construction, fixed-end length edit, live source support custody, measured mass assignment and indexed analysis support derivation. Browser and full multi-family validation incomplete. No merge.
+Handover in 60 seconds: R14–N schematic navigation choice, sparse group previews, new split pipe command, source custody diagnostics, physical arc material length and faster sparse elimination. R10/R11 browser suites 8/8, full 50k responsiveness and ten-family proof incomplete. No merge.
 
 ## 1. Mission and engineering intent
 Provide a professional editable 3D and orthographic model without creating independent geometry or altering analysis methods. Use true source data, no mock substitutions. Missing engineering data should remain visible as warnings. Preserve existing PCFX and analysis transfer, and avoid a parallel catalogue. PR49 is independent (one commit ahead of main, no Sketcher files changed). Non-goals: solver rewrite, qualification infrastructure, cosmetic-only patch, merge without owner approval.
@@ -180,3 +180,7 @@ Parent 62ba85fc7bacb038e78bc533971142b7bfab573a. Branch isolation submits actual
 
 ## R13–M grouped production increment
 Parent 5cf941385fc516653a52265e3107a0049d181d97. Selected-only labels now bound candidate work before object allocation; disabled labels avoid candidate work. Precise straight-pipe length edit fixes an explicitly chosen live port and uses the connected rigid closure with sparse undo. Live support custody differentiates connected, unattached, missing/duplicate and assigned restraint; inspector navigation added. Explicit measured complete-body mass assignment with cited profile/density and prior weight restoration; actual 3D model contract retains weightIncludesBody and suppresses duplicated pipe metal in segmentMass. Shared incident support index avoids full-span scan per support. Five scoped tests authored; actual full-model browser timing and integrated 58-family scenarios remain outstanding. Source profiles not fabricated. No merge.
+
+
+## R14–N grouped production increment
+Parent ffad6779809f6851a587decc0cb30700d92800a8. R10/R11 completed CI both 8/8 targeted Chromium, 314 general, 57 release browser, 89/93 targeted source tests. 50k spatial mixed action p95 wall 4110/3117 ms, post-action RAF 33.3/650 ms; unstable timing and full-model responsiveness not solved. R14 adds explicit schematic viewport mode, all translation previews sparse until commit, insertion of a shared port on a straight pipe with retained source/mass and undo, source support custody warnings in analytical input, physical source arc length for mass accounting distinct from analytical chord, indexed exact min-degree sparse elimination and core automatic dense/sparse choice for native frame support loads. PCD frame method unchanged. Full curve stiffness remains chord idealization; actual 254 supports/256 refs unresolved without source evidence, 18 elbow source deficiencies and 58 multi-family integrated cases open. Five tests authored; native CI not yet executed. No merge.

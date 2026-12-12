@@ -64,7 +64,7 @@ function solve(engine, geometry, acceleration, springsAt) {
   const springs = Object.fromEntries(ROT.map((k) => [k, SOFT_ROTATION_NMM_PER_RAD]));
   const nodeOverrides = Object.fromEntries(springsAt.map((id) => [id, { springs }]));
   // Weight case only: E, no thermal strain, no density (each segment carries its own mass).
-  return engine.solve(geometry, { accelerationMmS2: acceleration, modulusMPa: E_MPA, thermalStrain: 0, thermalEnabled: false, fluidDensityKgM3: 0, insulationMm: 0, linearSolver: 'dense', nodeOverrides });
+  return engine.solve(geometry, { accelerationMmS2: acceleration, modulusMPa: E_MPA, thermalStrain: 0, thermalEnabled: false, fluidDensityKgM3: 0, insulationMm: 0, linearSolver: engine===SIMPLIFIED_FRAME_ENGINE?'auto':'dense', nodeOverrides });
 }
 
 /** Frame input shared by every frame case: the weight case here, the heat case in nozzleFrameLoads.js. */

@@ -94,7 +94,7 @@ jobs:
         if: always()
         continue-on-error: true
         run: |
-          node --test tests/sketcher-viewport-math.test.js tests/sketcher-drafting-coordinates.test.js tests/sketcher-production-import.test.js tests/sketcher-r6-production.test.js tests/sketcher-r9-production.test.js tests/sketcher-r10-production.test.js tests/sketcher-r11-production.test.js tests/sketcher-r12-production.test.js tests/sketcher-r13-production.test.js
+          node --test tests/sketcher-viewport-math.test.js tests/sketcher-drafting-coordinates.test.js tests/sketcher-production-import.test.js tests/sketcher-r6-production.test.js tests/sketcher-r9-production.test.js tests/sketcher-r10-production.test.js tests/sketcher-r11-production.test.js tests/sketcher-r12-production.test.js tests/sketcher-r13-production.test.js tests/sketcher-r14-production.test.js
           npm run check:e2e -- e2e/sketcher-asim-viewport.spec.js e2e/sketcher-production-workflows.spec.js --project=chromium --workers=1 --retries=0
       - run: npm run build
 

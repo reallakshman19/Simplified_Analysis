@@ -1,3 +1,4 @@
+import {physicalMemberLength} from '../sketcher/adapters/physicalMemberLength.js';
 import {analysisProperties} from '../sketcher/adapters/analysisProperties.js';
 import { create } from 'zustand';
 import { getSIFData } from './GC3DSIFEngine.js';
@@ -845,6 +846,7 @@ export const useAnalysisStore = create((set, get) => ({
               masterDbVersion,
               masterDbProvenance,
               rawProperties: { ...props },
+              physicalMemberLength: physicalMemberLength(seg,sketchNodes),
           };
 
           segments.push(gcSeg);
