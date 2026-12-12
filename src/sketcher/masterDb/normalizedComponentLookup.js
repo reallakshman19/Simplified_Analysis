@@ -1,6 +1,7 @@
 import {numericNps} from './normalizedFlangeLookup.js';
 const number=v=>typeof v==='number'&&Number.isFinite(v)&&v>0?v:null;
-const dimension=(row,key)=>{const field=row.dimensions?.[key];return field&&['SOURCE_VALUE','DERIVED_VALUE'].includes(field.basis)?number(field.value):null;};
+const tagged=field=>field&&['SOURCE_VALUE','DERIVED_VALUE'].includes(field.basis)?number(field.value):null;
+const dimension=(row,key)=>tagged(row.dimensions?.[key]);
 export function resolveNormalizedComponent(query,dataset){
  const type=query.componentType,match=(dataset?.rows||[]).filter(r=>(r.componentType==='VALVE'?'VALVE_'+r.valveType:r.subtype??r.componentType)===type&&numericNps(r.nps)===Number(query.nps)&&
  (type.startsWith('VALVE_')?String(r.classRating)===String(query.rating)&&r.facing===query.facing:String(r.schedule)===String(query.schedule)));
@@ -10,7 +11,7 @@ export function resolveNormalizedComponent(query,dataset){
    od_mm:number(r.odMm)??dimension(r,'odMm'),wall_mm:number(r.wallMm)??dimension(r,'wallMm'),
    c2e_mm:dimension(r,'centerToEndMm'),branchC2e_mm:dimension(r,'branchCenterToEndMm'),overCap_mm:dimension(r,'overCapMm'),developedLength_mm:dimension(r,'developedLengthMm'),
    faceToFace_mm:faceKey?dimension(r,faceKey):null,height_mm:dimension(r,'heightMm'),handwheelDiameter_mm:dimension(r,'handwheelDiaMm'),
-   componentWeight_kg:number(r.weights?.weightKg?.value)??number(r.weights?.rfRtjKg?.value),dataStatus:r.dataStatus};
+   componentWeight_kg:tagged(r.weights?.weightKg)??tagged(r.weights?.[query.facing==='BW'?'buttWeldKg':'rfRtjKg']),dataStatus:r.dataStatus};
  return {query,row,source:r.source+' @ '+dataset.upstreamCommit.slice(0,8)};
 }
 const loaders={PIPE:()=>import('./data/PIPE.json'),ELBOW_90:()=>import('./data/ELBOW_90.json'),TEE_STRAIGHT:()=>import('./data/TEE_STRAIGHT.json'),CAP:()=>import('./data/CAP.json'),VALVE_GATE:()=>import('./data/VALVE_GATE.json')};

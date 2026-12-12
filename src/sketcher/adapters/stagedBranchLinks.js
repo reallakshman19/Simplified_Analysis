@@ -7,7 +7,9 @@ export function reconcileStagedLinks(nodes,segments,branches,records){
   for(const b of branches)add(b.name,{branchId:b.id});
   for(const r of records)for(const ref of new Set([r.raw.attributes?.REF,r.raw.attributes?.NAME,r.name,r.sourceUid]))add(ref,{branchId:r.branchId,recordId:r.id});
   for(const [id,n] of Object.entries(nodes))if(connected.has(id))coords.set(n.meta.sourceBranchId+'|'+n.pos.join('|'),id);
-  const byRecord=new Map(records.map(r=>[r.id,r])),bySegment=new Map(segments.map(s=>[s.id,s]));
+  const byRecord=new Map(records.map(r=>[r.id,r])),bySegment=new Map(segments.map(s=>[s.id,s])),portsByBranch=new Map();
+  for(const [id,n] of Object.entries(nodes)){if(!connected.has(id))continue;const b=n.meta.sourceBranchId;const ports=portsByBranch.get(b)||[];ports.push(id);portsByBranch.set(b,ports);}
+  function referencedPorts(target){if(!target.recordId)return portsByBranch.get(target.branchId)||[];const ids=new Set();for(const id of byRecord.get(target.recordId)?.entityIds||[]){if(connected.has(id))ids.add(id);const seg=bySegment.get(id);if(seg){ids.add(seg.startNode);ids.add(seg.endNode);}}return [...ids];}
   const find=id=>{let p=id;while(parent.has(p))p=parent.get(p);return p;};
   for(const b of branches)for(const [rk,pk] of [['HREF','HPOS'],['TREF','TPOS']]){
     const ref=b.attributes?.[rk],p=key(b.attributes?.[pk]);if(!ref)continue;
@@ -20,7 +22,7 @@ export function reconcileStagedLinks(nodes,segments,branches,records){
       const t=targets[0],a=coords.get(b.id+'|'+p),z=coords.get(t.branchId+'|'+p);
       const allowed=!t.recordId||byRecord.get(t.recordId)?.entityIds.some(id=>id===z||[bySegment.get(id)?.startNode,bySegment.get(id)?.endNode].includes(z));
       if(a&&z&&allowed){const ra=find(a),rz=find(z);if(ra!==rz)parent.set(rz,ra);Object.assign(row,{status:'exact',sourceNode:a,targetNode:z,targetBranchId:t.branchId});}
-      else {row.status='coordinate-or-port-mismatch';Object.assign(row,{targetBranchId:t.branchId,targetRecordId:t.recordId??null,sourcePortCoordinate:p.split('|').map(Number),sourceNode:a??null,targetNode:z??null,explicitTargetPortMatches:!!allowed});}
+      else {row.status='coordinate-or-port-mismatch';Object.assign(row,{targetBranchId:t.branchId,targetRecordId:t.recordId??null,sourcePortCoordinate:p.split('|').map(Number),sourceNode:a??null,targetNode:z??null,explicitTargetPortMatches:!!allowed});const source=row.sourcePortCoordinate;row.nearestReferencedPorts=referencedPorts(t).map(id=>({id,pos:nodes[id].pos,distanceMm:Math.hypot(...nodes[id].pos.map((v,i)=>v-source[i]))})).sort((a,b)=>a.distanceMm-b.distanceMm||a.id.localeCompare(b.id)).slice(0,3);}
     }else if(targets.length>1){row.status='ambiguous';row.candidateTargets=targets.map(({branchId,recordId})=>({branchId,recordId:recordId??null}));}
     links.push(row);
   }
@@ -31,6 +33,6 @@ export function reconcileStagedLinks(nodes,segments,branches,records){
   for(const s of segments){s.startNode=find(s.startNode);s.endNode=find(s.endNode);}
   for(const r of records)r.entityIds=[...new Set(r.entityIds.map(id=>find(id)))];
   // Original endpoint IDs remain provenance; canonical IDs refer to the live graph.
-  for(const link of links){if(link.sourceNode)link.canonicalSourceNode=find(link.sourceNode);if(link.targetNode)link.canonicalTargetNode=find(link.targetNode);}
+  for(const link of links){if(link.sourceNode)link.canonicalSourceNode=find(link.sourceNode);if(link.targetNode)link.canonicalTargetNode=find(link.targetNode);if(link.nearestReferencedPorts)for(const port of link.nearestReferencedPorts)port.canonicalId=find(port.id);}
   return links;
 }

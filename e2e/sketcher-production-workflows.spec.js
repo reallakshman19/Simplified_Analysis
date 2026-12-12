@@ -48,6 +48,13 @@ test('full ASIM through production file import',async({page},testInfo)=>{
   await page.getByRole('button',{name:'Undo edit'}).click();
   expect(await page.evaluate(()=>{const s=window.__SIMPLIFIED_ANALYSIS_SKETCHER_STORE__.getState();return JSON.stringify({nodes:s.nodes,segments:s.segments});})).toBe(graphBefore);
   await mixedOperations(page,testInfo,'B0','ASIM');
+  const commands=page.getByRole('button',{name:'Commands',exact:true});if(await commands.getAttribute('aria-pressed')!=='true')await commands.click();
+  const [download]=await Promise.all([page.waitForEvent('download'),page.getByTitle('Save Sketch to JSON').click()]);
+  const saved=await download.path();expect(saved).toBeTruthy();
+  await page.getByTestId('sketcher-native-file-input').setInputFiles(saved);
+  await expect(page.getByTestId('sketcher-view-hud')).toContainText('3146 segments');
+  expect(await page.evaluate(()=>{const s=window.__SIMPLIFIED_ANALYSIS_SKETCHER_STORE__.getState();return JSON.stringify({nodes:s.nodes,segments:s.segments});})).toBe(graphBefore);
+  await testInfo.attach('ASIM-native-save-reopen',{body:await page.screenshot(),contentType:'image/png'});
 });
 
 test('native Sketcher offset reroute preview and topology undo/redo',async({page},testInfo)=>{

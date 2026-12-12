@@ -20,7 +20,7 @@ export function sourceOrientationFrame(text){
 }
 export function supportEvidence(record){
   const a=record.raw?.attributes||{};
-  return {recordId:record.id,kind:a.SUPPORT_KIND||a.SUPPORT_TYPE||null,orientation:a.ORI??null,frame:sourceOrientationFrame(a.ORI),nodeType:a.NODETYPE??null,gap:a.NODEGAP??null,stiffness:a.NODESTIFF??null,friction:a.NODEFRICTION??null};
+  return {recordId:record.id,kind:a.SUPPORT_KIND||a.SUPPORT_TYPE||null,sourceType:a.SUPPORT_TYPE||null,mapperKind:a.SUPPORT_MAPPER_KIND||null,tag:a.SUPPORT_TAG||null,sourceFunction:a.MDSSUPPFUNC||null,sourceSpecification:a.MDSSUPPTYPE||null,orientation:a.ORI??null,frame:sourceOrientationFrame(a.ORI),nodeType:a.NODETYPE??null,gap:a.NODEGAP??null,stiffness:a.NODESTIFF??null,friction:a.NODEFRICTION??null,restraintAssignment:'UNRESOLVED_SOURCE_FUNCTION'};
 }
 // Exact 90-degree tangent construction from explicit source vertex and ports.
 // Do not interpret nominal bore as OD, a zero source RADI as a radius, or

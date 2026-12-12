@@ -294,3 +294,28 @@ test('actual upstream normalized component data across five families',()=>{
  }
  assert.equal(cases,30);
 });
+
+test('actual ASIM source support function and explicit mismatch port evidence',()=>{
+ const source=JSON.parse(readFileSync(new URL('../benchmarks/ATTRIBUTE-AML_ASIM-1835_managed_stage_enriched_stage.json',import.meta.url),'utf8')),g=stagedToSketch(source);
+ const supports=Object.values(g.nodes).flatMap(n=>n.meta?.sourceSupportEvidence||[]);
+ assert.equal(supports.length,1331);
+ assert.equal(supports.filter(x=>x.sourceType==='REST').length,769);
+ assert.equal(supports.filter(x=>x.sourceType==='GUIDE').length,136);
+ assert.equal(supports.filter(x=>x.sourceType==='LINESTOP').length,46);
+ assert.equal(supports.filter(x=>x.sourceType==null).length,378);
+ assert.ok(supports.every(x=>x.restraintAssignment==='UNRESOLVED_SOURCE_FUNCTION'));
+ const links=g.sourceModel.links.filter(l=>l.status==='coordinate-or-port-mismatch');
+ assert.equal(links.length,228);
+ for(const l of links)for(const port of l.nearestReferencedPorts||[]){
+   assert.ok(g.nodes[port.canonicalId]);
+   assert.equal(port.distanceMm,Math.hypot(...port.pos.map((v,i)=>v-l.sourcePortCoordinate[i])));
+ }
+});
+test('coordinate-only branch membership index remains identical and scoped positions update',()=>{
+ const source=JSON.parse(readFileSync(new URL('../benchmarks/ATTRIBUTE-AML_ASIM-1835_managed_stage_enriched_stage.json',import.meta.url),'utf8')),g=stagedToSketch(source);
+ const index=branchIndex(g.nodes,g.segments,g.sourceModel),b=[...index.values()].find(x=>x.segmentIds.size);
+ const moved=translateSelectedNodes({...g,selectedItems:branchSelection(index,b.id)},[1,2,3]);
+ assert.equal(branchIndex(moved.nodes,g.segments,g.sourceModel),index);
+ const scope=scopedGraph(moved.nodes,g.segments,g.sourceModel,b.id);
+ for(const id of b.nodeIds)assert.equal(scope.nodes[id],moved.nodes[id]);
+});

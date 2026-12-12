@@ -1,3 +1,4 @@
+const cloneJson=value=>JSON.parse(JSON.stringify(value??null));
 import {buildMasterDbSegmentProperties,findSketcherMasterComponentRow} from '../masterDb/sketcherMasterComponentDb.js';
 function finiteOrNull(value){const parsed=Number(value);return Number.isFinite(parsed)?parsed:null;}
 function vectorLengthMm(a, b) {

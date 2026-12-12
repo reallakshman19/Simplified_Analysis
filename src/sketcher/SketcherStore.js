@@ -2,13 +2,11 @@ import {createNativeFileActions} from './adapters/createNativeFileActions.js';
 import {createMasterDbActions} from './commands/createMasterDbActions.js';
 import {recordNodeChanges} from './commands/nodeChanges.js';
 import {updateSegmentTransaction} from './commands/segmentTransactions.js';
-import {validateNativeSketch} from './adapters/nativeSketchFile.js';
 import {createHistoryActions} from './commands/createHistoryActions.js';
 import {appendHistory,normalizeHistoryLimit} from './commands/historyRetention.js';
 import { create } from 'zustand';
 import { routePipe } from './commands/routeTransaction.js';
 import {captureNodePatch,validNodeUpdate} from './commands/nodePatchHistory.js';
-import { stagedToSketch } from './adapters/stagedToSketch.js';
 import { resolveDraftingTarget as resolveDraftTarget } from './commands/draftingCoordinates.js';
 import { useAppStore } from '../store/appStore.js';
 import { resolveEngineeringSettings } from '../core/settings/resolveEngineeringSettings.js';
@@ -18,10 +16,6 @@ import { convertSelectedNodeToBend, convertSelectedNodeToTee, convertSelectedNod
 import { exportSketchGraphToPCFX, importPCFXToSketchGraph, validatePCFXRoundtrip } from '../core/pcfx/pcfxRoundtripAdapter.js';
 import { serializePCFX, parsePCFXText, downloadTextFile, makePCFXFilename } from '../core/pcfx/pcfxFileUtils.js';
 import { convertViewerComponentsToSketcher } from './adapters/viewerToSketcherAdapter.js';
-import {
-  buildMasterDbSegmentProperties,
-  findSketcherMasterComponentRow,
-} from './masterDb/sketcherMasterComponentDb.js';
 
 
 function cloneJson(value) {
@@ -34,11 +28,6 @@ function sketchSettings({ workingPlane, workingElevation, designTemperature }) {
 
 function sketchGraph({ nodes, segments, sourceModel }) {
   return { nodes, segments, sourceModel: sourceModel ?? null };
-}
-
-function finiteOrNull(value) {
-  const parsed = Number(value);
-  return Number.isFinite(parsed) ? parsed : null;
 }
 
 const SKETCH_MATERIAL_MAP = Object.freeze({
