@@ -75,7 +75,7 @@ if (fs.existsSync(sketcherStorePath)) {
 console.log('\nChecking SketcherTab for PCFX buttons...');
 const sketcherTabPath = path.join(repoRoot, 'src/sketcher/SketcherTab.jsx');
 if (fs.existsSync(sketcherTabPath)) {
-  const tabCode = fs.readFileSync(sketcherTabPath, 'utf-8');
+  const tabCode = fs.readFileSync(sketcherTabPath, 'utf-8') + fs.readFileSync(path.join(repoRoot, 'src/sketcher/SketcherToolbar.jsx'), 'utf-8');
   check(tabCode.includes('sketcher-export-pcfx'), 'SketcherTab has sketcher-export-pcfx testid');
 } else {
   check(false, 'SketcherTab.jsx exists');

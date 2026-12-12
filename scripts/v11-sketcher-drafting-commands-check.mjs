@@ -59,7 +59,7 @@ if (fs.existsSync(storePath)) {
 // Check 4: SketcherTab.jsx integration
 const tabPath = path.join(rootDir, 'src/sketcher/SketcherTab.jsx');
 if (fs.existsSync(tabPath)) {
-  const content = fs.readFileSync(tabPath, 'utf-8');
+  const content = fs.readFileSync(tabPath, 'utf-8') + fs.readFileSync(path.join(rootDir, 'src/sketcher/SketcherToolbar.jsx'), 'utf-8');
   check(content.includes('data-testid="sketcher-convert-bend"'), 'sketcher-convert-bend button exists');
   check(content.includes('TopologyDiagnosticsPanel'), 'TopologyDiagnosticsPanel imported');
 } else {

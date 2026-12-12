@@ -77,6 +77,8 @@ function normalizeSegment(segment = {}, index = 0) {
     startNode: text(segment.startNode),
     endNode: text(segment.endNode),
     length_mm,
+    materialLength_mm: segment.physicalMemberLength?.basis==='LIVE_SOURCE_BEND_ARC'?finite(segment.physicalMemberLength.materialLengthMm,length_mm):length_mm,
+    materialLengthBasis: segment.physicalMemberLength?.basis==='LIVE_SOURCE_BEND_ARC'?'LIVE_SOURCE_BEND_ARC':'LIVE_PORT_CHORD',
     axis: text(segment.axis, 'UNSPECIFIED'),
 
     placement: {
@@ -128,6 +130,7 @@ function normalizeSegment(segment = {}, index = 0) {
     },
 
     component: {
+      weightIncludesBody: (segment.component?.weightIncludesBody ?? segment.properties?.component?.weightIncludesBody) === true,
       componentWeight_kg: finite(segment.component?.componentWeight_kg ?? segment.properties?.component?.componentWeight_kg ?? segment.componentWeight_kg, null),
       componentLength_mm: finite(segment.component?.componentLength_mm ?? segment.properties?.component?.componentLength_mm ?? segment.componentLength_mm, null),
     },

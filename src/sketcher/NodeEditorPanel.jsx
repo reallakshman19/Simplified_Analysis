@@ -1,4 +1,8 @@
+import {SupportPortAttachment} from './SupportPortAttachment.jsx';
 import React from 'react';
+import {NodeCoordinateEditor} from './NodeCoordinateEditor.jsx';
+import {SourceSupportAttachmentPanel} from './SourceSupportAttachmentPanel.jsx';
+import {connectionIndex} from './commands/connectionIndex.js';
 import { AlertTriangle, CheckCircle2, MapPin, X } from 'lucide-react';
 import { useSketchStore } from './SketcherStore';
 import { pipeAxesAt, resolveRestraint } from '../3d-analysis/model/supportPresets.js';
@@ -26,21 +30,7 @@ export const NodeEditorPanel = () => {
 
   const node = nodes[selectedNodeId];
 
-  const connCount = segments.filter(
-    (s) => s.startNode === selectedNodeId || s.endNode === selectedNodeId,
-  ).length;
-
-  const handleCoordChange = (axis, value) => {
-    const numVal = Number(value);
-    if (Number.isNaN(numVal)) return;
-
-    const newPos = [...node.pos];
-    if (axis === 'x') newPos[0] = numVal;
-    if (axis === 'y') newPos[1] = numVal;
-    if (axis === 'z') newPos[2] = numVal;
-
-    updateNode(selectedNodeId, { pos: newPos });
-  };
+  const connCount = connectionIndex(segments).byNode.get(selectedNodeId)?.length??0;
 
   const handleTypeChange = (e) => {
     updateNode(selectedNodeId, { type: e.target.value });
@@ -85,23 +75,7 @@ export const NodeEditorPanel = () => {
       </div>
 
       <div className="p-3 space-y-2.5">
-        <div className="grid grid-cols-3 gap-1.5">
-          {[
-            ['X', 0, 'x'],
-            ['Y', 1, 'y'],
-            ['Z', 2, 'z'],
-          ].map(([label, idx, axis]) => (
-            <label key={axis} className="grid gap-1">
-              <span className="ws-label">{label} (mm)</span>
-              <input
-                type="number"
-                value={node.pos[idx]}
-                onChange={(e) => handleCoordChange(axis, e.target.value)}
-                className="ws-input w-full font-mono py-1 px-1.5"
-              />
-            </label>
-          ))}
-        </div>
+        <NodeCoordinateEditor key={selectedNodeId} nodeId={selectedNodeId} position={node.pos}/>
 
         <label className="grid gap-1">
           <span className="ws-label">Node Type</span>
@@ -113,7 +87,7 @@ export const NodeEditorPanel = () => {
           >
             <option value="free">Free Node</option>
             <option value="anchor">Anchor Node</option>
-            <option value="support">Resting Support (+Y)</option>
+            <option value="support">Resting Support (+Z)</option>
             <option value="guide">Directional Guide</option>
             <option value="fitting">Fitting (legacy)</option>
             <option value="elbow">Elbow (needs 2 pipes)</option>
@@ -143,6 +117,8 @@ export const NodeEditorPanel = () => {
           </div>
         )}
 
+        {!!node.meta?.sourceSupportEvidence?.length&&<details className="border border-slate-700 rounded p-2"><summary className="cursor-pointer font-semibold">Source support orientation ({node.meta.sourceSupportEvidence.length})</summary>{node.meta.sourceSupportAttachment&&<div className="text-sky-300">Attachment: {node.meta.sourceSupportAttachment.status}{node.meta.sourceSupportAttachment.sourceSegmentId?' · '+node.meta.sourceSupportAttachment.sourceSegmentId:''}</div>}{node.meta.sourceSupportAttachment?.nearestSameBranchPipe&&<div className="text-amber-200">Nearest same-branch pipe (diagnostic only): {node.meta.sourceSupportAttachment.nearestSameBranchPipe.segmentId} · {node.meta.sourceSupportAttachment.nearestSameBranchPipe.distanceMm.toFixed(3)} mm. Not connected.</div>}<p className="text-amber-200">Source axes are not assigned restraints. Review the actual support function before defining solver constraints.</p>{node.meta.sourceSupportEvidence.map(e=><div key={e.recordId} className="mt-1 border-t border-slate-700 pt-1"><div>{e.recordId} · {e.kind??'Unclassified'}</div><div>{e.orientation??'No orientation'}</div>{e.tag&&<div>Tag: {e.tag}</div>}{e.sourceType&&<div>Source type: {e.sourceType}</div>}{e.mapperKind&&<div>Mapper kind: {e.mapperKind}</div>}{e.sourceFunction&&<div>Source function: {e.sourceFunction}</div>}{e.sourceSpecification&&<div>Source specification: {e.sourceSpecification}</div>}{e.frame?['x','y','z'].map(k=><div key={k}>{k.toUpperCase()}: {e.frame[k].map(v=>v.toFixed(5)).join(', ')}</div>):<div>Orientation not resolved</div>}{e.nodeType!=null&&<div>Raw node type {e.nodeType}; gap {e.gap}; stiffness {e.stiffness}; friction {e.friction}</div>}</div>)}</details>}
+        {!!node.meta?.sourceSupportRecords?.length&&!connCount&&<><SourceSupportAttachmentPanel key={selectedNodeId} nodeId={selectedNodeId} nodes={nodes} segments={segments}/><SupportPortAttachment key={'port-'+selectedNodeId} nodeId={selectedNodeId} nodes={nodes} segments={segments}/></>}
         {['support', 'anchor', 'rest', 'guide', 'free'].includes(String(node.type || '').toLowerCase()) && (
           <div
             data-testid="sketcher-support-editor"
@@ -203,6 +179,10 @@ export const NodeEditorPanel = () => {
               />
             </div>
 
+            <div className="grid grid-cols-2 gap-1.5">
+              <label>Gap (mm)<input aria-label="Support gap mm" type="number" min="0" step="any" className="ws-input w-full" value={node.gap_mm??node.properties?.gap_mm??''} onChange={e=>updateSupportField({gap_mm:numberOrUndefined(e.target.value),properties:{...node.properties,gap_mm:numberOrUndefined(e.target.value)}})}/></label>
+              <label>Spring (N/mm)<input aria-label="Support spring N per mm" type="number" min="0" step="any" className="ws-input w-full" value={node.spring_N_per_mm??node.properties?.spring_N_per_mm??''} onChange={e=>updateSupportField({spring_N_per_mm:numberOrUndefined(e.target.value),properties:{...node.properties,spring_N_per_mm:numberOrUndefined(e.target.value)}})}/></label>
+            </div>
             <div
               data-testid="sketcher-node-restraint-editor"
               className="grid grid-cols-3 gap-1.5 pt-1 text-[11px]"

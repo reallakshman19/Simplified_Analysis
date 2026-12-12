@@ -1,3 +1,5 @@
+import {physicalMemberLength} from '../sketcher/adapters/physicalMemberLength.js';
+import {analysisProperties} from '../sketcher/adapters/analysisProperties.js';
 import { create } from 'zustand';
 import { getSIFData } from './GC3DSIFEngine.js';
 import { getMaterialProperties } from '../utils/materialUtils.js';
@@ -118,6 +120,7 @@ function buildInitialAnalysisState() {
     debugLog: [],
     logCounter: 0,
     splitCounter: 0,
+    sketcherInput: null,
     analysisRevision: 0, // runs so far (store/runAnalysis.js)
     backgroundRun: null, // { revision, status: 'running' | 'done' | 'failed' } for Frame (PCD), step S3
     selectedSegmentIds: new Set(),
@@ -221,7 +224,7 @@ export const useAnalysisStore = create((set, get) => ({
         codeBasis: project.codeBasis || { ...DEFAULT_CODE_BASIS },
         flangeCheck: project.flangeCheck || { ...DEFAULT_FLANGE_CHECK, perFlange: {} },
         modes: normalizeModes(project.modes), modesResult: null,
-        importDiagnostics: [], ...clearSelection,
+        importDiagnostics: [], sketcherInput: null, ...clearSelection,
       });
       get().runAnalysis();
       return true;
@@ -608,6 +611,7 @@ export const useAnalysisStore = create((set, get) => ({
       segments,
       fittingData: recomputeFittingMap(segments, fittingData, nextParams),
       importDiagnostics: diagnostics,
+      sketcherInput: null,
       params: nextParams,
       selectedSegmentIds: new Set(),
       selectedNodeId: null,
@@ -689,10 +693,13 @@ export const useAnalysisStore = create((set, get) => ({
       const nodes = {};
       const segments = [];
       const fittingData = {};
+      const importDiagnostics = Array.isArray(sketchSettings.sourceDiagnostics)?[...sketchSettings.sourceDiagnostics]:[];
 
       // Convert sketcher nodes — preserve type (anchor, elbow, tee, free)
       Object.entries(sketchNodes).forEach(([id, node]) => {
           const nodeProps = node.properties || {};
+          if(node.meta?.catalogueTeeGroup?.massAssignment==='GROUP_TOTAL_NOT_DISTRIBUTED')importDiagnostics.push({severity:'warn',code:'CATALOGUE_TEE_GROUP_MASS_UNASSIGNED',message:'Tee '+id+' has one source group weight; mass distribution to solver elements is unresolved. Review before interpreting mass-dependent results.'});
+          if(node.meta?.sourceSupportEvidence?.length&&!node.supportType&&!nodeProps.supportType&&!node.support&&!Object.values(node.restraint||{}).some(Boolean))importDiagnostics.push({severity:'warn',code:'SOURCE_SUPPORT_FUNCTION_UNRESOLVED',message:'Source support at '+id+' has no assigned restraint; geometry is retained.'});
 
           nodes[id] = {
               pos: node.pos,
@@ -708,7 +715,8 @@ export const useAnalysisStore = create((set, get) => ({
               spring_N_per_mm: node.spring_N_per_mm ?? nodeProps.spring_N_per_mm ?? null,
               gap_mm: node.gap_mm ?? nodeProps.gap_mm ?? null,
               supportTag: textOrEmpty(node.supportTag || nodeProps.supportTag),
-              rawProperties: { ...nodeProps },
+              rawProperties: { ...nodeProps, ...(node.meta?{sketcherSourceMeta:structuredClone(node.meta)}:{}) },
+              ...(node.sourceComponentUid?{sourceComponentUid:node.sourceComponentUid}:{}),
           };
       });
 
@@ -744,16 +752,19 @@ export const useAnalysisStore = create((set, get) => ({
           const od_in = od_mm == null ? null : od_mm / 25.4;
           const wt_in = wall_mm == null ? null : wall_mm / 25.4;
 
-          const material = textOrEmpty(props.material) || textOrEmpty(seg.material) || get().config.defaultMaterial;
-          const materialDensity_kg_m3 = readFiniteNumber(props.materialDensity_kg_m3);
-          const ratingClass = finiteOrNull(props.ratingClass) ?? finiteOrNull(props.rating);
-          const designTemperature_C = finiteOrNull(props.designTemperature_C);
-          const designPressure_barg = finiteOrNull(props.designPressure_barg);
-          const fluidDensity_kg_m3 = readFiniteNumber(props.fluidDensity_kg_m3);
-          const insulationThickness_mm = readFiniteNumber(props.insulationThickness_mm);
-          const insulationDensity_kg_m3 = readFiniteNumber(props.insulationDensity_kg_m3);
-          const componentWeight_kg = readFiniteNumber(props.componentWeight_kg);
-          const componentLength_mm = finiteOrNull(props.componentLength_mm);
+          const authored=analysisProperties(props);
+          const explicitMaterial=textOrEmpty(authored.material)||textOrEmpty(seg.material);
+          const material=explicitMaterial||get().config.defaultMaterial;
+          if(!explicitMaterial)importDiagnostics.push({severity:'warn',code:'SKETCHER_MATERIAL_DEFAULT_USED',message:seg.id+': material unspecified; configured analysis material used.'});
+          const materialDensity_kg_m3=readFiniteNumber(authored.materialDensity_kg_m3);
+          const ratingClass=finiteOrNull(authored.ratingClass);
+          const designTemperature_C=finiteOrNull(authored.designTemperature_C);
+          const designPressure_barg=finiteOrNull(authored.designPressure_barg);
+          const fluidDensity_kg_m3=readFiniteNumber(authored.fluidDensity_kg_m3);
+          const insulationThickness_mm=readFiniteNumber(authored.insulationThickness_mm);
+          const insulationDensity_kg_m3=readFiniteNumber(authored.insulationDensity_kg_m3);
+          const componentWeight_kg=readFiniteNumber(authored.componentWeight_kg);
+          const componentLength_mm=finiteOrNull(authored.componentLength_mm);
 
           const placementRatio = finiteOrNull(props.placementRatio);
           const requestedPlacementRatio = finiteOrNull(props.requestedPlacementRatio);
@@ -777,11 +788,12 @@ export const useAnalysisStore = create((set, get) => ({
           const node1Type = sketchNodes[seg.startNode]?.type;
           const node2Type = sketchNodes[seg.endNode]?.type;
           
-          if (compType === 'PIPE' || compType === 'FITTING_LEG') {
+          if (!Number.isSafeInteger(sketchSettings.sourceModelRevision)&&(compType === 'PIPE' || compType === 'FITTING_LEG')) {
               if (node1Type === 'elbow' || node2Type === 'elbow') compType = 'ELBOW';
               else if (node1Type === 'tee' || node2Type === 'tee') compType = 'TEE';
           }
 
+          if(Number.isSafeInteger(sketchSettings.sourceModelRevision)&&(props.sourceElbowArc||props.editedElbowArc))importDiagnostics.push({severity:'warn',code:'SKETCHER_CURVED_MEMBER_IDEALIZATION',message:seg.id+': physical arc retained in source; current analytical member uses its chord. Review curved-member flexibility before interpreting results.'});
           const gcSeg = {
               id: seg.id || `S${idx}`,
               startNode: seg.startNode,
@@ -822,6 +834,7 @@ export const useAnalysisStore = create((set, get) => ({
               splitRole,
 
               // Slice M — structured properties
+              component: props.component || null,
               pipe: props.pipe || null,
               contents: props.contents || null,
               insulation: props.insulation || null,
@@ -834,6 +847,7 @@ export const useAnalysisStore = create((set, get) => ({
               masterDbVersion,
               masterDbProvenance,
               rawProperties: { ...props },
+              physicalMemberLength: physicalMemberLength(seg,sketchNodes),
           };
 
           segments.push(gcSeg);
@@ -849,18 +863,21 @@ export const useAnalysisStore = create((set, get) => ({
       });
       Object.entries(nodes).forEach(([id, node]) => {
           if (node.type === 'free' && connCount[id] === 1) {
-              nodes[id] = { ...node, type: 'anchor' };
+              const source=sketchNodes[id];
+              if(Number.isSafeInteger(sketchSettings.sourceModelRevision)||source.meta?.sourceBranchId||source.meta?.sourceSupportEvidence?.length||source.sourceComponentUid){
+                  importDiagnostics.push({severity:'warn',code:'SOURCE_TERMINAL_RESTRAINT_UNRESOLVED',message:'Source terminal '+id+' remains free; assign the actual boundary condition.'});
+              }else nodes[id] = { ...node, type: 'anchor' }; // legacy authored route convention
           }
       });
 
       // Apply global settings (Design Temperature)
       const currentParams = { ...get().params };
-      if (sketchSettings.designTemperature) {
+      if (Number.isFinite(sketchSettings.designTemperature)) {
           currentParams.designTemp_F = sketchSettings.designTemperature;
           currentParams.deltaT_F = Math.max(0, sketchSettings.designTemperature - (currentParams.installTemp_F ?? 70));
       }
 
-      set({ nodes, segments, fittingData, params: currentParams, importDiagnostics: [] });
+      set({ nodes, segments, fittingData, params: currentParams, importDiagnostics, sketcherInput:Number.isSafeInteger(sketchSettings.sourceModelRevision)?{revision:sketchSettings.sourceModelRevision,scope:sketchSettings.analysisScope}:null });
       get().runAnalysis();
   },
 

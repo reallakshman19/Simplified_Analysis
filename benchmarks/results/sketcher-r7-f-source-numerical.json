@@ -1,0 +1,67 @@
+{
+  "productionSha": "ee98dc8f34defc7519eca0cabedaf1e6c3d8229d",
+  "scope": "actual source and pure module execution; not integrated browser qualification",
+  "asim": {
+    "sourceRecords": 4608,
+    "spans": 3670,
+    "exactLinks": 164,
+    "unresolvedReferences": 256,
+    "supports": 1331,
+    "connectedSupports": 1077,
+    "offPipeSupports": 254,
+    "nearestSameBranchPipe": 254,
+    "offPipeWithinMm": {
+      "1": 245,
+      "25": 252,
+      ".001": 176,
+      ".002": 185,
+      ".1": 227
+    },
+    "medianMm": 0.0004325494575527228,
+    "maxMm": 32.138110809506216,
+    "sourceFunctionAbsent": 1330,
+    "sourceFunctionPS": 1,
+    "frames": 1329,
+    "referenceEvidence": {
+      "TARGET_COORDINATE_NOT_FOUND": 219,
+      "REFERENCE_NOT_FOUND": 28,
+      "SOURCE_PORT_NOT_FOUND": 9
+    },
+    "uniqueExactReferencedPipeInteriors": 0,
+    "remainingElbowAngles": {
+      "zero": 5,
+      "0.2865": 9,
+      "0.28647": 4
+    }
+  },
+  "catalogue": {
+    "CAP": 15,
+    "TEE_STRAIGHT": 15,
+    "VALVE_GATE": 15,
+    "capTeeUndoRedo": 30,
+    "maxLengthResidualMm": 2.2737367544323206e-13,
+    "limitations": "CAP and tee external dimension envelopes only; valve face-to-face only; no inferred mass distribution"
+  },
+  "numerical": {
+    "cases": 58,
+    "sourceSections": 29,
+    "methods": [
+      "dense axial",
+      "sparse bending/torsion"
+    ],
+    "maxRelativeError": 1.3834985354568812e-15,
+    "maxForceResidualN": 9.094947017729282e-13,
+    "maxMomentResidualNmm": 2.1827872842550278e-11,
+    "scope": "straight pipe, native JSON structure and canonical transfer; not full browser file roundtrip or 10 families"
+  },
+  "render": {
+    "generatedSlots": 25000,
+    "scopeVisible": 2500,
+    "restored": 25000,
+    "coordinateEdits": 100,
+    "maskTransitions": 100,
+    "adjacencyQueries": 100
+  },
+  "integratedFalsifiers": "NOT_RUN",
+  "merge": false
+}

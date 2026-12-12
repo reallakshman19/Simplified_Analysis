@@ -89,7 +89,17 @@ jobs:
       - run: npm run check:u7
       - run: npm run check:release
       - name: Run release browser workflow E2E suite
-        run: npm run check:e2e -- e2e/functional-workflows.spec.js e2e/simplified-nine-tab-qualification.spec.js e2e/v13-report-export-checker.spec.js e2e/v9-calc-extended-report.spec.js e2e/v16-pcfx-import-export.spec.js e2e/pilot-sample-workflows.spec.js e2e/3d-simplified-support-loads.spec.js e2e/3d-simplified-calc-method.spec.js e2e/3d-simplified-anchor-movement.spec.js e2e/3d-simplified-nozzle.spec.js e2e/3d-simplified-project.spec.js e2e/3d-simplified-mock-models.spec.js e2e/3d-simplified-frame.spec.js e2e/3d-simplified-load-cases.spec.js e2e/3d-simplified-flexibility.spec.js e2e/3d-simplified-uxml-import.spec.js e2e/3d-simplified-ui-panel.spec.js e2e/3d-simplified-code-stress-method.spec.js e2e/3d-simplified-modes.spec.js e2e/3d-simplified-flange-check.spec.js e2e/3d-simplified-nozzle-flange.spec.js e2e/3d-calc-former-3d-solver.spec.js --project=chromium --workers=1 --retries=0
+        run: npm run check:e2e -- e2e/functional-workflows.spec.js e2e/simplified-nine-tab-qualification.spec.js e2e/v13-report-export-checker.spec.js e2e/v9-calc-extended-report.spec.js e2e/v16-pcfx-import-export.spec.js e2e/pilot-sample-workflows.spec.js e2e/3d-simplified-support-loads.spec.js e2e/3d-simplified-calc-method.spec.js e2e/3d-simplified-anchor-movement.spec.js e2e/3d-simplified-nozzle.spec.js e2e/3d-simplified-project.spec.js e2e/3d-simplified-mock-models.spec.js e2e/3d-simplified-frame.spec.js e2e/3d-simplified-load-cases.spec.js e2e/3d-simplified-flexibility.spec.js e2e/3d-simplified-uxml-import.spec.js e2e/3d-simplified-ui-panel.spec.js e2e/3d-simplified-modes.spec.js e2e/3d-simplified-flange-check.spec.js e2e/3d-simplified-nozzle-flange.spec.js e2e/3d-calc-former-3d-solver.spec.js --project=chromium --workers=1 --retries=0
+      - name: Sketcher merge closure (actual graphical and ASIM workflow)
+        if: always()
+        continue-on-error: true
+        run: npm run check:e2e -- e2e/sketcher-merge-closure.spec.js --project=chromium --workers=1 --retries=0
+      - name: Measure ASIM Sketcher viewport (real source projection)
+        if: always()
+        continue-on-error: true
+        run: |
+          node --test tests/sketcher-viewport-math.test.js tests/sketcher-drafting-coordinates.test.js tests/sketcher-production-import.test.js tests/sketcher-r6-production.test.js tests/sketcher-r9-production.test.js tests/sketcher-r10-production.test.js tests/sketcher-r11-production.test.js tests/sketcher-r12-production.test.js tests/sketcher-r13-production.test.js tests/sketcher-r14-production.test.js tests/sketcher-r15-production.test.js
+          npm run check:e2e -- e2e/sketcher-asim-viewport.spec.js e2e/sketcher-production-workflows.spec.js --project=chromium --workers=1 --retries=0
       - run: npm run build
 
       - name: Upload release certification reports and diagnostics

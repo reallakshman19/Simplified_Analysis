@@ -7,7 +7,7 @@
 const PROPERTY_KEYS = [
   'dn_mm', 'nps', 'schedule', 'od_mm', 'wall_mm', 'material', 'materialDensity_kg_m3', 'ratingClass',
   'designTemperature_C', 'designPressure_barg', 'fluidDensity_kg_m3', 'insulationThickness_mm',
-  'insulationDensity_kg_m3', 'componentWeight_kg', 'componentLength_mm', 'pipe', 'contents', 'insulation',
+  'insulationDensity_kg_m3', 'componentWeight_kg', 'componentLength_mm', 'pipe', 'contents', 'insulation', 'component', 'operating', 'lineClass',
 ];
 
 export function analysisToSketcher(nodes = {}, segments = []) {
@@ -15,6 +15,8 @@ export function analysisToSketcher(nodes = {}, segments = []) {
   for (const [id, n] of Object.entries(nodes)) {
     sketchNodes[id] = {
       pos: [...n.pos],
+      ...(n.rawProperties?.sketcherSourceMeta?{meta:structuredClone(n.rawProperties.sketcherSourceMeta)}:{}),
+      ...(n.sourceComponentUid?{sourceComponentUid:n.sourceComponentUid}:{}),
       type: n.type || 'free',
       label: n.label || id,
       ...(n.support ? { support: structuredClone(n.support) } : {}),
@@ -27,12 +29,13 @@ export function analysisToSketcher(nodes = {}, segments = []) {
     };
   }
   const sketchSegments = segments.map((s) => {
-    const properties = { type: s.compType || s.type || 'PIPE' };
+    const properties = { ...structuredClone(s.rawProperties||{}),type: s.compType || s.type || 'PIPE' };
     for (const key of PROPERTY_KEYS) if (s[key] != null && s[key] !== '') properties[key] = structuredClone(s[key]);
     // A section edited in 3D Calc lives in od_in / wt_in; carry it as mm so it wins on the way back.
     if (Number.isFinite(s.od_in)) properties.od_mm = s.od_in * 25.4;
     if (Number.isFinite(s.wt_in)) properties.wall_mm = s.wt_in * 25.4;
-    return { id: s.id, startNode: s.startNode, endNode: s.endNode, properties };
+    if(properties.pipe){properties.pipe={...properties.pipe,...(Number.isFinite(s.od_in)?{od_mm:properties.od_mm}:{}),...(Number.isFinite(s.wt_in)?{wall_mm:properties.wall_mm}:{})};}
+    return { id: s.id, startNode: s.startNode, endNode: s.endNode, ...(properties.sourceComponentUid?{sourceComponentUid:properties.sourceComponentUid}:{}), properties };
   });
   return { nodes: sketchNodes, segments: sketchSegments };
 }

@@ -22,7 +22,7 @@ function lookupForComponentType(query) {
       valveType: componentType.slice('VALVE_'.length) || 'GATE',
       nps,
       classRating: rating,
-      facing: 'RF',
+      facing: query.facing || 'RF',
     });
   }
   if (componentType.startsWith('FLANGE_')) {
@@ -30,7 +30,7 @@ function lookupForComponentType(query) {
       subtype: componentType.slice('FLANGE_'.length) || 'WN',
       nps,
       classRating: rating,
-      facing: 'RF',
+      facing: query.facing || 'RF',
     });
   }
   if (componentType.startsWith('ELBOW_') || componentType.startsWith('TEE_') || componentType.startsWith('OLET_')) {
@@ -48,6 +48,9 @@ function toMasterDbRowShape(componentType, hit) {
   const mapped = {
     id: `PCD|${hit.matchKey}`,
     componentType,
+    rawCatalogueRow: structuredClone(row),
+    matchKey: hit.matchKey,
+    facing: row.facing ?? null,
     standard: row.standard,
     nps: Number(row.nps),
     dn: Number(row.dn),
@@ -59,22 +62,27 @@ function toMasterDbRowShape(componentType, hit) {
     source: `${PIPE_DATA_SOURCE_ID}: ${row.source}`,
   };
 
-  const ff = Number(row.ffRfMm);
+  const faceLength = row.facing==='RTJ'?row.ffRtjMm:row.facing==='BW'?row.ffBwMm:row.ffRfMm;
+  const ff = faceLength==null?NaN:Number(faceLength);
   if (Number.isFinite(ff)) {
     mapped.faceToFace_mm = ff;
     mapped.faceToFace_in = ff / INCH_TO_MM;
   }
-  const thk = Number(row.flangeThicknessMm);
+  const thk = row.flangeThicknessMm==null?NaN:Number(row.flangeThicknessMm);
   if (Number.isFinite(thk)) {
     mapped.thickness_mm = thk;
     mapped.thickness_in = thk / INCH_TO_MM;
   }
-  const c2e = Number(row.centerlineRadiusMm);
+  const c2e = row.centerlineRadiusMm==null?NaN:Number(row.centerlineRadiusMm);
   if (Number.isFinite(c2e)) {
     mapped.c2e_mm = c2e;
     mapped.c2e_in = c2e / INCH_TO_MM;
   }
-  const wt = Number(row.weightKg);
+  // These values are original dimensional witnesses, not a fabricated body envelope.
+  for(const [from,to] of [['developedLengthMm','developedLength_mm'],['heightMm','height_mm'],['handwheelDiaMm','handwheelDiameter_mm'],['boreMm','bore_mm'],['angleDeg','angle_deg']]){
+    const v=row[from];if(v!=null&&Number.isFinite(Number(v))&&Number(v)>0)mapped[to]=Number(v);
+  }
+  const wt = row.weightKg==null?NaN:Number(row.weightKg);
   if (Number.isFinite(wt)) mapped.componentWeight_kg = wt;
   return mapped;
 }

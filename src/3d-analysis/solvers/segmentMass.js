@@ -18,7 +18,7 @@ const mmToM = (value) => {
 function pipeMetalMassKg(segment) {
   // A whole-body valve or flange weight already includes its metal.
   if (segment.component?.weightIncludesBody) return 0;
-  const od = mmToM(segment.pipe?.od_mm), wall = mmToM(segment.pipe?.wall_mm), length = mmToM(segment.length_mm);
+  const od = mmToM(segment.pipe?.od_mm), wall = mmToM(segment.pipe?.wall_mm), length = mmToM(segment.materialLength_mm ?? segment.length_mm);
   const density = readFiniteNumber(segment.pipe?.materialDensity_kg_m3);
   if (!(wall > 0 && od > 2 * wall && length > 0 && density > 0)) return null;
   const id = od - 2 * wall;
@@ -26,7 +26,7 @@ function pipeMetalMassKg(segment) {
 }
 
 function fluidMassKg(segment) {
-  const od = mmToM(segment.pipe?.od_mm), wall = mmToM(segment.pipe?.wall_mm), length = mmToM(segment.length_mm);
+  const od = mmToM(segment.pipe?.od_mm), wall = mmToM(segment.pipe?.wall_mm), length = mmToM(segment.materialLength_mm ?? segment.length_mm);
   const density = readFiniteNumber(segment.contents?.fluidDensity_kg_m3);
   if (density === 0) return 0;
   if (!(wall > 0 && od > 2 * wall && length > 0 && density > 0)) return null;
@@ -34,7 +34,7 @@ function fluidMassKg(segment) {
 }
 
 function insulationMassKg(segment) {
-  const od = mmToM(segment.pipe?.od_mm), thickness = mmToM(segment.insulation?.thickness_mm), length = mmToM(segment.length_mm);
+  const od = mmToM(segment.pipe?.od_mm), thickness = mmToM(segment.insulation?.thickness_mm), length = mmToM(segment.materialLength_mm ?? segment.length_mm);
   const density = readFiniteNumber(segment.insulation?.density_kg_m3);
   if (thickness === 0) return 0;
   if (!(od > 0 && thickness > 0 && length > 0 && density > 0)) return null;
@@ -74,6 +74,8 @@ export function segmentLoadRow(segment, mass) {
     segmentId: segment.id,
     type: segment.type,
     length_mm: round(readFiniteNumber(segment.length_mm), 3),
+    materialLength_mm: round(readFiniteNumber(segment.materialLength_mm ?? segment.length_mm),3),
+    materialLengthBasis: segment.materialLengthBasis??'LIVE_PORT_CHORD',
     metalMass_kg: round(mass.masses.metalMass_kg, 6),
     fluidMass_kg: round(mass.masses.fluidMass_kg, 6),
     insulationMass_kg: round(mass.masses.insulationMass_kg, 6),
