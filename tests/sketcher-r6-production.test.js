@@ -159,3 +159,29 @@ test('actual source caps and tees fit exact ports and preserve reversible topolo
   assert.equal(cases,15);
  }
 });
+
+import {sketcherToCanonicalGeometry,canonicalGeometryToSketcher} from '../src/core/geometry/adapters/sketcherToCanonicalGeometry.js';
+import {validateNativeSketch} from '../src/sketcher/adapters/nativeSketchFile.js';
+import {solveSpatialFrame} from '../src/core/solvers/frame/solveSpatialFrame.js';
+test('58 actual-section straight-pipe canonical transfer and independent hand-calculation cases',()=>{
+ const d=JSON.parse(readFileSync(new URL('../src/sketcher/masterDb/data/PIPE.json',import.meta.url),'utf8'));
+ const rows=d.rows.filter(r=>r.dataStatus==='READY'&&r.odMm>2*r.wallMm&&r.wallMm>0).filter((r,i,a)=>a.findIndex(x=>x.odMm===r.odMm&&x.wallMm===r.wallMm)===i).slice(0,29);
+ assert.equal(rows.length,29);
+ for(const [i,row] of rows.entries()){
+  const D=row.odMm,t=row.wallMm,di=D-2*t,A=Math.PI/4*(D**2-di**2),I=Math.PI/64*(D**4-di**4),J=2*I,L=1000+50*i,E=200000,G=77000;
+  const graph={version:1,workingPlane:'XY',nodes:{A:{pos:[0,0,0],type:'anchor',restraint:{x:true,y:true,z:true,rx:true,ry:true,rz:true}},B:{pos:[L,0,0],type:'free'}},segments:[{id:'P',startNode:'A',endNode:'B',type:'PIPE',length:L,properties:{type:'PIPE',material:'Carbon Steel',pipe:{od_mm:D,wall_mm:t,dn_mm:row.dn,schedule:row.schedule},catalogueRecord:row}}]};
+  const reopened=JSON.parse(JSON.stringify(graph));validateNativeSketch(reopened);
+  const canonical=sketcherToCanonicalGeometry(reopened.nodes,reopened.segments,{source:'sketcher',unit:'mm'});assert.equal(canonical.valid,true);
+  const back=canonicalGeometryToSketcher(canonical);assert.equal(back.segments[0].properties.pipe.wall_mm,t);assert.equal(back.segments[0].properties.pipe.od_mm,D);assert.equal(back.segments[0].properties.catalogueRecord.id,row.id);
+  for(const mode of ['axial','bend-torsion']){
+   const F=mode==='axial'?5*A:5*I/(L*D/2),T=5*J/(D/2),loads=mode==='axial'?{x:F}:{y:F,mx:T};
+   // Explicit benchmark inputs; not production defaults or assumed service loads.
+   const result=solveSpatialFrame(canonical,{material:'Carbon Steel',tInstall:70,tOperate:70,modulusMPa:E,shearModulusMPa:G,thermalStrain:0,poisson:.3,accelerationMmS2:[0,0,0],densityKgM3:7850,linearSolver:mode==='axial'?'dense':'sparse',nodeOverrides:{B:{loads}}});
+   assert.equal(result.status,'CALCULATED',result.warnings.join('; '));
+   const u=result.nodeResults.B.displacement,reaction=result.nodeResults.A.reaction;
+   const expected=mode==='axial'?[[u[0],F*L/(E*A)],[reaction[0],-F]]:[[u[1],F*L**3/(3*E*I)],[u[3],T*L/(G*J)],[reaction[1],-F],[reaction[3],-T],[reaction[5],-F*L]];
+   for(const [actual,reference] of expected)assert.ok(Math.abs(actual-reference)<=1e-8*Math.max(1e-12,Math.abs(reference)),row.id+' '+mode);
+   assert.ok(result.globalEquilibrium.slice(0,3).every(v=>Math.abs(v)<1e-7));assert.ok(result.globalEquilibrium.slice(3).every(v=>Math.abs(v)<1e-5));
+  }
+ }
+});
