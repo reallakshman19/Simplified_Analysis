@@ -56,7 +56,7 @@ export const buildGraphFromComponents = (components) => {
     };
 
     // Filter to only structural piping components for now
-    const structuralComps = components.filter(c => ['PIPE', 'ELBOW', 'BEND', 'TEE', 'VALVE', 'FLANGE', 'REDUCER'].includes(c.type));
+    const structuralComps = components.filter(c => ['PIPE', 'ELBOW', 'BEND', 'TEE', 'VALVE', 'FLANGE', 'REDUCER', 'GASK', 'GASKET'].includes(c.type));
 
     structuralComps.forEach(comp => {
         if (!comp.points || !Array.isArray(comp.points) || comp.points.length < 2) {
@@ -99,6 +99,8 @@ export const buildGraphFromComponents = (components) => {
                     material: comp.attributes?.MATERIAL || 'UNKNOWN'
                 }
             });
+        } else if (['GASK','GASKET'].includes(comp.type)) {
+            segments.push({id:comp.id||`S${String(segCounter++).padStart(3,'0')}`,startNode:startId,endNode:endId,sourceComponentUid:comp.id,properties:{type:'GASKET',bore:comp.bore,od_mm:comp.od_mm,sourceComponentUid:comp.id}});
         } else if (['VALVE', 'FLANGE', 'REDUCER'].includes(comp.type)) {
             const midpoint = {
                 x: (comp.points[0].x + comp.points[1].x) / 2,
@@ -114,13 +116,13 @@ export const buildGraphFromComponents = (components) => {
                     id: `${comp.id}-in`,
                     startNode: startId,
                     endNode: midId,
-                    properties: { type: 'PIPE', bore: comp.bore, material: comp.attributes?.MATERIAL || 'UNKNOWN' }
+                    properties: { type: 'PIPE', physicalOwnerType: comp.type, physicalOwnerId: comp.id, bore: comp.bore, material: comp.attributes?.MATERIAL || 'UNKNOWN' }
                 });
                 segments.push({
                     id: `${comp.id}-out`,
                     startNode: midId,
                     endNode: endId,
-                    properties: { type: 'PIPE', bore: comp.bore, material: comp.attributes?.MATERIAL || 'UNKNOWN' }
+                    properties: { type: 'PIPE', physicalOwnerType: comp.type, physicalOwnerId: comp.id, bore: comp.bore, material: comp.attributes?.MATERIAL || 'UNKNOWN' }
                 });
             }
         } else if (comp.type === 'ELBOW' || comp.type === 'BEND') {

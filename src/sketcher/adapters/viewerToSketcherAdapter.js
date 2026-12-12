@@ -46,7 +46,7 @@ function normalizeResult(result = {}, source = 'viewer-components') {
 function buildUnsupportedLossContract(components = []) {
   const supported = new Set([
     'PIPE', 'ELBOW', 'BEND', 'TEE', 'VALVE', 'FLANGE', 'SUPPORT',
-    'ANCHOR', 'GUIDE', 'OLET', 'REDUCER',
+    'ANCHOR', 'GUIDE', 'OLET', 'REDUCER', 'GASK', 'GASKET',
   ]);
 
   return (components || [])

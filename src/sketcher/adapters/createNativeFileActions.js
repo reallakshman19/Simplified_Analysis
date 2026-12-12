@@ -4,8 +4,8 @@ import {appendHistory,normalizeHistoryLimit} from '../commands/historyRetention.
 export function createNativeFileActions(set,get,{cloneJson,sketchSettings}){return ({
   exportSketch: (options = {}) => {
       const { nodes, segments, workingPlane, workingElevation, designTemperature, sourceModel, lastImportDiagnostics } = get();
-      const {gridSize,snapToGrid,routeBore,historyLimit}=get();
-      const data = { version: 1, savedModelRevision:get().modelRevision, workingPlane, workingElevation, designTemperature, nodes, segments, sourceModel, sourceDiagnostics:lastImportDiagnostics, draftingPreferences:{gridSize,snapToGrid,routeBore,historyLimit} };
+      const {gridSize,snapToGrid,routeBore,historyLimit,autoConnectSettings}=get();
+      const data = { version: 1, savedModelRevision:get().modelRevision, workingPlane, workingElevation, designTemperature, nodes, segments, sourceModel, sourceDiagnostics:lastImportDiagnostics, draftingPreferences:{gridSize,snapToGrid,routeBore,historyLimit,autoConnectSettings} };
       const json = JSON.stringify(data, null, 2);
       const blob = new Blob([json], { type: 'application/json' });
       const url = URL.createObjectURL(blob);
@@ -35,7 +35,7 @@ export function createNativeFileActions(set,get,{cloneJson,sketchSettings}){retu
           const prefs=data.draftingPreferences??{};
           const diagnostics=Array.isArray(data.sourceDiagnostics)?data.sourceDiagnostics.filter(d=>d&&typeof d.message==='string'):[];
           set(state=>({
-              history:{past:appendHistory(state.history.past,{nodes:state.nodes,segments:state.segments,sketchSettings:sketchSettings(state),draftingPreferences:{gridSize:state.gridSize,snapToGrid:state.snapToGrid,routeBore:state.routeBore,historyLimit:state.historyLimit},sourceModel:state.sourceModel,sourceDiagnosticState:{lastImportDiagnostics:state.lastImportDiagnostics,importWarnings:state.importWarnings,topologyDiagnostics:state.topologyDiagnostics}},state.historyLimit),future:[]},
+              history:{past:appendHistory(state.history.past,{nodes:state.nodes,segments:state.segments,sketchSettings:sketchSettings(state),draftingPreferences:{gridSize:state.gridSize,snapToGrid:state.snapToGrid,routeBore:state.routeBore,historyLimit:state.historyLimit,autoConnectSettings:state.autoConnectSettings},sourceModel:state.sourceModel,sourceDiagnosticState:{lastImportDiagnostics:state.lastImportDiagnostics,importWarnings:state.importWarnings,topologyDiagnostics:state.topologyDiagnostics}},state.historyLimit),future:[]},
               nodes: data.nodes,
               segments: data.segments,
               sourceModel:data.sourceModel??null,
@@ -43,6 +43,7 @@ export function createNativeFileActions(set,get,{cloneJson,sketchSettings}){retu
               ...(typeof prefs.snapToGrid==='boolean'?{snapToGrid:prefs.snapToGrid}:{}),
               ...(Number.isFinite(prefs.routeBore)&&prefs.routeBore>0?{routeBore:prefs.routeBore}:{}),
               ...(Object.hasOwn(prefs,'historyLimit')?{historyLimit:normalizeHistoryLimit(prefs.historyLimit)}:{}),
+              ...(prefs.autoConnectSettings&&typeof prefs.autoConnectSettings==='object'?{autoConnectSettings:{...state.autoConnectSettings,...Object.fromEntries(Object.entries(prefs.autoConnectSettings).filter(([k,v])=>Object.hasOwn(state.autoConnectSettings,k)&&Number.isFinite(v)&&v>=0&&(k!=='toleranceMm'||v<=25)&&(k!=='angleDeg'||v<=90)&&(k!=='maxPasses'||Number.isInteger(v)&&v>=1&&v<=50)))}}:{}),
               draftingState:{isDrawing:false,startNodeId:null,currentPos:null},selectedNodeId:null,selectedSegmentId:null,selectedItems:{nodes:[],segments:[]},
               ...nativeSettings,
               transformPreview:null,

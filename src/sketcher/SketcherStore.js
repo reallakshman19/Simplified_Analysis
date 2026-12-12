@@ -13,7 +13,7 @@ import { useAppStore } from '../store/appStore.js';
 import { resolveEngineeringSettings } from '../core/settings/resolveEngineeringSettings.js';
 import { buildGraphFromComponents, buildComponentsFromGraph } from './GraphTranslator.js';
 import { sketcherToCanonicalGeometry, canonicalGeometryToSketcher } from '../core/geometry/adapters/sketcherToCanonicalGeometry.js';
-import { convertSelectedNodeToBend, convertSelectedNodeToTee, convertSelectedNodeToOlet, autoConnectPipes as autoConnectPipesCmd, validateSketchCommand } from './commands/professionalDraftingCommands.js';
+import { convertSelectedNodeToBend, convertSelectedNodeToTee, convertSelectedNodeToOlet, autoConnectPipes as autoConnectPipesCmd, AUTO_CONNECT_INITIAL_SETTINGS, validateSketchCommand } from './commands/professionalDraftingCommands.js';
 import { exportSketchGraphToPCFX, importPCFXToSketchGraph, validatePCFXRoundtrip } from '../core/pcfx/pcfxRoundtripAdapter.js';
 import { serializePCFX, parsePCFXText, downloadTextFile, makePCFXFilename } from '../core/pcfx/pcfxFileUtils.js';
 import { convertViewerComponentsToSketcher } from './adapters/viewerToSketcherAdapter.js';
@@ -311,10 +311,32 @@ export const useSketchStore = create((set, get) => ({
     get().applyDraftingCommandResult(result);
   },
 
-  autoConnectPipes: (toleranceMm = 1.0) => {
-    const { nodes, segments } = get();
-    const result = autoConnectPipesCmd({ nodes, segments, toleranceMm });
-    get().applyDraftingCommandResult(result);
+  autoConnectSettings:{...AUTO_CONNECT_INITIAL_SETTINGS},
+  setAutoConnectSetting:(key,value)=>set(state=>({autoConnectSettings:{...state.autoConnectSettings,[key]:value}})),
+  autoConnectBusy:false,
+  autoConnectPipes: async (toleranceMm,selectedOnly=false) => {
+    const before=get();if(before.autoConnectBusy)return null;
+    const selectedIds=selectedOnly?[before.selectedNodeId,before.selectedSegmentId,...before.selectedItems.nodes,...before.selectedItems.segments].filter(Boolean):null;
+    const input={nodes:before.nodes,segments:before.segments,sourceModel:before.sourceModel,config:{...before.autoConnectSettings,...(Number.isFinite(toleranceMm)?{toleranceMm}:{})},selectedIds};
+    set({autoConnectBusy:true});
+    let worker;
+    try{
+      const result=typeof Worker==='undefined'?autoConnectPipesCmd(input):await new Promise((resolve,reject)=>{
+        worker=new Worker(new URL('./commands/autoConnect.worker.js',import.meta.url),{type:'module'});
+        worker.onmessage=({data})=>data.error?reject(Error(data.error)):resolve(data.result);
+        worker.onerror=event=>reject(Error(event.message||'Auto Connect worker failed'));
+        worker.postMessage(input);
+      });
+      const state=get();if(state.nodes!==before.nodes||state.segments!==before.segments||state.sourceModel!==before.sourceModel){set({topologyDiagnostics:[{severity:'warn',code:'AUTO_CONNECT_MODEL_CHANGED',message:'Model changed while Auto Connect ran; run again on the current geometry.'}],showTopologyDiagnostics:true});return null;}
+      if(result.receipts.length){
+        state.saveSnapshot();
+        const resolve=id=>{while(result.remap[id])id=result.remap[id];return id;};
+        set({nodes:result.nodes,segments:result.segments,sourceModel:result.sourceModel,
+          selectedNodeId:resolve(state.selectedNodeId),selectedItems:{...state.selectedItems,nodes:[...new Set(state.selectedItems.nodes.map(resolve))]},snapNodeId:null,transformPreview:null,draftingState:{isDrawing:false,startNodeId:null,currentPos:null}});
+      }
+      set({topologyDiagnostics:result.diagnostics,lastDraftingCommand:result.command,topologyValidationSummary:result.meta.validationSummary,showTopologyDiagnostics:true});return result;
+    }catch(error){set({topologyDiagnostics:[{severity:'warn',code:'AUTO_CONNECT_FAILED',message:String(error.message??error)}],showTopologyDiagnostics:true});return null;}
+    finally{worker?.terminate();set({autoConnectBusy:false});}
   },
 
   validateTopology: () => {
