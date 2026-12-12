@@ -4,13 +4,14 @@ const indexes=new WeakMap();
 function boundsFor(mesh,slot){
   if(!mesh.geometry.boundingBox)mesh.geometry.computeBoundingBox();
   const matrix=new THREE.Matrix4();mesh.getMatrixAt(slot,matrix);
+  if(matrix.determinant()===0)return null;
   const b=mesh.geometry.boundingBox.clone().applyMatrix4(matrix);
   return [...b.min.toArray(),...b.max.toArray()];
 }
 export function refreshInstanceIndex(mesh,slots,full){
   let index=indexes.get(mesh);
   if(full||!index){index=createInstanceAabbIndex(Array.from({length:mesh.count},(_,i)=>boundsFor(mesh,i)));indexes.set(mesh,index);}
-  else for(const i of slots)index.refit(i,boundsFor(mesh,i));
+  else index.refitMany(slots.map(i=>[i,boundsFor(mesh,i)]));
 }
 // Preserve Three's exact triangle intersection, distance and original instanceId.
 export function indexedInstanceRaycast(raycaster,intersections){

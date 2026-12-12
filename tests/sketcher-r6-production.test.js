@@ -128,3 +128,13 @@ test('off-pipe support reports nearest finite segment without snapping or assign
  const r=integrateSourceSupportTopology(nodes,[seg],[]);
  assert.equal(r.counts.offPipe,1);assert.deepEqual(nodes.S.pos,[12,3,0]);assert.equal(nodes.S.type,'free');assert.ok(Math.abs(nodes.S.meta.sourceSupportAttachment.nearestSameBranchPipe.distanceMm-Math.sqrt(13))<1e-12);assert.equal(r.segments[0],seg);
 });
+
+import {createInstanceAabbIndex,rayHitsBounds} from '../src/sketcher/viewport/instanceAabbIndex.js';
+test('batch BVH refit excludes hidden slots and restores exact picking candidates',()=>{
+ const boxes=Array.from({length:1000},(_,i)=>[i,0,0,i+.5,1,1]),index=createInstanceAabbIndex(boxes);
+ const hidden=boxes.map((box,i)=>[i,i%10?null:box]),stats=index.refitMany(hidden);
+ assert.equal(stats.changed,1000);assert.ok(stats.internal<1000);
+ const origin=[-1,.5,.5],direction=[1,0,0],expected=hidden.filter(([,box])=>rayHitsBounds(origin,direction,box)).map(([i])=>i);
+ assert.deepEqual(index.query(origin,direction).sort((a,b)=>a-b),expected);
+ index.refitMany(boxes.map((box,i)=>[i,box]));assert.equal(index.query(origin,direction).length,1000);
+});
