@@ -1,4 +1,5 @@
 // Exact match against existing source-backed vendored PCD normalized rows.
+import {weldNeckEnvelope} from './weldNeckEnvelope.js';
 export function numericNps(value){
   const text=String(value??'').trim();
   if(!text)return NaN;
@@ -15,5 +16,6 @@ export function resolveNormalizedFlange(query,catalog){
   const r=hits[0],row={id:r.id,componentType:query.componentType,standard:r.standard,nps,dn:r.dn,rating,facing,sourceStatus:r.dataStatus,rawCatalogueRow:r,matchKey:r.id};
   if(r.valueBasis?.flangeThicknessMm==='SOURCE_VALUE'&&r.flangeThicknessMm>0)row.thickness_mm=r.flangeThicknessMm;
   if(r.valueBasis?.weightKg==='SOURCE_VALUE'&&r.weightKg>=0)row.componentWeight_kg=r.weightKg;
+  const envelope=weldNeckEnvelope(r);if(envelope)row.weldNeckEnvelope=envelope;
   return {query,row,source:'pipe-component-data: '+r.source+' row '+r.sourceRow};
 }

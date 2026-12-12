@@ -107,3 +107,14 @@ test('actual ASIM node instances indexed raycast matches native Three before and
  const moved=points[0].map((v,i)=>i===1?v+1000000:v);mesh.setMatrixAt(0,m.makeTranslation(...moved));mesh.computeBoundingSphere();refreshInstanceIndex(mesh,[0],false);verify(moved);verify(points[0]);
  mesh.geometry.dispose();mesh.material.dispose();mesh.dispose();
 });
+
+test('source-backed WN flange placement uses full length and explicit direction',()=>{
+ const flanges=JSON.parse(readFileSync(new URL('../src/vendors/pcd/data/normalized/flanges.json',import.meta.url),'utf8'));
+ const rtjFlanges=JSON.parse(readFileSync(new URL('../src/vendors/pcd/data/normalized/flanges-rtj-expanded.json',import.meta.url),'utf8'));
+ const result=resolveNormalizedFlange({componentType:'FLANGE_WN',nps:4,rating:300,facing:'RF'},{flanges,rtjFlanges});
+ const env=result.row.weldNeckEnvelope;assert.equal(env.length,84);assert.equal(env.thickness,30.2);assert.equal(env.od,255);assert.equal(env.hub,146);assert.equal(env.weld,114.3);
+ const state={nodes:{a:{pos:[0,0,0]},b:{pos:[1000,0,0]}},segments:[{id:'p',startNode:'a',endNode:'b',properties:{type:'PIPE',nps:4,bore:100}}]};
+ assert.equal(placeCatalogueInline(state,'p',result,.5),null);
+ for(const direction of ['start','end']){const out=placeCatalogueInline(state,'p',result,.5,direction),s=out.segments[1];
+ assert.equal(s.properties.flangeFacePort,direction);assert.equal(s.properties.componentLengthBasis,'CATALOGUE_WN_LENGTH');assert.ok(Math.abs(out.nodes[s.endNode].pos[0]-out.nodes[s.startNode].pos[0]-84)<1e-9);assert.ok(Math.abs(out.segments.reduce((a,b)=>a+b.length,0)-1000)<1e-9);}
+});

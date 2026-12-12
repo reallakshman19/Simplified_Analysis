@@ -1,12 +1,15 @@
 // Exact catalogue length placement on an existing straight pipe; no assumed port dimensions.
-export function placeCatalogueInline(state,id,result,ratio){
+export function placeCatalogueInline(state,id,result,ratio,facePort){
   const seg=state.segments.find(s=>s.id===id),row=result?.row,q=result?.query;
   if(!seg||!row||!q||!Number.isFinite(ratio)||ratio<=0||ratio>=1)return null;
   if((seg.properties?.type??seg.type)!=='PIPE'||!(/^(VALVE|FLANGE)_/.test(q.componentType)))return null;
   const nps=Number(seg.properties?.pipe?.nps??seg.properties?.nps??seg.nps);
   const dn=Number(seg.properties?.pipe?.dn_mm??seg.properties?.bore??seg.bore);
   if(!(nps>0||dn>0)|| (nps>0&&nps!==Number(q.nps)) || (dn>0&&!(Number(row.dn)>0&&dn===Number(row.dn))))return null;
-  const length=Number(q.componentType.startsWith('VALVE_')?row.faceToFace_mm:row.thickness_mm);
+  const wn=row.weldNeckEnvelope;
+  if(q.componentType==='FLANGE_BLIND')return null;
+  if(wn&&facePort!=='start'&&facePort!=='end')return null;
+  const length=Number(q.componentType.startsWith('VALVE_')?row.faceToFace_mm:wn?.length??row.thickness_mm);
   // Flange thickness is disk thickness only, not weld-neck face-to-weld length.
   // Retain explicit dimensional basis so consumers cannot confuse it with a full body envelope.
   const a=state.nodes[seg.startNode]?.pos,b=state.nodes[seg.endNode]?.pos;
@@ -17,6 +20,6 @@ export function placeCatalogueInline(state,id,result,ratio){
   const n1=id+'-port-'+k,n2=id+'-port-'+(k+1),p=t=>a.map((v,i)=>v+(b[i]-v)*t);
   const used=new Set(state.segments.map(s=>s.id));let suffix=1;while(used.has(id+'-down-'+suffix)||used.has(id+'-component-'+suffix))suffix++;
   const cid=id+'-component-'+suffix,did=id+'-down-'+suffix;
-  const component={...seg,id:cid,startNode:n1,endNode:n2,type:q.componentType.startsWith('VALVE_')?'VALVE':'FLANGE',properties:{...(seg.properties||{}),type:q.componentType.startsWith('VALVE_')?'VALVE':'FLANGE',componentType:q.componentType,componentLength_mm:length,componentLengthBasis:q.componentType.startsWith('VALVE_')?'CATALOGUE_FACE_TO_FACE':'CATALOGUE_DISK_THICKNESS_ONLY',componentWeight_kg:row.componentWeight_kg??null,propertySource:result.source,catalogueRecord:row,catalogueQuery:q,ratingClass:q.rating,sourceParentSegmentId:id}};
-  return {nodes:{...state.nodes,[n1]:{pos:p(lo),type:'free'},[n2]:{pos:p(hi),type:'free'}},segments:state.segments.flatMap(s=>s.id===id?[{...seg,endNode:n1},component,{...seg,id:did,startNode:n2}]:[s]),selectedSegmentId:cid};
+  const component={...seg,id:cid,startNode:n1,endNode:n2,length,type:q.componentType.startsWith('VALVE_')?'VALVE':'FLANGE',properties:{...(seg.properties||{}),type:q.componentType.startsWith('VALVE_')?'VALVE':'FLANGE',componentType:q.componentType,componentLength_mm:length,componentLengthBasis:q.componentType.startsWith('VALVE_')?'CATALOGUE_FACE_TO_FACE':wn?'CATALOGUE_WN_LENGTH':'CATALOGUE_DISK_THICKNESS_ONLY',...(wn?{flangeFacePort:facePort}:{}),componentWeight_kg:row.componentWeight_kg??null,propertySource:result.source,catalogueRecord:row,catalogueQuery:q,ratingClass:q.rating,sourceParentSegmentId:id}};
+  return {nodes:{...state.nodes,[n1]:{pos:p(lo),type:'free'},[n2]:{pos:p(hi),type:'free'}},segments:state.segments.flatMap(s=>s.id===id?[{...seg,endNode:n1,length:L*lo},component,{...seg,id:did,startNode:n2,length:L*(1-hi)}]:[s]),selectedSegmentId:cid};
 }

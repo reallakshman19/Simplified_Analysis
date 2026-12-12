@@ -8,7 +8,7 @@ import {resolvePipeSectionFromPackage} from '../core/engineering-data/pipeDataCo
 export function CataloguePanel(){
   const id=useSketchStore(s=>s.selectedSegmentId);
   const [type,setType]=useState('PIPE'),[nps,setNps]=useState(''),[rating,setRating]=useState(''),[schedule,setSchedule]=useState(''),[result,setResult]=useState(null),[message,setMessage]=useState('');
-  const [position,setPosition]=useState(''),[facing,setFacing]=useState('RF');
+  const [position,setPosition]=useState(''),[facing,setFacing]=useState('RF'),[facePort,setFacePort]=useState('');
   const generation=useRef(0);
   const reset=fn=>e=>{generation.current++;fn(e.target.value);setResult(null);setMessage('');};
   const lookup=async()=>{const token=++generation.current;setResult(null);
@@ -30,9 +30,9 @@ export function CataloguePanel(){
     // Do not silently retype geometry: apply dimensional metadata, not a physical insertion.
     if(q.componentType==='PIPE'){props.od_mm=row.od_mm;props.wall_mm=row.wall_mm??row.wt_mm;props.schedule=q.schedule;props.nps=q.nps;}
     s.updateSegment(id,{properties:props});setMessage('Catalogue record attached to '+id+'; geometry unchanged.');};
-  const place=()=>{const s=useSketchStore.getState(),next=placeCatalogueInline(s,id,result,Number(position)/100);
-    if(!next){setMessage('Placement needs a matching pipe size, catalogue length and two valid in-pipe ports. No geometry changed.');return;}
-    s.saveSnapshot();useSketchStore.setState(next);setMessage(result.query.componentType.startsWith('FLANGE_')?'Inserted catalogue disk thickness only; weld-neck hub/face-to-weld length not modeled. Review physical envelope.':'Inserted catalogue face-to-face length; review valve body envelope.');};
+  const place=()=>{const s=useSketchStore.getState(),next=placeCatalogueInline(s,id,result,Number(position)/100,facePort);
+    if(!next){setMessage('Placement needs matching pipe size, catalogue length, explicit weld-neck face direction (when available) and valid in-pipe ports. No geometry changed.');return;}
+    s.saveSnapshot();useSketchStore.setState(next);setMessage(result.row.weldNeckEnvelope?'Inserted source-backed weld-neck length and external envelope; bolt holes and bore not modeled.':result.query.componentType.startsWith('FLANGE_')?'Inserted disk thickness only; complete weld-neck length unavailable. Review before analysis.':'Inserted catalogue face-to-face length; review valve body envelope.');};
   return <section className="ws-card p-2 space-y-1 text-xs"><div className="font-bold">PipeComponentData lookup</div>
     <select aria-label="Catalogue type" value={type} onChange={reset(setType)} className="ws-input w-full">{['PIPE','VALVE_GATE','FLANGE_WN','FLANGE_BLIND','ELBOW_90_LR','TEE_EQUAL','OLET_WELD'].map(t=><option key={t}>{t}</option>)}</select>
     <input aria-label="Catalogue NPS" value={nps} onChange={reset(setNps)} placeholder="NPS (in)" className="ws-input w-full"/>
@@ -42,7 +42,7 @@ export function CataloguePanel(){
     <button className="ws-btn ws-btn-sm" onClick={lookup}>Find exact record</button>
     {result&&<pre className="whitespace-pre-wrap break-words max-h-40 overflow-auto">{JSON.stringify(result.row,null,2)}</pre>}
     {result&&id&&<button className="ws-btn ws-btn-sm" onClick={apply}>Attach to selected segment</button>}
-    {result&&id&&(/^(VALVE|FLANGE)_/.test(result.query.componentType)&&result.query.componentType!=='FLANGE_BLIND')&&<div><input aria-label="Component position percent" className="ws-input w-full" placeholder="Position along pipe (%)" value={position} onChange={e=>setPosition(e.target.value)}/><button className="ws-btn ws-btn-sm" onClick={place}>Insert inline at exact length</button></div>}
+    {result&&id&&(/^(VALVE|FLANGE)_/.test(result.query.componentType)&&result.query.componentType!=='FLANGE_BLIND')&&<div><input aria-label="Component position percent" className="ws-input w-full" placeholder="Position along pipe (%)" value={position} onChange={e=>setPosition(e.target.value)}/>{result.row.weldNeckEnvelope&&<select aria-label="Weld neck face direction" className="ws-input w-full" value={facePort} onChange={e=>setFacePort(e.target.value)}><option value="">Select flange face port</option><option value="start">Face at start / hub at end</option><option value="end">Face at end / hub at start</option></select>}<button className="ws-btn ws-btn-sm" onClick={place}>Insert inline at catalogue length</button></div>}
     <div role="status">{message}</div>
   </section>;
 }

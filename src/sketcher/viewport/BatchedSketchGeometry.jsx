@@ -2,6 +2,7 @@ import React, { useLayoutEffect, useMemo, useRef } from 'react';
 import { useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import { useSketchStore } from '../SketcherStore';
+import {WeldNeckBodies,hasWeldNeckBody} from './WeldNeckBodies';
 import {refreshInstanceIndex,indexedInstanceRaycast} from './instancePicking.js';
 import {buildSegmentAdjacency,changedNodePositions,affectedSegmentSlots,nodeSlots} from './renderIndex.js';
 
@@ -126,10 +127,12 @@ export function BatchedSketchGeometry({nodes,segments,is3D,editable,onContext}){
   // This radius is a display symbol, not an inferred engineering diameter.
   const schematicRadius=gridSize*.4;
   const groups=useMemo(()=>{const g={};for(const entry of Object.entries(nodes)){const type=entry[1].type||'free';(g[type]??=[]).push(entry);}return g;},[nodes]);
-  const adjacency=useMemo(()=>buildSegmentAdjacency(segments),[segments]);
-  const pipes=useMemo(()=>segments.map(s=>{
+  const pipeSegments=useMemo(()=>is3D?segments.filter(s=>!hasWeldNeckBody(s)):segments,[segments,is3D]);
+  const wnSegments=useMemo(()=>is3D?segments.filter(hasWeldNeckBody):[],[segments,is3D]);
+  const adjacency=useMemo(()=>buildSegmentAdjacency(pipeSegments),[pipeSegments]);
+  const pipes=useMemo(()=>pipeSegments.map(s=>{
     const od=Number(s.properties?.pipe?.od_mm??s.properties?.od_mm??s.od_mm??s.properties?.pipeOdMm??s.pipeOdMm);
     return {id:s.id,startNode:s.startNode,endNode:s.endNode,radius:segmentVisualRadius(s,is3D,schematicRadius),unknownOD:is3D&&!(od>0&&Number.isFinite(od)),fitting:(s.properties?.type??s.type)==='FITTING_LEG'};
-  }),[segments,is3D,schematicRadius]);
-  return <group>{Object.entries(groups).map(([type,entries])=><NodeBatch key={type+':'+entries.length} {...{entries,type,is3D,editable,onContext}}/>)}{pipes.length>0&&<PipeBatch key={pipes.length} entries={pipes} nodes={nodes} adjacency={adjacency} editable={editable} onContext={onContext}/>}</group>;
+  }),[pipeSegments,is3D,schematicRadius]);
+  return <group>{Object.entries(groups).map(([type,entries])=><NodeBatch key={type+':'+entries.length} {...{entries,type,is3D,editable,onContext}}/>)}{pipes.length>0&&<PipeBatch key={pipes.length} entries={pipes} nodes={nodes} adjacency={adjacency} editable={editable} onContext={onContext}/>}<WeldNeckBodies segments={wnSegments} {...{nodes,editable,onContext}}/></group>;
 }
