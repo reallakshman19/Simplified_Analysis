@@ -1,3 +1,4 @@
+import {changedColorSlots} from './colorSlots.js';
 import {localRenderPoint,renderOrigin} from './localRenderOrigin.js';
 import {SourceElbowBodies,sourceElbowRenderGroups} from './SourceElbowBodies.jsx';
 import React, { useLayoutEffect, useMemo, useRef } from 'react';
@@ -29,19 +30,20 @@ function updateMatrices(m,slots,full,write){
   if(full||!m.boundingSphere)m.computeBoundingSphere();
   refreshInstanceIndex(m,slots,full);
 }
-function useInstanceColors(mesh,entries,colorFor,invalidate){
-  const previous=useRef(null);
-  useLayoutEffect(()=>{
-    const m=mesh.current,old=previous.current,full=!old||old.mesh!==m;
-    const colors=entries.map(colorFor),color=new THREE.Color();let changed=false;
-    if(full&&m.instanceColor)m.instanceColor.clearUpdateRanges();
-    colors.forEach((value,i)=>{if(full||old.colors[i]!==value){
-      m.setColorAt(i,color.set(value));if(!full)m.instanceColor.addUpdateRange(i*3,3);changed=true;
-    }});
-    if(changed){m.instanceColor.needsUpdate=true;invalidate();}
-    previous.current={mesh:m,colors};
-  },[mesh,entries,colorFor,invalidate]);
+function useInstanceColors(mesh,entries,colorFor,invalidate,activeIds,snapId,idFor,baseKey){
+ const previous=useRef(null);
+ const index=useMemo(()=>new Map(entries.map((e,i)=>[idFor(e),i])),[entries,idFor]);
+ useLayoutEffect(()=>{
+   const m=mesh.current,old=previous.current,full=!old||old.mesh!==m||old.entries!==entries||old.baseKey!==baseKey;
+   const slots=full?entries.map((_,i)=>i):changedColorSlots(index,old.activeIds,activeIds);
+   if(!full&&old.snapId!==snapId)for(const id of [old.snapId,snapId])if(index.has(id))slots.push(index.get(id));
+   const color=new THREE.Color();if(full&&m.instanceColor)m.instanceColor.clearUpdateRanges();
+   for(const i of new Set(slots)){m.setColorAt(i,color.set(colorFor(entries[i])));if(!full)m.instanceColor.addUpdateRange(i*3,3);}
+   if(slots.length){m.instanceColor.needsUpdate=true;invalidate();}
+   previous.current={mesh:m,entries,activeIds,snapId,baseKey};
+ },[mesh,entries,colorFor,invalidate,index,activeIds,snapId,baseKey]);
 }
+const nodeIdFor=e=>e[0],pipeIdFor=e=>e.id;
 // Group by primitive; instanceId maps back to the original engineering ID.
 function NodeBatch({ entries, type, is3D, editable, onContext }) {
   const mesh = useRef(null);
@@ -61,8 +63,8 @@ function NodeBatch({ entries, type, is3D, editable, onContext }) {
     updateMatrices(m,slots,changed===null,i=>matrix.makeTranslation(...localRenderPoint(entries[i][1].pos,origin)));
     previous.current={mesh:m,entries,size,origin};if(slots.length)invalidate();
   },[entries,size,invalidate]);
-  const selectedSet=useMemo(()=>new Set(multi),[multi]);
-  useInstanceColors(mesh,entries,([id])=>id===selected||selectedSet.has(id)?'#38bdf8':id===snapped?'#facc15':nodeColor[type]||nodeColor.free,invalidate);
+  const selectedSet=useMemo(()=>new Set([...multi,selected].filter(Boolean)),[multi,selected]);
+  useInstanceColors(mesh,entries,([id])=>selectedSet.has(id)?'#38bdf8':id===snapped?'#facc15':nodeColor[type]||nodeColor.free,invalidate,selectedSet,snapped,nodeIdFor,type);
   const idAt=e=>entries[e.instanceId]?.[0];
   const down=e=>{
     if(e.button!==0)return;
@@ -121,8 +123,8 @@ function PipeBatch({ entries, nodes, adjacency, editable, onContext }) {
     });
     previous.current={mesh:m,entries,nodes,origin};if(slots.length)invalidate();
   },[entries,nodes,adjacency,invalidate]);
-  const selectedSet=useMemo(()=>new Set(multi),[multi]);
-  useInstanceColors(mesh,entries,item=>item.id===selected||selectedSet.has(item.id)?'#f59e0b':item.fitting?'#32cd32':item.unknownOD?'#b4a284':'#94a3b8',invalidate);
+  const selectedSet=useMemo(()=>new Set([...multi,selected].filter(Boolean)),[multi,selected]);
+  useInstanceColors(mesh,entries,item=>selectedSet.has(item.id)?'#f59e0b':item.fitting?'#32cd32':item.unknownOD?'#b4a284':'#94a3b8',invalidate,selectedSet,null,pipeIdFor,'pipe');
   const pick=(e,context)=>{const item=entries[e.instanceId],id=item?.id,s=useSketchStore.getState();if(!id||(!context&&s.activeTool!=='select'))return;const a=s.nodes[item.startNode]?.pos,b=s.nodes[item.endNode]?.pos;if(!a||!b||a.every((v,i)=>v===b[i]))return;e.stopPropagation();s.setSelectedItems({nodes:[],segments:[]});s.setSelectedSegmentId(id);if(context)onContext?.(e,'segment');};
   return <instancedMesh key={entries.length} ref={mesh} args={[undefined,undefined,entries.length]} {...(editable?{raycast:indexedInstanceRaycast,onClick:e=>pick(e,false),onContextMenu:e=>pick(e,true)}:{raycast:silentRaycast})}>
     <cylinderGeometry args={[1,1,1,8]}/><meshBasicMaterial/>

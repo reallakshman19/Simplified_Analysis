@@ -176,7 +176,8 @@ export const GraphRenderer = ({ is3D, editable = true, onContext, selectedOnlyLa
 
     return (
         <group>
-            <BatchedSketchGeometry {...{nodes,segments,is3D,editable,onContext}}/>
+            <group visible={!branchId}><BatchedSketchGeometry nodes={allNodes} segments={allSegments} is3D={is3D} editable={editable&&!branchId} onContext={onContext}/></group>
+            {branchId&&<BatchedSketchGeometry {...{nodes,segments,is3D,editable,onContext}}/>}
 
             {/* ── Node-based fittings ── */}
             {Object.entries(nodes).map(([id, node]) => {

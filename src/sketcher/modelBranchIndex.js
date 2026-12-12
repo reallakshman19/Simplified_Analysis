@@ -1,10 +1,16 @@
+import {nodeTransitionInfo,nodeGraphToken} from './commands/nodeChanges.js';
 // Derived view-only branch index. Cache by immutable graph identities, never by source name.
-const graphCache=new WeakMap();
+const graphCache=new WeakMap(),lastBySegments=new WeakMap();
 function indexEntry(nodes,segments,sourceModel){
   let bySegment=graphCache.get(nodes);
   if(!bySegment){bySegment=new WeakMap();graphCache.set(nodes,bySegment);}
   let entry=bySegment.get(segments);
   if(entry&&entry.sourceModel===sourceModel)return entry;
+  const last=lastBySegments.get(segments),change=nodeTransitionInfo(nodes);
+  if(last&&last.sourceModel===sourceModel&&change?.membershipStable&&change.parent===last.token){
+    entry={sourceModel,index:last.index,segmentByBranch:last.segmentByBranch,views:new Map()};
+    bySegment.set(segments,entry);lastBySegments.set(segments,{...entry,views:undefined,token:nodeGraphToken(nodes)});return entry;
+  }
   const index=new Map((sourceModel?.branches||[]).map(b=>[b.id,{id:b.id,name:b.name||b.id,nodeIds:new Set(),segmentIds:new Set()}]));
   for(const [id,n] of Object.entries(nodes)){
     for(const b of new Set([n.meta?.sourceBranchId,...(n.meta?.sourceBranchIds||[])]))index.get(b)?.nodeIds.add(id);
@@ -20,7 +26,7 @@ function indexEntry(nodes,segments,sourceModel){
     segmentByBranch.get(b.id).push(s);
   }
   entry={sourceModel,index,segmentByBranch,views:new Map()};
-  bySegment.set(segments,entry);
+  bySegment.set(segments,entry);lastBySegments.set(segments,{...entry,views:undefined,token:nodeGraphToken(nodes)});
   return entry;
 }
 export function branchIndex(nodes,segments,sourceModel){return indexEntry(nodes,segments,sourceModel).index;}

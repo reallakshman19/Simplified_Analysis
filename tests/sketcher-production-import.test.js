@@ -280,3 +280,17 @@ test('catalogue insert records sparse reversible topology on actual normalized f
  const undo=swapGraphPatch(tx.nodes,tx.segments,tx.history.past[0]);assert.deepEqual(undo.nodes,state.nodes);assert.deepEqual(undo.segments,state.segments);
  const redo=swapGraphPatch(undo.nodes,undo.segments,undo.inverse);assert.deepEqual(redo.nodes,tx.nodes);assert.deepEqual(redo.segments,tx.segments);
 });
+
+import {changedColorSlots} from '../src/sketcher/viewport/colorSlots.js';
+import {resolveNormalizedComponent} from '../src/sketcher/masterDb/normalizedComponentLookup.js';
+test('selection delta writes only changed instance slots',()=>{const index=new Map([['a',0],['b',1],['c',2]]);assert.deepEqual(changedColorSlots(index,new Set(['a','b']),new Set(['b','c'])),[0,2]);assert.deepEqual(changedColorSlots(index,new Set(['b']),new Set(['b'])),[]);});
+test('actual upstream normalized component data across five families',()=>{
+ let cases=0;
+ for(const type of ['PIPE','ELBOW_90','TEE_STRAIGHT','CAP','VALVE_GATE']){
+  const dataset=JSON.parse(readFileSync(new URL('../src/sketcher/masterDb/data/'+type+'.json',import.meta.url),'utf8'));
+  const keys=new Map();for(const r of dataset.rows){const key=[numericNps(r.nps),r.schedule,r.classRating,r.facing].join('|');keys.set(key,(keys.get(key)||0)+1);}
+  const selected=dataset.rows.filter(r=>keys.get([numericNps(r.nps),r.schedule,r.classRating,r.facing].join('|'))===1).slice(0,6);assert.equal(selected.length,6);
+  for(const r of selected){const q={componentType:type,nps:numericNps(r.nps),schedule:r.schedule,rating:r.classRating,facing:r.facing},hit=resolveNormalizedComponent(q,dataset);assert.ok(hit);assert.equal(hit.row.rawCatalogueRow.id,r.id);assert.equal(hit.source,r.source+' @ '+dataset.upstreamCommit.slice(0,8));cases++;}
+ }
+ assert.equal(cases,30);
+});
