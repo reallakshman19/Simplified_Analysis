@@ -1,3 +1,4 @@
+import {analysisProperties} from '../sketcher/adapters/analysisProperties.js';
 import { create } from 'zustand';
 import { getSIFData } from './GC3DSIFEngine.js';
 import { getMaterialProperties } from '../utils/materialUtils.js';
@@ -749,16 +750,19 @@ export const useAnalysisStore = create((set, get) => ({
           const od_in = od_mm == null ? null : od_mm / 25.4;
           const wt_in = wall_mm == null ? null : wall_mm / 25.4;
 
-          const material = textOrEmpty(props.material) || textOrEmpty(seg.material) || get().config.defaultMaterial;
-          const materialDensity_kg_m3 = readFiniteNumber(props.materialDensity_kg_m3);
-          const ratingClass = finiteOrNull(props.ratingClass) ?? finiteOrNull(props.rating);
-          const designTemperature_C = finiteOrNull(props.designTemperature_C);
-          const designPressure_barg = finiteOrNull(props.designPressure_barg);
-          const fluidDensity_kg_m3 = readFiniteNumber(props.fluidDensity_kg_m3);
-          const insulationThickness_mm = readFiniteNumber(props.insulationThickness_mm);
-          const insulationDensity_kg_m3 = readFiniteNumber(props.insulationDensity_kg_m3);
-          const componentWeight_kg = readFiniteNumber(props.componentWeight_kg);
-          const componentLength_mm = finiteOrNull(props.componentLength_mm);
+          const authored=analysisProperties(props);
+          const explicitMaterial=textOrEmpty(authored.material)||textOrEmpty(seg.material);
+          const material=explicitMaterial||get().config.defaultMaterial;
+          if(!explicitMaterial)importDiagnostics.push({severity:'warn',code:'SKETCHER_MATERIAL_DEFAULT_USED',message:seg.id+': material unspecified; configured analysis material used.'});
+          const materialDensity_kg_m3=readFiniteNumber(authored.materialDensity_kg_m3);
+          const ratingClass=finiteOrNull(authored.ratingClass);
+          const designTemperature_C=finiteOrNull(authored.designTemperature_C);
+          const designPressure_barg=finiteOrNull(authored.designPressure_barg);
+          const fluidDensity_kg_m3=readFiniteNumber(authored.fluidDensity_kg_m3);
+          const insulationThickness_mm=readFiniteNumber(authored.insulationThickness_mm);
+          const insulationDensity_kg_m3=readFiniteNumber(authored.insulationDensity_kg_m3);
+          const componentWeight_kg=readFiniteNumber(authored.componentWeight_kg);
+          const componentLength_mm=finiteOrNull(authored.componentLength_mm);
 
           const placementRatio = finiteOrNull(props.placementRatio);
           const requestedPlacementRatio = finiteOrNull(props.requestedPlacementRatio);
@@ -855,7 +859,7 @@ export const useAnalysisStore = create((set, get) => ({
       Object.entries(nodes).forEach(([id, node]) => {
           if (node.type === 'free' && connCount[id] === 1) {
               const source=sketchNodes[id];
-              if(source.meta?.sourceBranchId||source.meta?.sourceSupportEvidence?.length||source.sourceComponentUid){
+              if(Number.isSafeInteger(sketchSettings.sourceModelRevision)||source.meta?.sourceBranchId||source.meta?.sourceSupportEvidence?.length||source.sourceComponentUid){
                   importDiagnostics.push({severity:'warn',code:'SOURCE_TERMINAL_RESTRAINT_UNRESOLVED',message:'Source terminal '+id+' remains free; assign the actual boundary condition.'});
               }else nodes[id] = { ...node, type: 'anchor' }; // legacy authored route convention
           }
@@ -863,7 +867,7 @@ export const useAnalysisStore = create((set, get) => ({
 
       // Apply global settings (Design Temperature)
       const currentParams = { ...get().params };
-      if (sketchSettings.designTemperature) {
+      if (Number.isFinite(sketchSettings.designTemperature)) {
           currentParams.designTemp_F = sketchSettings.designTemperature;
           currentParams.deltaT_F = Math.max(0, sketchSettings.designTemperature - (currentParams.installTemp_F ?? 70));
       }

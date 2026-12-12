@@ -178,6 +178,10 @@ export const NodeEditorPanel = () => {
               />
             </div>
 
+            <div className="grid grid-cols-2 gap-1.5">
+              <label>Gap (mm)<input aria-label="Support gap mm" type="number" min="0" step="any" className="ws-input w-full" value={node.gap_mm??node.properties?.gap_mm??''} onChange={e=>updateSupportField({gap_mm:numberOrUndefined(e.target.value),properties:{...node.properties,gap_mm:numberOrUndefined(e.target.value)}})}/></label>
+              <label>Spring (N/mm)<input aria-label="Support spring N per mm" type="number" min="0" step="any" className="ws-input w-full" value={node.spring_N_per_mm??node.properties?.spring_N_per_mm??''} onChange={e=>updateSupportField({spring_N_per_mm:numberOrUndefined(e.target.value),properties:{...node.properties,spring_N_per_mm:numberOrUndefined(e.target.value)}})}/></label>
+            </div>
             <div
               data-testid="sketcher-node-restraint-editor"
               className="grid grid-cols-3 gap-1.5 pt-1 text-[11px]"

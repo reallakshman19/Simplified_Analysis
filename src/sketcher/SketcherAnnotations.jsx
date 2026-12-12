@@ -1,5 +1,7 @@
 import {limitViewportLabels} from './viewport/labelBudget.js';
-import React, { useMemo, useEffect } from 'react';
+import React, { useMemo, useEffect,useRef } from 'react';
+import {useFrame} from '@react-three/fiber';
+import {screenLabelLayout,worldPerScreenPixel} from './viewport/screenLabelLayout.js';
 import { useSketchStore } from './SketcherStore';
 import * as THREE from 'three';
 
@@ -14,7 +16,7 @@ const PADDING_X = 14;          // px — horizontal padding inside the label bac
  * Text is always rendered at FONT_PX, then the THREE.Sprite world-scale
  * is set by `worldHeight` (in scene mm units).
  */
-const SpriteLabel = ({ position, text, worldHeight = 200, color = '#f8fafc', bgAlpha = 0.7 }) => {
+const SpriteLabel = ({ position, text, pixelHeight, priority=false, color = '#f8fafc', bgAlpha = 0.7 }) => {
     const texture = useMemo(() => {
         const canvas = document.createElement('canvas');
         const ctx = canvas.getContext('2d');
@@ -50,10 +52,8 @@ const SpriteLabel = ({ position, text, worldHeight = 200, color = '#f8fafc', bgA
     const aspect = texture.image
         ? texture.image.width / texture.image.height
         : 4;
-    const worldWidth = worldHeight * aspect;
-
     return (
-        <sprite position={position} scale={[worldWidth, worldHeight, 1]}>
+        <sprite position={position} scale={[0,0,1]} userData={{anchor:position,aspect,pixelHeight,priority}} raycast={()=>{}}>
             <spriteMaterial map={texture} depthTest={false} transparent sizeAttenuation />
         </sprite>
     );
@@ -74,16 +74,31 @@ export const SketcherAnnotations = ({ is3D, selectedOnly = false,labelBudget=0,v
     const showNodeCoordinates = useSketchStore(s => s.showNodeCoordinates ?? true);
     const labelOpacity = useSketchStore(s => s.labelOpacity ?? 0.75);
 
+    const group=useRef(null);
+    const scratch=useMemo(()=>({p:new THREE.Vector3(),cameraPoint:new THREE.Vector3(),up:new THREE.Vector3(),ndc:new THREE.Vector3()}),[]);
+    useFrame(({camera,size})=>{
+      if(!group.current||!size.width||!size.height)return;
+      camera.updateMatrixWorld();scratch.up.setFromMatrixColumn(camera.matrixWorld,1);
+      const labels=[];
+      for(const sprite of group.current.children){
+        const d=sprite.userData,p=scratch.p.fromArray(d.anchor),depth=-scratch.cameraPoint.copy(p).applyMatrix4(camera.matrixWorldInverse).z;
+        const unit=worldPerScreenPixel(camera.projectionMatrix.elements[5],depth,size.height,camera.isPerspectiveCamera);
+        sprite.visible=false;if(!unit)continue;
+        const h=d.pixelHeight,w=h*d.aspect;
+        p.addScaledVector(scratch.up,unit*h);scratch.ndc.copy(p).project(camera);
+        if(scratch.ndc.z < -1||scratch.ndc.z>1)continue;
+        sprite.position.copy(p);sprite.scale.set(w*unit,h*unit,1);
+        labels.push({id:sprite.uuid,x:(scratch.ndc.x+1)*size.width/2,y:(1-scratch.ndc.y)*size.height/2,w,h,priority:d.priority,sprite});
+      }
+      labels.sort((a,b)=>Number(b.priority)-Number(a.priority));
+      const visible=screenLabelLayout(labels,size.width,size.height);
+      for(const l of labels)l.sprite.visible=visible.has(l.id);
+    });
     const limited=limitViewportLabels(showNodeLabels?nodeEntries:[],showLengthLabels?segmentEntries:[],selectedNodeId,selectedSegmentId,labelBudget);
-    // World height of a label in mm — scales with annotationScale but is
-    // independent of the blurry fontSize-based canvas logic we had before.
-    const labelH = (is3D ? 120 : 180) * annotationScale;
-
-    // Node label vertical offset above the node dot (in mm)
-    const nodeLabelYOffset = labelH * 0.8;
+    const labelPixels=14*annotationScale; // Existing annotation scale controls screen-space size.
 
     return (
-        <group>
+        <group ref={group}>
             {/* ── Node Labels ─────────────────────────────────── */}
             {showNodeLabels && limited.nodes.map(([id, node]) => {
                 const labelStr = showNodeCoordinates
@@ -92,15 +107,10 @@ export const SketcherAnnotations = ({ is3D, selectedOnly = false,labelBudget=0,v
                 return (
                     <SpriteLabel
                         key={`label-${id}`}
-                        // Place label directly ABOVE the node dot so it never
-                        // collides with length labels (which sit beside segments).
-                        position={[
-                            node.pos[0],
-                            node.pos[1] + nodeLabelYOffset,
-                            node.pos[2],
-                        ]}
+                        position={node.pos}
+                        priority={id===selectedNodeId}
                         text={labelStr}
-                        worldHeight={labelH}
+                        pixelHeight={labelPixels}
                         color="#7dd3fc"   // sky-blue — distinct from white length labels
                         bgAlpha={labelOpacity}
                     />
@@ -122,29 +132,14 @@ export const SketcherAnnotations = ({ is3D, selectedOnly = false,labelBudget=0,v
                 // Midpoint of the segment
                 const mid = startVec.clone().lerp(endVec, 0.5);
 
-                // Perpendicular offset so the label sits BESIDE the pipe line,
-                // not on top of it (avoids overlapping with node labels at endpoints).
-                let perp;
-                const normDir = diff.clone().normalize();
-                const worldUp = new THREE.Vector3(0, 1, 0);
-
-                if (Math.abs(normDir.dot(worldUp)) > 0.99) {
-                    // Nearly vertical segment — offset in X
-                    perp = new THREE.Vector3(1, 0, 0);
-                } else {
-                    // Rotate 90° in the XY plane (2D view) to get a clean side offset
-                    perp = new THREE.Vector3(-normDir.y, normDir.x, 0).normalize();
-                }
-
-                const offsetMag = labelH * 1.2;   // clearance from pipe centre-line
-                mid.addScaledVector(perp, offsetMag);
 
                 return (
                     <SpriteLabel
                         key={`len-${seg.id}`}
                         position={[mid.x, mid.y, mid.z]}
                         text={`${(len / 1000).toFixed(3)} m`}
-                        worldHeight={labelH}
+                        priority={seg.id===selectedSegmentId}
+                        pixelHeight={labelPixels}
                         color="#f8fafc"   // white
                         bgAlpha={Math.max(0.05, labelOpacity * 0.9)}
                     />

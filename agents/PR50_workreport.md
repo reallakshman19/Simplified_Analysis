@@ -8,13 +8,13 @@
 | PR | #50 draft, open; no merge approved |
 | Branch | feat/sketcher-professional-asim |
 | Base | 301dc274fd44a316eb3d3ca05b95cf0b70e064aa |
-| Production HEAD | R9–I current commit; parent 70041cd4, exact head in PR metadata |
-| Stage | SK01-R9–SK05-H production increment (partial)|
+| Production HEAD | R10–J current commit; parent a995b23d, exact head in PR metadata |
+| Stage | R10–J production development (partial) |
 | Last completed | 5 scoped source checks; 100 chunk edits, 20 connected typed moves/undo, batch attachment, connected extraction |
 | Engineering status | 1077/1331 supports connected; 368/386 elbows; 58 straight-pipe numerical cases passed; integrated browser and multi-family solver pending |
-| Exact next action | Inspect exact-head paired browser CI; complete true source profiles and multi-family engineering cases |
+| Exact next action | Verify actual marquee and label layout; profile 50k, continue source resolution and integrated numerical analysis |
 
-Handover in 60 seconds: R9–I production edits are on draft PR50. Rendering invalidates only incident chunks; explicit batch support review and connected-system transfer preserve upstream graph. Measured axisymmetric profiles require a real drawing. Browser comparison, 251 source candidates/3 off-pipe and 256 references, full physical bodies and multi-family solver remain incomplete. Highest risk: incomplete source engineering data and unmeasured native responsiveness. Next: inspect exact-head CI and implement evidence-backed geometry/analysis. No merge.
+Handover in 60 seconds: R10–J addresses observed viewport DOM interception/label overlap, atomic XYZ, support choice authoring, blind flange disk and engineering property transfer. 800 previous CI browser actions completed, 7/8 targeted tests passed. 50k spatial RAF p95 916.6ms. New candidate requires browser proof and full numerical/persistence integration. No merge.
 
 ## 1. Mission and engineering intent
 Provide a professional editable 3D and orthographic model without creating independent geometry or altering analysis methods. Use true source data, no mock substitutions. Missing engineering data should remain visible as warnings. Preserve existing PCFX and analysis transfer, and avoid a parallel catalogue. PR49 is independent (one commit ahead of main, no Sketcher files changed). Non-goals: solver rewrite, qualification infrastructure, cosmetic-only patch, merge without owner approval.
@@ -164,3 +164,7 @@ Parent 4c6a187af58bd6a95387450cf9d8ec30305a8cc6. Production: preserve dirty node
 
 ## R9–I production checkpoint
 Parent 70041cd4279f53a67aa1c7cba5758f3a39f3871d. Five source-level checks executed on that commit: 100 generated 50k-span boundary edits, 200 incident projection changes vs 5000 broad changes; one stable node slot; 20 rigid typed moves/20 exact undos; two explicit same-pipe support splits plus one rejected beyond limit, zero length residual and exact undo/redo; connected extraction excludes coincident disconnected branch, keeps warning and source revision. JSON clone used only in plain-data V8 harness, not production. Follow-up: explicit cited measured axisymmetric section authoring/rendering and JSON persistence (cap/flange/reducer/valve where appropriate), not fabricated catalogue contours; uniform straight pipe splits conserve explicit total weight by length; analysis return preserves upstream graph and unrelated imports clear source revision. Paired single/spatial native browser suite authored for ASIM and generated 10k/25k/50k (100 operations each per mode), pending execution. 1077/1331 supports connected remains source status, 251 candidates and three without interior require explicit engineering reconciliation; 256 links unresolved. Complete five-family bodies and 58 ten-family numerical/persistence scenarios remain open; prior 58 straight-pipe checks are not that proof. Integrated five critical and two general falsifiers not yet established. No merge.
+
+
+## R10–J production increment
+Parent a995b23d247eaa21456368d55d413dff87826729. Actual CI 48967963564: 800 paired browser operations, p95 post-operation RAF single/spatial ASIM 116.7/16.8, 10k 266.6/250.0, 25k 600/499.9, 50k 1133.3/916.6 ms. Targeted Chromium 7/8; 1366px screenshot shows toolbar text highlighted where marquee started, indicating DOM interception. New code clears obstructing HUD during marquee, implements screen-constant collision-filtered labels, atomic XYZ coordinate edits, explicit unique support choice preparation with owner displacement bound (not automatic attachment), gap/spring authoring, source blind terminal disk fitting and structured property precedence in actual analysis import; revisioned transfers no longer infer free terminal anchors. Five new scoped tests authored, not yet native executed. Large model performance remains deficient, 251 interior support records/3 off-pipe/256 links not automatically resolved, blind disk is not complete flange body, 58 ten-family integrated numerical cases outstanding. No merge; no artificial qualification gate.
