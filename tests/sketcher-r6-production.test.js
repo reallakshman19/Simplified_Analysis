@@ -185,3 +185,24 @@ test('58 actual-section straight-pipe canonical transfer and independent hand-ca
   }
  }
 });
+
+import {attachSourceSupport,sourceSupportCandidates} from '../src/sketcher/commands/attachSourceSupport.js';
+test('pointer translation carries sparse node records and commits exact connected graph',()=>{
+ const nodes={A:n([0,0,0]),B:n([100,0,0]),C:n([200,0,0])},segments=[{id:'F',startNode:'A',endNode:'B',properties:{type:'FLANGE'}},{id:'P',startNode:'B',endNode:'C',properties:{type:'PIPE'}}];
+ const state={nodes,segments,selectedNodeId:'A',selectedSegmentId:null,selectedItems:{nodes:[],segments:[]},history:{past:[],future:[]}};
+ const p=previewTransform(state,{kind:'translate',delta:[0,25,0],preserveRigid:true,source:'node-drag'});
+ assert.equal(p.result.nodes,undefined);assert.deepEqual(Object.keys(p.result.changedNodes),['A','B']);
+ const next=commitTransform(state,p);assert.equal(next.nodes.C,nodes.C);assert.deepEqual(next.nodes.B.pos,[100,25,0]);assert.deepEqual(swapNodePatch(next.nodes,next.history.past.at(-1)).nodes,nodes);
+ assert.equal(commitTransform({...state,selectedNodeId:'C'},p),null);
+});
+test('explicit support reconciliation keeps source coordinate and exact undo/redo',()=>{
+ const nodes={A:n([0,0,0]),B:n([100,0,0]),S:{...n([40,.001,0]),meta:{sourceBranchId:'B0',sourceSupportRecords:['R']}}},segments=[{id:'P',startNode:'A',endNode:'B',properties:{type:'PIPE',sourceBranchId:'B0'}}],state={nodes,segments,history:{past:[],future:[]}};
+ assert.equal(sourceSupportCandidates(state,'S').length,1);assert.equal(attachSourceSupport(state,'S','P',.0001),null);
+ const tx=attachSourceSupport(state,'S','P',.002);assert.deepEqual(tx.nodes.S.pos,[40,0,0]);assert.deepEqual(tx.nodes.S.meta.sourceSupportAttachment.originalPosition,[40,.001,0]);assert.equal(tx.nodes.S.type,'free');assert.equal(tx.segments.reduce((s,v)=>s+v.length,0),100);
+ const u=swapGraphPatch(tx.nodes,tx.segments,tx.history.past.at(-1));assert.deepEqual(u.nodes,nodes);assert.deepEqual(u.segments,segments);const redo=swapGraphPatch(u.nodes,u.segments,u.inverse);assert.deepEqual(redo.nodes,tx.nodes);assert.deepEqual(redo.segments,tx.segments);
+});
+test('canonical transfer retains actual component mass and does not duplicate grouped tee mass',()=>{
+ const nodes={A:n([0,0,0]),B:n([100,0,0])},s={id:'V',startNode:'A',endNode:'B',properties:{type:'VALVE',componentWeight_kg:42}};
+ assert.equal(sketcherToCanonicalGeometry(nodes,[s]).segments[0].meta.massKg,42);
+ assert.equal(sketcherToCanonicalGeometry(nodes,[{...s,properties:{...s.properties,catalogueGroupId:'T'}}]).segments[0].meta.massKg,undefined);
+});

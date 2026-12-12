@@ -162,7 +162,6 @@ export const GraphRenderer = ({ is3D, editable = true, onContext, selectedOnlyLa
     const scope=useMemo(()=>branchId?branchIndex(allNodes,allSegments,source).get(branchId):null,[allNodes,allSegments,source,branchId]);
     const fittingNodes=useMemo(()=>Object.entries(nodes).filter(([,n])=>(n.type==='elbow'||n.type==='tee')&&!n.meta?.catalogueTeeGroup),[nodes]);
     const gridSize=useSketchStore(s=>s.gridSize);
-    const draftingState = useSketchStore(s => s.draftingState);
     const selectedNodeId = useSketchStore(s => s.selectedNodeId);
 
     // Build node → connected segments map
@@ -233,14 +232,18 @@ export const GraphRenderer = ({ is3D, editable = true, onContext, selectedOnlyLa
             <SketcherAnnotations is3D={is3D} selectedOnly={selectedOnlyLabels} labelBudget={labelBudget} visibleGraph={{nodes,segments}} />
 
             {/* Phantom Drawing Segment */}
-            {editable && draftingState.isDrawing && draftingState.startNodeId && draftingState.currentPos && nodes[draftingState.startNodeId] && (
-                <PhantomSegment startPos={nodes[draftingState.startNodeId].pos} endPos={[draftingState.currentPos.x,draftingState.currentPos.y,draftingState.currentPos.z]} />
-            )}
+            {editable&&<DraftingPhantom visibleNodes={nodes}/>}
         </group>
     );
 };
 
 
+// Isolate high-frequency pointer drafting updates from the canonical scene subtree.
+function DraftingPhantom({visibleNodes}){
+ const d=useSketchStore(s=>s.draftingState),start=visibleNodes[d.startNodeId]?.pos;
+ if(!d.isDrawing||!start||!d.currentPos)return null;
+ return <PhantomSegment startPos={start} endPos={[d.currentPos.x,d.currentPos.y,d.currentPos.z]}/>;
+}
 const PhantomSegment = ({ startPos, endPos }) => {
     const startVec = new THREE.Vector3(...startPos);
     const endVec = new THREE.Vector3(...endPos);

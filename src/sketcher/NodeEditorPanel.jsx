@@ -1,4 +1,6 @@
 import React from 'react';
+import {SourceSupportAttachmentPanel} from './SourceSupportAttachmentPanel.jsx';
+import {connectionIndex} from './commands/connectionIndex.js';
 import { AlertTriangle, CheckCircle2, MapPin, X } from 'lucide-react';
 import { useSketchStore } from './SketcherStore';
 import { pipeAxesAt, resolveRestraint } from '../3d-analysis/model/supportPresets.js';
@@ -26,9 +28,7 @@ export const NodeEditorPanel = () => {
 
   const node = nodes[selectedNodeId];
 
-  const connCount = segments.filter(
-    (s) => s.startNode === selectedNodeId || s.endNode === selectedNodeId,
-  ).length;
+  const connCount = connectionIndex(segments).byNode.get(selectedNodeId)?.length??0;
 
   const handleCoordChange = (axis, value) => {
     const numVal = Number(value);
@@ -144,6 +144,7 @@ export const NodeEditorPanel = () => {
         )}
 
         {!!node.meta?.sourceSupportEvidence?.length&&<details className="border border-slate-700 rounded p-2"><summary className="cursor-pointer font-semibold">Source support orientation ({node.meta.sourceSupportEvidence.length})</summary>{node.meta.sourceSupportAttachment&&<div className="text-sky-300">Attachment: {node.meta.sourceSupportAttachment.status}{node.meta.sourceSupportAttachment.sourceSegmentId?' · '+node.meta.sourceSupportAttachment.sourceSegmentId:''}</div>}{node.meta.sourceSupportAttachment?.nearestSameBranchPipe&&<div className="text-amber-200">Nearest same-branch pipe (diagnostic only): {node.meta.sourceSupportAttachment.nearestSameBranchPipe.segmentId} · {node.meta.sourceSupportAttachment.nearestSameBranchPipe.distanceMm.toFixed(3)} mm. Not connected.</div>}<p className="text-amber-200">Source axes are not assigned restraints. Review the actual support function before defining solver constraints.</p>{node.meta.sourceSupportEvidence.map(e=><div key={e.recordId} className="mt-1 border-t border-slate-700 pt-1"><div>{e.recordId} · {e.kind??'Unclassified'}</div><div>{e.orientation??'No orientation'}</div>{e.tag&&<div>Tag: {e.tag}</div>}{e.sourceType&&<div>Source type: {e.sourceType}</div>}{e.mapperKind&&<div>Mapper kind: {e.mapperKind}</div>}{e.sourceFunction&&<div>Source function: {e.sourceFunction}</div>}{e.sourceSpecification&&<div>Source specification: {e.sourceSpecification}</div>}{e.frame?['x','y','z'].map(k=><div key={k}>{k.toUpperCase()}: {e.frame[k].map(v=>v.toFixed(5)).join(', ')}</div>):<div>Orientation not resolved</div>}{e.nodeType!=null&&<div>Raw node type {e.nodeType}; gap {e.gap}; stiffness {e.stiffness}; friction {e.friction}</div>}</div>)}</details>}
+        {!!node.meta?.sourceSupportRecords?.length&&!connCount&&<SourceSupportAttachmentPanel key={selectedNodeId} nodeId={selectedNodeId} nodes={nodes} segments={segments}/>}
         {['support', 'anchor', 'rest', 'guide', 'free'].includes(String(node.type || '').toLowerCase()) && (
           <div
             data-testid="sketcher-support-editor"

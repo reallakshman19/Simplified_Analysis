@@ -5,7 +5,7 @@ import React, { useLayoutEffect, useMemo, useRef } from 'react';
 import { useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import { useSketchStore } from '../SketcherStore';
-import {CatalogueEnvelopeBodies,hasCatalogueEnvelope} from './CatalogueEnvelopeBodies.jsx';
+import {CatalogueEnvelopeBodies,hasCatalogueEnvelope,ValveDimensionWitnesses} from './CatalogueEnvelopeBodies.jsx';
 import {WeldNeckBodies,hasWeldNeckBody} from './WeldNeckBodies';
 import {refreshInstanceIndex,indexedInstanceRaycast} from './instancePicking.js';
 import {previewTransform,commitTransform} from '../commands/transformPreview.js';
@@ -81,16 +81,18 @@ function NodeBatch({ entries, type, is3D, editable, onContext,scope }) {
     const normal=s.workingPlane==='XY'?[0,0,1]:s.workingPlane==='XZ'?[0,1,0]:[1,0,0];
     const plane=new THREE.Plane().setFromNormalAndCoplanarPoint(new THREE.Vector3(...normal),new THREE.Vector3(...start));
     const hit=e.ray.intersectPlane(plane,new THREE.Vector3());
+    if(!hit)return;
+    useSketchStore.setState({transformPreview:null});
     drag.current={id,start,normal,plane,offset:hit?new THREE.Vector3(...start).sub(hit):new THREE.Vector3(),base:useSketchStore.getState()};
     e.target.setPointerCapture(e.pointerId);
   };
   const move=e=>{
     const d=drag.current;if(!d)return;e.stopPropagation();
-    const hit=e.ray.intersectPlane(d.plane,new THREE.Vector3());if(!hit)return;
+    const hit=e.ray.intersectPlane(d.plane,new THREE.Vector3());if(!hit){useSketchStore.setState({transformPreview:null});return;}
     const pos=hit.add(d.offset).toArray();const axes=[0,1,2].filter(i=>!d.normal[i]);
     if(e.shiftKey){const [a,b]=axes;if(Math.abs(pos[a]-d.start[a])>=Math.abs(pos[b]-d.start[b]))pos[b]=d.start[b];else pos[a]=d.start[a];}
     const s=useSketchStore.getState();
-    if(s.nodes!==d.base.nodes||s.segments!==d.base.segments||s.selectedNodeId!==d.id)return;
+    if(s.nodes!==d.base.nodes||s.segments!==d.base.segments||s.selectedNodeId!==d.id){cancel();return;}
     const delta=pos.map((v,i)=>v-d.start[i]);
     // Direct graphical drag is one connected transaction; do not stretch a rigid port.
     const preview=previewTransform(s,{kind:'translate',delta,preserveRigid:true,source:'node-drag'});
@@ -167,5 +169,5 @@ export const BatchedSketchGeometry=React.memo(function BatchedSketchGeometry({no
   }),[pipeSegments,is3D,schematicRadius]);
   const visibleWn=useMemo(()=>segmentScope?wnSegments.filter(s=>segmentScope.has(s.id)):wnSegments,[wnSegments,segmentScope]);
   const visibleElbows=useMemo(()=>elbowGroups&&(segmentScope?new Map([...elbowGroups.groups].map(([key,items])=>[key,items.filter(x=>segmentScope.has(x.id))]).filter(([,items])=>items.length)):elbowGroups.groups),[elbowGroups,segmentScope]);
-  return <group>{Object.entries(groups).map(([type,entries])=><NodeBatch key={type+':'+entries.length} {...{entries,type,is3D,editable,onContext}} scope={nodeScope}/>)}{pipes.length>0&&<PipeBatch key={pipes.length} entries={pipes} nodes={nodes} adjacency={adjacency} editable={editable} onContext={onContext} scope={segmentScope}/>}<CatalogueEnvelopeBodies segments={visibleEnvelopes} {...{nodes,editable,onContext}}/><WeldNeckBodies segments={visibleWn} {...{nodes,editable,onContext}}/>{visibleElbows&&<SourceElbowBodies groups={visibleElbows} {...{editable,onContext}}/>}</group>;
+  return <group>{Object.entries(groups).map(([type,entries])=><NodeBatch key={type+':'+entries.length} {...{entries,type,is3D,editable,onContext}} scope={nodeScope}/>)}{pipes.length>0&&<PipeBatch key={pipes.length} entries={pipes} nodes={nodes} adjacency={adjacency} editable={editable} onContext={onContext} scope={segmentScope}/>}{is3D&&<ValveDimensionWitnesses segments={segmentScope?segments.filter(s=>segmentScope.has(s.id)):segments} nodes={nodes}/>}<CatalogueEnvelopeBodies segments={visibleEnvelopes} {...{nodes,editable,onContext}}/><WeldNeckBodies segments={visibleWn} {...{nodes,editable,onContext}}/>{visibleElbows&&<SourceElbowBodies groups={visibleElbows} {...{editable,onContext}}/>}</group>;
 });
