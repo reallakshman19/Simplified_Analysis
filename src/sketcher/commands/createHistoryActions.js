@@ -45,7 +45,7 @@ export function createHistoryActions(set,get,{sketchGraph,sketchSettings,cloneJs
       }
       if(previousState.nodePatch){
           const {nodes,inverse}=swapNodePatch(state.nodes,previousState);
-          return {nodes,draftingState:{isDrawing:false,startNodeId:null,currentPos:null},snapNodeId:null,selectedNodeId:null,selectedSegmentId:null,selectedItems:{nodes:[],segments:[]},history:{past,future:[...state.history.future,inverse]}};
+          return {nodes,draftingState:{isDrawing:false,startNodeId:null,currentPos:null},snapNodeId:null,selectedNodeId:null,selectedSegmentId:null,selectedItems:{nodes:[],segments:[]},transformPreview:null,history:{past,future:[...state.history.future,inverse]}};
       }
       const currentSnapshot = {
           ...sketchGraph(state),
@@ -57,7 +57,7 @@ export function createHistoryActions(set,get,{sketchGraph,sketchSettings,cloneJs
           ...previousState.sketchSettings,
           ...previousState.draftingPreferences,
           draftingState:{isDrawing:false,startNodeId:null,currentPos:null},
-          selectedNodeId:null,selectedSegmentId:null,selectedItems:{nodes:[],segments:[]},
+          selectedNodeId:null,selectedSegmentId:null,selectedItems:{nodes:[],segments:[]},snapNodeId:null,transformPreview:null,
           history: { past, future: [...state.history.future, currentSnapshot] }
       };
   }),
@@ -84,7 +84,7 @@ export function createHistoryActions(set,get,{sketchGraph,sketchSettings,cloneJs
           ...nextState.sketchSettings,
           ...nextState.draftingPreferences,
           draftingState:{isDrawing:false,startNodeId:null,currentPos:null},
-          selectedNodeId:null,selectedSegmentId:null,selectedItems:{nodes:[],segments:[]},
+          selectedNodeId:null,selectedSegmentId:null,selectedItems:{nodes:[],segments:[]},snapNodeId:null,transformPreview:null,
           history: { past: appendHistory(state.history.past,currentSnapshot,state.historyLimit), future }
       };
   }),

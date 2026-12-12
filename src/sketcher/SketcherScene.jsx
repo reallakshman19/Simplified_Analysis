@@ -4,13 +4,13 @@ import { useSketchStore } from './SketcherStore';
 import SketcherAnnotations from './SketcherAnnotations';
 import { BatchedSketchGeometry } from './viewport/BatchedSketchGeometry';
 import { useWorkingPlaneExtent } from './viewport/useWorkingPlaneExtent';
-import {scopedGraph} from './modelBranchIndex.js';
+import {scopedGraph,branchIndex} from './modelBranchIndex.js';
 export const InteractivePlane = ({ isAltHeld }) => {
     const workingPlane = useSketchStore(s=>s.workingPlane);
     const setDraftingState = useSketchStore(s=>s.setDraftingState);
     const draftingState = useSketchStore(s=>s.draftingState);
     const snapNodeId = useSketchStore(s=>s.snapNodeId);
-    const nodes = useSketchStore(s=>s.nodes);
+    
     
     // Adjust invisible plane rotation and position based on working plane and Alt state
     let rotation = [0, 0, 0];
@@ -159,6 +159,9 @@ export const GraphRenderer = ({ is3D, editable = true, onContext, selectedOnlyLa
     const allSegments = useSketchStore(s => s.segments);
     const source=useSketchStore(s=>s.sourceModel);
     const {nodes,segments}=useMemo(()=>scopedGraph(allNodes,allSegments,source,branchId),[allNodes,allSegments,source,branchId]);
+    const scope=useMemo(()=>branchId?branchIndex(allNodes,allSegments,source).get(branchId):null,[allNodes,allSegments,source,branchId]);
+    const fittingNodes=useMemo(()=>Object.entries(nodes).filter(([,n])=>n.type==='elbow'||n.type==='tee'),[nodes]);
+    const gridSize=useSketchStore(s=>s.gridSize);
     const draftingState = useSketchStore(s => s.draftingState);
     const selectedNodeId = useSketchStore(s => s.selectedNodeId);
 
@@ -176,19 +179,18 @@ export const GraphRenderer = ({ is3D, editable = true, onContext, selectedOnlyLa
 
     return (
         <group>
-            <group visible={!branchId}><BatchedSketchGeometry nodes={allNodes} segments={allSegments} is3D={is3D} editable={editable&&!branchId} onContext={onContext}/></group>
-            {branchId&&<BatchedSketchGeometry {...{nodes,segments,is3D,editable,onContext}}/>}
+            <BatchedSketchGeometry nodes={allNodes} segments={allSegments} is3D={is3D} editable={editable} onContext={onContext} nodeScope={scope?.nodeIds??null} segmentScope={scope?.segmentIds??null}/>
 
             {/* ── Node-based fittings ── */}
-            {Object.entries(nodes).map(([id, node]) => {
-                if(node.type!=='elbow'&&node.type!=='tee')return null;
+            {fittingNodes.map(([id, node]) => {
                 const conns = nodeConnections[id] || [];
                 const nodePos = node.pos;
                 const connectedBores = conns.map(c => {
-                    return c.seg?.properties?.od_mm || c.seg?.properties?.bore || 100;
+                    return Number(c.seg?.properties?.pipe?.od_mm??c.seg?.properties?.od_mm);
                 });
-                const bore = connectedBores.length > 0 ? Math.max(...connectedBores) : 100;
-                const pipeR  = is3D ? bore / 2 : 40;
+                const known=connectedBores.filter(v=>Number.isFinite(v)&&v>0);
+                // Legacy fitting marker is schematic, not a catalogue body.
+                const pipeR = is3D&&known.length===connectedBores.length&&known.length?Math.max(...known)/2:gridSize*.4;
                 const isNodeSel = selectedNodeId === id;
 
                 // Direction vectors FROM this node to each connected node

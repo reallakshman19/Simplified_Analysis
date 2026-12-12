@@ -10,12 +10,15 @@ export function integrateSourceSupportTopology(nodes,segments,records){
     let attachment;
     if(connected.has(id)){counts.existingPort+=count;attachment={status:'EXISTING_GRAPH_PORT'};}
     else{
-      const hits=[];
+      const hits=[];let nearest=null;
       for(const s of byBranch.get(n.meta.sourceBranchId)||[]){
         const a=nodes[s.startNode].pos,b=nodes[s.endNode].pos,p=n.pos;
         const v=b.map((x,i)=>x-a[i]),w=p.map((x,i)=>x-a[i]),l2=v.reduce((sum,x)=>sum+x*x,0);
         if(!(l2>0))continue;
-        const t=w.reduce((sum,x,i)=>sum+x*v[i],0)/l2;if(!(t>0&&t<1))continue;
+        const t=w.reduce((sum,x,i)=>sum+x*v[i],0)/l2;
+        const clamped=Math.max(0,Math.min(1,t)),distance=Math.hypot(...w.map((x,i)=>x-clamped*v[i]));
+        if(!nearest||distance<nearest.distanceMm)nearest={segmentId:s.id,distanceMm:distance,sourceFraction:clamped,position:a.map((x,i)=>x+clamped*v[i])};
+        if(!(t>0&&t<1))continue;
         const residual=Math.hypot(...w.map((x,i)=>x-t*v[i]));
         const roundoff=64*Number.EPSILON*Math.max(1,...a.map(Math.abs),...b.map(Math.abs),...p.map(Math.abs));
         if(residual<=roundoff)hits.push({segment:s,t,residual});
@@ -26,7 +29,7 @@ export function integrateSourceSupportTopology(nodes,segments,records){
         attachment={status:'EXACT_PIPE_INTERIOR',sourceSegmentId:h.segment.id,sourceFraction:h.t,residualMm:h.residual};
       }else{
         const ambiguous=hits.length>1;counts[ambiguous?'ambiguous':'offPipe']+=count;
-        attachment={status:ambiguous?'AMBIGUOUS_PIPE_INTERIOR':'NO_EXACT_PIPE_INTERIOR',candidateIds:hits.map(h=>h.segment.id)};
+        attachment={status:ambiguous?'AMBIGUOUS_PIPE_INTERIOR':'NO_EXACT_PIPE_INTERIOR',candidateIds:hits.map(h=>h.segment.id),nearestSameBranchPipe:nearest};
       }
     }
     n.meta={...n.meta,sourceSupportAttachment:attachment};

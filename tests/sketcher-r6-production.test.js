@@ -111,3 +111,20 @@ test('30 actual upstream catalogue elbows fit exact tangent lengths and undo top
  }
  assert.equal(cases,30);
 });
+
+import {entryLayout,entryDirtySlots} from '../src/sketcher/viewport/renderIndex.js';
+import {visibilityChangedSlots,visibleInstance} from '../src/sketcher/viewport/visibilitySlots.js';
+test('known node edit keeps stable layout and exact dirty slots',()=>{
+ const a={A:n([0,0,0]),B:n([1,0,0]),C:n([2,0,0])},g=groupNodeEntries(a,null),b=recordNodeChanges(a,{...a,B:n([1,4,0])},['B']),h=groupNodeEntries(b,g);
+ assert.equal(entryLayout(h.groups.free),entryLayout(g.groups.free));assert.deepEqual(entryDirtySlots(g.groups.free,h.groups.free),[1]);assert.equal(entryDirtySlots([],h.groups.free),null);
+});
+test('isolation changes only necessary slots and preserves entity identity',()=>{
+ const i=new Map([['A',0],['B',1],['C',2]]),a=new Set(['A','B']),b=new Set(['B','C']);
+ assert.deepEqual(visibilityChangedSlots(i,null,a),[2]);assert.deepEqual(visibilityChangedSlots(i,a,b),[0,2]);assert.deepEqual(visibilityChangedSlots(i,b,null),[0]);assert.equal(visibleInstance('A',b),false);assert.equal(visibleInstance('A',null),true);
+});
+test('off-pipe support reports nearest finite segment without snapping or assigning restraint',()=>{
+ const nodes={A:n([0,0,0]),B:n([10,0,0]),S:{...n([12,3,0]),meta:{sourceBranchId:'B0',sourceSupportRecords:['R']}}};
+ const seg={id:'P',startNode:'A',endNode:'B',properties:{type:'PIPE',sourceBranchId:'B0'}};
+ const r=integrateSourceSupportTopology(nodes,[seg],[]);
+ assert.equal(r.counts.offPipe,1);assert.deepEqual(nodes.S.pos,[12,3,0]);assert.equal(nodes.S.type,'free');assert.equal(nodes.S.meta.sourceSupportAttachment.nearestSameBranchPipe.distanceMm,Math.sqrt(13));assert.equal(r.segments[0],seg);
+});

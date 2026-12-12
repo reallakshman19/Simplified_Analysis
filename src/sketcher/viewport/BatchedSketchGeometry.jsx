@@ -8,8 +8,11 @@ import { useSketchStore } from '../SketcherStore';
 import {WeldNeckBodies,hasWeldNeckBody} from './WeldNeckBodies';
 import {refreshInstanceIndex,indexedInstanceRaycast} from './instancePicking.js';
 import {previewTransform,commitTransform} from '../commands/transformPreview.js';
-import {buildSegmentAdjacency,changedNodePositions,affectedSegmentSlots,nodeSlots,groupNodeEntries} from './renderIndex.js';
+import {buildSegmentAdjacency,changedNodePositions,affectedSegmentSlots,nodeSlots,groupNodeEntries,entryLayout,entryDirtySlots} from './renderIndex.js';
 
+import {visibilityChangedSlots,visibleInstance} from './visibilitySlots.js';
+const indexesByLayout=new WeakMap();
+function indexFor(entries,idFor){const layout=entryLayout(entries);let index=indexesByLayout.get(layout);if(!index){index=new Map(entries.map((e,i)=>[idFor(e),i]));indexesByLayout.set(layout,index);}return index;}
 const axisY = new THREE.Vector3(0, 1, 0);
 const silentRaycast = () => {};
 const nodeColor = {anchor:'#ef4444',support:'#10b981',guide:'#a855f7',elbow:'#3b82f6',fitting:'#3b82f6',free:'#ffa500'};
@@ -33,20 +36,20 @@ function updateMatrices(m,slots,full,write){
 }
 function useInstanceColors(mesh,entries,colorFor,invalidate,activeIds,snapId,idFor,baseKey){
  const previous=useRef(null);
- const index=useMemo(()=>new Map(entries.map((e,i)=>[idFor(e),i])),[entries,idFor]);
+ const index=indexFor(entries,idFor);
  useLayoutEffect(()=>{
-   const m=mesh.current,old=previous.current,full=!old||old.mesh!==m||old.entries!==entries||old.baseKey!==baseKey;
+   const m=mesh.current,old=previous.current,full=!old||old.mesh!==m||old.index!==index||old.baseKey!==baseKey;
    const slots=full?entries.map((_,i)=>i):changedColorSlots(index,old.activeIds,activeIds);
    if(!full&&old.snapId!==snapId)for(const id of [old.snapId,snapId])if(index.has(id))slots.push(index.get(id));
    const color=new THREE.Color();if(full&&m.instanceColor)m.instanceColor.clearUpdateRanges();
    for(const i of new Set(slots)){m.setColorAt(i,color.set(colorFor(entries[i])));if(!full)m.instanceColor.addUpdateRange(i*3,3);}
    if(slots.length){m.instanceColor.needsUpdate=true;invalidate();}
-   previous.current={mesh:m,entries,activeIds,snapId,baseKey};
+   previous.current={mesh:m,index,activeIds,snapId,baseKey};
  },[mesh,entries,colorFor,invalidate,index,activeIds,snapId,baseKey]);
 }
 const nodeIdFor=e=>e[0],pipeIdFor=e=>e.id;
 // Group by primitive; instanceId maps back to the original engineering ID.
-function NodeBatch({ entries, type, is3D, editable, onContext }) {
+function NodeBatch({ entries, type, is3D, editable, onContext,scope }) {
   const mesh = useRef(null);
   const drag = useRef(null);
   const invalidate = useThree(s=>s.invalidate);
@@ -57,13 +60,13 @@ function NodeBatch({ entries, type, is3D, editable, onContext }) {
   const previous=useRef(null);
   useLayoutEffect(()=>{
     const m=mesh.current,old=previous.current;
-    const changed=old&&old.mesh===m&&old.size===size?nodeSlots(old.entries,entries):null;
-    const slots=changed??entries.map((_,i)=>i),matrix=new THREE.Matrix4();
+    const changed=old&&old.mesh===m&&old.size===size?(entryDirtySlots(old.entries,entries)??nodeSlots(old.entries,entries)):null;
+    const slots=changed===null?entries.map((_,i)=>i):[...new Set([...changed,...visibilityChangedSlots(indexFor(entries,nodeIdFor),old.scope,scope)])],matrix=new THREE.Matrix4();
     const origin=changed===null?renderOrigin(entries[0]?.[1]?.pos):old.origin;
     if(changed===null){m.position.set(...origin);m.updateMatrixWorld(true);}
-    updateMatrices(m,slots,changed===null,i=>matrix.makeTranslation(...localRenderPoint(entries[i][1].pos,origin)));
-    previous.current={mesh:m,entries,size,origin};if(slots.length)invalidate();
-  },[entries,size,invalidate]);
+    updateMatrices(m,slots,changed===null,i=>visibleInstance(entries[i][0],scope)?matrix.makeTranslation(...localRenderPoint(entries[i][1].pos,origin)):matrix.makeScale(0,0,0));
+    previous.current={mesh:m,entries,size,origin,scope};if(slots.length)invalidate();
+  },[entries,size,invalidate,scope]);
   const selectedSet=useMemo(()=>new Set([...multi,selected].filter(Boolean)),[multi,selected]);
   useInstanceColors(mesh,entries,([id])=>selectedSet.has(id)?'#38bdf8':id===snapped?'#facc15':nodeColor[type]||nodeColor.free,invalidate,selectedSet,snapped,nodeIdFor,type);
   const idAt=e=>entries[e.instanceId]?.[0];
@@ -93,7 +96,7 @@ function NodeBatch({ entries, type, is3D, editable, onContext }) {
     useSketchStore.setState({transformPreview:preview});
   };
   const cancel=()=>{drag.current=null;const s=useSketchStore.getState();if(s.transformPreview?.command.source==='node-drag')useSketchStore.setState({transformPreview:null});};
-  const up=e=>{if(!drag.current)return;e.stopPropagation();drag.current=null;e.target.releasePointerCapture(e.pointerId);
+  const up=e=>{if(!drag.current)return;e.stopPropagation();move(e);drag.current=null;e.target.releasePointerCapture(e.pointerId);
     const s=useSketchStore.getState(),p=s.transformPreview;
     if(p?.command.source!=='node-drag')return;
     const next=commitTransform(s,p);
@@ -113,26 +116,26 @@ export function segmentVisualRadius(seg,is3D,schematicRadius){
   if(is3D&&(seg.properties?.type??seg.type)==='FLANGE'&&Number.isFinite(flangeOD)&&flangeOD>0)return flangeOD/2;
   return is3D&&Number.isFinite(od)&&od>0?od/2:schematicRadius;
 }
-function PipeBatch({ entries, nodes, adjacency, editable, onContext }) {
+function PipeBatch({ entries, nodes, adjacency, editable, onContext,scope }) {
   const mesh=useRef(null), invalidate=useThree(s=>s.invalidate);
   const selected=useSketchStore(s=>s.selectedSegmentId),multi=useSketchStore(s=>s.selectedItems.segments);
   const previous=useRef(null);
   useLayoutEffect(()=>{
     const m=mesh.current,old=previous.current,full=!old||old.mesh!==m||old.entries!==entries;
-    const slots=full?entries.map((_,i)=>i):affectedSegmentSlots(adjacency,changedNodePositions(old.nodes,nodes));
+    const slots=full?entries.map((_,i)=>i):[...new Set([...affectedSegmentSlots(adjacency,changedNodePositions(old.nodes,nodes)),...visibilityChangedSlots(indexFor(entries,pipeIdFor),old.scope,scope)])];
     const matrix=new THREE.Matrix4(),q=new THREE.Quaternion();
     const origin=full?renderOrigin(nodes[entries[0]?.startNode]?.pos):old.origin;
     if(full){m.position.set(...origin);m.updateMatrixWorld(true);}
     updateMatrices(m,slots,full,i=>{
       const item=entries[i],pa=nodes[item.startNode]?.pos,pb=nodes[item.endNode]?.pos;
-      if(!pa||!pb)return matrix.makeScale(0,0,0);
+      if(!pa||!pb||!visibleInstance(item.id,scope))return matrix.makeScale(0,0,0);
       const a=new THREE.Vector3(...localRenderPoint(pa,origin)),b=new THREE.Vector3(...localRenderPoint(pb,origin)),d=b.clone().sub(a),length=d.length();
       if(!length)return matrix.makeScale(0,0,0).setPosition(a);
       q.setFromUnitVectors(axisY,d.normalize());
       return matrix.compose(a.lerp(b,.5),q,new THREE.Vector3(item.radius,length,item.radius));
     });
-    previous.current={mesh:m,entries,nodes,origin};if(slots.length)invalidate();
-  },[entries,nodes,adjacency,invalidate]);
+    previous.current={mesh:m,entries,nodes,origin,scope};if(slots.length)invalidate();
+  },[entries,nodes,adjacency,invalidate,scope]);
   const selectedSet=useMemo(()=>new Set([...multi,selected].filter(Boolean)),[multi,selected]);
   useInstanceColors(mesh,entries,item=>selectedSet.has(item.id)?'#f59e0b':item.fitting?'#32cd32':item.unknownOD?'#b4a284':'#94a3b8',invalidate,selectedSet,null,pipeIdFor,'pipe');
   const pick=(e,context)=>{const item=entries[e.instanceId],id=item?.id,s=useSketchStore.getState();if(!id||(!context&&s.activeTool!=='select'))return;const a=s.nodes[item.startNode]?.pos,b=s.nodes[item.endNode]?.pos;if(!a||!b||a.every((v,i)=>v===b[i]))return;e.stopPropagation();s.setSelectedItems({nodes:[],segments:[]});s.setSelectedSegmentId(id);if(context)onContext?.(e,'segment');};
@@ -140,7 +143,7 @@ function PipeBatch({ entries, nodes, adjacency, editable, onContext }) {
     <cylinderGeometry args={[1,1,1,8]}/><meshBasicMaterial/>
   </instancedMesh>;
 }
-export const BatchedSketchGeometry=React.memo(function BatchedSketchGeometry({nodes,segments,is3D,editable,onContext}){
+export const BatchedSketchGeometry=React.memo(function BatchedSketchGeometry({nodes,segments,is3D,editable,onContext,nodeScope=null,segmentScope=null}){
   const gridSize=useSketchStore(s=>s.gridSize);
   // This radius is a display symbol, not an inferred engineering diameter.
   const schematicRadius=gridSize*.4;
@@ -159,5 +162,7 @@ export const BatchedSketchGeometry=React.memo(function BatchedSketchGeometry({no
     const od=Number(s.properties?.pipe?.od_mm??s.properties?.od_mm??s.od_mm??s.properties?.pipeOdMm??s.pipeOdMm);
     return {id:s.id,startNode:s.startNode,endNode:s.endNode,radius:segmentVisualRadius(s,is3D,schematicRadius),unknownOD:is3D&&!(od>0&&Number.isFinite(od)),fitting:(s.properties?.type??s.type)==='FITTING_LEG'};
   }),[pipeSegments,is3D,schematicRadius]);
-  return <group>{Object.entries(groups).map(([type,entries])=><NodeBatch key={type+':'+entries.length} {...{entries,type,is3D,editable,onContext}}/>)}{pipes.length>0&&<PipeBatch key={pipes.length} entries={pipes} nodes={nodes} adjacency={adjacency} editable={editable} onContext={onContext}/>}<WeldNeckBodies segments={wnSegments} {...{nodes,editable,onContext}}/>{elbowGroups&&<SourceElbowBodies groups={elbowGroups.groups} {...{editable,onContext}}/>}</group>;
+  const visibleWn=useMemo(()=>segmentScope?wnSegments.filter(s=>segmentScope.has(s.id)):wnSegments,[wnSegments,segmentScope]);
+  const visibleElbows=useMemo(()=>elbowGroups&&(segmentScope?new Map([...elbowGroups.groups].map(([key,items])=>[key,items.filter(x=>segmentScope.has(x.id))]).filter(([,items])=>items.length)):elbowGroups.groups),[elbowGroups,segmentScope]);
+  return <group>{Object.entries(groups).map(([type,entries])=><NodeBatch key={type+':'+entries.length} {...{entries,type,is3D,editable,onContext}} scope={nodeScope}/>)}{pipes.length>0&&<PipeBatch key={pipes.length} entries={pipes} nodes={nodes} adjacency={adjacency} editable={editable} onContext={onContext} scope={segmentScope}/>}<WeldNeckBodies segments={visibleWn} {...{nodes,editable,onContext}}/>{visibleElbows&&<SourceElbowBodies groups={visibleElbows} {...{editable,onContext}}/>}</group>;
 });
