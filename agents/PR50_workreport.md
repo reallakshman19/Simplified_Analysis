@@ -8,13 +8,13 @@
 | PR | #50 draft, open; no merge approved |
 | Branch | feat/sketcher-professional-asim |
 | Base | 301dc274fd44a316eb3d3ca05b95cf0b70e064aa |
-| Production HEAD | a7d9ef20aa1601367834788c2c2c683c9b27d98b |
-| Stage | SK01-R production repair + SK02 coordinate foundation; validation pending |
-| Last completed | Full ASIM source audit, 10 viewport fit calculations, 7 clipping cases |
-| Engineering status | Previous ASIM browser tests 0/2 (180 s timeout); repaired candidate not yet validated |
-| Exact next action | Run candidate CI; profile ASIM timings and complete typed drafting / import |
+| Production HEAD | This checkpoint commit (parent 72acf80da40d8cccc67194512a58f5e12cd3264b) |
+| Stage | SK01-R4 + SK02-D — incremental editing checkpoint |
+| Last completed | Parent 72acf80 CI: 57/57 release E2E, 32/32 targeted math/import, 4/4 targeted E2E |
+| Engineering status | Local node history and incremental instance updates implemented; checkpoint runtime pending |
+| Exact next action | Inspect checkpoint CI, profile full ASIM, finish spatial picking and group commands |
 
-Handover in 60 seconds: Five view modes, viewport-size fit, orbit mode, explicit box select, context actions and model-relative grid/plane implemented. Original SketcherTab 1073 lines separated into tab, toolbar and scene. Existing oversized store remains legacy debt. ASIM source 4,608 records/276 branches/12,842 coordinate observations. Math tests executed using actual fixture; real-source projection Chromium scenario added, not yet run. Highest risk: performance/render correctness on full fixture, and source-preserving staged importer. No solver changes.
+Handover in 60 seconds: Owner endorsed MCDA Option B and revised SK01-R4–SK05-C. Parent 72acf80 CI green (48926397763); full 100-operation editing/solver transfer unproved. This checkpoint adds sparse node history, adjacency-based pipe updates, delta highlight writes, explicit selected-group translation with boundary warning. Remaining: spatial picking, origin rebasing, worker import, physical components and full transfer. Highest risk: integration and precision across legacy commands. No merge.
 
 ## 1. Mission and engineering intent
 Provide a professional editable 3D and orthographic model without creating independent geometry or altering analysis methods. Use true source data, no mock substitutions. Missing engineering data should remain visible as warnings. Preserve existing PCFX and analysis transfer, and avoid a parallel catalogue. PR49 is independent (one commit ahead of main, no Sketcher files changed). Non-goals: solver rewrite, qualification infrastructure, cosmetic-only patch, merge without owner approval.
@@ -28,9 +28,9 @@ Provide a professional editable 3D and orthographic model without creating indep
 | Large coordinate grid and plane | P0 | IMPLEMENTED | SK01 | useWorkingPlaneExtent |
 | Context actions and status HUD | P0 | IMPLEMENTED | SK01 | SketcherTab |
 | Chromium operational baseline | P0 | IN_PROGRESS | SK01 | e2e/sketcher-asim-viewport.spec.js |
-| Typed drafting and live XYZ HUD | P0 | NOT_STARTED | SK02 | Plan R02 |
-| Direct UXML/staged import | P0 | NOT_STARTED | SK03 | ASIM fixture |
-| Catalogue integration | P0 | NOT_STARTED | SK04 | Existing PCD API |
+| Typed drafting and live XYZ HUD | P0 | VALIDATED | SK02 | Parent targeted browser suite 4/4 |
+| Direct UXML/staged import | P0 | IMPLEMENTED | SK03 | Parent ASIM/UXML browser tests passed; topology unresolved |
+| Catalogue integration | P0 | IMPLEMENTED | SK04 | Exact lookup path; broader physical coverage pending |
 | Component rendering and engineering transfer | P0 | NOT_STARTED | SK05 | Plan R02 |
 
 ## 3. Engineering item register
@@ -67,3 +67,9 @@ Implemented typed XYZ and signed axis length, one transaction per pipe leg, adju
 ## SK01-R3 / SK02-C / SK03-B / SK04-B / SK05-B
 # Sketcher V2 — concept and handoff
 Mission: professional piping drafting and editing with one engineering entity graph, not independent display/solver models. Owner requested next five and onboard-ir preparation. Base 301dc274; current batch based on 8c1f47f9c142349bbcfc2fdda35431836a09bf27. Previous CI 48924345237 projection 2/2 and 57/57 release E2E, latest CI 48925189228 3/4 targeted browser workflows and 30/30 math; full staged import passed, typed workflow intercepted by toolbar. Source benchmark ASIM-1835: {"branches":276,"records":4608,"represented":4608,"unrepresented":0,"exactLinks":164,"unresolvedLinks":256,"nodes":3955,"segments":3146,"diagnostics":2101,"allEndpoints":true,"supportTypes":565}. New implementation: explicit reference plus exact-port branch linking, unresolved links retained; source support types recorded without guessed restraint; homogeneous clipping; raw source reference reused in history; exact inline flange/valve length on matching pipe with explicit position; typed workflow focus fix. Physical body geometry remains schematic, real 30 catalogue lookups and full engineering transfer not proved. No merge. Next: stress 100 mixed operations and frame/input timings, 20 precision interactions, unresolved links/physical support interpretation, >=30 real catalogue cases and physical components, 10 families/58 roundtrip and solver transfer cases. IR stage 1 must precede Stage 2 disclosure; producer is not independent reviewer. Source data retained, no mocks or release gates.
+
+
+## SK01-R4 + SK02-D — owner-reconciled checkpoint
+Parent 72acf80 (CI 48926397763) 4/4 targeted browser, 32/32 targeted math/import, 57/57 release browser; 45.1s suite duration is not model latency. New register: ISS-007 node edits copy full history; ISS-008 instance transforms all rebuilt on local node move; ISS-009 topology edits bypass history; IMP-001 selected-group translation with visible boundary warning; IMP-002 toolbar whole-store subscription. Implemented in this checkpoint, awaiting CI. Legacy topology/import snapshots intentionally retained pending wider mutation audit. Bounds conservatively expand for dirty slots; structural changes rebuild. Spatial picking/chunking, origin-relative rendering, label LOD, store-wide transactions/retention, rotation/reroute, model tree, worker import, topology/support semantics and analysis transfer remain. 1,331 support records vs 565 supportTypes requires count definition. Seven full falsifiers NOT_RUN on new candidate; tests use actual ASIM source. No merge or new gate.
+
+Next five: SK01-R4 finish spatial picking and profile 100 ops/5 views/2 resolutions; SK02-D 20 precision cases/20 group edits/100 undo-redo; SK03-C worker import, 4608 records/276 branches/256 refs and supports; SK04-C >=30 catalogue queries/5 families and physical bodies; SK05-C 10 families/58 round-trip and edited-model solver comparison.

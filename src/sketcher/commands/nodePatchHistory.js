@@ -1,0 +1,40 @@
+// Sparse reversible node transactions. Legacy topology/import snapshots coexist.
+export function captureNodePatch(nodes, ids) {
+  const nodePatch = {};
+  for (const id of new Set(ids)) if (Object.hasOwn(nodes,id)) nodePatch[id]=structuredClone(nodes[id]);
+  return Object.keys(nodePatch).length ? {nodePatch} : null;
+}
+export function swapNodePatch(nodes, entry) {
+  const next={...nodes}, inverse={};
+  for (const [id,value] of Object.entries(entry.nodePatch)) {
+    inverse[id]=Object.hasOwn(nodes,id)?structuredClone(nodes[id]):null;
+    if(value===null)delete next[id];else next[id]=structuredClone(value);
+  }
+  return {nodes:next,inverse:{nodePatch:inverse}};
+}
+export function validNodeUpdate(node, updates) {
+  if(!node||!updates||typeof updates!=='object')return false;
+  if(Object.hasOwn(updates,'pos')&&(!Array.isArray(updates.pos)||updates.pos.length!==3||!updates.pos.every(Number.isFinite)))return false;
+  return Object.entries(updates).some(([key,value])=>key==='pos'? !Array.isArray(node.pos)||value.some((v,i)=>v!==node.pos[i]):value!==node[key]);
+}
+export function selectedNodeIds(state) {
+  const ids=new Set([...state.selectedItems.nodes,state.selectedNodeId].filter(id=>id&&state.nodes[id]));
+  const segments=new Set([...state.selectedItems.segments,state.selectedSegmentId].filter(Boolean));
+  for(const s of state.segments)if(segments.has(s.id)){
+    if(state.nodes[s.startNode])ids.add(s.startNode);
+    if(state.nodes[s.endNode])ids.add(s.endNode);
+  }
+  return ids;
+}
+export function translateSelectedNodes(state,delta) {
+  if(!Array.isArray(delta)||delta.length!==3||!delta.every(Number.isFinite)||delta.every(v=>v===0))return null;
+  const ids=selectedNodeIds(state);if(!ids.size)return null;
+  const nodes={...state.nodes};
+  for(const id of ids){
+    const node=state.nodes[id],pos=node.pos.map((v,i)=>v+delta[i]);
+    if(pos.length!==3||!pos.every(Number.isFinite))return null;
+    nodes[id]={...node,pos};
+  }
+  const boundaryIds=state.segments.filter(s=>ids.has(s.startNode)!==ids.has(s.endNode)).map(s=>s.id);
+  return {nodes,patch:captureNodePatch(state.nodes,ids),moved:ids.size,boundaryIds};
+}

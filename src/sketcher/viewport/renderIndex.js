@@ -1,0 +1,26 @@
+// Derived engineering adjacency and stable instance slots.
+export function buildSegmentAdjacency(segments){
+  const index=new Map();
+  segments.forEach((s,i)=>{for(const id of new Set([s.startNode,s.endNode])){
+    if(!index.has(id))index.set(id,[]);index.get(id).push(i);
+  }});
+  return index;
+}
+export function changedNodePositions(previous,current){
+  if(previous===current)return [];
+  return [...new Set([...Object.keys(previous),...Object.keys(current)])].filter(id=>{
+    const a=previous[id]?.pos,b=current[id]?.pos;
+    return a!==b&&(!a||!b||a.some((v,i)=>v!==b[i]));
+  });
+}
+export function affectedSegmentSlots(adjacency,nodeIds){
+  const slots=new Set();
+  for(const id of nodeIds)for(const i of adjacency.get(id)||[])slots.add(i);
+  return [...slots].sort((a,b)=>a-b);
+}
+export function nodeSlots(previous,current){
+  if(!previous||previous.length!==current.length||previous.some(([id],i)=>id!==current[i][0]))return null;
+  const changed=[];
+  current.forEach(([,n],i)=>{const p=previous[i][1].pos;if(p!==n.pos&&p.some((v,j)=>v!==n.pos[j]))changed.push(i);});
+  return changed;
+}

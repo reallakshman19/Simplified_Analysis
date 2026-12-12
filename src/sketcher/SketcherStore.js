@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import { routePipe } from './commands/routeTransaction.js';
+import {captureNodePatch,swapNodePatch,validNodeUpdate,translateSelectedNodes} from './commands/nodePatchHistory.js';
 import { stagedToSketch } from './adapters/stagedToSketch.js';
 import { resolveDraftingTarget as resolveDraftTarget } from './commands/draftingCoordinates.js';
 import { useAppStore } from '../store/appStore.js';
@@ -181,10 +182,25 @@ export const useSketchStore = create((set, get) => ({
       };
   }),
 
+  saveNodePatch: ids => set(state => {
+      const entry=captureNodePatch(state.nodes,ids);
+      return entry?{history:{past:[...state.history.past,entry],future:[]}}:state;
+  }),
+  translateSelection: delta => {
+      const result=translateSelectedNodes(get(),delta);
+      if(!result)return null;
+      set(state=>({nodes:result.nodes,history:{past:[...state.history.past,result.patch],future:[]}}));
+      return {moved:result.moved,boundaryIds:result.boundaryIds};
+  },
+
   undo: () => set((state) => {
       if (state.history.past.length === 0) return state;
       const past = [...state.history.past];
       const previousState = past.pop();
+      if(previousState.nodePatch){
+          const {nodes,inverse}=swapNodePatch(state.nodes,previousState);
+          return {nodes,draftingState:{isDrawing:false,startNodeId:null,currentPos:null},snapNodeId:null,selectedNodeId:null,selectedSegmentId:null,selectedItems:{nodes:[],segments:[]},history:{past,future:[...state.history.future,inverse]}};
+      }
       const currentSnapshot = {
           ...sketchGraph(state),
           ...(previousState.sketchSettings && { sketchSettings: sketchSettings(state) }),
@@ -202,6 +218,10 @@ export const useSketchStore = create((set, get) => ({
       if (state.history.future.length === 0) return state;
       const future = [...state.history.future];
       const nextState = future.pop();
+      if(nextState.nodePatch){
+          const {nodes,inverse}=swapNodePatch(state.nodes,nextState);
+          return {nodes,draftingState:{isDrawing:false,startNodeId:null,currentPos:null},snapNodeId:null,selectedNodeId:null,selectedSegmentId:null,selectedItems:{nodes:[],segments:[]},history:{past:[...state.history.past,inverse],future}};
+      }
       const currentSnapshot = {
           ...sketchGraph(state),
           ...(nextState.sketchSettings && { sketchSettings: sketchSettings(state) }),
@@ -287,12 +307,12 @@ export const useSketchStore = create((set, get) => ({
   selectedNodeId: null,
   setSelectedNodeId: (id) => set({ selectedNodeId: id, selectedSegmentId: null }),
   updateNode: (id, updates, skipSnapshot = false) => {
-      if (!skipSnapshot) {
-          get().saveSnapshot();
-      }
-      set((s) => ({
-          nodes: { ...s.nodes, [id]: { ...s.nodes[id], ...updates } }
+      if(!validNodeUpdate(get().nodes[id],updates))return false;
+      set(s=>({
+          nodes:{...s.nodes,[id]:{...s.nodes[id],...updates,...(updates.pos?{pos:[...updates.pos]}:{})}},
+          ...(!skipSnapshot?{history:{past:[...s.history.past,captureNodePatch(s.nodes,[id])],future:[]}}:{})
       }));
+      return true;
   },
 
   deleteNode: (id) => {
@@ -856,14 +876,13 @@ export const useSketchStore = create((set, get) => ({
   },
   setShowTopologyDiagnostics: (show) => set({ showTopologyDiagnostics: show }),
 
-  applyDraftingCommandResult: (result) => set({
-    nodes: result.nodes || get().nodes,
-    segments: result.segments || get().segments,
-    topologyDiagnostics: result.diagnostics || [],
-    lastDraftingCommand: result.command || null,
-    topologyValidationSummary: result.meta?.validationSummary || null,
-    showTopologyDiagnostics: true,
-  }),
+  applyDraftingCommandResult: (result) => {
+    const current=get();
+    if(result.ok&&((result.nodes&&result.nodes!==current.nodes)||(result.segments&&result.segments!==current.segments)))current.saveSnapshot();
+    set({nodes:result.nodes||current.nodes,segments:result.segments||current.segments,
+      topologyDiagnostics:result.diagnostics||[],lastDraftingCommand:result.command||null,
+      topologyValidationSummary:result.meta?.validationSummary||null,showTopologyDiagnostics:true});
+  },
 
   convertSelectedToBend: () => {
     const { nodes, segments, selectedNodeId } = get();

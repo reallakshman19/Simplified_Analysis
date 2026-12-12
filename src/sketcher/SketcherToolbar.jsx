@@ -1,5 +1,7 @@
 import React, { useEffect } from 'react';
 import { SourceImport } from './SourceImport';
+import {GroupTranslationPanel} from './GroupTranslationPanel';
+import {useShallow} from 'zustand/react/shallow';
 import { useAppStore } from '../store/appStore';
 import { useSketchStore } from './SketcherStore';
 import { Activity, ArrowRight, DownloadCloud, Eye, EyeOff, FileJson, Focus, FolderOpen, MousePointer2, PenTool, Repeat, Save, Trash2, Triangle, Type, UploadCloud, ZoomIn, ZoomOut } from 'lucide-react';
@@ -24,7 +26,7 @@ export const SketcherToolbar = () => {
     splitInsertMasterDbComponentIntoSegment,
     componentPlacementRatio,
     setComponentPlacementRatio,
-} = useSketchStore();
+} = useSketchStore(useShallow(s=>({activeTool:s.activeTool,setActiveTool:s.setActiveTool,workingPlane:s.workingPlane,setWorkingPlane:s.setWorkingPlane,importFromComponents:s.importFromComponents,importFromCanonicalGeometry:s.importFromCanonicalGeometry,exportToComponents:s.exportToComponents,exportToCanonicalGeometry:s.exportToCanonicalGeometry,clearSketch:s.clearSketch,exportSketch:s.exportSketch,importSketch:s.importSketch,selectedSegmentId:s.selectedSegmentId,applyMasterDbComponentToSegment:s.applyMasterDbComponentToSegment,splitInsertMasterDbComponentIntoSegment:s.splitInsertMasterDbComponentIntoSegment,componentPlacementRatio:s.componentPlacementRatio,setComponentPlacementRatio:s.setComponentPlacementRatio})));
     const appComponents = useAppStore(s => s.components);
     const canonicalGeometry = useAppStore(s => s.canonicalGeometry);
     const setViewerSketchGeometry = useAppStore(s => s.setViewerSketchGeometry);
@@ -173,6 +175,7 @@ export const SketcherToolbar = () => {
             <div className="h-px bg-slate-800 my-0.5 shrink-0" />
 
             <SourceImport/>
+            <GroupTranslationPanel/>
             {/* View & Annotation Toggles */}
             <div className="flex flex-col gap-1 w-full">
                 <span className="text-[10px] font-bold tracking-wider uppercase text-slate-400">Annotations</span>
