@@ -4,8 +4,9 @@ import { Html } from '@react-three/drei';
 import * as THREE from 'three';
 import { useSketchStore } from './SketcherStore';
 import { segmentHitsRect,clipDepth } from './viewport/viewportMath.js';
+import {scopedGraph} from './modelBranchIndex.js';
 
-export const MarqueeSelection=({enabled=false,onComplete})=>{
+export const MarqueeSelection=({enabled=false,onComplete,branchId=null})=>{
   const {gl,camera}=useThree();
   const drag=useRef(null);
   const [box,setBox]=useState(null);
@@ -23,7 +24,9 @@ export const MarqueeSelection=({enabled=false,onComplete})=>{
       if(Math.hypot(a[0]-b[0],a[1]-b[1])<4)return;
       const rect={left:Math.min(a[0],b[0]),right:Math.max(a[0],b[0]),top:Math.min(a[1],b[1]),bottom:Math.max(a[1],b[1])};
       const contained=b[0]>=a[0];
-      const {nodes,segments,setSelectedItems,setSelectedNodeId}=useSketchStore.getState();
+      const state=useSketchStore.getState();
+      const {setSelectedItems,setSelectedNodeId}=state;
+      const {nodes,segments}=scopedGraph(state.nodes,state.segments,state.sourceModel,branchId);
       camera.updateMatrixWorld();
       const matrix=new THREE.Matrix4().multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse);
       const projected=new Map(),homogeneous=new Map();
@@ -40,7 +43,7 @@ export const MarqueeSelection=({enabled=false,onComplete})=>{
     const key=e=>{if(e.key==='Escape'){cancel();onComplete?.();}};
     canvas.addEventListener('pointerdown',down,true);canvas.addEventListener('pointermove',move,true);canvas.addEventListener('pointerup',up,true);canvas.addEventListener('pointercancel',cancel,true);window.addEventListener('keydown',key);
     return()=>{canvas.removeEventListener('pointerdown',down,true);canvas.removeEventListener('pointermove',move,true);canvas.removeEventListener('pointerup',up,true);canvas.removeEventListener('pointercancel',cancel,true);window.removeEventListener('keydown',key);};
-  },[enabled,gl,camera,onComplete]);
+  },[enabled,gl,camera,onComplete,branchId]);
   if(!enabled||!box)return null;
   const left=Math.min(box.a[0],box.b[0]),top=Math.min(box.a[1],box.b[1]);
   return <Html fullscreen style={{pointerEvents:'none'}}><div style={{position:'absolute',left,top,width:Math.abs(box.a[0]-box.b[0]),height:Math.abs(box.a[1]-box.b[1]),border:'1px solid #60a5fa',background:'rgba(59,130,246,.18)',pointerEvents:'none'}}/></Html>;

@@ -118,3 +118,22 @@ test('source-backed WN flange placement uses full length and explicit direction'
  for(const direction of ['start','end']){const out=placeCatalogueInline(state,'p',result,.5,direction),s=out.segments[1];
  assert.equal(s.properties.flangeFacePort,direction);assert.equal(s.properties.componentLengthBasis,'CATALOGUE_WN_LENGTH');assert.ok(Math.abs(out.nodes[s.endNode].pos[0]-out.nodes[s.startNode].pos[0]-84)<1e-9);assert.ok(Math.abs(out.segments.reduce((a,b)=>a+b.length,0)-1000)<1e-9);}
 });
+
+import {branchIndex,scopedGraph,branchSelection} from '../src/sketcher/modelBranchIndex.js';
+test('ASIM branch isolation preserves source graph and exact shared endpoints',()=>{
+ const data=JSON.parse(readFileSync(new URL('../benchmarks/ATTRIBUTE-AML_ASIM-1835_managed_stage_enriched_stage.json',import.meta.url),'utf8'));
+ const g=stagedToSketch(data),index=branchIndex(g.nodes,g.segments,g.sourceModel);
+ assert.equal(index.size,276);
+ const original=JSON.stringify({nodes:g.nodes,segments:g.segments});
+ for(const [id,b] of index){
+   const scoped=scopedGraph(g.nodes,g.segments,g.sourceModel,id),selected=branchSelection(index,id);
+   assert.deepEqual(scoped.segments.map(s=>s.id),g.segments.filter(s=>s.properties?.sourceBranchId===id).map(s=>s.id));
+   assert.ok(scoped.segments.every(s=>scoped.nodes[s.startNode]===g.nodes[s.startNode]&&scoped.nodes[s.endNode]===g.nodes[s.endNode]));
+   assert.deepEqual(new Set(selected.nodes),new Set(Object.keys(scoped.nodes)));
+   assert.equal(selected.segments.length,b.segmentIds.size);
+ }
+ assert.equal(JSON.stringify({nodes:g.nodes,segments:g.segments}),original);
+ assert.equal(scopedGraph(g.nodes,g.segments,g.sourceModel,null).nodes,g.nodes);
+ assert.equal(scopedGraph(g.nodes,g.segments,g.sourceModel,null).segments,g.segments);
+ assert.equal(branchSelection(index,'not-a-source-branch'),null);
+});

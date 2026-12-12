@@ -8,11 +8,11 @@
 | PR | #50 draft, open; no merge approved |
 | Branch | feat/sketcher-professional-asim |
 | Base | 301dc274fd44a316eb3d3ca05b95cf0b70e064aa |
-| Production HEAD | Current checkpoint (parent 2657498404327e2a8c124870c37926bc540bf774) |
-| Stage | SK01-R4 through SK05-C — grouped continuation, partial implementation |
+| Production HEAD | Workspace checkpoint (parent b883ff6998a41e42ac9ff4db659d911a5cba84b1) |
+| Stage | SK01-R4 professional workspace and branch isolation; SK02-D integration partial |
 | Last completed | Parent 72acf80 CI: 57/57 release E2E, 32/32 targeted math/import, 4/4 targeted E2E |
 | Engineering status | Indexed raycast, group rotation, staged worker, catalogue provenance and persistence implemented; integrated validation pending |
-| Exact next action | Inspect CI, verify real browser interactions, complete model isolation and remaining physical/solver cases |
+| Exact next action | Inspect new CI, verify isolation and selection in Chromium, extend navigation and connected previews |
 
 Handover in 60 seconds: parent a4a15fef sparse edit helpers passed 7 targeted V8 source checks on ASIM (100 edits, 100 undo, 100 redo, 198 incident slots vs 314600 full rebuild). New checkpoint implements spatial instance AABB picking with native triangle narrow phase, selected-only label lookup, rotation with explicit pivot, cancellable worker staged import, source support/reference inventory, raw catalogue dimensions/facing and flange disk visualization, and native sketch temperature/plane persistence. Full actual-browser and solver validation remains pending. No merge.
 
@@ -81,3 +81,7 @@ ISS-010 full instanced raycast: implemented refittable AABB hierarchy and native
 SK04-C source-backed continuation: existing PCD normalized flange catalog lazy-loaded (276 RF-source file rows, 265 RTJ rows), exact subtype/NPS/rating/facing, fractional NPS support, unique READY rows and original provenance. Blind flange lookup exposed as metadata only, no inline placement. No synthetic dimensions or new database. Native ray parity test and 30 actual flange lookup test added; integrated validation pending. Parent a4a15fef CI 48929647250 log confirmed 57/57 release browser, 33/33 targeted math/import, 4/4 targeted browser (40.3s), build success. Actual source audit of 606478d: 1331 support records, 953 typed, 378 untyped, all geometrically represented; links 164 exact, 228 coordinate-or-port mismatch, 28 unresolved. 100 ray probes/20 refits/20 rotations source-level passed; native exact ray parity and solver checks not yet executed. Physical WN hub remains unmodeled; disk-only length explicitly shown. Need extend actual catalogue to other families; no merge.
 
 SK04-C physical WN correction: source audit found `wnLengthMm` distinct from disk thickness. Actual normalized catalogue lookup returns 489 unique READY matches (484 WN/BLIND selectable; 5 SO not exposed), 52 non-READY or non-unique not silently substituted. Use source-backed full WN length, explicit face start/end, envelope based on actual OD/disk thickness/hub OD/weld OD, split lengths sum to original. Render solid external lathe envelope only, no bore/bolt holes/raised face geometry. Display mismatch orange rather than stretch body; legacy disk-only rows still explicitly identified. New source test 4in CL300 RF length84/thickness30.2/OD255/hub146/weld114.3. Source counts verified; native integrated validation pending. No merge.
+
+
+## Owner-reconciled SK01-R4 workspace checkpoint
+Parent b883ff6 CI 48930981926 certify succeeded. Owner endorsed UI/large model priorities. IMP-008: live branch explorer, paginated search, branch selection, isolate and restore; renderer, annotation, camera fit and marquee share scope, full graph retained. IMP-009: separate workspace commands/model tree and collapsible inspector, explicit undo/redo. Branch selection feeds existing group commands. New real ASIM 276-branch integrity test and browser branch select/isolate/restore workflow; awaiting execution. Remaining: transient navigation gestures, origin rebasing, render profiling 10k/25k, connected preview/constraints/reroute, history retention, remaining topology/catalogue/transfer. No mock data, new gate or merge. All five critical and two general complete falsifiers remain pending.

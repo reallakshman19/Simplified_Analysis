@@ -4,9 +4,10 @@ import { OrthographicCamera, PerspectiveCamera, OrbitControls, GizmoHelper, Gizm
 import * as THREE from 'three';
 import { useSketchStore } from '../SketcherStore';
 import { fitSketchBounds } from './viewportMath.js';
+import {scopedGraph} from '../modelBranchIndex.js';
 
 const directions = { XY: [[0,0,1],[0,1,0]], XZ: [[0,-1,0],[0,0,1]], YZ: [[1,0,0],[0,0,1]], ISO: [[1,-1,1],[0,0,1]], Perspective: [[1,-1,1],[0,0,1]] };
-export function SketchCamera({view, request}) {
+export function SketchCamera({view, request,branchId}) {
   const { camera, controls, size, invalidate } = useThree();
   const trigger=useSketchStore(s=>s.autoCenterTrigger);
   const hasNodes=useSketchStore(s=>Object.keys(s.nodes).length>0);
@@ -14,11 +15,12 @@ export function SketchCamera({view, request}) {
   useEffect(()=>{
     if(!controls || !size.width || !size.height)return;
     const current=useSketchStore.getState();
-    const all=Object.values(current.nodes).map(n=>n.pos);
+    const visible=scopedGraph(current.nodes,current.segments,current.sourceModel,branchId);
+    const all=Object.values(visible.nodes).map(n=>n.pos);
     const ids=new Set([...current.selectedItems.nodes, current.selectedNodeId].filter(Boolean));
     const segments=new Set([...current.selectedItems.segments,current.selectedSegmentId].filter(Boolean));
     for(const s of current.segments)if(segments.has(s.id)){ids.add(s.startNode);ids.add(s.endNode);}
-    const selected=[...ids].map(id=>current.nodes[id]?.pos).filter(Boolean);
+    const selected=[...ids].map(id=>visible.nodes[id]?.pos).filter(Boolean);
     const explicit=previous.current?.request!==request;
     const viewChanged=previous.current?.view!==view;
     const fitSelection=explicit && request?.kind==='selection' && selected.length;
@@ -35,16 +37,16 @@ export function SketchCamera({view, request}) {
     camera.updateProjectionMatrix();
     camera.lookAt(controls.target);controls.update();invalidate();
     previous.current={view,request};
-  },[camera,controls,size.width,size.height,view,request,trigger,hasNodes,invalidate]);
+  },[camera,controls,size.width,size.height,view,request,trigger,hasNodes,invalidate,branchId]);
   return null;
 }
-export function SketchViewportCamera({view,request,selectionMode,orbitMode=false,preview=false}){
+export function SketchViewportCamera({view,request,selectionMode,orbitMode=false,preview=false,branchId=null}){
   const perspective=view==='Perspective';
   const orbit=perspective||view==='ISO';
   return <>
     {perspective?<PerspectiveCamera makeDefault fov={50} position={[5000,-5000,5000]}/>:<OrthographicCamera makeDefault position={[0,0,10000]} near={0.01} far={10000000}/>}
     <OrbitControls makeDefault enabled={!selectionMode} enableRotate={orbit} mouseButtons={{LEFT:preview||orbitMode?THREE.MOUSE.ROTATE:null,MIDDLE:THREE.MOUSE.PAN,RIGHT:null}} enableDamping={false}/>
-    <SketchCamera view={view} request={request}/>
+    <SketchCamera view={view} request={request} branchId={branchId}/>
     {!preview&&<GizmoHelper alignment="bottom-right" margin={[65,65]}><GizmoViewport axisColors={['#ef4444','#22c55e','#60a5fa']} labelColor="white"/></GizmoHelper>}
   </>;
 }

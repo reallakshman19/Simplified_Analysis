@@ -4,6 +4,7 @@ import { useSketchStore } from './SketcherStore';
 import SketcherAnnotations from './SketcherAnnotations';
 import { BatchedSketchGeometry } from './viewport/BatchedSketchGeometry';
 import { useWorkingPlaneExtent } from './viewport/useWorkingPlaneExtent';
+import {scopedGraph} from './modelBranchIndex.js';
 export const InteractivePlane = ({ isAltHeld }) => {
     const workingPlane = useSketchStore(s=>s.workingPlane);
     const setDraftingState = useSketchStore(s=>s.setDraftingState);
@@ -153,23 +154,25 @@ const TeeFitting = ({ nodePos, dirs, pipeR, isSelected }) => {
 };
 
 // ── GraphRenderer ──────────────────────────────────────────────────────
-export const GraphRenderer = ({ is3D, editable = true, onContext, selectedOnlyLabels = false }) => {
-    const nodes = useSketchStore(s => s.nodes);
-    const segments = useSketchStore(s => s.segments);
+export const GraphRenderer = ({ is3D, editable = true, onContext, selectedOnlyLabels = false,branchId=null }) => {
+    const allNodes = useSketchStore(s => s.nodes);
+    const allSegments = useSketchStore(s => s.segments);
+    const source=useSketchStore(s=>s.sourceModel);
+    const {nodes,segments}=useMemo(()=>scopedGraph(allNodes,allSegments,source,branchId),[allNodes,allSegments,source,branchId]);
     const draftingState = useSketchStore(s => s.draftingState);
     const selectedNodeId = useSketchStore(s => s.selectedNodeId);
 
     // Build node → connected segments map
     const nodeConnections = useMemo(() => {
     const map = {};
-    segments.forEach(seg => {
+    allSegments.forEach(seg => {
         if (!map[seg.startNode]) map[seg.startNode] = [];
         if (!map[seg.endNode])   map[seg.endNode]   = [];
         map[seg.startNode].push({ seg, isStart: true });
         map[seg.endNode].push({ seg, isStart: false });
     });
     return map;
-    }, [segments]);
+    }, [allSegments]);
 
     return (
         <group>
@@ -190,7 +193,7 @@ export const GraphRenderer = ({ is3D, editable = true, onContext, selectedOnlyLa
                 // Direction vectors FROM this node to each connected node
                 const dirs = conns.map(({ seg, isStart }) => {
                     const otherId = isStart ? seg.endNode : seg.startNode;
-                    const other   = nodes[otherId];
+                    const other   = allNodes[otherId];
                     if (!other) return null;
                     return new THREE.Vector3(...other.pos)
                         .sub(new THREE.Vector3(...nodePos))
@@ -224,7 +227,7 @@ export const GraphRenderer = ({ is3D, editable = true, onContext, selectedOnlyLa
                 return null;
             })}
 
-            <SketcherAnnotations is3D={is3D} selectedOnly={selectedOnlyLabels} />
+            <SketcherAnnotations is3D={is3D} selectedOnly={selectedOnlyLabels} visibleGraph={{nodes,segments}} />
 
             {/* Phantom Drawing Segment */}
             {editable && draftingState.isDrawing && draftingState.startNodeId && draftingState.currentPos && nodes[draftingState.startNodeId] && (

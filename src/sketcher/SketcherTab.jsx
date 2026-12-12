@@ -13,6 +13,8 @@ import { DynamicGrid } from './DynamicGrid';
 import MarqueeSelection from './MarqueeSelection';
 import { DraftingHUD } from './DraftingHUD';
 import { CataloguePanel } from './CataloguePanel';
+import { ModelExplorer } from './ModelExplorer';
+import { branchIndex,branchSelection } from './modelBranchIndex.js';
 export const SketcherTab = () => {
     const workingPlane = useSketchStore(s => s.workingPlane);
     const activeTool = useSketchStore(s => s.activeTool);
@@ -31,6 +33,13 @@ export const SketcherTab = () => {
     const selectedSegmentId = useSketchStore(s => s.selectedSegmentId);
     const [isAltHeld, setIsAltHeld] = useState(false);
     const [preview3DOpen, setPreview3DOpen] = useState(false);
+    const [dock,setDock]=useState('commands');
+    const [inspector,setInspector]=useState(true);
+    const [scope,setScope]=useState(null);
+    const sourceModel=useSketchStore(s=>s.sourceModel);
+    useEffect(()=>{setScope(null);},[sourceModel]);
+    const changeScope=id=>{setScope(id);setRequest({kind:'all'});useSketchStore.setState({selectedNodeId:null,selectedSegmentId:null,selectedItems:{nodes:[],segments:[]},snapNodeId:null});};
+    const selectBranch=id=>{const s=useSketchStore.getState(),selection=branchSelection(branchIndex(s.nodes,s.segments,s.sourceModel),id);if(!selection)return;if(scope&&scope!==id)setScope(null);s.setActiveTool('select');useSketchStore.setState({selectedNodeId:null,selectedSegmentId:null,selectedItems:selection,snapNodeId:null});setRequest({kind:'selection'});};
     const [view, setView] = useState(workingPlane);
     const [request, setRequest] = useState(null);
     const [boxSelect, setBoxSelect] = useState(false);
@@ -102,8 +111,18 @@ export const SketcherTab = () => {
     }, [undo, redo, selectedNodeId, deleteNode]);
 
     return (
-        <div className="flex flex-1 min-h-0 flex-row overflow-hidden bg-[#020617]">
-            <SketcherToolbar />
+        <div className="flex flex-1 min-h-0 flex-col overflow-hidden bg-[#020617]">
+            <header className="flex shrink-0 flex-wrap items-center gap-1 border-b border-slate-700 bg-slate-900 px-2 py-1 text-xs text-slate-200">
+                <span className="font-semibold mr-2">Model workspace</span>
+                <button className={"ws-btn ws-btn-sm "+(dock==='commands'?'ws-btn-primary':'')} aria-pressed={dock==='commands'} onClick={()=>setDock(dock==='commands'?null:'commands')}>Commands</button>
+                <button className={"ws-btn ws-btn-sm "+(dock==='model'?'ws-btn-primary':'')} data-testid="sketcher-model-explorer" aria-pressed={dock==='model'} onClick={()=>setDock(dock==='model'?null:'model')}>Model tree</button>
+                <button className="ws-btn ws-btn-sm" onClick={undo}>Undo edit</button><button className="ws-btn ws-btn-sm" onClick={redo}>Redo edit</button>
+                {scope&&<button className="ws-btn ws-btn-sm" onClick={()=>changeScope(null)}>Exit isolation</button>}
+                <span className="flex-1"/><button className="ws-btn ws-btn-sm" aria-pressed={inspector} onClick={()=>setInspector(v=>!v)}>Properties</button>
+            </header>
+            <div className="flex flex-1 min-h-0 min-w-0 overflow-hidden">
+            <div className={dock==='commands'?'flex min-h-0 shrink-0':'hidden'}><SketcherToolbar /></div>
+            {dock==='model'&&<aside className="w-[224px] resize-x min-w-[168px] max-w-[40%] shrink-0 overflow-hidden bg-[#0f172a] border-r border-slate-700"><ModelExplorer scope={scope} onSelect={selectBranch} onIsolate={changeScope} onShowAll={()=>changeScope(null)}/></aside>}
 
             {/* Main 2D Canvas */}
             <div ref={host} className="flex-1 min-w-0 min-h-0 relative overflow-hidden" onContextMenu={e=>{e.preventDefault();if(e.target.tagName==="CANVAS")setMenu(old=>old??{kind:"background",x:Math.max(0,Math.min(e.clientX-host.current.getBoundingClientRect().left,host.current.clientWidth-180)),y:Math.max(0,Math.min(e.clientY-host.current.getBoundingClientRect().top,host.current.clientHeight-180))});}} onPointerDown={()=>setMenu(null)}>
@@ -139,11 +158,11 @@ export const SketcherTab = () => {
 
                 <ErrorBoundary>
                     <Canvas frameloop="demand" tabIndex={0} data-testid="sketcher-main-canvas" style={{ cursor: activeTool !== 'select' || boxSelect ? 'crosshair' : 'default' }}>
-                        <SketchViewportCamera view={view} request={request} selectionMode={boxSelect} orbitMode={orbitMode}/>
-                        <MarqueeSelection enabled={boxSelect} onComplete={finishBox}/>
+                        <SketchViewportCamera view={view} request={request} selectionMode={boxSelect} orbitMode={orbitMode} branchId={scope}/>
+                        <MarqueeSelection enabled={boxSelect} onComplete={finishBox} branchId={scope}/>
                         <DynamicGrid workingPlane={workingPlane} />
                         {!orbitMode&&!boxSelect&&<InteractivePlane isAltHeld={isAltHeld} />}
-                        <GraphRenderer is3D={view==='ISO'||view==='Perspective'} editable={!orbitMode&&!boxSelect} onContext={openMenu} selectedOnlyLabels={selectedOnlyLabels}/>
+                        <GraphRenderer is3D={view==='ISO'||view==='Perspective'} editable={!orbitMode&&!boxSelect} onContext={openMenu} selectedOnlyLabels={selectedOnlyLabels} branchId={scope}/>
                     </Canvas>
                 </ErrorBoundary>
                 <DraftingHUD/>
@@ -155,7 +174,7 @@ export const SketcherTab = () => {
             </div>
 
             {/* Right Dock: 3D Verification Preview + Node/Segment Properties (Zero PiP Overlap) */}
-            <aside className="w-[296px] xl:w-[316px] shrink-0 flex flex-col min-h-0 bg-[#0f172a] border-l border-slate-700/90 overflow-hidden">
+            <aside className={(inspector?'flex':'hidden')+" w-[296px] xl:w-[316px] shrink-0 flex-col min-h-0 bg-[#0f172a] border-l border-slate-700/90 overflow-hidden"}>
                 {/* Collapsible 3D Verification View */}
                 <div className="border-b border-slate-700/90 shrink-0 bg-[#091020]">
                     <div
@@ -176,14 +195,14 @@ export const SketcherTab = () => {
                         </span>
                         {preview3DOpen ? <ChevronUp size={14} className="text-slate-400" /> : <ChevronDown size={14} className="text-slate-400" />}
                     </div>
-                    {preview3DOpen && (
+                    {inspector && preview3DOpen && (
                         <div className="h-[196px] w-full relative bg-[#020617]">
                             <ErrorBoundary>
                                 <Canvas frameloop="demand">
-                                    <SketchViewportCamera view="Perspective" request={null} preview/>
+                                    <SketchViewportCamera view="Perspective" request={null} preview branchId={scope}/>
                                     <ambientLight intensity={0.5} />
                                     <directionalLight position={[10, 10, 5]} intensity={1} />
-                                    <GraphRenderer is3D={true} editable={false} selectedOnlyLabels={true} />
+                                    <GraphRenderer is3D={true} editable={false} selectedOnlyLabels={true} branchId={scope} />
                                 </Canvas>
                             </ErrorBoundary>
                         </div>
@@ -210,6 +229,7 @@ export const SketcherTab = () => {
                     )}
                 </div>
             </aside>
+            </div>
         </div>
     );
 };

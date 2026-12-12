@@ -25,5 +25,16 @@ test('full ASIM through production file import',async({page},testInfo)=>{
   test.setTimeout(180000);await page.setViewportSize({width:1920,height:1080});await enableE2EMode(page);await openApp(page);await openSketcher(page);
   await page.getByTestId('sketcher-source-import').setInputFiles(path.resolve('benchmarks/ATTRIBUTE-AML_ASIM-1835_managed_stage_enriched_stage.json'));
   await expect(page.getByTestId('sketcher-import-summary')).toContainText('4608 source records / 276 branches',{timeout:90000});
+  const graphBefore=await page.evaluate(()=>{const s=window.__SIMPLIFIED_ANALYSIS_SKETCHER_STORE__.getState();return JSON.stringify({nodes:s.nodes,segments:s.segments});});
+  await page.getByTestId('sketcher-model-explorer').click();
+  await expect(page.getByTestId('sketcher-branch-count')).toContainText('276 source branches');
+  await page.getByLabel('Search branches').fill('B0');
+  await page.getByTestId('sketcher-select-branch-B0').click();
+  expect(await page.evaluate(()=>window.__SIMPLIFIED_ANALYSIS_SKETCHER_STORE__.getState().selectedItems.segments.length)).toBeGreaterThan(0);
+  await page.getByTestId('sketcher-isolate-branch-B0').click();
+  await expect(page.getByText('Isolated:',{exact:false})).toBeVisible();
+  await testInfo.attach('ASIM-branch-isolation',{body:await page.screenshot(),contentType:'image/png'});
+  await page.getByTestId('sketcher-show-all-branches').click();
+  expect(await page.evaluate(()=>{const s=window.__SIMPLIFIED_ANALYSIS_SKETCHER_STORE__.getState();return JSON.stringify({nodes:s.nodes,segments:s.segments});})).toBe(graphBefore);
   for(const v of ['XY','ISO','Perspective']){await page.getByTestId('sketcher-view-'+v).click();await page.getByTestId('sketcher-fit-all').click();await testInfo.attach('production-ASIM-'+v,{body:await page.screenshot(),contentType:'image/png'});}
 });

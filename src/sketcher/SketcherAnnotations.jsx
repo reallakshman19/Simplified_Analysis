@@ -58,11 +58,11 @@ const SpriteLabel = ({ position, text, worldHeight = 200, color = '#f8fafc', bgA
     );
 };
 
-export const SketcherAnnotations = ({ is3D, selectedOnly = false }) => {
+export const SketcherAnnotations = ({ is3D, selectedOnly = false,visibleGraph }) => {
     const selectedNodeId = useSketchStore(s => s.selectedNodeId);
     const selectedSegmentId = useSketchStore(s => s.selectedSegmentId);
-    const nodes      = useSketchStore(s => s.nodes);
-    const segments   = useSketchStore(s => s.segments);
+    const allNodes=useSketchStore(s=>s.nodes),allSegments=useSketchStore(s=>s.segments);
+    const nodes=visibleGraph?.nodes??allNodes,segments=visibleGraph?.segments??allSegments;
     const selectedItems=useSketchStore(s=>s.selectedItems);
     const segmentIndex=useMemo(()=>new Map(segments.map(s=>[s.id,s])),[segments]);
     const nodeEntries=selectedOnly?[...new Set([selectedNodeId,...selectedItems.nodes])].filter(id=>id&&nodes[id]).map(id=>[id,nodes[id]]):Object.entries(nodes);
