@@ -208,8 +208,9 @@ export const SketcherToolbar = () => {
                 <label title="Load Sketch from JSON" className={`${compactBtn} cursor-pointer`}>
                     <FolderOpen size={13} className="text-violet-400" />
                     <span>Load</span>
-                    <input type="file" accept=".json" className="hidden" onChange={(e) => {
+                    <input data-testid="sketcher-native-file-input" type="file" accept=".json" className="hidden" onChange={(e) => {
                         const file = e.target.files[0];
+                        e.target.value='';
                         if (!file) return;
                         const reader = new FileReader();
                         reader.onload = (evt) => importSketch(evt.target.result);
