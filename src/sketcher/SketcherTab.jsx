@@ -37,6 +37,11 @@ export const SketcherTab = () => {
     const [menu, setMenu] = useState(null);
     const host = useRef(null);
     const selectedItems = useSketchStore(s => s.selectedItems);
+    const workingElevation = useSketchStore(s=>s.workingElevation);
+    const [elevationText,setElevationText] = useState(String(workingElevation));
+    useEffect(()=>setElevationText(String(workingElevation)),[workingElevation]);
+    const setElevation = () => {const v=Number(elevationText);if(elevationText.trim()&&Number.isFinite(v))useSketchStore.setState({workingElevation:v});else setElevationText(String(workingElevation));};
+    const planeAtSelection = () => {const s=useSketchStore.getState();const n=s.nodes[s.selectedNodeId]??s.nodes[s.segments.find(x=>x.id===s.selectedSegmentId)?.startNode];if(n)useSketchStore.setState({workingElevation:n.pos[workingPlane==='XY'?2:workingPlane==='XZ'?1:0]});};
     const nodeCount = useSketchStore(s => Object.keys(s.nodes).length);
     const segmentCount = useSketchStore(s => s.segments.length);
     const fit = kind => setRequest({kind});
@@ -106,6 +111,7 @@ export const SketcherTab = () => {
                     style={{ boxShadow: 'var(--ws-shadow-hud)' }}
                 >
                     <div className="flex gap-1 flex-wrap items-center" aria-label="Sketcher viewport controls">{['XY','XZ','YZ','ISO','Perspective'].map(v=><button key={v} data-testid={'sketcher-view-'+v} className={'ws-btn ws-btn-sm '+(v===view?'ws-btn-primary':'')} onClick={()=>chooseView(v)}>{v}</button>)}<button className="ws-btn ws-btn-sm" data-testid="sketcher-fit-all" onClick={()=>fit('all')}>Fit all</button><button className="ws-btn ws-btn-sm" data-testid="sketcher-fit-selection" onClick={()=>fit('selection')}>Fit selection</button><button className={'ws-btn ws-btn-sm '+(boxSelect?'ws-btn-primary':'')} onClick={()=>{setOrbitMode(false);setBoxSelect(v=>!v);}} data-testid="sketcher-box-select">Box select</button>{(view==='ISO'||view==='Perspective')&&<button data-testid="sketcher-orbit-mode" className={'ws-btn ws-btn-sm '+(orbitMode?'ws-btn-primary':'')} onClick={()=>{setBoxSelect(false);setOrbitMode(v=>!v);}}>Orbit</button>}<button className="ws-btn ws-btn-sm" aria-pressed={selectedOnlyLabels} onClick={()=>setSelectedOnlyLabels(v=>!v)}>{selectedOnlyLabels?'Labels: selected':'Labels: all'}</button></div>
+                    <div className="flex items-center gap-2 mt-1"><label className="flex items-center gap-1">Plane offset (mm) <input data-testid="sketcher-plane-offset" className="ws-input w-24" value={elevationText} onChange={e=>setElevationText(e.target.value)} onBlur={setElevation} onKeyDown={e=>{if(e.key==='Enter')setElevation();}}/></label><button className="ws-btn ws-btn-sm" onClick={planeAtSelection} disabled={!selectedNodeId&&!selectedSegmentId}>Plane at selection</button></div>
                 </div>
 
                 {/* Import Warnings UI Toast */}

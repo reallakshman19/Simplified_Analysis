@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { useSketchStore } from './SketcherStore';
 import SketcherAnnotations from './SketcherAnnotations';
 import { DraggableNode } from './DraggableNode';
+import { useWorkingPlaneExtent } from './viewport/useWorkingPlaneExtent';
 export const InteractivePlane = ({ isAltHeld }) => {
     const workingPlane = useSketchStore(s=>s.workingPlane);
     const setDraftingState = useSketchStore(s=>s.setDraftingState);
@@ -12,8 +13,7 @@ export const InteractivePlane = ({ isAltHeld }) => {
     
     // Adjust invisible plane rotation and position based on working plane and Alt state
     let rotation = [0, 0, 0];
-    const elevation = useSketchStore(s => s.workingElevation);
-    const position = workingPlane === 'XY' ? [0,0,elevation] : workingPlane === 'XZ' ? [0,elevation,0] : [elevation,0,0];
+    const {center:position,span} = useWorkingPlaneExtent(workingPlane);
     const isDrawingAndAlt = draftingState.isDrawing && isAltHeld && draftingState.startNodeId && nodes[draftingState.startNodeId];
 
     // DO NOT rotate the plane when Alt is held.
@@ -110,7 +110,7 @@ export const InteractivePlane = ({ isAltHeld }) => {
             onClick={handleClick}
 
         >
-            <planeGeometry args={[100000, 100000]} />
+            <planeGeometry args={[span, span]} />
             <meshBasicMaterial side={THREE.DoubleSide} />
         </mesh>
     );
