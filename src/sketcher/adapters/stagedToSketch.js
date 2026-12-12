@@ -2,6 +2,7 @@ import {integrateSourceSupportTopology} from './sourceSupportTopology.js';
 import {deriveSourceElbow,supportEvidence} from './sourcePhysicalEvidence.js';
 // Managed-stage source adapter. Exact coordinates are joined only within a branch.
 // Branch cross-links and component-specific physical geometry remain explicit diagnostics.
+import {recoverSourceJunctions} from './sourceJunctionTopology.js';
 import {reconcileStagedLinks} from './stagedBranchLinks.js';
 const point=p=>p&&[p.x,p.y,p.z].every(Number.isFinite)?[p.x,p.y,p.z]:null;
 const numeric=v=>v!==null&&v!==undefined&&v!==''&&Number.isFinite(Number(v))?Number(v):null;
@@ -35,13 +36,15 @@ export function stagedToSketch(data){
   }
   const recordsById=new Map(records.map(r=>[r.id,r]));
   const links=reconcileStagedLinks(nodes,segments,branches,records);
+  const junctions=recoverSourceJunctions(nodes,segments,branches,records,links);
+  if(junctions.receipts.length)diagnostics.push({severity:'info',code:'SOURCE_JUNCTION_RECONSTRUCTION',message:junctions.receipts.length+' reciprocal source junctions reconstructed as centerline idealizations'});
   for(const l of links)if(l.status!=='exact')diagnostics.push({severity:'warn',code:'BRANCH_LINK_UNRESOLVED',message:l.branchId+' '+l.field+' '+l.status,link:l});
   for(const n of Object.values(nodes)){const ids=n.meta.sourceSupportRecords||[];if(!ids.length)continue;const types=[...new Set(ids.map(id=>recordsById.get(id)?.raw?.attributes?.SUPPORT_TYPE).filter(Boolean))];n.meta.sourceSupportTypes=types;n.meta.sourceSupportEvidence=ids.map(id=>supportEvidence(recordsById.get(id)));}
   diagnostics.push({severity:'warn',code:'BRANCH_LINKS_NOT_INFERRED',message:'Only explicit references with exact matching connected ports were joined; unresolved links are retained.'});
-  const supportTopology=integrateSourceSupportTopology(nodes,segments,records);
+  const supportTopology=integrateSourceSupportTopology(nodes,junctions.segments,records);
   diagnostics.push({severity:'info',code:'SOURCE_SUPPORT_TOPOLOGY',message:supportTopology.counts.attachedInterior+' source support records attached at exact pipe interiors; '+supportTopology.counts.offPipe+' off-pipe and '+supportTopology.counts.ambiguous+' ambiguous records remain unattached; no restraint inferred.'});
   const supportRecords=records.filter(r=>r.type==='SUPPORT');
   const supportTypes={};for(const r of supportRecords){const type=r.raw.attributes?.SUPPORT_TYPE||'(unclassified)';supportTypes[type]=(supportTypes[type]||0)+1;}
   const linkStatuses={};for(const l of links)linkStatuses[l.status]=(linkStatuses[l.status]||0)+1;
-  return {nodes,segments:supportTopology.segments,sourceModel:{schema:data.schema,branches,records,links,supportTopology:supportTopology.counts},diagnostics,summary:{supportTopology:supportTopology.counts,supportRecords:supportRecords.length,supportTypeCounts:supportTypes,supportRecordsWithGeometry:supportRecords.filter(r=>r.entityIds.length).length,linkStatuses,branches:branches.length,records:records.length,represented:records.filter(r=>r.entityIds.length).length,unrepresented:records.filter(r=>!r.entityIds.length).length,exactLinks:links.filter(l=>l.status==='exact').length,unresolvedLinks:links.filter(l=>l.status!=='exact').length}};
+  return {nodes,segments:supportTopology.segments,sourceModel:{schema:data.schema,branches,records,links,junctionReceipts:junctions.receipts,supportTopology:supportTopology.counts},diagnostics,summary:{reconstructedJunctions:junctions.receipts.length,supportTopology:supportTopology.counts,supportRecords:supportRecords.length,supportTypeCounts:supportTypes,supportRecordsWithGeometry:supportRecords.filter(r=>r.entityIds.length).length,linkStatuses,branches:branches.length,records:records.length,represented:records.filter(r=>r.entityIds.length).length,unrepresented:records.filter(r=>!r.entityIds.length).length,exactLinks:links.filter(l=>l.status==='exact').length,unresolvedLinks:links.filter(l=>l.status!=='exact').length}};
 }
