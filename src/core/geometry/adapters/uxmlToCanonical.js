@@ -83,6 +83,31 @@ export function uxmlToCanonical(text, { verticalAxis = 'Z', graph: parsedGraph }
     points.get(a.componentId)[a.role] = p;
   }
   const byId = new Map((graph.components || []).map((c) => [c.id, c]));
+  const declaredNodeById = new Map();
+  const rawTopology = (c) => c.rawAttributes?.['ENGINEERING-TOPOLOGY'];
+  const explicitTopology = [...byId.values()].some(c => rawTopology(c) != null);
+  const topology = new Map();
+  if (explicitTopology) for (const c of byId.values()) {
+    const type = String(c.type).toUpperCase();
+    if (SKIP.has(type) && type !== 'SUPPORT') continue;
+    let record;
+    try { record = JSON.parse(rawTopology(c)); } catch { throw Error(c.id+': invalid or missing explicit topology record.'); }
+    const expected = type==='SUPPORT'?'SUPPORT':ELBOWS.has(type)?'ELBOW':'SPAN';
+    const keys=expected==='SPAN'?[['i','EP1'],['j','EP2']]:[['at',expected==='SUPPORT'?'SUPPORT_POINT':'CP']];
+    if(record?.schema!=='uxml-source-node-ids/v1'||record.kind!==expected)
+      throw Error(c.id+': explicit topology role does not match its component.');
+    for(const [key,role] of keys){
+      const id=record[key], p=points.get(c.id)?.[role];
+      if(typeof id!=='string'||!/^[A-Za-z0-9_.:-]{1,96}$/.test(id)||!p)
+        throw Error(c.id+': missing valid '+role+' source node.');
+      const known=declaredNodeById.get(id);
+      if(known&&dist(known,p)>1e-6)throw Error(c.id+': conflicting coordinates for source node '+id+'.');
+      if(!known)declaredNodeById.set(id,p);
+    }
+    if(expected==='SPAN'&&(record.i===record.j||dist(points.get(c.id).EP1,points.get(c.id).EP2)<=1e-6))
+      throw Error(c.id+': exact route has a zero-length or repeated-node span; no geometry was inferred.');
+    topology.set(c.id,record);
+  }
   const supportOf = new Map((graph.supports || []).map((s) => [s.componentId, s]));
   const sections = new Map();
   const sectionOf = (c) => { if (!sections.has(c.id)) sections.set(c.id, section(c, graph.units, notes)); return sections.get(c.id); };
@@ -91,7 +116,10 @@ export function uxmlToCanonical(text, { verticalAxis = 'Z', graph: parsedGraph }
   const pieces = [];
   const piece = (a, b, c, type) => { if (dist(a, b) > TOL_MM) pieces.push({ a, b, comp: c, type, cuts: [0, 1], overlays: [] }); };
   const pipes = (graph.components || []).filter((c) => c.type === 'PIPE');
-  for (const c of pipes) { const p = points.get(c.id) || {}; if (p.EP1 && p.EP2) piece(p.EP1, p.EP2, c, 'PIPE'); }
+  for (const c of pipes) {
+    const p = points.get(c.id) || {};
+    if(!explicitTopology && p.EP1 && p.EP2) piece(p.EP1, p.EP2, c, 'PIPE');
+  }
   const pipePieces = [...pieces];
   const host = (p) => { for (const pc of pipePieces) { const t = onPiece(p, pc.a, pc.b); if (t !== null) return { pc, t }; } return null; };
   const isPipeEnd = (p) => pipePieces.some((pc) => dist(p, pc.a) <= TOL_MM || dist(p, pc.b) <= TOL_MM);
@@ -100,9 +128,23 @@ export function uxmlToCanonical(text, { verticalAxis = 'Z', graph: parsedGraph }
   const supportPoints = [];
 
   for (const c of graph.components || []) {
-    if (c.type === 'PIPE') continue;
+    if (!explicitTopology && c.type === 'PIPE') continue;
     const p = points.get(c.id) || {};
     const type = String(c.type || 'UNKNOWN').toUpperCase();
+    if (explicitTopology && topology.has(c.id)) {
+      const t=topology.get(c.id);
+      if(t.kind==='SPAN'){
+        pieces.push({a:p.EP1,b:p.EP2,comp:c,type,cuts:[0,1],overlays:[],sourceNodes:[t.i,t.j]});
+      } else if(t.kind==='SUPPORT'){
+        supportPoints.push({c,at:p.SUPPORT_POINT,sourceAt:t.at});
+      } else {
+        if(!p.EP1||!p.EP2)throw Error(c.id+': explicit elbow has missing tangent points.');
+        const size=sectionOf(c);
+        overlaidElbows.push({sourceId:c.id,sourceAt:t.at,corner:p.CP,tangents:[p.EP1,p.EP2],
+          pipe:{od_mm:size.od_mm,wall_mm:size.wall_mm,material:size.material},process:uxmlProcessProperties(c,false).properties.sourceProcess??null});
+      }
+      continue;
+    }
     if (type === 'SUPPORT') {
       const at = p.SUPPORT_POINT || p.CP || Object.values(p)[0];
       if (at) supportPoints.push({ c, at });
@@ -142,11 +184,19 @@ export function uxmlToCanonical(text, { verticalAxis = 'Z', graph: parsedGraph }
     }
     notes.unused.set(type, (notes.unused.get(type) || 0) + 1);
   }
-  for (const s of supportPoints) s.host = cut(s.at);
+  if(!explicitTopology)for (const s of supportPoints) s.host = cut(s.at);
 
   // 2. Nodes: points closer than TOL_MM are one node.
   const nodes = [];
-  const nodeAt = (p) => {
+  const explicitNodes = new Map();
+  const nodeAt = (p, sourceId) => {
+    if(sourceId!==undefined){
+      if(!explicitNodes.has(sourceId)){
+        const n={id:'N:'+sourceId,p:declaredNodeById.get(sourceId),roles:new Set(),support:null};
+        explicitNodes.set(sourceId,n);nodes.push(n);
+      }
+      return explicitNodes.get(sourceId);
+    }
     for (const n of nodes) if (dist(n.p, p) <= TOL_MM) return n;
     const n = { id: `U${nodes.length + 1}`, p: p.map((x) => Math.round(x * 1e6) / 1e6), roles: new Set(), support: null };
     nodes.push(n);
@@ -157,11 +207,11 @@ export function uxmlToCanonical(text, { verticalAxis = 'Z', graph: parsedGraph }
     const ts = [...new Set(pc.cuts.map((t) => Math.round(t * 1e9) / 1e9))].sort((x, y) => x - y);
     for (let i = 1; i < ts.length; i += 1) {
       const a = lerp(pc.a, pc.b, ts[i - 1]), b = lerp(pc.a, pc.b, ts[i]);
-      if (dist(a, b) <= TOL_MM) continue;
+      if (!pc.sourceNodes && dist(a, b) <= TOL_MM) continue;
       const mid = (ts[i - 1] + ts[i]) / 2, over = pc.overlays.find((o) => mid > o.t0 && mid < o.t1);
       const comp = over?.comp ?? pc.comp, type = over?.type ?? pc.type;
       const s = sectionOf(comp.type === 'PIPE' || !over ? pc.comp : comp);
-      const n1 = nodeAt(a), n2 = nodeAt(b);
+      const n1 = nodeAt(a,pc.sourceNodes?.[0]), n2 = nodeAt(b,pc.sourceNodes?.[1]);
       if (n1 === n2) continue;
       const count = segments.filter((x) => x.sourceComponentId === comp.id).length;
       segments.push({
@@ -193,7 +243,8 @@ export function uxmlToCanonical(text, { verticalAxis = 'Z', graph: parsedGraph }
   for (const { p, roles } of roleAt) { const n = nodes.find((x) => dist(x.p, p) <= TOL_MM); if (n) roles.forEach((r) => n.roles.add(r)); }
 
   for(const elbow of overlaidElbows){
-    const n=nodes.find(x=>dist(x.p,elbow.corner)<=TOL_MM);
+    const n=explicitTopology?explicitNodes.get(elbow.sourceAt):nodes.find(x=>dist(x.p,elbow.corner)<=TOL_MM);
+    if(explicitTopology&&!n)notes.text.push(elbow.sourceId+': referenced source node is not an endpoint of the route.');
     if(n)(n.uxmlElbows??=[]).push(elbow);
   }
 
@@ -202,7 +253,7 @@ export function uxmlToCanonical(text, { verticalAxis = 'Z', graph: parsedGraph }
   const sourceRestraints = [];
   const v = String(verticalAxis).toLowerCase();
   for (const s of supportPoints) {
-    const n = nodes.find((x) => dist(x.p, s.at) <= TOL_MM);
+    const n = explicitTopology?explicitNodes.get(s.sourceAt):nodes.find((x) => dist(x.p, s.at) <= TOL_MM);
     const evidence = readUxmlSupportEvidence(s.c);
     const name = evidence.name;
     sourceRestraints.push({...evidence, nodeId: n?.id ?? null});
@@ -229,6 +280,7 @@ export function uxmlToCanonical(text, { verticalAxis = 'Z', graph: parsedGraph }
     },
   }));
   const out = [];
+  if(explicitTopology)out.push('Explicit source node IDs used. Short spans and distinct nearby points were not merged.');
   if (notes.missingSchedule.size) out.push(`No schedule in the file for ${notes.missingSchedule.size} part(s); STD was used. Check the wall in Properties.`);
   if (notes.missingSize.size) out.push(`No pipe size found for ${notes.missingSize.size} part(s): ${[...notes.missingSize].slice(0, 5).join(', ')}.`);
   if (notes.overlaidElbows) out.push(`${notes.overlaidElbows} elbow(s) drawn over a pipe corner: tangent evidence retained separately from the straight route.`);
