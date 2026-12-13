@@ -79,6 +79,20 @@ export function codeSetup(model, input, code) {
       props[s.id] = true;
       continue;
     }
+    // Report stresses on the imported physical mesh, not on guessed bend-zone
+    // cuts. In particular, a taper owns a varying section and distributed mass;
+    // a straight-pipe fractional mass split would change its mechanics.
+    if(input.useMemberProcess||s.type==='REDUCER'){
+      const note=s.type==='REDUCER'?'Directed tapered section; no assumed bend-zone factors':
+        bends.has(s.startNodeId)||bends.has(s.endNodeId)?'Source member retained; no unverified bend-zone factors assigned':null;
+      segments.push({...s,meta:{...s.meta,codeProperties:{...base,
+        ...(Number.isFinite(s.meta.sourceCorrosionMm)?{internalAllowanceMm:s.meta.sourceCorrosionMm}:{}),
+      }}});
+      pieceOf[s.id]={segmentId:s.id,offset_mm:0,zone:s.type==='REDUCER'?'reducer':'straight',
+        stiffnessOnly:Boolean(s.meta.sourceStiffness||s.meta.stiffnessOnly),note};
+      props[s.id]=true;
+      continue;
+    }
     const a = at.get(s.startNodeId), b = at.get(s.endNodeId), L = Math.hypot(...b.map((v, k) => v - a[k]));
     const zone = Math.min(1.5 * s.meta.pipe.od_mm, 0.25 * L);
     const ends = [bends.get(s.startNodeId), bends.get(s.endNodeId)].map((kind) => (kind ? bendSif(kind, fitting[s.id], s.meta.pipe) : null));

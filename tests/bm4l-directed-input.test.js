@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {previewSupportDecision} from '../src/sketcher/commands/supportMapper.js';
 import {loadCaseInput,describeFailedPcdCase} from '../src/3d-analysis/solvers/pcdLoadCases.js';
 import {bindDirectedReducer} from '../src/3d-analysis/solvers/pcdDirectedReducer.js';
+import {codeSetup} from '../src/3d-analysis/solvers/pcdCodeStress.js';
 import {elbowArcs} from '../src/3d-analysis/solvers/pcdArcs.js';
 
 const rest={format:'uxml',live:true,manual:false,kind:'REST',sense:'two-way',upAxis:'Z',direction:[0,0,1],values:{},hosts:[]};
@@ -57,4 +58,17 @@ test('failed numerical equilibrium takes precedence over unrelated fitting advis
   const frame={results:{freeResidualMax:36.9605},warnings:['E75: local fitting stress factors unavailable']};
   assert.match(describeFailedPcdCase({frame},.08856),/36.96 N exceeds the 0.08856 N limit/);
   assert.match(describeFailedPcdCase({frame:{warnings:['Singular matrix']}},.08856),/Singular/);
+});
+
+test('source-backed stress reporting preserves taper ownership, dimensions and distributed mass',()=>{
+ const n=(id,x,y)=>({id,x,y,z:0,meta:{}});
+ const taper={id:'E11',type:'REDUCER',startNodeId:'a',endNodeId:'b',meta:{pipe,outletOdMm:168.3,outletWallMm:10.97,sourceCorrosionMm:1}};
+ const next={id:'E12',type:'PIPE',startNodeId:'b',endNodeId:'c',meta:{pipe,massKg:2}};
+ const model={nodes:{a:{point:{x_mm:0,y_mm:0,z_mm:0}},b:{point:{x_mm:100,y_mm:0,z_mm:0}},c:{point:{x_mm:100,y_mm:100,z_mm:0}}},segments:[{...taper,startNode:'a',endNode:'b'},{...next,startNode:'b',endNode:'c'}]};
+ const geometry={nodes:[n('a',0,0),n('b',100,0),n('c',100,100)],segments:[taper,next]};
+ const reported=codeSetup(model,{geometry,useMemberProcess:true,find:id=>id},{edition:'TEST'});
+ assert.deepEqual(reported.geometry.nodes,geometry.nodes);
+ assert.deepEqual(reported.geometry.segments.map(s=>{const {codeProperties,...meta}=s.meta;return {...s,meta};}),[taper,next]);
+ assert.equal(reported.geometry.segments[0].meta.codeProperties.internalAllowanceMm,1);
+ assert.equal(reported.pieceOf.E11.zone,'reducer');
 });
