@@ -28,7 +28,7 @@ function Cell({ testId, value, digits = 1, onCommit, width = 'w-20' }) {
   );
 }
 
-const SOURCE_HEADINGS = ['Thermal strain (µε)', 'E (GPa)', 'G (GPa)', 'Poisson ratio'];
+const SOURCE_HEADINGS = ['Strain (µε)', 'E (GPa)', 'G (GPa)', 'Poisson'];
 const sourceNumber = (v,d) => Number.isFinite(v) ? f(v,d) : '—';
 
 function SourceCells({ row }) {
@@ -99,7 +99,7 @@ export default function GeometryTable() {
         </>}
       </div>
       {sourceVisible&&<p data-testid="3d-geometry-source-note" className="mt-1.5 text-[11px] text-slate-300">
-        Read-only profile values. {useProfile?'Selected in Params; the run checks the source model before applying them.':'Not enabled in Params.'} Scroll the table right to see all four columns.
+        Read-only profile values. {useProfile?'Selected in Params; the run checks the source model before applying them.':'Not enabled in Params.'} Scroll right for geometry dimensions.
       </p>}
       <div className="ws-table-wrap max-h-72 mt-1.5">
         {view === 'nodes' ? (
@@ -127,11 +127,12 @@ export default function GeometryTable() {
           </table>
         ) : (
           <table className="ws-table">
-            <thead><tr><th className="ws-th">Piece</th><th className="ws-th">From</th><th className="ws-th">To</th><th className="ws-th">Type</th><th className="ws-th">L {unit}</th><th className="ws-th">OD {unit}</th><th className="ws-th">Wall {unit}</th><th className="ws-th">Material</th>{sourceVisible&&SOURCE_HEADINGS.map(h=><th key={h} scope="col" className="ws-th whitespace-nowrap">{h}</th>)}</tr></thead>
+            <thead><tr><th className="ws-th">Piece</th>{sourceVisible&&SOURCE_HEADINGS.map(h=><th key={h} scope="col" className="ws-th whitespace-nowrap">{h}</th>)}<th className="ws-th">From</th><th className="ws-th">To</th><th className="ws-th">Type</th><th className="ws-th">L {unit}</th><th className="ws-th">OD {unit}</th><th className="ws-th">Wall {unit}</th><th className="ws-th">Material</th></tr></thead>
             <tbody>
               {segments.slice(firstRow, firstRow + ROWS_PER_PAGE).map((s) => (
                 <tr key={s.id} data-testid={`3d-simplified-geometry-piece-${s.id}`}>
                   <td className="ws-td"><button type="button" className="text-sky-300 hover:underline" onClick={() => toggleSegmentSelection(s.id, false)}>{s.id}</button></td>
+                  {sourceVisible&&<SourceCells row={profileRows.byPiece.get(s.id)}/>}
                   <td className="ws-td">{nodes[s.startNode]?.label || s.startNode}</td>
                   <td className="ws-td">{nodes[s.endNode]?.label || s.endNode}</td>
                   <td className="ws-td">{s.compType || 'PIPE'}</td>
@@ -143,7 +144,6 @@ export default function GeometryTable() {
                       onBlur={(e) => { const m = e.target.value.trim(); if (m && m !== s.material) updateSegmentProperty(s.id, { material: m }); }}
                       onKeyDown={(e) => { if (e.key === 'Enter') e.target.blur(); }} />
                   </td>
-                  {sourceVisible&&<SourceCells row={profileRows.byPiece.get(s.id)}/>}
                 </tr>
               ))}
             </tbody>
