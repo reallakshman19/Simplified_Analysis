@@ -42,9 +42,9 @@ export function buildSketchAnalysisInput(state,scope='FULL_MODEL',{verticalAxis=
    },
   });
  }
- const custody=liveSupportCustody(state.nodes,state.segments,state.sourceModel).filter(r=>scope==='FULL_MODEL'||branches.has(r.branchId)||r.owners.some(o=>nodes[o.id]));
+ const custody=liveSupportCustody(mapped.nodes,state.segments,state.sourceModel).filter(r=>scope==='FULL_MODEL'||branches.has(r.branchId)||r.owners.some(o=>nodes[o.id]));
  const counts={connected:custody.filter(r=>r.status==='CONNECTED').length,unattached:custody.filter(r=>r.status==='UNATTACHED').length,missing:custody.filter(r=>r.status==='NO_LIVE_NODE').length,duplicate:custody.filter(r=>r.status==='DUPLICATE').length,unassigned:custody.filter(r=>r.status==='CONNECTED'&&!r.restraintAssigned).length};
- if(counts.unattached||counts.missing||counts.duplicate||counts.unassigned)geometry.diagnostics.push({severity:'warn',code:'ANALYSIS_SOURCE_SUPPORT_CUSTODY',message:'Source support review: '+counts.unattached+' unattached, '+counts.missing+' missing, '+counts.duplicate+' duplicate, '+counts.unassigned+' connected without assigned restraint. No restraint inferred.',data:counts});
+ if(counts.unattached||counts.missing||counts.duplicate||counts.unassigned)geometry.diagnostics.push({severity:'warn',code:'ANALYSIS_SOURCE_SUPPORT_CUSTODY',message:'Source support review: '+counts.unattached+' unattached, '+counts.missing+' missing, '+counts.duplicate+' duplicate, '+counts.unassigned+' attached to a station with no assigned restraint. No restraint inferred.',data:counts});
  geometry.summary={...geometry.summary,analysisScope:scope,sourceModelRevision:state.modelRevision??null,sourceSupportCustody:counts};
  const source=state.sourceModel,format=source?.format;
  const pendingUxml=format==='uxml'&&source.records.some(r=>r.restraintEvidence?.declared&&
@@ -61,7 +61,7 @@ export function buildSketchAnalysisInput(state,scope='FULL_MODEL',{verticalAxis=
  const sourceDiagnostics=geometry.diagnostics.filter(d=>['ANALYSIS_SOURCE_REFERENCE_UNRESOLVED','ANALYSIS_SOURCE_SUPPORT_CUSTODY'].includes(d.code)||d.code.startsWith('SUPPORT_MAPPING_'));
  if(format&&scope==='FULL_MODEL')sourceDiagnostics.push(...(state.lastImportDiagnostics??state.diagnostics??[]).filter(d=>d.severity!=='info'));
  const settings={designTemperature,sourceModelRevision:state.modelRevision??null,analysisScope:scope,sourceDiagnostics,supportReviewReceipt:reviewReceipt,
-   ...(format?{sourceFormat:format,sourceOrientationReceipt:{sourceFrame:source.sourceFrame,appliedOrientation:source.appliedOrientation},deferRun:format==='staged'||pendingUxml||pendingPcf}:{}),
+   ...(format?{sourceFormat:format,sourceOrientationReceipt:{sourceFrame:source.sourceFrame,appliedOrientation:source.appliedOrientation??null},deferRun:format==='staged'||pendingUxml||pendingPcf}:{}),
  };
  const input={nodes,segments,geometry,settings};
  if(scopeSeeds?.length&&bindScope)settings.scopeWitness={seeds:scopeSeeds,key:scopeInputKey(input)};

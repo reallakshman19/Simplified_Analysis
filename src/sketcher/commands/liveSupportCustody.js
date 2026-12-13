@@ -2,7 +2,11 @@ import {connectionIndex} from './connectionIndex.js';
 // Derive current record ownership from live topology, not stale import totals.
 export function liveSupportCustody(nodes,segments,sourceModel){
  const idx=connectionIndex(segments),owners=new Map();
- for(const [id,n] of Object.entries(nodes))for(const recordId of new Set(n.meta?.sourceSupportRecords||[])){
+ for(const [id,n] of Object.entries(nodes))for(const recordId of new Set([
+  ...(n.meta?.sourceSupportRecords??[]),
+  ...(n.meta?.uxmlSupportRecords??[]).map(row=>row.componentId),
+  ...(n.meta?.sourceSupportEvidence??[]).map(row=>row.recordId),
+ ].filter(Boolean))){
   if(!owners.has(recordId))owners.set(recordId,[]);
   owners.get(recordId).push({id,connected:!!idx.byNode.get(id)?.length,restraintAssigned:!!(n.support||n.supportType&&n.supportType!=='free'||['anchor','guide','support','rest','spring'].includes(n.type)||Object.values(n.restraint||{}).some(Boolean))});
  }

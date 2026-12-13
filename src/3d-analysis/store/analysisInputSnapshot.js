@@ -7,6 +7,7 @@ const fields=Object.freeze([
 ]);
 const select=(state,settings)=>({
   ...Object.fromEntries(fields.map(k=>[k,state[k]])),
+  sketcherInput:state.sketcherInput??state.savedSketcherInput??null,
   settings,
 });
 
@@ -22,7 +23,7 @@ function fingerprint(text){
 }
 
 export function changedAnalysisFields(a,b){
-  return fields.some(k=>a[k]!==b[k]);
+  return a.savedSketcherInput!==b.savedSketcherInput||fields.some(k=>a[k]!==b[k]);
 }
 
 export function captureAnalysisInput(state,settings,revision){

@@ -37,12 +37,15 @@ const clone = (v) => (v === undefined ? undefined : JSON.parse(JSON.stringify(v)
 /** Project file from the 3D Calc store state. */
 export function buildCalc3DProject(state) {
   const settings = Object.fromEntries(CALC3D_SETTING_FIELDS.filter((k) => state[k] !== undefined).map((k) => [k, state[k]]));
+  const upstream = state.sketcherInput ?? state.savedSketcherInput;
   return clone({
     schemaVersion: CALC3D_PROJECT_SCHEMA_VERSION,
     ...(state.projectFrame?{projectFrame:normalizeProjectFrame(state.projectFrame)}:{}),
     savedFrom: '3d-calc',
     ...(state.importPreview===true||state.sketcherOutOfDate?{awaitingReview:true}:{}),
     ...(state.archivedSourceSketch?{editableSource:state.archivedSourceSketch}:{}),
+    ...(upstream?{sourceAnalysisScope:upstream}:{}),
+    ...(state.importDiagnostics?.length?{importDiagnostics:state.importDiagnostics}:{}),
     ...(state.archivedSourceSketch&&state.sketcherOutOfDate?{sourceResendRequired:true}:{}),
     ...(state.supportReviewReceipt?{supportReviewReceipt:state.supportReviewReceipt}:{}),
     ...(state.sourceOrientationReceipt?{sourceOrientationReceipt:state.sourceOrientationReceipt}:{}),
@@ -128,6 +131,8 @@ export function parseCalc3DProject(rawInput) {
       awaitingReview: raw.awaitingReview===true,
       archivedSourceSketch,
       sourceResendRequired:Boolean(archivedSourceSketch&&raw.sourceResendRequired===true),
+      savedSketcherInput:readAnalysisScope(raw.sourceAnalysisScope),
+      importDiagnostics:readImportDiagnostics(raw.importDiagnostics),
       projectFrame: raw.projectFrame===undefined?null:checkProjectFrame(raw.projectFrame),
       supportReviewReceipt:isObject(raw.supportReviewReceipt)?clone(raw.supportReviewReceipt):null,
       sourceOrientationReceipt:readSourceOrientationReceipt(raw.sourceOrientationReceipt),
@@ -162,5 +167,19 @@ function readSourceOrientationReceipt(value){
   return {sourceFrame:{
     coordinates:typeof frame.coordinates==='string'?frame.coordinates:null,
     verticalAxis:PROJECT_AXES.includes(frame.verticalAxis)?frame.verticalAxis:null,
+    ...(frame.orientationBasis==='USER_DECLARED'?{orientationBasis:'USER_DECLARED'}:{}),
   },appliedOrientation:orientation};
+}
+function readAnalysisScope(scope){
+  if(scope===undefined)return null;
+  if(!isObject(scope)||!Number.isSafeInteger(scope.revision)||scope.revision<0||
+    !['FULL_MODEL','CONNECTED_SELECTION'].includes(scope.scope))throw Error('Invalid saved analysis source scope.');
+  return {revision:scope.revision,scope:scope.scope};
+}
+
+function readImportDiagnostics(rows){
+  if(rows===undefined)return [];
+  if(!Array.isArray(rows)||rows.some(row=>!isObject(row)||typeof row.message!=='string'))
+    throw Error('Invalid saved analysis import diagnostics.');
+  return clone(rows);
 }

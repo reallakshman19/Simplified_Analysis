@@ -165,3 +165,35 @@ test('reopening a saved stale Calc source does not run obsolete geometry or show
   assert.equal(calc().inputReceipt?.status==='current',false);
   assert.deepEqual(calc().archivedSourceSketch.document.sourceModel.records,JSON.parse(JSON.stringify(document.sourceModel.records)));
 });
+
+test('Calc project reopen retains source warnings and historical solver scope without linking to the active Sketcher',()=>{
+  const source=prepareSourceImport('uxml',readFileSync(new URL('./fixtures/uxml/lfea-bm1-drawing.uxml',import.meta.url),'utf8'));
+  sketch().applySourceImport(source);
+  const initial=buildSketchAnalysisInput(sketch(),'CONNECTED_SELECTION',{seeds:[Object.keys(sketch().nodes)[0]]});
+  calc().importFromSketcher(initial.nodes,initial.segments,initial.settings);
+  const warning={severity:'warn',code:'ANALYSIS_SOURCE_REFERENCE_UNRESOLVED',message:'Source port was not connected',data:{branchId:'B1',targetBranchId:'B2'}};
+  useAnalysisStore.setState({importDiagnostics:[warning]});
+  const defaults=app().getResolvedEngineeringSettings();
+  const before=captureAnalysisInput(calc(),defaults,0);
+  const raw=buildCalc3DProject({...calc(),projectFrame:app().projectFrame});
+  assert.equal(calc().loadCalc3DProject(parseCalc3DProject(JSON.stringify(raw))),true);
+  assert.equal(calc().sketcherInput,null);
+  assert.equal(calc().savedSketcherInput.scope,'CONNECTED_SELECTION');
+  assert.deepEqual(calc().importDiagnostics,[warning]);
+  const rerun=captureAnalysisInput(calc(),defaults,1);
+  assert.deepEqual(rerun.input,before.input);
+  assert.equal(rerun.receipt.fingerprint,before.receipt.fingerprint);
+  assert.deepEqual(buildCalc3DProject(calc()).sourceAnalysisScope,raw.sourceAnalysisScope);
+  assert.throws(()=>parseCalc3DProject({...raw,importDiagnostics:'bad'}),/Invalid saved analysis import diagnostics/);
+});
+
+test('custody distinguishes connected UXML supports from those with reviewed analysis restraints',()=>{
+  const source=prepareSourceImport('uxml',readFileSync(new URL('./fixtures/uxml/lfea-bm1-drawing.uxml',import.meta.url),'utf8'));
+  const before=buildSketchAnalysisInput(source);
+  assert.deepEqual(before.geometry.summary.sourceSupportCustody,{connected:10,unattached:0,missing:0,duplicate:0,unassigned:10});
+  const accepted=buildSupportReview(source).filter(r=>r.recordId==='S80'||r.recordId==='S90');
+  source.sourceModel.supportMapping={profile:'test',rules:[],decisions:Object.fromEntries(accepted.map(r=>[r.key,createSupportDecision(r,'accept')]))};
+  const after=buildSketchAnalysisInput(source);
+  assert.deepEqual(after.geometry.summary.sourceSupportCustody,{connected:10,unattached:0,missing:0,duplicate:0,unassigned:8});
+  assert.equal(after.settings.supportReviewReceipt.mappedStations,2);
+});
