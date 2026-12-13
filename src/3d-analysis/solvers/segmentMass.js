@@ -50,11 +50,17 @@ function componentMassKg(segment) {
 
 /** Mass terms, the known part, and which terms are missing, for one segment. */
 export function segmentMass(segment) {
+  const rigid=segment.type==='PIPE'&&segment.component?.weightIncludesBody===true&&
+    segment.sourceStiffness?.rigid?.basis==='CAESAR_ACCDB_UNSPECIFIED';
+  const body=componentMassKg(segment), insulation=insulationMassKg(segment);
+  // Same gravity basis as LFEA's CAESAR rigid authority: entered body weight,
+  // original bore for fluid, and entered OD with a 1.75 insulation multiplier.
+  // A declared zero-weight generic rigid carries no gravity load.
   const masses = {
     metalMass_kg: pipeMetalMassKg(segment),
-    fluidMass_kg: fluidMassKg(segment),
-    insulationMass_kg: insulationMassKg(segment),
-    componentMass_kg: componentMassKg(segment),
+    fluidMass_kg: rigid&&body===0?0:fluidMassKg(segment),
+    insulationMass_kg: rigid&&body===0?0:rigid&&Number.isFinite(insulation)?1.75*insulation:insulation,
+    componentMass_kg: body,
   };
   const missingMassTerms = Object.keys(masses).filter((term) => !Number.isFinite(masses[term]));
   const knownMass_kg = Object.values(masses).reduce((sum, mass) => (Number.isFinite(mass) ? sum + mass : sum), 0);

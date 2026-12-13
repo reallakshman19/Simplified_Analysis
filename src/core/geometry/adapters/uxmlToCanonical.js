@@ -223,20 +223,18 @@ export function uxmlToCanonical(text, { verticalAxis = 'Z', graph: parsedGraph }
   }
   const pieceCounts=new Map();
   for(const s of segments)pieceCounts.set(s.sourceComponentId,(pieceCounts.get(s.sourceComponentId)??0)+1);
+  const sourceNodes=new Map(nodes.map(n=>[n.id,n.p]));
   const processByComponent=new Map();
   for(const s of segments){
     const id=s.sourceComponentId;
+    const component=byId.get(id);
+    const result=uxmlStiffness(component,s,pieceCounts.get(id),dist(sourceNodes.get(s.startNodeId),sourceNodes.get(s.endNodeId)),topology.get(id));
     if(!processByComponent.has(id)){
-      const parsed=uxmlProcessProperties(byId.get(id),pieceCounts.get(id)===1);
+      const parsed=uxmlProcessProperties(component,pieceCounts.get(id)===1,result?.value?.rigid);
       processByComponent.set(id,parsed.properties);
       if(parsed.bad.length)notes.text.push(id+': source process fields not applied: '+parsed.bad.join(', ')+'.');
     }
     Object.assign(s.meta,processByComponent.get(id));
-  }
-  const sourceNodes=new Map(nodes.map(n=>[n.id,n.p]));
-  for(const s of segments){
-    const component=byId.get(s.sourceComponentId);
-    const result=uxmlStiffness(component,s,pieceCounts.get(component.id),dist(sourceNodes.get(s.startNodeId),sourceNodes.get(s.endNodeId)));
     const taper=component.derived?.engineeringGeometry?.directedReducer;
     if(taper){
       const t=topology.get(component.id);

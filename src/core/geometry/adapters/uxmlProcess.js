@@ -23,7 +23,7 @@ const values={
   'DRY-MASS-KG':['dryMass_kg',positiveOrZero],
 };
 
-export function uxmlProcessProperties(component,singlePiece){
+export function uxmlProcessProperties(component,singlePiece,verifiedGenericRigid){
   const attrs=component.rawAttributes??{},source={},bad=[];
   for(const [key,[name,read]] of Object.entries(values)){
     if(!Object.hasOwn(attrs,key))continue;
@@ -31,7 +31,7 @@ export function uxmlProcessProperties(component,singlePiece){
     if(!finite(v)||(name==='temperature_C'?v<=-273.15:v<0))bad.push(key);
     else source[name]=v;
   }
-  const dryApproved=singlePiece&&['VALVE','FLANGE'].includes(component.type)&&source.dryMass_kg!=null;
+  const dryApproved=singlePiece&&(['VALVE','FLANGE'].includes(component.type)||verifiedGenericRigid?.basis==='CAESAR_ACCDB_UNSPECIFIED')&&source.dryMass_kg!=null;
   if(source.dryMass_kg!=null&&!dryApproved)bad.push('DRY-MASS-KG (unassigned: shared or unsupported component body)');
   if(!bad.length&&!Object.keys(source).length)return {properties:{},bad};
   return {properties:{

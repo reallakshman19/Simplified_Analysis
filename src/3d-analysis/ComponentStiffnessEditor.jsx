@@ -6,10 +6,10 @@ const declaration=s=>s.rawProperties?.sourceStiffness?.format==='UXML'?s.rawProp
 const elementType=s=>s.compType||s.type||s.properties?.type||'';
 const cell='px-2 py-2 text-left align-top';
 
-function ElementLabel({segment}){
+function ElementLabel({segment,rigid}){
   return <th scope="row" className={cell}>
     <span className="font-mono whitespace-nowrap text-sky-200">{segment.id}</span>
-    {elementType(segment)&&<span className="block text-slate-400 font-normal">{elementType(segment)}</span>}
+    {(rigid||elementType(segment))&&<span className="block text-slate-400 font-normal">{rigid?'Generic rigid':elementType(segment)}</span>}
   </th>;
 }
 
@@ -19,8 +19,9 @@ function DeclaredElement({segment,d,choice,save}){
   const mode=choice?.mode??'SOURCE',valid=isStiffnessSection(Number(od),Number(wall));
   const edit=()=>{setOd(String(choice?.section?.od_mm??d.section.od_mm));setWall(String(choice?.section?.wall_mm??d.section.wall_mm));setEditing(true);};
   return <tr data-testid={'3d-stiffness-'+id} className="border-t border-slate-700">
-    <ElementLabel segment={segment}/>
+    <ElementLabel segment={segment} rigid={d.rigid}/>
     <td className={cell}>
+      {d.rigid&&<span className="block whitespace-nowrap">Source body weight {mm(d.rigid.bodyWeightN)} N</span>}
       <span className="block whitespace-nowrap">OD {mm(d.section.od_mm)}</span>
       <span className="block whitespace-nowrap">Wall {mm(d.section.wall_mm)}</span>
       <details className="text-slate-400">

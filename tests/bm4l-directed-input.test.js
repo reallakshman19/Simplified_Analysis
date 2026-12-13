@@ -4,6 +4,9 @@ import {previewSupportDecision} from '../src/sketcher/commands/supportMapper.js'
 import {loadCaseInput,describeFailedPcdCase} from '../src/3d-analysis/solvers/pcdLoadCases.js';
 import {bindDirectedReducer} from '../src/3d-analysis/solvers/pcdDirectedReducer.js';
 import {codeSetup} from '../src/3d-analysis/solvers/pcdCodeStress.js';
+import {uxmlStiffness} from '../src/core/geometry/adapters/uxmlStiffness.js';
+import {uxmlProcessProperties} from '../src/core/geometry/adapters/uxmlProcess.js';
+import {segmentMass} from '../src/3d-analysis/solvers/segmentMass.js';
 import {elbowArcs} from '../src/3d-analysis/solvers/pcdArcs.js';
 
 const rest={format:'uxml',live:true,manual:false,kind:'REST',sense:'two-way',upAxis:'Z',direction:[0,0,1],values:{},hosts:[]};
@@ -71,4 +74,38 @@ test('source-backed stress reporting preserves taper ownership, dimensions and d
  assert.deepEqual(reported.geometry.segments.map(s=>{const {codeProperties,...meta}=s.meta;return {...s,meta};}),[taper,next]);
  assert.equal(reported.geometry.segments[0].meta.codeProperties.internalAllowanceMm,1);
  assert.equal(reported.pieceOf.E11.zone,'reducer');
+});
+
+test('generic rigid BM4_L span imports without borrowing a flange or valve type',()=>{
+  const c={id:'E77',type:'PIPE',rawAttributes:{
+    'DRY-MASS-KG':3000/9.80665,'ACCDB-SHA256':'a'.repeat(64),
+    'ACCDB-SOURCE-RECORD':JSON.stringify({accdbElementId:77,fromNodeId:'22115',toNodeId:'22120',rawAttributes:{RIGID_PTR:17}}),
+    'ENGINEERING-STIFFNESS':JSON.stringify({version:1,basis:'EQUIVALENT_CIRCULAR_SECTION',od_mm:365.8,wall_mm:109.7,
+      physical:{od_mm:168.3,wall_mm:10.97,length_mm:300},source:'BM4_L fixture record',
+      rigid:{basis:'CAESAR_ACCDB_UNSPECIFIED',pointer:17,bodyWeightN:3000}}),
+  }};
+  const s={id:'E77',type:'PIPE',meta:{od_mm:168.3,wall_mm:10.97}};
+  const topology={kind:'SPAN',i:'22115',j:'22120'};
+  const parsed=uxmlStiffness(c,s,1,300,topology).value;
+  assert.equal(parsed.owner.type,'PIPE');
+  assert.equal(parsed.rigid.pointer,17);
+  const {properties}=uxmlProcessProperties(c,true,parsed.rigid);
+  assert.deepEqual(properties.component,{componentWeight_kg:3000/9.80665,weightIncludesBody:true});
+  const check=(count,length,t)=>assert.equal(uxmlStiffness(c,s,count,length,t).value,undefined);
+  check(2,300,topology);check(1,301,topology);check(1,300,{...topology,j:'other'});check(1,300,null);
+  assert.equal(uxmlProcessProperties(c,true).properties.component,undefined);
+  c.rawAttributes['DRY-MASS-KG']=1;
+  check(1,300,topology);
+});
+test('generic rigid gravity uses whole body, physical bore and rigid insulation with no double count',()=>{
+  const s={id:'R',type:'PIPE',length_mm:300,pipe:{od_mm:168.3,wall_mm:10.97,materialDensity_kg_m3:7800},
+    contents:{fluidDensity_kg_m3:70},insulation:{thickness_mm:80,density_kg_m3:210},
+    sourceStiffness:{rigid:{basis:'CAESAR_ACCDB_UNSPECIFIED'}},
+    component:{weightIncludesBody:true,componentWeight_kg:3000/9.80665}};
+  const mass=segmentMass(s);
+  const expected=3000+9.80665*.3*Math.PI/4*(70*(.1683-2*.01097)**2+1.75*210*((.1683+2*.08)**2-.1683**2));
+  assert.ok(Math.abs(mass.knownWeight_N-expected)<1e-9);
+  assert.equal(mass.masses.metalMass_kg,0);
+  assert.equal(segmentMass({...s,component:{...s.component,componentWeight_kg:0}}).knownWeight_N,0);
+  assert.ok(segmentMass({...s,sourceStiffness:null}).knownWeight_N<mass.knownWeight_N);
 });

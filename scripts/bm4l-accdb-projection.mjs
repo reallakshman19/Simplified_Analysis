@@ -65,12 +65,15 @@ export async function convertBm4lAccdb(bytes, lfeaCheckout) {
    if(Number.isFinite(a.pressure))data['PRESSURE-1']=String(a.pressure/1e3)+' KPA';
    if(Number.isFinite(a.corrosionAllowance))data['CORROSION-ALLOWANCE']=String(a.corrosionAllowance*1e3)+' MM';
    for(const [key,v] of Object.entries({'MATERIAL-DENSITY-KG-M3':a.pipeDensity,'FLUID-DENSITY-KG-M3':a.fluidDensity,'INSULATION-THICKNESS':a.insulationThickness===undefined?undefined:a.insulationThickness*1e3,'INSULATION-DENSITY-KG-M3':a.insulationDensity}))if(Number.isFinite(v)&&v>=0)data[key]=v;
-   if(a.rigid&&['FLANGE','VALVE'].includes(type)&&a.rigid.weight>=0){
+   const genericRigid=type==='PIPE'&&a.rigid?.type==='Unspecified';
+   if(a.rigid&&(['FLANGE','VALVE'].includes(type)||genericRigid)&&a.rigid.weight>=0){
     data['DRY-MASS-KG']=a.rigid.weight/9.80665;
     const rigid=sp.rigidAuthorities.find(r=>r.rigidElementId?.endsWith('-RIGID-'+seg.id));
+    if(genericRigid)assert.ok(rigid,seg.id+': generic rigid member has no resolved stiffness authority');
     if(rigid) data['ENGINEERING-STIFFNESS']=JSON.stringify({version:1,basis:'EQUIVALENT_CIRCULAR_SECTION',
       od_mm:rigid.stiffnessSection.outsideDiameter*1e3,wall_mm:rigid.stiffnessSection.wallThickness*1e3,
       physical:{od_mm:physical.odMm,wall_mm:physical.wallThicknessMm,length_mm:seg.length*1e3},
+      ...(genericRigid?{rigid:{basis:'CAESAR_ACCDB_UNSPECIFIED',pointer:acc.rawAttributes.RIGID_PTR,bodyWeightN:a.rigid.weight}}:{}),
       source:'BM4_L.ACCDB '+src.sha256+' element '+acc.accdbElementId+' / RIGID_PTR '+acc.rawAttributes.RIGID_PTR});
    }
    const id='E'+acc.accdbElementId;

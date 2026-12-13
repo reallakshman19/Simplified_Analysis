@@ -11,9 +11,11 @@ export function bindSourceStiffness(geometry,model,notes,choices={}){
     if(!d)return s;
     const a=nodes.get(s.startNodeId),b=nodes.get(s.endNodeId),owner=d.owner,pipe=s.meta.pipe;
     const length=a&&b?Math.hypot(b.x-a.x,b.y-a.y,b.z-a.z):null;
+    const supportedBody=['FLANGE','VALVE'].includes(member.type)||
+      (member.type==='PIPE'&&d.rigid?.basis==='CAESAR_ACCDB_UNSPECIFIED'&&member.component?.weightIncludesBody===true);
     if(d.format!=='UXML'||d.version!==1||d.basis!=='EQUIVALENT_CIRCULAR_SECTION'||!d.source?.trim?.()||
       !circularSection({od:d.section?.od_mm,wall:d.section?.wall_mm})||
-      owner?.memberId!==member.id||owner.type!==member.type||!['FLANGE','VALVE'].includes(member.type)||
+      owner?.memberId!==member.id||owner.type!==member.type||!supportedBody||
       !close(owner.lengthMm,length)||!close(owner.od_mm,pipe.od_mm)||!close(owner.wall_mm,pipe.wall_mm))return s;
     const choice=choices[stiffnessChoiceKey(d)];
     if(choice?.mode==='PIPE'){ignored.add(s.id);return {...s,meta:{...s.meta,stiffnessOnly:true}};}
