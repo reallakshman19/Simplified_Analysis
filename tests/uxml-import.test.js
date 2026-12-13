@@ -8,6 +8,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { exportEditedUxml } from '../src/sketcher/adapters/exportEditedUxml.js';
+import { sourceRestraintGlyphs } from '../src/core/geometry/adapters/sourceRestraintGlyphs.js';
 import { uxmlToCanonical } from '../src/core/geometry/adapters/uxmlToCanonical.js';
 import { uxmlSupport } from '../src/core/geometry/adapters/uxmlSupports.js';
 import { fromUxmlXml,toUxmlXml } from '../src/vendors/pcd/src/index.js';
@@ -139,4 +141,46 @@ test('LFEA BM1 UXML: ten row-only supports attach, with friction and source IDs 
   assert.equal(result.sourceRestraints.length,10);
   assert.equal(result.sourceRestraints.filter(r=>r.nodeId).length,10);
   assert.deepEqual(result.sourceRestraints.filter(r=>r.rows.some(row=>row.friction===0.3)).map(r=>r.name),['S70','S80']);
+});
+
+test('editable UXML: one BM1 canvas wall edit changes only its source component',()=>{
+  const rawText=fixture('lfea-bm1-drawing.uxml');
+  const before=canonicalGeometryToSketcher(uxmlToCanonical(rawText).geometry);
+  const input={...before,sourceModel:{schema:'uxml-source/v1',rawText}};
+  assert.equal(exportEditedUxml(input).text,rawText);
+  const segment=before.segments.find(s=>s.id==='E40-45');
+  segment.properties.pipe={wall_mm:10};
+  const updated=exportEditedUxml(input);
+  assert.equal(updated.changedComponents,1);
+  const a=rawText.split('\n'),b=updated.text.split('\n');
+  assert.equal(a.length,b.length);
+  const changed=a.flatMap((line,i)=>line===b[i]?[]:[i]);
+  assert.equal(changed.length,1);
+  assert.match(a[changed[0]],/E40-45/);
+  assert.equal(b[changed[0]],a[changed[0]].replace('WALL-THICKNESS&quot;:9.525','WALL-THICKNESS&quot;:10'));
+  const reopened=uxmlToCanonical(updated.text);
+  assert.equal(reopened.geometry.segments.find(s=>s.id==='E40-45').meta.wall_mm,10);
+  assert.deepEqual(reopened.sourceRestraints,uxmlToCanonical(rawText).sourceRestraints);
+  before.nodes[segment.startNode].pos[0]+=5;
+  assert.throws(()=>exportEditedUxml(input),/position/);
+});
+
+test('direction glyphs use vector geometry, separate rows and refuse ambiguous or unproven directions',()=>{
+  const id='P',point={pos:[0,0,0],meta:{uxmlSupportRecords:[{
+    componentId:'S',name:'S',rows:[
+      {kind:'REST',frame:'GLOBAL',direction:'Z',unilateral:true},
+      {kind:'LINESTOP',frame:'PIPE',direction:'AXIAL'},
+      {kind:'GUIDE',frame:'PIPE',direction:'LATERAL'},
+      {kind:'GENERIC',frame:'GLOBAL',direction:'X',unilateral:true},
+    ],
+  }]}};
+  const nodes={P:point,A:{pos:[10,10,0]},B:{pos:[-10,-10,0]},C:{pos:[0,0,10]}};
+  const pipe=endNode=>({startNode:'P',endNode,compType:'PIPE',od_mm:114});
+  const r=sourceRestraintGlyphs(id,point,nodes,[pipe('A'),pipe('B')]);
+  assert.equal(r.diameter,114);
+  assert.deepEqual(r.items.map(item=>[item.kind,item.dir?.map(v=>v===0?0:Math.round(v*1000))??null,item.oneWay]),[
+    ['REST',[0,0,1000],true],['LINESTOP',[707,707,0],false],['GUIDE',[-707,707,0],false],['GENERIC',null,true],
+  ]);
+  assert.equal(sourceRestraintGlyphs(id,point,nodes,[pipe('A'),pipe('C')]).items[1].dir,null);
+  assert.ok(sourceRestraintGlyphs(id,point,nodes,[]).items.every(item=>item.dir===null));
 });

@@ -15,3 +15,9 @@ Adapt LFEA's restraint geometry and camera sizing ideas to SA's existing Canvas.
 ## Stage 3: editable Canvas and UXML export
 
 Use SA's existing pinned PCD reader and writer; the latter already preserves raw restraint rows on a decode/re-encode. An editable export must instead rebuild from the current model and track ports, identities, coordinates, sizes and restraint rows, with explicit handling for unsupported edits. Prefer LFEA's source-backed rules for sizes and attachment. Do not inherit its analysis defaults or its CAESAR-only coordinate transform. Prove import → Canvas edits → export → reopen with the BM1 and three editor fixtures and compare untouched bystanders. Do not equate matching counts with identical analysis or geometry.
+
+## Implementation checkpoint
+
+- Source glyphs are shown on the selected node in Sketcher and 3D Calc. The vector is derived from the explicit row/attachment, SJSON source orientation, and live pipe axis where needed. Ambiguous or unsupported directions retain their tags but do not get an arrow. The overlay and inspector never impose solver restraints.
+- Sketcher’s Export UXML applies OD/wall edits on identifiable existing source PIPE components. If a source pipe spans multiple canvas pieces they must agree on section. The writer replaces only the edited component data payload; untouched UXML, attachments and restraint rows remain unchanged. Topology, node positions and other property edits are refused explicitly; Sketcher’s own Save remains available.
+- Real Windows Chrome: PS-12248 shown on B0-N23; BM1 E40-45 wall changed 9.525 → 10 mm through the Sketcher UI, downloaded and reopened at 10 mm. The file diff contained one field; LFEA’s own converter reopened it as 15 elements and 10 supports.

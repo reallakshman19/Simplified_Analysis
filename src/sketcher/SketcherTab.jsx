@@ -15,6 +15,7 @@ import SegmentEditorPanel from './SegmentEditorPanel';
 import TopologyDiagnosticsPanel from './TopologyDiagnosticsPanel';
 import { SketcherToolbar } from './SketcherToolbar';
 import { SketchViewportCamera } from './viewport/SketchViewportCamera';
+import { SourceRestraintGlyph } from '../components/SourceRestraintGlyph.jsx';
 import { GraphRenderer, InteractivePlane } from './SketcherScene';
 import { DynamicGrid } from './DynamicGrid';
 import MarqueeSelection from './MarqueeSelection';
@@ -200,6 +201,7 @@ export const SketcherTab = () => {
                         <DynamicGrid workingPlane={workingPlane} />
                         {!orbitActive&&!boxSelect&&!gizmoActive&&<InteractivePlane isAltHeld={isAltHeld} />}
                         <GraphRenderer is3D={!centreline&&(view==='ISO'||view==='Perspective')} editable={!orbitActive&&!boxSelect&&!gizmoActive} onContext={openMenu} selectedOnlyLabels={selectedOnlyLabels} labelBudget={labelBudget===''?0:Number(labelBudget)} branchId={scope} chunkSize={Number(chunkSize)}/>
+                        <SketchSourceRestraintOverlay/>
                         <TransformGhost/>
                         {gizmoActive&&<SelectionMoveGizmo preserveRigid={gizmoRigid}/>}
                     </Canvas>
@@ -275,3 +277,8 @@ export const SketcherTab = () => {
 };
 
 export default SketcherTab;
+
+function SketchSourceRestraintOverlay(){
+ const id=useSketchStore(s=>s.selectedNodeId),nodes=useSketchStore(s=>s.nodes),segments=useSketchStore(s=>s.segments);
+ return id?<SourceRestraintGlyph id={id} nodes={nodes} segments={segments} verticalAxis="Z"/>:null;
+}

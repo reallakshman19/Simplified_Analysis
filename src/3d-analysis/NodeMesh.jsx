@@ -9,7 +9,9 @@ export const NodeMesh = ({ id, pos, type, label }) => {
   const setSelectedNode = useAnalysisStore(s => s.setSelectedNode);
   const isSnapped = useAnalysisStore(s => s.snapNodeId === id);
   const setSnapNodeId = useAnalysisStore(s => s.setSnapNodeId);
-  const { color, radius } = nodeAppearance(type, isSnapped);
+  const source = useAnalysisStore(s=>s.nodes[id]?.meta?.uxmlSupportRecords ?? s.nodes[id]?.rawProperties?.sketcherSourceMeta?.uxmlSupportRecords ?? s.nodes[id]?.rawProperties?.sketcherSourceMeta?.sourceSupportEvidence);
+  const {color,radius:normalRadius}=nodeAppearance(type,isSnapped);
+  const radius=source?.length?(isSelected?30:22):normalRadius;
 
   const activeTool = useAnalysisStore(s => s.activeTool);
   const convertNodeToAnchor = useAnalysisStore(s => s.convertNodeToAnchor);
@@ -47,11 +49,11 @@ export const NodeMesh = ({ id, pos, type, label }) => {
         emissiveIntensity={0.3}
       />
       {isSelected && <Outlines color="white" thickness={0.1} />}
-      <Html position={[0, radius + 50, 0]} center zIndexRange={[5, 0]}>
+      {(!source?.length||!isSelected)&&<Html position={[0, radius + 50, 0]} center zIndexRange={[5, 0]}>
         <div style={{ color: '#fff', background: 'rgba(2, 6, 23, 0.85)', border: '1px solid rgba(51, 65, 85, 0.8)', padding: '2px 6px', borderRadius: '4px', fontSize: '10px', pointerEvents: 'none', whiteSpace: 'nowrap' }}>
           {label || id}
         </div>
-      </Html>
+      </Html>}
     </mesh>
   );
 };

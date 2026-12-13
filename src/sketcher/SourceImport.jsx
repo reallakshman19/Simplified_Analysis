@@ -1,7 +1,9 @@
 import React,{useEffect,useRef,useState} from 'react';
 import {formatStagedSupportCounts} from './adapters/stagedSupportRecognition.js';
 import {useSketchStore} from './SketcherStore';
+import {downloadTextFile} from '../core/pcfx/pcfxFileUtils.js';
 export function SourceImport(){
+  const uxmlLoaded=useSketchStore(s=>s.sourceModel?.schema==='uxml-source/v1');
   const [message,setMessage]=useState(''),[busy,setBusy]=useState(false),worker=useRef(null),ticket=useRef(0);
   const stop=()=>{ticket.current++;worker.current?.terminate();worker.current=null;};
   useEffect(()=>()=>stop(),[]);
@@ -36,5 +38,13 @@ export function SourceImport(){
       w.onerror=e=>finish('Import worker error: '+e.message);w.onmessageerror=()=>finish('Import worker response could not be decoded.');w.postMessage({file});
     }catch(err){finish('Import error: '+err.message);}
   };
-  return <div className="space-y-1"><label className="ws-btn ws-btn-sm w-full cursor-pointer">Import UXML / staged JSON<input data-testid="sketcher-source-import" type="file" accept=".uxml,.xml,.json" className="hidden" onChange={load}/></label>{busy&&<button className="ws-btn ws-btn-sm" onClick={cancel}>Cancel import</button>}<div data-testid="sketcher-import-summary" role="status" className="text-xs text-slate-300">{message}</div></div>;
+  const exportUxml=async()=>{
+    const {exportEditedUxml}=await import('./adapters/exportEditedUxml.js');
+    try{
+      const result=exportEditedUxml(useSketchStore.getState());
+      downloadTextFile('sketcher-edited.uxml',result.text,'application/xml');
+      setMessage('Exported UXML; '+result.changedComponents+' source pipe sections updated.');
+    }catch(err){setMessage('UXML export not saved: '+err.message);}
+  };
+  return <div className="space-y-1"><label className="ws-btn ws-btn-sm w-full cursor-pointer">Import UXML / staged JSON<input data-testid="sketcher-source-import" type="file" accept=".uxml,.xml,.json" className="hidden" onChange={load}/></label>{uxmlLoaded&&<button type="button" className="ws-btn ws-btn-sm w-full" onClick={exportUxml} disabled={busy} title="Export existing source pipes with OD and wall edits">Export UXML</button>}{busy&&<button className="ws-btn ws-btn-sm" onClick={cancel}>Cancel import</button>}<div data-testid="sketcher-import-summary" role="status" className="text-xs text-slate-300">{message}</div></div>;
 }

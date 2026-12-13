@@ -7,6 +7,7 @@ import { useAppStore } from '../store/appStore';
 import { fitSketchBounds } from '../sketcher/viewport/viewportMath.js';
 import { useAnalysisStore } from './AnalysisStore';
 import { NodeMesh } from './NodeMesh';
+import { SourceRestraintGlyph } from '../components/SourceRestraintGlyph.jsx';
 import { SupportGlyph } from './SupportGlyph.jsx';
 import { SegmentMesh } from './SegmentMesh';
 import { MarqueeOverlay, MarqueeZoom } from './MarqueeZoom';
@@ -135,6 +136,8 @@ export const AnalysisCanvas = () => {
   const setCameraViewMode = useAnalysisStore((s) => s.setCameraViewMode);
   const setActiveTab = useAppStore((s) => s.setActiveTab);
 
+  const selectedSourceNode = useAnalysisStore(s=>s.selectedNodeId);
+  const verticalAxis = useAnalysisStore(s=>s.verticalAxis);
   const nodeEntries = useMemo(() => Object.entries(nodes), [nodes]);
   const large = isLargeModel(nodeEntries.length, segments.length);
   const isEmpty = !segments.length || !nodeEntries.length;
@@ -339,6 +342,7 @@ export const AnalysisCanvas = () => {
             </>}
             {supports.entries.map(({ id, node, segments: attached }) =>
               <SupportGlyph key={id} id={id} node={node} nodes={nodes} segments={attached} span={supports.span} />)}
+            {selectedSourceNode && <SourceRestraintGlyph id={selectedSourceNode} nodes={nodes} segments={segments} verticalAxis={verticalAxis}/>}
             <DeflectedShape />
           </group>
         </Suspense>
