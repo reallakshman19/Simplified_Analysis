@@ -13,3 +13,17 @@ Shared ID coordinates must agree. Distinct IDs are not snapped or merged. A coin
 For BM4_L this preserves **96 spans and 97 route nodes**, including the 0.5 mm span and three approximately 1 mm spans. The attached 46 restraint rows preserve the original directionality, source type, and parameters. The four source reducer declarations and twelve bend overlays are retained. This does not establish equivalent reducer/bend constitutive behavior or same support/load handling in 3D Calc. Native LFEA mechanical comparison uses the separate input archive until those solver mappings are checked.
 
 To regenerate the pinned fixture, run `node scripts/convert-bm4l-accdb-to-uxml.mjs <LFEA-checkout> <existing-empty-output-directory>`. Install the normal dependencies of both repositories first. Use the LFEA reader at `ccfb42f`. The exporter verifies the original ACCDB SHA-256 and refuses to overwrite generated files. It is not a general ACCDB importer.
+
+## Import in Simplified Analysis (local Windows preview)
+
+Set the LFEA checkout before launching the preview, for example in PowerShell:
+
+```powershell
+$env:SA_LFEA_CHECKOUT = 'D:\CodeE\LFEA'
+npm run build
+npm run preview -- --host localhost --port 53732 --strictPort
+```
+
+In **Sketcher → Import PCF / staged JSON / UXML / BM4_L ACCDB** or **3D Calc → Import PCF / UXML / BM4_L ACCDB**, select the original `BM4_L.ACCDB`. The preview hands bytes to the same converter as the CLI, on loopback only, without saving the database. The resulting UXML passes through the ordinary import path. Sketcher can export that UXML; the static deployed app can open it directly. An unsupported or invalid ACCDB is refused without replacing the current model. File names do not determine acceptance: the exact input digest does.
+
+This is a BM4_L workflow, not generic Access support. The model is imported for geometry and source-evidence review. This is not a certification of the solver support laws, load cases, bends, reducers or result parity. CAESAR output tables are not supplied to the preview/model.

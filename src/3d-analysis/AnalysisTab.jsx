@@ -1,4 +1,5 @@
 import {reviewFrameMismatch} from './store/analysisInputSnapshot.js';
+import {accdbProjectionOrientation,isAccdbFile,localAccdbAvailable,readEngineeringSourceFile} from '../core/geometry/adapters/readEngineeringSourceFile.js';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import {
@@ -166,9 +167,10 @@ export const AnalysisTab = () => {
   };
 
   const uxmlInputRef = useRef(null);
+  const localAccdb = localAccdbAvailable();
   const loadTicket = useRef(0);
   useEffect(() => () => { loadTicket.current++; }, []);
-  const loadSource = async (file, format, payload, initial, token, orientation) => {
+  const loadSource = async (file, format, payload, initial, token, orientation, conversion) => {
     const [{ prepareSourceImport }, { buildSketchAnalysisInput }, { formatStagedSupportCounts }, {withSupportProfile}] = await Promise.all([
       import('../core/geometry/adapters/prepareSourceImport.js'),
       import('../sketcher/adapters/sketchAnalysisInput.js'),
@@ -179,7 +181,8 @@ export const AnalysisTab = () => {
     const current=useAnalysisStore.getState();
     if(current.nodes!==initial.nodes||current.segments!==initial.segments||current.verticalAxis!==initial.verticalAxis||useAppStore.getState().nextSourceOrientation!==orientation)
       throw Error('The model or orientation changed while reading; no import was applied.');
-    const source=withSupportProfile(prepareSourceImport(format,payload,{verticalAxis:initial.verticalAxis,orientation}),useAppStore.getState().supportRules);
+    const projection=conversion?accdbProjectionOrientation(initial.verticalAxis,orientation):orientation;
+    const source=withSupportProfile(prepareSourceImport(format,payload,{verticalAxis:initial.verticalAxis,orientation:projection}),useAppStore.getState().supportRules);
     const input=buildSketchAnalysisInput(source,'FULL_MODEL',{verticalAxis:initial.verticalAxis});
     current.importFromSketcher(input.nodes,input.segments,input.settings);
     const projectFrame=useAppStore.getState().projectFrame;
@@ -196,14 +199,16 @@ export const AnalysisTab = () => {
       : format==='uxml'
         ? source.segments.length+' pieces, '+Object.keys(source.nodes).length+' nodes, '+source.summary.supports+' solver supports, '+sourceRows+' declared source restraint rows.'
         : source.segments.length+' PCF pieces. Source support tags are not solver restraints.';
-    setProjectMessage({error:false,text:'Imported '+file.name+': '+details});
+    setProjectMessage({error:false,text:conversion?'Converted BM4_L ACCDB to UXML: '+details+' Review source restraint assignments before solving.':'Imported '+file.name+': '+details});
   };
   const importUxml = async (event) => {
     const file=event.target.files?.[0];event.target.value='';
     if(!file)return;
     const token=++loadTicket.current,initial=useAnalysisStore.getState(),orientation=useAppStore.getState().nextSourceOrientation;
     try{
-      await loadSource(file,/\.pcf$/i.test(file.name)?'pcf':'uxml',await file.text(),initial,token,orientation);
+      if(isAccdbFile(file.name))setProjectMessage({error:false,text:'Converting BM4_L ACCDB to UXML locally...'});
+      const {format,payload,conversion}=await readEngineeringSourceFile(file);
+      await loadSource(file,format,payload,initial,token,orientation,conversion);
     }catch(error){
       if(token===loadTicket.current)setProjectMessage({error:true,text:'Could not import '+file.name+': '+error.message});
     }
@@ -476,16 +481,16 @@ export const AnalysisTab = () => {
             type="button"
             data-testid="3d-simplified-import-uxml"
             onClick={() => uxmlInputRef.current?.click()}
-            title="Import an engineering PCF or UXML source file"
+            title={localAccdb?'Import PCF, UXML, or the verified BM4_L ACCDB locally':'Import an engineering PCF or UXML source file'}
             className="ws-btn ws-btn-sm"
           >
             <FileInput size={13} aria-hidden="true" />
-            <span>Import PCF / UXML</span>
+            <span>Import PCF / UXML{localAccdb?' / BM4_L ACCDB':''}</span>
           </button>
           <input
             ref={uxmlInputRef}
             type="file"
-            accept=".pcf,.uxml,.xml,application/xml,text/xml"
+            accept={'.pcf,.uxml,.xml,application/xml,text/xml'+(localAccdb?',.accdb':'')}
             data-testid="3d-simplified-import-uxml-input"
             onChange={importUxml}
             className="hidden"
