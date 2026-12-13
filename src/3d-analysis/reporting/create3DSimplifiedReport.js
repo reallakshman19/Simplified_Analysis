@@ -133,6 +133,7 @@ export function create3DSimplifiedReport({
   supportLoads,
   gc3dStatus,
   gc3dDiagnostics,
+  inputReceipt = null,
   calcMethod = null,
   nozzleChecks = [],
   modes = null,
@@ -158,6 +159,7 @@ export function create3DSimplifiedReport({
     source,
     status: validation?.status || 'UNKNOWN',
     gc3dStatus: gc3dStatus ?? 'NOT_RUN',
+    ...(inputReceipt?{inputReceipt}:{}),
     ...(calcMethod ? { calcMethod } : {}),
     ...(nozzleChecks?.length ? {
       nozzleTable: nozzleChecks.map((c) => ({
@@ -242,6 +244,10 @@ export function create3DSimplifiedReportMarkdown(report = {}) {
   lines.push(`# ${report.title || '3D Simplified Calculation Report'}`);
   lines.push('');
   lines.push(`Report ID: ${report.reportId || 'UNSPECIFIED'}`);
+  if(report.inputReceipt){
+    const r=report.inputReceipt;
+    lines.push(`Analysis inputs: ${r.fingerprint} · ${r.scope} · ${r.verticalAxis} up · ${r.reviewedSupports} reviewed support stations`);
+  }
   lines.push(`Schema: ${report.schemaVersion || 'UNSPECIFIED'}`);
   lines.push(`Model validation status: ${report.status || 'UNKNOWN'}`);
   lines.push(`${report.calcMethod?.short ?? 'GC3D'} screening status: ${report.gc3dStatus ?? 'NOT_RUN'}`);

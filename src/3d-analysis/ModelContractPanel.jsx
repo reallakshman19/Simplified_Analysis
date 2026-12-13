@@ -46,6 +46,7 @@ export function ModelContractPanel({
   // S10: modes go into the export only when solved for the model as it is now.
   const modesResult = useAnalysisStore((state) => (state.modesResult?.revision === state.analysisRevision && !state.modesResult?.pending ? state.modesResult : null));
   const verticalAxis = useAnalysisStore((state) => state.verticalAxis);
+  const inputReceipt=useAnalysisStore(s=>s.inputReceipt?.status==='current'?s.inputReceipt:null);
   const gc3dStatus = useAnalysisStore((state) => state.overallResult);
   const gc3dDiagnostics = useAnalysisStore((state) => state.solverDiagnostics);
   const calcMethodId = useAnalysisStore((state) => state.calcMethod);
@@ -85,14 +86,14 @@ export function ModelContractPanel({
         summary,
         propertySummary,
         supportLoads: supportLoads ?? undefined,
-        gc3dStatus,
+        gc3dStatus,inputReceipt,
         gc3dDiagnostics,
         calcMethod: { id: calcMethodId, label: CALC_METHODS.find((m) => m.id === calcMethodId)?.label, short: CALC_METHODS.find((m) => m.id === calcMethodId)?.short, forceConvention },
         nozzleChecks: nozzleChecks || [],
         modes: modesResult,
         codeStress: isCodeStressMethod(calcMethodId) ? codeStress : null,
       }),
-    [model, validation, summary, propertySummary, supportLoads, gc3dStatus, gc3dDiagnostics, calcMethodId, forceConvention, nozzleChecks, modesResult, codeStress],
+    [model, validation, summary, propertySummary, supportLoads, gc3dStatus, inputReceipt, gc3dDiagnostics, calcMethodId, forceConvention, nozzleChecks, modesResult, codeStress],
   );
 
   const reportMarkdown = useMemo(
@@ -131,6 +132,7 @@ export function ModelContractPanel({
           reportId: report.reportId,
           status: report.status,
           gc3dStatus: report.gc3dStatus,
+          inputReceipt:report.inputReceipt,
           methodIds: report.methodIds,
           formulaIds: report.formulaIds,
           supportLoadSummary: report.supportLoadSummary,

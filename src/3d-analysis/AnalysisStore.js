@@ -1,3 +1,6 @@
+import {witnessMatchesSketch} from '../sketcher/adapters/sketchAnalysisInput.js';
+import {useSketchStore} from '../sketcher/SketcherStore.js';
+import {changedAnalysisFields,reviewFrameMismatch,reviewFrameMessage} from './store/analysisInputSnapshot.js';
 import {physicalMemberLength} from '../sketcher/adapters/physicalMemberLength.js';
 import {analysisProperties} from '../sketcher/adapters/analysisProperties.js';
 import { create } from 'zustand';
@@ -10,14 +13,14 @@ import { DEFAULT_NOZZLE_LOAD_BASIS, isNozzleLoadBasis } from './solvers/nozzleLo
 import { DEFAULT_WEIGHT_SETTINGS } from './solvers/weightDefaults.js';
 import { EXPANSION_RULES } from '../core/solvers/gc3d/expansionRules.js';
 import { CALC_METHODS, DEFAULT_CALC_METHOD, FORCE_CONVENTIONS, DEFAULT_FORCE_CONVENTION, defaultIgnoreShortDrops } from '../core/solvers/gc3d/calcMethods.js';
-import { createRunAnalysis, withRunsPaused } from './store/runAnalysis.js';
+import { createRunAnalysis,createInvalidateAnalysis,withRunsPaused } from './store/runAnalysis.js';
 import { applySupportEdit } from './store/supportEdits.js';
 import { explicitFlags } from './model/supportPresets.js';
 import { DEFAULT_LOAD_CASES, applyLoadCaseEdit } from './model/loadCases.js';
 import { DEFAULT_CODE_BASIS, normalizeCodeBasis } from './model/codeAllowables.js';
 import { DEFAULT_FLANGE_CHECK, applyFlangeEdit } from './model/flangeCheck.js';
 import { DEFAULT_MODES, normalizeModes } from './model/modesSettings.js';
-import { startModes } from './store/runModes.js';
+import { startModes,cancelModesRun } from './store/runModes.js';
 import { resolvePipeDimensions } from '../core/geometry/pipeSchedules.js';
 import { canonicalToGC3D } from '../core/geometry/adapters/canonicalToGC3D.js';
 import { readFiniteNumber } from '../core/solvers/readFiniteNumber.js';
@@ -123,6 +126,7 @@ function buildInitialAnalysisState() {
     splitCounter: 0,
     sketcherInput: null, sourceImportSnapshot: null, sourceOrientationReceipt:null,
     importPreview: false,
+    inputReceipt:null,inputInvalidation:null,sketcherOutOfDate:false,supportReviewReceipt:null,upstreamScopeWitness:null,
     analysisRevision: 0, // runs so far (store/runAnalysis.js)
     runActivity: null,
     supportLoads: null,
@@ -233,7 +237,7 @@ export const useAnalysisStore = create((set, get) => ({
         codeBasis: project.codeBasis || { ...DEFAULT_CODE_BASIS },
         flangeCheck: project.flangeCheck || { ...DEFAULT_FLANGE_CHECK, perFlange: {} },
         modes: normalizeModes(project.modes), modesResult: null,
-        importDiagnostics: [], sketcherInput: null, sourceImportSnapshot: null, sourceOrientationReceipt:project.sourceOrientationReceipt??null, ...clearSelection,
+        importDiagnostics: [], sketcherInput:null,sketcherOutOfDate:false,upstreamScopeWitness:null,sourceImportSnapshot:null,sourceOrientationReceipt:project.sourceOrientationReceipt??null,supportReviewReceipt:project.supportReviewReceipt??null, ...clearSelection,
       });
       get().runAnalysis({previewOnly:project.awaitingReview===true});
       return true;
@@ -370,7 +374,10 @@ export const useAnalysisStore = create((set, get) => ({
     get().runAnalysis();
   },
   /** Modes (PCD) settings (S10): {count | lowFrequencyHz}. Changes take effect on the next Run modes. */
-  setModes: (patch) => set({ modes: normalizeModes({ ...get().modes, ...patch }) }),
+  setModes: (patch) => {
+    cancelModesRun();
+    set({modes:normalizeModes({...get().modes,...patch}),modesResult:null});
+  },
   /** Modes (PCD) (S10): solve now in the worker; resolves when the result is in modesResult. */
   runModes: () => startModes({ get, set }),
   /** Case editor (S4b): temperatures write the params every method reads; see model/loadCases.js. */
@@ -593,7 +600,8 @@ export const useAnalysisStore = create((set, get) => ({
     get().runAnalysis();
   },
 
-  runAnalysis: createRunAnalysis(set, get),
+  runAnalysis: createRunAnalysis(set,get),
+  invalidateAnalysis:createInvalidateAnalysis(set,get),
 
   /** Hydrate the 3D workspace from the Viewer model after canonical validation. */
   importFromCanonicalGeometry: (geometry) => {
@@ -621,7 +629,7 @@ export const useAnalysisStore = create((set, get) => ({
       segments,
       fittingData: recomputeFittingMap(segments, fittingData, nextParams),
       importDiagnostics: diagnostics,
-      sketcherInput: null, sourceImportSnapshot: null, sourceOrientationReceipt:null,
+      sketcherInput:null,sketcherOutOfDate:false,upstreamScopeWitness:null,sourceImportSnapshot:null,sourceOrientationReceipt:null,supportReviewReceipt:null,
       params: nextParams,
       activeTool: 'select',
       selectedSegmentIds: new Set(),
@@ -934,7 +942,7 @@ export const useAnalysisStore = create((set, get) => ({
       }
       set({
           nodes, segments, fittingData:sketchSettings.sourceFormat==='uxml'?recomputeFittingMap(segments,fittingData,currentParams):fittingData, params: currentParams, importDiagnostics,
-          sourceImportSnapshot:null,sourceOrientationReceipt:sketchSettings.sourceOrientationReceipt??null,
+          sourceImportSnapshot:null,sketcherOutOfDate:false,upstreamScopeWitness:sketchSettings.scopeWitness??null,sourceOrientationReceipt:sketchSettings.sourceOrientationReceipt??null,supportReviewReceipt:sketchSettings.supportReviewReceipt??null,
           sketcherInput: Number.isSafeInteger(sketchSettings.sourceModelRevision)
             ? { revision: sketchSettings.sourceModelRevision, scope: sketchSettings.analysisScope } : null,
           activeTool: 'select', selectedNodeId: null, selectedSegmentIds: new Set(), snapNodeId: null, cameraViewMode: 'auto',
@@ -948,14 +956,39 @@ export const useAnalysisStore = create((set, get) => ({
 useAppStore.subscribe((state, previous) => {
   if(state.projectFrame.upAxis!==previous.projectFrame.upAxis){
     useAnalysisStore.setState({verticalAxis:state.projectFrame.upAxis});
-    if(useAnalysisStore.getState().segments.length)useAnalysisStore.getState().runAnalysis({previewOnly:true});
+    const calc=useAnalysisStore.getState();
+    if(calc.segments.length){
+      const mismatch=reviewFrameMismatch(calc);
+      calc.invalidateAnalysis(mismatch?reviewFrameMessage:'Project up-axis changed. Run again on the current inputs.',
+        {upstream:mismatch&&Boolean(calc.sketcherInput)});
+    }
   }
   if (state.engineeringDefaults !== previous.engineeringDefaults) {
     useAnalysisStore.getState().syncDefaultsFromAppStore({ previousDefaults: previous.engineeringDefaults });
-    if (useAnalysisStore.getState().overallResult !== null) {
-      useAnalysisStore.setState({ legResults: [], nodeResults: [], criticalNode: null, overallResult: null });
-    }
+    const calc=useAnalysisStore.getState();
+    if(calc.segments.length)calc.invalidateAnalysis('Engineering settings changed. Run again on the current inputs.');
   }
+});
+
+useSketchStore.subscribe((state,previous)=>{
+  if(state.modelRevision===previous.modelRevision)return;
+  const calc=useAnalysisStore.getState();
+  if(!calc.sketcherInput||calc.sketcherOutOfDate||calc.sketcherInput.revision===state.modelRevision)return;
+  try{
+    if(witnessMatchesSketch(state,calc.upstreamScopeWitness,calc.verticalAxis))return;
+  }catch{/* Non-reproducible scope is not safe to run from the old projection. */}
+  calc.invalidateAnalysis('Upstream Sketcher inputs changed. Re-send the current system to run again.',{upstream:true});
+});
+
+// Setters which run synchronously replace the receipt in the same turn. If an
+// external update does not run the model, prevent older results staying current.
+useAnalysisStore.subscribe((state,previous)=>{
+  const receipt=state.inputReceipt;
+  if(!receipt||!['running','current'].includes(receipt.status)||!changedAnalysisFields(state,previous))return;
+  queueMicrotask(()=>{
+    const live=useAnalysisStore.getState();
+    if(live.inputReceipt===receipt)live.invalidateAnalysis('Engineering inputs changed. Run again on the current inputs.');
+  });
 });
 
 // PLACEHOLDERS

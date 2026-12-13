@@ -1,3 +1,4 @@
+import {reviewFrameMismatch} from './store/analysisInputSnapshot.js';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import {
@@ -253,6 +254,8 @@ export const AnalysisTab = () => {
   }, [paramsOpen, errorCheckOpen, foreground]);
 
   const sketcherInput=useAnalysisStore(s=>s.sketcherInput);
+  const upstreamStale=useAnalysisStore(s=>s.sketcherOutOfDate),reviewAxisStale=useAnalysisStore(reviewFrameMismatch);
+  const receipt=useAnalysisStore(s=>s.inputReceipt),inputNotice=useAnalysisStore(s=>s.inputInvalidation);
   const currentSketchRevision=useSketchStore(s=>s.modelRevision);
   const hasGeometry = segments.length > 0;
   const openErrorCheck = () => {
@@ -334,9 +337,9 @@ export const AnalysisTab = () => {
           <button
             type="button"
             onClick={() => runAnalysis({ manual: true })}
-            disabled={!hasGeometry || runActivity?.status === 'running'}
+            disabled={!hasGeometry||upstreamStale||reviewAxisStale||runActivity?.status==='running'}
             className="ws-btn ws-btn-sm ws-btn-primary"
-            title={hasGeometry ? 'Run 3D guided cantilever & support load screening' : 'Load piping geometry first'}
+            title={upstreamStale?'Re-send from Sketcher before running':reviewAxisStale?'Reviewed restraints do not use the current project up-axis':hasGeometry?'Run 3D guided cantilever & support load screening':'Load piping geometry first'}
           >
             <Play size={12} aria-hidden="true" />
             <span>{runActivity?.status === 'running' ? 'Running…' : 'Run'}</span>
@@ -491,7 +494,12 @@ export const AnalysisTab = () => {
 
       <RunFeedback onReviewDiagnostics={openErrorCheck} />
 
-      {sketcherInput&&<div role="status" className={'px-3 py-1 text-xs '+(sketcherInput.revision!==currentSketchRevision?'bg-amber-950 text-amber-200':'text-slate-300')} data-testid="3d-sketcher-revision">{sketcherInput.revision!==currentSketchRevision?'Upstream sketch changed; analysis is from an earlier model. Re-send the current system to update.':'Sketch revision '+sketcherInput.revision+' · '+sketcherInput.scope}</div>}
+      {sketcherInput&&<div role="status" className={'px-3 py-1 text-xs '+(upstreamStale?'bg-amber-950 text-amber-200':'text-slate-300')} data-testid="3d-sketcher-revision">{upstreamStale?'Upstream sketch changed; analysis is from an earlier model. Re-send the current system to update.':'Sketch revision '+sketcherInput.revision+' · '+sketcherInput.scope}</div>}
+      {(receipt||inputNotice)&&<div role="status" data-testid="3d-calc-input-receipt"
+        className={'px-3 py-1 text-xs '+(inputNotice?'bg-amber-950 text-amber-200':'text-slate-300')}>
+        {inputNotice??(receipt?.status==='current'?'Results for ':receipt?.status==='failed'?'Failed run: ':'Running inputs: ')}
+        {receipt&&<span> {receipt.fingerprint} · {receipt.verticalAxis} up · {receipt.reviewedSupports} reviewed support stations</span>}
+      </div>}
       {/* Mock test models: one click loads a [SIMULATED] model, for testing. */}
       <div
         data-testid="3d-simplified-mock-bar"
@@ -599,7 +607,7 @@ export const AnalysisTab = () => {
               <div className="flex-1 min-h-0 overflow-y-auto p-3 space-y-3 custom-scrollbar">
                 {importPreview ? <>
                   <section ref={summaryRef} className="ws-card p-3 space-y-2 text-xs text-slate-200">
-                    <p role="status" data-testid="3d-calc-import-preview">Full model loaded for review. Use Run to check the model, or return to Sketcher and use Analyze selected connected system.</p>
+                    <p role="status" data-testid="3d-calc-import-preview">{upstreamStale?'Results cleared. Re-send the reviewed model from Sketcher.':'Model loaded for review. Use Run to check the model, or return to Sketcher and use Analyze selected connected system.'}</p>
                     <GeometryTable />
                   </section>
                   {propertiesSection}
@@ -630,7 +638,7 @@ export const AnalysisTab = () => {
           title="Engineering Error Check" closeLabel="Close Error Check" testId="3d-calc-error-check-panel" width={900} height={600} center
           icon={<ClipboardCheck size={14} className="shrink-0 text-sky-400" aria-hidden="true" />}
           active={foreground === 'error-check'} onActivate={() => setForeground('error-check')} onClose={() => setErrorCheckOpen(false)}>
-          <CurrentErrorCheck sketchRevision={currentSketchRevision} onLocate={locateFinding}
+          <CurrentErrorCheck sketchRevision={upstreamStale?currentSketchRevision:sketcherInput?.revision??currentSketchRevision} onLocate={locateFinding}
             onReturnToSketcher={sketcherInput ? () => useAppStore.getState().setActiveTab('sketcher') : undefined} />
         </FloatingWindow>}
       </div>

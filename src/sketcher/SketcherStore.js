@@ -425,8 +425,11 @@ useSketchStore.subscribe((state, previous) => {
   if (state.nodes === previous.nodes && state.segments === previous.segments && state.designTemperature === previous.designTemperature && state.sourceModel===previous.sourceModel) return;
   useSketchStore.setState({modelRevision:(state.modelRevision??0)+1});
   const app = useAppStore.getState();
-  app.markResultsStale();
-  if (app.analysisPayload?.source === 'sketcher') app.setAnalysisPayload(null);
+  if(app.activeReportContext?.moduleId!=='3d-guided-cantilever')app.markResultsStale();
+  if(app.analysisPayload?.source==='sketcher'){
+    if(app.activeReportContext?.moduleId==='3d-guided-cantilever')useAppStore.setState({analysisPayload:null});
+    else app.setAnalysisPayload(null);
+  }
 });
 
 useAppStore.subscribe((state, previous) => {

@@ -1,3 +1,5 @@
+import {captureAnalysisInput,changedAnalysisFields,reviewFrameMismatch,reviewFrameMessage} from './analysisInputSnapshot.js';
+import {cancelModesRun} from './runModes.js';
 /**
  * The 3D Calc run (step S1 of docs/PLAN_3D_ONE_TAB_2026-12-10.md), moved out of AnalysisStore.js.
  *
@@ -36,6 +38,7 @@ function cancelWorkers() {
   cancelNozzleRun();
   cancelFlangeRun();
   cancelCodeStressRun();
+  cancelModesRun();
 }
 
 function emptyResults() {
@@ -45,38 +48,82 @@ function emptyResults() {
   };
 }
 
+function markReportStale(){
+  const app=useAppStore.getState();
+  if(!app.activeReportContext||app.activeReportContext.moduleId==='3d-guided-cantilever')app.markResultsStale();
+}
+
+export function createInvalidateAnalysis(set,get){
+  return (reason,{upstream=false}={})=>{
+    if(paused>0)return;
+    const current=get();
+    if(upstream&&current.sketcherOutOfDate)return;
+    cancelWorkers();
+    set({...emptyResults(),analysisRevision:(current.analysisRevision||0)+1,
+      runActivity:null,backgroundRun:null,importPreview:true,sketcherOutOfDate:upstream||current.sketcherOutOfDate,
+      inputReceipt:current.inputReceipt?{...current.inputReceipt,status:'stale'}:null,
+      inputInvalidation:reason});
+    markReportStale();
+  };
+}
+
 export function createRunAnalysis(set, get) {
   return function runAnalysis({ previewOnly = false, manual = false } = {}) {
-    if (paused > 0) return;
+    if (paused > 0 || get().sketcherOutOfDate) return;
+    if(reviewFrameMismatch(get())){
+      if(get().inputInvalidation!==reviewFrameMessage)
+        createInvalidateAnalysis(set,get)(reviewFrameMessage,{upstream:Boolean(get().sketcherInput)});
+      return;
+    }
     cancelWorkers();
     const revision = (get().analysisRevision || 0) + 1;
     get().clearLog();
-    set({
-      ...(previewOnly || manual ? emptyResults() : { supportLoads: null }),
-      analysisRevision: revision,
-      backgroundRun: null,
-      importPreview: previewOnly || (manual && get().importPreview),
-      runActivity: previewOnly ? null : { revision, status: 'running' },
-    });
-    if (previewOnly || manual) useAppStore.getState().markResultsStale();
-    if (previewOnly) return;
-
+    if(previewOnly){
+      set({...emptyResults(),analysisRevision:revision,backgroundRun:null,importPreview:true,
+        runActivity:null,inputReceipt:null,inputInvalidation:null});
+      markReportStale();
+      return;
+    }
+    const snapshot=captureAnalysisInput(get(),useAppStore.getState().getResolvedEngineeringSettings(),revision);
+    const receipt={...snapshot.receipt,status:'running'};
+    set({...emptyResults(),analysisRevision:revision,backgroundRun:null,
+      importPreview:manual&&get().importPreview,inputReceipt:receipt,inputInvalidation:null,
+      runActivity:{revision,status:'running'}});
+    markReportStale();
+    let checked=null;
+    const current=()=>{
+      const live=get(),app=useAppStore.getState();
+      if(live.analysisRevision!==revision||live.sketcherOutOfDate)return false;
+      // A worker publication may update several panes in the same turn.
+      // Compare exact bytes once, then reuse that check for unchanged inputs
+      // until the next microtask. Different inputs always recheck.
+      if(checked&&checked.defaults===app.engineeringDefaults&&!changedAnalysisFields(checked.state,live))return true;
+      if(snapshot.matches(live,app.getResolvedEngineeringSettings())){
+        const check={state:live,defaults:app.engineeringDefaults};
+        checked=check;
+        queueMicrotask(()=>{if(checked===check)checked=null;});
+        return true;
+      }
+      createInvalidateAnalysis(set,get)('Engineering inputs changed after this run was started. Run again.');
+      return false;
+    };
     const finish = () => {
-      if (get().analysisRevision !== revision) return;
+      if (!current()) return;
       try {
         set({ importPreview: false });
-        executeAnalysis(revision);
-        if (get().analysisRevision === revision) set({ runActivity: { revision, status: 'done' } });
+        executeAnalysis(revision,snapshot,current);
+        if(current())set({inputReceipt:{...snapshot.receipt,status:'current'},runActivity:{revision,status:'done'}});
       } catch (error) {
-        if (get().analysisRevision !== revision) return;
+        if (!current()) return;
         cancelWorkers();
         set({
           ...emptyResults(),
           overallResult: 'ERROR',
+          inputReceipt:{...snapshot.receipt,status:'failed'},
           backgroundRun: null,
           runActivity: { revision, status: 'failed', message: error?.message || String(error) },
         });
-        useAppStore.getState().markResultsStale();
+        markReportStale();
       }
     };
     // Give the toolbar and Results time to paint before running the synchronous calculations.
@@ -88,9 +135,12 @@ export function createRunAnalysis(set, get) {
     }
   };
 
-  function executeAnalysis(revision) {
-    const { nodes, segments, params, includeSIF, fittingData, importDiagnostics, expansionRule, calcMethod, forceConvention, ignoreShortDrops, frictionFactor, verticalAxis } = get();
-    const resolvedSettings = useAppStore.getState().getResolvedEngineeringSettings();
+  function executeAnalysis(revision,snapshot,current) {
+    const run=snapshot.input;
+    const { nodes, segments, params, includeSIF, fittingData, importDiagnostics, expansionRule, calcMethod, forceConvention, ignoreShortDrops, frictionFactor, verticalAxis } = run;
+    const resolvedSettings=run.settings;
+    const readRun=()=>({...get(),...run});
+    const publishSet=patch=>{if(current())set(patch);};
     const lumped = isLumpedMethod(calcMethod);
     // Per-leg short-drop option: only sent when on, so default payloads stay as before.
     const shortDropParams = !lumped && ignoreShortDrops ? { ignoreShortDrops: true, verticalAxis } : {};
@@ -138,17 +188,19 @@ export function createRunAnalysis(set, get) {
     let shown = null;
     let supportLoads = null;
     const settle = (nozzle) => {
-      const diagnostics = [...importDiagnostics, ...(result.diagnostics || []), ...nozzle.diagnostics];
+      if(!current())return;
+      const diagnostics = [...(importDiagnostics??[]), ...(result.diagnostics || []), ...nozzle.diagnostics];
       // A nozzle that exceeds fails the calculation, as in the former 3D Solver.
       const status = nozzle.status === 'FAIL' ? 'FAILED' : modelBlocksResult ? 'NOT_QUALIFIED' : result.status;
       shown = { nozzle, status, diagnostics };
       set({ nozzleChecks: nozzle.checks.length ? nozzle.checks : null, overallResult: hasGeometry ? status : null, solverDiagnostics: hasGeometry ? diagnostics : [] });
     };
     const publish = () => {
+      if(!current()||!shown||!supportLoads)return;
       const { nozzle, status, diagnostics } = shown;
       const nozzleResult = nozzle.checks.length ? { nozzleChecks: nozzle.checks, nozzleStatus: nozzle.status } : {};
       const report = create3DSimplifiedReport({
-        model, supportLoads, validation, gc3dStatus: status, gc3dDiagnostics: diagnostics,
+        model, supportLoads, validation, inputReceipt:snapshot.receipt, gc3dStatus: status, gc3dDiagnostics: diagnostics,
         calcMethod: { id: calcMethod, label: CALC_METHODS.find((m) => m.id === calcMethod)?.label, short: CALC_METHODS.find((m) => m.id === calcMethod)?.short, forceConvention },
         nozzleChecks: nozzle.checks,
         codeStress: isCodeStressMethod(calcMethod) ? get().codeStress : null,
@@ -156,7 +208,8 @@ export function createRunAnalysis(set, get) {
       });
       publishActiveReportContext({
         title: '3D Simplified Calculation', moduleId: '3d-guided-cantilever',
-        input: { ...payload, model },
+        input: {...payload,model,inputReceipt:snapshot.receipt,reviewedSupports:run.supportReviewReceipt},
+        settings:resolvedSettings,
         result: {
           ...result, ...nozzleResult, status, results: { ...res, overallResult: status },
           engineeringDataSource: {
@@ -172,8 +225,8 @@ export function createRunAnalysis(set, get) {
     settle(hasGeometry
       ? startNozzleChecks({
         nodes, segments, params, legResults: res.legResults || [], lumped: lumped ? lumpedResult : null,
-        basis: get().nozzleLoadBasis, model, verticalAxis, weightDefaults: get().weightDefaults, pressure_MPa: pressureMPaOf(get().loadCases), elbows: get().loadCases?.elbows ?? 'ARCS',
-        current: () => get().analysisRevision === revision,
+        basis: run.nozzleLoadBasis, model, verticalAxis, weightDefaults:run.weightDefaults, pressure_MPa:pressureMPaOf(run.loadCases), elbows:run.loadCases?.elbows ?? 'ARCS',
+        current,
         onDone: (nozzle) => { settle(nozzle); if (supportLoads) publish(); },
       })
       : { checks: [], diagnostics: [], status: null });
@@ -186,21 +239,22 @@ export function createRunAnalysis(set, get) {
         criticalNode: res.criticalNode || null,
         debugLog: [...get().debugLog, ...(res.debugLog || [])]
     });
-    startFlangeChecks({ get, set, revision, model }); // S8a: in the worker; lands in flangeChecks
+    startFlangeChecks({ get:readRun, set:publishSet, revision, model }); // S8a: in the worker; lands in flangeChecks
     // Stress method "B31.3 code stress": the load-case solve, shared with Load cases (PCD) support loads.
-    const sharesLoads = startCodeStress({ get, set, revision, model, onDone: () => { if (supportLoads) publish(); } });
+    const sharesLoads = startCodeStress({ get:readRun, set:publishSet, revision, model, onDone: () => { if (supportLoads) publish(); } });
     if (!model) {
-      useAppStore.getState().markResultsStale();
+      markReportStale();
       return;
     }
-    const supportLoadOptions = supportLoadOptionsOf(get());
+    const supportLoadOptions = supportLoadOptionsOf(run);
     const publishLoads = (loads) => {
+      if(!current())return;
       supportLoads = loads;
       if (sharesLoads) set({ codeStress: codeStressOf(loads, segments) });
       publish();
       set({ supportLoads: loads });
     };
     publishLoads(solveSupportLoadsCached(model, supportLoadOptions));
-    startBackgroundSupportLoads({ get, set, revision, model, options: supportLoadOptions, shown: supportLoads, publish: publishLoads });
+    startBackgroundSupportLoads({ get:readRun, set:publishSet, revision, model, options: supportLoadOptions, shown: supportLoads, publish: publishLoads });
   }
 }

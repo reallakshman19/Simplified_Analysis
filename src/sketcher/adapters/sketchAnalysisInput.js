@@ -6,15 +6,16 @@ import {selectedNodeIds} from '../commands/nodePatchHistory.js';
 import {sketcherToCanonicalGeometry} from '../../core/geometry/adapters/sketcherToCanonicalGeometry.js';
 // Selection seeds whole actually connected systems; never cut a connected run
 // or infer missing source-reference connections.
-export function extractConnectedSystem(state){
- const index=connectionIndex(state.segments),seen=selectedNodeIds(state),queue=[...seen],spans=new Set();
+export function extractConnectedSystem(state,seeds=null){
+ const index=connectionIndex(state.segments),seen=seeds?new Set(seeds.filter(id=>Object.hasOwn(state.nodes,id))):selectedNodeIds(state),queue=[...seen],spans=new Set();
  for(let i=0;i<queue.length;i++)for(const s of index.byNode.get(queue[i])||[]){
   spans.add(s.id);for(const id of [s.startNode,s.endNode])if(state.nodes[id]&&!seen.has(id)){seen.add(id);queue.push(id);}
  }
  return {nodes:Object.fromEntries(Object.entries(state.nodes).filter(([id])=>seen.has(id))),segments:state.segments.filter(s=>spans.has(s.id))};
 }
-export function buildSketchAnalysisInput(state,scope='FULL_MODEL',{verticalAxis='Z'}={}){
- const selected=scope==='CONNECTED_SELECTION'?extractConnectedSystem(state):state;
+export function buildSketchAnalysisInput(state,scope='FULL_MODEL',{verticalAxis='Z',seeds=null,bindScope=true}={}){
+ const scopeSeeds=scope==='CONNECTED_SELECTION'?(seeds??[...selectedNodeIds(state)]):null;
+ const selected=scopeSeeds?extractConnectedSystem(state,scopeSeeds):state;
  const {segments}=selected,mapped=applyReviewedSupports(state,verticalAxis);
  const nodes=scope==='CONNECTED_SELECTION'&&mapped.nodes!==state.nodes
    ?Object.fromEntries(Object.keys(selected.nodes).map(id=>[id,mapped.nodes[id]]))
@@ -50,12 +51,30 @@ export function buildSketchAnalysisInput(state,scope='FULL_MODEL',{verticalAxis=
    (r.restraintEvidence.nodeId?nodes[r.restraintEvidence.nodeId]&&!hasAssignedRestraint(nodes[r.restraintEvidence.nodeId]):scope==='FULL_MODEL'));
  const pendingPcf=format==='pcf'&&(Object.values(nodes).some(n=>n.meta?.sourceSupportEvidence?.length&&!hasAssignedRestraint(n))||
    scope==='FULL_MODEL'&&source.records.some(r=>r.attachmentStatus==='NO_COORDINATE'));
+ const map=source?.supportMapping;
+ const reviewReceipt=map?{
+   profile:map.profile??null,rules:map.rules??[],verticalAxis,
+   decisions:Object.entries(map.decisions??{}).map(([id,d])=>({id,action:d.action,override:d.override??null,basis:d.binding})),
+   mappedStations:geometry.summary.mappedSupports,
+ }:null;
  const designTemperature=format&&state.designTemperature===source.initialSketchDesignTemperature?undefined:state.designTemperature;
  const sourceDiagnostics=geometry.diagnostics.filter(d=>['ANALYSIS_SOURCE_REFERENCE_UNRESOLVED','ANALYSIS_SOURCE_SUPPORT_CUSTODY'].includes(d.code)||d.code.startsWith('SUPPORT_MAPPING_'));
  if(format&&scope==='FULL_MODEL')sourceDiagnostics.push(...(state.lastImportDiagnostics??state.diagnostics??[]).filter(d=>d.severity!=='info'));
- return {nodes,segments,geometry,settings:{designTemperature,sourceModelRevision:state.modelRevision??null,analysisScope:scope,sourceDiagnostics,
+ const settings={designTemperature,sourceModelRevision:state.modelRevision??null,analysisScope:scope,sourceDiagnostics,supportReviewReceipt:reviewReceipt,
    ...(format?{sourceFormat:format,sourceOrientationReceipt:{sourceFrame:source.sourceFrame,appliedOrientation:source.appliedOrientation},deferRun:format==='staged'||pendingUxml||pendingPcf}:{}),
- }};
+ };
+ const input={nodes,segments,geometry,settings};
+ if(scopeSeeds?.length&&bindScope)settings.scopeWitness={seeds:scopeSeeds,key:scopeInputKey(input)};
+ return input;
+}
+function scopeInputKey({nodes,segments,settings}){
+ const {sourceModelRevision:_revision,scopeWitness:_witness,...basis}=settings;
+ return JSON.stringify({nodes,segments,basis});
+}
+export function witnessMatchesSketch(state,witness,verticalAxis){
+ if(!witness?.seeds?.length)return false;
+ const input=buildSketchAnalysisInput(state,'CONNECTED_SELECTION',{seeds:witness.seeds,verticalAxis,bindScope:false});
+ return input.segments.length>0&&scopeInputKey(input)===witness.key;
 }
 function hasAssignedRestraint(node){
  return Boolean(node.supportType&&node.supportType!=='free'||node.support||Object.values(node.restraint??{}).some(Boolean));
