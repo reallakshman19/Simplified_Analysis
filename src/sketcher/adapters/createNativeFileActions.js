@@ -1,5 +1,5 @@
 import {validateNativeSketch} from './nativeSketchFile.js';
-import {stagedToSketch} from './stagedToSketch.js';
+import {prepareSourceImport} from '../../core/geometry/adapters/prepareSourceImport.js';
 import {appendHistory,normalizeHistoryLimit} from '../commands/historyRetention.js';
 export function createNativeFileActions(set,get,{cloneJson,sketchSettings}){return ({
   exportSketch: (options = {}) => {
@@ -55,23 +55,17 @@ export function createNativeFileActions(set,get,{cloneJson,sketchSettings}){retu
       }
   },
 
-  importStaged: data => get().applyStagedImport(stagedToSketch(data)),
-  applyStagedImport: result => {
+  importStaged: data => get().applySourceImport(prepareSourceImport('staged',data)),
+  applyStagedImport: result => get().applySourceImport(result),
+  applySourceImport: result => {
       get().saveSnapshot();
-      set({nodes:result.nodes,segments:result.segments,sourceModel:result.sourceModel,
+      set({nodes:result.nodes,segments:result.segments,sourceModel:{...result.sourceModel,initialSketchDesignTemperature:get().designTemperature},
           selectedNodeId:null,selectedSegmentId:null,selectedItems:{nodes:[],segments:[]},
           snapNodeId:null,transformPreview:null,draftingState:{isDrawing:false,startNodeId:null,currentPos:null},
           importWarnings:result.diagnostics.map(d=>d.message),lastImportDiagnostics:result.diagnostics,
-          topologyDiagnostics:result.diagnostics,lastDraftingCommand:'IMPORT_MANAGED_STAGE'});
+          topologyDiagnostics:result.diagnostics,lastDraftingCommand:result.summary?.sourceFormat==='uxml'?'IMPORT_UXML':result.summary?.sourceFormat==='pcf'?'IMPORT_PCF':'IMPORT_MANAGED_STAGE'});
       get().triggerAutoCenter();return result;
   },
-  importUxmlText: async text => {
-      const {uxmlToCanonical}=await import('../../core/geometry/adapters/uxmlToCanonical.js');
-      const result=uxmlToCanonical(text);
-      get().importFromCanonicalGeometry(result.geometry);
-      set(s=>({sourceModel:{schema:'uxml-source/v1',rawText:text,notes:result.notes},
-          importWarnings:[...s.importWarnings,...result.notes],lastDraftingCommand:'IMPORT_UXML'}));
-      return result;
-  },
+  importUxmlText: async text => get().applySourceImport(prepareSourceImport('uxml',text)),
 
 });}

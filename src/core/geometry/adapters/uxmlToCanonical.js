@@ -65,9 +65,9 @@ function section(component, units, notes) {
  * @param {{ verticalAxis?: 'X'|'Y'|'Z' }} options
  * @returns {{ geometry: object, supportExtras: Record<string, { gap_mm: number }>, notes: string[] }}
  */
-export function uxmlToCanonical(text, { verticalAxis = 'Z' } = {}) {
+export function uxmlToCanonical(text, { verticalAxis = 'Z', graph: parsedGraph } = {}) {
   const clean = String(text || '').replace(/^\uFEFF/, '').replace(/^\s*<\?xml[^>]*\?>\s*/i, '').trim();
-  const graph = fromUxmlXml(clean);
+  const graph = parsedGraph ?? fromUxmlXml(clean);
   const unitKey = String(graph.units?.coordinates || 'MM').toUpperCase();
   const scale = SCALE[unitKey];
   if (!scale) throw new Error(`UXML coordinates are in "${unitKey}", which 3D Calc does not read (mm, cm, m, in, ft).`);
@@ -189,7 +189,7 @@ export function uxmlToCanonical(text, { verticalAxis = 'Z' } = {}) {
       sketcherType: n.support?.sketcherType ?? (n.roles.has('tee-origin') ? 'tee' : 'free'),
       sourceRoles: [...n.roles],
       ...(n.uxmlSupportRecords ? {uxmlSupportRecords:n.uxmlSupportRecords} : {}),
-      ...(n.support ? { sketcherSupport: { supportType: n.support.sketcherType, supportTag: n.support.name, restraint: n.support.flags }, supportComponentUids: [n.support.name] } : {}),
+      ...(n.support ? { sketcherSupport: { supportType: n.support.sketcherType, supportTag: n.support.name, restraint: n.support.flags, ...(n.support.gap_mm!==null?{gap_mm:n.support.gap_mm}:{}) }, supportComponentUids: [n.support.name] } : {}),
     },
   }));
   const out = [];

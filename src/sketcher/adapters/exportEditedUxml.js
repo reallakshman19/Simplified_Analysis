@@ -23,7 +23,8 @@ function withoutSize(properties){
 export function exportEditedUxml({sourceModel,nodes,segments}){
   if(sourceModel?.schema!=='uxml-source/v1'||!sourceModel.rawText)throw Error('Open a UXML drawing first.');
   const raw=sourceModel.rawText;
-  const baseline=canonicalGeometryToSketcher(uxmlToCanonical(raw).geometry);
+  const options={verticalAxis:sourceModel.legacyRestraintAxis??'Z'};
+  const baseline=canonicalGeometryToSketcher(uxmlToCanonical(raw,options).geometry);
   const moved=new Set();
   if(!same(Object.keys(baseline.nodes).sort(),Object.keys(nodes).sort()))throw Error('Added or deleted nodes cannot be exported to UXML; use Sketcher Save.');
   for(const [id,{pos,...record}] of Object.entries(baseline.nodes)){
@@ -73,7 +74,7 @@ export function exportEditedUxml({sourceModel,nodes,segments}){
   const components=new Map([...owners].filter(([,group])=>group.some(e=>e.changed)).map(([id])=>[id,graph.components.find(c=>c.id===id)]));
   const text=rewriteItems(rewriteItems(raw,'Components','components',components),'Anchors','anchors',anchors);
   if(moved.size){
-    const reopened=canonicalGeometryToSketcher(uxmlToCanonical(text).geometry);
+    const reopened=canonicalGeometryToSketcher(uxmlToCanonical(text,options).geometry);
     const wiring=s=>s.map(({properties,...piece})=>[piece,properties.sourceComponentUid,properties.type]);
     if(!same(wiring(reopened.segments),wiring(baseline.segments))||
       !same(Object.keys(reopened.nodes),Object.keys(baseline.nodes))||

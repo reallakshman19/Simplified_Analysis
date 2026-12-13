@@ -121,7 +121,7 @@ function buildInitialAnalysisState() {
     debugLog: [],
     logCounter: 0,
     splitCounter: 0,
-    sketcherInput: null,
+    sketcherInput: null, sourceImportSnapshot: null,
     importPreview: false,
     analysisRevision: 0, // runs so far (store/runAnalysis.js)
     runActivity: null,
@@ -228,7 +228,7 @@ export const useAnalysisStore = create((set, get) => ({
         codeBasis: project.codeBasis || { ...DEFAULT_CODE_BASIS },
         flangeCheck: project.flangeCheck || { ...DEFAULT_FLANGE_CHECK, perFlange: {} },
         modes: normalizeModes(project.modes), modesResult: null,
-        importDiagnostics: [], sketcherInput: null, ...clearSelection,
+        importDiagnostics: [], sketcherInput: null, sourceImportSnapshot: null, ...clearSelection,
       });
       get().runAnalysis();
       return true;
@@ -615,7 +615,7 @@ export const useAnalysisStore = create((set, get) => ({
       segments,
       fittingData: recomputeFittingMap(segments, fittingData, nextParams),
       importDiagnostics: diagnostics,
-      sketcherInput: null,
+      sketcherInput: null, sourceImportSnapshot: null,
       params: nextParams,
       activeTool: 'select',
       selectedSegmentIds: new Set(),
@@ -730,7 +730,7 @@ export const useAnalysisStore = create((set, get) => ({
               frictionFactor: node.support?.frictionFactor ?? node.frictionFactor ?? null,
 
               // Slice D — support/restraint property contract fields
-              supportType: node.supportType || nodeProps.supportType || node.type || '',
+              supportType: node.supportType || nodeProps.supportType || (!sketchSettings.sourceFormat || ['anchor','guide','support','rest','spring'].includes(node.type) ? node.type || '' : ''),
               // Only the flags that were set; the support type's preset fills the rest (S4a).
               restraint: explicitFlags(node.restraint || nodeProps.restraint || {}),
               spring_N_per_mm: node.spring_N_per_mm ?? nodeProps.spring_N_per_mm ?? null,
@@ -776,7 +776,8 @@ export const useAnalysisStore = create((set, get) => ({
           const wt_in = wall_mm == null ? null : wall_mm / 25.4;
 
           const authored=analysisProperties(props);
-          const explicitMaterial=textOrEmpty(authored.material)||textOrEmpty(seg.material);
+          const materialText=textOrEmpty(authored.material)||textOrEmpty(seg.material);
+          const explicitMaterial=sketchSettings.sourceFormat&&materialText.toUpperCase()==='UNKNOWN'?'':materialText;
           const material=explicitMaterial||get().config.defaultMaterial;
           if (!explicitMaterial) {
               importDiagnostics.push({
@@ -817,7 +818,7 @@ export const useAnalysisStore = create((set, get) => ({
           const node1Type = sketchNodes[seg.startNode]?.type;
           const node2Type = sketchNodes[seg.endNode]?.type;
           
-          if (!Number.isSafeInteger(sketchSettings.sourceModelRevision)&&(compType === 'PIPE' || compType === 'FITTING_LEG')) {
+          if (!sketchSettings.sourceFormat&&!Number.isSafeInteger(sketchSettings.sourceModelRevision)&&(compType === 'PIPE' || compType === 'FITTING_LEG')) {
               if (node1Type === 'elbow' || node2Type === 'elbow') compType = 'ELBOW';
               else if (node1Type === 'tee' || node2Type === 'tee') compType = 'TEE';
           }
@@ -899,7 +900,7 @@ export const useAnalysisStore = create((set, get) => ({
       Object.entries(nodes).forEach(([id, node]) => {
           if (node.type === 'free' && connCount[id] === 1) {
               const source=sketchNodes[id];
-              if(Number.isSafeInteger(sketchSettings.sourceModelRevision)||source.meta?.sourceBranchId||source.meta?.sourceSupportEvidence?.length||source.sourceComponentUid){
+              if(sketchSettings.sourceFormat||Number.isSafeInteger(sketchSettings.sourceModelRevision)||source.meta?.sourceBranchId||source.meta?.sourceSupportEvidence?.length||source.sourceComponentUid){
                   importDiagnostics.push({
                       severity: 'warn', code: 'SOURCE_TERMINAL_RESTRAINT_UNRESOLVED',
                       message: `Source terminal ${id} remains free; assign the actual boundary condition.`,
@@ -916,8 +917,18 @@ export const useAnalysisStore = create((set, get) => ({
           currentParams.deltaT_F = Math.max(0, sketchSettings.designTemperature - (currentParams.installTemp_F ?? 70));
       }
 
+      // Preserve the established UXML material basis, now for both import routes.
+      if(sketchSettings.sourceFormat==='uxml'&&segments[0]?.material){
+          const props=getMaterialProperties(segments[0].material,(currentParams.designTemp_F-32)*5/9,null,null);
+          if(Number(props?.E)>0){
+              currentParams.E_psi=Number(props.E)/0.00689476;
+              currentParams.alpha_in_in_F=Number(props.alpha)/1.8;
+              currentParams.Sa_psi=computeAllowableSa(currentParams.f,currentParams.Sc_psi,currentParams.Sh_psi);
+          }
+      }
       set({
-          nodes, segments, fittingData, params: currentParams, importDiagnostics,
+          nodes, segments, fittingData:sketchSettings.sourceFormat==='uxml'?recomputeFittingMap(segments,fittingData,currentParams):fittingData, params: currentParams, importDiagnostics,
+          sourceImportSnapshot:null,
           sketcherInput: Number.isSafeInteger(sketchSettings.sourceModelRevision)
             ? { revision: sketchSettings.sourceModelRevision, scope: sketchSettings.analysisScope } : null,
           activeTool: 'select', selectedNodeId: null, selectedSegmentIds: new Set(), snapNodeId: null, cameraViewMode: 'auto',

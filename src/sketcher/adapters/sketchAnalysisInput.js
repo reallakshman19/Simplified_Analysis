@@ -38,5 +38,18 @@ export function buildSketchAnalysisInput(state,scope='FULL_MODEL'){
  const counts={connected:custody.filter(r=>r.status==='CONNECTED').length,unattached:custody.filter(r=>r.status==='UNATTACHED').length,missing:custody.filter(r=>r.status==='NO_LIVE_NODE').length,duplicate:custody.filter(r=>r.status==='DUPLICATE').length,unassigned:custody.filter(r=>r.status==='CONNECTED'&&!r.restraintAssigned).length};
  if(counts.unattached||counts.missing||counts.duplicate||counts.unassigned)geometry.diagnostics.push({severity:'warn',code:'ANALYSIS_SOURCE_SUPPORT_CUSTODY',message:'Source support review: '+counts.unattached+' unattached, '+counts.missing+' missing, '+counts.duplicate+' duplicate, '+counts.unassigned+' connected without assigned restraint. No restraint inferred.',data:counts});
  geometry.summary={...geometry.summary,analysisScope:scope,sourceModelRevision:state.modelRevision??null,sourceSupportCustody:counts};
- return {nodes,segments,geometry,settings:{designTemperature:state.designTemperature,sourceModelRevision:state.modelRevision??null,analysisScope:scope,sourceDiagnostics:geometry.diagnostics.filter(d=>['ANALYSIS_SOURCE_REFERENCE_UNRESOLVED','ANALYSIS_SOURCE_SUPPORT_CUSTODY'].includes(d.code))}};
+ const source=state.sourceModel,format=source?.format;
+ const pendingUxml=format==='uxml'&&source.records.some(r=>r.restraintEvidence?.declared&&
+   (r.restraintEvidence.nodeId?nodes[r.restraintEvidence.nodeId]&&!hasAssignedRestraint(nodes[r.restraintEvidence.nodeId]):scope==='FULL_MODEL'));
+ const pendingPcf=format==='pcf'&&(Object.values(nodes).some(n=>n.meta?.sourceSupportEvidence?.length&&!hasAssignedRestraint(n))||
+   scope==='FULL_MODEL'&&source.records.some(r=>r.attachmentStatus==='NO_COORDINATE'));
+ const designTemperature=format&&state.designTemperature===source.initialSketchDesignTemperature?undefined:state.designTemperature;
+ const sourceDiagnostics=geometry.diagnostics.filter(d=>['ANALYSIS_SOURCE_REFERENCE_UNRESOLVED','ANALYSIS_SOURCE_SUPPORT_CUSTODY'].includes(d.code));
+ if(format&&scope==='FULL_MODEL')sourceDiagnostics.push(...(state.lastImportDiagnostics??state.diagnostics??[]).filter(d=>d.severity!=='info'));
+ return {nodes,segments,geometry,settings:{designTemperature,sourceModelRevision:state.modelRevision??null,analysisScope:scope,sourceDiagnostics,
+   ...(format?{sourceFormat:format,deferRun:format==='staged'||pendingUxml||pendingPcf}:{}),
+ }};
+}
+function hasAssignedRestraint(node){
+ return Boolean(node.supportType&&node.supportType!=='free'||node.support||Object.values(node.restraint??{}).some(Boolean));
 }
