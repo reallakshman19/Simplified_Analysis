@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {previewSupportDecision} from '../src/sketcher/commands/supportMapper.js';
-import {loadCaseInput} from '../src/3d-analysis/solvers/pcdLoadCases.js';
+import {loadCaseInput,describeFailedPcdCase} from '../src/3d-analysis/solvers/pcdLoadCases.js';
 import {bindDirectedReducer} from '../src/3d-analysis/solvers/pcdDirectedReducer.js';
 import {elbowArcs} from '../src/3d-analysis/solvers/pcdArcs.js';
 
@@ -51,4 +51,10 @@ test('declared tangents keep a real 0.2 mm straight span, but not an overlap',()
   assert.equal(build(-200.2).corners.size,1);
   assert.equal(build(-200).corners.size,0);
   assert.equal(build(-199.9).corners.size,0);
+});
+
+test('failed numerical equilibrium takes precedence over unrelated fitting advisories',()=>{
+  const frame={results:{freeResidualMax:36.9605},warnings:['E75: local fitting stress factors unavailable']};
+  assert.match(describeFailedPcdCase({frame},.08856),/36.96 N exceeds the 0.08856 N limit/);
+  assert.match(describeFailedPcdCase({frame:{warnings:['Singular matrix']}},.08856),/Singular/);
 });

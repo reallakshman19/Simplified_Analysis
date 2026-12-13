@@ -132,6 +132,13 @@ function runCases(input, softAt = [], retry = {}) {
 // Load cases reports freeResidualMax; Flexibility (PCD) reports its equilibrium residual in diagnostics.
 const residualOf = (r) => r?.freeResidualMax ?? r?.diagnostics?.equilibriumResidualScaledN ?? Infinity;
 const solvedCase = (c, tolN) => c?.frame && c.status !== 'UNDEFINED' && Math.abs(residualOf(c.frame.results)) <= tolN;
+export function describeFailedPcdCase(failed,tolN){
+  const frame=failed?.frame;
+  const residual=Math.abs(residualOf(frame?.results));
+  if(Number.isFinite(residual)&&residual>tolN)
+    return 'Free-DOF equilibrium residual '+residual.toPrecision(4)+' N exceeds the '+tolN.toPrecision(4)+' N limit. Results were withheld.';
+  return failed?.warnings?.at(-1)??frame?.warnings?.at(-1)??'The pipe may be free to move; check the supports.';
+}
 
 /**
  * @param {object} model 3D Calc model contract (mm)
@@ -158,7 +165,7 @@ export function solvePcdLoadCases(model = {}, options = {}) {
   if (!allSolved(run)) { run = runCases(input, input.supportedIds); soft = allSolved(run); }
   if (!allSolved(run)) {
     const failed = input.cases.map((c) => run.results?.cases?.[c.id]).find((c) => !solvedCase(c, tolN));
-    return { ...out, message: `The ${failed?.id ?? 'load'} case could not be solved: ${failed?.warnings?.at(-1) ?? failed?.frame?.warnings?.at(-1) ?? 'the pipe may be free to move; check the supports.'}` };
+    return { ...out, message: `The ${failed?.id ?? 'load'} case could not be solved: ${describeFailedPcdCase(failed,tolN)}` };
   }
   let retry={};
   if(input.solverId==='piping-load-cases'&&[...input.contactSupports.values()].some(s=>s.frictionFactor>0)){
