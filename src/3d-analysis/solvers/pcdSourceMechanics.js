@@ -18,6 +18,8 @@ export function applySourceMechanics(input, raw, installationF) {
   const eligible = !!settings.useProfile && Number.isFinite(installationF) &&
     Math.abs(settings.profile.installation_F - installationF) <= 1e-7 &&
     rows.size === input.geometry.segments.length && input.geometry.segments.every(s => {
+      // The v1 witness describes an inlet only, so it cannot certify a taper.
+      if(s.type==='REDUCER')return false;
       const r=rows.get(s.id), actual=mechanicsWitness(s,at);
       return r?.owner===ownerOf(s) && r.material===s.material && actual.length===r.witness.length &&
         actual.every((v,j)=>Number.isFinite(v) && Math.abs(v-r.witness[j]) <= 1e-7);

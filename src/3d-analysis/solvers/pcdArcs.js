@@ -82,12 +82,17 @@ export function elbowArcs(geometry, { keep = new Set(), fitting = {}, sourceElbo
     if (why) { notes.push(`Corner ${c}: ${why}, so it stays a sharp corner (chord).`); continue; }
     plan.push({ c, p, list, u1, u2, theta, R, T: R * Math.tan(theta / 2), witness });
   }
-  const cut = new Map();
-  for (const k of plan) for (const { s } of k.list) cut.set(s.id, (cut.get(s.id) || 0) + k.T);
+  const cut = new Map(), inferred = new Set();
+  for (const k of plan) for (const { s } of k.list) {
+    cut.set(s.id, (cut.get(s.id) || 0) + k.T);
+    if(!k.witness)inferred.add(s.id);
+  }
   const nodes = [...geometry.nodes], segs = new Map(geometry.segments.map((s) => [s.id, { ...s }])), corners = new Map(), arcs = [];
   const rate = new Map(geometry.segments.map((s) => [s.id, (Number(s.meta.massKg) || 0) / lengthOf(s)]));
   for (const k of plan) {
-    if (k.list.some(({ s }) => cut.get(s.id) > lengthOf(s) - 1)) { notes.push(`Corner ${k.c}: a leg is too short for the elbow, so it stays a sharp corner (chord).`); continue; }
+    // A declared tangent may leave a real sub-mm straight span. Do not use
+    // the legacy drafting allowance to erase it; still reject overlap/coincidence.
+    if (k.list.some(({ s }) => lengthOf(s)-cut.get(s.id) <= (inferred.has(s.id)?1:0.01))) { notes.push(`Corner ${k.c}: a leg is too short for the elbow, so it stays a sharp corner (chord).`); continue; }
     const [p1,p2]=k.witness?.tangents??[add(k.p,mul(k.u1,k.T)),add(k.p,mul(k.u2,k.T))];
     const ids = [`${k.c}~e1`, `${k.c}~e2`];
     [p1, p2].forEach(([x, y, z], j) => nodes.push({ id: ids[j], x, y, z, meta: { sketcherSupport: { restraint: {} }, massKg: 0 } }));

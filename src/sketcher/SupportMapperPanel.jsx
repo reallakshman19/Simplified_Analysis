@@ -98,7 +98,7 @@ export function SupportMapperPanel({onClose,onLocate}){
           {fields.map(([k,label])=><label key={k}>{label} <input className="ws-input ml-1 w-24" type="number" step="any" aria-label={'Override '+label}
             value={draft[k]} onChange={e=>change(k,e.target.value)}/></label>)}
         </div>}
-        {witness?.result?<div>Will hold: {Object.entries(witness.result.restraint).filter(([,v])=>v).map(([k])=>k.toUpperCase()).join(', ')} · {title[witness.result.kind]??witness.result.kind}</div>:
+        {witness?.result?<div>Will hold: {Object.entries(witness.result.restraint).filter(([,v])=>v).map(([k])=>k.toUpperCase()).join(', ')} · {title[witness.result.kind]??witness.result.kind}{witness.result.bilateralVerticalAxis?' (two-way hold)':''}</div>:
           <p className="text-amber-200">{witness?.reason}</p>}
         <div className="flex flex-wrap gap-1">
           {draft?<><button type="button" className="ws-btn ws-btn-sm ws-btn-primary" disabled={!witness?.result} onClick={()=>decide('override',override)}>Save override</button>

@@ -27,3 +27,11 @@ npm run preview -- --host localhost --port 53732 --strictPort
 In **Sketcher → Import PCF / staged JSON / UXML / BM4_L ACCDB** or **3D Calc → Import PCF / UXML / BM4_L ACCDB**, select the original `BM4_L.ACCDB`. The preview hands bytes to the same converter as the CLI, on loopback only, without saving the database. The resulting UXML passes through the ordinary import path. Sketcher can export that UXML; the static deployed app can open it directly. An unsupported or invalid ACCDB is refused without replacing the current model. File names do not determine acceptance: the exact input digest does.
 
 This is a BM4_L workflow, not generic Access support. The model is imported for geometry and source-evidence review. This is not a certification of the solver support laws, load cases, bends, reducers or result parity. CAESAR output tables are not supplied to the preview/model.
+
+## 3D Calc handoff and benchmark boundary
+
+Use the new converter output (older generated UXML has only raw reducer fields). Support Mapper still requires review. An explicit two-way vertical hold keeps the selected translation restrained in both directions and is not a contact. For the pinned BM4_L L5/L6 cases, the reported load-case friction multiplier is zero; the review applied an explicit coefficient of zero on the 26 rows with a nonzero source coefficient, retaining the original values. Do not copy that override to cases with friction enabled.
+
+The four reducers pass directed inlet/outlet sections into the normal PCD taper path when **Use imported member T1/P1** is on. E67 and E75 resolve the zero raw outlet-wall entries with the matching downstream source member, not a wall default. E75 enlarges along the source direction. The exact declared tangents retain positive sub-mm straight spans; an overlap is still refused. Imported geometry and the reviewed restraints are not solver certification.
+
+The production equilibrium guard is unchanged. The BM4_L mechanical diagnostic assembled 30 reviewed stations (29 two-way vertical holds and one fixed anchor), four tapers and 12 arcs. The unaccepted numerical outputs do not establish CAESAR agreement. Do not use them as final loads or code stress results.

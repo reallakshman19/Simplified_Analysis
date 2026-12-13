@@ -237,6 +237,17 @@ export function uxmlToCanonical(text, { verticalAxis = 'Z', graph: parsedGraph }
   for(const s of segments){
     const component=byId.get(s.sourceComponentId);
     const result=uxmlStiffness(component,s,pieceCounts.get(component.id),dist(sourceNodes.get(s.startNodeId),sourceNodes.get(s.endNodeId)));
+    const taper=component.derived?.engineeringGeometry?.directedReducer;
+    if(taper){
+      const t=topology.get(component.id);
+      const {outletOdMm:od,outletWallMm:wall}=taper;
+      if(taper.version===1&&taper.source==='CAESAR_ACCDB'&&s.type==='REDUCER-CONCENTRIC'&&pieceCounts.get(component.id)===1&&
+        taper.from===t?.i&&taper.to===t?.j&&['DECLARED','UNIQUE_MATCHING_DOWNSTREAM'].includes(taper.wallBasis)&&
+        Number.isFinite(od)&&Number.isFinite(wall)&&wall>0&&od>2*wall){
+        s.meta.sourceReducer={...taper,sourceId:s.id,startNode:s.startNodeId,endNode:s.endNodeId,
+          inletOdMm:s.meta.od_mm,inletWallMm:s.meta.wall_mm,spanMm:dist(sourceNodes.get(s.startNodeId),sourceNodes.get(s.endNodeId))};
+      }else notes.text.push(component.id+': invalid directed reducer; outlet section not applied.');
+    }
     if(result?.value)s.meta.sourceStiffness=result.value;
     else if(result?.warning)notes.text.push(component.id+': '+result.warning);
   }

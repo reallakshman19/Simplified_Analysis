@@ -51,7 +51,12 @@ export async function convertBm4lAccdb(bytes, lfeaCheckout) {
    if(red){
     const r=red.rawAttributes;
     type='REDUCER-CONCENTRIC';
-    Object.assign(physical,{reducerSmallOdMm:r.DIAMETER2,reducerSmallWallThicknessMm:r.THICKNESS2});
+    // Native LFEA resolves a zero THICKNESS2 only from one connected, matching-OD downstream member.
+    const outlet=seg.meta.reducer;
+    assert.ok(outlet?.toOuterDiameter>2*outlet?.toWallThickness&&outlet.toWallThickness>0,seg.id+': invalid resolved reducer outlet');
+    Object.assign(physical,{directedReducer:{version:1,source:'CAESAR_ACCDB',from:seg.startNodeId,to:seg.endNodeId,
+      outletOdMm:outlet.toOuterDiameter*1e3,outletWallMm:outlet.toWallThickness*1e3,sourceOutletWallMm:r.THICKNESS2,
+      wallBasis:r.THICKNESS2>0?'DECLARED':'UNIQUE_MATCHING_DOWNSTREAM'}});
    }
    if(type==='FLANGE'&&!a.rigid)type='PIPE';
    const data={'ACCDB-SOURCE-RECORD':JSON.stringify(acc),'ACCDB-NODE-I':seg.startNodeId,'ACCDB-NODE-J':seg.endNodeId,

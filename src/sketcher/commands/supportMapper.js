@@ -146,13 +146,14 @@ function checkedNumber(v,name){
   if(typeof v!=='number'||!Number.isFinite(v)||v<0)throw Error(name+' must be a finite non-negative number or blank.');
   return v;
 }
-const anchorFields=new Set(['kind','frame','direction','unilateral','gap','friction','stiffness']);
+const anchorFields=new Set(['kind','frame','direction','unilateral','gap','friction','stiffness','sourceType']);
 function explicitlyFixedAnchor(row){
   const source=row.declared;
   // Authoritative six-DOF UXML record only. A vendor label or unknown
   // companion property (for example a coupled reference node) is not this law.
   return row.format==='uxml'&&source?.kind==='ANCHOR'&&source.frame==='GLOBAL'&&
-    source.direction==null&&(source.unilateral==null||source.unilateral===false)&&Object.keys(source).every(k=>anchorFields.has(k));
+    source.direction==null&&(source.unilateral==null||source.unilateral===false)&&
+    (source.sourceType==null||source.sourceType==='ANC')&&Object.keys(source).every(k=>anchorFields.has(k));
 }
 function proposal(row,override){
   if(!row.live)throw Error('Attach this source support to a live pipe before assigning it.');
@@ -174,10 +175,14 @@ function proposal(row,override){
   const magnitude=Array.isArray(direction)?Math.hypot(...direction):0;
   if(magnitude>0)direction=direction.map(x=>x/magnitude);
   const axis=cardinal(direction),restraint=Object.fromEntries(flags.map(f=>[f,false]));
-  let supportType;
+  let supportType,bilateralVerticalAxis;
   if(k==='REST'){
-    if(sense!=='one-way'||!direction||dot(direction,vertical)<1-1e-8||stiffness!==null)
-      throw Error('Only a one-way rest aligned with +project up, without an explicit stiffness, transfers to this solver.');
+    if(!direction||dot(direction,vertical)<1-1e-8||stiffness!==null||!['one-way','two-way'].includes(sense))
+      throw Error('A rest must be aligned with +project up and have a declared sense without an explicit stiffness.');
+    if(sense==='two-way'){
+      if(gap_mm>0||frictionFactor>0)throw Error('A two-way hold cannot apply a gap or friction in this solver. If the load case disables friction, explicitly set Friction to 0 in the override; the original source stays unchanged.');
+      bilateralVerticalAxis=row.upAxis;
+    }
     supportType='support';restraint[row.upAxis.toLowerCase()]=true;
   }else if(['GUIDE','LINESTOP'].includes(k)){
     const alignment=direction&&tangent?Math.abs(dot(direction,tangent)):null;
@@ -196,7 +201,8 @@ function proposal(row,override){
     if(!override||!(stiffness>0)||gap_mm!==null||frictionFactor!==null)throw Error('Specify an explicit positive vertical spring rate without a gap or friction.');
     supportType='spring';restraint[row.upAxis.toLowerCase()]=true;
   }else throw Error('No supported restraint was selected.');
-  return {kind:k,supportType,restraint,frictionFactor,gap_mm,spring_N_per_mm:k==='SPRING'?stiffness:null};
+  return {kind:k,supportType,restraint,frictionFactor,gap_mm,spring_N_per_mm:k==='SPRING'?stiffness:null,
+    ...(bilateralVerticalAxis?{bilateralVerticalAxis}:{})};
 }
 
 export function createSupportDecision(row,action,override=null){
@@ -231,7 +237,7 @@ export function applyReviewedSupports(state,upAxis){
       const combined=combine(assignments);
       const {kind:_kind,...result}=combined;
       const receipts=accepted.map((r,i)=>({recordId:r.recordId,row:r.index+1,action:r.decision.action,kind:assignments[i].kind,
-        held:flags.filter(f=>assignments[i].restraint[f]),evidence:r.hit??null,override:r.decision.override??null}));
+        held:flags.filter(f=>assignments[i].restraint[f]),sense:r.sense,sourceValues:r.values,evidence:r.hit??null,override:r.decision.override??null}));
       if(next===state.nodes)next={...state.nodes};
       next[nodeId]={...state.nodes[nodeId],...result,supportTag:row.label,
         meta:{...state.nodes[nodeId].meta,supportMappingReceipts:receipts}};
@@ -255,7 +261,8 @@ function combine(assignments){
   }
   const rest=assignments.find(a=>a.kind==='REST');
   return {kind:'COMPOUND',supportType:'support',restraint:restraints,
-    frictionFactor:rest?.frictionFactor??null,gap_mm:rest?.gap_mm??null,spring_N_per_mm:null};
+    frictionFactor:rest?.frictionFactor??null,gap_mm:rest?.gap_mm??null,spring_N_per_mm:null,
+    ...(rest?.bilateralVerticalAxis?{bilateralVerticalAxis:rest.bilateralVerticalAxis}:{})};
 }
 
 // Show the constraint which would be transferred, never mutate the model here.

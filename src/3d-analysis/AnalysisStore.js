@@ -755,6 +755,7 @@ export const useAnalysisStore = create((set, get) => ({
               restraint: explicitFlags(node.restraint || nodeProps.restraint || {}),
               spring_N_per_mm: node.spring_N_per_mm ?? nodeProps.spring_N_per_mm ?? null,
               gap_mm: node.gap_mm ?? nodeProps.gap_mm ?? null,
+              ...(node.bilateralVerticalAxis?{bilateralVerticalAxis:node.bilateralVerticalAxis}:{}),
               supportTag: textOrEmpty(node.supportTag || nodeProps.supportTag),
               rawProperties: { ...nodeProps, ...(node.meta?{sketcherSourceMeta:structuredClone(node.meta)}:{}) },
               ...(node.sourceComponentUid?{sourceComponentUid:node.sourceComponentUid}:{}),

@@ -25,6 +25,7 @@ import {pcdStationAudit} from './pcdStationAudit.js';
 import {applySourceMechanics} from './pcdSourceMechanics.js';
 import {bindSourceStiffness,sourceStiffnessCases} from './pcdSourceStiffness.js';
 import { elbowArcs } from './pcdArcs.js';
+import {bindDirectedReducer} from './pcdDirectedReducer.js';
 import { caseRows, displacements, memberSections } from './pcdLoadCaseRows.js';
 
 export const LOAD_CASES_METHOD_ID = 'SL-F-PCD-PIPING-LOAD-CASES';
@@ -37,7 +38,7 @@ const CONTACT_TYPES = new Set(['rest', 'support', 'guide']);
 export const CASE_LABELS = Object.freeze({ SUS: 'SUS: weight', OPE: 'OPE: weight + heat', OCC: 'OCC: weight + g-load' });
 
 const lower = (v) => String(v || '').toLowerCase();
-const isContact = (s, v) => CONTACT_TYPES.has(lower(s.type)) && s.restraint?.[v] === true && !(s.spring_N_per_mm > 0);
+const isContact = (s, v) => CONTACT_TYPES.has(lower(s.type)) && s.restraint?.[v] === true && !(s.spring_N_per_mm > 0) && s.bilateralVerticalAxis!==v.toUpperCase();
 
 /** Frame input with rests as contacts, and the PCD case list. Plain data. */
 export function loadCaseInput(model = {}, { verticalAxis = 'Z', params = {}, movements_in = {}, occasional = null, pressure_MPa = 0, code = null, elbows = 'ARCS', useMemberProcess = false, componentStiffnessChoices = {}, sourceMechanics = null, twoWayRests = false, solverId = 'piping-load-cases' } = {}) {
@@ -72,6 +73,7 @@ export function loadCaseInput(model = {}, { verticalAxis = 'Z', params = {}, mov
     ...(!useMemberProcess?{modulusMPa:E_MPa,thermalStrain,pressure}:{}),
   };
   let geometry = { ...input.geometry, nodes }, corners = new Map();
+  const reducerIds=new Set((model.segments??[]).filter(s=>s.sourceReducer).map(s=>s.id));
   const processMissing=[];
   if(useMemberProcess){
     const members=new Map((model.segments??[]).map(s=>[s.id,s]));
@@ -97,12 +99,16 @@ export function loadCaseInput(model = {}, { verticalAxis = 'Z', params = {}, mov
   if (elbows !== 'CHORDS') {
     // A corner with a support, movement or point mass stays sharp (S6c, pcdArcs.js).
     const keep = new Set(nodes.filter((n) => Object.values(n.meta.sketcherSupport?.restraint || {}).some(Boolean) || n.meta.springs || n.meta.massKg > 0 || nodeOverrides[n.id]).map((n) => n.id));
-    for(const s of geometry.segments)if(s.meta.sourceStiffness||s.meta.stiffnessOnly){keep.add(s.startNodeId);keep.add(s.endNodeId);}
+    for(const s of geometry.segments)if(s.meta.sourceStiffness||s.meta.stiffnessOnly||reducerIds.has(s.id)){keep.add(s.startNodeId);keep.add(s.endNodeId);}
     const arcs = elbowArcs(geometry, { keep, fitting: model.fittingData || {},
       sourceElbows:useMemberProcess?sourceElbows:null,installationF:params.installTemp_F });
     if(useMemberProcess&&sourceElbows.size===0)notes.push('No declared elbow tangents loaded. The source member case keeps sharp corners; reimport UXML to recover any available elbow evidence.');
     ({ geometry, corners } = arcs);
     notes.push(...arcs.notes);
+  }
+  if(useMemberProcess&&solverId==='piping-load-cases'){
+    const members=new Map((model.segments??[]).map(s=>[s.id,s]));
+    geometry={...geometry,segments:geometry.segments.map(s=>bindDirectedReducer(s,members.get(s.id),notes))};
   }
   const built = { ...input, solverId, geometry, corners, cases, ranges: [], baseSettings, contactSupports, E_MPa, thermalStrain, notes, useMemberProcess, processMissing };
   const setup = codeSetup(model, built, code);
@@ -201,8 +207,9 @@ export function solvePcdLoadCases(model = {}, options = {}) {
     };
   }
   if(input.useMemberProcess&&out.memberProcess){
-    out.memberProcess.solverKnownGravityWeight_N=[...input.geometry.segments,...input.geometry.nodes]
-      .reduce((mass,item)=>mass+(item.meta.massKg??0),0)*G_MM_S2/1000;
+    const actualMassKg=cold.results.totalMassKg;
+    out.memberProcess.solverKnownGravityWeight_N=(Number.isFinite(actualMassKg)?actualMassKg:
+      [...input.geometry.segments,...input.geometry.nodes].reduce((mass,item)=>mass+(item.meta.massKg??0),0))*G_MM_S2/1000;
     out.memberProcess.elbows=input.geometry.segments.filter(s=>s.meta.elbow?.sourceElbowId)
       .map(s=>({id:s.meta.elbow.sourceElbowId,solverMemberId:s.id,radius_mm:s.meta.elbow.radius_mm,
         angle_deg:s.meta.elbow.angle_deg,tangentNodeIds:[s.startNodeId,s.endNodeId],pressure_MPa:s.meta.pressure.internalMPa,
