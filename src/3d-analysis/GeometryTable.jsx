@@ -1,6 +1,6 @@
 import {useAppStore} from '../store/appStore.js';
 import {lengthToDisplay,lengthFromDisplay} from '../core/geometry/projectFrame.js';
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { ChevronDown } from 'lucide-react';
 import { useAnalysisStore } from './AnalysisStore';
 import { SUPPORT_KINDS, supportKind } from './model/supportPresets.js';
@@ -28,6 +28,14 @@ function Cell({ testId, value, digits = 1, onCommit, width = 'w-20' }) {
   );
 }
 
+const SOURCE_HEADINGS = ['Thermal strain (µε)', 'E (GPa)', 'G (GPa)', 'Poisson ratio'];
+const sourceNumber = (v,d) => Number.isFinite(v) ? f(v,d) : '—';
+
+function SourceCells({ row }) {
+  const values = row ? [sourceNumber(row.strain*1e6,2),sourceNumber(row.E_MPa/1000,3),sourceNumber(row.G_MPa/1000,3),sourceNumber(row.poisson,4)] : ['—','—','—','—'];
+  return values.map((value,i)=><td key={SOURCE_HEADINGS[i]} className="ws-td font-mono whitespace-nowrap">{value}</td>);
+}
+
 export default function GeometryTable() {
   const unit=useAppStore(s=>s.projectFrame.lengthUnit),display=v=>lengthToDisplay(v,unit),internal=v=>lengthFromDisplay(v,unit);
   const digits=unit==='in'?4:1;
@@ -38,12 +46,28 @@ export default function GeometryTable() {
   const updateSegmentProperty = useAnalysisStore((s) => s.updateSegmentProperty);
   const setSelectedNode = useAnalysisStore((s) => s.setSelectedNode);
   const toggleSegmentSelection = useAnalysisStore((s) => s.toggleSegmentSelection);
+  const profile = useAnalysisStore(s=>s.loadCases?.sourceMechanics?.profile);
+  const useProfile = useAnalysisStore(s=>s.loadCases?.sourceMechanics?.useProfile===true);
+  const profileRows = useMemo(()=>{
+    const pieces = new Map(segments.map(s=>[s.id,s]));
+    const byPiece = new Map(), extra = [];
+    for(const row of profile?.rows??[]){
+      const piece=pieces.get(row.id);
+      const source=piece?.rawProperties?.sourceProcess;
+      const sameFile=!profile.sourceSha256||(source?.accdbSha256===profile.sourceSha256&&source?.sourceComponentId===row.identity?.[3]);
+      if(piece&&sameFile&&piece.material===row.material)byPiece.set(piece.id,row);
+      else extra.push(row);
+    }
+    return {byPiece,extra};
+  },[segments,profile]);
+  const [showSource,setShowSource]=useState(true);
   const [view, setView] = useState('nodes');
   const [open, setOpen] = useState(false);
   const [page, setPage] = useState(0);
   const ids = Object.keys(nodes);
   if (!ids.length) return null;
   const renderRows = open || Math.max(ids.length, segments.length) <= ROWS_PER_PAGE;
+  const sourceVisible=view==='pieces'&&!!profile&&showSource;
   const total = view === 'nodes' ? ids.length : segments.length;
   const lastPage = Math.max(0, Math.ceil(total / ROWS_PER_PAGE) - 1);
   const currentPage = Math.min(page, lastPage);
@@ -63,6 +87,9 @@ export default function GeometryTable() {
           <button key={v} type="button" data-testid={`3d-simplified-geometry-view-${v}`} onClick={() => { setView(v); setPage(0); }}
             className={`ws-btn ws-btn-sm ${view === v ? 'ws-btn-primary' : ''}`}>{v === 'nodes' ? 'Nodes' : 'Pieces'}</button>
         ))}
+        {view==='pieces'&&profile&&<label className="ml-1 flex items-center gap-1">
+          <input type="checkbox" data-testid="3d-geometry-source-columns" checked={showSource} onChange={e=>setShowSource(e.target.checked)}/> Imported source values
+        </label>}
         {lastPage > 0 && <>
           <button type="button" className="ws-btn ws-btn-sm" aria-label="Previous geometry page" disabled={currentPage === 0}
             onClick={() => setPage(currentPage - 1)}>‹</button>
@@ -71,6 +98,9 @@ export default function GeometryTable() {
             onClick={() => setPage(currentPage + 1)}>›</button>
         </>}
       </div>
+      {sourceVisible&&<p data-testid="3d-geometry-source-note" className="mt-1.5 text-[11px] text-slate-300">
+        Read-only profile values. {useProfile?'Selected in Params; the run checks the source model before applying them.':'Not enabled in Params.'} Scroll the table right to see all four columns.
+      </p>}
       <div className="ws-table-wrap max-h-72 mt-1.5">
         {view === 'nodes' ? (
           <table className="ws-table">
@@ -97,7 +127,7 @@ export default function GeometryTable() {
           </table>
         ) : (
           <table className="ws-table">
-            <thead><tr><th className="ws-th">Piece</th><th className="ws-th">From</th><th className="ws-th">To</th><th className="ws-th">Type</th><th className="ws-th">L {unit}</th><th className="ws-th">OD {unit}</th><th className="ws-th">Wall {unit}</th><th className="ws-th">Material</th></tr></thead>
+            <thead><tr><th className="ws-th">Piece</th><th className="ws-th">From</th><th className="ws-th">To</th><th className="ws-th">Type</th><th className="ws-th">L {unit}</th><th className="ws-th">OD {unit}</th><th className="ws-th">Wall {unit}</th><th className="ws-th">Material</th>{sourceVisible&&SOURCE_HEADINGS.map(h=><th key={h} scope="col" className="ws-th whitespace-nowrap">{h}</th>)}</tr></thead>
             <tbody>
               {segments.slice(firstRow, firstRow + ROWS_PER_PAGE).map((s) => (
                 <tr key={s.id} data-testid={`3d-simplified-geometry-piece-${s.id}`}>
@@ -113,12 +143,21 @@ export default function GeometryTable() {
                       onBlur={(e) => { const m = e.target.value.trim(); if (m && m !== s.material) updateSegmentProperty(s.id, { material: m }); }}
                       onKeyDown={(e) => { if (e.key === 'Enter') e.target.blur(); }} />
                   </td>
+                  {sourceVisible&&<SourceCells row={profileRows.byPiece.get(s.id)}/>}
                 </tr>
               ))}
             </tbody>
           </table>
         )}
       </div>
+      {sourceVisible&&profileRows.extra.length>0&&<details data-testid="3d-geometry-source-extra" className="mt-2 text-[11px]">
+        <summary className="cursor-pointer text-sky-300">Other source rows ({profileRows.extra.length})</summary>
+        <p className="my-1 text-slate-300">Solver-only elbows or records without a matching geometry piece are listed separately.</p>
+        <div className="ws-table-wrap max-h-48"><table className="ws-table" aria-label="Other source mechanics rows">
+          <thead><tr><th className="ws-th" scope="col">Source element</th>{SOURCE_HEADINGS.map(h=><th key={h} scope="col" className="ws-th whitespace-nowrap">{h}</th>)}</tr></thead>
+          <tbody>{profileRows.extra.map(r=><tr key={r.id} data-testid="3d-geometry-source-extra-row"><th scope="row" className="ws-td whitespace-nowrap text-left" title={r.id}>{r.owner}</th><SourceCells row={r}/></tr>)}</tbody>
+        </table></div>
+      </details>}
       </>}
     </details>
   );

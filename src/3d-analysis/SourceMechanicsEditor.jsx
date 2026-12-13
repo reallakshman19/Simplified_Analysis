@@ -17,7 +17,6 @@ export default function SourceMechanicsEditor({value, active, onEdit}) {
       set({profile,useProfile:false,useTees:false,useFrameBasis:false});
     }catch{setError('Invalid source mechanics file. The previous settings were kept.');}
   };
-  const rows=m.profile?[...new Map(m.profile.rows.map(r=>[r.owner,r])).values()]:[];
   return <details data-testid="3d-source-mechanics" className="border border-slate-700 rounded p-2 text-[11px]">
     <summary className="cursor-pointer font-semibold">Source mechanics</summary>
     <div className="mt-2 space-y-2">
@@ -44,11 +43,7 @@ export default function SourceMechanicsEditor({value, active, onEdit}) {
           <p>Applies straight-pipe shear and the imported stiffness for {m.profile.frameBasis.arcs.length} elbows together. Requires friction-off restraints, Bourdon translation + bend opening, pressure-corrected elbow flexibility and any listed tee conditions. Reducers and source rigid bodies are unchanged.</p>
         </>}
         <button type="button" className="ws-btn" onClick={()=>set({profile:null,useProfile:false,useTees:false,useFrameBasis:false})}>Remove profile</button>
-        <div className="overflow-auto max-h-48"><table aria-label="Imported element mechanical properties" className="w-full text-left">
-          <thead className="sticky top-0 bg-slate-900"><tr><th>Element</th><th>Thermal strain (µε)</th><th>E (GPa)</th><th>G (GPa)</th><th>Poisson</th></tr></thead>
-          <tbody>{rows.map(r=><tr key={r.owner} className="border-t border-slate-700"><td>{r.owner}</td><td>{(r.strain*1e6).toFixed(2)}</td><td>{(r.E_MPa/1000).toFixed(3)}</td><td>{(r.G_MPa/1000).toFixed(3)}</td><td>{r.poisson}</td></tr>)}</tbody>
-        </table></div>
-        <p>Review before enabling. A changed model or installation temperature invalidates the profile. The calculated report records whether it applied.</p>
+        <p>Review imported values in Model &amp; Screening → Geometry table → Pieces before enabling. A changed model or installation temperature invalidates the profile. The calculated report records whether it applied.</p>
       </>}
     </fieldset>
     </div>
