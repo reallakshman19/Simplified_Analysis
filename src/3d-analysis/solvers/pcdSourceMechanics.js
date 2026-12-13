@@ -59,6 +59,13 @@ export function applySourceMechanics(input, raw, installationF) {
     if(tees.size)input.notes.push('Applied '+tees.size+' source tee end conditions. Tee-specific code stress is not established at the relocated branch end.');
     if(teeMisses.length)input.notes.push('Source tee conditions not applied at '+teeMisses.join(', ')+': source model or thermal custody differs. Original topology retained.');
   }
+  const frameRows=new Map(settings.profile?.frameBasis?.arcs.map(row=>[row.owner,row]));
+  const frameApplied=!!settings.useFrameBasis&&eligible&&input.contactSupports?.size===0&&
+    settings.pressure==='TRANSLATION_AND_ROTATION'&&settings.bend==='APP_D_PRESSURE'&&
+    (!settings.profile.tees?.length||tees.size===settings.profile.tees.length);
+  const straight=s=>s.type==='PIPE'&&!s.meta.arc&&!s.meta.sourceStiffness&&!s.meta.stiffnessOnly&&s.meta.rigid!==true;
+  if(settings.useFrameBasis&&!frameApplied)input.notes.push('Source frame stiffness not applied: requires the matching source model, friction-off restraints, the source pressure settings and the listed tee conditions.');
+  if(frameApplied)input.notes.push('Applied the reviewed source frame stiffness: shear in straight pipe and effective stiffness on declared elbow arcs. Reducers and source rigid bodies are unchanged.');
   const audit = {
     pressure:settings.pressure ?? 'CLOSED_END_EXTENSION',
     bend:settings.bend ?? 'LEGACY_UNPRESSURIZED',
@@ -66,6 +73,9 @@ export function applySourceMechanics(input, raw, installationF) {
     profileSource:settings.profile?.source ?? null,
     ...(file?{profileScope:settings.profile.scope,sourceSha256:settings.profile.sourceSha256}:{}),
     appliedRows:eligible?rows.size:0, bends:[],
+    ...(settings.profile?.frameBasis?{frameStatus:frameApplied?'APPLIED':settings.useFrameBasis?'INCOMPATIBLE':'NOT_SELECTED',
+      frameSource:settings.profile.frameBasis.source,frameStraightCount:frameApplied?input.geometry.segments.filter(straight).length:0,
+      frameBendCount:frameApplied?frameRows.size:0}:{}),
     ...(settings.profile?.tees?{teeStatus:settings.useTees?(teeMisses.length?(tees.size?'PARTIAL':'MODEL_MISMATCH'):'APPLIED'):'NOT_SELECTED',tees:[...tees.values()],teeMisses}:{}),
   };
   if(settings.useProfile&&!eligible)input.notes.push('Source mechanics profile not applied: its element geometry, process inputs or installation temperature no longer match. The project material curves are used.');
@@ -84,6 +94,8 @@ export function applySourceMechanics(input, raw, installationF) {
       Object.assign(meta,{thermalStrain:r.strain,modulusMPa:r.E_MPa,shearModulusMPa:r.G_MPa,poisson:r.poisson});
     }
     if(tees.has(s.id))meta.sourceTeeEnd=tees.get(s.id);
+    if(frameApplied&&straight(s))meta.sourceStraightPipeShear=true;
+    if(frameApplied&&meta.arc&&frameRows.has(meta.elbow?.sourceElbowId))meta.sourceArcDiscretization=frameRows.get(meta.elbow.sourceElbowId);
     const e=meta.elbow,p=meta.pressure?.internalMPa;
     if(settings.bend && e?.sourceElbowId && Number.isFinite(p) && p>=0){
       const E=resolveMemberConstitutive({...s,meta},input.baseSettings).E;

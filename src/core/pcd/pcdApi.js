@@ -24,12 +24,13 @@ export {
 } from '../../vendors/pcd/src/engine/equipment/wrench3d.js';
 export { settingsFor as pcdCaseSettings } from '../../vendors/pcd/src/engine/frame/caseExecution.js';
 export { resolveMemberConstitutive as resolvePcdMemberConstitutive } from '../../vendors/pcd/src/engine/project/resolvedMemberProperties.js';
+export {localStiffness3d as pcdLocalStiffness3d} from '../../vendors/pcd/src/engine/frame/stiffness3d.js';
 export { circularSection as pcdCircularSection } from '../../vendors/pcd/src/engine/props/sectionProps.js';
 export { resolveFlangePressureBasis } from '../../vendors/pcd/src/engine/props/catalogBridge.js';
 
 export { createPipeDataDb, fromCsv, enrichWithPipeData, resolveConnectivity, toCanonicalGeometry, fromUxmlXml, toUxmlXml };
 
-export const PCD_UPSTREAM = Object.freeze({ repo: 'reallakshman19/PipeComponentData', commit: 'e9d30b282cbd29730d85e04a4205ed5cf9d6e249' });
+export const PCD_UPSTREAM = Object.freeze({ repo: 'reallakshman19/PipeComponentData', commit: '1cd0a91ee33e0b48cade8ce398b3bac1bc701e19' });
 
 let engine = null;
 const pcdEngine = () => (engine ??= createDefaultEngine());

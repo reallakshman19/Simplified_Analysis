@@ -35,14 +35,16 @@ export function axesTransform3d(delta,planeNormal=null) {
   return { R, T };
 }
 
-export function localStiffness3d(L, EA, EI, GJ, bending=null, directional=null) {
+export function localStiffness3d(L, EA, EI, GJ, bending=null, directional=null, shear=null) {
   const k = matrix(12);
   for (const [i, j, v] of [[0, 6, EA / L], [3, 9, GJ / L]]) {
     k[i][i] += v; k[j][j] += v; k[i][j] -= v; k[j][i] -= v;
   }
   const planes = [[[1,5,7,11],[1,1,1,1],directional?.EIz??EI],[[2,4,8,10],[1,-1,1,-1],directional?.EIy??EI]];
   for(const [idx,sign,D] of planes){
-    const b=12*D/L**3,c=6*D/L**2,d=4*D/L,e=2*D/L;
+    const effectiveShear=idx[0]===1?shear?.GAy_N:shear?.GAz_N;
+    const phi=effectiveShear==null?0:12*D/(effectiveShear*L*L),den=1+phi;
+    const b=12*D/(den*L**3),c=6*D/(den*L**2),d=(4+phi)*D/(den*L),e=(2-phi)*D/(den*L);
     const kb=bending?taperedBendingStiffness(L,bending):[[b,c,-b,c],[c,d,-c,e],[-b,-c,b,-c],[c,e,-c,d]];
     for(let i=0;i<4;i++)for(let j=0;j<4;j++)k[idx[i]][idx[j]]+=kb[i][j]*sign[i]*sign[j];
   }
@@ -91,4 +93,15 @@ export function resolveSegmentMechanics(seg, L, settings = {}) {
     }
   }
   return {...physical,flex,EA,EI,GJ,directional,bending:taper?.bending??null,mass,materialWarnings:[...physical.materialWarnings,...bodyWarnings]};
+}
+
+export function sourceElasticStiffness(member, length, mech) {
+  const arc=member.meta?.sourceArcChord;
+  if(arc){
+    const {EA_N,GJ_Nmm2,EIy_Nmm2,EIz_Nmm2,GAy_N,GAz_N}=arc;
+    if(![EA_N,GJ_Nmm2,EIy_Nmm2,EIz_Nmm2,GAy_N,GAz_N].every(x=>Number.isFinite(x)&&x>0))throw Error(member.id+': invalid source elbow rigidities.');
+    return localStiffness3d(length,EA_N,EIy_Nmm2,GJ_Nmm2,null,{EIy:EIy_Nmm2,EIz:EIz_Nmm2},{GAy_N,GAz_N});
+  }
+  const shear=member.type==='PIPE'&&!mech.bending&&member.meta?.sourceStraightPipeShear===true?mech.G*mech.sec.A/2:null;
+  return localStiffness3d(length,mech.EA,mech.EI,mech.GJ,mech.bending,mech.directional,shear==null?null:{GAy_N:shear,GAz_N:shear});
 }

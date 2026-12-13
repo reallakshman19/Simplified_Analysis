@@ -17,12 +17,12 @@ import { prepareComponentMesh } from './componentMesh.js';
 import { isRigid,rigidWeight,solveRigidReduced,appendExplicitRigidLinks } from './rigidLinks.js';
 import { GRAVITY_MM_S2, UNIT_CONTRACTS } from '../units.js';
 import { addSparse, sparseMatrix } from './sparseLdl.js';
-import { axesTransform3d, cross, dot, localConsistentLoads, localStiffness3d, matMul, matrix, mv, resolveSegmentMechanics, transpose, zeros } from './stiffness3d.js';
+import { axesTransform3d, cross, dot, localConsistentLoads, sourceElasticStiffness, matMul, matrix, mv, resolveSegmentMechanics, transpose, zeros } from './stiffness3d.js';
 import { recoverFrameMembers } from './frameMemberResults.js';
 import { resolvePressureThrusts } from './pressureThrust.js';
 import {DOF_KEYS,modelRestraint as restraintOf} from './supportPresets.js';
 function solvePreparedSpatialFrame(geometry, settings = {}) {
-  const warnings = ['Linear elastic 3D Euler-Bernoulli members; contact/friction is quasi-static (single increment or explicitly selected load path); no piping code stress checks.'];
+  const warnings = ['Linear elastic 3D frame (Euler-Bernoulli unless source shear is selected); contact/friction is quasi-static (single increment or explicitly selected load path); no piping code stress checks.'];
   const nodes = geometry.nodes || [];
   const segments = geometry.segments || [];
   const index = new Map(nodes.map((n, i) => [n.id, i]));
@@ -68,7 +68,7 @@ function solvePreparedSpatialFrame(geometry, settings = {}) {
     warnings.push(...mech.materialWarnings.map(message => `${s.id}: ${message}`),...mech.pressureWarnings.map(w=>s.id+': '+w));incompletePressure ||= mech.pressureIncomplete;
     const { R, T } = axesTransform3d(delta,branch?.planeNormal??s.meta?.localPlaneNormal);
     const TT = transpose(T);
-    let kl = localStiffness3d(elasticLength, mech.EA, mech.EI, mech.GJ,mech.bending,mech.directional);
+    let kl = sourceElasticStiffness(s, elasticLength, mech);
     massKg += mech.mass.totalKg;
 
     const wind=distributedWindLoad(s,delta,settings);warnings.push(...wind.warnings);incompleteWind ||= wind.incomplete===true;

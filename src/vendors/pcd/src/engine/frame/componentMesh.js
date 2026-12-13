@@ -47,12 +47,15 @@ export function prepareComponentMesh(geometry,settings={}){
    if(norm(sub(at(1),xyz(b)))>Math.max(1e-5,R*1e-7))throw Error('Arc end does not agree with centre, axis and sweep on '+s.id);
    const maxAngle=meta.arcMaxAngleDeg??settings.arcMaxAngleDeg??5;
    if(!Number.isFinite(maxAngle)||maxAngle<=0||maxAngle>45)throw Error('Arc mesh angle must be in (0,45] degrees.');
-   const count=Math.max(2,Math.ceil(Math.abs(arc.sweepRad)*180/Math.PI/maxAngle));
+   const accepted=meta.sourceArcDiscretization;
+   const count=accepted?.chordCount??Math.max(2,Math.ceil(Math.abs(arc.sweepRad)*180/Math.PI/maxAngle));
+   if(!Number.isInteger(count)||count<2)throw Error('Invalid source arc subdivision on '+s.id);
    if(count>4096)throw Error('Arc mesh exceeds 4096 members; increase mesh angle.');
    const factor=fitting.scalarFlexibility,df=fitting.factors??undefined,sif=fitting.scalarSif;
    const lengthMm=R*Math.abs(arc.sweepRad);
    if(meta.rigidEndOffsetsMm?.some(v=>v!==0)){warnings.push(s.id+': rigid end offsets on curved members not represented; arc retained.');incompleteMass=true;}
    let center=null;if(hasExplicitCenter(meta)){const f=meta.massCenter?.positionFraction??meta.massCenterFraction??settings.rigidMassCenterFraction??.5,tangent=mul(cross(n,sub(at(f),c)),Math.sign(arc.sweepRad));center=centerDefinition({...s,meta:{...meta,localPlaneNormal:n}},tangent,settings);}
+   if(accepted&&center)throw Error('A source arc stiffness profile cannot be applied with a separate interior mass station on '+s.id);
    const cuts=[...Array.from({length:count+1},(_,i)=>i/count),...(center?[center.fraction]:[])].sort((a,b)=>a-b).filter((t,i,a)=>i===0||t-a[i-1]>1e-12);
    const nodesAt=cuts.map((t,i)=>i===0?s.startNodeId:i===cuts.length-1?s.endNodeId:makeNode(s.id+'::arc-node:'+i,at(t)));
    const centerMass=center?massForSegment(s,lengthMm,settings):null,dry=centerMass?.steelKg??0;
@@ -60,7 +63,7 @@ export function prepareComponentMesh(geometry,settings={}){
    const children=[],stations=[];
    for(let i=1;i<cuts.length;i++){
     const fraction=cuts[i]-cuts[i-1],id=makeMember(s.id+'::arc:'+i);
-    const m={...meta,arc:undefined,...(settings.bourdonMode==='TRANSLATION_AND_ROTATION'&&meta.elbow?.sourceElbowId?{bourdonArc:{radial:u,normal:n,sweep:arc.sweepRad,from:cuts[i-1],to:cuts[i]}}:{}),localPlaneNormal:n,bendFactors:df,bendingFlexibility:factor,bendingStressFactor:sif,physicalLengthMm:lengthMm*fraction,massCenter:undefined,massCenterFraction:undefined,massCenterOffsetMm:undefined,inertiaKgMm2:undefined};
+    const m={...meta,arc:undefined,sourceArcDiscretization:undefined,...(accepted?{sourceArcChord:accepted.rigidity}:{}),...(settings.bourdonMode==='TRANSLATION_AND_ROTATION'&&meta.elbow?.sourceElbowId?{bourdonArc:{radial:u,normal:n,sweep:arc.sweepRad,from:cuts[i-1],to:cuts[i]}}:{}),localPlaneNormal:n,bendFactors:df,bendingFlexibility:factor,bendingStressFactor:sif,physicalLengthMm:lengthMm*fraction,massCenter:undefined,massCenterFraction:undefined,massCenterOffsetMm:undefined,inertiaKgMm2:undefined};
     if(center){m.massKg=0;m.dryMassUnavailable=centerMass?.dryMassKnown===false;delete m.massKgPerM;}else if(meta.massKg!=null)m.massKg=meta.massKg*fraction;
     segments.push({...s,id,startNodeId:nodesAt[i-1],endNodeId:nodesAt[i],type:'PIPE',meta:m});children.push(id);stations.push({childId:id,startMm:lengthMm*cuts[i-1],endMm:lengthMm*cuts[i],reversed:false,kind:'ELASTIC'});
    }

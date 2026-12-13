@@ -21,6 +21,19 @@ function normalizeTees(raw,ids){
   }
   return out;
 }
+export const SOURCE_FRAME_STIFFNESS_KEYS=Object.freeze(['EA_N','GJ_Nmm2','EIy_Nmm2','EIz_Nmm2','GAy_N','GAz_N']);
+function normalizeFrameBasis(raw, rows) {
+  if(!raw||raw.method!=='LFEA_TIMOSHENKO_V1'||!string(raw.source,300)||
+    !Array.isArray(raw.arcs)||!raw.arcs.length||raw.arcs.length>500)return null;
+  const owners=new Set(rows.filter(r=>r.identity?.[0]==='ELBOW').map(r=>r.owner)), arcs=[];
+  for(const a of raw.arcs){
+    if(!a||!owners.delete(a.owner)||!Number.isInteger(a.chordCount)||a.chordCount<2||a.chordCount>256||
+      !SOURCE_FRAME_STIFFNESS_KEYS.every(k=>finite(a.rigidity?.[k])&&a.rigidity[k]>0&&a.rigidity[k]<1e25)||
+      a.rigidity.EIy_Nmm2!==a.rigidity.EIz_Nmm2||a.rigidity.GAy_N!==a.rigidity.GAz_N)return null;
+    arcs.push({owner:a.owner,chordCount:a.chordCount,rigidity:Object.fromEntries(SOURCE_FRAME_STIFFNESS_KEYS.map(k=>[k,a.rigidity[k]]))});
+  }
+  return owners.size?null:{method:raw.method,source:raw.source.trim(),arcs};
+}
 export function normalizeMechanicsProfile(raw) {
   const file=raw?.schema===FILE_MECHANICS_SCHEMA;
   if (!raw || (!file&&raw.schema!==SOURCE_MECHANICS_SCHEMA) || !string(raw.source, 300) ||
@@ -42,8 +55,9 @@ export function normalizeMechanicsProfile(raw) {
     rows.push({id:r.id, owner:r.owner, material:r.material, witness:[...r.witness], ...(file?{identity:[...r.identity]}:{}), strain:r.strain, E_MPa:r.E_MPa, G_MPa:r.G_MPa, poisson:r.poisson});
   }
   const tees=file?normalizeTees(raw.tees,ids):[];
-  if(tees===null)return null;
-  return {schema:raw.schema, source:raw.source.trim(), ...(file?{sourceSha256:raw.sourceSha256,scope:raw.scope.trim()}:{}), installation_F:raw.installation_F, rows,...(tees.length?{tees}:{})};
+  const frameBasis=raw.frameBasis===undefined?null:file?normalizeFrameBasis(raw.frameBasis,rows):null;
+  if(tees===null||(raw.frameBasis!==undefined&&!frameBasis))return null;
+  return {schema:raw.schema, source:raw.source.trim(), ...(file?{sourceSha256:raw.sourceSha256,scope:raw.scope.trim()}:{}), installation_F:raw.installation_F, rows,...(tees.length?{tees}:{}),...(frameBasis?{frameBasis}:{})};
 }
 
 export function normalizeSourceMechanics(raw, notes = []) {
@@ -56,6 +70,7 @@ export function normalizeSourceMechanics(raw, notes = []) {
     ...(raw.bend === 'APP_D_PRESSURE' ? {bend:'APP_D_PRESSURE'} : {}),
     ...(profile ? {profile} : {}),
     ...(raw.useProfile === true && profile ? {useProfile:true} : {}),
+    ...(raw.useFrameBasis===true&&raw.useProfile===true&&profile?.frameBasis?{useFrameBasis:true}:{}),
     ...(raw.useTees===true&&raw.useProfile===true&&profile?.tees?.length?{useTees:true}:{}),
   };
 }
