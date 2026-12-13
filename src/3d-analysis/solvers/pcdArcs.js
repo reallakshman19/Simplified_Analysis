@@ -63,10 +63,16 @@ export function elbowArcs(geometry, { keep = new Set(), fitting = {} } = {}) {
     const theta = Math.PI - Math.acos(Math.max(-1, Math.min(1, dot(u1, u2))));
     if (theta < STRAIGHT_RAD) continue;
     const [a, b] = list.map((x) => x.s.meta.pipe);
+    const [m1,m2]=list.map(({s})=>s.meta);
+    const processMismatch=(m1.sourceProcess||m2.sourceProcess)&&[
+      [m1.tOperate,m2.tOperate],[m1.pressure?.internalMPa,m2.pressure?.internalMPa],
+      [m1.sourceCorrosionMm,m2.sourceCorrosionMm],[list[0].s.material,list[1].s.material],
+    ].some(([x,y])=>x!==y);
     const nps = npsOfOd(a.od_mm), R = longRadiusMm(nps);
     let why = null;
     if (keep.has(c)) why = 'a support, a movement or a point mass sits on the corner';
     else if (Math.abs(a.od_mm - b.od_mm) > 0.01 || Math.abs(a.wall_mm - b.wall_mm) > 0.01) why = 'the two pipes differ in size';
+    else if(processMismatch) why='the two members have different imported process inputs; the arc load cannot be assigned without its own source values';
     else if (!R) why = `OD ${a.od_mm} mm is not a standard NPS`;
     if (why) { notes.push(`Corner ${c}: ${why}, so it stays a sharp corner (chord).`); continue; }
     plan.push({ c, p, list, u1, u2, theta, R, T: R * Math.tan(theta / 2) });
@@ -89,6 +95,7 @@ export function elbowArcs(geometry, { keep = new Set(), fitting = {} } = {}) {
     const deg = (k.theta * 180) / Math.PI;
     arcs.push({
       id: `${k.c}~elbow`, type: 'ELBOW', startNodeId: ids[0], endNodeId: ids[1],
+      ...(k.list[0].s.material?{material:k.list[0].s.material}:{}),
       meta: {
         ...k.list[0].s.meta, massKg: (rate.get(k.list[0].s.id) + rate.get(k.list[1].s.id)) * k.T,
         arc: { centerMm: center, normal, sweepRad: k.theta },

@@ -37,6 +37,8 @@ export default function LoadCaseEditor({ isSI }) {
   const params = useAnalysisStore((s) => s.params);
   const loadCases = useAnalysisStore((s) => s.loadCases);
   const setLoadCases = useAnalysisStore((s) => s.setLoadCases);
+  const segments=useAnalysisStore(s=>s.segments);
+  const processMembers=segments.filter(s=>s.rawProperties?.sourceProcess?.format==='UXML');
   const prefer = isSI ? 'C' : 'F';
   const edit = (patch) => setLoadCases(patch, prefer);
   const { install, operating } = caseTemperatures(params, loadCases, prefer);
@@ -56,14 +58,14 @@ export default function LoadCaseEditor({ isSI }) {
       <div className="ws-card-header">
         <span>Load cases</span>
         <span className="font-mono text-[11px] text-emerald-300" data-testid="3d-simplified-case-exp-delta">
-          EXP ΔT: {deltaText(params.deltaT_F)}
+          {loadCases?.useMemberProcess?'PCD EXP: varies by member':`EXP ΔT: ${deltaText(params.deltaT_F)}`}
         </span>
       </div>
       <div className="p-3 space-y-2.5">
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
           <ValueWithUnit id="install" label="Install temperature" {...temp('install', install)} />
-          <ValueWithUnit id="operating" label="Operating temperature (OPE)" {...temp('operating', operating)} />
-          <ValueWithUnit id="pressure" label="Design pressure" value={pressure.value} unit={pressure.unit} units={PRESSURE_UNITS}
+          <ValueWithUnit id="operating" label="Global operating temperature (OPE)" {...temp('operating', operating)} />
+          <ValueWithUnit id="pressure" label="Global design pressure" value={pressure.value} unit={pressure.unit} units={PRESSURE_UNITS}
             onValue={(value) => edit({ pressure: { value } })}
             onUnit={(unit) => edit({ pressure: { value: fromPsig(toPsig(pressure), unit), unit } })} />
         </div>
@@ -87,13 +89,19 @@ export default function LoadCaseEditor({ isSI }) {
             </select>
           </label>
         </div>
+        {(processMembers.length>0||loadCases?.useMemberProcess)&&<div className="space-y-1 border border-slate-700 rounded p-2 text-[11px]">
+          <label className="flex items-center gap-2"><input type="checkbox" checked={loadCases?.useMemberProcess===true}
+            onChange={e=>edit({useMemberProcess:e.target.checked})} data-testid="3d-calc-source-member-process" />
+            <span>Use imported member temperatures and pressures (Load cases (PCD))</span></label>
+          <p>{processMembers.filter(s=>Number.isFinite(s.rawProperties.sourceProcess.temperature_C)&&Number.isFinite(s.rawProperties.sourceProcess.pressure_MPa)).length}/{segments.length} members have both inputs. Install temperature still comes from this editor. Other methods keep the global settings.</p>
+        </div>}
         <table className="w-full text-[11px]">
           <thead><tr className="text-slate-400 text-left"><th>Case</th><th>Loads</th><th>Used by</th></tr></thead>
           <tbody>
             {cases.map((c) => (
               <tr key={c.id} data-testid={`3d-simplified-case-row-${c.id}`} className="border-t border-slate-800 align-top">
                 <td className="font-mono text-sky-300 pr-2">{c.id}</td>
-                <td className="pr-2">{c.loads}{c.id === 'EXP' ? ` (ΔT ${deltaText(c.deltaT_F)})` : ''}</td>
+                <td className="pr-2">{c.loads}{c.id==='EXP'?(loadCases?.useMemberProcess?' (PCD uses member temperatures)':` (ΔT ${deltaText(c.deltaT_F)})`):''}</td>
                 <td className="text-slate-400">{c.usedBy}</td>
               </tr>
             ))}

@@ -72,7 +72,8 @@ export function codeSetup(model, input, code) {
   for (const s of input.geometry.segments) {
     if (s.meta.elbow) { // an LR elbow arc (S6c, pcdArcs.js): its own App D SIF on the arc, by plane
       const e = s.meta.elbow;
-      segments.push({ ...s, meta: { ...s.meta, codeProperties: { ...base, factorSource: e.source, sustainedAxial: 1, sustainedTorsion: 1, sustainedInPlane: Math.max(1, 0.75 * e.i_i), sustainedOutOfPlane: Math.max(1, 0.75 * e.i_o), rangeAxial: 1, rangeTorsion: 1, rangeInPlane: e.i_i, rangeOutOfPlane: e.i_o } } });
+      segments.push({ ...s, meta: { ...s.meta, codeProperties: { ...base,
+        ...(Number.isFinite(s.meta.sourceCorrosionMm)?{internalAllowanceMm:s.meta.sourceCorrosionMm}:{}), factorSource: e.source, sustainedAxial: 1, sustainedTorsion: 1, sustainedInPlane: Math.max(1, 0.75 * e.i_i), sustainedOutOfPlane: Math.max(1, 0.75 * e.i_o), rangeAxial: 1, rangeTorsion: 1, rangeInPlane: e.i_i, rangeOutOfPlane: e.i_o } } });
       pieceOf[s.id] = { segmentId: `elbow ${e.corner}`, offset_mm: 0, zone: 'elbow', note: e.note };
       props[s.id] = true;
       continue;
@@ -89,7 +90,9 @@ export function codeSetup(model, input, code) {
     for (let k = 0; k < cuts.length - 1; k += 1) {
       const bend = k === 0 && ends[0] ? ends[0] : k === cuts.length - 2 && ends[1] ? ends[1] : null;
       const id = cuts.length === 2 ? s.id : `${s.id}~${k}`;
-      segments.push({ ...s, id, startNodeId: ids[k], endNodeId: ids[k + 1], meta: { ...s.meta, massKg: (s.meta.massKg * (cuts[k + 1] - cuts[k])) / L, codeProperties: bend ? withSif(bend) : base } });
+      segments.push({ ...s, id, startNodeId: ids[k], endNodeId: ids[k + 1], meta: { ...s.meta, massKg: (s.meta.massKg * (cuts[k + 1] - cuts[k])) / L, codeProperties: { ...(bend ? withSif(bend) : base),
+        ...(Number.isFinite(s.meta.sourceCorrosionMm)?{internalAllowanceMm:s.meta.sourceCorrosionMm}:{}),
+      } } });
       pieceOf[id] = { segmentId: s.id, offset_mm: cuts[k], zone: bend ? 'bend' : 'straight', note: bend ? bend.note : component ?? (ends.some(Boolean) ? 'straight part, i = 1' : null) };
       props[id] = true;
     }

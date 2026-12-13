@@ -67,7 +67,9 @@ export function solveLoadCaseSupportLoads(model = {}, { verticalAxis = 'Z', case
       verticalAxis,
       assumptions: [
         ...how.rests,
-        'SUS includes the design pressure on closed ends (it stretches the pipe). OPE adds heat (alpha x deltaT, E as per leg) and anchor movements; OCC adds the g-load.',
+        cases.useMemberProcess
+          ? 'SUS and OPE use imported member pressure. OPE uses the imported member temperature relative to the project installation temperature, with PCD material curves.'
+          : 'SUS includes the design pressure on closed ends (it stretches the pipe). OPE adds heat (alpha x deltaT, E as per leg) and anchor movements; OCC adds the g-load.',
         'Corners are B16.9 long-radius elbow arcs (R = 1.5 NPS, App D flexibility k = 1.65/h) unless Sharp corners is chosen; a corner with a support, a movement or a tee stays sharp.',
         'An anchor holds all six directions. Same segment weights as the other methods.',
       ],

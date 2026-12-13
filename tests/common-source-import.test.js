@@ -140,3 +140,35 @@ test('PCF tee ports identify the one junction without guessing edited or ambiguo
     assert.ok(!Object.values(four.nodes).some(n=>n.type==='tee'));
   }finally{useAnalysisStore.setState(original);}
 });
+
+test('BM1 case 1 attaches distinct member load inputs without replacing them with global values',async()=>{
+  const {loadCaseInput,solvePcdLoadCases}=await import('../src/3d-analysis/solvers/pcdLoadCases.js');
+  const {build3DSimplifiedModelContract}=await import('../src/3d-analysis/model/3dSimplifiedModelContract.js');
+  const {buildSupportReview,createSupportDecision}=await import('../src/sketcher/commands/supportMapper.js');
+  const source=prepareSourceImport('uxml',bm1),initial=calc();
+  try{
+    const decisions=Object.fromEntries(buildSupportReview(source).map(row=>[row.key,createSupportDecision(row,'accept')]));
+    source.sourceModel.supportMapping={rules:[],decisions};
+    const calcModel=model(buildSketchAnalysisInput(source));
+    const prepared=build3DSimplifiedModelContract(calcModel);
+    assert.equal(prepared.segments.filter(s=>s.sourceProcess).length,15);
+    const first=prepared.segments.find(s=>s.id==='E10-20'),second=prepared.segments.find(s=>s.id==='E40-45');
+    assert.deepEqual([first.sourceProcess.temperature_C,first.sourceProcess.pressure_MPa],[82,2.1]);
+    assert.deepEqual([second.sourceProcess.temperature_C,second.sourceProcess.pressure_MPa],[120,2.15]);
+    assert.deepEqual([second.pipe.materialDensity_kg_m3,second.contents.fluidDensity_kg_m3,second.insulation.thickness_mm,second.insulation.density_kg_m3],[7833,800,50,2100]);
+    assert.equal(first.component.weightIncludesBody,true);
+    assert.ok(first.component.componentWeight_kg>0);
+    const options={useMemberProcess:true,params:{...calcModel.params,installTemp_F:69.8},pressure_MPa:9,elbows:'CHORDS'};
+    const deck=loadCaseInput(prepared,options);
+    assert.equal(deck.baseSettings.thermalStrain,undefined);
+    assert.equal(deck.baseSettings.pressure,undefined);
+    assert.equal(deck.processMissing.length,0);
+    assert.deepEqual(deck.geometry.segments.filter(s=>['E10-20','E40-45'].includes(s.id)).map(s=>[s.id,s.meta.tOperate,s.meta.pressure.internalMPa,s.meta.sourceCorrosionMm]).sort(),[['E10-20',179.6,2.1,1],['E40-45',248,2.15,1]]);
+    const missing=structuredClone(prepared);
+    delete missing.segments[0].sourceProcess.pressure_MPa;
+    assert.match(solvePcdLoadCases(missing,options).message,/Missing or invalid imported T1\/P1.*No global values were substituted/);
+    assert.match(solvePcdLoadCases(prepared,{...options,params:{}}).message,/installation temperature/);
+    const invalid=prepareSourceImport('uxml',bm1.replace('82 C','82 bananas'));
+    assert.ok(invalid.diagnostics.some(d=>d.message.includes('TEMPERATURE-1')));
+  }finally{useAnalysisStore.setState(initial);}
+});

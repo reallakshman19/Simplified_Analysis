@@ -226,6 +226,12 @@ export function create3DSimplifiedReport({
       formulaIds: segment.formulaIds || [],
     })),
 
+    ...((model?.segments??[]).some(s=>s.sourceProcess)?{
+      importedMemberProcess:(model.segments??[]).filter(s=>s.sourceProcess).map(s=>({memberId:s.id,...s.sourceProcess})),
+    }:{}),
+    ...(supportLoads?.loadCases?.memberProcess?{appliedMemberProcess:supportLoads.loadCases.memberProcess,
+      memberProcessCases:supportLoads.loadCases.cases.map(({id,status,rows,nodeDisplacements})=>({id,status,rows,nodeDisplacements})),
+    }:{}),
     assumptions: supportLoads?.assumptions || [],
 
     formulas: supportLoads?.formulas || [],

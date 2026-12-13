@@ -37,7 +37,7 @@ const lower = (v) => String(v || '').toLowerCase();
 const isContact = (s, v) => CONTACT_TYPES.has(lower(s.type)) && s.restraint?.[v] === true && !(s.spring_N_per_mm > 0);
 
 /** Frame input with rests as contacts, and the PCD case list. Plain data. */
-export function loadCaseInput(model = {}, { verticalAxis = 'Z', params = {}, movements_in = {}, occasional = null, pressure_MPa = 0, code = null, elbows = 'ARCS', twoWayRests = false, solverId = 'piping-load-cases' } = {}) {
+export function loadCaseInput(model = {}, { verticalAxis = 'Z', params = {}, movements_in = {}, occasional = null, pressure_MPa = 0, code = null, elbows = 'ARCS', useMemberProcess = false, twoWayRests = false, solverId = 'piping-load-cases' } = {}) {
   const v = verticalAxis.toLowerCase();
   const input = frameInput(model, verticalAxis);
   const { find, acceleration } = input;
@@ -65,8 +65,26 @@ export function loadCaseInput(model = {}, { verticalAxis = 'Z', params = {}, mov
     cases.push({ id: 'OCC', kind: 'OCCASIONAL', category: 'OCCASIONAL', occasionalIncludesSustained: true, settings: { thermalStrain: 0, accelerationMmS2: acceleration.map((a, i) => a + g[i] * G_MM_S2) } });
   }
   const pressure = { internalMPa: Math.max(0, Number(pressure_MPa) || 0), axialBasis: 'CLOSED_END_EXTENSION' };
-  const baseSettings = { accelerationMmS2: acceleration, modulusMPa: E_MPa, thermalStrain, thermalEnabled: true, fluidDensityKgM3: 0, insulationMm: 0, linearSolver: 'auto', nodeOverrides, pressure };
+  const baseSettings = { accelerationMmS2: acceleration, thermalEnabled: true, fluidDensityKgM3: 0, insulationMm: 0, linearSolver: 'auto', nodeOverrides,
+    ...(!useMemberProcess?{modulusMPa:E_MPa,thermalStrain,pressure}:{}),
+  };
   let geometry = { ...input.geometry, nodes }, corners = new Map();
+  const processMissing=[];
+  if(useMemberProcess){
+    const members=new Map((model.segments??[]).map(s=>[s.id,s]));
+    geometry={...geometry,segments:geometry.segments.map(s=>{
+      const member=members.get(s.id),source=member?.sourceProcess;
+      const {temperature_C,pressure_MPa,corrosion_mm}=source??{};
+      if(source?.format!=='UXML'||!Number.isFinite(temperature_C)||temperature_C<=-273.15||
+        !Number.isFinite(pressure_MPa)||pressure_MPa<0){processMissing.push(s.id);return s;}
+      return {...s,material:member.pipe.material,meta:{...s.meta,
+        tInstall:params.installTemp_F,tOperate:temperature_C*9/5+32,sourceProcess:source,
+        pressure:{internalMPa:pressure_MPa,axialBasis:'CLOSED_END_EXTENSION'},
+        ...(Number.isFinite(corrosion_mm)&&corrosion_mm>=0?{sourceCorrosionMm:corrosion_mm}:{}),
+      }};
+    })};
+    notes.push('PCD case uses imported per-member T1/P1, project installation temperature and PCD material curves; no global operating temperature or pressure was substituted.');
+  }
   if (elbows !== 'CHORDS') {
     // A corner with a support, movement or point mass stays sharp (S6c, pcdArcs.js).
     const keep = new Set(nodes.filter((n) => Object.values(n.meta.sketcherSupport?.restraint || {}).some(Boolean) || n.meta.springs || n.meta.massKg > 0 || nodeOverrides[n.id]).map((n) => n.id));
@@ -74,7 +92,7 @@ export function loadCaseInput(model = {}, { verticalAxis = 'Z', params = {}, mov
     ({ geometry, corners } = arcs);
     notes.push(...arcs.notes);
   }
-  const built = { ...input, solverId, geometry, corners, cases, ranges: [], baseSettings, contactSupports, E_MPa, thermalStrain, notes };
+  const built = { ...input, solverId, geometry, corners, cases, ranges: [], baseSettings, contactSupports, E_MPa, thermalStrain, notes, useMemberProcess, processMissing };
   const setup = codeSetup(model, built, code);
   if (!setup) return { ...built, setup };
   return { ...built, geometry: setup.geometry, ranges: setup.ranges, baseSettings: { ...baseSettings, ...setup.settings }, setup };
@@ -103,7 +121,12 @@ export function solvePcdLoadCases(model = {}, options = {}) {
   const input = loadCaseInput(model, options);
   out.notes.push(...input.notes);
   if (input.missingSection.length) return { ...out, message: `${input.missingSection.length} segment(s) have no pipe size, so the frame cannot be built.` };
-  if (!(input.E_MPa > 0) || !Number.isFinite(input.thermalStrain)) return { ...out, message: 'E, the expansion rate or the temperature change is missing.' };
+  if(input.useMemberProcess){
+    if(!Number.isFinite(options.params?.installTemp_F)||options.params.installTemp_F<=-459.67)
+      return {...out,message:'Enter the actual installation temperature to use imported member temperatures.'};
+    if(input.processMissing.length)return {...out,message:'Missing or invalid imported T1/P1 on: '+input.processMissing.join(', ')+'. No global values were substituted.'};
+  }
+  if (!input.useMemberProcess&&(!(input.E_MPa > 0) || !Number.isFinite(input.thermalStrain))) return { ...out, message: 'E, the expansion rate or the temperature change is missing.' };
   const weight = [...input.masses.values()].reduce((sum, m) => sum + m.knownWeight_N, 0);
   const tolN = Math.max(0.01, 1e-6 * weight);
   const allSolved = (run) => input.cases.every((c) => solvedCase(run.results?.cases?.[c.id], tolN));
@@ -118,6 +141,12 @@ export function solvePcdLoadCases(model = {}, options = {}) {
     const frame = run.results.cases[c.id].frame;
     if (frame.results.contactConverged === false) out.notes.push(`${c.id}: the contact states did not settle; treat its loads with care.`);
     const sections = options.flangeIds ? { sections: memberSections(frame.results, options.flangeIds) } : {}; // S8a flange check
+    if(input.useMemberProcess){
+      (out.memberProcess??={installation_F:options.params.installTemp_F,caseInputs:{}}).caseInputs[c.id]=Object.entries(frame.results.elementResults??{}).map(([memberId,result])=>({
+        memberId,operating_F:result.propertyTrace?.operatingF??null,pressure_MPa:result.pressure?.internalMPa??null,
+        thermalStrain:result.thermalStrain??null,
+      }));
+    }
     out.cases.push({ id: c.id, label: CASE_LABELS[c.id], status: frame.status, rows: caseRows(model, input, frame), nodeDisplacements: displacements(model, input, frame), ...sections });
   }
   const sus = run.results.cases.SUS.frame.results.nodeResults, ope = run.results.cases.OPE.frame.results.nodeResults;
@@ -127,5 +156,5 @@ export function solvePcdLoadCases(model = {}, options = {}) {
     out.anchors[s.nodeId] = { operating: loadOnAnchor(ope[id].reaction), heat: loadOnAnchor(ope[id].reaction.map((x, i) => x - sus[id].reaction[i])) };
   }
   out.code = codeResults(run, input.setup);
-  return { ...out, status: out.cases.every((c) => c.status === 'CALCULATED') ? 'CALCULATED' : 'PARTIAL', basis: 'LOAD_CASES_PCD_OPE', E_MPa: input.E_MPa, thermalStrain: input.thermalStrain, softRotationSprings: soft };
+  return { ...out, status: out.cases.every((c) => c.status === 'CALCULATED') ? 'CALCULATED' : 'PARTIAL', basis: 'LOAD_CASES_PCD_OPE', E_MPa: input.useMemberProcess?null:input.E_MPa, thermalStrain: input.useMemberProcess?null:input.thermalStrain, softRotationSprings: soft };
 }

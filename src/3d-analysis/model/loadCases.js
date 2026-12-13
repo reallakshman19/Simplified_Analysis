@@ -44,7 +44,9 @@ export function normalizeLoadCases(raw, notes = []) {
   const o = raw.occasional || {};
   const occasional = { enabled: o.enabled === true, gx: finite(o.gx) ?? 0, gy: finite(o.gy) ?? 0, gz: finite(o.gz) ?? 0 };
   const elbows = ELBOW_MODELS.includes(raw.elbows) ? raw.elbows : DEFAULT_LOAD_CASES.elbows;
-  return { install: install && operating ? install : null, operating: install && operating ? operating : null, pressure, occasional, elbows };
+  return { install: install && operating ? install : null, operating: install && operating ? operating : null, pressure, occasional, elbows,
+    ...(raw.useMemberProcess===true?{useMemberProcess:true}:{}),
+  };
 }
 
 /**
@@ -86,6 +88,10 @@ export function caseList(params = {}, loadCases = DEFAULT_LOAD_CASES) {
  */
 export function applyLoadCaseEdit(params, loadCases, patch = {}, preferUnit = 'F') {
   const next = { ...DEFAULT_LOAD_CASES, ...loadCases };
+  if(typeof patch.useMemberProcess==='boolean'){
+    if(patch.useMemberProcess)next.useMemberProcess=true;
+    else delete next.useMemberProcess;
+  }
   if (patch.pressure) next.pressure = { ...next.pressure, ...patch.pressure };
   if (patch.occasional) next.occasional = { ...next.occasional, ...patch.occasional };
   if (ELBOW_MODELS.includes(patch.elbows)) next.elbows = patch.elbows;

@@ -16,6 +16,7 @@ import { fromUxmlXml } from '../../pcd/pcdApi.js';
 import { resolvePipeDimensions, npsToDn } from '../pipeSchedules.js';
 import { readUxmlSupportEvidence } from './uxmlSupportEvidence.js';
 import { uxmlSupport } from './uxmlSupports.js';
+import {uxmlProcessProperties} from './uxmlProcess.js';
 
 const TOL_MM = 1;
 const SCALE = { MM: 1, CM: 10, M: 1000, IN: 25.4, INCH: 25.4, FT: 304.8 };
@@ -159,6 +160,18 @@ export function uxmlToCanonical(text, { verticalAxis = 'Z', graph: parsedGraph }
         meta: { nps: s.nps, schedule: s.schedule, od_mm: s.od_mm, wall_mm: s.wall_mm, dn_mm: s.dn_mm, source: 'uxml', weight_kg: Number(comp.rawAttributes?.WEIGHT) || null },
       });
     }
+  }
+  const pieceCounts=new Map();
+  for(const s of segments)pieceCounts.set(s.sourceComponentId,(pieceCounts.get(s.sourceComponentId)??0)+1);
+  const processByComponent=new Map();
+  for(const s of segments){
+    const id=s.sourceComponentId;
+    if(!processByComponent.has(id)){
+      const parsed=uxmlProcessProperties(byId.get(id),pieceCounts.get(id)===1);
+      processByComponent.set(id,parsed.properties);
+      if(parsed.bad.length)notes.text.push(id+': source process fields not applied: '+parsed.bad.join(', ')+'.');
+    }
+    Object.assign(s.meta,processByComponent.get(id));
   }
   for (const { p, roles } of roleAt) { const n = nodes.find((x) => dist(x.p, p) <= TOL_MM); if (n) roles.forEach((r) => n.roles.add(r)); }
 
