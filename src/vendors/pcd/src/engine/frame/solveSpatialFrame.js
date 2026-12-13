@@ -1,3 +1,4 @@
+import {bourdonBendLoad} from './bourdonBendOpening.js';
 import {auditGlobalWrench} from './wrenchAudit.js';
 import {prepareElasticResidual} from './elasticResidual.js';
 import {pressureActionOwnership} from './pressureActionOwnership.js';
@@ -72,7 +73,15 @@ function solvePreparedSpatialFrame(geometry, settings = {}) {
     const wind=distributedWindLoad(s,delta,settings);warnings.push(...wind.warnings);incompleteWind ||= wind.incomplete===true;
     const q = mv(R, g.map((v,i) => (v * mech.mass.totalKg) / (1000 * L)+mf*wind.globalNPerMm[i]));
     const variation=[0,1,2].map(i=>mech.mass.massVariationKg.map((v,j)=>mv(R,g)[i]*v/(1000*L)+(j===0?mf*mv(R,wind.globalVariationNPerMm??[0,0,0])[i]:0)));
-    const distributed=memberDistributedLoads(L,q,variation,mech);
+    const baseDistributed=memberDistributedLoads(L,q,variation,mech);
+    const opening=bourdonBendLoad(s,mech,R,kl);
+    if(opening.warning){warnings.push(s.id+': '+opening.warning);incompletePressure=true;}
+    const skipArcExtension=opening.applied||(settings.bourdonMode==='TRANSLATION'&&s.meta?.localPlaneNormal&&s.meta?.elbow?.sourceElbowId&&mech.pressure?.axialBasis==='CLOSED_END_EXTENSION');
+    if(skipArcExtension){
+      mech.pressureStrain=0;mech.strain=mech.thermalStrain;
+      mech.pressure={...mech.pressure,extensionStrain:0,bendPressureResponse:opening.applied?'BOURDON_OPENING':'NO_AXIAL_STRAIN_ON_ARC'};
+    }
+    const distributed=opening.applied?baseDistributed.map((v,i)=>v+opening.load[i]):baseDistributed;
     const pl=distributed.map((v,i)=>v+(i===0?-mech.EA*mech.strain:i===6?mech.EA*mech.strain:0));
     const pg = mv(TT, pl);
     const pm = mv(TT,distributed.map((v,i)=>v+(i===0?-mech.EA*mech.pressureStrain:i===6?mech.EA*mech.pressureStrain:0)));
@@ -86,7 +95,7 @@ function solvePreparedSpatialFrame(geometry, settings = {}) {
         else K[ix[i]][ix[j]] += kg[i][j];
       }
     }
-    els.push({ s, ix, T, kl, pl, L, sec: mech.sec, mass: mech.mass, E: mech.E, G: mech.G, strain: mech.strain,pressure:mech.pressure,pressureStrain:mech.pressureStrain,thermalStrain:mech.thermalStrain, flex: mech.flex, propertyTrace:mech.trace,materialBasis: mech.materialBasis,modulusBasis:mech.modulusBasis,expansionBasis:mech.expansionBasis,resolvedStrain:mech.resolvedStrain, distributed: q,variation,distributedNodal:distributed });
+    els.push({ s, ix, T, kl, pl, L, sec: mech.sec, mass: mech.mass, E: mech.E, G: mech.G, strain: mech.strain,bourdonApplied:opening.applied,pressure:mech.pressure,pressureStrain:mech.pressureStrain,thermalStrain:mech.thermalStrain, flex: mech.flex, propertyTrace:mech.trace,materialBasis: mech.materialBasis,modulusBasis:mech.modulusBasis,expansionBasis:mech.expansionBasis,resolvedStrain:mech.resolvedStrain, distributed: q,variation,distributedNodal:distributed });
   }
 
   // If any required strain is unknown, solve one explicitly mechanical-only state, not a fictitious mixed thermal state.

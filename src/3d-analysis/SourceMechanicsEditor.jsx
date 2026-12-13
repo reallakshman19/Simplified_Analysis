@@ -23,11 +23,14 @@ export default function SourceMechanicsEditor({value, active, onEdit}) {
     <div className="mt-2 space-y-2">
     <p>Only affects Load cases (PCD) with imported temperatures and pressures enabled. Existing projects keep their current settings.</p>
     <fieldset disabled={!active} className="space-y-2 disabled:opacity-60">
-      <label className="flex items-center gap-2"><span>Pressure effect</span>
+      <label className="flex items-center gap-2"><span>Pressure response</span>
         <select className="ws-select" data-testid="3d-source-pressure" value={m.pressure??'CLOSED_END_EXTENSION'} onChange={e=>set({pressure:e.target.value})}>
-          <option value="CLOSED_END_EXTENSION">Membrane stress + extension</option>
-          <option value="MEMBRANE_ONLY">Membrane stress only (no extension)</option>
+          <option value="CLOSED_END_EXTENSION">Membrane + closed-end extension (existing)</option>
+          <option value="MEMBRANE_ONLY">Membrane stress only (no movement)</option>
+          <option value="TRANSLATION">Bourdon: translation only</option>
+          <option value="TRANSLATION_AND_ROTATION">Bourdon: translation + bend opening</option>
         </select></label>
+      <p>Choose the pressure setting used for the reference job. ACCDB import does not infer it. Bend opening uses declared elbow arcs; it is separate from elbow pressure stiffening.</p>
       <label className="flex gap-2"><input data-testid="3d-source-elbow-pressure" type="checkbox" checked={m.bend==='APP_D_PRESSURE'} onChange={e=>set({bend:e.target.checked?'APP_D_PRESSURE':null})}/>Pressure-corrected elbow flexibility (declared arcs only)</label>
       <label className="flex flex-wrap items-center gap-2">Load element strain and stiffness profile <input type="file" accept=".json,application/json" data-testid="3d-source-mechanics-file" onChange={read}/></label>
       {error&&<p role="alert" className="text-amber-300">{error}</p>}

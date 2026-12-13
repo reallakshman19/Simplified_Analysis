@@ -1,4 +1,4 @@
-import {normalizeSourceMechanics} from '../model/sourceMechanics.js';
+import {BOURDON_MODES,normalizeSourceMechanics} from '../model/sourceMechanics.js';
 import {resolvePcdMemberConstitutive as resolveMemberConstitutive} from '../../core/pcd/pcdApi.js';
 
 // Coordinates are in the active model frame; source profile values are not reused after geometry or process edits.
@@ -12,6 +12,7 @@ export function mechanicsWitness(s, at) {
 export function applySourceMechanics(input, raw, installationF) {
   const settings = normalizeSourceMechanics(raw);
   if (!settings || !Object.keys(settings).length) return input;
+  const bourdon=BOURDON_MODES.includes(settings.pressure)?settings.pressure:null;
   const at = new Map(input.geometry.nodes.map(n => [n.id,[n.x,n.y,n.z]]));
   const ownerOf = s => s.meta.elbow?.sourceElbowId ?? input.setup?.pieceOf?.[s.id]?.segmentId ?? s.id;
   const rows = new Map(settings.profile?.rows.map(r => [r.id,r]));
@@ -33,10 +34,15 @@ export function applySourceMechanics(input, raw, installationF) {
   };
   if(settings.useProfile&&!eligible)input.notes.push('Source mechanics profile not applied: its element geometry, process inputs or installation temperature no longer match. The project material curves are used.');
   if(eligible)input.notes.push('Explicit source profile supplies elastic/shear modulus, Poisson ratio and operating thermal strain. The sustained case remains unheated.');
-  if(settings.pressure)input.notes.push('Imported pressure contributes to membrane stress, but does not drive member extension. This does not disable selected elbow pressure stiffening.');
+  if(bourdon){
+    const count=input.geometry.segments.filter(s=>s.meta.arc&&s.meta.elbow?.sourceElbowId).length;
+    input.notes.push('Explicit '+(bourdon==='TRANSLATION'?'Bourdon translation only':'Bourdon translation + bend opening')+' selected. '+count+' declared elbow arcs; only those arcs are eligible for opening.');
+    if(bourdon==='TRANSLATION_AND_ROTATION'&&!count)input.notes.push('No declared elbow arcs to open. Check the source geometry and the elbow setting.');
+  }
+  if(settings.pressure==='MEMBRANE_ONLY')input.notes.push('Imported pressure contributes to membrane stress, but does not drive member extension. This does not disable selected elbow pressure stiffening.');
   const segments=input.geometry.segments.map(s=>{
     const meta={...s.meta};
-    if(settings.pressure && meta.pressure)meta.pressure={...meta.pressure,axialBasis:settings.pressure};
+    if(settings.pressure && meta.pressure)meta.pressure={...meta.pressure,axialBasis:bourdon?'CLOSED_END_EXTENSION':settings.pressure};
     if(eligible){
       const r=rows.get(s.id);
       Object.assign(meta,{thermalStrain:r.strain,modulusMPa:r.E_MPa,shearModulusMPa:r.G_MPa,poisson:r.poisson});
@@ -53,5 +59,5 @@ export function applySourceMechanics(input, raw, installationF) {
     }
     return {...s,meta};
   });
-  return {...input, geometry:{...input.geometry,segments}, sourceMechanicsAudit:audit};
+  return {...input, geometry:{...input.geometry,segments}, ...(bourdon?{baseSettings:{...input.baseSettings,bourdonMode:bourdon}}:{}), sourceMechanicsAudit:audit};
 }

@@ -1,8 +1,8 @@
 # Vendored: PipeComponentData (PCD)
 
 Read-only copy of https://github.com/reallakshman19/PipeComponentData at commit
-`3a20f922646195f78247d6128ef8737c0addeef8` (local upstream precision branch based on main after PR #37), keeping upstream paths.
-The refresh includes one source-commit change to the opted-in linear member-equilibrium calculation; it is not an untracked local patch. This candidate has not been published to GitHub.
+`0994a4dacd0e7671578526df9231e9fe95354420` (local upstream precision branch based on main after PR #37), keeping upstream paths.
+The refresh includes opt-in linear member equilibrium and cumulative LFEA MEC-21 Bourdon pressure-opening on declared elbow arcs; this is not an untracked local patch. This candidate has not been published to GitHub.
 PR #37 moved `fromFrameMemberEnd` to `engine/equipment/memberEndWrench.js`, so `wrench3d.js` (used by
 the nozzle shim, `src/core/solvers/equipment/equipmentLoads.js`) no longer pulls the flexibility
 recovery into the start chunk.

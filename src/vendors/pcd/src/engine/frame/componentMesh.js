@@ -60,7 +60,7 @@ export function prepareComponentMesh(geometry,settings={}){
    const children=[],stations=[];
    for(let i=1;i<cuts.length;i++){
     const fraction=cuts[i]-cuts[i-1],id=makeMember(s.id+'::arc:'+i);
-    const m={...meta,arc:undefined,localPlaneNormal:n,bendFactors:df,bendingFlexibility:factor,bendingStressFactor:sif,physicalLengthMm:lengthMm*fraction,massCenter:undefined,massCenterFraction:undefined,massCenterOffsetMm:undefined,inertiaKgMm2:undefined};
+    const m={...meta,arc:undefined,...(settings.bourdonMode==='TRANSLATION_AND_ROTATION'&&meta.elbow?.sourceElbowId?{bourdonArc:{radial:u,normal:n,sweep:arc.sweepRad,from:cuts[i-1],to:cuts[i]}}:{}),localPlaneNormal:n,bendFactors:df,bendingFlexibility:factor,bendingStressFactor:sif,physicalLengthMm:lengthMm*fraction,massCenter:undefined,massCenterFraction:undefined,massCenterOffsetMm:undefined,inertiaKgMm2:undefined};
     if(center){m.massKg=0;m.dryMassUnavailable=centerMass?.dryMassKnown===false;delete m.massKgPerM;}else if(meta.massKg!=null)m.massKg=meta.massKg*fraction;
     segments.push({...s,id,startNodeId:nodesAt[i-1],endNodeId:nodesAt[i],type:'PIPE',meta:m});children.push(id);stations.push({childId:id,startMm:lengthMm*cuts[i-1],endMm:lengthMm*cuts[i],reversed:false,kind:'ELASTIC'});
    }

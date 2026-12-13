@@ -6,6 +6,7 @@ import {bindDirectedReducer} from '../src/3d-analysis/solvers/pcdDirectedReducer
 import {codeSetup} from '../src/3d-analysis/solvers/pcdCodeStress.js';
 import {uxmlStiffness} from '../src/core/geometry/adapters/uxmlStiffness.js';
 import {uxmlProcessProperties} from '../src/core/geometry/adapters/uxmlProcess.js';
+import {normalizeSourceMechanics} from '../src/3d-analysis/model/sourceMechanics.js';
 import {segmentMass} from '../src/3d-analysis/solvers/segmentMass.js';
 import {elbowArcs} from '../src/3d-analysis/solvers/pcdArcs.js';
 
@@ -108,4 +109,13 @@ test('generic rigid gravity uses whole body, physical bore and rigid insulation 
   assert.equal(mass.masses.metalMass_kg,0);
   assert.equal(segmentMass({...s,component:{...s.component,componentWeight_kg:0}}).knownWeight_N,0);
   assert.ok(segmentMass({...s,sourceStiffness:null}).knownWeight_N<mass.knownWeight_N);
+});
+
+test('Params preserves explicit Bourdon mode and leaves older pressure behavior unchanged',()=>{
+  for(const pressure of ['TRANSLATION','TRANSLATION_AND_ROTATION','MEMBRANE_ONLY'])
+    assert.equal(normalizeSourceMechanics({pressure}).pressure,pressure);
+  assert.deepEqual(normalizeSourceMechanics({pressure:'CLOSED_END_EXTENSION'}),{});
+  const notes=[];
+  assert.deepEqual(normalizeSourceMechanics({pressure:'UNKNOWN'},notes),{});
+  assert.equal(notes.length,1);
 });
