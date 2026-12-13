@@ -138,7 +138,8 @@ export const AnalysisTab = () => {
       if (!result.geometry.segments.length) throw new Error('the file has no pipe 3D Calc can use.');
       if (!useAnalysisStore.getState().importFromUxmlResult(result)) throw new Error('the route did not pass the geometry check.');
       const { nodeCount, segmentCount, supports } = result.geometry.summary;
-      setProjectMessage({ error: false, text: [`Imported ${file.name}: ${segmentCount} pieces, ${nodeCount} nodes, ${supports} supports.`, ...result.notes].join(' ') });
+      const sourceRows = result.sourceRestraints.reduce((count, record) => count + record.rows.length, 0);
+      setProjectMessage({ error: false, text: [`Imported ${file.name}: ${segmentCount} pieces, ${nodeCount} nodes, ${supports} solver supports, ${sourceRows} declared source restraint rows.`, ...result.notes].join(' ') });
     } catch (error) {
       setProjectMessage({ error: true, text: `Could not import ${file.name}: ${error.message}` });
     }

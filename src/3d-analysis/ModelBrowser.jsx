@@ -2,6 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { ChevronDown, ChevronLeft, ChevronRight, Crosshair, PanelLeftClose, PanelLeftOpen } from 'lucide-react';
 import { useAnalysisStore } from './AnalysisStore';
 import { supportKind } from './model/supportPresets.js';
+import { uxmlSourceKinds } from '../core/geometry/adapters/uxmlSupportEvidence.js';
 import { stagedSupportName } from '../sketcher/adapters/stagedSupportRecognition.js';
 import { componentShape } from './view/modelAppearance.js';
 
@@ -64,9 +65,11 @@ export function ModelBrowser({ onInspect }) {
   const filter = search.trim().toLowerCase();
   const nodeRows = useMemo(() => Object.entries(nodes).map(([id, node]) => {
     const name = node.label && node.label !== id ? `${id} · ${node.label}` : id;
-    const type = supportKind(node.supportType || node.type) || node.type || 'node';
+    const assigned = supportKind(node.supportType || node.type);
+    const type = assigned || node.type || 'node';
     const source = [...new Set((node.rawProperties?.sketcherSourceMeta?.sourceSupportEvidence || []).filter(e => e.classification).map(e => stagedSupportName(e.classification.kind)))];
-    if (source.length) return { id, label: `${name} · ${source.join(' / ')} (source)${type === 'free' ? '' : ` · ${type} assigned`}` };
+    source.push(...uxmlSourceKinds(node.meta?.uxmlSupportRecords || node.rawProperties?.sketcherSourceMeta?.uxmlSupportRecords));
+    if (source.length) return { id, label: `${name} · ${source.join(' / ')} (source)${assigned ? ` · ${assigned} assigned` : ''}` };
     return { id, label: `${name} · ${type}` };
   }), [nodes]);
   const segmentRows = useMemo(() => segments.map((segment) => ({

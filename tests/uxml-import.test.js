@@ -10,6 +10,9 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { uxmlToCanonical } from '../src/core/geometry/adapters/uxmlToCanonical.js';
 import { uxmlSupport } from '../src/core/geometry/adapters/uxmlSupports.js';
+import { fromUxmlXml,toUxmlXml } from '../src/vendors/pcd/src/index.js';
+import { canonicalGeometryToSketcher } from '../src/core/geometry/adapters/sketcherToCanonicalGeometry.js';
+import { analysisToSketcher } from '../src/3d-analysis/project/analysisToSketcher.js';
 import { useAnalysisStore } from '../src/3d-analysis/AnalysisStore.js';
 import { build3DSimplifiedModelContract } from '../src/3d-analysis/model/3dSimplifiedModelContract.js';
 
@@ -96,4 +99,44 @@ test('3D Calc: the drafted route imports with its supports, gap and section, and
   // The drafted Z-route has no branch: GC3D runs on its legs.
   assert.equal(store.getState().importFromUxmlResult(uxmlToCanonical(fixture('glb-pcf-route-z.uxml'))), true);
   assert.ok(store.getState().legResults.length > 0, 'GC3D legs');
+});
+
+// A row-only support is source evidence, not permission to assign new solver DOFs.
+test('row-only UXML retains parallel restraint rows, explicit zero and source metadata through Sketcher and 3D Calc', () => {
+  const text=fixture('glb-pcf-route-z.uxml');
+  const graph=fromUxmlXml(text);
+  const source=graph.components.find(c=>c.type==='SUPPORT'&&c.rawAttributes['SUPPORT-KIND']==='REST');
+  const declared=[
+    {kind:'REST',frame:'GLOBAL',direction:'Z',unilateral:true,gap:0,friction:0.3},
+    {kind:'GUIDE',frame:'PIPE',direction:'LATERAL_2',reference:[0,0,1],stiffness:240},
+    {kind:'LINESTOP',frame:'PIPE',direction:'AXIAL',gap:2},
+  ];
+  source.rawAttributes={...source.rawAttributes,'ENGINEERING-RESTRAINTS':JSON.stringify(declared)};
+  for (const alias of ['SUPPORT-KIND','SUPPORT_KIND','SUBTYPE','TYPE']) delete source.rawAttributes[alias];
+  graph.supports=graph.supports.filter(row=>row.componentId!==source.id);
+  const result=uxmlToCanonical(toUxmlXml(graph));
+  const n=at(result.geometry,3000,0,0);
+  assert.equal(n.restraint,'FREE');
+  assert.deepEqual(n.meta.uxmlSupportRecords[0].rows,declared);
+  assert.deepEqual(n.meta.uxmlSupportRecords[0].kinds,['REST','GUIDE','LINESTOP']);
+  assert.deepEqual(canonicalGeometryToSketcher(result.geometry).nodes[n.id].meta.uxmlSupportRecords[0].rows,declared);
+  assert.equal(useAnalysisStore.getState().importFromUxmlResult(result),true);
+  const state=useAnalysisStore.getState();
+  assert.deepEqual(analysisToSketcher(state.nodes,state.segments).nodes[n.id].meta.uxmlSupportRecords[0].rows,declared);
+  assert.equal(state.nodes[n.id].supportType,'');
+  assert.equal(state.importPreview,true);
+});
+
+test('LFEA BM1 UXML: ten row-only supports attach, with friction and source IDs retained', () => {
+  const result=uxmlToCanonical(fixture('lfea-bm1-drawing.uxml'));
+  assert.equal(result.geometry.summary.supports,0);
+  assert.equal(result.geometry.segments.length,15);
+  const pipe=result.geometry.segments.find(s=>s.sourceComponentId==='E40-45');
+  assert.equal(pipe.meta.od_mm,323.850006);
+  assert.equal(pipe.meta.wall_mm,9.525);
+  assert.equal(pipe.meta.schedule,null);
+  assert.ok(result.geometry.segments.every(s=>s.meta.od_mm > 2 * s.meta.wall_mm));
+  assert.equal(result.sourceRestraints.length,10);
+  assert.equal(result.sourceRestraints.filter(r=>r.nodeId).length,10);
+  assert.deepEqual(result.sourceRestraints.filter(r=>r.rows.some(row=>row.friction===0.3)).map(r=>r.name),['S70','S80']);
 });

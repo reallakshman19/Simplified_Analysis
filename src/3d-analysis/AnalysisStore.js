@@ -632,7 +632,7 @@ export const useAnalysisStore = create((set, get) => ({
    * core/geometry/adapters/uxmlToCanonical.js. Imports the geometry, then the support gaps the
    * canonical import does not carry, with one run at the end.
    */
-  importFromUxmlResult: ({ geometry, supportExtras = {} }) => {
+  importFromUxmlResult: ({ geometry, supportExtras = {}, sourceRestraints = [] }) => {
     let ok = false;
     withRunsPaused(() => {
       ok = get().importFromCanonicalGeometry(geometry);
@@ -641,7 +641,8 @@ export const useAnalysisStore = create((set, get) => ({
       for (const [id, extra] of Object.entries(supportExtras)) if (nodes[id]) nodes[id] = { ...nodes[id], ...extra };
       set({ nodes });
     });
-    if (ok) get().runAnalysis();
+    const unassignedRows = sourceRestraints.some(record => record.declared && (!record.nodeId || !get().nodes[record.nodeId]?.supportType));
+    if (ok) get().runAnalysis({ previewOnly: unassignedRows });
     return ok;
   },
 

@@ -15,7 +15,7 @@ export function analysisToSketcher(nodes = {}, segments = []) {
   for (const [id, n] of Object.entries(nodes)) {
     sketchNodes[id] = {
       pos: [...n.pos],
-      ...(n.rawProperties?.sketcherSourceMeta?{meta:structuredClone(n.rawProperties.sketcherSourceMeta)}:{}),
+      ...(n.rawProperties?.sketcherSourceMeta || n.meta?.uxmlSupportRecords ? {meta:structuredClone(n.rawProperties?.sketcherSourceMeta ?? n.meta)} : {}),
       ...(n.sourceComponentUid?{sourceComponentUid:n.sourceComponentUid}:{}),
       type: n.type || 'free',
       label: n.label || id,

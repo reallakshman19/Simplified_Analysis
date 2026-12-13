@@ -14,6 +14,7 @@
  */
 import { fromUxmlXml } from '../../pcd/pcdApi.js';
 import { resolvePipeDimensions, npsToDn } from '../pipeSchedules.js';
+import { readUxmlSupportEvidence } from './uxmlSupportEvidence.js';
 import { uxmlSupport } from './uxmlSupports.js';
 
 const TOL_MM = 1;
@@ -44,10 +45,19 @@ function section(component, units, notes) {
   const bore = Number(component.bore ?? attrs.SIZE);
   const dn = !(bore > 0) ? null : boreUnit.startsWith('IN') ? npsToDn(bore) : bore;
   const schedule = String(attrs.SCHEDULE || attrs.schedule || '').trim();
-  if (!schedule) notes.missingSchedule.add(component.id);
+  // LFEA's source-backed order: explicit physical dimensions are already
+  // millimetres and take precedence over the bore/schedule table.
+  const physical = component.derived?.engineeringGeometry || {};
+  const explicitOd = physical.odMm ?? attrs['OUTSIDE-DIAMETER'];
+  const explicitWall = physical.wallThicknessMm ?? attrs['WALL-THICKNESS'];
+  const hasBoth = explicitOd != null && explicitWall != null;
+  if (!schedule && !hasBoth) notes.missingSchedule.add(component.id);
   const r = dn ? resolvePipeDimensions(dn, schedule || 'STD') : null;
-  if (!r?.od || !r?.wt) notes.missingSize.add(component.id);
-  return { dn_mm: dn, nps: r?.nps ?? null, schedule: schedule || 'STD', od_mm: r?.od ?? null, wall_mm: r?.wt ?? null, material: attrs.MATERIAL || null };
+  const dimension = (value, fallback) => value == null ? fallback ?? null : Number(value) > 0 && Number.isFinite(Number(value)) ? Number(value) : null;
+  const od = dimension(explicitOd,r?.od), wall = dimension(explicitWall,r?.wt);
+  const valid = od && wall && wall * 2 < od;
+  if (!valid) notes.missingSize.add(component.id);
+  return { dn_mm: dn, nps: r?.nps ?? null, schedule: schedule || (hasBoth ? null : 'STD'), od_mm: valid ? od : null, wall_mm: valid ? wall : null, material: attrs.MATERIAL || null };
 }
 
 /**
@@ -154,15 +164,20 @@ export function uxmlToCanonical(text, { verticalAxis = 'Z' } = {}) {
 
   // 3. Supports on the nodes they cut.
   const supportExtras = {};
+  const sourceRestraints = [];
   const v = String(verticalAxis).toLowerCase();
   for (const s of supportPoints) {
     const n = nodes.find((x) => dist(x.p, s.at) <= TOL_MM);
-    const name = s.c.name || s.c.id;
+    const evidence = readUxmlSupportEvidence(s.c);
+    const name = evidence.name;
+    sourceRestraints.push({...evidence, nodeId: n?.id ?? null});
+    if (n) (n.uxmlSupportRecords ??= []).push(evidence);
+    if (evidence.invalid) notes.text.push(`Support ${name}: invalid ENGINEERING-RESTRAINTS retained for review.`);
     if (!n) { notes.text.push(`Support ${name} is not on the pipe; it was left out.`); continue; }
     if (n.support) { notes.text.push(`Supports ${n.support.name} and ${name} are at one point; ${n.support.name} was kept.`); continue; }
     const axis = s.host ? mainAxis(s.host.pc.a, s.host.pc.b) : null;
     const m = uxmlSupport(s.c, supportOf.get(s.c.id), axis, v);
-    if (m.note) notes.text.push(m.note);
+    if (m.note) notes.text.push(!m.kind && evidence.rows.length ? `Support ${name}: ${evidence.rows.length} source restraint row(s) retained; no solver restraint assigned from those rows.` : m.note);
     n.support = { name, ...m };
     if (m.gap_mm !== null) supportExtras[n.id] = { gap_mm: m.gap_mm };
   }
@@ -173,6 +188,7 @@ export function uxmlToCanonical(text, { verticalAxis = 'Z' } = {}) {
     meta: {
       sketcherType: n.support?.sketcherType ?? (n.roles.has('tee-origin') ? 'tee' : 'free'),
       sourceRoles: [...n.roles],
+      ...(n.uxmlSupportRecords ? {uxmlSupportRecords:n.uxmlSupportRecords} : {}),
       ...(n.support ? { sketcherSupport: { supportType: n.support.sketcherType, supportTag: n.support.name, restraint: n.support.flags }, supportComponentUids: [n.support.name] } : {}),
     },
   }));
@@ -187,5 +203,5 @@ export function uxmlToCanonical(text, { verticalAxis = 'Z' } = {}) {
     nodes: canonicalNodes, segments, diagnostics: [],
     summary: { components: byId.size, nodeCount: canonicalNodes.length, segmentCount: segments.length, supports: canonicalNodes.filter((n) => n.restraint !== 'FREE').length },
   };
-  return { geometry, supportExtras, notes: out };
+  return { geometry, supportExtras, sourceRestraints, notes: out };
 }
