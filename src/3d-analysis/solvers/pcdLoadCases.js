@@ -41,7 +41,7 @@ const lower = (v) => String(v || '').toLowerCase();
 const isContact = (s, v) => CONTACT_TYPES.has(lower(s.type)) && s.restraint?.[v] === true && !(s.spring_N_per_mm > 0) && s.bilateralVerticalAxis!==v.toUpperCase();
 
 /** Frame input with rests as contacts, and the PCD case list. Plain data. */
-export function loadCaseInput(model = {}, { verticalAxis = 'Z', params = {}, movements_in = {}, occasional = null, pressure_MPa = 0, code = null, elbows = 'ARCS', useMemberProcess = false, componentStiffnessChoices = {}, sourceMechanics = null, twoWayRests = false, solverId = 'piping-load-cases' } = {}) {
+export function loadCaseInput(model = {}, { verticalAxis = 'Z', params = {}, movements_in = {}, occasional = null, pressure_MPa = 0, code = null, elbows = 'ARCS', useMemberProcess = false, componentStiffnessChoices = {}, sourceMechanics = null, sourceMemberElastic = null, preserveVerifiedSubMillimetreSpans = false, twoWayRests = false, solverId = 'piping-load-cases' } = {}) {
   const v = verticalAxis.toLowerCase();
   const input = frameInput(model, verticalAxis);
   const { find, acceleration } = input;
@@ -82,7 +82,9 @@ export function loadCaseInput(model = {}, { verticalAxis = 'Z', params = {}, mov
       const {temperature_C,pressure_MPa,corrosion_mm}=source??{};
       if(source?.format!=='UXML'||!Number.isFinite(temperature_C)||temperature_C<=-273.15||
         !Number.isFinite(pressure_MPa)||pressure_MPa<0){processMissing.push(s.id);return s;}
+      const elastic=sourceMemberElastic?.get(s.id);
       return {...s,material:member.pipe.material,meta:{...s.meta,
+        ...(elastic?{modulusMPa:elastic.E_MPa,shearModulusMPa:elastic.G_MPa,poisson:elastic.poisson}:{}),
         tInstall:params.installTemp_F,tOperate:temperature_C*9/5+32,sourceProcess:source,
         pressure:{internalMPa:pressure_MPa,axialBasis:'CLOSED_END_EXTENSION'},
         ...(Number.isFinite(corrosion_mm)&&corrosion_mm>=0?{sourceCorrosionMm:corrosion_mm}:{}),
@@ -101,7 +103,7 @@ export function loadCaseInput(model = {}, { verticalAxis = 'Z', params = {}, mov
     const keep = new Set(nodes.filter((n) => Object.values(n.meta.sketcherSupport?.restraint || {}).some(Boolean) || n.meta.springs || n.meta.massKg > 0 || nodeOverrides[n.id]).map((n) => n.id));
     for(const s of geometry.segments)if(s.meta.sourceStiffness||s.meta.stiffnessOnly||reducerIds.has(s.id)){keep.add(s.startNodeId);keep.add(s.endNodeId);}
     const arcs = elbowArcs(geometry, { keep, fitting: model.fittingData || {},
-      sourceElbows:useMemberProcess?sourceElbows:null,installationF:params.installTemp_F });
+      sourceElbows:useMemberProcess?sourceElbows:null,installationF:params.installTemp_F,preserveVerifiedSubMillimetreSpans });
     if(useMemberProcess&&sourceElbows.size===0)notes.push('No declared elbow tangents loaded. The source member case keeps sharp corners; reimport UXML to recover any available elbow evidence.');
     ({ geometry, corners } = arcs);
     notes.push(...arcs.notes);

@@ -1,0 +1,151 @@
+import {build3DSimplifiedModelContract} from '../model/3dSimplifiedModelContract.js';
+import {loadCaseInput} from './pcdLoadCases.js';
+import {preparePcdComponentMesh,runPcdSolver} from '../../core/pcd/pcdApi.js';
+
+const AXES=['x','y','z'], DOFS=[...AXES,'rx','ry','rz'];
+const CASES=Object.freeze({
+ '1001-P':[[6,'SUS',1,0,true],[4,'OPE',1,1,true],[5,'OPE',2,1,true]],
+ 'RELIEF-FLANGED':[[4,'THERMAL_SUS_LABEL',1,2,true],[3,'OPE',1,1,true],[6,'OPE',1,2,true],[7,'CONTROL',1,0,false]],
+ 'INLET-SEPARATOR-SKID-C2':[[2,'SUS',1,0,false],[4,'SUS',1,0,false],[1,'OPE',1,1,false],[3,'OPE',1,1,false]],
+});
+export const bm3CaseNumbers=name=>CASES[name]?.map(x=>x[0])??[];
+const length=(a,b)=>Math.hypot(...a.map((x,i)=>x-b[i]));
+const pos=n=>[n.x,n.y,n.z];
+const cross=([x,y,z],[u,v,w])=>[y*w-z*v,z*u-x*w,x*v-y*u];
+function requireValue(v,label){if(!Number.isFinite(v))throw Error('BM3 input unavailable: '+label);return v;}
+function strain(p,member,slot){
+ if(!slot)return 0;
+ const T=requireValue(member.temperaturesK[slot-1],member.id+' T'+slot),curve=p.thermalBasis?.meanCoefficientCurveByMaterial?.[member.materialNumber];
+ if(!curve?.length)throw Error('No reviewed BM3 thermal curve for '+member.id+' / '+member.materialNumber);
+ const i=curve.findIndex(pair=>pair[0]>=T),right=i<1?(i===0?1:curve.length-1):i;
+ let alpha=curve[0][1];
+ if(curve.length>1){const [[t0,a0],[t1,a1]]=[curve[right-1],curve[right]];alpha=a0+(T-t0)*(a1-a0)/(t1-t0);}
+ return alpha*(T-requireValue(p.thermalBasis.installationTemperature,'installation temperature'));
+}
+
+function bindSupports(graph,geometry,basis,withHangers){
+ const overrides={},contacts=[],native={},preload={};
+ for(const r of graph.sourceModel.records.filter(x=>x.restraintEvidence?.declared)){
+   const station=String(r.raw.rawAttributes['ACCDB-NODE']);
+   const candidates=basis.boundaries.filter(x=>x.sourceNode===station);
+   const expected=candidates[0]?.positionMm;
+   if(expected&&candidates.some(c=>length(c.positionMm,expected)>.01))throw Error('Ambiguous native support coordinates at '+station);
+   const direct=geometry.nodes.find(n=>n.id===r.restraintEvidence.nodeId);
+   let target=direct;
+   if(expected&&(!direct||length(pos(direct),expected)>.015)){
+     const matches=geometry.nodes.filter(n=>length(pos(n),expected)<=.015);
+     target=matches.length===1?matches[0]:null;
+   }
+   if(!target)throw Error('No unique SA mesh node for CAESAR support '+station+'; not moved to an adjacent station.');
+   if(Object.values(native).includes(target.id))throw Error('Two distinct source supports map to '+target.id);
+   native[station]=target.id;
+   const o=overrides[target.id]={restraint:{},springs:{},loads:{}};
+   for(const law of r.restraintEvidence.rows){
+    if(law.kind==='ANCHOR'||law.kind==='PRESCRIBED_DISPLACEMENT'){
+     if(law.kind==='PRESCRIBED_DISPLACEMENT'&&(law.vector!==1||[...law.translation_mm,...law.rotation_rad].some(v=>v!==0)))throw Error('Only all-zero D1 is represented.');
+     for(const axis of DOFS)o.restraint[axis]=true;
+    }else{
+     const axis=String(law.direction).toLowerCase();
+     if(!AXES.includes(axis))throw Error('Unknown BM3 restraint axis.');
+     if(law.kind==='HANGER'){
+       o.springs[axis]=requireValue(law.spring_N_per_mm,'positive hanger rate');
+       if(withHangers){
+        o.loads[axis]=requireValue(law.preload_N,'hanger preload');
+        preload[station]={axis:AXES.indexOf(axis),force:law.preload_N};
+       }
+     }else if(law.unilateral===true){
+       contacts.push({nodeId:target.id,axis,sign:law.unilateralSign,gapMm:law.gap??0,frictionCoefficient:law.friction??0});
+     }else if(law.spring_N_per_mm>0||law.gap>0||law.friction>0){
+       throw Error('Unsupported bilateral BM3 support properties at '+station);
+     }else o.restraint[axis]=true;
+    }
+   }
+ }
+ return {nodeOverrides:overrides,contacts,native,preload};
+}
+
+/** Map one reviewed CAESAR load expression to the native SA PCD frame. No reference results are inputs. */
+export function prepareBm3NativeCase(graph,project,caseNumber,expectedDigest){
+ const def=CASES[project?.name]?.find(row=>row[0]===caseNumber);
+ const basis=project?.mechanicalInputs;
+ if(!def||basis?.schema!=='sa-bm3-mechanical-inputs/v1'||project.bourdon!=='NONE')throw Error('Unknown BM3 job or case expression.');
+ const [,role,pressureSlot,tempSlot,withHangers]=def;
+ // Preserve the same raw-property adapter used by the Sketcher-to-Calc handoff,
+ // while keeping this read-only benchmark independent of the live project store.
+ const nodes=Object.fromEntries(Object.entries(graph.nodes).map(([id,n])=>[id,{...n,rawProperties:{...n.properties,...(n.meta?{sketcherSourceMeta:n.meta}:{})}}]));
+ const segments=graph.segments.map(s=>({...s.properties,...s,length_mm:length(graph.nodes[s.startNode].pos,graph.nodes[s.endNode].pos),rawProperties:{...s.properties}}));
+ const model=build3DSimplifiedModelContract({nodes,segments,supports:[],verticalAxis:'Z'});
+ const members=new Map(basis.members.map(m=>[m.id,m]));
+ if(members.size!==model.segments.length)throw Error('BM3 source span coverage changed.');
+ for(const s of model.segments){
+   const m=members.get(s.id),a=model.nodes[s.startNode]?.point,b=model.nodes[s.endNode]?.point;
+   const xyz=n=>[n.x_mm,n.y_mm,n.z_mm];
+   if(!m||m.from!==s.startNode||m.to!==s.endNode||s.sourceProcess?.accdbSha256!==expectedDigest
+    ||length(xyz(a),m.startMm)>1e-6||length(xyz(b),m.endMm)>1e-6)
+    throw Error('BM3 source witness differs: '+s.id);
+ }
+ const installF=(requireValue(project.thermalBasis?.installationTemperature,'installation temperature')-273.15)*9/5+32;
+ const built=loadCaseInput(model,{verticalAxis:'Z',params:{installTemp_F:installF},useMemberProcess:true,
+   sourceMechanics:{pressure:'MEMBRANE_ONLY'},sourceMemberElastic:members,preserveVerifiedSubMillimetreSpans:true});
+ if(built.missingSection.length||built.processMissing.length)throw Error('BM3 missing source section: '+built.missingSection.map(s=>s.id).join(', ')+'; missing process: '+built.processMissing.join(', '));
+ const bends=new Map(basis.bends.map(b=>[b.owner,b])),seen=new Set(),tees=new Map(basis.tees.map(t=>[t.branchId,t]));
+ const nodeLoadTerms=[];
+ const geometry={...built.geometry,segments:built.geometry.segments.map(s=>{
+   const arc=s.meta.elbow?.sourceElbowId, bend=arc?bends.get(arc):null;
+   const member=members.get(arc?'E'+arc.replace(/^BEND-/u,''):s.id);
+   if(!member||arc&&!bend)throw Error('BM3 member authority missing at '+s.id);
+   if(arc)seen.add(arc);
+   const meta={...s.meta,modulusMPa:member.E_MPa,shearModulusMPa:member.G_MPa,poisson:member.poisson,
+    thermalStrain:strain(project,member,tempSlot),pressure:{internalMPa:requireValue(member.pressuresMPa[pressureSlot-1],member.id+' P'+pressureSlot),axialBasis:'MEMBRANE_ONLY'}};
+   if(bend){
+    meta.sourceArcDiscretization=bend;
+    meta.bendFactors={...meta.bendFactors,flexibilityInPlane:bend.k,flexibilityOutOfPlane:bend.k};
+   }else if(s.type==='PIPE'&&!meta.stiffnessOnly&&!meta.sourceStiffness)meta.sourceStraightPipeShear=true;
+   const tee=tees.get(s.id);
+   if(tee){
+     const strains=tee.runIds.map(run=>strain(project,members.get(run),tempSlot));
+     if(strains.length!==2||Math.abs(strains[0]-strains[1])>1e-12)throw Error('Tee run thermal basis disagrees at '+tee.nodeId);
+     meta.sourceTeeEnd={...tee,runFreeThermalStrain:strains[0]};
+     if(project.includeRigidTeeLoad){
+       const full=length(member.startMm,member.endMm),arm=Math.hypot(...tee.offsetMm);
+       if(!(full>arm&&meta.massKg>=0))throw Error('Tee branch geometry/weight mismatch at '+tee.nodeId);
+       const rigidMass=meta.massKg*(arm/full);meta.massKg-=rigidMass;
+       const F=built.acceleration.map(a=>a*rigidMass/1000),M=cross(tee.offsetMm.map(x=>x/2),F);
+       [...F,...M].forEach((value,i)=>nodeLoadTerms.push({nodeId:tee.nodeId,dof:DOFS[i],mode:'ADD',value}));
+     }
+   }
+   return {...s,meta};
+ })};
+ if(seen.size!==bends.size)throw Error('Not all declared BM3 elbows reached SA frame geometry: '+[...bends.keys()].filter(k=>!seen.has(k)).join(', ')+'; '+built.notes.filter(n=>n.includes('sharp corner')).join(' '));
+ const mesh=preparePcdComponentMesh(geometry,built.baseSettings);
+ const support=bindSupports(graph,mesh.geometry,basis,withHangers);
+ return {model,geometry,support,built,role,caseId:'BM3-L'+caseNumber,baseSettings:{...built.baseSettings,
+    nodeOverrides:support.nodeOverrides,contacts:support.contacts,nodeLoadTerms,thermalEnabled:tempSlot>0,elasticResidualTolerance:1e-5}};
+}
+export function solveBm3NativeCase(input){
+ const run=runPcdSolver('piping-load-cases',{geometry:input.geometry,cases:[{id:input.caseId,kind:input.baseSettings.thermalEnabled?'OPERATING':'SUSTAINED',settings:{memberCaseOverrides:input.built.cases[0].settings?.memberCaseOverrides??{}}}],baseSettings:input.baseSettings});
+ return run.results?.cases?.[input.caseId]?.frame??{status:'UNDEFINED',warnings:run.warnings};
+}
+
+
+export function bm3NativeEquilibriumLimit(frame){
+ const kg=frame?.results?.totalMassKg;
+ if(!Number.isFinite(kg)||kg<0)throw Error('Native SA frame did not disclose structural weight.');
+ return Math.max(.01,1e-6*kg*9.80665);
+}
+
+export async function runBm3SourceCaseReport({payload,project,caseNumber,expectedDigest}){
+ const {prepareSourceImport}=await import('../../core/geometry/adapters/prepareSourceImport.js');
+ const graph=prepareSourceImport('uxml',payload);
+ const input=prepareBm3NativeCase(graph,project,caseNumber,expectedDigest),frame=solveBm3NativeCase(input);
+ const residual=frame.results?.freeResidualMax;
+ if(frame.status==='UNDEFINED'||frame.results?.contactConverged===false||!Number.isFinite(residual)||residual>bm3NativeEquilibriumLimit(frame)){
+   throw Error('Native BM3 case is not in equilibrium. '+(frame.warnings?.at(-1)??''));
+ }
+ return {caseId:input.caseId,residual,rows:Object.entries(input.support.native).map(([station,id])=>{
+  const r=frame.results.nodeResults[id]?.reaction;
+  if(r?.length!==6||r.some(n=>!Number.isFinite(n)))throw Error('No valid reaction at '+station);
+  const p=input.support.preload[station];
+  return {station,force:r.slice(0,3).map((v,i)=>v+(p?.axis===i?p.force:0)),moment:r.slice(3).map(v=>v/1000)};
+ })};
+}

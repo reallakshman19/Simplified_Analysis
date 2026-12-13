@@ -5,6 +5,10 @@
  * Input and result must be plain data: they cross into the worker by structured clone.
  */
 export const TASKS = Object.freeze({
+  'bm3-accdb-source-case': async () => {
+    const {runBm3SourceCaseReport}=await import('../solvers/bm3NativeCase.js');
+    return runBm3SourceCaseReport;
+  },
   'support-loads': async () => {
     const { solveSupportLoads } = await import('../solvers/supportLoadMethods.js');
     return ({ model, options }) => solveSupportLoads(model, options);

@@ -53,7 +53,7 @@ export function appDElbow(pipe, R) {
  * @param {object} options keep: Set of node ids that must stay corners; fitting: model fittingData by segment id
  * @returns {{geometry, corners: Map<string, string[]>, notes: string[]}} corners: corner id -> its two cut points
  */
-export function elbowArcs(geometry, { keep = new Set(), fitting = {}, sourceElbows = null, installationF } = {}) {
+export function elbowArcs(geometry, { keep = new Set(), fitting = {}, sourceElbows = null, installationF, preserveVerifiedSubMillimetreSpans = false } = {}) {
   const at = new Map(geometry.nodes.map((n) => [n.id, [n.x, n.y, n.z]]));
   const lengthOf = (s) => norm(sub(at.get(s.endNodeId), at.get(s.startNodeId)));
   const ends = new Map();
@@ -92,7 +92,7 @@ export function elbowArcs(geometry, { keep = new Set(), fitting = {}, sourceElbo
   for (const k of plan) {
     // A declared tangent may leave a real sub-mm straight span. Do not use
     // the legacy drafting allowance to erase it; still reject overlap/coincidence.
-    if (k.list.some(({ s }) => lengthOf(s)-cut.get(s.id) <= (inferred.has(s.id)?1:0.01))) { notes.push(`Corner ${k.c}: a leg is too short for the elbow, so it stays a sharp corner (chord).`); continue; }
+    if (k.list.some(({ s }) => lengthOf(s)-cut.get(s.id) <= (inferred.has(s.id)?1:preserveVerifiedSubMillimetreSpans?1e-6:0.01))) { notes.push(`Corner ${k.c}: a leg is too short for the elbow, so it stays a sharp corner (chord).`); continue; }
     const [p1,p2]=k.witness?.tangents??[add(k.p,mul(k.u1,k.T)),add(k.p,mul(k.u2,k.T))];
     const ids = [`${k.c}~e1`, `${k.c}~e2`];
     [p1, p2].forEach(([x, y, z], j) => nodes.push({ id: ids[j], x, y, z, meta: { sketcherSupport: { restraint: {} }, massKg: 0 } }));

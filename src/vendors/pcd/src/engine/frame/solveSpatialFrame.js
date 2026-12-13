@@ -89,7 +89,11 @@ function solvePreparedSpatialFrame(geometry, settings = {}) {
     if(branch){
       // The source profile binds equal run/branch interval strain. No thermal
       // motion is imposed at the tee surface in a cold case.
-      endCondition=compileBranchEnd(branch,kl,mechanicalLocal,pl,mech.thermalStrain);
+      const declaredRun=branch.d.runFreeThermalStrain;
+      const runStrain=Number.isFinite(declaredRun)
+        ? (memberSettings.thermalEnabled===false?0:declaredRun*(memberSettings.caseThermalFactor??1))
+        : mech.thermalStrain;
+      endCondition=compileBranchEnd(branch,kl,mechanicalLocal,pl,runStrain);
       ({kl,pl,pm:mechanicalLocal}=endCondition);
     }
     const kg=matMul(matMul(TT,kl),T);

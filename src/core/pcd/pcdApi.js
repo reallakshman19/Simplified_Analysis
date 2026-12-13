@@ -22,6 +22,7 @@ export { flangeScreen, mistShell, vendorInteraction } from '../../vendors/pcd/sr
 export {
   nozzleAxes, translateWrench, fromFrameReaction, combineWrenches, toNozzleLoads,
 } from '../../vendors/pcd/src/engine/equipment/wrench3d.js';
+export { prepareComponentMesh as preparePcdComponentMesh } from '../../vendors/pcd/src/engine/frame/componentMesh.js';
 export { settingsFor as pcdCaseSettings } from '../../vendors/pcd/src/engine/frame/caseExecution.js';
 export { resolveMemberConstitutive as resolvePcdMemberConstitutive } from '../../vendors/pcd/src/engine/project/resolvedMemberProperties.js';
 export {localStiffness3d as pcdLocalStiffness3d} from '../../vendors/pcd/src/engine/frame/stiffness3d.js';

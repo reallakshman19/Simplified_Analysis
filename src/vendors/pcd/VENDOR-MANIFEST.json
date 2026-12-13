@@ -1,7 +1,15 @@
 {
   "package": "pipe-component-data",
   "scope": "Everything src/index.js, src/engine/index.js and src/validation/index.js import, at the upstream commit, plus three catalog files for the flange check (S8a): data/normalized/gaskets-expanded.json, flanges.json and flanges-rtj-expanded.json, unchanged. The host supplies pipe and component rows.",
-  "localPatches": [],
+  "localPatches": [
+    {
+      "reason": "SA BM3 native source receiver: explicit rigid tee arm and independent run thermal strain",
+      "files": [
+        "src/engine/frame/branchEndCondition.js",
+        "src/engine/frame/solveSpatialFrame.js"
+      ]
+    }
+  ],
   "upstreamRepo": "reallakshman19/PipeComponentData",
   "upstreamCommit": "1cd0a91ee33e0b48cade8ce398b3bac1bc701e19",
   "fileCount": 208,
@@ -72,7 +80,7 @@
     "src/engine/frame/appliedMassProperties.js": "cc372b6abade09343f799878a9fc4d0a0456dd1f55c390e4c9d3eebb6884d9b8",
     "src/engine/frame/bourdonBendOpening.js": "76d7b1a2a05b0997c9e9db3b4253a8632d607ec74a5a34d797d58fe6cf1e9ce3",
     "src/engine/frame/bourdonPressureFreeState.js": "de291103acbb1fca8b3882257982c3571de518eb6d62d3b7e91e91065a001faa",
-    "src/engine/frame/branchEndCondition.js": "6218797171674e193603afec5fd4875bb9756dadd4b87b62431ff9cc2cfcd45b",
+    "src/engine/frame/branchEndCondition.js": "0729948ac177d62bfe2e85d30fe97900e72beb40b86e64a59acff928b09a71df",
     "src/engine/frame/caseExecution.js": "b6622892db0a42074176ecdbc0112580bd0b0ee343dbf26191bbf3a84bd35ddf",
     "src/engine/frame/circularCenterline.js": "de80ebd00d4636fec524646548f09c318321f5e3591a97c3a3e0c30e8064b0b6",
     "src/engine/frame/codeStress.js": "ce05abd1f24c3e837626fe3ad90fc0bb51afb99a6d13f694318c7d6fdf669af0",
@@ -107,7 +115,7 @@
     "src/engine/frame/resultMeaning.js": "d571a71915e2b9fce2558e49602409ea144c079b295a0ca4e16d87b3c9968b99",
     "src/engine/frame/reusableFactor.js": "b91df54afdd5756dce8467c9029f02d503d19d0aa560d9a728e9fbe28cd168d0",
     "src/engine/frame/rigidLinks.js": "923c5792b835c0e1164c648aa1a5d08d1c0e1b3385464700f3234b0a89e2294e",
-    "src/engine/frame/solveSpatialFrame.js": "f62640c1e6bfa04ca9f685f21e30b0a575a7d551d2f665bfa14afc7647c52b84",
+    "src/engine/frame/solveSpatialFrame.js": "7856e5b450605801a9a97826c22d20db4259e909ce1d2af2d55d4b4fba22833f",
     "src/engine/frame/sparseLdl.js": "c3c8bf40282b0971ad37b40bdb08d23db60dfb1f642da1b040eca0262cbd2261",
     "src/engine/frame/spatialContact.js": "dc6f180ffe8dbb2a768f795937d77947aa6c4803c9c2fc49eb22a3c78db75943",
     "src/engine/frame/staticResults.js": "1158032c88d16a14e65d7bf7e63f4247cca3f51c5439b71ac4104b4e3b5f7ed2",
@@ -215,5 +223,5 @@
     "src/validation/qualificationRouter.js": "24ed804695f64a1b2786b53d495faaad6354da66946743355f0b8b9b1007122f",
     "src/validation/ruleEngine.js": "309d57274fc06884219aed4bbdda0ee58f5b957596cb6f3f178fb871b4af1f76"
   },
-  "treeSha256": "e36a7d52cf8aa0846b63bf73a27eeefd383fefd099da9788df72f52061a3532a"
+  "treeSha256": "797aeafa5f45fb61ece2a35c5ba040733612e75d568a42480348a820292d79cb"
 }

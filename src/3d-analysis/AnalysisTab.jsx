@@ -1,3 +1,4 @@
+import { Bm3SourceCasePanel } from './Bm3SourceCasePanel.jsx';
 import {reviewFrameMismatch} from './store/analysisInputSnapshot.js';
 import {accdbProjectionOrientation,isAccdbFile,localAccdbAvailable,readEngineeringSourceFile} from '../core/geometry/adapters/readEngineeringSourceFile.js';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
@@ -113,6 +114,13 @@ export const AnalysisTab = () => {
   const paramsBounds = useRef(null);
   const errorCheckBounds = useRef(null);
   const [projectMessage, setProjectMessage] = useState(null);
+  const [bm3Upload, setBm3Upload]=useState(null);
+  const liveImportSnapshot=useAnalysisStore(s=>s.sourceImportSnapshot);
+  const liveImportNodes=useAnalysisStore(s=>s.nodes);
+  const liveImportSegments=useAnalysisStore(s=>s.segments);
+  const liveImportVertical=useAnalysisStore(s=>s.verticalAxis);
+  const bm3Job=liveImportVertical==='Z'&&bm3Upload&&bm3Upload.snapshot===liveImportSnapshot&&liveImportSnapshot?.nodes===liveImportNodes
+    &&liveImportSnapshot?.segments===liveImportSegments?bm3Upload.job:null;
   const [resultsJump, setResultsJump] = useState(null);
   // S9b: a 3D Solver project opened from Pipe Solver lands here with its notes.
   const openNotice = useAnalysisStore((s) => s.openNotice);
@@ -192,6 +200,8 @@ export const AnalysisTab = () => {
     }},projectFrame);
     useAnalysisStore.setState(({nodes,segments})=>({sourceImportSnapshot:{nodes,segments,source},
       archivedSourceSketch:{scope:'FULL_MODEL',document:sourceDocument}}));
+    setBm3Upload(conversion?.schema==='bm3-accdb-uxml-audit/v1'&&initial.verticalAxis==='Z'
+      ?{snapshot:useAnalysisStore.getState().sourceImportSnapshot,job:{payload,project:conversion.project,expectedDigest:conversion.accdbSha256}}:null);
     useAppStore.getState().consumeSourceOrientation(orientation);
     const sourceRows=format==='uxml'?source.sourceModel.records.reduce((n,r)=>n+(r.restraintEvidence?.rows.length??0),0):0;
     const details=format==='staged'
@@ -199,14 +209,14 @@ export const AnalysisTab = () => {
       : format==='uxml'
         ? source.segments.length+' pieces, '+Object.keys(source.nodes).length+' nodes, '+source.summary.supports+' solver supports, '+sourceRows+' declared source restraint rows.'
         : source.segments.length+' PCF pieces. Source support tags are not solver restraints.';
-    setProjectMessage({error:false,text:conversion?'Converted BM4_L ACCDB to UXML: '+details+' Review source restraint assignments before solving.':'Imported '+file.name+': '+details});
+    setProjectMessage({error:false,text:conversion?'Converted ACCDB to UXML: '+details+' Review source restraint assignments before solving.':'Imported '+file.name+': '+details});
   };
   const importUxml = async (event) => {
     const file=event.target.files?.[0];event.target.value='';
     if(!file)return;
     const token=++loadTicket.current,initial=useAnalysisStore.getState(),orientation=useAppStore.getState().nextSourceOrientation;
     try{
-      if(isAccdbFile(file.name))setProjectMessage({error:false,text:'Converting BM4_L ACCDB to UXML locally...'});
+      if(isAccdbFile(file.name))setProjectMessage({error:false,text:'Converting ACCDB to UXML locally...'});
       const {format,payload,conversion}=await readEngineeringSourceFile(file);
       await loadSource(file,format,payload,initial,token,orientation,conversion);
     }catch(error){
@@ -481,11 +491,11 @@ export const AnalysisTab = () => {
             type="button"
             data-testid="3d-simplified-import-uxml"
             onClick={() => uxmlInputRef.current?.click()}
-            title={localAccdb?'Import PCF, UXML, or the verified BM4_L ACCDB locally':'Import an engineering PCF or UXML source file'}
+            title={localAccdb?'Import PCF, UXML, or a supported ACCDB locally':'Import an engineering PCF or UXML source file'}
             className="ws-btn ws-btn-sm"
           >
             <FileInput size={13} aria-hidden="true" />
-            <span>Import PCF / UXML{localAccdb?' / BM4_L ACCDB':''}</span>
+            <span>Import PCF / UXML{localAccdb?' / ACCDB':''}</span>
           </button>
           <input
             ref={uxmlInputRef}
@@ -558,7 +568,8 @@ export const AnalysisTab = () => {
         ))}
       </div>
 
-      {projectMessage && (
+      {bm3Job&&<Bm3SourceCasePanel key={bm3Job.expectedDigest} job={bm3Job}/>}
+    {projectMessage && (
         <div
           data-testid="3d-simplified-project-message"
           role="status"
