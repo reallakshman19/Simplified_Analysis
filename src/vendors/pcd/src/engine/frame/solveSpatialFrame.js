@@ -1,4 +1,5 @@
 import {auditGlobalWrench} from './wrenchAudit.js';
+import {prepareElasticResidual} from './elasticResidual.js';
 import {pressureActionOwnership} from './pressureActionOwnership.js';
 import {prepareFrameCase,prepareContactContinuation,finishFrameCase} from './frameCaseInputs.js';
 import {recoverAchievedLoadStage} from './achievedLoadStage.js';
@@ -121,7 +122,12 @@ function solvePreparedSpatialFrame(geometry, settings = {}) {
 
   const explicit=appendExplicitRigidLinks(rigids,nodes,settings.rigidLinks??geometry.rigidLinks??[]);warnings.push(...explicit.warnings);
   const solveSettings={...settings,constraints:(settings.constraints??[]).map(c=>({...c,value:(c.value??0)*mf}))};
-  const solved=solveRigidReduced({K,rhs,fixed,spring,nodes,settings:solveSettings,useSparse,rigids:explicit.links,mechanical});
+  // Refine only the verified linear beam path. Contact, kinematic links,
+  // junctions and dynamics keep their original operators and solver paths.
+  const refine=Number.isFinite(settings.elasticResidualTolerance)&&settings.elasticResidualTolerance>0&&
+    !explicit.links.length&&!junctions.elements.length&&!modalOptions&&!settings.responseSpectrum&&els.length>0
+    ?prepareElasticResidual(els):null;
+  const solved=solveRigidReduced({K,rhs,fixed,spring,nodes,settings:solveSettings,useSparse,rigids:explicit.links,mechanical,refine});
   const {u,free,reactions:supportReaction,residual:freeResidualMax,contact}=solved;
   const achieved=recoverAchievedLoadStage({contact,els,rigidMass,thrust,rhs,mechanical,settings,geometry,index,mf,tf});
   fixed=solved.fixed;
@@ -145,7 +151,7 @@ function solvePreparedSpatialFrame(geometry, settings = {}) {
     contacts:contactsByNode.get(n.id)??[],
   }]));
 
-  const elementResults=recoverFrameMembers(els,u,settings);
+  const elementResults=recoverFrameMembers(els,u,settings,solved.physicalEnds);
   const contactProjection=projectContactResults(contact.records);
 
   const balance = [0, 0, 0, 0, 0, 0];
@@ -173,6 +179,7 @@ function solvePreparedSpatialFrame(geometry, settings = {}) {
     results: {
       nodeResults, elementResults,junctionResults,modal,spectrum,totalMassKg: massKg,thermalLoadBasis:missingThermalMembers.length?'MECHANICAL_ONLY_MISSING_THERMAL':settings.thermalEnabled===false?'THERMAL_DISABLED':'THERMAL_INCLUDED',missingThermalMembers,
       freeResidualMax, globalEquilibrium: balance,equilibriumWrench,
+      ...(solved.refinement?{elasticResidualRefinement:solved.refinement}:{}),
       pressureThrusts: achieved.thrustRecords, contact,contactResults:contactProjection.results,contactSpringEnergyNmm:contactProjection.springEnergyNmm,rigidLinkResults:projectRigidLinkResults(solved.rigidResults??{},nodeResults,explicit.links),contactConverged:contact.converged,contactHistory:contact.history??null,caseMechanicalFactor:achieved.mf,caseThermalFactor:achieved.tf,constraintReactions:solved.constraintReactions??{},rigidResults:Object.fromEntries(Object.entries(solved.rigidResults??{}).map(([id,r])=>[id,{...r,mass:rigidMass[id]??null,kinematicOnly:!Object.hasOwn(rigidMass,id)}])),strainEnergyNmm:workDone,
       unappliedNodeLoadTerms:loadTerms.unapplied,
       freeDof: free.length, totalDof: nd, solverStatistics: solved.statistics,

@@ -35,3 +35,9 @@ Use the new converter output (older generated UXML has only raw reducer fields).
 The four reducers pass directed inlet/outlet sections into the normal PCD taper path when **Use imported member T1/P1** is on. E67 and E75 resolve the zero raw outlet-wall entries with the matching downstream source member, not a wall default. E75 enlarges along the source direction. The exact declared tangents retain positive sub-mm straight spans; an overlap is still refused. Imported geometry and the reviewed restraints are not solver certification.
 
 The production equilibrium guard is unchanged. The BM4_L mechanical diagnostic assembled 30 reviewed stations (29 two-way vertical holds and one fixed anchor), four tapers and 12 arcs. The unaccepted numerical outputs do not establish CAESAR agreement. Do not use them as final loads or code stress results.
+
+### Numerical equilibrium recheck
+
+The frame can lose small force terms beside large opposing terms from sub-millimetre spans. Balance is now evaluated from each member's relative deformation, with the same representation used for support reactions and member-end recovery. The existing factorization is used for bounded corrections. No span is merged, shortened or removed, and the 3D Calc acceptance limit is unchanged. The correction targets one thousandth of that limit to leave room for whole-model accumulation. Contact, rigid links, general constraints, junction and dynamic solves do not use this path.
+
+Run the source input and reference output as separate data. A pass in numerical balance does not establish CAESAR equivalence. Report exact shared ends separately from ends that still need node/tangent correspondence, and keep load-model and material-basis differences visible.

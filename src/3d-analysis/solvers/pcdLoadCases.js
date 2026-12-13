@@ -160,6 +160,11 @@ export function solvePcdLoadCases(model = {}, options = {}) {
   if (!input.useMemberProcess&&(!(input.E_MPa > 0) || !Number.isFinite(input.thermalStrain))) return { ...out, message: 'E, the expansion rate or the temperature change is missing.' };
   const weight = [...input.masses.values()].reduce((sum, m) => sum + m.knownWeight_N, 0);
   const tolN = Math.max(0.01, 1e-6 * weight);
+  // Re-evaluate equilibrium using physical beam deformations when the source
+  // model supplies member properties. The existing numerical limit is unchanged.
+  // Leave a numerical margin for independently accumulating the global wrench.
+  // This is the correction target, not a change to the whole-model acceptance limit.
+  if(input.useMemberProcess&&input.solverId==='piping-load-cases')input.baseSettings.elasticResidualTolerance=tolN/1000;
   const allSolved = (run) => input.cases.every((c) => solvedCase(run.results?.cases?.[c.id], tolN));
   let run = runCases(input), soft = false;
   if (!allSolved(run)) { run = runCases(input, input.supportedIds); soft = allSolved(run); }
@@ -200,7 +205,9 @@ export function solvePcdLoadCases(model = {}, options = {}) {
       }));
     }
     out.cases.push({id:c.id,label:CASE_LABELS[c.id],status:frame.status,
-      ...(contact?{contact}:{}),rows:settled?caseRows(model,input,frame):[],
+      ...(contact?{contact}:{}),
+      ...(frame.results.elasticResidualRefinement?{equilibrium:{...frame.results.elasticResidualRefinement,wrench:frame.results.equilibriumWrench}}:{}),
+      rows:settled?caseRows(model,input,frame):[],
       nodeDisplacements:settled?displacements(model,input,frame):{},...sections,
     });
   }

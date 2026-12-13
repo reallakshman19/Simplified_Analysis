@@ -1,9 +1,9 @@
 import {recoverPressureCombined} from './pressureStress.js';
 import {mv} from './stiffness3d.js';
 import {recoverMemberSections} from './memberRecovery.js';
-export function recoverFrameMembers(els,u,settings){
+export function recoverFrameMembers(els,u,settings,physicalEnds){
   return Object.fromEntries(els.map((e) => {
-    const q = mv(e.kl, mv(e.T, e.ix.map((i) => u[i]))).map((v, i) => v - e.pl[i]);
+    const q = physicalEnds?.get(e.s.id)??mv(e.kl, mv(e.T, e.ix.map((i) => u[i]))).map((v, i) => v - e.pl[i]);
     const recoveryInput={lengthMm:e.L,endForces:q,distributedLoad:e.distributed,distributedVariation:e.variation,offsetMm:0,pointLoads:[]};
     const recoverySection={...e.sec,A:e.sec.recoveryArea??e.sec.A};
     const pressureCombinedPeak=recoverPressureCombined(recoveryInput,recoverySection,e.pressure);

@@ -38,8 +38,8 @@ export function appendExplicitRigidLinks(existing,nodes,definitions=[]){
  }
  return {links,warnings};
 }
-export function solveRigidReduced({K,rhs,fixed,spring,nodes,settings,useSparse,rigids,mechanical}){
- if(!rigids.length)return (requiresGeneralContact(nodes,settings)?solveGeneralContact:solveSpatialContact)({K,rhs,fixed,spring,nodes,settings,useSparse,mechanical});
+export function solveRigidReduced({K,rhs,fixed,spring,nodes,settings,useSparse,rigids,mechanical,refine}){
+ if(!rigids.length)return (requiresGeneralContact(nodes,settings)?solveGeneralContact:solveSpatialContact)({K,rhs,fixed,spring,nodes,settings,useSparse,mechanical,refine});
  const idx=new Map(nodes.map((n,i)=>[n.id,i])),parents=new Map(),children=new Map();
  for(const s of rigids){const a=idx.get(s.startNodeId),b=idx.get(s.endNodeId);if(a===b||parents.has(b))throw Error('Rigid links must form a directed acyclic tree with one parent per dependent node.');parents.set(b,a);if(!children.has(a))children.set(a,[]);children.get(a).push(b);}
  const rootOf=i=>{const visited=new Set();while(parents.has(i)){if(visited.has(i))throw Error('Cyclic rigid link ownership.');visited.add(i);i=parents.get(i);}return i;};

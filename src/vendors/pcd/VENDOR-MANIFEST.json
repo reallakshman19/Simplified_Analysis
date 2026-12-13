@@ -3,8 +3,8 @@
   "scope": "Everything src/index.js, src/engine/index.js and src/validation/index.js import, at the upstream commit, plus three catalog files for the flange check (S8a): data/normalized/gaskets-expanded.json, flanges.json and flanges-rtj-expanded.json, unchanged. The host supplies pipe and component rows.",
   "localPatches": [],
   "upstreamRepo": "reallakshman19/PipeComponentData",
-  "upstreamCommit": "8b12499de87a6b62fbf41d1839d633586e373e74",
-  "fileCount": 204,
+  "upstreamCommit": "3a20f922646195f78247d6128ef8737c0addeef8",
+  "fileCount": 205,
   "fileHashes": {
     "data/normalized/flanges-rtj-expanded.json": "b43f8b5ee5ab1976654947ccd5ed931c309a44ec45c4701afb7dd1be6fd9e563",
     "data/normalized/flanges.json": "ac3e314702fd3dafb40d18091a8ca0efeb2ffa6d64bcf7a22bbdc5dbba81a7f6",
@@ -82,8 +82,9 @@
     "src/engine/frame/coulombDisk.js": "6ce6d814d76025ca5ecde3795cc04cfbaf608aee9dc55fae86a154b2a85b65d8",
     "src/engine/frame/degreeQueue.js": "a6cc2139b883eae9f444031c33682b54c47a8376ad3f227ce5ddbdab34f228a7",
     "src/engine/frame/distributedLoads.js": "6cd5d15116804c1e8aaa8150cb0bdcf5fbcf86b6f2b0276b4de4e857c6c29fb3",
+    "src/engine/frame/elasticResidual.js": "80cece70ac6c832103ce8fb010c53e0c32485e5058c9aa884db9b4a95189d4d2",
     "src/engine/frame/frameCaseInputs.js": "d201b81d0d2034c2b7163ea389cdaba264c4cffaf7956ea98db5acae9ab38142",
-    "src/engine/frame/frameMemberResults.js": "df3ffcf8a238b8f431342053dddbe5024fde03d06990c77668cd55579df86cd5",
+    "src/engine/frame/frameMemberResults.js": "69cf7381f7ca47662d3c706f8511cef7627c67c73a61906dd0dc15f491cd0c19",
     "src/engine/frame/generalContact.js": "5513fb53b0c391fd595f43425967c9249b1482376e365a387e41ddc1e497a1da",
     "src/engine/frame/junctionMechanics.js": "4ba48212a7dd72488c3c81b55bd87fe365c16bdd93b230c5ef3bfad6e1612aad",
     "src/engine/frame/loadCases.js": "d066f0e60cdb3e2aeefe8f9f2eb8a67a404b89e057c3a06cbfb782be03f6810d",
@@ -102,10 +103,10 @@
     "src/engine/frame/responseSpectrum.js": "4858b18a2acf7dbeefabee28000623ddb6d28137b48a4d608b56f316cbedefe2",
     "src/engine/frame/resultMeaning.js": "d571a71915e2b9fce2558e49602409ea144c079b295a0ca4e16d87b3c9968b99",
     "src/engine/frame/reusableFactor.js": "b91df54afdd5756dce8467c9029f02d503d19d0aa560d9a728e9fbe28cd168d0",
-    "src/engine/frame/rigidLinks.js": "57a082bef35d6c4a32b3651acb21d4afe4483fffc988e732adc455d0bfd2e8a8",
-    "src/engine/frame/solveSpatialFrame.js": "e2587954d31e7e11dca1e16a4fd44631280566cf6cd2b964ce3899fd2e2ee775",
+    "src/engine/frame/rigidLinks.js": "923c5792b835c0e1164c648aa1a5d08d1c0e1b3385464700f3234b0a89e2294e",
+    "src/engine/frame/solveSpatialFrame.js": "bc564716b1ddee06c44f23044f19db361c224341ea4dac7cfff99dcdf45518ef",
     "src/engine/frame/sparseLdl.js": "c3c8bf40282b0971ad37b40bdb08d23db60dfb1f642da1b040eca0262cbd2261",
-    "src/engine/frame/spatialContact.js": "ffc7f2bac5a9f99cc1914616c829c05cbfaa28ef37acc0fcd91e546a1d64e661",
+    "src/engine/frame/spatialContact.js": "dc6f180ffe8dbb2a768f795937d77947aa6c4803c9c2fc49eb22a3c78db75943",
     "src/engine/frame/staticResults.js": "1158032c88d16a14e65d7bf7e63f4247cca3f51c5439b71ac4104b4e3b5f7ed2",
     "src/engine/frame/stiffness3d.js": "d2ca07d21eb34e32db5cd06acc1dbe493a141d25223a182468cfb1d545793abe",
     "src/engine/frame/stressProject.js": "2d4f3e4e93226d0d7566c8aa9bf6bffda6e7cb02bac3f2ba8f02bff6f17d4143",
@@ -211,5 +212,5 @@
     "src/validation/qualificationRouter.js": "24ed804695f64a1b2786b53d495faaad6354da66946743355f0b8b9b1007122f",
     "src/validation/ruleEngine.js": "309d57274fc06884219aed4bbdda0ee58f5b957596cb6f3f178fb871b4af1f76"
   },
-  "treeSha256": "0861db4aa35d44f58db9043978f35044462fb2e545495a6c2d12ef7b88840d47"
+  "treeSha256": "7ab1c618abbae6f495f16bbcb00285aca6d0996d82e5eb48b7864e0f32caffb6"
 }
