@@ -2,7 +2,7 @@ import {prepareSourceImport} from '../../core/geometry/adapters/prepareSourceImp
 import {accdbProjectionOrientation,isAccdbFile,readEngineeringSourceFile} from '../../core/geometry/adapters/readEngineeringSourceFile.js';
 self.onmessage=async ({data})=>{
   try{
-    self.postMessage({stage:isAccdbFile(data.file.name)?'Converting BM4_L ACCDB to UXML locally':'Reading engineering source'});
+    self.postMessage({stage:isAccdbFile(data.file.name)?'Converting ACCDB to UXML locally':'Reading engineering source'});
     const {format,payload,conversion}=await readEngineeringSourceFile(data.file);
     self.postMessage({stage:'Parsing and indexing source'});
     const orientation=conversion?accdbProjectionOrientation(data.verticalAxis,data.orientation):data.orientation;

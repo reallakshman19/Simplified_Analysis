@@ -1,4 +1,4 @@
-// Explicit Case 1 values only; no assumed units or line-level fallback.
+// Explicit disclosed values only; no assumed units or line-level fallback.
 const finite=Number.isFinite;
 const unitValue=(value,units)=>{
   if(typeof value!=='string')return null;
@@ -14,7 +14,10 @@ const positiveOrZero=value=>{
 const identity=n=>n;
 const values={
   'TEMPERATURE-1':['temperature_C',v=>unitValue(v,{C:identity,F:n=>(n-32)*5/9})],
+  'TEMPERATURE-2':['temperature2_C',v=>unitValue(v,{C:identity,F:n=>(n-32)*5/9})],
+  'TEMPERATURE-3':['temperature3_C',v=>unitValue(v,{C:identity,F:n=>(n-32)*5/9})],
   'PRESSURE-1':['pressure_MPa',v=>unitValue(v,{KPA:n=>n/1000,MPA:identity,BAR:n=>n/10,BARG:n=>n/10,PSIG:n=>n*0.006894757293168})],
+  'PRESSURE-2':['pressure2_MPa',v=>unitValue(v,{KPA:n=>n/1000,MPA:identity,BAR:n=>n/10,BARG:n=>n/10,PSIG:n=>n*0.006894757293168})],
   'CORROSION-ALLOWANCE':['corrosion_mm',v=>unitValue(v,{MM:identity,IN:n=>n*25.4})],
   'MATERIAL-DENSITY-KG-M3':['metalDensity_kg_m3',positiveOrZero],
   'FLUID-DENSITY-KG-M3':['fluidDensity_kg_m3',positiveOrZero],
@@ -28,7 +31,7 @@ export function uxmlProcessProperties(component,singlePiece,verifiedGenericRigid
   for(const [key,[name,read]] of Object.entries(values)){
     if(!Object.hasOwn(attrs,key))continue;
     const v=read(attrs[key]);
-    if(!finite(v)||(name==='temperature_C'?v<=-273.15:v<0))bad.push(key);
+    if(!finite(v)||(name.startsWith('temperature')?v<=-273.15:v<0))bad.push(key);
     else source[name]=v;
   }
   const dryApproved=singlePiece&&(['VALVE','FLANGE'].includes(component.type)||verifiedGenericRigid?.basis==='CAESAR_ACCDB_UNSPECIFIED')&&source.dryMass_kg!=null;

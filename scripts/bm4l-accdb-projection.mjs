@@ -24,6 +24,11 @@ export async function convertBm4lAccdb(bytes, lfeaCheckout) {
   assert.notEqual(pre.status,'BLOCK');
   assert.equal(src.sha256,createHash('sha256').update(bytes).digest('hex'));
   assert.ok(Object.keys(src.tables).every(k=>k.startsWith('INPUT_')));
+  return projectAccdbSource({src,sp,accdbRestraintTypeCorrespondence});
+}
+
+/** Shared source projection; this function never runs an analysis solver. */
+export function projectAccdbSource({src,sp,accdbRestraintTypeCorrespondence,job=null}) {
   const geom=sp.normalizedGeometry;
   assert.equal(geom.unit,'m');
   const nodes = new Map(geom.nodes.map(n=>[n.id,n]));
@@ -63,6 +68,11 @@ export async function convertBm4lAccdb(bytes, lfeaCheckout) {
      'ACCDB-SHA256':src.sha256,MATERIAL:seg.material,'OUTSIDE-DIAMETER':physical.odMm,'WALL-THICKNESS':physical.wallThicknessMm};
    if(Number.isFinite(a.operatingTemperature))data['TEMPERATURE-1']=String(a.operatingTemperature-273.15)+' C';
    if(Number.isFinite(a.pressure))data['PRESSURE-1']=String(a.pressure/1e3)+' KPA';
+   if(job){
+     for(const i of [2,3])if(Number.isFinite(a['operatingTemperature'+i]))data['TEMPERATURE-'+i]=String(a['operatingTemperature'+i]-273.15)+' C';
+     if(Number.isFinite(a.pressure2))data['PRESSURE-2']=String(a.pressure2/1e3)+' KPA';
+     if(Number.isFinite(seg.meta.accdbDeclaredBendFlexibility))data['ACCDB-BEND-K']=seg.meta.accdbDeclaredBendFlexibility;
+   }
    if(Number.isFinite(a.corrosionAllowance))data['CORROSION-ALLOWANCE']=String(a.corrosionAllowance*1e3)+' MM';
    for(const [key,v] of Object.entries({'MATERIAL-DENSITY-KG-M3':a.pipeDensity,'FLUID-DENSITY-KG-M3':a.fluidDensity,'INSULATION-THICKNESS':a.insulationThickness===undefined?undefined:a.insulationThickness*1e3,'INSULATION-DENSITY-KG-M3':a.insulationDensity}))if(Number.isFinite(v)&&v>=0)data[key]=v;
    const genericRigid=type==='PIPE'&&a.rigid?.type==='Unspecified';
@@ -74,7 +84,7 @@ export async function convertBm4lAccdb(bytes, lfeaCheckout) {
       od_mm:rigid.stiffnessSection.outsideDiameter*1e3,wall_mm:rigid.stiffnessSection.wallThickness*1e3,
       physical:{od_mm:physical.odMm,wall_mm:physical.wallThicknessMm,length_mm:seg.length*1e3},
       ...(genericRigid?{rigid:{basis:'CAESAR_ACCDB_UNSPECIFIED',pointer:acc.rawAttributes.RIGID_PTR,bodyWeightN:a.rigid.weight}}:{}),
-      source:'BM4_L.ACCDB '+src.sha256+' element '+acc.accdbElementId+' / RIGID_PTR '+acc.rawAttributes.RIGID_PTR});
+      source:src.fileName+' '+src.sha256+' element '+acc.accdbElementId+' / RIGID_PTR '+acc.rawAttributes.RIGID_PTR});
    }
    const id='E'+acc.accdbElementId;
    add(id,type,{...data,'ENGINEERING-TOPOLOGY':exact('SPAN',{i:seg.startNodeId,j:seg.endNodeId})},{EP1:nodes.get(seg.startNodeId),EP2:nodes.get(seg.endNodeId)},{engineeringGeometry:physical});
@@ -90,7 +100,7 @@ export async function convertBm4lAccdb(bytes, lfeaCheckout) {
    const v=([r.XCOSINE,-r.ZCOSINE,r.YCOSINE]);
    const axial=v.map(Math.abs);
    const direction=axial.filter(x=>x===1).length===1&&axial.filter(x=>x===0).length===2?'XYZ'[axial.indexOf(1)]:null;
-   const info=label==='ANC'?{kind:'ANCHOR',frame:'GLOBAL',direction:null}:
+   const info=job?job.mapRestraint(label,r):label==='ANC'?{kind:'ANCHOR',frame:'GLOBAL',direction:null}:
     (['Y','+Y'].includes(label)?{kind:'REST',frame:'GLOBAL',direction:'Z',unilateral:label==='+Y'}:
     (['GUI','LIM'].includes(label)&&direction?{kind:label==='GUI'?'GUIDE':'LINESTOP',frame:'GLOBAL',direction,unilateral:false}:null));
    assert.ok(info,JSON.stringify({label,r}));
@@ -100,6 +110,10 @@ export async function convertBm4lAccdb(bytes, lfeaCheckout) {
    const key=String(r.NODE_NUM);
    if(!restraintRows.has(key))restraintRows.set(key,[]);
    restraintRows.get(key).push({mechanics:info,raw:r});
+  }
+  if(job)for(const {station,mechanics,raw} of job.supports){
+   if(!restraintRows.has(station))restraintRows.set(station,[]);
+   restraintRows.get(station).push({mechanics,raw});
   }
   for(const [station,rows] of restraintRows) {
    assert.ok(nodes.has(station));
@@ -134,13 +148,13 @@ export async function convertBm4lAccdb(bytes, lfeaCheckout) {
   const activeNodes=new Set(attached.flatMap(s=>[s.from,s.to]));
   assert.equal(Object.keys(sketch.nodes).length,activeNodes.size);
   const supportRetained=sketch.sourceModel.records.filter(r=>r.type==='SUPPORT').reduce((n,r)=>n+(r.restraintEvidence?.rows.length??0),0);
-  assert.equal(supportRetained,src.tables.INPUT_RESTRAINTS.rows.length);
+  assert.equal(supportRetained,src.tables.INPUT_RESTRAINTS.rows.length+(job?.supports.length??0));
   const digest=x=>createHash('sha256').update(x).digest('hex');
   const tables=Object.fromEntries(Object.entries(src.tables).map(([k,v])=>[k,v.rows.length]));
-  const summary={schema:'bm4l-accdb-uxml-audit/v1',accdbSha256:src.sha256,uxmlSha256:digest(uxml),frame:'(X,-Z,Y) mm; positive Z up',tables,
+  const summary={schema:job?'bm3-accdb-uxml-audit/v1':'bm4l-accdb-uxml-audit/v1',...(job?{project:job.summary}:{}),accdbSha256:src.sha256,uxmlSha256:digest(uxml),frame:'(X,-Z,Y) mm; positive Z up',tables,
    sourceNodes:geom.nodes.length,routeSourceNodes:activeNodes.size,detachedSupportStations:sketch.sourceModel.records.filter(r=>r.type==='SUPPORT'&&!r.entityIds.length).map(r=>r.id),sourceElements:geom.segments.length,sourceReducers:attached.filter(a=>a.type==='REDUCER-CONCENTRIC').length,
    sourceBendRows:src.tables.INPUT_BENDS.rows.length,projectedBends:modifiers.length,restraintStations:restraintRows.size,restraintRows:supportRetained,
    uxmlComponents:entries.length,uxmlAnchors:anchors.length,sketchSegments:sketch.segments.length,sketchNodes:Object.keys(sketch.nodes).length,omissions,splits,
    nonApplied:['UXML display is not automatically an equivalent solve. The exact source-node route is preserved; CAESAR support laws and end-force recovery still require separate equivalence checks.','ACCDB restraint directions/kinds preserved; two-way Y must not be changed into a one-way reaction.','Input load/case data are retained in the separate input-only archive. No CAESAR output tables included.']};
-  return { uxml, summary, inputArchive:{schema:'caesar-accdb-input-archive/v1',fileName:src.fileName,sha256:src.sha256,tables:src.tables} };
+  return { uxml, summary, inputArchive:{schema:'caesar-accdb-input-archive/v1',fileName:src.fileName,sha256:src.sha256,tables:src.tables,...(job?{projectionAuthority:job.summary}:{})} };
 }

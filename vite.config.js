@@ -9,7 +9,9 @@ const buildTime = new Date().toISOString();
 // https://vite.dev/config/
 export default defineConfig({
   base: '/Simplified_Analysis/',
-  plugins: [react(), tailwindcss(), localAccdbConverter(process.env.SA_LFEA_CHECKOUT)],
+  plugins: [react(), tailwindcss(), localAccdbConverter(process.env.SA_LFEA_CHECKOUT, {
+    checkout:process.env.SA_BM3_LFEA_CHECKOUT,profileDir:process.env.SA_BM3_PROFILE_DIR,
+  })],
   define: {
     __BUILD_TIME__: JSON.stringify(buildTime),
   },

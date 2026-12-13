@@ -1,0 +1,94 @@
+import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
+import { execFileSync } from 'node:child_process';
+import { join, resolve } from 'node:path';
+import { pathToFileURL } from 'node:url';
+import { projectAccdbSource } from './bm4l-accdb-projection.mjs';
+import { compileBm3MechanicalInputs } from './bm3-source-mechanics-projection.mjs';
+
+export const BM3_LFEA_SOURCE_REVISION = '08858076ed5782b3c6a374ec2001eb1936baacf6';
+export const BM3_INPUTS = Object.freeze([
+  Object.freeze({ name:'1001-P', bytes:2908160, sha:'ab732add1568aab6a334beff7de2d13c50ea409a7094d107153c461bb87ed7e5', edition:'B31_3_2018_APPENDIX_D', smooth90:false }),
+  Object.freeze({ name:'RELIEF-FLANGED', bytes:2899968, sha:'cdee1b0fdc7925ff64ec0015f1f42bf8061584b5696216f3a4e713079fa55926', edition:'B31_3_2018_APPENDIX_D', smooth90:false }),
+  Object.freeze({ name:'INLET-SEPARATOR-SKID-C2', bytes:3604480, sha:'fdab79bc3a18f62f26a4d2530ce8c36b1666c4a1bf2905f9fe6ef8ada4f54f60', edition:'B31_3_2022_B31J_2017', smooth90:true }),
+]);
+export const identifyBm3 = bytes => BM3_INPUTS.find(row=>bytes.byteLength===row.bytes&&createHash('sha256').update(bytes).digest('hex')===row.sha)??null;
+
+function loadPinned(lfeaCheckout){
+  const lfea=resolve(lfeaCheckout);
+  const git=(...args)=>execFileSync('git',['-C',lfea,...args],{encoding:'utf8',windowsHide:true}).trim();
+  if(git('rev-parse','HEAD')!==BM3_LFEA_SOURCE_REVISION||git('status','--porcelain','--untracked-files=all','--','src','package.json','package-lock.json'))
+    throw Error('BM3 requires an unmodified LFEA #50 source checkout at '+BM3_LFEA_SOURCE_REVISION+'.');
+  return rel=>import(pathToFileURL(join(lfea,'src',rel)).href);
+}
+
+export function bm3RestraintEvidence(label, row, units, isUnset){
+  const present=v=>Number.isFinite(v)&&!isUnset(v);
+  if(present(row.CNODE)&&row.CNODE!==0)throw Error('Connected restraint is outside this BM3 projection.');
+  if(label==='ANC')return {kind:'ANCHOR',frame:'GLOBAL',direction:null,sourceType:label};
+  const sourceAxis=/^[+-]?[XYZ]$/u.test(label)?label.at(-1):null;
+  const vector=[row.XCOSINE,-row.ZCOSINE,row.YCOSINE];
+  const idx=vector.findIndex(x=>Math.abs(x)===1);
+  if(idx<0||vector.some((x,i)=>i!==idx&&x!==0)||(!sourceAxis&&!['GUI','LIM'].includes(label)))throw Error('Unsupported BM3 restraint '+label+'.');
+  const direction='XYZ'[idx];
+  if(sourceAxis&&direction!==({X:'X',Y:'Z',Z:'Y'})[sourceAxis])throw Error('BM3 restraint type and vector disagree.');
+  const sign=/^[+-]/u.test(label)?(label[0]==='-'?-1:1)*(sourceAxis==='Z'?-1:1):null;
+  return {kind:label==='GUI'?'GUIDE':label==='LIM'?'LINESTOP':direction==='Z'?'REST':'GUIDE',frame:'GLOBAL',direction,
+    unilateral:sign!==null,...(sign===null?{}:{unilateralSign:sign}),sourceType:label,
+    ...(present(row.FRIC_COEF)?{friction:row.FRIC_COEF}:{}),
+    ...(present(row.GAP)?{gap:row.GAP*units.length*1000}:{}),
+    ...(present(row.STIFFNESS)&&row.STIFFNESS>0?{spring_N_per_mm:row.STIFFNESS*units.translationalStiffness/1000}:{}),
+  };
+}
+
+export async function convertBm3Accdb(bytes,lfeaCheckout,profileJson){
+  const model=identifyBm3(bytes);
+  if(!model)throw Error('This converter supports only the three reviewed BM3 ACCDB files.');
+  const load=loadPinned(lfeaCheckout);
+  const [
+    {readLfeaAccdbSource,createLfeaAccdbIntake,prepareLfeaAccdbPreFlight},
+    {readLfeaAccdbJobProfile}, {accdbRestraintTypeCorrespondence}, {isCaesarUnsetSentinel},
+    {sealInputXmlProductionBendFactorAuthority}, {sealInputXmlProductionBranchFactorAuthority},
+  ]=await Promise.all([
+    load('workspace/lfea-accdb-source.js'),load('workspace/lfea-accdb-job-profile.js'),
+    load('core/geometry/adapters/accdb-restraint-type-correspondence.js'),
+    load('core/geometry/adapters/caesar-unset-sentinel.js'),
+    load('core/linear-piping-analysis-consumer/inputxml-production-bend-factor-authority.js'),
+    load('core/linear-piping-analysis-consumer/inputxml-production-branch-factor-authority.js'),
+  ]);
+  const fileName=model.name+'.ACCDB';
+  const original=await readLfeaAccdbSource({name:fileName,arrayBuffer:async()=>bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.byteLength)},{retainUnresolvedGeometry:true});
+  const {source:src,thermalBasis,label}=readLfeaAccdbJobProfile(profileJson,original);
+  assert.equal(src.sha256,model.sha);
+  assert.ok(Object.keys(src.tables).every(k=>k.startsWith('INPUT_')),'Result tables must never enter SA import.');
+  const intake=createLfeaAccdbIntake(src,{requestedCaseIds:['IXP-W']});
+  const authority={editionProfileId:model.edition,sourceId:'SA_BM3_CAESAR_OUT_JOB_EDITION',sourceRevision:model.sha};
+  const pre=prepareLfeaAccdbPreFlight(src,intake,{
+    bourdonMode:'NONE',
+    bendFactorAuthority:sealInputXmlProductionBendFactorAuthority({...authority,authorityId:'BM3-BEND-'+model.name,smooth90FlexibilityCorrection:model.smooth90}),
+    branchFactorAuthority:sealInputXmlProductionBranchFactorAuthority({...authority,authorityId:'BM3-BRANCH-'+model.name}),
+    preparationOptions:{authorityOptions:{thermalDefaultBasis:thermalBasis}},
+  });
+  if(pre.status==='BLOCK')throw Error('BM3 source preparation blocked: '+pre.preparation.findings.filter(x=>x.disposition==='BLOCK').map(x=>x.message).join(' '));
+  const units=src.sourceBundle.unitSystem.rawToSi;
+  const supports=[];
+  for(const raw of src.tables.INPUT_HANGERS?.rows??[]){
+    if(!(raw.SPRING_RATE>0&&raw.COLD_LOAD>0&&raw.NUM_HANGERS>0))throw Error('Unresolved spring hanger '+raw.NODE+'.');
+    supports.push({station:String(raw.NODE),raw,mechanics:{kind:'HANGER',frame:'GLOBAL',direction:'Z',sourceType:'CAESAR_SELECTED_HANGER',
+      spring_N_per_mm:raw.NUM_HANGERS*raw.SPRING_RATE*units.translationalStiffness/1000,
+      preload_N:raw.NUM_HANGERS*raw.COLD_LOAD*units.force}});
+  }
+  for(const raw of src.tables.INPUT_DISPLMNT?.rows??[]){
+    if(!Number.isInteger(raw.NODE_NUM)||raw.NODE_NUM<=0||raw.VECTOR_NUM!==1)continue;
+    const zero=['DX','DY','DZ','RX','RY','RZ'].every(k=>raw[k]===0);
+    if(!zero)throw Error('Only the reviewed all-zero D1 vectors are supported by this projection.');
+    supports.push({station:String(raw.NODE_NUM),raw,mechanics:{kind:'PRESCRIBED_DISPLACEMENT',frame:'GLOBAL',sourceType:'CAESAR_D1',
+      vector:1,translation_mm:[0,0,0],rotation_rad:[0,0,0]}});
+  }
+  const summary={name:model.name,edition:model.edition,smooth90:model.smooth90,bourdon:'NONE',
+    thermalBasis,jobProfileSha256:createHash('sha256').update(profileJson).digest('hex'),reviewedProjection:BM3_LFEA_SOURCE_REVISION,
+    includeRigidTeeLoad:JSON.parse(profileJson).includeRigidTeeLoad===true,label,
+    mechanicalInputs:await compileBm3MechanicalInputs(load,pre)};
+  return projectAccdbSource({src,sp:pre.preparation.sourcePreparation,accdbRestraintTypeCorrespondence,
+    job:{summary,supports,mapRestraint:(label,raw)=>bm3RestraintEvidence(label,raw,units,isCaesarUnsetSentinel)}});
+}
