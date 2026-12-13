@@ -9,7 +9,8 @@ export function recoverAchievedLoadStage({contact,els,rigidMass,thrust,rhs,mecha
   e.distributed=e.distributed.map(v=>v*m);e.variation=e.variation.map(row=>row.map(v=>v*m));
   e.distributedNodal=e.distributedNodal.map(v=>v*m);
   e.pressure=pressureAtLoadFactor(e.pressure,m);e.pressureStrain*=m;e.thermalStrain*=t;e.strain=e.pressureStrain+e.thermalStrain;
-  const EA=e.kl[0][0]*e.L;e.pl=e.distributedNodal.map((v,i)=>v+(i===0?-EA*e.strain:i===6?EA*e.strain:0));
+  if(e.endCondition)e.pl=e.pl.map((v,i)=>m*e.mechanicalLocal[i]+t*(v-e.mechanicalLocal[i]));
+  else{const EA=e.kl[0][0]*e.L;e.pl=e.distributedNodal.map((v,i)=>v+(i===0?-EA*e.strain:i===6?EA*e.strain:0));}
  }
  for(const mass of Object.values(rigidMass)){mass.force=mass.force.map(v=>v*m);mass.moment=mass.moment.map(v=>v*m);}
  const thrustRecords=m===1?thrust.records:resolvePressureThrusts({...settings,caseMechanicalFactor:mf*m},index,3,settings.pressureGeometry??geometry).records;

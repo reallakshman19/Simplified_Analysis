@@ -113,3 +113,22 @@ test('declared 90 degree elbow free state matches independent endpoint movement 
   const noPressure=make('TRANSLATION_AND_ROTATION',15,true,0);
   assert.ok(Object.values(noPressure.results.elementResults).every(e=>!e.bourdonOpeningApplied));
 });
+
+test('source tee offset and directional spring recover independent deflection and endpoint moments',()=>{
+  const L=1000,a=120,P=1200,k=2.1e8,ell=L-a;
+  const geometry={unit:'mm',nodes:[node('A',0,'ANCHOR'),node('B',L)],
+    segments:[{...seg('BR','A','B'),meta:{massKg:0,sourceTeeEnd:{nodeId:'A',branchId:'BR',end:'START',
+      offsetMm:[a,0,0],referenceY:[0,1,0],spring_NmmPerRad:k,source:'Analytical'}}}]};
+  const settings={...BASE,elasticResidualTolerance:1e-8};
+  const r=runPcdSolver('spatial-frame-3d',{geometry,settings:{...settings,nodeOverrides:{B:{loads:{z:-P}}}}});
+  assert.ok(r.results?.elementResults?.BR,JSON.stringify(r.warnings));
+  const e=r.results.elementResults.BR;
+  near(r.results.nodeResults.B.displacement[2],-(P*ell**3/(3*E*I)+P*ell**2/k),'tip deflection',1e-8);
+  near(Math.abs(r.results.nodeResults.A.reaction[4]),P*L,'joint reaction moment');
+  near(Math.abs(e.localEndForces[4]),P*L,'centreline reaction moment');
+  near(Math.abs(e.elasticEndForces[4]),P*ell,'surface moment');
+  near(e.elasticLengthMm,ell,'elastic length');
+  const hot=runPcdSolver('spatial-frame-3d',{geometry,settings:{...settings,thermalEnabled:true,thermalStrain:.0012}});
+  near(hot.results.nodeResults.B.displacement[0],L*.0012,'unrestrained branch and tee thermal growth');
+  near(hot.results.nodeResults.A.reaction[0],0,'free thermal reaction',1e-6);
+});

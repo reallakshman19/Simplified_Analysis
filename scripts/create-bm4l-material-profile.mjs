@@ -3,6 +3,7 @@ import {prepareSourceImport} from '../src/core/geometry/adapters/prepareSourceIm
 import {withSupportProfile,buildSupportReview,createSupportDecision} from '../src/sketcher/commands/supportMapper.js';
 import {buildSketchAnalysisInput} from '../src/sketcher/adapters/sketchAnalysisInput.js';
 import {useAnalysisStore} from '../src/3d-analysis/AnalysisStore.js';
+import {compileBm4lTeeProfile} from './bm4l-tee-profile.mjs';
 import {readFileSync,writeFileSync} from 'node:fs';
 import {createHash} from 'node:crypto';
 import {resolve,join} from 'node:path';
@@ -62,8 +63,9 @@ const mapped=input.geometry.segments.map(s=>{
   const E_MPa=r.MODULUS/1000,poisson=r.POISSONS;
   return {id:s.id,owner,material:s.material,witness,identity:fileMechanicsIdentity(s),strain:interval.epsilonT1,E_MPa,G_MPa:E_MPa/(2*(1+poisson)),poisson};
 });
+const tees=await compileBm4lTeeProfile(lfea,source.inputArchive);
 const json=normalizeMechanicsProfile({schema:FILE_MECHANICS_SCHEMA,source:'BM4_L ACCDB cold modulus and Poisson ratio; LFEA M047 T1 interval evidence '+sha,
-  sourceSha256:BM4L_ACCDB_SHA, installation_F:p.params.installTemp_F,scope:'BM4_L only: 21 C to 120 C. T1 strain reconstructed from the reference case; not a general A106 material curve or independent CAESAR qualification.',rows:mapped});
+  sourceSha256:BM4L_ACCDB_SHA, installation_F:p.params.installTemp_F,scope:'BM4_L only: 21 C to 120 C. T1 strain reconstructed from the reference case; not a general A106 material curve or independent CAESAR qualification.',rows:mapped,tees});
 if(!json)throw Error('Generated invalid material profile.');
 writeFileSync(resolve(output),JSON.stringify(json,null,2)+'\n',{flag:'wx'});
 console.log('Wrote '+json.rows.length+' witnessed source rows.');

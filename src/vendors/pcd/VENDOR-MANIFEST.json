@@ -3,8 +3,8 @@
   "scope": "Everything src/index.js, src/engine/index.js and src/validation/index.js import, at the upstream commit, plus three catalog files for the flange check (S8a): data/normalized/gaskets-expanded.json, flanges.json and flanges-rtj-expanded.json, unchanged. The host supplies pipe and component rows.",
   "localPatches": [],
   "upstreamRepo": "reallakshman19/PipeComponentData",
-  "upstreamCommit": "0994a4dacd0e7671578526df9231e9fe95354420",
-  "fileCount": 207,
+  "upstreamCommit": "e9d30b282cbd29730d85e04a4205ed5cf9d6e249",
+  "fileCount": 208,
   "fileHashes": {
     "data/normalized/flanges-rtj-expanded.json": "b43f8b5ee5ab1976654947ccd5ed931c309a44ec45c4701afb7dd1be6fd9e563",
     "data/normalized/flanges.json": "ac3e314702fd3dafb40d18091a8ca0efeb2ffa6d64bcf7a22bbdc5dbba81a7f6",
@@ -68,10 +68,11 @@
     "src/engine/flexibility/sparseReleasedEquilibrium.js": "a6079c9d9304e8eeccf269355346e6f54ccbbec32bfd8951d6378550e0398322",
     "src/engine/flexibility/staticDispatch.js": "4974dad25795c67d151ddaeb3af870588aa2d54293d0c2df17bca859d4c6f7be",
     "src/engine/flexibility/vector.js": "862f35b578898bb3e31eede1cbb3bc430f5bd4c708ecd99035215f61b04a4509",
-    "src/engine/frame/achievedLoadStage.js": "f6ff730ff740eec89502bbba57733d9fab6e74f075e48e58957b90aa62a944f7",
+    "src/engine/frame/achievedLoadStage.js": "566b5d8162087a8206d834e8f7a88852c79669f19e08abd3d2e5c9df389257f8",
     "src/engine/frame/appliedMassProperties.js": "cc372b6abade09343f799878a9fc4d0a0456dd1f55c390e4c9d3eebb6884d9b8",
     "src/engine/frame/bourdonBendOpening.js": "76d7b1a2a05b0997c9e9db3b4253a8632d607ec74a5a34d797d58fe6cf1e9ce3",
     "src/engine/frame/bourdonPressureFreeState.js": "de291103acbb1fca8b3882257982c3571de518eb6d62d3b7e91e91065a001faa",
+    "src/engine/frame/branchEndCondition.js": "6218797171674e193603afec5fd4875bb9756dadd4b87b62431ff9cc2cfcd45b",
     "src/engine/frame/caseExecution.js": "b6622892db0a42074176ecdbc0112580bd0b0ee343dbf26191bbf3a84bd35ddf",
     "src/engine/frame/circularCenterline.js": "de80ebd00d4636fec524646548f09c318321f5e3591a97c3a3e0c30e8064b0b6",
     "src/engine/frame/codeStress.js": "ce05abd1f24c3e837626fe3ad90fc0bb51afb99a6d13f694318c7d6fdf669af0",
@@ -86,7 +87,7 @@
     "src/engine/frame/distributedLoads.js": "6cd5d15116804c1e8aaa8150cb0bdcf5fbcf86b6f2b0276b4de4e857c6c29fb3",
     "src/engine/frame/elasticResidual.js": "80cece70ac6c832103ce8fb010c53e0c32485e5058c9aa884db9b4a95189d4d2",
     "src/engine/frame/frameCaseInputs.js": "d201b81d0d2034c2b7163ea389cdaba264c4cffaf7956ea98db5acae9ab38142",
-    "src/engine/frame/frameMemberResults.js": "3defda4ed36d939916df1780f76800fc7604fb1c7cdceb80d845248903d42e01",
+    "src/engine/frame/frameMemberResults.js": "d662934f6159fd47f85d219e2797e833723532c327de1bef3fa459d61ae7951a",
     "src/engine/frame/generalContact.js": "5513fb53b0c391fd595f43425967c9249b1482376e365a387e41ddc1e497a1da",
     "src/engine/frame/junctionMechanics.js": "4ba48212a7dd72488c3c81b55bd87fe365c16bdd93b230c5ef3bfad6e1612aad",
     "src/engine/frame/loadCases.js": "d066f0e60cdb3e2aeefe8f9f2eb8a67a404b89e057c3a06cbfb782be03f6810d",
@@ -106,7 +107,7 @@
     "src/engine/frame/resultMeaning.js": "d571a71915e2b9fce2558e49602409ea144c079b295a0ca4e16d87b3c9968b99",
     "src/engine/frame/reusableFactor.js": "b91df54afdd5756dce8467c9029f02d503d19d0aa560d9a728e9fbe28cd168d0",
     "src/engine/frame/rigidLinks.js": "923c5792b835c0e1164c648aa1a5d08d1c0e1b3385464700f3234b0a89e2294e",
-    "src/engine/frame/solveSpatialFrame.js": "074ee9ec643e58cae4d9cb83ce9dafd17b88a7d6b0e8edc064e8570de5002d33",
+    "src/engine/frame/solveSpatialFrame.js": "35c6b22f8bd79592ad7395ec718698bebbe28fdc26421a7d3a6a57c1753384ef",
     "src/engine/frame/sparseLdl.js": "c3c8bf40282b0971ad37b40bdb08d23db60dfb1f642da1b040eca0262cbd2261",
     "src/engine/frame/spatialContact.js": "dc6f180ffe8dbb2a768f795937d77947aa6c4803c9c2fc49eb22a3c78db75943",
     "src/engine/frame/staticResults.js": "1158032c88d16a14e65d7bf7e63f4247cca3f51c5439b71ac4104b4e3b5f7ed2",
@@ -214,5 +215,5 @@
     "src/validation/qualificationRouter.js": "24ed804695f64a1b2786b53d495faaad6354da66946743355f0b8b9b1007122f",
     "src/validation/ruleEngine.js": "309d57274fc06884219aed4bbdda0ee58f5b957596cb6f3f178fb871b4af1f76"
   },
-  "treeSha256": "9b9d1a11dcc5aae21f8ae4247b8244e5e2bfc63bf3cc0f6b64888778f43a2fe9"
+  "treeSha256": "781eec1134394a05808ccea67f88d2137706e22b2cdc80f17b67906112f0c6d3"
 }

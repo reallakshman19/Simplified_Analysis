@@ -13,6 +13,23 @@ export const fileMechanicsIdentity=s=>[s.type,s.startNodeId,s.endNodeId,s.meta.s
 export const fileMechanicsWitness=(s,at)=>[...mechanicsWitness(s,at),
   ...(s.type==='REDUCER'?[s.meta.outletOdMm,s.meta.outletWallMm]:[0,0]), ...(s.meta.arc?.normal??[0,0,0])];
 
+const sub=(a,b)=>a.map((v,i)=>v-b[i]);
+const dot=(a,b)=>a.reduce((v,x,i)=>v+x*b[i],0);
+const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
+function validateSourceTee(d,members,at,rows){
+  const branch=members.get(d.branchId), atEnd=d.end==='START'?'startNodeId':'endNodeId';
+  if(branch?.type!=='PIPE'||branch[atEnd]!==d.nodeId||branch.meta.arc||branch.meta.sourceStiffness)return false;
+  const incident=[...members.values()].filter(s=>s.startNodeId===d.nodeId||s.endNodeId===d.nodeId);
+  if(incident.length!==3||d.runIds.some(id=>!incident.some(s=>s.id===id)))return false;
+  const strain=rows.get(d.branchId)?.strain;
+  if(!Number.isFinite(strain)||d.runIds.some(id=>rows.get(id)?.strain!==strain))return false;
+  const a=at.get(branch.startNodeId),b=at.get(branch.endNodeId);
+  if(!a||!b)return false;
+  const v=sub(b,a),len=Math.hypot(...v);
+  if(!(len>0))return false;
+  const u=v.map(x=>x/len),inward=dot(u,d.offsetMm)*(d.end==='START'?1:-1);
+  return inward>0&&inward<len-1e-5&&Math.hypot(...cross(u,d.offsetMm))<1e-6&&Math.hypot(...cross(u,d.referenceY))>1e-9;
+}
 export function applySourceMechanics(input, raw, installationF) {
   const settings = normalizeSourceMechanics(raw);
   if (!settings || !Object.keys(settings).length) return input;
@@ -32,6 +49,16 @@ export function applySourceMechanics(input, raw, installationF) {
       return r?.owner===ownerOf(s) && r.material===s.material && actual.length===r.witness.length &&
         actual.every((v,j)=>Number.isFinite(v) && Math.abs(v-r.witness[j]) <= 1e-7);
     });
+  const tees=new Map(),teeMisses=[];
+  if(settings.useTees){
+    const members=new Map(input.geometry.segments.map(s=>[s.id,s]));
+    for(const d of settings.profile.tees){
+      if(eligible&&validateSourceTee(d,members,at,rows))tees.set(d.branchId,d);
+      else teeMisses.push(d.nodeId);
+    }
+    if(tees.size)input.notes.push('Applied '+tees.size+' source tee end conditions. Tee-specific code stress is not established at the relocated branch end.');
+    if(teeMisses.length)input.notes.push('Source tee conditions not applied at '+teeMisses.join(', ')+': source model or thermal custody differs. Original topology retained.');
+  }
   const audit = {
     pressure:settings.pressure ?? 'CLOSED_END_EXTENSION',
     bend:settings.bend ?? 'LEGACY_UNPRESSURIZED',
@@ -39,6 +66,7 @@ export function applySourceMechanics(input, raw, installationF) {
     profileSource:settings.profile?.source ?? null,
     ...(file?{profileScope:settings.profile.scope,sourceSha256:settings.profile.sourceSha256}:{}),
     appliedRows:eligible?rows.size:0, bends:[],
+    ...(settings.profile?.tees?{teeStatus:settings.useTees?(teeMisses.length?(tees.size?'PARTIAL':'MODEL_MISMATCH'):'APPLIED'):'NOT_SELECTED',tees:[...tees.values()],teeMisses}:{}),
   };
   if(settings.useProfile&&!eligible)input.notes.push('Source mechanics profile not applied: its element geometry, process inputs or installation temperature no longer match. The project material curves are used.');
   if(eligible)input.notes.push('Explicit source profile supplies elastic/shear modulus, Poisson ratio and operating thermal strain. The sustained case remains unheated.');
@@ -55,6 +83,7 @@ export function applySourceMechanics(input, raw, installationF) {
       const r=rows.get(s.id);
       Object.assign(meta,{thermalStrain:r.strain,modulusMPa:r.E_MPa,shearModulusMPa:r.G_MPa,poisson:r.poisson});
     }
+    if(tees.has(s.id))meta.sourceTeeEnd=tees.get(s.id);
     const e=meta.elbow,p=meta.pressure?.internalMPa;
     if(settings.bend && e?.sourceElbowId && Number.isFinite(p) && p>=0){
       const E=resolveMemberConstitutive({...s,meta},input.baseSettings).E;
@@ -67,5 +96,6 @@ export function applySourceMechanics(input, raw, installationF) {
     }
     return {...s,meta};
   });
-  return {...input, geometry:{...input.geometry,segments}, ...(bourdon?{baseSettings:{...input.baseSettings,bourdonMode:bourdon}}:{}), sourceMechanicsAudit:audit};
+  const setup=tees.size&&input.setup?{...input.setup,pieceOf:Object.fromEntries(Object.entries(input.setup.pieceOf).map(([id,row])=>[id,tees.has(id)?{...row,stiffnessOnly:true}:row]))}:input.setup;
+  return {...input, setup,geometry:{...input.geometry,segments}, ...(bourdon?{baseSettings:{...input.baseSettings,bourdonMode:bourdon}}:{}), sourceMechanicsAudit:audit};
 }

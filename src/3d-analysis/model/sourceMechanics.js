@@ -5,6 +5,22 @@ export const MECHANICS_WITNESS_LENGTH = 16;
 export const FILE_MECHANICS_SCHEMA='sa-source-mechanics/v2';
 export const FILE_MECHANICS_WITNESS_LENGTH=21;
 export const BOURDON_MODES=Object.freeze(['TRANSLATION','TRANSLATION_AND_ROTATION']);
+const vec3=v=>Array.isArray(v)&&v.length===3&&v.every(finite);
+function normalizeTees(raw,ids){
+  if(raw===undefined)return [];
+  if(!Array.isArray(raw)||raw.length>100)return null;
+  const members=new Set(),nodes=new Set(),out=[];
+  for(const t of raw){
+    if(!t||!string(t.nodeId,160)||nodes.has(t.nodeId)||!ids.has(t.branchId)||members.has(t.branchId)||
+      !['START','END'].includes(t.end)||!vec3(t.offsetMm)||!vec3(t.referenceY)||
+      !(t.spring_NmmPerRad>0)||!finite(t.spring_NmmPerRad)||!string(t.source,200)||
+      !Array.isArray(t.runIds)||t.runIds.length!==2||new Set(t.runIds).size!==2||t.runIds.some(id=>id===t.branchId||!ids.has(id)))return null;
+    nodes.add(t.nodeId);members.add(t.branchId);
+    const {nodeId,branchId,end,spring_NmmPerRad,source}=t;
+    out.push({nodeId,branchId,end,spring_NmmPerRad,source,offsetMm:[...t.offsetMm],referenceY:[...t.referenceY],runIds:[...t.runIds]});
+  }
+  return out;
+}
 export function normalizeMechanicsProfile(raw) {
   const file=raw?.schema===FILE_MECHANICS_SCHEMA;
   if (!raw || (!file&&raw.schema!==SOURCE_MECHANICS_SCHEMA) || !string(raw.source, 300) ||
@@ -25,7 +41,9 @@ export function normalizeMechanicsProfile(raw) {
     ids.add(r.id);
     rows.push({id:r.id, owner:r.owner, material:r.material, witness:[...r.witness], ...(file?{identity:[...r.identity]}:{}), strain:r.strain, E_MPa:r.E_MPa, G_MPa:r.G_MPa, poisson:r.poisson});
   }
-  return {schema:raw.schema, source:raw.source.trim(), ...(file?{sourceSha256:raw.sourceSha256,scope:raw.scope.trim()}:{}), installation_F:raw.installation_F, rows};
+  const tees=file?normalizeTees(raw.tees,ids):[];
+  if(tees===null)return null;
+  return {schema:raw.schema, source:raw.source.trim(), ...(file?{sourceSha256:raw.sourceSha256,scope:raw.scope.trim()}:{}), installation_F:raw.installation_F, rows,...(tees.length?{tees}:{})};
 }
 
 export function normalizeSourceMechanics(raw, notes = []) {
@@ -38,5 +56,6 @@ export function normalizeSourceMechanics(raw, notes = []) {
     ...(raw.bend === 'APP_D_PRESSURE' ? {bend:'APP_D_PRESSURE'} : {}),
     ...(profile ? {profile} : {}),
     ...(raw.useProfile === true && profile ? {useProfile:true} : {}),
+    ...(raw.useTees===true&&raw.useProfile===true&&profile?.tees?.length?{useTees:true}:{}),
   };
 }

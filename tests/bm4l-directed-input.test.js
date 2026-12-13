@@ -149,3 +149,28 @@ test('file-bound material profile applies to an exact taper only when explicitly
   const old={schema:'sa-source-mechanics/v1',source:'Old',installation_F:69.8,rows:[{...row,witness:mechanicsWitness(s,at)}]};
   assert.equal(run(model,{profile:old,useProfile:true}).sourceMechanicsAudit.profileStatus,'MODEL_MISMATCH');
 });
+
+test('file source tee applies only with a verified three-member junction and two matching run thermal inputs',()=>{
+  const sourceSha256='b'.repeat(64);
+  const nodes=[{id:'A',x:-100,y:0,z:0},{id:'J',x:0,y:0,z:0},{id:'B',x:100,y:0,z:0},{id:'C',x:0,y:100,z:0}];
+  const make=(id,startNodeId,endNodeId)=>({id,type:'PIPE',startNodeId,endNodeId,material:'A106',
+    meta:{pipe:{od_mm:40,wall_mm:4},tOperate:248,pressure:{internalMPa:2},
+    sourceProcess:{sourceComponentId:id,accdbSha256:sourceSha256}}});
+  const segments=[make('R1','A','J'),make('R2','J','B'),make('BR','J','C')];
+  const at=new Map(nodes.map(n=>[n.id,[n.x,n.y,n.z]]));
+  const makeRow=s=>({id:s.id,owner:s.id,material:s.material,identity:fileMechanicsIdentity(s),
+    witness:fileMechanicsWitness(s,at),strain:.00121,E_MPa:203395,G_MPa:78713,poisson:.292});
+  const profile={schema:FILE_MECHANICS_SCHEMA,source:'Fixture',scope:'File only',sourceSha256,installation_F:69.8,
+    rows:segments.map(makeRow),tees:[{nodeId:'J',branchId:'BR',end:'START',
+      runIds:['R1','R2'],offsetMm:[0,20,0],referenceY:[1,0,0],spring_NmmPerRad:100000,source:'Test'}]};
+  const apply=(p,useTees)=>applySourceMechanics({geometry:{nodes,segments},notes:[],baseSettings:{}},{profile:p,useProfile:true,useTees},69.8);
+  assert.equal(apply(profile,false).geometry.segments[2].meta.sourceTeeEnd,undefined);
+  const enabled=apply(profile,true);
+  assert.equal(enabled.sourceMechanicsAudit.teeStatus,'APPLIED');
+  assert.deepEqual(enabled.geometry.segments[2].meta.sourceTeeEnd.offsetMm,[0,20,0]);
+  assert.equal(enabled.geometry.nodes.length,nodes.length);
+  const bad=structuredClone(profile);bad.rows[0].strain=.001;
+  assert.equal(apply(bad,true).sourceMechanicsAudit.teeStatus,'MODEL_MISMATCH');
+  const wrong=structuredClone(profile);wrong.tees[0].offsetMm=[20,0,0];
+  assert.equal(apply(wrong,true).geometry.segments[2].meta.sourceTeeEnd,undefined);
+});

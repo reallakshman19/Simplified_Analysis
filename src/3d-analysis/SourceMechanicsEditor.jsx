@@ -14,7 +14,7 @@ export default function SourceMechanicsEditor({value, active, onEdit}) {
       const profile=normalizeMechanicsProfile(JSON.parse(await file.text()));
       if(!profile)throw Error();
       setError('');
-      set({profile,useProfile:false});
+      set({profile,useProfile:false,useTees:false});
     }catch{setError('Invalid source mechanics file. The previous settings were kept.');}
   };
   const rows=m.profile?[...new Map(m.profile.rows.map(r=>[r.owner,r])).values()]:[];
@@ -38,7 +38,8 @@ export default function SourceMechanicsEditor({value, active, onEdit}) {
         <p>{m.profile.source} · Install {((m.profile.installation_F-32)*5/9).toFixed(2)} °C</p>
         {m.profile.scope&&<p data-testid="3d-source-profile-scope">{m.profile.scope}</p>}
         <label className="flex gap-2"><input type="checkbox" data-testid="3d-use-source-mechanics" checked={m.useProfile===true} onChange={e=>set({useProfile:e.target.checked})}/>Use imported strain and stiffness</label>
-        <button type="button" className="ws-btn" onClick={()=>set({profile:null,useProfile:false})}>Remove profile</button>
+        {!!m.profile.tees?.length&&<label className="flex gap-2"><input type="checkbox" data-testid="3d-use-source-tees" disabled={m.useProfile!==true} checked={m.useTees===true} onChange={e=>set({useTees:e.target.checked})}/>Apply {m.profile.tees.length} source tee connections (directional flexibility and offsets)</label>}
+        <button type="button" className="ws-btn" onClick={()=>set({profile:null,useProfile:false,useTees:false})}>Remove profile</button>
         <div className="overflow-auto max-h-48"><table aria-label="Imported element mechanical properties" className="w-full text-left">
           <thead className="sticky top-0 bg-slate-900"><tr><th>Element</th><th>Thermal strain (µε)</th><th>E (GPa)</th><th>G (GPa)</th><th>Poisson</th></tr></thead>
           <tbody>{rows.map(r=><tr key={r.owner} className="border-t border-slate-700"><td>{r.owner}</td><td>{(r.strain*1e6).toFixed(2)}</td><td>{(r.E_MPa/1000).toFixed(3)}</td><td>{(r.G_MPa/1000).toFixed(3)}</td><td>{r.poisson}</td></tr>)}</tbody>
