@@ -22,6 +22,7 @@ import { frameInput } from './frameSupportLoads.js';
 import { loadOnAnchor } from './nozzleFrameLoads.js';
 import { codeSetup, codeResults } from './pcdCodeStress.js';
 import {pcdStationAudit} from './pcdStationAudit.js';
+import {applySourceMechanics} from './pcdSourceMechanics.js';
 import {bindSourceStiffness,sourceStiffnessCases} from './pcdSourceStiffness.js';
 import { elbowArcs } from './pcdArcs.js';
 import { caseRows, displacements, memberSections } from './pcdLoadCaseRows.js';
@@ -39,7 +40,7 @@ const lower = (v) => String(v || '').toLowerCase();
 const isContact = (s, v) => CONTACT_TYPES.has(lower(s.type)) && s.restraint?.[v] === true && !(s.spring_N_per_mm > 0);
 
 /** Frame input with rests as contacts, and the PCD case list. Plain data. */
-export function loadCaseInput(model = {}, { verticalAxis = 'Z', params = {}, movements_in = {}, occasional = null, pressure_MPa = 0, code = null, elbows = 'ARCS', useMemberProcess = false, componentStiffnessChoices = {}, twoWayRests = false, solverId = 'piping-load-cases' } = {}) {
+export function loadCaseInput(model = {}, { verticalAxis = 'Z', params = {}, movements_in = {}, occasional = null, pressure_MPa = 0, code = null, elbows = 'ARCS', useMemberProcess = false, componentStiffnessChoices = {}, sourceMechanics = null, twoWayRests = false, solverId = 'piping-load-cases' } = {}) {
   const v = verticalAxis.toLowerCase();
   const input = frameInput(model, verticalAxis);
   const { find, acceleration } = input;
@@ -106,7 +107,9 @@ export function loadCaseInput(model = {}, { verticalAxis = 'Z', params = {}, mov
   const built = { ...input, solverId, geometry, corners, cases, ranges: [], baseSettings, contactSupports, E_MPa, thermalStrain, notes, useMemberProcess, processMissing };
   const setup = codeSetup(model, built, code);
   const assembled=setup?{ ...built, geometry: setup.geometry, ranges: setup.ranges, baseSettings: { ...baseSettings, ...setup.settings }, setup }:{...built,setup};
-  return sourceStiffnessCases(assembled);
+  return sourceStiffnessCases(useMemberProcess&&solverId==='piping-load-cases'&&!processMissing.length&&
+    Number.isFinite(params.installTemp_F)&&params.installTemp_F>-459.67
+    ?applySourceMechanics(assembled,sourceMechanics,params.installTemp_F):assembled);
 }
 
 const contactConverged=frame=>frame?.results?.contactConverged!==false;
@@ -208,6 +211,7 @@ export function solvePcdLoadCases(model = {}, options = {}) {
     if(out.memberProcess.elbows.length)
       out.notes.push('Support-load weight rows show the original route pieces. The PCD frame removes tangent cutbacks and uses each physical source arc; the exported result lists its actual known gravity weight separately.');
   }
+  if(input.sourceMechanicsAudit)out.sourceMechanicsAudit=input.sourceMechanicsAudit;
   if(input.stiffnessInputs)out.sourceStiffness=input.stiffnessInputs;
   out.code = codeResults(run, input.setup);
   if(input.useMemberProcess&&input.setup)out.stationAudit=pcdStationAudit(run,input,options.code?.edition);

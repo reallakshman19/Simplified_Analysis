@@ -22,6 +22,9 @@ export { flangeScreen, mistShell, vendorInteraction } from '../../vendors/pcd/sr
 export {
   nozzleAxes, translateWrench, fromFrameReaction, combineWrenches, toNozzleLoads,
 } from '../../vendors/pcd/src/engine/equipment/wrench3d.js';
+export { settingsFor as pcdCaseSettings } from '../../vendors/pcd/src/engine/frame/caseExecution.js';
+export { resolveMemberConstitutive as resolvePcdMemberConstitutive } from '../../vendors/pcd/src/engine/project/resolvedMemberProperties.js';
+export { circularSection as pcdCircularSection } from '../../vendors/pcd/src/engine/props/sectionProps.js';
 export { resolveFlangePressureBasis } from '../../vendors/pcd/src/engine/props/catalogBridge.js';
 
 export { createPipeDataDb, fromCsv, enrichWithPipeData, resolveConnectivity, toCanonicalGeometry, fromUxmlXml, toUxmlXml };

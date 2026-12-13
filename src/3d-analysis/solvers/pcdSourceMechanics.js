@@ -1,0 +1,55 @@
+import {normalizeSourceMechanics} from '../model/sourceMechanics.js';
+import {resolvePcdMemberConstitutive as resolveMemberConstitutive} from '../../core/pcd/pcdApi.js';
+
+// Coordinates are in the active model frame; source profile values are not reused after geometry or process edits.
+export function mechanicsWitness(s, at) {
+  const {pipe, elbow, arc, pressure, tOperate, sourceProcess} = s.meta;
+  return [...(at.get(s.startNodeId) ?? []), ...(at.get(s.endNodeId) ?? []),
+    pipe?.od_mm, pipe?.wall_mm, tOperate, pressure?.internalMPa, sourceProcess?.corrosion_mm ?? 0,
+    elbow?.radius_mm ?? 0, arc?.sweepRad ?? 0, ...(arc?.centerMm ?? [0,0,0])];
+}
+
+export function applySourceMechanics(input, raw, installationF) {
+  const settings = normalizeSourceMechanics(raw);
+  if (!settings || !Object.keys(settings).length) return input;
+  const at = new Map(input.geometry.nodes.map(n => [n.id,[n.x,n.y,n.z]]));
+  const ownerOf = s => s.meta.elbow?.sourceElbowId ?? input.setup?.pieceOf?.[s.id]?.segmentId ?? s.id;
+  const rows = new Map(settings.profile?.rows.map(r => [r.id,r]));
+  const eligible = !!settings.useProfile && Number.isFinite(installationF) &&
+    Math.abs(settings.profile.installation_F - installationF) <= 1e-7 &&
+    rows.size === input.geometry.segments.length && input.geometry.segments.every(s => {
+      const r=rows.get(s.id), actual=mechanicsWitness(s,at);
+      return r?.owner===ownerOf(s) && r.material===s.material && actual.length===r.witness.length &&
+        actual.every((v,j)=>Number.isFinite(v) && Math.abs(v-r.witness[j]) <= 1e-7);
+    });
+  const audit = {
+    pressure:settings.pressure ?? 'CLOSED_END_EXTENSION',
+    bend:settings.bend ?? 'LEGACY_UNPRESSURIZED',
+    profileStatus:eligible?'APPLIED':settings.useProfile?'MODEL_MISMATCH':'NOT_SELECTED',
+    profileSource:settings.profile?.source ?? null,
+    appliedRows:eligible?rows.size:0, bends:[],
+  };
+  if(settings.useProfile&&!eligible)input.notes.push('Source mechanics profile not applied: its element geometry, process inputs or installation temperature no longer match. The project material curves are used.');
+  if(eligible)input.notes.push('Explicit source profile supplies elastic/shear modulus, Poisson ratio and operating thermal strain. The sustained case remains unheated.');
+  if(settings.pressure)input.notes.push('Imported pressure contributes to membrane stress, but does not drive member extension. This does not disable selected elbow pressure stiffening.');
+  const segments=input.geometry.segments.map(s=>{
+    const meta={...s.meta};
+    if(settings.pressure && meta.pressure)meta.pressure={...meta.pressure,axialBasis:settings.pressure};
+    if(eligible){
+      const r=rows.get(s.id);
+      Object.assign(meta,{thermalStrain:r.strain,modulusMPa:r.E_MPa,shearModulusMPa:r.G_MPa,poisson:r.poisson});
+    }
+    const e=meta.elbow,p=meta.pressure?.internalMPa;
+    if(settings.bend && e?.sourceElbowId && Number.isFinite(p) && p>=0){
+      const E=resolveMemberConstitutive({...s,meta},input.baseSettings).E;
+      const t=meta.pipe.wall_mm, R=e.radius_mm, r=(meta.pipe.od_mm-t)/2;
+      const factor=Math.max(1,(1.65/meta.bendFactors.h)/(1+6*(p/E)*(r/t)**(7/3)*(R/r)**(1/3)));
+      meta.bendFactors={...meta.bendFactors,method:'APP_D_PRESSURE_CORRECTED_FLEXIBILITY',
+        source:'Appendix D pressure correction for mechanical elbow flexibility; existing stress factors retained',
+        flexibilityInPlane:factor,flexibilityOutOfPlane:factor};
+      audit.bends.push({element:e.sourceElbowId,pressure_MPa:p,modulus_MPa:E,k:factor});
+    }
+    return {...s,meta};
+  });
+  return {...input, geometry:{...input.geometry,segments}, sourceMechanicsAudit:audit};
+}

@@ -1,6 +1,4 @@
-import {settingsFor} from '../../vendors/pcd/src/engine/frame/caseExecution.js';
-import {resolveMemberConstitutive} from '../../vendors/pcd/src/engine/project/resolvedMemberProperties.js';
-import {circularSection} from '../../vendors/pcd/src/engine/props/sectionProps.js';
+import {pcdCaseSettings as settingsFor,resolvePcdMemberConstitutive as resolveMemberConstitutive,pcdCircularSection as circularSection} from '../../core/pcd/pcdApi.js';
 
 import {stiffnessChoiceKey,isStiffnessSection} from '../model/componentStiffnessChoices.js';
 import {sameDimension as close} from '../../core/geometry/adapters/uxmlStiffness.js';

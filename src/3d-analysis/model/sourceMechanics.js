@@ -1,0 +1,35 @@
+const string = (v, max) => typeof v === 'string' && v.trim().length && v.length <= max;
+const finite = Number.isFinite;
+export const SOURCE_MECHANICS_SCHEMA = 'sa-source-mechanics/v1';
+export const MECHANICS_WITNESS_LENGTH = 16;
+export function normalizeMechanicsProfile(raw) {
+  if (!raw || raw.schema !== SOURCE_MECHANICS_SCHEMA || !string(raw.source, 300) ||
+      !finite(raw.installation_F) || raw.installation_F <= -459.67 ||
+      !Array.isArray(raw.rows) || raw.rows.length < 1 || raw.rows.length > 5000) return null;
+  const ids = new Set(), byOwner = new Map(), rows = [];
+  for (const r of raw.rows) {
+    if (!r || !string(r.id, 160) || ids.has(r.id) || !string(r.owner, 160) || !string(r.material, 100) ||
+        !Array.isArray(r.witness) || r.witness.length !== MECHANICS_WITNESS_LENGTH || !r.witness.every(finite) ||
+        !finite(r.strain) || Math.abs(r.strain) >= 0.1 ||
+        !finite(r.E_MPa) || !(r.E_MPa > 0) || !finite(r.G_MPa) || !(r.G_MPa > 0) ||
+        !finite(r.poisson) || !(r.poisson > -1 && r.poisson < 0.5)) return null;
+    const basis=JSON.stringify([r.material,r.strain,r.E_MPa,r.G_MPa,r.poisson]);
+    if(byOwner.has(r.owner)&&byOwner.get(r.owner)!==basis)return null;
+    byOwner.set(r.owner,basis);
+    ids.add(r.id);
+    rows.push({id:r.id, owner:r.owner, material:r.material, witness:[...r.witness], strain:r.strain, E_MPa:r.E_MPa, G_MPa:r.G_MPa, poisson:r.poisson});
+  }
+  return {schema:SOURCE_MECHANICS_SCHEMA, source:raw.source.trim(), installation_F:raw.installation_F, rows};
+}
+
+export function normalizeSourceMechanics(raw, notes = []) {
+  if (!raw || typeof raw !== 'object') return null;
+  const profile = normalizeMechanicsProfile(raw.profile);
+  if (raw.profile && !profile) notes.push('Invalid source mechanics profile was not loaded.');
+  return {
+    ...(raw.pressure === 'MEMBRANE_ONLY' ? {pressure:'MEMBRANE_ONLY'} : {}),
+    ...(raw.bend === 'APP_D_PRESSURE' ? {bend:'APP_D_PRESSURE'} : {}),
+    ...(profile ? {profile} : {}),
+    ...(raw.useProfile === true && profile ? {useProfile:true} : {}),
+  };
+}

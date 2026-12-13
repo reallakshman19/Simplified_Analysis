@@ -25,6 +25,8 @@ export function supportLoadOptionsOf({ supportLoadMethod, verticalAxis, weightDe
       ...(loadCases?.useMemberProcess===true&&supportLoadMethod==='LOAD_CASES_PCD'?{useMemberProcess:true}:{}), movements_in: movementsOf(nodes), occasional: loadCases?.occasional ?? null,
       ...(loadCases?.useMemberProcess&&supportLoadMethod==='LOAD_CASES_PCD'&&Object.keys(loadCases.componentStiffnessChoices??{}).length
         ?{componentStiffnessChoices:loadCases.componentStiffnessChoices}:{}),
+      ...(loadCases?.useMemberProcess===true&&supportLoadMethod==='LOAD_CASES_PCD'&&Object.keys(loadCases.sourceMechanics??{}).length
+        ?{sourceMechanics:loadCases.sourceMechanics}:{}),
       pressure_MPa: pressureMPaOf(loadCases), code: codeAllowables(params, codeBasis), elbows: loadCases?.elbows ?? 'ARCS',
     },
   };
