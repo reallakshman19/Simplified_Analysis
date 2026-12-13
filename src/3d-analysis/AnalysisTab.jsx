@@ -148,7 +148,25 @@ export const AnalysisTab = () => {
     event.target.value = '';
     if (!file) return;
     try {
-      const project = parseCalc3DProject(await file.text());
+      const initial = useAnalysisStore.getState();
+      let raw;
+      try { raw = JSON.parse(await file.text()); } catch { throw new Error('The file is not valid JSON.'); }
+      if (raw?.schema === 'inputxml-managed-stage/v1') {
+        const [{ stagedToSketch }, { buildSketchAnalysisInput }, { formatStagedSupportCounts }] = await Promise.all([
+          import('../sketcher/adapters/stagedToSketch.js'),
+          import('../sketcher/adapters/sketchAnalysisInput.js'),
+          import('../sketcher/adapters/stagedSupportRecognition.js'),
+        ]);
+        const source = stagedToSketch(raw);
+        if (!source.segments.length) throw new Error('The staged file has no route to load.');
+        const current = useAnalysisStore.getState();
+        if (current.nodes !== initial.nodes || current.segments !== initial.segments) throw new Error('The model changed while reading the file; no import was applied.');
+        const { nodes, segments, settings } = buildSketchAnalysisInput(source);
+        current.importFromSketcher(nodes, segments, { ...settings, deferRun: true });
+        setProjectMessage({ error: false, text: `Imported ${file.name}: ${formatStagedSupportCounts(source.summary.supportRecognition)}. Source types are shown in Model Browser; solver restraints are not automatically assigned.` });
+        return;
+      }
+      const project = parseCalc3DProject(raw);
       if (!useAnalysisStore.getState().loadCalc3DProject(project)) throw new Error('The project has no route to load.');
       setProjectMessage({ error: false, text: [`Opened ${file.name}.`, ...project.notes].join(' ') });
     } catch (error) {
@@ -373,7 +391,7 @@ export const AnalysisTab = () => {
             type="button"
             data-testid="3d-simplified-open-project"
             onClick={() => projectInputRef.current?.click()}
-            title="Open a 3D Calc project, or an old Pipe Solver 3D Solver project"
+            title="Open a 3D Calc project, staged JSON, or an old Pipe Solver 3D project"
             className="ws-btn ws-btn-sm"
           >
             <FolderOpen size={13} aria-hidden="true" />

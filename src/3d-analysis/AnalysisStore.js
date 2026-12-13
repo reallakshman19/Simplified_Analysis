@@ -717,7 +717,7 @@ export const useAnalysisStore = create((set, get) => ({
               importDiagnostics.push({
                   severity: 'warn', code: 'SOURCE_SUPPORT_FUNCTION_UNRESOLVED',
                   message: `Source support at ${id} has no assigned restraint; geometry is retained.`,
-                  data: { ...nodeLocation, sourceRecordIds: Array.isArray(evidence) ? evidence.map(record => record?.recordId).filter(Boolean) : [] },
+                  data: { ...nodeLocation, sourceRecordIds: Array.isArray(evidence) ? evidence.map(record => record?.recordId).filter(Boolean) : [], sourceRecognition: Array.isArray(evidence) ? evidence.flatMap(r => r.classification ? [{recordId:r.recordId,...r.classification}] : []) : [] },
               });
           }
 
@@ -922,7 +922,7 @@ export const useAnalysisStore = create((set, get) => ({
           activeTool: 'select', selectedNodeId: null, selectedSegmentIds: new Set(), snapNodeId: null, cameraViewMode: 'auto',
       });
       const previewOnly = sketchSettings.analysisScope === 'FULL_MODEL' && isLargeModel(Object.keys(nodes).length, segments.length);
-      get().runAnalysis({ previewOnly });
+      get().runAnalysis({ previewOnly: previewOnly || sketchSettings.deferRun === true });
   },
 
 }));

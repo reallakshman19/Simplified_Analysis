@@ -6,6 +6,6 @@ export function liveSupportCustody(nodes,segments,sourceModel){
   if(!owners.has(recordId))owners.set(recordId,[]);
   owners.get(recordId).push({id,connected:!!idx.byNode.get(id)?.length,restraintAssigned:!!(n.support||n.supportType&&n.supportType!=='free'||['anchor','guide','support','rest','spring'].includes(n.type)||Object.values(n.restraint||{}).some(Boolean))});
  }
- const records=(sourceModel?.records||[]).filter(r=>r.type==='SUPPORT');
+ const records=(sourceModel?.records||[]).filter(r=>r.type==='SUPPORT'||r.classification);
  return records.map(r=>{const hits=owners.get(r.id)||[];return {recordId:r.id,branchId:r.branchId,owners:hits,status:hits.length>1?'DUPLICATE':!hits.length?'NO_LIVE_NODE':hits[0].connected?'CONNECTED':'UNATTACHED',restraintAssigned:hits.length===1&&hits[0].restraintAssigned};});
 }

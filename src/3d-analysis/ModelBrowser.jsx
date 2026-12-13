@@ -2,6 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { ChevronDown, ChevronLeft, ChevronRight, Crosshair, PanelLeftClose, PanelLeftOpen } from 'lucide-react';
 import { useAnalysisStore } from './AnalysisStore';
 import { supportKind } from './model/supportPresets.js';
+import { stagedSupportName } from '../sketcher/adapters/stagedSupportRecognition.js';
 import { componentShape } from './view/modelAppearance.js';
 
 const PAGE_SIZES = [50, 100, 250];
@@ -64,6 +65,8 @@ export function ModelBrowser({ onInspect }) {
   const nodeRows = useMemo(() => Object.entries(nodes).map(([id, node]) => {
     const name = node.label && node.label !== id ? `${id} · ${node.label}` : id;
     const type = supportKind(node.supportType || node.type) || node.type || 'node';
+    const source = [...new Set((node.rawProperties?.sketcherSourceMeta?.sourceSupportEvidence || []).filter(e => e.classification).map(e => stagedSupportName(e.classification.kind)))];
+    if (source.length) return { id, label: `${name} · ${source.join(' / ')} (source)${type === 'free' ? '' : ` · ${type} assigned`}` };
     return { id, label: `${name} · ${type}` };
   }), [nodes]);
   const segmentRows = useMemo(() => segments.map((segment) => ({
