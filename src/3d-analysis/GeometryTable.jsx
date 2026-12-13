@@ -127,7 +127,7 @@ export default function GeometryTable() {
           </table>
         ) : (
           <table className="ws-table">
-            <thead><tr><th className="ws-th">Piece</th>{sourceVisible&&SOURCE_HEADINGS.map(h=><th key={h} scope="col" className="ws-th whitespace-nowrap">{h}</th>)}<th className="ws-th">From</th><th className="ws-th">To</th><th className="ws-th">Type</th><th className="ws-th">L {unit}</th><th className="ws-th">OD {unit}</th><th className="ws-th">Wall {unit}</th><th className="ws-th">Material</th></tr></thead>
+            <thead><tr><th className="ws-th">Piece</th>{sourceVisible&&SOURCE_HEADINGS.map(h=><th key={h} scope="col" className="ws-th whitespace-nowrap" style={{textTransform:'none'}}>{h}</th>)}<th className="ws-th">From</th><th className="ws-th">To</th><th className="ws-th">Type</th><th className="ws-th">L {unit}</th><th className="ws-th">OD {unit}</th><th className="ws-th">Wall {unit}</th><th className="ws-th">Material</th></tr></thead>
             <tbody>
               {segments.slice(firstRow, firstRow + ROWS_PER_PAGE).map((s) => (
                 <tr key={s.id} data-testid={`3d-simplified-geometry-piece-${s.id}`}>
@@ -154,7 +154,7 @@ export default function GeometryTable() {
         <summary className="cursor-pointer text-sky-300">Other source rows ({profileRows.extra.length})</summary>
         <p className="my-1 text-slate-300">Solver-only elbows or records without a matching geometry piece are listed separately.</p>
         <div className="ws-table-wrap max-h-48"><table className="ws-table" aria-label="Other source mechanics rows">
-          <thead><tr><th className="ws-th" scope="col">Source element</th>{SOURCE_HEADINGS.map(h=><th key={h} scope="col" className="ws-th whitespace-nowrap">{h}</th>)}</tr></thead>
+          <thead><tr><th className="ws-th" scope="col">Source element</th>{SOURCE_HEADINGS.map(h=><th key={h} scope="col" className="ws-th whitespace-nowrap" style={{textTransform:'none'}}>{h}</th>)}</tr></thead>
           <tbody>{profileRows.extra.map(r=><tr key={r.id} data-testid="3d-geometry-source-extra-row"><th scope="row" className="ws-td whitespace-nowrap text-left" title={r.id}>{r.owner}</th><SourceCells row={r}/></tr>)}</tbody>
         </table></div>
       </details>}
