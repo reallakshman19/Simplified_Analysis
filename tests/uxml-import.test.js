@@ -184,3 +184,54 @@ test('direction glyphs use vector geometry, separate rows and refuse ambiguous o
   assert.equal(sourceRestraintGlyphs(id,point,nodes,[pipe('A'),pipe('C')]).items[1].dir,null);
   assert.ok(sourceRestraintGlyphs(id,point,nodes,[]).items.every(item=>item.dir===null));
 });
+
+test('editable UXML: moving BM1 S80 preserves explicit pipe endpoints, restraint rows and every other source byte',()=>{
+  const rawText=fixture('lfea-bm1-drawing.uxml');
+  const original=uxmlToCanonical(rawText);
+  const sketch=canonicalGeometryToSketcher(original.geometry);
+  const id=original.sourceRestraints.find(r=>r.name==='S80').nodeId;
+  const from=[-3824.025719,10732.406738,5826.124902];
+  const to=[-3824.025719,10857.406738,5826.124902];
+  assert.deepEqual(sketch.nodes[id].pos,from);
+  sketch.nodes[id].pos=to;
+  const result=exportEditedUxml({...sketch,sourceModel:{schema:'uxml-source/v1',rawText}});
+  assert.equal(result.changedNodes,1);
+  assert.equal(result.changedAnchors,3);
+  assert.equal(result.changedComponents,0);
+  const expectedIds=['E70-80:EP2','E80-90:EP1','S80:SUPPORT_POINT'];
+  const expectedText=rawText.split('\n').map(line=>expectedIds.some(key=>line.includes('&quot;id&quot;:&quot;'+key+'&quot;'))
+    ?line.replace('&quot;y&quot;:10732.406738','&quot;y&quot;:10857.406738'):line).join('\n');
+  assert.equal(result.text,expectedText);
+  const reopened=uxmlToCanonical(result.text);
+  assert.deepEqual(reopened.sourceRestraints,original.sourceRestraints);
+  assert.equal(reopened.geometry.segments.length,15);
+  assert.equal(reopened.geometry.summary.supports,0);
+  assert.deepEqual(canonicalGeometryToSketcher(reopened.geometry).nodes[id].pos,to);
+});
+
+test('editable UXML: refuse transverse, reversed, duplicated and near-but-distinct source coordinates',()=>{
+  const source=fixture('lfea-bm1-drawing.uxml');
+  const setup=(rawText=source)=>{
+    const original=uxmlToCanonical(rawText);
+    const id=original.sourceRestraints.find(r=>r.name==='S80').nodeId;
+    const sketch=canonicalGeometryToSketcher(original.geometry);
+    return {node:sketch.nodes[id],input:{...sketch,sourceModel:{schema:'uxml-source/v1',rawText}}};
+  };
+  const side=setup();
+  side.node.pos[0]+=1;
+  assert.throws(()=>exportEditedUxml(side.input),/original pipe axis/);
+  const reverse=setup();
+  reverse.node.pos[1]=18000;
+  assert.throws(()=>exportEditedUxml(reverse.input),/reversing/);
+  const graph=fromUxmlXml(source);
+  const anchor=graph.anchors.find(a=>a.id==='S80:SUPPORT_POINT');
+  anchor.point.y+=0.5;
+  const near=setup(toUxmlXml(graph));
+  near.node.pos[1]+=125;
+  assert.throws(()=>exportEditedUxml(near.input),/not exactly coincident/);
+  anchor.point.y-=0.5;
+  graph.anchors.push(structuredClone(anchor));
+  const duplicate=setup(toUxmlXml(graph));
+  duplicate.node.pos[1]+=125;
+  assert.throws(()=>exportEditedUxml(duplicate.input),/identity.*ambiguous/);
+});

@@ -2,6 +2,8 @@ import {fromUxmlXml,toUxmlXml} from '../../core/pcd/pcdApi.js';
 import {uxmlToCanonical} from '../../core/geometry/adapters/uxmlToCanonical.js';
 import {canonicalGeometryToSketcher} from '../../core/geometry/adapters/sketcherToCanonicalGeometry.js';
 
+import {editedUxmlAnchors} from './editedUxmlAnchors.js';
+
 const canonical=value=>Array.isArray(value)?value.map(canonical):value&&typeof value==='object'
   ?Object.fromEntries(Object.keys(value).sort().map(k=>[k,canonical(value[k])])):value;
 const same=(a,b)=>JSON.stringify(canonical(a))===JSON.stringify(canonical(b));
@@ -13,16 +15,22 @@ function withoutSize(properties){
   return remaining;
 }
 
-/** Scoped editable exchange: OD/wall on existing source PIPE components.
+/** Scoped editable exchange: source PIPE sections and straight-run anchor stations.
  * The source graph is the custody record for material/ports/restraints/etc.;
- * live Sketcher dimensions are authoritative for the two editable fields.
- * Refuse rather than silently drop a geometry, support, or other edit.
+ * the live Sketcher is authoritative for the supported coordinates and sizes.
+ * Refuse rather than silently drop any unsupported edit.
  */
 export function exportEditedUxml({sourceModel,nodes,segments}){
   if(sourceModel?.schema!=='uxml-source/v1'||!sourceModel.rawText)throw Error('Open a UXML drawing first.');
   const raw=sourceModel.rawText;
   const baseline=canonicalGeometryToSketcher(uxmlToCanonical(raw).geometry);
-  if(!same(baseline.nodes,nodes))throw Error('This UXML export supports pipe OD/wall edits only. Node, position or restraint changes are not exported; use Sketcher Save to keep them.');
+  const moved=new Set();
+  if(!same(Object.keys(baseline.nodes).sort(),Object.keys(nodes).sort()))throw Error('Added or deleted nodes cannot be exported to UXML; use Sketcher Save.');
+  for(const [id,{pos,...record}] of Object.entries(baseline.nodes)){
+    const {pos:position,...edited}=nodes[id];
+    if(!same(record,edited))throw Error('Node '+id+' has a restraint or metadata edit not supported in UXML export; use Sketcher Save.');
+    if(!same(pos,position))moved.add(id);
+  }
   const previous=new Map(baseline.segments.map(s=>[s.id,s]));
   if(previous.size!==segments.length||new Set(segments.map(s=>s.id)).size!==segments.length)throw Error('Added, deleted or split pieces cannot be exported to UXML yet.');
   const owners=new Map();
@@ -41,6 +49,7 @@ export function exportEditedUxml({sourceModel,nodes,segments}){
     owners.set(owner,group);
   }
   const graph=fromUxmlXml(raw.replace(/^\uFEFF/,'').replace(/^\s*<\?xml[^>]*\?>\s*/i,'').trim());
+  const anchors=editedUxmlAnchors(graph,baseline,nodes,moved);
   let changedComponents=0;
   for(const [owner,group] of owners){
     if(!group.some(e=>e.changed))continue;
@@ -61,25 +70,40 @@ export function exportEditedUxml({sourceModel,nodes,segments}){
     }
     changedComponents++;
   }
-  if(!changedComponents)return {text:raw,changedComponents};
-  // Use the existing writer to encode edited component payloads, then splice
-  // those payloads only. Public/unknown sections and unrelated components
-  // keep their original text instead of being reconstructed.
-  const section=/<Components>([\s\S]*?)<\/Components>/u.exec(raw);
-  if(!section)throw Error('The source Components section could not be preserved.');
-  const parseItem=item=>fromUxmlXml('<UXML schemaVersion="uxml-topology-v1"><Components>'+item+'</Components></UXML>').components[0];
-  const pending=new Map([...owners].filter(([,group])=>group.some(e=>e.changed)).map(([id])=>[id,graph.components.find(c=>c.id===id)]));
+  const components=new Map([...owners].filter(([,group])=>group.some(e=>e.changed)).map(([id])=>[id,graph.components.find(c=>c.id===id)]));
+  const text=rewriteItems(rewriteItems(raw,'Components','components',components),'Anchors','anchors',anchors);
+  if(moved.size){
+    const reopened=canonicalGeometryToSketcher(uxmlToCanonical(text).geometry);
+    const wiring=s=>s.map(({properties,...piece})=>[piece,properties.sourceComponentUid,properties.type]);
+    if(!same(wiring(reopened.segments),wiring(baseline.segments))||
+      !same(Object.keys(reopened.nodes),Object.keys(baseline.nodes))||
+      Object.entries(reopened.nodes).some(([id,node])=>{
+        const {pos,...record}=node,{pos:want,...expected}=nodes[id];
+        return !same(record,expected)||!same(pos,want);
+      }))throw Error('Reopening this UXML changes connectivity, coordinates or restraints. Use Sketcher Save to preserve the edit.');
+  }
+  return {text,changedComponents,changedNodes:moved.size,changedAnchors:anchors.size};
+}
+
+// Use the pinned writer for changed payloads only; leave unrelated records,
+// unknown sections and their original XML spelling untouched.
+function rewriteItems(raw,sectionName,key,pending){
+  if(!pending.size)return raw;
+  const section=new RegExp('<'+sectionName+'>([\\s\\S]*?)</'+sectionName+'>','u').exec(raw);
+  if(!section)throw Error('The source '+sectionName+' section could not be preserved.');
+  const wrap=body=>'<'+sectionName+'>'+body+'</'+sectionName+'>';
+  const seen=new Set();
   const body=section[1].replace(/<Item\b[^>]*?\bdata="([^"]*)"\s*\/>/gu,item=>{
-    const source=parseItem(item);
-    const component=pending.get(source?.id);
-    if(!component)return item;
-    pending.delete(source.id);
-    const emitted=toUxmlXml({components:[component]});
-    const data=/<Components>\s*<Item data="([^"]*)"/u.exec(emitted)?.[1];
-    if(data==null)throw Error('Could not write source pipe '+source.id+'.');
+    const source=fromUxmlXml('<UXML>'+wrap(item)+'</UXML>')[key][0];
+    const update=pending.get(source?.id);
+    if(!update)return item;
+    if(seen.has(source.id))throw Error('Duplicate matching source item '+source.id+'.');
+    seen.add(source.id);
+    const data=/<Item data="([^"]*)"/u.exec(new RegExp('<'+sectionName+'>[\\s\\S]*?</'+sectionName+'>','u').exec(toUxmlXml({[key]:[update]}))?.[0]??'')?.[1];
+    if(data==null)throw Error('Could not write source item '+source.id+'.');
     return item.replace(/(\bdata=")[^"]*"/u,(_,prefix)=>prefix+data+'"');
   });
-  if(pending.size)throw Error('One or more edited source pipes could not be addressed in their original UXML.');
-  const start=section.index+'<Components>'.length;
-  return {text:raw.slice(0,start)+body+raw.slice(start+section[1].length),changedComponents};
+  if(seen.size!==pending.size)throw Error('One or more edits could not be addressed in their original UXML.');
+  const start=section.index+sectionName.length+2;
+  return raw.slice(0,start)+body+raw.slice(start+section[1].length);
 }

@@ -1,4 +1,4 @@
-import React,{useEffect,useRef,useState} from 'react';
+import React,{useEffect,useMemo,useRef,useState} from 'react';
 import {formatStagedSupportCounts} from './adapters/stagedSupportRecognition.js';
 import {useSketchStore} from './SketcherStore';
 import {downloadTextFile} from '../core/pcfx/pcfxFileUtils.js';
@@ -43,8 +43,27 @@ export function SourceImport(){
     try{
       const result=exportEditedUxml(useSketchStore.getState());
       downloadTextFile('sketcher-edited.uxml',result.text,'application/xml');
-      setMessage('Exported UXML; '+result.changedComponents+' source pipe sections updated.');
+      setMessage('Exported UXML: '+result.changedComponents+' pipe section edits and '+result.changedNodes+' node position edits.');
     }catch(err){setMessage('UXML export not saved: '+err.message);}
   };
-  return <div className="space-y-1"><label className="ws-btn ws-btn-sm w-full cursor-pointer">Import UXML / staged JSON<input data-testid="sketcher-source-import" type="file" accept=".uxml,.xml,.json" className="hidden" onChange={load}/></label>{uxmlLoaded&&<button type="button" className="ws-btn ws-btn-sm w-full" onClick={exportUxml} disabled={busy} title="Export existing source pipes with OD and wall edits">Export UXML</button>}{busy&&<button className="ws-btn ws-btn-sm" onClick={cancel}>Cancel import</button>}<div data-testid="sketcher-import-summary" role="status" className="text-xs text-slate-300">{message}</div></div>;
+  return <div className="space-y-1"><label className="ws-btn ws-btn-sm w-full cursor-pointer">Import UXML / staged JSON<input data-testid="sketcher-source-import" type="file" accept=".uxml,.xml,.json" className="hidden" onChange={load}/></label>{uxmlLoaded&&<><UxmlSupportLocator/><button type="button" className="ws-btn ws-btn-sm w-full" onClick={exportUxml} disabled={busy} title="Export pipe OD, wall and supported straight-run position edits">Export UXML</button></>}{busy&&<button className="ws-btn ws-btn-sm" onClick={cancel}>Cancel import</button>}<div data-testid="sketcher-import-summary" role="status" className="text-xs text-slate-300">{message}</div></div>;
+}
+
+function UxmlSupportLocator(){
+  const nodes=useSketchStore(s=>s.nodes),selected=useSketchStore(s=>s.selectedNodeId);
+  const stations=useMemo(()=>Object.entries(nodes).flatMap(([id,n])=>{
+    const rows=n.meta?.uxmlSupportRecords;
+    return rows?.length?[{id,label:rows.map(r=>r.name||r.componentId).join(' / ')+' ('+id+')'}]:[];
+  }),[nodes]);
+  if(!stations.length)return null;
+  return <label className="grid gap-1 text-xs">
+    <span>Find UXML support</span>
+    <select className="ws-input w-full" value={stations.some(s=>s.id===selected)?selected:''} onChange={e=>{
+      const id=e.target.value||null;
+      useSketchStore.setState({activeTool:'select',selectedNodeId:id,selectedSegmentId:null,selectedItems:{nodes:[],segments:[]},snapNodeId:null});
+    }}>
+      <option value="">Select support station</option>
+      {stations.map(({id,label})=><option key={id} value={id}>{label}</option>)}
+    </select>
+  </label>;
 }
