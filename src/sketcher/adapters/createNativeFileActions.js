@@ -1,3 +1,4 @@
+import {useAppStore} from '../../store/appStore.js';
 import {validateNativeSketch} from './nativeSketchFile.js';
 import {prepareSourceImport} from '../../core/geometry/adapters/prepareSourceImport.js';
 import {appendHistory,normalizeHistoryLimit} from '../commands/historyRetention.js';
@@ -5,7 +6,7 @@ export function createNativeFileActions(set,get,{cloneJson,sketchSettings}){retu
   exportSketch: (options = {}) => {
       const { nodes, segments, workingPlane, workingElevation, designTemperature, sourceModel, lastImportDiagnostics } = get();
       const {gridSize,snapToGrid,routeBore,historyLimit}=get();
-      const data = { version: 1, savedModelRevision:get().modelRevision, workingPlane, workingElevation, designTemperature, nodes, segments, sourceModel, sourceDiagnostics:lastImportDiagnostics, draftingPreferences:{gridSize,snapToGrid,routeBore,historyLimit} };
+      const data = { version: 1, projectFrame:useAppStore.getState().projectFrame, savedModelRevision:get().modelRevision, workingPlane, workingElevation, designTemperature, nodes, segments, sourceModel, sourceDiagnostics:lastImportDiagnostics, draftingPreferences:{gridSize,snapToGrid,routeBore,historyLimit} };
       const json = JSON.stringify(data, null, 2);
       const blob = new Blob([json], { type: 'application/json' });
       const url = URL.createObjectURL(blob);
@@ -49,13 +50,14 @@ export function createNativeFileActions(set,get,{cloneJson,sketchSettings}){retu
               snapNodeId:null,
               importWarnings: diagnostics.map(d=>d.message),lastImportDiagnostics:diagnostics,topologyDiagnostics:diagnostics.length?diagnostics:null,
           }));
+          if(data.projectFrame)useAppStore.getState().setProjectFrame(data.projectFrame);
           get().triggerAutoCenter();return true;
       } catch (e) {
           alert(`Failed to import sketch: ${e.message}`);return false;
       }
   },
 
-  importStaged: data => get().applySourceImport(prepareSourceImport('staged',data)),
+  importStaged: data => importWithFrame(get,'staged',data),
   applyStagedImport: result => get().applySourceImport(result),
   applySourceImport: result => {
       get().saveSnapshot();
@@ -66,6 +68,12 @@ export function createNativeFileActions(set,get,{cloneJson,sketchSettings}){retu
           topologyDiagnostics:result.diagnostics,lastDraftingCommand:result.summary?.sourceFormat==='uxml'?'IMPORT_UXML':result.summary?.sourceFormat==='pcf'?'IMPORT_PCF':'IMPORT_MANAGED_STAGE'});
       get().triggerAutoCenter();return result;
   },
-  importUxmlText: async text => get().applySourceImport(prepareSourceImport('uxml',text)),
+  importUxmlText: async text => importWithFrame(get,'uxml',text),
 
 });}
+function importWithFrame(get,format,payload){
+  const app=useAppStore.getState(),orientation=app.nextSourceOrientation;
+  const result=get().applySourceImport(prepareSourceImport(format,payload,{verticalAxis:app.projectFrame.upAxis,orientation}));
+  if(result)app.consumeSourceOrientation(orientation);
+  return result;
+}

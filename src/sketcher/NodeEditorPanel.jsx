@@ -1,3 +1,4 @@
+import {useAppStore} from '../store/appStore.js';
 import {SupportPortAttachment} from './SupportPortAttachment.jsx';
 import React from 'react';
 import {NodeCoordinateEditor} from './NodeCoordinateEditor.jsx';
@@ -22,6 +23,7 @@ function boolFromCheckbox(event) {
 const SUPPORT_TYPES = ['anchor', 'rest', 'guide', 'support', 'free'];
 
 export const NodeEditorPanel = () => {
+  const projectUp=useAppStore(s=>s.projectFrame.upAxis);
   const selectedNodeId = useSketchStore((s) => s.selectedNodeId);
   const nodes = useSketchStore((s) => s.nodes);
   const segments = useSketchStore((s) => s.segments);
@@ -42,7 +44,7 @@ export const NodeEditorPanel = () => {
   // Boxes not ticked by hand show the type's preset (3D Calc supportPresets.js, Z up); only
   // boxes changed here are stored, so 3D Calc applies the preset on its own vertical axis.
   const restraint = resolveRestraint(supportType, node.restraint, {
-    verticalAxis: 'Z',
+    verticalAxis: projectUp,
     pipeAxes: pipeAxesAt(selectedNodeId, segments, (id) => nodes[id]?.pos),
   });
 

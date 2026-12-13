@@ -189,7 +189,7 @@ export function uxmlToCanonical(text, { verticalAxis = 'Z', graph: parsedGraph }
       sketcherType: n.support?.sketcherType ?? (n.roles.has('tee-origin') ? 'tee' : 'free'),
       sourceRoles: [...n.roles],
       ...(n.uxmlSupportRecords ? {uxmlSupportRecords:n.uxmlSupportRecords} : {}),
-      ...(n.support ? { sketcherSupport: { supportType: n.support.sketcherType, supportTag: n.support.name, restraint: n.support.flags, ...(n.support.gap_mm!==null?{gap_mm:n.support.gap_mm}:{}) }, supportComponentUids: [n.support.name] } : {}),
+      ...(n.support ? { sketcherSupport: { supportType: n.support.sketcherType, supportTag: n.support.name, restraint: n.support.lineStopOnly?{x:false,y:false,z:false,...n.support.flags}:n.support.flags, ...(n.support.gap_mm!==null?{gap_mm:n.support.gap_mm}:{}) }, supportComponentUids: [n.support.name] } : {}),
     },
   }));
   const out = [];

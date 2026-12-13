@@ -1,3 +1,4 @@
+import {DEFAULT_PROJECT_FRAME,normalizeProjectFrame,sourceOrientation} from '../core/geometry/projectFrame.js';
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import { pcfToCanonicalGeometry } from '../core/geometry/adapters/pcfToCanonicalGeometry.js';
@@ -83,6 +84,16 @@ const newReportReviewState = (runId) => Object.freeze({
 });
 
 export const useAppStore = create(persist((set, get) => ({
+  projectFrame: DEFAULT_PROJECT_FRAME,
+  nextSourceOrientation: null,
+  setProjectFrame: value => set(state=>{
+    const frame=normalizeProjectFrame(value);
+    if(frame.upAxis===state.projectFrame.upAxis&&frame.lengthUnit===state.projectFrame.lengthUnit)return state;
+    const newAxis=frame.upAxis!==state.projectFrame.upAxis;
+    return {projectFrame:frame,...(newAxis?{nextSourceOrientation:null,resultsStale:true}:{})};
+  }),
+  armSourceOrientation: axis => set(state=>({nextSourceOrientation:axis?sourceOrientation(axis,state.projectFrame.upAxis):null})),
+  consumeSourceOrientation: expected => set(state=>state.nextSourceOrientation===expected?{nextSourceOrientation:null}:state),
   activeTab: DEFAULT_TAB_ID,
   setActiveTab: (tab) => set({ activeTab: isSimplifiedTabId(tab) ? tab : DEFAULT_TAB_ID }),
 
@@ -319,10 +330,11 @@ export const useAppStore = create(persist((set, get) => ({
   clearReportHistory: () => set({ reportHistory: Object.freeze([]) }),
 }), {
   name: 'simp-analysis-storage',
-  partialize: (state) => ({ engineeringDefaults: state.engineeringDefaults }),
+  partialize: (state) => ({ engineeringDefaults: state.engineeringDefaults, projectFrame:state.projectFrame }),
   merge: (persistedState, currentState) => ({
     ...currentState,
     engineeringDefaults: { ...currentState.engineeringDefaults, ...persistedState?.engineeringDefaults },
+    projectFrame: normalizeProjectFrame(persistedState?.projectFrame),
   }),
 }));
 

@@ -1,3 +1,4 @@
+import {sourceOrientation,rotateSourceProjection} from '../projectFrame.js';
 import {fromUxmlXml} from '../../pcd/pcdApi.js';
 import {uxmlToCanonical} from './uxmlToCanonical.js';
 import {canonicalGeometryToSketcher} from './sketcherToCanonicalGeometry.js';
@@ -33,7 +34,17 @@ function idsByOwner(list,key,id){
  * Source roles and attachment evidence are not solver assignments.
  * The raw input uses its format's coordinate basis; only the editable projection is in mm.
  */
-export function prepareSourceImport(format,payload,{verticalAxis='Z'}={}){
+export function prepareSourceImport(format,payload,{verticalAxis='Z',orientation=null}={}){
+  const mapping=orientation?sourceOrientation(orientation.sourceUpAxis,verticalAxis):null;
+  if(orientation&&orientation.projectUpAxis!==verticalAxis)throw Error('Project up-axis changed; preview the source orientation again.');
+  const result=prepareNativeSource(format,payload,mapping?.sourceUpAxis??verticalAxis);
+  if(!mapping)return result;
+  const projected=rotateSourceProjection(result,mapping);
+  return {...projected,sourceModel:{...result.sourceModel,sourceFrame:{...result.sourceModel.sourceFrame,
+    verticalAxis:mapping.sourceUpAxis,orientationBasis:'USER_DECLARED'},appliedOrientation:mapping}};
+}
+
+function prepareNativeSource(format,payload,verticalAxis){
   if(format==='staged'){
     const parsed=typeof payload==='string'?JSON.parse(payload):payload;
     const data=Array.isArray(parsed)?{schema:'inputxml-managed-stage/v1',objects:parsed}:parsed;

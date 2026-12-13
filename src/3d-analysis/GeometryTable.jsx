@@ -1,3 +1,5 @@
+import {useAppStore} from '../store/appStore.js';
+import {lengthToDisplay,lengthFromDisplay} from '../core/geometry/projectFrame.js';
 import React, { useState } from 'react';
 import { ChevronDown } from 'lucide-react';
 import { useAnalysisStore } from './AnalysisStore';
@@ -16,6 +18,7 @@ function Cell({ testId, value, digits = 1, onCommit, width = 'w-20' }) {
   const commit = (e) => {
     const v = Number(e.target.value);
     if (e.target.value.trim() === '' || !Number.isFinite(v)) { e.target.value = f(value, digits); return; }
+    if (v===Number(f(value,digits))) return;
     if (Math.abs(v - value) > 1e-9) onCommit(v);
   };
   return (
@@ -26,6 +29,8 @@ function Cell({ testId, value, digits = 1, onCommit, width = 'w-20' }) {
 }
 
 export default function GeometryTable() {
+  const unit=useAppStore(s=>s.projectFrame.lengthUnit),display=v=>lengthToDisplay(v,unit),internal=v=>lengthFromDisplay(v,unit);
+  const digits=unit==='in'?4:1;
   const nodes = useAnalysisStore((s) => s.nodes);
   const segments = useAnalysisStore((s) => s.segments);
   const moveNode = useAnalysisStore((s) => s.moveNode);
@@ -69,7 +74,7 @@ export default function GeometryTable() {
       <div className="ws-table-wrap max-h-72 mt-1.5">
         {view === 'nodes' ? (
           <table className="ws-table">
-            <thead><tr><th className="ws-th">Node</th><th className="ws-th">X mm</th><th className="ws-th">Y mm</th><th className="ws-th">Z mm</th><th className="ws-th">Support</th></tr></thead>
+            <thead><tr><th className="ws-th">Node</th><th className="ws-th">X {unit}</th><th className="ws-th">Y {unit}</th><th className="ws-th">Z {unit}</th><th className="ws-th">Support</th></tr></thead>
             <tbody>
               {ids.slice(firstRow, firstRow + ROWS_PER_PAGE).map((id) => {
                 const n = nodes[id], kind = supportKind(n.supportType || n.type) ?? '';
@@ -77,7 +82,7 @@ export default function GeometryTable() {
                 return (
                   <tr key={id} data-testid={`3d-simplified-geometry-node-${id}`}>
                     <td className="ws-td"><button type="button" className="text-sky-300 hover:underline" onClick={() => setSelectedNode(id)}>{n.label || id}</button></td>
-                    {[0, 1, 2].map((i) => <td key={i} className="ws-td"><Cell testId={`3d-simplified-geometry-node-${id}-${'xyz'[i]}`} value={n.pos[i]} onCommit={(v) => setAxis(id, i, v)} /></td>)}
+                    {[0, 1, 2].map((i) => <td key={i} className="ws-td"><Cell testId={`3d-simplified-geometry-node-${id}-${'xyz'[i]}`} value={display(n.pos[i])} digits={digits} onCommit={(v) => setAxis(id, i, internal(v))} /></td>)}
                     <td className="ws-td">
                       <select data-testid={`3d-simplified-geometry-node-${id}-support`} className="ws-select py-0 px-1 text-[11px]" value={kind}
                         onChange={(e) => setNodeSupport(id, { type: e.target.value })} title={fitting ? `A ${n.type} node keeps its own type; a support adds to it` : undefined}>
@@ -92,7 +97,7 @@ export default function GeometryTable() {
           </table>
         ) : (
           <table className="ws-table">
-            <thead><tr><th className="ws-th">Piece</th><th className="ws-th">From</th><th className="ws-th">To</th><th className="ws-th">Type</th><th className="ws-th">L mm</th><th className="ws-th">OD mm</th><th className="ws-th">Wall mm</th><th className="ws-th">Material</th></tr></thead>
+            <thead><tr><th className="ws-th">Piece</th><th className="ws-th">From</th><th className="ws-th">To</th><th className="ws-th">Type</th><th className="ws-th">L {unit}</th><th className="ws-th">OD {unit}</th><th className="ws-th">Wall {unit}</th><th className="ws-th">Material</th></tr></thead>
             <tbody>
               {segments.slice(firstRow, firstRow + ROWS_PER_PAGE).map((s) => (
                 <tr key={s.id} data-testid={`3d-simplified-geometry-piece-${s.id}`}>
@@ -100,9 +105,9 @@ export default function GeometryTable() {
                   <td className="ws-td">{nodes[s.startNode]?.label || s.startNode}</td>
                   <td className="ws-td">{nodes[s.endNode]?.label || s.endNode}</td>
                   <td className="ws-td">{s.compType || 'PIPE'}</td>
-                  <td className="ws-td font-mono">{f(lengthOf(s))}</td>
-                  <td className="ws-td"><Cell testId={`3d-simplified-geometry-piece-${s.id}-od`} value={s.od_in * 25.4} digits={2} width="w-16" onCommit={(v) => v > 0 && updateSegmentProperty(s.id, { od_in: v / 25.4 })} /></td>
-                  <td className="ws-td"><Cell testId={`3d-simplified-geometry-piece-${s.id}-wall`} value={s.wt_in * 25.4} digits={2} width="w-14" onCommit={(v) => v > 0 && updateSegmentProperty(s.id, { wt_in: v / 25.4 })} /></td>
+                  <td className="ws-td font-mono">{f(display(lengthOf(s)),digits)}</td>
+                  <td className="ws-td"><Cell testId={`3d-simplified-geometry-piece-${s.id}-od`} value={display(Number.isFinite(s.od_in)?s.od_in*25.4:NaN)} digits={unit==='in'?4:2} width="w-16" onCommit={(v) => v > 0 && updateSegmentProperty(s.id, { od_in: internal(v) / 25.4 })} /></td>
+                  <td className="ws-td"><Cell testId={`3d-simplified-geometry-piece-${s.id}-wall`} value={display(Number.isFinite(s.wt_in)?s.wt_in*25.4:NaN)} digits={unit==='in'?4:2} width="w-14" onCommit={(v) => v > 0 && updateSegmentProperty(s.id, { wt_in: internal(v) / 25.4 })} /></td>
                   <td className="ws-td">
                     <input key={s.material || ''} data-testid={`3d-simplified-geometry-piece-${s.id}-material`} defaultValue={s.material || ''} className="ws-input w-28 py-0 px-1 text-[11px]"
                       onBlur={(e) => { const m = e.target.value.trim(); if (m && m !== s.material) updateSegmentProperty(s.id, { material: m }); }}

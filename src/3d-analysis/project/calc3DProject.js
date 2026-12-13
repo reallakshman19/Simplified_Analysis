@@ -1,3 +1,4 @@
+import {normalizeProjectFrame,checkProjectFrame,sourceOrientation,PROJECT_AXES} from '../../core/geometry/projectFrame.js';
 /**
  * 3D Calc project files (step 5 of docs/PLAN_MERGE_3D_SOLVER_INTO_3D_CALC.md).
  *
@@ -37,7 +38,10 @@ export function buildCalc3DProject(state) {
   const settings = Object.fromEntries(CALC3D_SETTING_FIELDS.filter((k) => state[k] !== undefined).map((k) => [k, state[k]]));
   return clone({
     schemaVersion: CALC3D_PROJECT_SCHEMA_VERSION,
+    ...(state.projectFrame?{projectFrame:normalizeProjectFrame(state.projectFrame)}:{}),
     savedFrom: '3d-calc',
+    ...(state.importPreview===true?{awaitingReview:true}:{}),
+    ...(state.sourceOrientationReceipt?{sourceOrientationReceipt:state.sourceOrientationReceipt}:{}),
     model: { nodes: state.nodes || {}, segments: state.segments || [], fittingData: state.fittingData || {} },
     params: state.params || {},
     settings,
@@ -106,6 +110,9 @@ export function parseCalc3DProject(rawInput) {
     const settings = checkSettings(raw.settings, notes);
     return {
       kind: 'calc3d',
+      awaitingReview: raw.awaitingReview===true,
+      projectFrame: raw.projectFrame===undefined?null:checkProjectFrame(raw.projectFrame),
+      sourceOrientationReceipt:readSourceOrientationReceipt(raw.sourceOrientationReceipt),
       model: { nodes: clone(raw.model.nodes), segments: clone(raw.model.segments), fittingData: clone(raw.model.fittingData || {}) },
       params: isObject(raw.params) ? clone(raw.params) : {},
       settings,
@@ -122,4 +129,20 @@ export function parseCalc3DProject(rawInput) {
     return pipeSolver3DToCalc3D(raw.extended, raw.methodology);
   }
   throw new Error(`Unknown project file (schema "${raw.schemaVersion ?? 'none'}"). 3D Calc opens ${CALC3D_PROJECT_SCHEMA_VERSION} files and Pipe Solver 3D Solver projects.`);
+}
+
+function readSourceOrientationReceipt(value){
+  if(!value)return null;
+  if(!isObject(value))throw Error('Invalid saved source orientation.');
+  const applied=value.appliedOrientation;
+  let orientation=null;
+  if(applied){
+    orientation=sourceOrientation(applied.sourceUpAxis,applied.projectUpAxis);
+    if(JSON.stringify(applied.columns)!==JSON.stringify(orientation.columns))throw Error('Invalid saved source axis mapping.');
+  }
+  const frame=value.sourceFrame??{};
+  return {sourceFrame:{
+    coordinates:typeof frame.coordinates==='string'?frame.coordinates:null,
+    verticalAxis:PROJECT_AXES.includes(frame.verticalAxis)?frame.verticalAxis:null,
+  },appliedOrientation:orientation};
 }

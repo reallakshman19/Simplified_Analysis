@@ -1,4 +1,4 @@
-import {useAnalysisStore} from '../3d-analysis/AnalysisStore.js';
+import {useAppStore} from '../store/appStore.js';
 import React,{useEffect,useMemo,useRef,useState} from 'react';
 import {formatStagedSupportCounts} from './adapters/stagedSupportRecognition.js';
 import {useSketchStore} from './SketcherStore';
@@ -12,9 +12,10 @@ export function SourceImport(){
   const load=async e=>{
     const file=e.target.files?.[0];e.target.value='';if(!file)return;
     stop();const token=ticket.current,initial=useSketchStore.getState();
+    const {projectFrame,nextSourceOrientation}=useAppStore.getState();
     setBusy(true);setMessage('Reading source...');
     const current=()=>token===ticket.current;
-    const unchanged=()=>{const s=useSketchStore.getState();return s.nodes===initial.nodes&&s.segments===initial.segments&&s.sourceModel===initial.sourceModel;};
+    const unchanged=()=>{const s=useSketchStore.getState();return s.nodes===initial.nodes&&s.segments===initial.segments&&s.sourceModel===initial.sourceModel&&useAppStore.getState().projectFrame.upAxis===projectFrame.upAxis&&useAppStore.getState().nextSourceOrientation===nextSourceOrientation;};
     const finish=msg=>{if(!current())return;worker.current?.terminate();worker.current=null;setBusy(false);setMessage(msg);};
     try{
       const w=new Worker(new URL('./adapters/stagedImport.worker.js',import.meta.url),{type:'module'});worker.current=w;
@@ -23,13 +24,13 @@ export function SourceImport(){
         if(data.stage){setMessage(data.stage);return;}
         if(data.error){finish('Import error: '+data.error);return;}
         if(!unchanged()){finish('Model changed during import; source not applied. Reopen source to replace current model.');return;}
-        try{const r=useSketchStore.getState().applySourceImport(data.result);
+        try{const r=useSketchStore.getState().applySourceImport(data.result);useAppStore.getState().consumeSourceOrientation(nextSourceOrientation);
           if(r.summary.sourceFormat==='uxml'){finish('Imported '+r.segments.length+' UXML pieces; '+r.diagnostics.length+' notes');return;}
           if(r.summary.sourceFormat==='pcf'){finish('Imported '+r.segments.length+' PCF pieces; '+r.summary.unrepresented+' source records without a segment or support attachment');return;}
           finish(r.summary.records+' source records / '+r.summary.branches+' branches; '+r.summary.represented+' represented; '+r.summary.unrepresented+' retained without geometry; '+r.summary.unresolvedLinks+' unresolved links; '+r.summary.supportRecords+' supports; '+r.summary.supportTopology.attachedInterior+' exact interior attachments; '+formatStagedSupportCounts(r.summary.supportRecognition));}
         catch(error){finish('Import error: '+error.message);}
       };
-      w.onerror=e=>finish('Import worker error: '+e.message);w.onmessageerror=()=>finish('Import worker response could not be decoded.');w.postMessage({file,verticalAxis:useAnalysisStore.getState().verticalAxis});
+      w.onerror=e=>finish('Import worker error: '+e.message);w.onmessageerror=()=>finish('Import worker response could not be decoded.');w.postMessage({file,verticalAxis:projectFrame.upAxis,orientation:nextSourceOrientation});
     }catch(err){finish('Import error: '+err.message);}
   };
   const exportUxml=async()=>{

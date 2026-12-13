@@ -122,14 +122,14 @@ export const AnalysisTab = () => {
   const saveProject = () => {
     const state = useAnalysisStore.getState();
     if (!state.segments.length) { setProjectMessage({ error: true, text: 'Nothing to save: the model is empty.' }); return; }
-    downloadTextFile('3d-calc-project.json', `${JSON.stringify(buildCalc3DProject(state), null, 2)}
+    downloadTextFile('3d-calc-project.json', `${JSON.stringify(buildCalc3DProject({...state,projectFrame:useAppStore.getState().projectFrame}), null, 2)}
 `, 'application/json');
     setProjectMessage({ error: false, text: 'Saved 3d-calc-project.json.' });
   };
   const uxmlInputRef = useRef(null);
   const loadTicket = useRef(0);
   useEffect(() => () => { loadTicket.current++; }, []);
-  const loadSource = async (file, format, payload, initial, token) => {
+  const loadSource = async (file, format, payload, initial, token, orientation) => {
     const [{ prepareSourceImport }, { buildSketchAnalysisInput }, { formatStagedSupportCounts }] = await Promise.all([
       import('../core/geometry/adapters/prepareSourceImport.js'),
       import('../sketcher/adapters/sketchAnalysisInput.js'),
@@ -137,12 +137,13 @@ export const AnalysisTab = () => {
     ]);
     if(token!==loadTicket.current)return;
     const current=useAnalysisStore.getState();
-    if(current.nodes!==initial.nodes||current.segments!==initial.segments||current.verticalAxis!==initial.verticalAxis)
+    if(current.nodes!==initial.nodes||current.segments!==initial.segments||current.verticalAxis!==initial.verticalAxis||useAppStore.getState().nextSourceOrientation!==orientation)
       throw Error('The model or orientation changed while reading; no import was applied.');
-    const source=prepareSourceImport(format,payload,{verticalAxis:initial.verticalAxis});
+    const source=prepareSourceImport(format,payload,{verticalAxis:initial.verticalAxis,orientation});
     const input=buildSketchAnalysisInput(source);
     current.importFromSketcher(input.nodes,input.segments,input.settings);
     useAnalysisStore.setState(({nodes,segments})=>({sourceImportSnapshot:{nodes,segments,source}}));
+    useAppStore.getState().consumeSourceOrientation(orientation);
     const sourceRows=format==='uxml'?source.sourceModel.records.reduce((n,r)=>n+(r.restraintEvidence?.rows.length??0),0):0;
     const details=format==='staged'
       ? formatStagedSupportCounts(source.summary.supportRecognition)+'. Source types are shown in Model Browser; solver restraints are not automatically assigned.'
@@ -154,9 +155,9 @@ export const AnalysisTab = () => {
   const importUxml = async (event) => {
     const file=event.target.files?.[0];event.target.value='';
     if(!file)return;
-    const token=++loadTicket.current,initial=useAnalysisStore.getState();
+    const token=++loadTicket.current,initial=useAnalysisStore.getState(),orientation=useAppStore.getState().nextSourceOrientation;
     try{
-      await loadSource(file,/\.pcf$/i.test(file.name)?'pcf':'uxml',await file.text(),initial,token);
+      await loadSource(file,/\.pcf$/i.test(file.name)?'pcf':'uxml',await file.text(),initial,token,orientation);
     }catch(error){
       if(token===loadTicket.current)setProjectMessage({error:true,text:'Could not import '+file.name+': '+error.message});
     }
@@ -164,13 +165,13 @@ export const AnalysisTab = () => {
   const openProject = async (event) => {
     const file=event.target.files?.[0];event.target.value='';
     if(!file)return;
-    const token=++loadTicket.current,initial=useAnalysisStore.getState();
+    const token=++loadTicket.current,initial=useAnalysisStore.getState(),orientation=useAppStore.getState().nextSourceOrientation;
     try{
       let raw;
       try { raw=JSON.parse(await file.text()); } catch { throw new Error('The file is not valid JSON.'); }
       if(token!==loadTicket.current)return;
       if(Array.isArray(raw)||raw?.schema==='inputxml-managed-stage/v1'){
-        await loadSource(file,'staged',raw,initial,token);
+        await loadSource(file,'staged',raw,initial,token,orientation);
         return;
       }
       const current=useAnalysisStore.getState();

@@ -1,3 +1,4 @@
+import {sourceOrientation,rotateSourceProjection,mapPoint} from '../../core/geometry/projectFrame.js';
 import {fromUxmlXml,toUxmlXml} from '../../core/pcd/pcdApi.js';
 import {uxmlToCanonical} from '../../core/geometry/adapters/uxmlToCanonical.js';
 import {canonicalGeometryToSketcher} from '../../core/geometry/adapters/sketcherToCanonicalGeometry.js';
@@ -20,17 +21,24 @@ function withoutSize(properties){
  * the live Sketcher is authoritative for the supported coordinates and sizes.
  * Refuse rather than silently drop any unsupported edit.
  */
-export function exportEditedUxml({sourceModel,nodes,segments}){
+export function exportEditedUxml({sourceModel,nodes:currentNodes,segments}){
   if(sourceModel?.schema!=='uxml-source/v1'||!sourceModel.rawText)throw Error('Open a UXML drawing first.');
   const raw=sourceModel.rawText;
   const options={verticalAxis:sourceModel.legacyRestraintAxis??'Z'};
   const baseline=canonicalGeometryToSketcher(uxmlToCanonical(raw,options).geometry);
+  const receipt=sourceModel.appliedOrientation;
+  const orientation=receipt?sourceOrientation(receipt.sourceUpAxis,receipt.projectUpAxis):null;
+  if(orientation&&!same(orientation,receipt))throw Error('The saved source orientation is invalid.');
+  const projected=orientation?rotateSourceProjection(baseline,orientation):baseline;
+  const nodes={};
   const moved=new Set();
-  if(!same(Object.keys(baseline.nodes).sort(),Object.keys(nodes).sort()))throw Error('Added or deleted nodes cannot be exported to UXML; use Sketcher Save.');
-  for(const [id,{pos,...record}] of Object.entries(baseline.nodes)){
-    const {pos:position,...edited}=nodes[id];
+  if(!same(Object.keys(baseline.nodes).sort(),Object.keys(currentNodes).sort()))throw Error('Added or deleted nodes cannot be exported to UXML; use Sketcher Save.');
+  for(const [id,{pos,...record}] of Object.entries(projected.nodes)){
+    const {pos:position,...edited}=currentNodes[id];
     if(!same(record,edited))throw Error('Node '+id+' has a restraint or metadata edit not supported in UXML export; use Sketcher Save.');
+    if(!Array.isArray(position)||position.length!==3||!position.every(Number.isFinite))throw Error('Invalid coordinates at '+id+'.');
     if(!same(pos,position))moved.add(id);
+    nodes[id]={...baseline.nodes[id],pos:orientation?mapPoint(position,orientation,true):position};
   }
   const previous=new Map(baseline.segments.map(s=>[s.id,s]));
   if(previous.size!==segments.length||new Set(segments.map(s=>s.id)).size!==segments.length)throw Error('Added, deleted or split pieces cannot be exported to UXML yet.');

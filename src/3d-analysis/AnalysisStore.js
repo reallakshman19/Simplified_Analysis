@@ -89,7 +89,7 @@ function buildInitialAnalysisState() {
     frictionFactor: 0.3,
     lumpedResult: null,
     nozzleChecks: null,
-    verticalAxis: 'Z',
+    verticalAxis: useAppStore.getState().projectFrame.upAxis,
     weightDefaults: { ...DEFAULT_WEIGHT_SETTINGS },
     loadCases: { ...DEFAULT_LOAD_CASES }, // S4b: SUS, OPE, EXP, OCC (model/loadCases.js)
     codeBasis: { ...DEFAULT_CODE_BASIS }, // S6b: the source line for Sc, Sh, f (model/codeAllowables.js)
@@ -121,7 +121,7 @@ function buildInitialAnalysisState() {
     debugLog: [],
     logCounter: 0,
     splitCounter: 0,
-    sketcherInput: null, sourceImportSnapshot: null,
+    sketcherInput: null, sourceImportSnapshot: null, sourceOrientationReceipt:null,
     importPreview: false,
     analysisRevision: 0, // runs so far (store/runAnalysis.js)
     runActivity: null,
@@ -221,16 +221,21 @@ export const useAnalysisStore = create((set, get) => ({
     const clearSelection = { selectedSegmentIds: new Set(), selectedNodeId: null, snapNodeId: null };
     if (project?.kind === 'calc3d') {
       const { nodes, segments, fittingData } = project.model;
+      if(project.projectFrame||VERTICAL_AXES.includes(project.settings?.verticalAxis)){
+        const app=useAppStore.getState();
+        withRunsPaused(()=>app.setProjectFrame(project.projectFrame??{...app.projectFrame,upAxis:project.settings.verticalAxis}));
+      }
       set({
         nodes, segments, fittingData, params: { ...get().params, ...project.params }, ...project.settings,
+        verticalAxis:useAppStore.getState().projectFrame.upAxis,
         ...(project.weightDefaults ? { weightDefaults: { ...DEFAULT_WEIGHT_SETTINGS, ...project.weightDefaults } } : {}),
         loadCases: project.loadCases || { ...DEFAULT_LOAD_CASES },
         codeBasis: project.codeBasis || { ...DEFAULT_CODE_BASIS },
         flangeCheck: project.flangeCheck || { ...DEFAULT_FLANGE_CHECK, perFlange: {} },
         modes: normalizeModes(project.modes), modesResult: null,
-        importDiagnostics: [], sketcherInput: null, sourceImportSnapshot: null, ...clearSelection,
+        importDiagnostics: [], sketcherInput: null, sourceImportSnapshot: null, sourceOrientationReceipt:project.sourceOrientationReceipt??null, ...clearSelection,
       });
-      get().runAnalysis();
+      get().runAnalysis({previewOnly:project.awaitingReview===true});
       return true;
     }
     if (project?.kind !== 'legacy-3d') return false;
@@ -341,7 +346,8 @@ export const useAnalysisStore = create((set, get) => ({
   setWeightDefaults: (settings) => { set({ weightDefaults: { ...DEFAULT_WEIGHT_SETTINGS, ...settings } }); get().runAnalysis(); },
   setVerticalAxis: (axis) => {
     if (!VERTICAL_AXES.includes(axis)) return;
-    set({ verticalAxis: axis }); get().runAnalysis();
+    const app=useAppStore.getState();
+    app.setProjectFrame({...app.projectFrame,upAxis:axis});
   },
   setActiveSolver: (solver) => {
     if (!['GC3D', 'BRANCH_SCREENING'].includes(solver)) {
@@ -615,7 +621,7 @@ export const useAnalysisStore = create((set, get) => ({
       segments,
       fittingData: recomputeFittingMap(segments, fittingData, nextParams),
       importDiagnostics: diagnostics,
-      sketcherInput: null, sourceImportSnapshot: null,
+      sketcherInput: null, sourceImportSnapshot: null, sourceOrientationReceipt:null,
       params: nextParams,
       activeTool: 'select',
       selectedSegmentIds: new Set(),
@@ -928,7 +934,7 @@ export const useAnalysisStore = create((set, get) => ({
       }
       set({
           nodes, segments, fittingData:sketchSettings.sourceFormat==='uxml'?recomputeFittingMap(segments,fittingData,currentParams):fittingData, params: currentParams, importDiagnostics,
-          sourceImportSnapshot:null,
+          sourceImportSnapshot:null,sourceOrientationReceipt:sketchSettings.sourceOrientationReceipt??null,
           sketcherInput: Number.isSafeInteger(sketchSettings.sourceModelRevision)
             ? { revision: sketchSettings.sourceModelRevision, scope: sketchSettings.analysisScope } : null,
           activeTool: 'select', selectedNodeId: null, selectedSegmentIds: new Set(), snapNodeId: null, cameraViewMode: 'auto',
@@ -940,6 +946,10 @@ export const useAnalysisStore = create((set, get) => ({
 }));
 
 useAppStore.subscribe((state, previous) => {
+  if(state.projectFrame.upAxis!==previous.projectFrame.upAxis){
+    useAnalysisStore.setState({verticalAxis:state.projectFrame.upAxis});
+    if(useAnalysisStore.getState().segments.length)useAnalysisStore.getState().runAnalysis({previewOnly:true});
+  }
   if (state.engineeringDefaults !== previous.engineeringDefaults) {
     useAnalysisStore.getState().syncDefaultsFromAppStore({ previousDefaults: previous.engineeringDefaults });
     if (useAnalysisStore.getState().overallResult !== null) {

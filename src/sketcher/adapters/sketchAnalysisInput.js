@@ -47,7 +47,7 @@ export function buildSketchAnalysisInput(state,scope='FULL_MODEL'){
  const sourceDiagnostics=geometry.diagnostics.filter(d=>['ANALYSIS_SOURCE_REFERENCE_UNRESOLVED','ANALYSIS_SOURCE_SUPPORT_CUSTODY'].includes(d.code));
  if(format&&scope==='FULL_MODEL')sourceDiagnostics.push(...(state.lastImportDiagnostics??state.diagnostics??[]).filter(d=>d.severity!=='info'));
  return {nodes,segments,geometry,settings:{designTemperature,sourceModelRevision:state.modelRevision??null,analysisScope:scope,sourceDiagnostics,
-   ...(format?{sourceFormat:format,deferRun:format==='staged'||pendingUxml||pendingPcf}:{}),
+   ...(format?{sourceFormat:format,sourceOrientationReceipt:{sourceFrame:source.sourceFrame,appliedOrientation:source.appliedOrientation},deferRun:format==='staged'||pendingUxml||pendingPcf}:{}),
  }};
 }
 function hasAssignedRestraint(node){

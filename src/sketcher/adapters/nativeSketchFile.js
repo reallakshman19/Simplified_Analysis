@@ -1,3 +1,4 @@
+import {checkProjectFrame} from '../../core/geometry/projectFrame.js';
 // Validate native graph structure before replacing the editable document.
 export function validateNativeSketch(data){
   if(!data||!data.nodes||typeof data.nodes!=='object'||Array.isArray(data.nodes)||!Array.isArray(data.segments))throw Error('Invalid sketch file — missing nodes or segments.');
@@ -11,6 +12,7 @@ export function validateNativeSketch(data){
     if(!Object.hasOwn(data.nodes,segment.startNode)||!Object.hasOwn(data.nodes,segment.endNode))throw Error('Missing native segment endpoint: '+segment.id);
   }
   // Missing optional legacy settings retain current application preferences.
+  if(data.projectFrame!==undefined)checkProjectFrame(data.projectFrame);
   const settings={};
   if(['XY','XZ','YZ'].includes(data.workingPlane))settings.workingPlane=data.workingPlane;
   if(Number.isFinite(data.workingElevation))settings.workingElevation=data.workingElevation;
