@@ -1,3 +1,4 @@
+import {SupportMapperPanel} from './SupportMapperPanel.jsx';
 import {useAppStore} from '../store/appStore.js';
 import {ProjectFramePanel} from '../components/ProjectFramePanel.jsx';
 import {ViewportWitness} from './viewport/ViewportWitness.jsx';
@@ -48,6 +49,14 @@ export const SketcherTab = () => {
     const [preview3DOpen, setPreview3DOpen] = useState(false);
     const [commandsOpen,setCommandsOpen]=useState(true),[modelOpen,setModelOpen]=useState(false);
     const [inspector,setInspector]=useState(true);
+    const [mapperOpen,setMapperOpen]=useState(false);
+    const mapperRequested=useAppStore(s=>s.supportMapperRequested);
+    const canMap=useSketchStore(s=>Boolean(s.sourceModel?.records?.length));
+    useEffect(()=>{
+      if(!mapperRequested)return;
+      if(canMap)setMapperOpen(true);
+      useAppStore.setState({supportMapperRequested:false});
+    },[mapperRequested,canMap]);
     const [scope,setScope]=useState(null);
     const sourceModel=useSketchStore(s=>s.sourceModel);
     useEffect(()=>{setScope(null);},[sourceModel]);
@@ -172,7 +181,7 @@ export const SketcherTab = () => {
                     className={(boxSelect?"hidden ":"")+"absolute top-3 left-3 z-20 rounded-md bg-slate-900/90 backdrop-blur-md px-3 py-1.5 border border-slate-700/90 text-slate-100 text-xs font-semibold"}
                     style={{ boxShadow: 'var(--ws-shadow-hud)' }}
                 >
-                    <div className="flex gap-1 flex-wrap items-center" aria-label="Sketcher viewport controls"><ProjectFramePanel left sourceFrame={sourceFrame} appliedOrientation={appliedOrientation}/>{['XY','XZ','YZ','ISO','Perspective'].map(v=><button key={v} data-testid={'sketcher-view-'+v} className={'ws-btn ws-btn-sm '+(v===view?'ws-btn-primary':'')} onClick={()=>chooseView(v)}>{v}</button>)}<button className="ws-btn ws-btn-sm" data-testid="sketcher-fit-all" onClick={()=>fit('all')}>Fit all</button><button className="ws-btn ws-btn-sm" data-testid="sketcher-fit-selection" onClick={()=>fit('selection')}>Fit selection</button><button className={'ws-btn ws-btn-sm '+(boxSelect?'ws-btn-primary':'')} onClick={()=>{useSketchStore.getState().setActiveTool("select");setOrbitMode(false);setBoxSelect(v=>!v);}} data-testid="sketcher-box-select">Box select</button>{(view==='ISO'||view==='Perspective')&&<button data-testid="sketcher-orbit-mode" className={'ws-btn ws-btn-sm '+(orbitMode?'ws-btn-primary':'')} onClick={()=>{setBoxSelect(false);setOrbitMode(v=>!v);}}>Orbit</button>}<button className="ws-btn ws-btn-sm" aria-pressed={selectedOnlyLabels} onClick={()=>setSelectedOnlyLabels(v=>!v)}>{selectedOnlyLabels?'Labels: selected':'Labels: all'}</button><button className="ws-btn ws-btn-sm" aria-pressed={centreline} title="Schematic display only; engineering geometry unchanged" onClick={()=>setCentreline(v=>!v)}>{centreline?'Display: schematic':'Display: physical'}</button><label title="Viewport label budget; zero means unlimited" className="flex items-center gap-1">Label limit <input aria-label="Viewport label limit" type="number" min="0" className="ws-input w-16" value={labelBudget} onChange={e=>setLabelBudget(e.target.value)} /></label><label title="Maximum instances per spatial batch; zero uses a single batch" className="flex items-center gap-1">Batch size <input aria-label="Viewport spatial batch size" type="number" min="0" step="1" className="ws-input w-20" value={chunkSize} onChange={e=>setChunkSize(e.target.value)}/></label></div>
+                    <div className="flex gap-1 flex-wrap items-center" aria-label="Sketcher viewport controls"><ProjectFramePanel left sourceFrame={sourceFrame} appliedOrientation={appliedOrientation} onOpenSupportMapper={canMap?()=>setMapperOpen(true):null}/>{['XY','XZ','YZ','ISO','Perspective'].map(v=><button key={v} data-testid={'sketcher-view-'+v} className={'ws-btn ws-btn-sm '+(v===view?'ws-btn-primary':'')} onClick={()=>chooseView(v)}>{v}</button>)}<button className="ws-btn ws-btn-sm" data-testid="sketcher-fit-all" onClick={()=>fit('all')}>Fit all</button><button className="ws-btn ws-btn-sm" data-testid="sketcher-fit-selection" onClick={()=>fit('selection')}>Fit selection</button><button className={'ws-btn ws-btn-sm '+(boxSelect?'ws-btn-primary':'')} onClick={()=>{useSketchStore.getState().setActiveTool("select");setOrbitMode(false);setBoxSelect(v=>!v);}} data-testid="sketcher-box-select">Box select</button>{(view==='ISO'||view==='Perspective')&&<button data-testid="sketcher-orbit-mode" className={'ws-btn ws-btn-sm '+(orbitMode?'ws-btn-primary':'')} onClick={()=>{setBoxSelect(false);setOrbitMode(v=>!v);}}>Orbit</button>}<button className="ws-btn ws-btn-sm" aria-pressed={selectedOnlyLabels} onClick={()=>setSelectedOnlyLabels(v=>!v)}>{selectedOnlyLabels?'Labels: selected':'Labels: all'}</button><button className="ws-btn ws-btn-sm" aria-pressed={centreline} title="Schematic display only; engineering geometry unchanged" onClick={()=>setCentreline(v=>!v)}>{centreline?'Display: schematic':'Display: physical'}</button><label title="Viewport label budget; zero means unlimited" className="flex items-center gap-1">Label limit <input aria-label="Viewport label limit" type="number" min="0" className="ws-input w-16" value={labelBudget} onChange={e=>setLabelBudget(e.target.value)} /></label><label title="Maximum instances per spatial batch; zero uses a single batch" className="flex items-center gap-1">Batch size <input aria-label="Viewport spatial batch size" type="number" min="0" step="1" className="ws-input w-20" value={chunkSize} onChange={e=>setChunkSize(e.target.value)}/></label></div>
                     <div className="flex items-center gap-2 mt-1"><label className="flex items-center gap-1">Plane offset (mm) <input data-testid="sketcher-plane-offset" className="ws-input w-24" value={elevationText} onChange={e=>setElevationText(e.target.value)} onBlur={setElevation} onKeyDown={e=>{if(e.key==='Enter')setElevation();}}/></label><button className="ws-btn ws-btn-sm" onClick={planeAtSelection} disabled={!selectedNodeId&&!selectedSegmentId}>Plane at selection</button></div>
                 </div>
 
@@ -219,7 +228,12 @@ export const SketcherTab = () => {
             </div>
 
             {/* Right Dock: 3D Verification Preview + Node/Segment Properties (Zero PiP Overlap) */}
-            <aside className={(inspector?'flex':'hidden')+" w-[296px] xl:w-[316px] min-w-[220px] max-w-[42%] resize-x shrink-0 flex-col min-h-0 bg-[#0f172a] border-l border-slate-700/90 overflow-hidden"}>
+            {mapperOpen&&<SupportMapperPanel onClose={()=>setMapperOpen(false)} onLocate={id=>{
+              if(scope)setScope(null);
+              useSketchStore.setState({activeTool:'select',selectedNodeId:id,selectedSegmentId:null,selectedItems:{nodes:[],segments:[]},snapNodeId:null});
+              setRequest({kind:'support',nodeId:id});
+            }}/>}
+            <aside className={(inspector&&!mapperOpen?'flex':'hidden')+" w-[296px] xl:w-[316px] min-w-[220px] max-w-[42%] resize-x shrink-0 flex-col min-h-0 bg-[#0f172a] border-l border-slate-700/90 overflow-hidden"}>
                 {/* Collapsible 3D Verification View */}
                 <div className="border-b border-slate-700/90 shrink-0 bg-[#091020]">
                     <div

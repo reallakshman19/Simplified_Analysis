@@ -86,6 +86,9 @@ const newReportReviewState = (runId) => Object.freeze({
 export const useAppStore = create(persist((set, get) => ({
   projectFrame: DEFAULT_PROJECT_FRAME,
   nextSourceOrientation: null,
+  supportMapperRequested:false,
+  supportRules:[],
+  setSupportRules:rules=>set(s=>s.supportRules===rules?s:{supportRules:rules}),
   setProjectFrame: value => set(state=>{
     const frame=normalizeProjectFrame(value);
     if(frame.upAxis===state.projectFrame.upAxis&&frame.lengthUnit===state.projectFrame.lengthUnit)return state;
@@ -330,11 +333,12 @@ export const useAppStore = create(persist((set, get) => ({
   clearReportHistory: () => set({ reportHistory: Object.freeze([]) }),
 }), {
   name: 'simp-analysis-storage',
-  partialize: (state) => ({ engineeringDefaults: state.engineeringDefaults, projectFrame:state.projectFrame }),
+  partialize: (state) => ({ engineeringDefaults: state.engineeringDefaults, projectFrame:state.projectFrame, supportRules:state.supportRules }),
   merge: (persistedState, currentState) => ({
     ...currentState,
     engineeringDefaults: { ...currentState.engineeringDefaults, ...persistedState?.engineeringDefaults },
     projectFrame: normalizeProjectFrame(persistedState?.projectFrame),
+    supportRules: Array.isArray(persistedState?.supportRules)?persistedState.supportRules:[],
   }),
 }));
 

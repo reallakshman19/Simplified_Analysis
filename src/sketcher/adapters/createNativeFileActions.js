@@ -1,3 +1,4 @@
+import {withSupportProfile} from '../commands/supportMapper.js';
 import {useAppStore} from '../../store/appStore.js';
 import {validateNativeSketch} from './nativeSketchFile.js';
 import {prepareSourceImport} from '../../core/geometry/adapters/prepareSourceImport.js';
@@ -59,7 +60,8 @@ export function createNativeFileActions(set,get,{cloneJson,sketchSettings}){retu
 
   importStaged: data => importWithFrame(get,'staged',data),
   applyStagedImport: result => get().applySourceImport(result),
-  applySourceImport: result => {
+  applySourceImport: input => {
+      const result=withSupportProfile(input,input.sourceModel?.supportMapping?.rules??useAppStore.getState().supportRules);
       get().saveSnapshot();
       set({nodes:result.nodes,segments:result.segments,sourceModel:{...result.sourceModel,initialSketchDesignTemperature:get().designTemperature},
           selectedNodeId:null,selectedSegmentId:null,selectedItems:{nodes:[],segments:[]},

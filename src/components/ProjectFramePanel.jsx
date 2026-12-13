@@ -2,7 +2,7 @@ import React,{useState} from 'react';
 import {useAppStore} from '../store/appStore.js';
 import {PROJECT_AXES,axisMappingText,sourceOrientation} from '../core/geometry/projectFrame.js';
 
-export function ProjectFramePanel({sourceFrame,appliedOrientation,left=false}){
+export function ProjectFramePanel({sourceFrame,appliedOrientation,left=false,onOpenSupportMapper}){
   const frame=useAppStore(s=>s.projectFrame);
   const setFrame=useAppStore(s=>s.setProjectFrame);
   const next=useAppStore(s=>s.nextSourceOrientation);
@@ -15,6 +15,7 @@ export function ProjectFramePanel({sourceFrame,appliedOrientation,left=false}){
     <summary className="ws-btn ws-btn-sm cursor-pointer select-none">Project settings · {frame.upAxis} up · {frame.lengthUnit}</summary>
     <section aria-label="Orientation and units" className={`absolute ${left?'left-0':'right-0'} top-full mt-1 z-50 w-72 max-w-[85vw] grid gap-2 rounded border border-slate-600 bg-slate-900 p-3 shadow-xl text-slate-100`}>
       <div className="font-semibold text-sky-300">Orientation &amp; Units</div>
+      {onOpenSupportMapper&&<button type="button" className="ws-btn ws-btn-sm" onClick={e=>{e.currentTarget.closest('details').open=false;onOpenSupportMapper();}}>Support Mapper</button>}
       <label>Project up-axis <select aria-label="Project up-axis" data-testid="3d-simplified-support-load-vertical-axis" className="ws-select ml-2" value={up} onChange={e=>setDraftAxis(e.target.value)}>
         {PROJECT_AXES.map(a=><option key={a} value={a}>{a}</option>)}
       </select></label>

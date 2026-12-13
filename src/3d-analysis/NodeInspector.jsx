@@ -21,6 +21,7 @@ export default function NodeInspector() {
   const isSI = useAppStore((s) => s.engineeringDefaults.projectUnitSystem === 'metric');
   const n = nodes[selectedNodeId];
   if (!n) return null;
+  const reviewed=n.rawProperties?.sketcherSourceMeta?.supportMappingReceipts??[];
   const source = sourceRestraintGlyphs(selectedNodeId,n,nodes,segments,verticalAxis).items;
   const res = nodeResults.find((r) => r.nodeId === selectedNodeId);
 
@@ -45,6 +46,12 @@ export default function NodeInspector() {
         <Field label="Type" value={n.type} />
         <Field label="Position (mm)" value={`[${n.pos.map((p) => (p || 0).toFixed(1)).join(', ')}]`} />
 
+        {reviewed.length>0&&<section aria-label="Reviewed restraint mapping" className="space-y-1 border-t border-slate-700 py-2">
+          <div className="font-semibold text-sky-300">Reviewed restraint mapping</div>
+          {reviewed.map(r=><div key={r.recordId+':'+r.row}>
+            {r.recordId} · row {r.row} · {r.kind} · holds {r.held.map(a=>a.toUpperCase()).join(', ')} · {r.action}
+          </div>)}
+        </section>}
         {source.length>0&&<section aria-label="Source restraints" className="space-y-1 border-t border-slate-700 py-2">
           <div className="font-semibold text-sky-300">Source restraints</div>
           {source.map(item=><div key={item.id}><div>{item.tag} · {item.kind} · {item.dir ? item.dir.map(v=>v.toFixed(3)).join(', ') : 'Direction not shown'}</div>

@@ -21,6 +21,15 @@ export function SketchCamera({view, request,branchId}) {
     const explicit=previous.current?.request!==request;
     const viewChanged=previous.current?.view!==view;
     let points;
+    if(request?.kind==='support'&&current.selectedNodeId===request.nodeId){
+      const position=visible.nodes[request.nodeId]?.pos;
+      const diameters=(connectionIndex(current.segments).byNode.get(request.nodeId)??[])
+        .map(s=>s.properties?.pipe?.od_mm??s.properties?.od_mm??0).filter(Number.isFinite);
+      const margin=Math.max(580,Math.max(0,...diameters)*.6+450);
+      // Fit a local volume, not a zero-size point: restraint arrows and labels
+      // must stay inside the clipping planes in plan as well as ISO.
+      if(position)points=[-1,1].flatMap(x=>[-1,1].flatMap(y=>[-1,1].map(z=>position.map((v,i)=>v+[x,y,z][i]*margin))));
+    }
     if(explicit&&request?.kind==='selection'){
       const ids=new Set([...current.selectedItems.nodes,current.selectedNodeId].filter(Boolean)),byId=connectionIndex(current.segments).byId;
       for(const id of [...current.selectedItems.segments,current.selectedSegmentId]){const s=byId.get(id);if(s){ids.add(s.startNode);ids.add(s.endNode);}}

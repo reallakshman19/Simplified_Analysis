@@ -126,21 +126,42 @@ export const AnalysisTab = () => {
 `, 'application/json');
     setProjectMessage({ error: false, text: 'Saved 3d-calc-project.json.' });
   };
+  const editInSketcher = (showMapper=false) => {
+              const sketch = useSketchStore.getState();
+              if(useAnalysisStore.getState().sketcherInput){if(showMapper)useAppStore.setState({supportMapperRequested:true});useAppStore.getState().setActiveTab('sketcher');return;}
+              if (Object.keys(sketch.nodes).length > 0
+                && !window.confirm('The Sketcher already has geometry. Replace it with the 3D Calc model?')) return;
+              const {nodes:n,segments:s,sourceImportSnapshot}=useAnalysisStore.getState();
+              if(sourceImportSnapshot){
+                if(n===sourceImportSnapshot.nodes&&s===sourceImportSnapshot.segments){
+                  sketch.applySourceImport(sourceImportSnapshot.source);
+                  if(showMapper)useAppStore.setState({supportMapperRequested:true});useAppStore.getState().setActiveTab('sketcher');
+                  return;
+                }
+                if(!window.confirm('3D Calc has local model edits. Transfer an analysis copy without editable source links? The original source stays unchanged.'))return;
+              }
+              const graph = analysisToSketcher(n, s);
+              sketch.importFromCanonicalGeometry(sketcherToCanonicalGeometry(graph.nodes, graph.segments, { source: '3d-calc' }));
+              sketch.triggerAutoCenter?.();
+              if(showMapper)useAppStore.setState({supportMapperRequested:true});useAppStore.getState().setActiveTab('sketcher');
+  };
+
   const uxmlInputRef = useRef(null);
   const loadTicket = useRef(0);
   useEffect(() => () => { loadTicket.current++; }, []);
   const loadSource = async (file, format, payload, initial, token, orientation) => {
-    const [{ prepareSourceImport }, { buildSketchAnalysisInput }, { formatStagedSupportCounts }] = await Promise.all([
+    const [{ prepareSourceImport }, { buildSketchAnalysisInput }, { formatStagedSupportCounts }, {withSupportProfile}] = await Promise.all([
       import('../core/geometry/adapters/prepareSourceImport.js'),
       import('../sketcher/adapters/sketchAnalysisInput.js'),
       import('../sketcher/adapters/stagedSupportRecognition.js'),
+      import('../sketcher/commands/supportMapper.js'),
     ]);
     if(token!==loadTicket.current)return;
     const current=useAnalysisStore.getState();
     if(current.nodes!==initial.nodes||current.segments!==initial.segments||current.verticalAxis!==initial.verticalAxis||useAppStore.getState().nextSourceOrientation!==orientation)
       throw Error('The model or orientation changed while reading; no import was applied.');
-    const source=prepareSourceImport(format,payload,{verticalAxis:initial.verticalAxis,orientation});
-    const input=buildSketchAnalysisInput(source);
+    const source=withSupportProfile(prepareSourceImport(format,payload,{verticalAxis:initial.verticalAxis,orientation}),useAppStore.getState().supportRules);
+    const input=buildSketchAnalysisInput(source,'FULL_MODEL',{verticalAxis:initial.verticalAxis});
     current.importFromSketcher(input.nodes,input.segments,input.settings);
     useAnalysisStore.setState(({nodes,segments})=>({sourceImportSnapshot:{nodes,segments,source}}));
     useAppStore.getState().consumeSourceOrientation(orientation);
@@ -370,7 +391,7 @@ export const AnalysisTab = () => {
             </select>
           </label>
 
-          <SupportLoadToolbar />
+          <SupportLoadToolbar onOpenSupportMapper={()=>editInSketcher(true)} />
 
           {!isLumpedMethod(calcMethod) && (
           <label className="flex items-center gap-1.5 text-xs text-slate-200" title={EXPANSION_RULES.find((r) => r.id === expansionRule)?.note}>
@@ -411,25 +432,7 @@ export const AnalysisTab = () => {
             type="button"
             data-testid="3d-simplified-edit-in-sketcher"
             disabled={!hasGeometry}
-            onClick={() => {
-              const sketch = useSketchStore.getState();
-              if(useAnalysisStore.getState().sketcherInput){useAppStore.getState().setActiveTab('sketcher');return;}
-              if (Object.keys(sketch.nodes).length > 0
-                && !window.confirm('The Sketcher already has geometry. Replace it with the 3D Calc model?')) return;
-              const {nodes:n,segments:s,sourceImportSnapshot}=useAnalysisStore.getState();
-              if(sourceImportSnapshot){
-                if(n===sourceImportSnapshot.nodes&&s===sourceImportSnapshot.segments){
-                  sketch.applySourceImport(sourceImportSnapshot.source);
-                  useAppStore.getState().setActiveTab('sketcher');
-                  return;
-                }
-                if(!window.confirm('3D Calc has local model edits. Transfer an analysis copy without editable source links? The original source stays unchanged.'))return;
-              }
-              const graph = analysisToSketcher(n, s);
-              sketch.importFromCanonicalGeometry(sketcherToCanonicalGeometry(graph.nodes, graph.segments, { source: '3d-calc' }));
-              sketch.triggerAutoCenter?.();
-              useAppStore.getState().setActiveTab('sketcher');
-            }}
+            onClick={()=>editInSketcher()}
             title="Open this model in the Sketcher tab to edit it; send it back with the Sketcher's Push 3D Calc button"
             className="ws-btn ws-btn-sm"
           >

@@ -101,7 +101,7 @@ export const SketcherToolbar = () => {
 
 
     const handlePushTo3DSimplified = (scope='FULL_MODEL') => {
-        const state=useSketchStore.getState(),input=buildSketchAnalysisInput(state,scope);
+        const state=useSketchStore.getState(),input=buildSketchAnalysisInput(state,scope,{verticalAxis:useAppStore.getState().projectFrame.upAxis});
         if(!input.segments.length){alert(scope==='CONNECTED_SELECTION'?'Select a connected piping system first.':'Sketch is empty — draw at least one pipe segment before pushing.');return;}
         setSketcherGeometry(input.geometry);
         useAnalysisStore.getState().importFromSketcher(input.nodes,input.segments,input.settings);

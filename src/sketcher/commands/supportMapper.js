@@ -1,0 +1,252 @@
+import {DEFAULT_RULES,DEFAULT_KIND_MAP} from '../adapters/loadcalcSupportKindResolver.js';
+import {connectionIndex} from './connectionIndex.js';
+import {sourceRestraintGlyphs} from '../../core/geometry/adapters/sourceRestraintGlyphs.js';
+
+export const SUPPORT_PROFILE_VERSION='loadcalc-source-rules/v1';
+export const MATCHERS=['equals','startsWith','contains'];
+export const MAPPING_KINDS=['REST','GUIDE','LINESTOP','ANCHOR','SPRING'];
+const builtin=DEFAULT_RULES.map(r=>({...r,source:'staged'}));
+const upper=s=>String(s??'').trim().toUpperCase();
+const fieldKey=s=>upper(s).replace(/[^A-Z0-9]/g,'');
+const kindOf=s=>{
+  const k=fieldKey(s);
+  return k==='LIMIT'||k==='LIMITSTOP'?'LINESTOP':MAPPING_KINDS.includes(k)?k:null;
+};
+const axisNames=['X','Y','Z'];
+const flags=['x','y','z','rx','ry','rz'];
+const dot=(a,b)=>a.reduce((sum,x,i)=>sum+x*b[i],0);
+const axisVector=a=>axisNames.map(x=>+(x===a));
+const manuallyAssigned=n=>!!(n?.support||['anchor','guide','support','rest','spring'].includes(n?.supportType)||
+  ['anchor','guide','support','rest','spring'].includes(n?.type)||Object.values(n?.restraint??{}).some(Boolean));
+
+export function rulesFor(mapping){
+  const custom=(Array.isArray(mapping?.rules)?mapping.rules:[]).flatMap(rule=>{
+    try{return [normalizeSupportRule(rule)];}catch{return [];}
+  });
+  return [...builtin,...custom];
+}
+export function withSupportProfile(source,rules){
+  if(!source?.sourceModel?.records)return source;
+  return {...source,sourceModel:{...source.sourceModel,supportMapping:{
+    profile:SUPPORT_PROFILE_VERSION,rules,decisions:source.sourceModel.supportMapping?.decisions??{},
+  }}};
+}
+export function normalizeSupportRule(value){
+  const rule={...value,id:String(value?.id??''),field:String(value?.field??'').trim(),pattern:String(value?.pattern??'').trim(),kind:kindOf(value?.kind)};
+  if(!/^user-[\w-]+$/.test(rule.id)||!['staged','pcf','uxml','all'].includes(rule.source)||
+    !MATCHERS.includes(rule.match)||!rule.field||!rule.pattern||!rule.kind)throw Error('Choose a source, field, match and support kind.');
+  return rule;
+}
+
+function matchesFor(record,format,mapping){
+  const attrs=record.raw?.attributes??record.raw?.rawAttributes??{};
+  const values=Object.entries(attrs).filter(([,v])=>typeof v==='string'&&v.trim());
+  const matches=[];
+  for(const rule of rulesFor(mapping)){
+    if(rule.enabled===false||rule.source!==format&&rule.source!=='all')continue;
+    const fields=rule.field.split(',').map(fieldKey),terms=rule.pattern.split(',').map(upper).filter(Boolean);
+    for(const [field,raw] of values){
+      if(!fields.includes(fieldKey(field)))continue;
+      const v=upper(raw);
+      if(terms.some(term=>rule.match==='equals'?v===term:rule.match==='startsWith'?v.startsWith(term):v.includes(term)))
+        matches.push({ruleId:rule.id,kind:kindOf(rule.kind),field,value:raw});
+    }
+  }
+  if(format==='staged')for(const [field,v] of values){
+    if(!['SKEY','SUPPORTSKEY'].includes(fieldKey(field)))continue;
+    const kind=Object.hasOwn(DEFAULT_KIND_MAP,upper(v))?DEFAULT_KIND_MAP[upper(v)]:null;
+    if(kind)matches.push({ruleId:'LOADCALC_CATALOGUE',kind,field,value:v});
+  }
+  return matches;
+}
+
+function sourceRows(record,owner,nodes,format){
+  const ev=record.restraintEvidence;
+  if(format==='uxml'&&ev?.rows?.length){
+    const projected=nodes[owner]?.meta?.uxmlSupportRecords?.find(r=>r.componentId===record.id)?.rows;
+    return ev.rows.map((raw,i)=>({raw,working:projected?.[i]??raw,index:i}));
+  }
+  return [{raw:null,working:null,index:0}];
+}
+
+const isStation=r=>r.type==='SUPPORT'||!!r.classification||!!r.restraintEvidence;
+function supportOwners(nodes){
+  const index=new Map(),add=(key,id)=>{
+    if(!index.has(key))index.set(key,new Set());
+    index.get(key).add(id);
+  };
+  for(const [id,node] of Object.entries(nodes)){
+    for(const key of node.meta?.sourceSupportRecords??[])add(key,id);
+    for(const r of node.meta?.sourceSupportEvidence??[])add(r.recordId,id);
+    for(const r of node.meta?.uxmlSupportRecords??[])add(r.componentId,id);
+  }
+  return index;
+}
+function pipeHosts(id,nodes,incident){
+  if(!id)return [];
+  return incident.flatMap(s=>{
+    if(!['PIPE','TUBE'].includes(upper(s.properties?.type??s.type)))return [];
+    const p=nodes[s.startNode===id?s.endNode:s.startNode]?.pos;
+    if(!p)return [];
+    const d=p.map((x,i)=>x-nodes[id].pos[i]),len=Math.hypot(...d);
+    if(!len)return [];
+    // Unoriented pipe axis: same on the two opposing sides of a straight run.
+    const sign=d.find(x=>Math.abs(x)>1e-8)<0?-1:1;
+    return [{id:s.id,axis:d.map(x=>x*sign/len||0),point:p}];
+  });
+}
+function chosenHost(hosts,id){
+  if(id)return hosts.find(h=>h.id===id)?.axis??null;
+  const first=hosts[0]?.axis;
+  return first&&hosts.every(h=>dot(h.axis,first)>1-1e-8)?first:null;
+}
+function cardinal(v){return axisNames.find(a=>Array.isArray(v)&&Math.abs(dot(v,axisVector(a)))>1-1e-8)??null;}
+
+export function buildSupportReview({sourceModel,nodes,segments},upAxis='Z'){
+  if(!sourceModel?.records)return [];
+  const format=sourceModel.format??(sourceModel.schema==='inputxml-managed-stage/v1'?'staged':null);
+  if(!format)return [];
+  const mapping=sourceModel.supportMapping;
+  const byNode=connectionIndex(segments).byNode,owners=supportOwners(nodes),out=[];
+  for(const record of sourceModel.records.filter(isStation)){
+    const all=[...(owners.get(record.id)??[])],id=all.length===1?all[0]:null;
+    const incident=byNode.get(id)??[],hosts=pipeHosts(id,nodes,incident);
+    const live=id&&incident.length>0;
+    const matches=matchesFor(record,format,mapping);
+    const inferred=record.classification,explicit=inferred?.basis==='EXPLICIT'||inferred?.basis==='CONFLICT';
+    const possible=[...new Set(matches.map(m=>m.kind).concat(inferred?.kind??[]).filter(Boolean))];
+    for(const item of sourceRows(record,id,nodes,format)){
+      const key=JSON.stringify([record.id,item.index]),declared=item.working;
+      const kind=declared?kindOf(declared.kind):explicit?kindOf(inferred.kind):possible.length===1?possible[0]:null;
+      const conflict=!declared&&(inferred?.basis==='CONFLICT'||!explicit&&possible.length>1);
+      const hit=declared?{field:'ENGINEERING-RESTRAINTS',value:declared.kind,ruleId:'Declared source row'}:
+        !conflict&&(matches.find(m=>m.kind===kind)??(inferred?.evidence?.[0]?{...inferred.evidence[0],ruleId:inferred.basis}:null));
+      const glyph=declared&&live?sourceRestraintGlyphs(id,nodes[id],nodes,incident,upAxis).items.find(v=>v.id===record.id+':'+item.index):null;
+      const basis=declared?(declared.frame==='PIPE'?'pipe':'global'):kind==='REST'?'vertical':['GUIDE','LINESTOP'].includes(kind)?'pipe':null;
+      const sourceAttrs=record.raw?.attributes??record.raw?.rawAttributes??{};
+      const label=sourceAttrs.SUPPORT_TAG??sourceAttrs['SUPPORT-TAG']??sourceAttrs['SUPPORT-NAME']??record.name??record.id;
+      const row={key,format,recordId:record.id,index:item.index,nodeId:id,live,hosts,label,
+        manual:manuallyAssigned(nodes[id]),conflict,kind,hit,matches,upAxis,declared:item.raw,
+        basis,direction:glyph?.dir??null,sense:declared?.unilateral===true?'one-way':declared?.unilateral===false?'two-way':null,
+        values:declared?{gap:declared.gap??null,friction:declared.friction??null,stiffness:declared.stiffness??null}:{},
+        rawFields:declared?{}:Object.fromEntries(Object.entries(sourceAttrs).filter(([k])=>['NODEGAP','NODEFRICTION','NODESTIFF','SUPPORTDIRECTION','ORI'].includes(fieldKey(k)))),
+        location:all.length>1?'Multiple owners':!id?'No live attachment':!live?'Off pipe':id};
+      row.binding=JSON.stringify([format,key,id,nodes[id]?.pos,upAxis,hosts,kind,conflict,hit,matches,item.working,row.manual,row.rawFields]);
+      const saved=mapping?.decisions?.[key];
+      row.decision=saved?.binding===row.binding?saved:null;
+      row.stale=!!saved&&!row.decision;
+      out.push(row);
+    }
+  }
+  return out;
+}
+
+function checkedNumber(v,name){
+  if(v==null||v==='')return null;
+  if(typeof v!=='number'||!Number.isFinite(v)||v<0)throw Error(name+' must be a finite non-negative number or blank.');
+  return v;
+}
+function proposal(row,override){
+  if(!row.live)throw Error('Attach this source support to a live pipe before assigning it.');
+  if(row.manual)throw Error('This station already has an assigned restraint. Review it in the node properties first.');
+  if(!override&&row.conflict)throw Error('There are conflicting rules. Select an explicit override or leave this row unmapped.');
+  const k=override?.kind??row.kind,sense=override?.sense??row.sense;
+  const values=override??row.values;
+  const gap_mm=checkedNumber(values.gap,'Gap'),frictionFactor=checkedNumber(values.friction,'Friction'),stiffness=checkedNumber(values.stiffness,'Stiffness');
+  const tangent=chosenHost(row.hosts,override?.host);
+  let direction=override?null:row.direction;
+  const vertical=axisVector(row.upAxis);
+  if(override?.axis)direction=axisVector(override.axis);
+  else if(override||!row.declared){
+    if(k==='REST')direction=vertical;
+    if(k==='LINESTOP')direction=tangent;
+    if(k==='GUIDE'&&tangent)direction=[vertical[1]*tangent[2]-vertical[2]*tangent[1],vertical[2]*tangent[0]-vertical[0]*tangent[2],vertical[0]*tangent[1]-vertical[1]*tangent[0]];
+  }
+  if(k!=='ANCHOR'&&k!=='SPRING'&&!sense)throw Error('Source does not declare contact sense. Override it explicitly; the mapper will not assume one- or two-way.');
+  const magnitude=Array.isArray(direction)?Math.hypot(...direction):0;
+  if(magnitude>0)direction=direction.map(x=>x/magnitude);
+  const axis=cardinal(direction),restraint=Object.fromEntries(flags.map(f=>[f,false]));
+  let supportType;
+  if(k==='REST'){
+    if(sense!=='one-way'||!direction||dot(direction,vertical)<1-1e-8||stiffness!==null)
+      throw Error('Only a one-way rest aligned with +project up, without an explicit stiffness, transfers to this solver.');
+    supportType='support';restraint[row.upAxis.toLowerCase()]=true;
+  }else if(['GUIDE','LINESTOP'].includes(k)){
+    const alignment=direction&&tangent?Math.abs(dot(direction,tangent)):null;
+    if(!tangent||alignment===null)throw Error('Choose a unique straight host pipe; the direction cannot be inferred at a junction.');
+    if(!axis||axis===row.upAxis||sense!=='two-way'||gap_mm>0||frictionFactor>0||stiffness!==null||
+      (k==='LINESTOP'?alignment<1-1e-8:alignment>1e-8))
+      throw Error('A guide/line stop must be a horizontal, cardinal two-way hold aligned with its proper pipe direction, without an unmodelled gap, friction, or stiffness.');
+    supportType=k==='GUIDE'?'guide':'support';restraint[axis.toLowerCase()]=true;
+  }else if(k==='ANCHOR'){
+    if(gap_mm>0||frictionFactor>0||stiffness!==null||!override&&row.declared)throw Error('Use an explicit override for a fully fixed anchor without separate contact properties.');
+    if(!override)throw Error('A recognized anchor label alone does not define six fixed axes. Confirm with an override.');
+    supportType='anchor';for(const f of flags)restraint[f]=true;
+  }else if(k==='SPRING'){
+    if(!override||!(stiffness>0)||gap_mm!==null||frictionFactor!==null)throw Error('Specify an explicit positive vertical spring rate without a gap or friction.');
+    supportType='spring';restraint[row.upAxis.toLowerCase()]=true;
+  }else throw Error('No supported restraint was selected.');
+  return {kind:k,supportType,restraint,frictionFactor,gap_mm,spring_N_per_mm:k==='SPRING'?stiffness:null};
+}
+
+export function createSupportDecision(row,action,override=null){
+  if(action==='leave')return {action,binding:row.binding};
+  if(action!=='accept'&&action!=='override')throw Error('Choose an action.');
+  proposal(row,action==='override'?override:null);
+  return {action,binding:row.binding,...(action==='override'?{override}:{})};
+}
+
+export function applyReviewedSupports(state,upAxis){
+  const mapping=state.sourceModel?.supportMapping;
+  if(!mapping?.decisions||!Object.keys(mapping.decisions).length)return {nodes:state.nodes,diagnostics:[],projected:[]};
+  const groups=new Map(),diagnostics=[],projected=[];
+  const warn=(code,r,message)=>diagnostics.push({severity:'warn',code,message:r.label+': '+message,data:{nodeId:r.nodeId,recordId:r.recordId,row:r.index+1}});
+  for(const row of buildSupportReview(state,upAxis)){
+    if(row.stale)warn('SUPPORT_MAPPING_STALE',row,'The source, rules or host geometry changed, so this decision was not transferred.');
+    if(!row.nodeId)continue;
+    if(!groups.has(row.nodeId))groups.set(row.nodeId,[]);
+    groups.get(row.nodeId).push(row);
+  }
+  let next=state.nodes;
+  for(const [nodeId,rows] of groups){
+    const accepted=rows.filter(r=>['accept','override'].includes(r.decision?.action));
+    if(!accepted.length)continue;
+    const row=accepted[0];
+    if(rows.some(r=>!r.decision)){
+      warn('SUPPORT_MAPPING_COMPOUND_REVIEW',row,'Review every row at this station before its restraints can transfer; no partial mapping was sent.');
+      continue;
+    }
+    try{
+      const assignments=accepted.map(r=>proposal(r,r.decision.action==='override'?r.decision.override:null));
+      const combined=combine(assignments);
+      const {kind:_kind,...result}=combined;
+      const receipts=accepted.map((r,i)=>({recordId:r.recordId,row:r.index+1,action:r.decision.action,kind:assignments[i].kind,
+        held:flags.filter(f=>assignments[i].restraint[f]),evidence:r.hit??null,override:r.decision.override??null}));
+      if(next===state.nodes)next={...state.nodes};
+      next[nodeId]={...state.nodes[nodeId],...result,supportTag:row.label,
+        meta:{...state.nodes[nodeId].meta,supportMappingReceipts:receipts}};
+      projected.push({nodeId,rows:receipts});
+    }catch(error){warn('SUPPORT_MAPPING_NOT_REPRESENTED',row,error.message);}
+  }
+  return {nodes:next,projected,diagnostics};
+}
+
+// The existing contract can express one vertical contact plus independent
+// horizontal hard holds. A duplicate DOF, second contact or spring would need
+// a separate physical law and must not silently flatten into that contract.
+function combine(assignments){
+  if(assignments.length===1)return assignments[0];
+  if(assignments.some(a=>['ANCHOR','SPRING'].includes(a.kind)))
+    throw Error('This compound station needs separate anchor or spring laws; no mapped restraints were transferred.');
+  const restraints=Object.fromEntries(flags.map(f=>[f,false]));
+  for(const a of assignments)for(const f of flags){
+    if(a.restraint[f]&&restraints[f])throw Error('Two rows hold the same direction. The solver cannot distinguish their separate laws; no mapped restraints were transferred.');
+    restraints[f] ||= a.restraint[f];
+  }
+  const rest=assignments.find(a=>a.kind==='REST');
+  return {kind:'COMPOUND',supportType:'support',restraint:restraints,
+    frictionFactor:rest?.frictionFactor??null,gap_mm:rest?.gap_mm??null,spring_N_per_mm:null};
+}
+
+// Show the constraint which would be transferred, never mutate the model here.
+export function previewSupportDecision(row,override=null){return proposal(row,override);}

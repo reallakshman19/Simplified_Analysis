@@ -1,3 +1,4 @@
+import {applyReviewedSupports} from '../commands/supportMapper.js';
 import {liveSupportCustody} from '../commands/liveSupportCustody.js';
 import {referenceReviewIndex,liveReferenceState} from '../commands/sourceReferenceReview.js';
 import {connectionIndex} from '../commands/connectionIndex.js';
@@ -12,9 +13,15 @@ export function extractConnectedSystem(state){
  }
  return {nodes:Object.fromEntries(Object.entries(state.nodes).filter(([id])=>seen.has(id))),segments:state.segments.filter(s=>spans.has(s.id))};
 }
-export function buildSketchAnalysisInput(state,scope='FULL_MODEL'){
- const {nodes,segments}=scope==='CONNECTED_SELECTION'?extractConnectedSystem(state):state;
+export function buildSketchAnalysisInput(state,scope='FULL_MODEL',{verticalAxis='Z'}={}){
+ const selected=scope==='CONNECTED_SELECTION'?extractConnectedSystem(state):state;
+ const {segments}=selected,mapped=applyReviewedSupports(state,verticalAxis);
+ const nodes=scope==='CONNECTED_SELECTION'&&mapped.nodes!==state.nodes
+   ?Object.fromEntries(Object.keys(selected.nodes).map(id=>[id,mapped.nodes[id]]))
+   :scope==='CONNECTED_SELECTION'?selected.nodes:mapped.nodes;
  const geometry=sketcherToCanonicalGeometry(nodes,segments,{source:'sketcher',unit:'mm',plane:state.workingPlane,designTemperature_F:state.designTemperature});
+ geometry.diagnostics.push(...mapped.diagnostics.filter(d=>scope==='FULL_MODEL'||Object.hasOwn(nodes,d.data?.nodeId??'')));
+ geometry.summary={...geometry.summary,mappedSupports:mapped.projected.filter(r=>Object.hasOwn(nodes,r.nodeId)).length};
  const branches=new Set(segments.map(s=>s.properties?.sourceBranchId).filter(Boolean));
  const review=referenceReviewIndex(nodes,segments);
  for(const link of state.sourceModel?.links||[]){
@@ -44,7 +51,7 @@ export function buildSketchAnalysisInput(state,scope='FULL_MODEL'){
  const pendingPcf=format==='pcf'&&(Object.values(nodes).some(n=>n.meta?.sourceSupportEvidence?.length&&!hasAssignedRestraint(n))||
    scope==='FULL_MODEL'&&source.records.some(r=>r.attachmentStatus==='NO_COORDINATE'));
  const designTemperature=format&&state.designTemperature===source.initialSketchDesignTemperature?undefined:state.designTemperature;
- const sourceDiagnostics=geometry.diagnostics.filter(d=>['ANALYSIS_SOURCE_REFERENCE_UNRESOLVED','ANALYSIS_SOURCE_SUPPORT_CUSTODY'].includes(d.code));
+ const sourceDiagnostics=geometry.diagnostics.filter(d=>['ANALYSIS_SOURCE_REFERENCE_UNRESOLVED','ANALYSIS_SOURCE_SUPPORT_CUSTODY'].includes(d.code)||d.code.startsWith('SUPPORT_MAPPING_'));
  if(format&&scope==='FULL_MODEL')sourceDiagnostics.push(...(state.lastImportDiagnostics??state.diagnostics??[]).filter(d=>d.severity!=='info'));
  return {nodes,segments,geometry,settings:{designTemperature,sourceModelRevision:state.modelRevision??null,analysisScope:scope,sourceDiagnostics,
    ...(format?{sourceFormat:format,sourceOrientationReceipt:{sourceFrame:source.sourceFrame,appliedOrientation:source.appliedOrientation},deferRun:format==='staged'||pendingUxml||pendingPcf}:{}),

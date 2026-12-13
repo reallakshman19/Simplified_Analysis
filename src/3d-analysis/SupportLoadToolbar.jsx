@@ -7,9 +7,10 @@ import {ProjectFramePanel} from '../components/ProjectFramePanel.jsx';
  * Support-load method and vertical axis, in the 3D Calc toolbar (owner request 2026-12-11):
  * they are model-wide settings, so they sit with the stress method, not in the right panel.
  */
-export default function SupportLoadToolbar() {
+export default function SupportLoadToolbar({onOpenSupportMapper}) {
   const supportLoadMethod = useAnalysisStore((s) => s.supportLoadMethod);
   const setSupportLoadMethod = useAnalysisStore((s) => s.setSupportLoadMethod);
+  const mapperAvailable=useAnalysisStore(s=>Boolean(s.sourceImportSnapshot?.source?.sourceModel||s.sketcherInput&&s.sourceOrientationReceipt));
   const source = useAnalysisStore(s=>s.sourceOrientationReceipt);
 
   const note = methodsOf('supportLoad').find((m) => m.id === supportLoadMethod)?.note;
@@ -34,7 +35,7 @@ export default function SupportLoadToolbar() {
           })}
         </select>
       </label>
-      <ProjectFramePanel sourceFrame={source?.sourceFrame} appliedOrientation={source?.appliedOrientation}/>
+      <ProjectFramePanel sourceFrame={source?.sourceFrame} appliedOrientation={source?.appliedOrientation} onOpenSupportMapper={mapperAvailable?onOpenSupportMapper:null}/>
     </>
   );
 }
