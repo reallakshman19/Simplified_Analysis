@@ -238,3 +238,48 @@ test('editable UXML: refuse transverse, reversed, duplicated and near-but-distin
   duplicate.node.pos[1]+=125;
   assert.throws(()=>exportEditedUxml(duplicate.input),/identity.*ambiguous/);
 });
+
+const declaredStiffness=(source,kind={})=>source.replace(
+  /^.*&quot;id&quot;:&quot;E10-20&quot;.*$/m,
+  line=>line.replace('&quot;rawAttributes&quot;:{','&quot;rawAttributes&quot;:{&quot;ENGINEERING-STIFFNESS&quot;:'+
+    JSON.stringify(JSON.stringify({version:1,basis:'EQUIVALENT_CIRCULAR_SECTION',od_mm:439.927988,wall_mm:92.71,source:'BM1 declaration fixture',
+      physical:{od_mm:273.049988,wall_mm:9.271,length_mm:104.775002},...kind})).replaceAll('"','&quot;')+','));
+test('explicit UXML stiffness attaches only to its unique declared body and survives handoff',()=>{
+  const text=fixture('lfea-bm1-drawing.uxml');
+  const base=uxmlToCanonical(text);
+  assert.equal(base.geometry.segments.some(s=>s.meta.sourceStiffness),false);
+  const enriched=uxmlToCanonical(declaredStiffness(text));
+  const declared=enriched.geometry.segments.filter(s=>s.meta.sourceStiffness);
+  assert.deepEqual(declared.map(s=>s.id),['E10-20']);
+  const sketch=canonicalGeometryToSketcher(enriched.geometry);
+  const state=useAnalysisStore;
+  state.getState().importFromSketcher(sketch.nodes,sketch.segments,{sourceFormat:'uxml'});
+  const model=build3DSimplifiedModelContract(state.getState());
+  const flange=model.segments.find(s=>s.id==='E10-20');
+  assert.equal(flange.sourceStiffness.sourceComponentId,'E10-20');
+  assert.equal(flange.sourceStiffness.section.wall_mm,92.71);
+  near(flange.pipe.wall_mm,9.271,'physical wall');
+});
+test('invalid or stale UXML stiffness is reported, never rebound to edited dimensions',()=>{
+  const text=fixture('lfea-bm1-drawing.uxml');
+  for(const edits of [{wall_mm:0},{source:''},{physical:{od_mm:273.049988,wall_mm:9.3,length_mm:104.775002}}]){
+    const state=uxmlToCanonical(declaredStiffness(text,edits));
+    assert.equal(state.geometry.segments.some(s=>s.meta.sourceStiffness),false);
+    assert.match(state.notes.join(' '),/E10-20: ENGINEERING-STIFFNESS retained in source but not applied/);
+  }
+});
+
+test('stiffness choices are per declaration, validated on save, and not used by other methods',async()=>{
+  const {stiffnessChoiceKey}=await import('../src/3d-analysis/model/componentStiffnessChoices.js');
+  const {applyLoadCaseEdit,normalizeLoadCases}=await import('../src/3d-analysis/model/loadCases.js');
+  const {supportLoadOptionsOf}=await import('../src/3d-analysis/store/supportLoadOptions.js');
+  const current=uxmlToCanonical(declaredStiffness(fixture('lfea-bm1-drawing.uxml'))).geometry.segments.find(s=>s.id==='E10-20').meta.sourceStiffness;
+  const key=stiffnessChoiceKey(current);
+  assert.notEqual(key,stiffnessChoiceKey({...current,source:'different document'}));
+  const {loadCases}=applyLoadCaseEdit({},null,{useMemberProcess:true,componentStiffnessChoices:{[key]:{mode:'OVERRIDE',section:{od_mm:450,wall_mm:95}},'["invalid"]':{mode:'OVERRIDE',section:{od_mm:10,wall_mm:5}}}});
+  assert.equal(Object.keys(loadCases.componentStiffnessChoices).length,1);
+  assert.deepEqual(normalizeLoadCases(JSON.parse(JSON.stringify(loadCases))).componentStiffnessChoices,loadCases.componentStiffnessChoices);
+  assert.deepEqual(supportLoadOptionsOf({supportLoadMethod:'LOAD_CASES_PCD',loadCases}).cases.componentStiffnessChoices,loadCases.componentStiffnessChoices);
+  assert.equal(supportLoadOptionsOf({supportLoadMethod:'FLEX_PCD',loadCases}).cases.componentStiffnessChoices,undefined);
+  assert.equal(supportLoadOptionsOf({supportLoadMethod:'LOAD_CASES_PCD',loadCases:{...loadCases,useMemberProcess:false}}).cases.componentStiffnessChoices,undefined);
+});

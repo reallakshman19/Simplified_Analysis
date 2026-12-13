@@ -22,6 +22,7 @@ import { frameInput } from './frameSupportLoads.js';
 import { loadOnAnchor } from './nozzleFrameLoads.js';
 import { codeSetup, codeResults } from './pcdCodeStress.js';
 import {pcdStationAudit} from './pcdStationAudit.js';
+import {bindSourceStiffness,sourceStiffnessCases} from './pcdSourceStiffness.js';
 import { elbowArcs } from './pcdArcs.js';
 import { caseRows, displacements, memberSections } from './pcdLoadCaseRows.js';
 
@@ -38,7 +39,7 @@ const lower = (v) => String(v || '').toLowerCase();
 const isContact = (s, v) => CONTACT_TYPES.has(lower(s.type)) && s.restraint?.[v] === true && !(s.spring_N_per_mm > 0);
 
 /** Frame input with rests as contacts, and the PCD case list. Plain data. */
-export function loadCaseInput(model = {}, { verticalAxis = 'Z', params = {}, movements_in = {}, occasional = null, pressure_MPa = 0, code = null, elbows = 'ARCS', useMemberProcess = false, twoWayRests = false, solverId = 'piping-load-cases' } = {}) {
+export function loadCaseInput(model = {}, { verticalAxis = 'Z', params = {}, movements_in = {}, occasional = null, pressure_MPa = 0, code = null, elbows = 'ARCS', useMemberProcess = false, componentStiffnessChoices = {}, twoWayRests = false, solverId = 'piping-load-cases' } = {}) {
   const v = verticalAxis.toLowerCase();
   const input = frameInput(model, verticalAxis);
   const { find, acceleration } = input;
@@ -86,6 +87,7 @@ export function loadCaseInput(model = {}, { verticalAxis = 'Z', params = {}, mov
     })};
     notes.push('PCD case uses imported per-member T1/P1, project installation temperature and PCD material curves; no global operating temperature or pressure was substituted.');
   }
+  if(useMemberProcess&&solverId==='piping-load-cases')geometry=bindSourceStiffness(geometry,model,notes,componentStiffnessChoices);
   const sourceElbows=new Map();
   if(useMemberProcess)for(const [id,n] of Object.entries(model.nodes??{})){
     const raw=n.raw?.rawProperties?.sketcherSourceMeta?.uxmlElbows;
@@ -94,6 +96,7 @@ export function loadCaseInput(model = {}, { verticalAxis = 'Z', params = {}, mov
   if (elbows !== 'CHORDS') {
     // A corner with a support, movement or point mass stays sharp (S6c, pcdArcs.js).
     const keep = new Set(nodes.filter((n) => Object.values(n.meta.sketcherSupport?.restraint || {}).some(Boolean) || n.meta.springs || n.meta.massKg > 0 || nodeOverrides[n.id]).map((n) => n.id));
+    for(const s of geometry.segments)if(s.meta.sourceStiffness||s.meta.stiffnessOnly){keep.add(s.startNodeId);keep.add(s.endNodeId);}
     const arcs = elbowArcs(geometry, { keep, fitting: model.fittingData || {},
       sourceElbows:useMemberProcess?sourceElbows:null,installationF:params.installTemp_F });
     if(useMemberProcess&&sourceElbows.size===0)notes.push('No declared elbow tangents loaded. The source member case keeps sharp corners; reimport UXML to recover any available elbow evidence.');
@@ -102,8 +105,8 @@ export function loadCaseInput(model = {}, { verticalAxis = 'Z', params = {}, mov
   }
   const built = { ...input, solverId, geometry, corners, cases, ranges: [], baseSettings, contactSupports, E_MPa, thermalStrain, notes, useMemberProcess, processMissing };
   const setup = codeSetup(model, built, code);
-  if (!setup) return { ...built, setup };
-  return { ...built, geometry: setup.geometry, ranges: setup.ranges, baseSettings: { ...baseSettings, ...setup.settings }, setup };
+  const assembled=setup?{ ...built, geometry: setup.geometry, ranges: setup.ranges, baseSettings: { ...baseSettings, ...setup.settings }, setup }:{...built,setup};
+  return sourceStiffnessCases(assembled);
 }
 
 const contactConverged=frame=>frame?.results?.contactConverged!==false;
@@ -205,6 +208,7 @@ export function solvePcdLoadCases(model = {}, options = {}) {
     if(out.memberProcess.elbows.length)
       out.notes.push('Support-load weight rows show the original route pieces. The PCD frame removes tangent cutbacks and uses each physical source arc; the exported result lists its actual known gravity weight separately.');
   }
+  if(input.stiffnessInputs)out.sourceStiffness=input.stiffnessInputs;
   out.code = codeResults(run, input.setup);
   if(input.useMemberProcess&&input.setup)out.stationAudit=pcdStationAudit(run,input,options.code?.edition);
   return { ...out, status: out.cases.every((c) => c.status === 'CALCULATED') ? 'CALCULATED' : 'PARTIAL', basis: 'LOAD_CASES_PCD_OPE', E_MPa: input.useMemberProcess?null:input.E_MPa, thermalStrain: input.useMemberProcess?null:input.thermalStrain, softRotationSprings: soft };

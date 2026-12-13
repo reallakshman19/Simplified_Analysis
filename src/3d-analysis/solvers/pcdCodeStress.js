@@ -94,7 +94,7 @@ export function codeSetup(model, input, code) {
       segments.push({ ...s, id, startNodeId: ids[k], endNodeId: ids[k + 1], meta: { ...s.meta, massKg: (s.meta.massKg * (cuts[k + 1] - cuts[k])) / L, codeProperties: { ...(bend ? withSif(bend) : base),
         ...(Number.isFinite(s.meta.sourceCorrosionMm)?{internalAllowanceMm:s.meta.sourceCorrosionMm}:{}),
       } } });
-      pieceOf[id] = { segmentId: s.id, offset_mm: cuts[k], zone: bend ? 'bend' : 'straight', note: bend ? bend.note : component ?? (ends.some(Boolean) ? 'straight part, i = 1' : null) };
+      pieceOf[id] = { segmentId: s.id, offset_mm: cuts[k], zone: bend ? 'bend' : 'straight', stiffnessOnly:Boolean(s.meta.sourceStiffness||s.meta.stiffnessOnly), note: bend ? bend.note : component ?? (ends.some(Boolean) ? 'straight part, i = 1' : null) };
       props[id] = true;
     }
   }
@@ -110,7 +110,7 @@ function rowsOf(members, setup, frame) {
   for (const [id, m] of Object.entries(members || {})) {
     // PCD meshes an elbow arc into pieces named <arc id>::arc:<n>; they all belong to the elbow.
     const piece = setup.pieceOf[id] ?? setup.pieceOf[id.split('::')[0]], c = m?.codeStress;
-    if (!piece || !c) continue;
+    if (!piece || !c || piece.stiffnessOnly) continue;
     const local=stationMm(stations.get(id),c.positionMm);
     const p = {
       zone: piece.zone, stress_MPa: c.stressMPa,codeEdition:c.edition,meshMemberId:id,sectionBasis:c.sectionBasis??null, allowable_MPa: c.allowableMPa, ratio: c.ratio, equation: c.equation,
@@ -128,12 +128,12 @@ function rowsOf(members, setup, frame) {
 /** Code stress per category: SUS, EXP (range) and OCC when solved. */
 export function codeResults(run, setup) {
   if (!setup) return null;
-  const out = [];
+  const out = [],excludedComponents=[...new Set(Object.values(setup.pieceOf).filter(p=>p.stiffnessOnly).map(p=>p.segmentId))];
   const add = (id, label, members,frame) => {
     const rows = rowsOf(members,setup,frame);
-    if (!rows.length) return;
+    if (!rows.length&&!excludedComponents.length) return;
     const ratios = rows.map((r) => r.ratio).filter(Number.isFinite);
-    out.push({ id, label, codeEdition:rows[0]?.codeEdition??null, rows, maxRatio: ratios.length === rows.length ? Math.max(...ratios) : null });
+    out.push({ id, label, codeEdition:rows[0]?.codeEdition??null, rows, ...(excludedComponents.length?{excludedComponents}:{}), maxRatio: ratios.length>0&&ratios.length===rows.length?Math.max(...ratios):null });
   };
   const contactOk=id=>run.results?.cases?.[id]?.frame?.results?.contactConverged!==false;
   if(contactOk('SUS'))add('SUS', 'SUS: S_L vs Sh', run.results?.cases?.SUS?.members,run.results?.cases?.SUS?.frame);

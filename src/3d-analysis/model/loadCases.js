@@ -7,6 +7,8 @@
  * OPE temperature is the one temperature every method uses. Pressure and OCC are kept now
  * and used from S6 (code stress, occasional case).
  */
+import {normalizeStiffnessChoices} from './componentStiffnessChoices.js';
+
 export const TEMPERATURE_UNITS = Object.freeze(['F', 'C']);
 export const PRESSURE_UNITS = Object.freeze(['psig', 'barg']);
 const PA_PER_PSI = 6894.757293168;
@@ -46,6 +48,7 @@ export function normalizeLoadCases(raw, notes = []) {
   const elbows = ELBOW_MODELS.includes(raw.elbows) ? raw.elbows : DEFAULT_LOAD_CASES.elbows;
   return { install: install && operating ? install : null, operating: install && operating ? operating : null, pressure, occasional, elbows,
     ...(raw.useMemberProcess===true?{useMemberProcess:true}:{}),
+    ...(raw.componentStiffnessChoices?{componentStiffnessChoices:normalizeStiffnessChoices(raw.componentStiffnessChoices,notes)}:{}),
   };
 }
 
@@ -92,6 +95,7 @@ export function applyLoadCaseEdit(params, loadCases, patch = {}, preferUnit = 'F
     if(patch.useMemberProcess)next.useMemberProcess=true;
     else delete next.useMemberProcess;
   }
+  if(patch.componentStiffnessChoices)next.componentStiffnessChoices=normalizeStiffnessChoices(patch.componentStiffnessChoices);
   if (patch.pressure) next.pressure = { ...next.pressure, ...patch.pressure };
   if (patch.occasional) next.occasional = { ...next.occasional, ...patch.occasional };
   if (ELBOW_MODELS.includes(patch.elbows)) next.elbows = patch.elbows;

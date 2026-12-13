@@ -24,6 +24,11 @@ export default function CodeStressTable({ code }) {
         ))}
         <span className="text-slate-400 ml-1">{current.label}{current.codeEdition?' · '+current.codeEdition:''}</span>
       </div>
+      {current.excludedComponents?.length>0&&(
+        <p className="m-0 text-[11px] text-amber-300" data-testid="3d-code-stiffness-only">
+          Component stiffness only; no local code stress for {current.excludedComponents.join(', ')}.
+        </p>
+      )}
       <div className="ws-table-wrap max-h-52">
         <table className="ws-table">
           <thead>

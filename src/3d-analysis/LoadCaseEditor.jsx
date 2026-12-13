@@ -1,4 +1,5 @@
 import React from 'react';
+import ComponentStiffnessEditor from './ComponentStiffnessEditor.jsx';
 import { useAnalysisStore } from './AnalysisStore';
 import { caseList, caseTemperatures, fromF, fromPsig, PRESSURE_UNITS, TEMPERATURE_UNITS, toF, toPsig } from './model/loadCases.js';
 
@@ -95,6 +96,7 @@ export default function LoadCaseEditor({ isSI }) {
             <span>Use imported member temperatures and pressures (Load cases (PCD))</span></label>
           <p>{processMembers.filter(s=>Number.isFinite(s.rawProperties.sourceProcess.temperature_C)&&Number.isFinite(s.rawProperties.sourceProcess.pressure_MPa)).length}/{segments.length} members have both inputs. Install temperature still comes from this editor. Other methods keep the global settings.</p>
         </div>}
+        <ComponentStiffnessEditor segments={segments} loadCases={loadCases} onEdit={edit} />
         <table className="w-full text-[11px]">
           <thead><tr className="text-slate-400 text-left"><th>Case</th><th>Loads</th><th>Used by</th></tr></thead>
           <tbody>

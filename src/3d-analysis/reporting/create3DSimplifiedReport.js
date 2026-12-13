@@ -227,6 +227,10 @@ export function create3DSimplifiedReport({
       formulaIds: segment.formulaIds || [],
     })),
 
+    ...((model?.segments??[]).some(s=>s.sourceStiffness)?{
+      importedMemberStiffness:model.segments.filter(s=>s.sourceStiffness).map(s=>({memberId:s.id,...s.sourceStiffness})),
+    }:{}),
+    ...(supportLoads?.loadCases?.sourceStiffness?{appliedMemberStiffness:supportLoads.loadCases.sourceStiffness}:{}),
     ...((model?.segments??[]).some(s=>s.sourceProcess)?{
       importedMemberProcess:(model.segments??[]).filter(s=>s.sourceProcess).map(s=>({memberId:s.id,...s.sourceProcess})),
     }:{}),

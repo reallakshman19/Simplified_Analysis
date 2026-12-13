@@ -116,6 +116,7 @@ function normalizeSegment(segment = {}, index = 0) {
     },
 
     ...(segment.rawProperties?.sourceProcess?.format==='UXML'?{sourceProcess:clone(segment.rawProperties.sourceProcess)}:{}),
+    ...(segment.rawProperties?.sourceStiffness?.format==='UXML'?{sourceStiffness:clone(segment.rawProperties.sourceStiffness)}:{}),
     operating: {
       designTemperature_C: finite(segment.operating?.designTemperature_C ?? segment.properties?.operating?.designTemperature_C ?? segment.designTemperature_C, null),
       designPressure_barg: finite(segment.operating?.designPressure_barg ?? segment.properties?.operating?.designPressure_barg ?? segment.designPressure_barg, null),

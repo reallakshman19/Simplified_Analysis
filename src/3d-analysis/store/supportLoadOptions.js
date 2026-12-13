@@ -23,6 +23,8 @@ export function supportLoadOptionsOf({ supportLoadMethod, verticalAxis, weightDe
     cases: {
       params: { E_psi, alpha_in_in_F, deltaT_F, ...(loadCases?.useMemberProcess===true&&supportLoadMethod==='LOAD_CASES_PCD'?{installTemp_F:params.installTemp_F}:{}) },
       ...(loadCases?.useMemberProcess===true&&supportLoadMethod==='LOAD_CASES_PCD'?{useMemberProcess:true}:{}), movements_in: movementsOf(nodes), occasional: loadCases?.occasional ?? null,
+      ...(loadCases?.useMemberProcess&&supportLoadMethod==='LOAD_CASES_PCD'&&Object.keys(loadCases.componentStiffnessChoices??{}).length
+        ?{componentStiffnessChoices:loadCases.componentStiffnessChoices}:{}),
       pressure_MPa: pressureMPaOf(loadCases), code: codeAllowables(params, codeBasis), elbows: loadCases?.elbows ?? 'ARCS',
     },
   };

@@ -17,6 +17,7 @@ import { resolvePipeDimensions, npsToDn } from '../pipeSchedules.js';
 import { readUxmlSupportEvidence } from './uxmlSupportEvidence.js';
 import { uxmlSupport } from './uxmlSupports.js';
 import {uxmlProcessProperties} from './uxmlProcess.js';
+import {uxmlStiffness} from './uxmlStiffness.js';
 
 const TOL_MM = 1;
 const SCALE = { MM: 1, CM: 10, M: 1000, IN: 25.4, INCH: 25.4, FT: 304.8 };
@@ -181,6 +182,13 @@ export function uxmlToCanonical(text, { verticalAxis = 'Z', graph: parsedGraph }
       if(parsed.bad.length)notes.text.push(id+': source process fields not applied: '+parsed.bad.join(', ')+'.');
     }
     Object.assign(s.meta,processByComponent.get(id));
+  }
+  const sourceNodes=new Map(nodes.map(n=>[n.id,n.p]));
+  for(const s of segments){
+    const component=byId.get(s.sourceComponentId);
+    const result=uxmlStiffness(component,s,pieceCounts.get(component.id),dist(sourceNodes.get(s.startNodeId),sourceNodes.get(s.endNodeId)));
+    if(result?.value)s.meta.sourceStiffness=result.value;
+    else if(result?.warning)notes.text.push(component.id+': '+result.warning);
   }
   for (const { p, roles } of roleAt) { const n = nodes.find((x) => dist(x.p, p) <= TOL_MM); if (n) roles.forEach((r) => n.roles.add(r)); }
 
