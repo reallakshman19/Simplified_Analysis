@@ -7,6 +7,7 @@ import { useSketchStore } from './SketcherStore';
 import { Activity, ArrowRight, DownloadCloud, Eye, EyeOff, FileJson, Focus, FolderOpen, MousePointer2, PenTool, Repeat, Save, Trash2, Triangle, Type, UploadCloud, ZoomIn, ZoomOut } from 'lucide-react';
 import { canonicalToSimplified2D } from '../core/geometry/adapters/canonicalToSimplified2D';
 import { useAnalysisStore } from '../3d-analysis';
+import {makeNativeSketch} from './adapters/nativeSketchFile.js';
 import {buildSketchAnalysisInput} from './adapters/sketchAnalysisInput.js';
 import { useExtendedStore } from '../calc-extended/store/useExtendedStore';
 export const SketcherToolbar = () => {
@@ -105,6 +106,9 @@ export const SketcherToolbar = () => {
         if(!input.segments.length){alert(scope==='CONNECTED_SELECTION'?'Select a connected piping system first.':'Sketch is empty — draw at least one pipe segment before pushing.');return;}
         setSketcherGeometry(input.geometry);
         useAnalysisStore.getState().importFromSketcher(input.nodes,input.segments,input.settings);
+        if(state.sourceModel?.format)useAnalysisStore.setState({archivedSourceSketch:{
+            scope,document:makeNativeSketch(state,useAppStore.getState().projectFrame),
+        }});
         setActiveTab('3d-analysis');
     };
 

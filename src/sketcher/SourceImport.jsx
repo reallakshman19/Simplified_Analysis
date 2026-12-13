@@ -4,7 +4,10 @@ import {formatStagedSupportCounts} from './adapters/stagedSupportRecognition.js'
 import {useSketchStore} from './SketcherStore';
 import {downloadTextFile} from '../core/pcfx/pcfxFileUtils.js';
 export function SourceImport(){
-  const uxmlLoaded=useSketchStore(s=>s.sourceModel?.schema==='uxml-source/v1');
+  const sourceModel=useSketchStore(s=>s.sourceModel),nodes=useSketchStore(s=>s.nodes),segments=useSketchStore(s=>s.segments);
+  const sourceFormat=sourceModel?.format,uxmlLoaded=sourceModel?.schema==='uxml-source/v1';
+  const [audit,setAudit]=useState(null);
+  const auditCurrent=audit&&audit.sourceModel===sourceModel&&audit.nodes===nodes&&audit.segments===segments;
   const [message,setMessage]=useState(''),[busy,setBusy]=useState(false),worker=useRef(null),ticket=useRef(0);
   const stop=()=>{ticket.current++;worker.current?.terminate();worker.current=null;};
   useEffect(()=>()=>stop(),[]);
@@ -33,15 +36,37 @@ export function SourceImport(){
       w.onerror=e=>finish('Import worker error: '+e.message);w.onmessageerror=()=>finish('Import worker response could not be decoded.');w.postMessage({file,verticalAxis:projectFrame.upAxis,orientation:nextSourceOrientation});
     }catch(err){finish('Import error: '+err.message);}
   };
-  const exportUxml=async()=>{
+  const exportUxml=async(createFile)=>{
     const {exportEditedUxml}=await import('./adapters/exportEditedUxml.js');
+    const {sourceModel,nodes,segments}=useSketchStore.getState();
+    const decisions=Object.entries(sourceModel?.supportMapping?.decisions??{})
+      .map(([sourceId,d])=>({sourceId,action:d.action}));
+    const context={format:'UXML',coordinateBasis:'Original source axes; edited anchors in mm',
+      notWritten:['Support Mapper rules and decisions','3D Calc inputs and results','Project settings'],
+      supportDecisionsNotWritten:decisions};
+    let report;
     try{
-      const result=exportEditedUxml(useSketchStore.getState());
-      downloadTextFile('sketcher-edited.uxml',result.text,'application/xml');
-      setMessage('Exported UXML: '+result.changedComponents+' pipe section edits and '+result.changedNodes+' node position edits.');
-    }catch(err){setMessage('UXML export not saved: '+err.message);}
+      const {text, ...changes}=exportEditedUxml({sourceModel,nodes,segments});
+      report={...context,status:'ready',...changes};
+      if(createFile)downloadTextFile('sketcher-edited.uxml',text,'application/xml');
+      setMessage((createFile?'Exported UXML: ':'UXML check: ')+changes.changedComponents+' pipe section edits and '+changes.changedNodes+' node position edits. Support Mapper decisions remain in the native project.');
+    }catch(err){
+      report={...context,status:'not-exportable',reason:err.message};
+      setMessage('UXML export not saved: '+err.message);
+    }
+    setAudit({sourceModel,nodes,segments,report});
   };
-  return <div className="space-y-1"><label className="ws-btn ws-btn-sm w-full cursor-pointer">Import PCF / staged JSON / UXML<input data-testid="sketcher-source-import" type="file" accept=".pcf,.uxml,.xml,.json" className="hidden" onChange={load}/></label>{uxmlLoaded&&<><UxmlSupportLocator/><button type="button" className="ws-btn ws-btn-sm w-full" onClick={exportUxml} disabled={busy} title="Export pipe OD, wall and supported straight-run position edits">Export UXML</button></>}{busy&&<button className="ws-btn ws-btn-sm" onClick={cancel}>Cancel import</button>}<div data-testid="sketcher-import-summary" role="status" className="text-xs text-slate-300">{message}</div></div>;
+  return <div className="space-y-1"><label className="ws-btn ws-btn-sm w-full cursor-pointer">Import PCF / staged JSON / UXML<input data-testid="sketcher-source-import" type="file" accept=".pcf,.uxml,.xml,.json" className="hidden" onChange={load}/></label>{uxmlLoaded&&<><UxmlSupportLocator/><button type="button" className="ws-btn ws-btn-sm w-full" onClick={()=>exportUxml(true)} disabled={busy} title="Export pipe OD, wall and supported straight-run position edits">Export UXML</button>
+    <button type="button" className="ws-btn ws-btn-sm w-full" disabled={busy} onClick={()=>exportUxml(false)}>Check UXML export</button></>}
+    {sourceFormat&&<details className="text-xs text-slate-300"><summary className="cursor-pointer">What gets saved?</summary>
+      <p>Sketcher Save preserves the editable drawing, source evidence, review decisions and project settings.</p>
+      {uxmlLoaded?<p>UXML writes pipe OD/wall and supported straight-run moves only. It retains original restraint records; it does not apply Support Mapper decisions, bend/tee moves or topology edits.</p>
+        :<p>There is no edited {sourceFormat==='pcf'?'PCF':'staged JSON'} export here. Use Sketcher Save to keep the editable drawing and source records.</p>}
+    </details>}
+    {auditCurrent&&<div className="space-y-1 text-xs text-slate-300">
+      {audit.report.status==='ready'&&<p>{audit.report.componentChanges.map(c=>c.sourceId).concat(audit.report.anchorChanges.map(a=>a.sourceId)).join(', ')||'No source records changed.'}</p>}
+      <button type="button" className="ws-btn ws-btn-sm w-full" onClick={()=>downloadTextFile('uxml-export-audit.json',JSON.stringify(audit.report,null,2),'application/json')}>Download UXML audit</button>
+    </div>}{busy&&<button className="ws-btn ws-btn-sm" onClick={cancel}>Cancel import</button>}<div data-testid="sketcher-import-summary" role="status" className="text-xs text-slate-300">{message}</div></div>;
 }
 
 function UxmlSupportLocator(){

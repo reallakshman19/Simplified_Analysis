@@ -10,7 +10,7 @@ import {ProjectFramePanel} from '../components/ProjectFramePanel.jsx';
 export default function SupportLoadToolbar({onOpenSupportMapper}) {
   const supportLoadMethod = useAnalysisStore((s) => s.supportLoadMethod);
   const setSupportLoadMethod = useAnalysisStore((s) => s.setSupportLoadMethod);
-  const mapperAvailable=useAnalysisStore(s=>Boolean(s.sourceImportSnapshot?.source?.sourceModel||s.sketcherInput&&s.sourceOrientationReceipt));
+  const mapperAvailable=useAnalysisStore(s=>Boolean(s.archivedSourceSketch||s.sourceImportSnapshot?.source?.sourceModel||s.sketcherInput&&s.sourceOrientationReceipt));
   const source = useAnalysisStore(s=>s.sourceOrientationReceipt);
 
   const note = methodsOf('supportLoad').find((m) => m.id === supportLoadMethod)?.note;

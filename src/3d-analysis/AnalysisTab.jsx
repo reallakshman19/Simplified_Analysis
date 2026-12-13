@@ -29,6 +29,7 @@ import ErrorCheckPanel from './ErrorCheckPanel.jsx';
 import FloatingWindow from './FloatingWindow.jsx';
 import { buildErrorCheck } from './model/errorCheck.js';
 import { MOCK_MODELS, loadMockModel } from './mockModels.js';
+import { makeNativeSketch } from '../sketcher/adapters/nativeSketchFile.js';
 import { buildCalc3DProject, parseCalc3DProject } from './project/calc3DProject.js';
 import { downloadTextFile } from '../core/pcfx/pcfxFileUtils.js';
 import { AnalysisCanvas } from './AnalysisCanvas';
@@ -120,15 +121,32 @@ export const AnalysisTab = () => {
     useAnalysisStore.setState({ openNotice: null });
   }, [openNotice]);
   const projectInputRef = useRef(null);
+  const archivedSourceSketch=useAnalysisStore(s=>s.archivedSourceSketch);
+  const sourceImportedHere=useAnalysisStore(s=>Boolean(s.sourceImportSnapshot));
+  const openArchivedSource=(showMapper=false)=>{
+    const archive=useAnalysisStore.getState().archivedSourceSketch;
+    if(!archive)return;
+    const sketch=useSketchStore.getState();
+    if(Object.keys(sketch.nodes).length&&!window.confirm('Replace the current Sketcher document with the saved source sketch? Changes made only in 3D Calc are not transferred.'))return;
+    if(!sketch.applyNativeDocument(structuredClone(archive.document)))return;
+    if(showMapper)useAppStore.setState({supportMapperRequested:true});
+    useAppStore.getState().setActiveTab('sketcher');
+  };
   const saveProject = () => {
     const state = useAnalysisStore.getState();
     if (!state.segments.length) { setProjectMessage({ error: true, text: 'Nothing to save: the model is empty.' }); return; }
     downloadTextFile('3d-calc-project.json', `${JSON.stringify(buildCalc3DProject({...state,projectFrame:useAppStore.getState().projectFrame}), null, 2)}
 `, 'application/json');
-    setProjectMessage({ error: false, text: 'Saved 3d-calc-project.json.' });
+    const scope=state.archivedSourceSketch?.scope;
+    setProjectMessage({error:false,text:'Saved 3d-calc-project.json.'+(scope
+      ? scope==='CONNECTED_SELECTION'
+        ? ' Contains the selected calculation and the complete editable source sketch as separate data.'
+        : ' Includes a separate editable source sketch; Calc-only changes stay in the calculation model.'
+      : '')});
   };
   const editInSketcher = (showMapper=false) => {
               const sketch = useSketchStore.getState();
+              if(showMapper&&!useAnalysisStore.getState().sketcherInput&&useAnalysisStore.getState().archivedSourceSketch){openArchivedSource(true);return;}
               if(useAnalysisStore.getState().sketcherInput){if(showMapper)useAppStore.setState({supportMapperRequested:true});useAppStore.getState().setActiveTab('sketcher');return;}
               if (Object.keys(sketch.nodes).length > 0
                 && !window.confirm('The Sketcher already has geometry. Replace it with the 3D Calc model?')) return;
@@ -164,7 +182,13 @@ export const AnalysisTab = () => {
     const source=withSupportProfile(prepareSourceImport(format,payload,{verticalAxis:initial.verticalAxis,orientation}),useAppStore.getState().supportRules);
     const input=buildSketchAnalysisInput(source,'FULL_MODEL',{verticalAxis:initial.verticalAxis});
     current.importFromSketcher(input.nodes,input.segments,input.settings);
-    useAnalysisStore.setState(({nodes,segments})=>({sourceImportSnapshot:{nodes,segments,source}}));
+    const projectFrame=useAppStore.getState().projectFrame;
+    const designTemperature=useSketchStore.getState().designTemperature;
+    const sourceDocument=makeNativeSketch({...source,designTemperature,sourceModel:{
+      ...source.sourceModel,initialSketchDesignTemperature:designTemperature,
+    }},projectFrame);
+    useAnalysisStore.setState(({nodes,segments})=>({sourceImportSnapshot:{nodes,segments,source},
+      archivedSourceSketch:{scope:'FULL_MODEL',document:sourceDocument}}));
     useAppStore.getState().consumeSourceOrientation(orientation);
     const sourceRows=format==='uxml'?source.sourceModel.records.reduce((n,r)=>n+(r.restraintEvidence?.rows.length??0),0):0;
     const details=format==='staged'
@@ -415,7 +439,7 @@ export const AnalysisTab = () => {
             type="button"
             data-testid="3d-simplified-save-project"
             onClick={saveProject}
-            title="Save the 3D Calc model and settings as a project file"
+            title={archivedSourceSketch?'Save the calculation plus the complete editable source sketch from the last handoff':'Save the 3D Calc model and settings as a project file'}
             className="ws-btn ws-btn-sm"
           >
             <Save size={13} aria-hidden="true" />
@@ -440,8 +464,14 @@ export const AnalysisTab = () => {
             className="ws-btn ws-btn-sm"
           >
             <PenLine size={13} aria-hidden="true" />
-            <span>{sketcherInput?'Return to upstream sketch':'Edit in Sketcher'}</span>
+            <span>{sketcherInput?'Return to upstream sketch':archivedSourceSketch&&!sourceImportedHere?'Edit Calc copy':'Edit in Sketcher'}</span>
           </button>
+          {archivedSourceSketch&&<button type="button" className="ws-btn ws-btn-sm"
+            data-testid="3d-simplified-open-source-sketch" onClick={()=>openArchivedSource()}
+            title="Open the complete source snapshot from the last handoff; Calc-only edits stay in 3D Calc">
+            <FolderOpen size={13} aria-hidden="true" />
+            <span>Open saved source sketch</span>
+          </button>}
           <button
             type="button"
             data-testid="3d-simplified-import-uxml"

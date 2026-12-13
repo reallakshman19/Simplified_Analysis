@@ -148,3 +148,20 @@ test('detached review from another gravity axis cannot be rerun blindly',()=>{
     assert.equal(calc().inputReceipt.status,'current');
   }finally{app().setProjectFrame(frame);}
 });
+test('reopening a saved stale Calc source does not run obsolete geometry or show the preceding project result',()=>{
+  const source=prepareSourceImport('uxml',readFileSync(new URL('./fixtures/uxml/lfea-bm1-drawing.uxml',import.meta.url),'utf8'));
+  const frame=app().projectFrame;
+  const transfer=buildSketchAnalysisInput(source,'FULL_MODEL',{verticalAxis:frame.upAxis});
+  calc().importFromSketcher(transfer.nodes,transfer.segments,transfer.settings);
+  const document={version:1,projectFrame:frame,nodes:source.nodes,segments:source.segments,sourceModel:source.sourceModel};
+  const raw=buildCalc3DProject({...calc(),sketcherOutOfDate:true,archivedSourceSketch:{scope:'FULL_MODEL',document}});
+  const opened=parseCalc3DProject(raw);
+  assert.equal(calc().loadCalc3DProject(opened),true);
+  assert.equal(calc().sketcherOutOfDate,true);
+  assert.equal(calc().importPreview,true);
+  assert.match(calc().inputInvalidation,/out of date/);
+  assert.equal(calc().inputReceipt?.status==='current',false);
+  calc().runAnalysis({manual:true});
+  assert.equal(calc().inputReceipt?.status==='current',false);
+  assert.deepEqual(calc().archivedSourceSketch.document.sourceModel.records,JSON.parse(JSON.stringify(document.sourceModel.records)));
+});

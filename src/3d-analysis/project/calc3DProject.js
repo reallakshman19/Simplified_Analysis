@@ -1,3 +1,4 @@
+import {validateArchivedSourceSketch} from '../../sketcher/adapters/nativeSketchFile.js';
 import {normalizeProjectFrame,checkProjectFrame,sourceOrientation,PROJECT_AXES} from '../../core/geometry/projectFrame.js';
 /**
  * 3D Calc project files (step 5 of docs/PLAN_MERGE_3D_SOLVER_INTO_3D_CALC.md).
@@ -40,7 +41,9 @@ export function buildCalc3DProject(state) {
     schemaVersion: CALC3D_PROJECT_SCHEMA_VERSION,
     ...(state.projectFrame?{projectFrame:normalizeProjectFrame(state.projectFrame)}:{}),
     savedFrom: '3d-calc',
-    ...(state.importPreview===true?{awaitingReview:true}:{}),
+    ...(state.importPreview===true||state.sketcherOutOfDate?{awaitingReview:true}:{}),
+    ...(state.archivedSourceSketch?{editableSource:state.archivedSourceSketch}:{}),
+    ...(state.archivedSourceSketch&&state.sketcherOutOfDate?{sourceResendRequired:true}:{}),
     ...(state.supportReviewReceipt?{supportReviewReceipt:state.supportReviewReceipt}:{}),
     ...(state.sourceOrientationReceipt?{sourceOrientationReceipt:state.sourceOrientationReceipt}:{}),
     model: { nodes: state.nodes || {}, segments: state.segments || [], fittingData: state.fittingData || {} },
@@ -109,9 +112,22 @@ export function parseCalc3DProject(rawInput) {
     checkModel(raw.model);
     const notes = [];
     const settings = checkSettings(raw.settings, notes);
+    const archive=raw.editableSource;
+    let archivedSourceSketch=null;
+    if(archive!==undefined){
+      if(!['FULL_MODEL','CONNECTED_SELECTION'].includes(archive?.scope))
+        throw Error('Invalid editable source scope in this 3D Calc project.');
+      archivedSourceSketch={scope:archive.scope,document:clone(validateArchivedSourceSketch(archive.document))};
+      notes.push(archive.scope==='CONNECTED_SELECTION'
+        ? 'Calc contains the selected system; the complete source sketch is saved separately.'
+        : 'The editable source sketch is available separately from the calculation model.');
+      if(raw.sourceResendRequired===true)notes.push('The saved calculation is out of date. Reopen the source sketch and send it to 3D Calc again.');
+    }
     return {
       kind: 'calc3d',
       awaitingReview: raw.awaitingReview===true,
+      archivedSourceSketch,
+      sourceResendRequired:Boolean(archivedSourceSketch&&raw.sourceResendRequired===true),
       projectFrame: raw.projectFrame===undefined?null:checkProjectFrame(raw.projectFrame),
       supportReviewReceipt:isObject(raw.supportReviewReceipt)?clone(raw.supportReviewReceipt):null,
       sourceOrientationReceipt:readSourceOrientationReceipt(raw.sourceOrientationReceipt),

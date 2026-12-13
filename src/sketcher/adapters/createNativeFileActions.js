@@ -1,13 +1,12 @@
 import {withSupportProfile} from '../commands/supportMapper.js';
 import {useAppStore} from '../../store/appStore.js';
-import {validateNativeSketch} from './nativeSketchFile.js';
+import {makeNativeSketch,validateNativeSketch} from './nativeSketchFile.js';
 import {prepareSourceImport} from '../../core/geometry/adapters/prepareSourceImport.js';
 import {appendHistory,normalizeHistoryLimit} from '../commands/historyRetention.js';
 export function createNativeFileActions(set,get,{cloneJson,sketchSettings}){return ({
   exportSketch: (options = {}) => {
-      const { nodes, segments, workingPlane, workingElevation, designTemperature, sourceModel, lastImportDiagnostics } = get();
-      const {gridSize,snapToGrid,routeBore,historyLimit}=get();
-      const data = { version: 1, projectFrame:useAppStore.getState().projectFrame, savedModelRevision:get().modelRevision, workingPlane, workingElevation, designTemperature, nodes, segments, sourceModel, sourceDiagnostics:lastImportDiagnostics, draftingPreferences:{gridSize,snapToGrid,routeBore,historyLimit} };
+      const data=makeNativeSketch(get(),useAppStore.getState().projectFrame);
+      const {nodes,segments}=data;
       const json = JSON.stringify(data, null, 2);
       const blob = new Blob([json], { type: 'application/json' });
       const url = URL.createObjectURL(blob);

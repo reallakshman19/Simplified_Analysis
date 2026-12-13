@@ -59,7 +59,7 @@ export function exportEditedUxml({sourceModel,nodes:currentNodes,segments}){
   }
   const graph=fromUxmlXml(raw.replace(/^\uFEFF/,'').replace(/^\s*<\?xml[^>]*\?>\s*/i,'').trim());
   const anchors=editedUxmlAnchors(graph,baseline,nodes,moved);
-  let changedComponents=0;
+  const componentChanges=[];
   for(const [owner,group] of owners){
     if(!group.some(e=>e.changed))continue;
     const pair=group[0].pair;
@@ -77,21 +77,29 @@ export function exportEditedUxml({sourceModel,nodes:currentNodes,segments}){
         (item.rawAttributes??={})[attr]=value;
       }
     }
-    changedComponents++;
+    componentChanges.push({sourceId:owner,fields:changes.filter(([, ,value,was])=>value!==was)
+      .map(([field,,after,before])=>({field,before,after,unit:'mm'}))});
   }
   const components=new Map([...owners].filter(([,group])=>group.some(e=>e.changed)).map(([id])=>[id,graph.components.find(c=>c.id===id)]));
   const text=rewriteItems(rewriteItems(raw,'Components','components',components),'Anchors','anchors',anchors);
-  if(moved.size){
+  if(moved.size||componentChanges.length){
     const reopened=canonicalGeometryToSketcher(uxmlToCanonical(text,options).geometry);
     const wiring=s=>s.map(({properties,...piece})=>[piece,properties.sourceComponentUid,properties.type]);
+    const currentSizes=new Map(segments.map(s=>[s.id,size(s.properties)]));
     if(!same(wiring(reopened.segments),wiring(baseline.segments))||
+      reopened.segments.some(s=>!same(size(s.properties),currentSizes.get(s.id)))||
       !same(Object.keys(reopened.nodes),Object.keys(baseline.nodes))||
       Object.entries(reopened.nodes).some(([id,node])=>{
         const {pos,...record}=node,{pos:want,...expected}=nodes[id];
         return !same(record,expected)||!same(pos,want);
       }))throw Error('Reopening this UXML changes connectivity, coordinates or restraints. Use Sketcher Save to preserve the edit.');
   }
-  return {text,changedComponents,changedNodes:moved.size,changedAnchors:anchors.size};
+  const originalAnchors=new Map(graph.anchors.map(a=>[a.id,a]));
+  const point=a=>[a.point.x,a.point.y,a.point.z];
+  return {text,changedComponents:componentChanges.length,changedNodes:moved.size,changedAnchors:anchors.size,
+    componentChanges,nodeIds:[...moved],anchorChanges:[...anchors.values()].map(a=>({
+      sourceId:a.id,componentId:a.componentId,role:a.role,before:point(originalAnchors.get(a.id)),after:point(a),unit:'mm',
+    }))};
 }
 
 // Use the pinned writer for changed payloads only; leave unrelated records,

@@ -152,6 +152,7 @@ test('editable UXML: one BM1 canvas wall edit changes only its source component'
   segment.properties.pipe={wall_mm:10};
   const updated=exportEditedUxml(input);
   assert.equal(updated.changedComponents,1);
+  assert.deepEqual(updated.componentChanges,[{sourceId:'E40-45',fields:[{field:'wallThicknessMm',before:9.525,after:10,unit:'mm'}]}]);
   const a=rawText.split('\n'),b=updated.text.split('\n');
   assert.equal(a.length,b.length);
   const changed=a.flatMap((line,i)=>line===b[i]?[]:[i]);
@@ -202,6 +203,8 @@ test('editable UXML: moving BM1 S80 preserves explicit pipe endpoints, restraint
   const expectedText=rawText.split('\n').map(line=>expectedIds.some(key=>line.includes('&quot;id&quot;:&quot;'+key+'&quot;'))
     ?line.replace('&quot;y&quot;:10732.406738','&quot;y&quot;:10857.406738'):line).join('\n');
   assert.equal(result.text,expectedText);
+  assert.deepEqual(result.anchorChanges.map(a=>a.sourceId).sort(),expectedIds.sort());
+  assert.ok(result.anchorChanges.every(a=>JSON.stringify(a.before)===JSON.stringify(from)&&JSON.stringify(a.after)===JSON.stringify(to)));
   const reopened=uxmlToCanonical(result.text);
   assert.deepEqual(reopened.sourceRestraints,original.sourceRestraints);
   assert.equal(reopened.geometry.segments.length,15);

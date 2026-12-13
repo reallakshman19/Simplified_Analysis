@@ -1,4 +1,4 @@
-import {checkProjectFrame} from '../../core/geometry/projectFrame.js';
+import {checkProjectFrame,sourceOrientation} from '../../core/geometry/projectFrame.js';
 // Validate native graph structure before replacing the editable document.
 export function validateNativeSketch(data){
   if(!data||!data.nodes||typeof data.nodes!=='object'||Array.isArray(data.nodes)||!Array.isArray(data.segments))throw Error('Invalid sketch file — missing nodes or segments.');
@@ -18,4 +18,37 @@ export function validateNativeSketch(data){
   if(Number.isFinite(data.workingElevation))settings.workingElevation=data.workingElevation;
   if(Number.isFinite(data.designTemperature))settings.designTemperature=data.designTemperature;
   return settings;
+}
+
+
+// The editable document is stored independently of any 3D Calc projection.
+export function makeNativeSketch(state, projectFrame){
+  const {nodes,segments,workingPlane,workingElevation,designTemperature,sourceModel}=state;
+  const {gridSize,snapToGrid,routeBore,historyLimit}=state;
+  return {version:1,projectFrame,savedModelRevision:state.modelRevision,workingPlane,workingElevation,
+    designTemperature,nodes,segments,sourceModel,sourceDiagnostics:state.lastImportDiagnostics??state.diagnostics,
+    draftingPreferences:{gridSize,snapToGrid,routeBore,historyLimit}};
+}
+
+export function validateArchivedSourceSketch(document){
+  if(document?.version!==1||!document.projectFrame)throw Error('Invalid editable source document in this 3D Calc project.');
+  validateNativeSketch(document);
+  const source=document.sourceModel;
+  const schema={uxml:'uxml-source/v1',pcf:'pcf-source/v1',staged:'inputxml-managed-stage/v1'};
+  if(!source?.format||!Object.hasOwn(schema,source.format)||source.schema!==schema[source.format]||
+    !Array.isArray(source.records)||source.records.some(r=>typeof r?.id!=='string'||!r.id||
+      !Array.isArray(r.entityIds))||new Set(source.records.map(r=>r.id)).size!==source.records.length||
+    (source.format!=='staged'&&(typeof source.rawText!=='string'||!source.rawText.trim()))||
+    (source.links!==undefined&&!Array.isArray(source.links))||
+    (source.supportMapping&&(!Array.isArray(source.supportMapping.rules)||
+      !source.supportMapping.decisions||Array.isArray(source.supportMapping.decisions)||
+      typeof source.supportMapping.decisions!=='object')))
+    throw Error('Invalid source records or support mapping in this 3D Calc project.');
+  if(source.appliedOrientation){
+    const applied=source.appliedOrientation;
+    const expected=sourceOrientation(applied.sourceUpAxis,applied.projectUpAxis);
+    if(JSON.stringify(applied.columns)!==JSON.stringify(expected.columns))
+      throw Error('Invalid archived source axis mapping.');
+  }
+  return document;
 }
