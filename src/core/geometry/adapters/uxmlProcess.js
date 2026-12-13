@@ -33,6 +33,8 @@ export function uxmlProcessProperties(component,singlePiece,verifiedGenericRigid
   }
   const dryApproved=singlePiece&&(['VALVE','FLANGE'].includes(component.type)||verifiedGenericRigid?.basis==='CAESAR_ACCDB_UNSPECIFIED')&&source.dryMass_kg!=null;
   if(source.dryMass_kg!=null&&!dryApproved)bad.push('DRY-MASS-KG (unassigned: shared or unsupported component body)');
+  const digest=attrs['ACCDB-SHA256'];
+  if(typeof digest==='string'&&/^[a-f0-9]{64}$/.test(digest))source.accdbSha256=digest;
   if(!bad.length&&!Object.keys(source).length)return {properties:{},bad};
   return {properties:{
     sourceProcess:{format:'UXML',sourceComponentId:component.id,caseIndex:1,...source},

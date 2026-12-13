@@ -6,7 +6,8 @@ import {bindDirectedReducer} from '../src/3d-analysis/solvers/pcdDirectedReducer
 import {codeSetup} from '../src/3d-analysis/solvers/pcdCodeStress.js';
 import {uxmlStiffness} from '../src/core/geometry/adapters/uxmlStiffness.js';
 import {uxmlProcessProperties} from '../src/core/geometry/adapters/uxmlProcess.js';
-import {normalizeSourceMechanics} from '../src/3d-analysis/model/sourceMechanics.js';
+import {fileMechanicsWitness,fileMechanicsIdentity,mechanicsWitness,applySourceMechanics} from '../src/3d-analysis/solvers/pcdSourceMechanics.js';
+import {FILE_MECHANICS_SCHEMA,normalizeSourceMechanics} from '../src/3d-analysis/model/sourceMechanics.js';
 import {segmentMass} from '../src/3d-analysis/solvers/segmentMass.js';
 import {elbowArcs} from '../src/3d-analysis/solvers/pcdArcs.js';
 
@@ -118,4 +119,33 @@ test('Params preserves explicit Bourdon mode and leaves older pressure behavior 
   const notes=[];
   assert.deepEqual(normalizeSourceMechanics({pressure:'UNKNOWN'},notes),{});
   assert.equal(notes.length,1);
+});
+
+test('file-bound material profile applies to an exact taper only when explicitly enabled',()=>{
+  const sourceSha256='a'.repeat(64);
+  const model={geometry:{nodes:[{id:'A',x:0,y:0,z:0},{id:'B',x:100,y:0,z:0}],segments:[
+    {id:'E75',type:'REDUCER',startNodeId:'A',endNodeId:'B',material:'A106 Grade B',meta:{pipe:{od_mm:90,wall_mm:5},
+      outletOdMm:120,outletWallMm:8,tOperate:248,pressure:{internalMPa:11.6},
+      sourceProcess:{sourceComponentId:'E75',accdbSha256:sourceSha256,corrosion_mm:1}}},
+  ]},notes:[],baseSettings:{}};
+  const s=model.geometry.segments[0],at=new Map([['A',[0,0,0]],['B',[100,0,0]]]);
+  const row={id:'E75',owner:'E75',material:s.material,identity:fileMechanicsIdentity(s),witness:fileMechanicsWitness(s,at),strain:.00121,E_MPa:203395,G_MPa:78713,poisson:.292};
+  const profile={schema:FILE_MECHANICS_SCHEMA,source:'Fixture',scope:'File only',sourceSha256,installation_F:69.8,rows:[row]};
+  const run=(m,settings,F=69.8)=>applySourceMechanics(structuredClone(m),settings,F);
+  assert.equal(run(model,{profile,useProfile:false}).sourceMechanicsAudit.profileStatus,'NOT_SELECTED');
+  const applied=run(model,{profile,useProfile:true});
+  assert.equal(applied.sourceMechanicsAudit.profileStatus,'APPLIED');
+  assert.equal(applied.geometry.segments[0].meta.thermalStrain,.00121);
+  assert.equal(applied.geometry.segments[0].meta.modulusMPa,203395);
+  const stale=[m=>m.geometry.segments[0].meta.outletWallMm+=.1,
+    m=>m.geometry.segments[0].meta.outletOdMm+=.1,
+    m=>m.geometry.segments[0].meta.sourceProcess.accdbSha256='b'.repeat(64),
+    m=>m.geometry.segments[0].meta.tOperate+=1,
+    m=>m.geometry.nodes[1].x+=.1];
+  for(const change of stale){const altered=structuredClone(model);change(altered);const r=run(altered,{profile,useProfile:true});
+    assert.equal(r.sourceMechanicsAudit.profileStatus,'MODEL_MISMATCH');
+    assert.equal(r.geometry.segments[0].meta.thermalStrain,undefined);}
+  assert.equal(run(model,{profile,useProfile:true},71).sourceMechanicsAudit.profileStatus,'MODEL_MISMATCH');
+  const old={schema:'sa-source-mechanics/v1',source:'Old',installation_F:69.8,rows:[{...row,witness:mechanicsWitness(s,at)}]};
+  assert.equal(run(model,{profile:old,useProfile:true}).sourceMechanicsAudit.profileStatus,'MODEL_MISMATCH');
 });

@@ -1,4 +1,4 @@
-import {BOURDON_MODES,normalizeSourceMechanics} from '../model/sourceMechanics.js';
+import {BOURDON_MODES,FILE_MECHANICS_SCHEMA,normalizeSourceMechanics} from '../model/sourceMechanics.js';
 import {resolvePcdMemberConstitutive as resolveMemberConstitutive} from '../../core/pcd/pcdApi.js';
 
 // Coordinates are in the active model frame; source profile values are not reused after geometry or process edits.
@@ -9,6 +9,10 @@ export function mechanicsWitness(s, at) {
     elbow?.radius_mm ?? 0, arc?.sweepRad ?? 0, ...(arc?.centerMm ?? [0,0,0])];
 }
 
+export const fileMechanicsIdentity=s=>[s.type,s.startNodeId,s.endNodeId,s.meta.sourceProcess?.sourceComponentId];
+export const fileMechanicsWitness=(s,at)=>[...mechanicsWitness(s,at),
+  ...(s.type==='REDUCER'?[s.meta.outletOdMm,s.meta.outletWallMm]:[0,0]), ...(s.meta.arc?.normal??[0,0,0])];
+
 export function applySourceMechanics(input, raw, installationF) {
   const settings = normalizeSourceMechanics(raw);
   if (!settings || !Object.keys(settings).length) return input;
@@ -16,12 +20,15 @@ export function applySourceMechanics(input, raw, installationF) {
   const at = new Map(input.geometry.nodes.map(n => [n.id,[n.x,n.y,n.z]]));
   const ownerOf = s => s.meta.elbow?.sourceElbowId ?? input.setup?.pieceOf?.[s.id]?.segmentId ?? s.id;
   const rows = new Map(settings.profile?.rows.map(r => [r.id,r]));
+  const file=settings.profile?.schema===FILE_MECHANICS_SCHEMA;
   const eligible = !!settings.useProfile && Number.isFinite(installationF) &&
     Math.abs(settings.profile.installation_F - installationF) <= 1e-7 &&
     rows.size === input.geometry.segments.length && input.geometry.segments.every(s => {
       // The v1 witness describes an inlet only, so it cannot certify a taper.
-      if(s.type==='REDUCER')return false;
-      const r=rows.get(s.id), actual=mechanicsWitness(s,at);
+      if(!file&&s.type==='REDUCER')return false;
+      const r=rows.get(s.id), actual=file?fileMechanicsWitness(s,at):mechanicsWitness(s,at);
+      if(file&&(s.meta.sourceProcess?.accdbSha256!==settings.profile.sourceSha256||!r||
+        !fileMechanicsIdentity(s).every((v,i)=>v===r.identity[i])))return false;
       return r?.owner===ownerOf(s) && r.material===s.material && actual.length===r.witness.length &&
         actual.every((v,j)=>Number.isFinite(v) && Math.abs(v-r.witness[j]) <= 1e-7);
     });
@@ -30,6 +37,7 @@ export function applySourceMechanics(input, raw, installationF) {
     bend:settings.bend ?? 'LEGACY_UNPRESSURIZED',
     profileStatus:eligible?'APPLIED':settings.useProfile?'MODEL_MISMATCH':'NOT_SELECTED',
     profileSource:settings.profile?.source ?? null,
+    ...(file?{profileScope:settings.profile.scope,sourceSha256:settings.profile.sourceSha256}:{}),
     appliedRows:eligible?rows.size:0, bends:[],
   };
   if(settings.useProfile&&!eligible)input.notes.push('Source mechanics profile not applied: its element geometry, process inputs or installation temperature no longer match. The project material curves are used.');

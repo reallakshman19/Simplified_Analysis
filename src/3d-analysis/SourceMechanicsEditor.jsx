@@ -36,6 +36,7 @@ export default function SourceMechanicsEditor({value, active, onEdit}) {
       {error&&<p role="alert" className="text-amber-300">{error}</p>}
       {m.profile&&<>
         <p>{m.profile.source} · Install {((m.profile.installation_F-32)*5/9).toFixed(2)} °C</p>
+        {m.profile.scope&&<p data-testid="3d-source-profile-scope">{m.profile.scope}</p>}
         <label className="flex gap-2"><input type="checkbox" data-testid="3d-use-source-mechanics" checked={m.useProfile===true} onChange={e=>set({useProfile:e.target.checked})}/>Use imported strain and stiffness</label>
         <button type="button" className="ws-btn" onClick={()=>set({profile:null,useProfile:false})}>Remove profile</button>
         <div className="overflow-auto max-h-48"><table aria-label="Imported element mechanical properties" className="w-full text-left">
