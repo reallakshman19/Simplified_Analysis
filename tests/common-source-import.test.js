@@ -7,6 +7,7 @@ import {useSketchStore} from '../src/sketcher/SketcherStore.js';
 import {useAnalysisStore} from '../src/3d-analysis/AnalysisStore.js';
 import {uxmlToCanonical} from '../src/core/geometry/adapters/uxmlToCanonical.js';
 import {exportEditedUxml} from '../src/sketcher/adapters/exportEditedUxml.js';
+import {classifySolverTopology} from '../src/core/solvers/routing/classifySolverTopology.js';
 
 const bm1=readFileSync(new URL('./fixtures/uxml/lfea-bm1-drawing.uxml',import.meta.url),'utf8');
 // Port-role witness derived from E1/T1 coordinates in the project PCF-style UXML fixture.
@@ -118,4 +119,24 @@ test('shared UXML analysis preserves established material, gap and restraint inp
     model(buildSketchAnalysisInput(prepareSourceImport('uxml',file,{verticalAxis:initial.verticalAxis})));
     assert.deepEqual(project(),previous);
   }finally{useAnalysisStore.setState(initial);}
+});
+test('PCF tee ports identify the one junction without guessing edited or ambiguous branch directions',()=>{
+  const source=prepareSourceImport('pcf',pcf);
+  const original=calc();
+  try{
+    const assembled=model(buildSketchAnalysisInput(source));
+    assert.deepEqual(Object.keys(assembled.nodes).filter(id=>assembled.nodes[id].type==='tee'),['N3']);
+    const topology=classifySolverTopology(assembled);
+    assert.equal(topology.route,'BRANCH_SCREENING');
+    assert.deepEqual(topology.branchDetails[0].mainSegmentIds,['S2','S3']);
+    assert.equal(topology.branchDetails[0].branchSegmentId,'S4');
+    const moved=structuredClone(assembled);
+    moved.nodes.N4.pos=[4300,50,0];
+    const rerouted=classifySolverTopology(moved);
+    assert.equal(rerouted.route,'BLOCKED');
+    assert.equal(rerouted.diagnostics[0].code,'BRANCH_JUNCTION_UNRESOLVED');
+    const four=prepareSourceImport('pcf',pcf.replace('BRANCH1-POINT 4150 150 0 80',
+      'BRANCH1-POINT 4150 150 0 80\n    BRANCH2-POINT 4150 -150 0 80'));
+    assert.ok(!Object.values(four.nodes).some(n=>n.type==='tee'));
+  }finally{useAnalysisStore.setState(original);}
 });

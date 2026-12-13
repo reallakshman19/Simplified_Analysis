@@ -118,3 +118,35 @@ test('project rules cross source imports, but row decisions do not',()=>{
    assert.equal(buildSupportReview(next)[0].conflict,true);
  }finally{useSketchStore.setState(sk);app.setSupportRules(app.supportRules);}
 });
+test('BM1 explicitly declared terminal anchors require review, then reach both solver contracts with six fixed DOFs',()=>{
+ const m=bm(),anchors=['S10','S150'].map(id=>review(m,id)[0]);
+ assert.equal(applyReviewedSupports(m,'Z').projected.length,0);
+ const initial=useAnalysisStore.getState();
+ try{
+  for(const row of anchors){
+   assert.deepEqual(row.declared,{kind:'ANCHOR',frame:'GLOBAL',direction:null});
+   assert.equal(m.nodes[row.nodeId].type,'free');
+   pick(m,row,'accept');
+  }
+  const input=buildSketchAnalysisInput(m);
+  initial.importFromSketcher(input.nodes,input.segments,input.settings);
+  const calc=useAnalysisStore.getState();
+  const model=build3DSimplifiedModelContract({...calc,verticalAxis:'Z'});
+  const deck=loadCaseInput(model,{verticalAxis:'Z',params:calc.params});
+  for(const row of anchors){
+   const held={x:true,y:true,z:true,rx:true,ry:true,rz:true};
+   assert.equal(calc.nodes[row.nodeId].type,'anchor');
+   assert.deepEqual(calc.nodes[row.nodeId].restraint,held);
+   assert.deepEqual(model.supports.find(s=>s.nodeId===row.nodeId).restraint,held);
+   assert.deepEqual(deck.geometry.nodes.find(n=>n.id===row.nodeId).meta.sketcherSupport.restraint,held);
+   assert.equal(calc.nodes[row.nodeId].gap_mm,null);
+   assert.equal(calc.nodes[row.nodeId].frictionFactor,null);
+   assert.ok(!calc.importDiagnostics.some(d=>d.code==='SOURCE_TERMINAL_RESTRAINT_UNRESOLVED'&&d.data.nodeId===row.nodeId));
+  }
+ }finally{useAnalysisStore.setState(initial);}
+ const row=anchors[0];
+ for(const patch of [{format:'pcf',declared:null},{declared:{...row.declared,referenceNode:'P2'}},{declared:{...row.declared,direction:'X'}},{declared:{...row.declared,unilateral:true}},{declared:{...row.declared,unilateral:'true'}}]){
+   assert.throws(()=>createSupportDecision({...row,...patch},'accept'),/explicit fixed global anchor/);
+ }
+ assert.throws(()=>createSupportDecision({...row,values:{gap:2}},'accept'),/contact properties/);
+});

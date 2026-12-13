@@ -737,9 +737,14 @@ export const useAnalysisStore = create((set, get) => ({
               });
           }
 
+          const reviewedFixedAnchor=node.supportType==='anchor'&&
+              node.meta?.supportMappingReceipts?.some(r=>r.kind==='ANCHOR')&&
+              ['x','y','z','rx','ry','rz'].every(axis=>node.restraint?.[axis]===true);
           nodes[id] = {
               pos: node.pos,
-              type: node.type || 'free',
+              // GC3D's anchor spans use the node's role, while frame inputs use
+              // supportType and restraint flags. Project the same reviewed law to both.
+              type: reviewedFixedAnchor?'anchor':node.type || 'free',
               label: node.label || id,
               support: node.support || null,
               frictionFactor: node.support?.frictionFactor ?? node.frictionFactor ?? null,

@@ -104,6 +104,7 @@ function prepareNativeSource(format,payload,verticalAxis){
       node.meta.sourceSupportEvidence=supportIds.map(id=>({recordId:id,name:id,attributes:components.get(id)?.attributes??{}}));
       for(const id of supportIds)stations.set(id,n.id);
     }
+    markPcfTeeJunctions(sketch);
     return finish(format,{...sketch,summary:geometry.summary,diagnostics,
       sourceModel:{schema:'pcf-source/v1',rawText:payload,sourceFrame:{coordinates:parsed.summary.sourceUnits.coordinates,verticalAxis:null},
         sourceUnits:parsed.summary.sourceUnits,links:[],
@@ -124,4 +125,29 @@ function finish(format,result){
   return {...result,sourceModel:{...result.sourceModel,importSchema:SOURCE_IMPORT_SCHEMA,format},
     summary:{...result.summary,sourceFormat:format,records:records.length,
       represented:records.filter(r=>r.entityIds.length).length,unrepresented:records.filter(r=>!r.entityIds.length).length}};
+}
+
+// Carry the junction identity from PCF's labelled ports into the Sketcher.
+function markPcfTeeJunctions(sketch){
+  const incident=new Map();
+  for(const span of sketch.segments)for(const id of [span.startNode,span.endNode]){
+    if(!incident.has(id))incident.set(id,[]);
+    incident.get(id).push(span);
+  }
+  for(const [id,node] of Object.entries(sketch.nodes)){
+    if(!node.meta?.sourceRoles?.includes('tee-origin'))continue;
+    const legs=incident.get(id)??[];
+    if(legs.length!==3)continue;
+    const owner=legs[0].properties.sourceComponentUid;
+    if(!owner||!legs.every(s=>s.properties.type==='TEE'&&s.properties.sourceComponentUid===owner))continue;
+    const ends=legs.map(s=>s.startNode===id?[s.properties.startRole,s.properties.endRole,s.id]:
+      [s.properties.endRole,s.properties.startRole,s.id]);
+    if(ends.some(([at])=>at!=='tee-origin'))continue;
+    const runStart=ends.find(([,role])=>role==='run-start');
+    const runEnd=ends.find(([,role])=>role==='run-end');
+    const branch=ends.find(([,role])=>/^branch-[1-3]$/.test(role));
+    if(!runStart||!runEnd||!branch)continue;
+    node.type='tee';
+    node.meta.pcfTeeJunction={sourceComponentUid:owner,runSegmentIds:[runStart[2],runEnd[2]],branchSegmentId:branch[2]};
+  }
 }

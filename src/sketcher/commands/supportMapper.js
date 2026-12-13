@@ -146,6 +146,14 @@ function checkedNumber(v,name){
   if(typeof v!=='number'||!Number.isFinite(v)||v<0)throw Error(name+' must be a finite non-negative number or blank.');
   return v;
 }
+const anchorFields=new Set(['kind','frame','direction','unilateral','gap','friction','stiffness']);
+function explicitlyFixedAnchor(row){
+  const source=row.declared;
+  // Authoritative six-DOF UXML record only. A vendor label or unknown
+  // companion property (for example a coupled reference node) is not this law.
+  return row.format==='uxml'&&source?.kind==='ANCHOR'&&source.frame==='GLOBAL'&&
+    source.direction==null&&(source.unilateral==null||source.unilateral===false)&&Object.keys(source).every(k=>anchorFields.has(k));
+}
 function proposal(row,override){
   if(!row.live)throw Error('Attach this source support to a live pipe before assigning it.');
   if(row.manual)throw Error('This station already has an assigned restraint. Review it in the node properties first.');
@@ -179,8 +187,10 @@ function proposal(row,override){
       throw Error('A guide/line stop must be a horizontal, cardinal two-way hold aligned with its proper pipe direction, without an unmodelled gap, friction, or stiffness.');
     supportType=k==='GUIDE'?'guide':'support';restraint[axis.toLowerCase()]=true;
   }else if(k==='ANCHOR'){
-    if(gap_mm>0||frictionFactor>0||stiffness!==null||!override&&row.declared)throw Error('Use an explicit override for a fully fixed anchor without separate contact properties.');
-    if(!override)throw Error('A recognized anchor label alone does not define six fixed axes. Confirm with an override.');
+    if(gap_mm>0||frictionFactor>0||stiffness!==null)
+      throw Error('This anchor has separate contact properties that the fixed-anchor law cannot represent.');
+    if(!override&&!explicitlyFixedAnchor(row))
+      throw Error('Only an explicit fixed global anchor can be accepted directly. Review other anchor evidence and use an override if six fixed axes are intended.');
     supportType='anchor';for(const f of flags)restraint[f]=true;
   }else if(k==='SPRING'){
     if(!override||!(stiffness>0)||gap_mm!==null||frictionFactor!==null)throw Error('Specify an explicit positive vertical spring rate without a gap or friction.');
