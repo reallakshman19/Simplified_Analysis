@@ -133,8 +133,9 @@ export function codeResults(run, setup) {
     const ratios = rows.map((r) => r.ratio).filter(Number.isFinite);
     out.push({ id, label, rows, maxRatio: ratios.length === rows.length ? Math.max(...ratios) : null });
   };
-  add('SUS', 'SUS: S_L vs Sh', run.results?.cases?.SUS?.members);
-  add('EXP', 'EXP: S_E vs S_A', run.results?.ranges?.EXP?.members);
-  add('OCC', 'OCC: S_L vs 1.33 Sh', run.results?.cases?.OCC?.members);
+  const contactOk=id=>run.results?.cases?.[id]?.frame?.results?.contactConverged!==false;
+  if(contactOk('SUS'))add('SUS', 'SUS: S_L vs Sh', run.results?.cases?.SUS?.members);
+  if(contactOk('SUS')&&contactOk('OPE'))add('EXP', 'EXP: S_E vs S_A', run.results?.ranges?.EXP?.members);
+  if(contactOk('OCC'))add('OCC', 'OCC: S_L vs 1.33 Sh', run.results?.cases?.OCC?.members);
   return out;
 }

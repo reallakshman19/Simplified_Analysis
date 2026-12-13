@@ -35,7 +35,7 @@ test('drafted route: one connected route, corners kept sharp, supports cut the p
   assert.equal(at(g, 6000, 2000, 0).restraint, 'GUIDE');
   assert.equal(at(g, 6000, 4000, 3000).restraint, 'ANCHOR');
   assert.equal(at(g, 6000, 0, 0).restraint, 'FREE');
-  assert.deepEqual(notes, ['2 elbow(s) drawn over a pipe corner: 3D Calc makes its own bend at each corner.']);
+  assert.deepEqual(notes, ['2 elbow(s) drawn over a pipe corner: tangent evidence retained separately from the straight route.']);
 });
 
 test('PCF-style scene: inline parts, tee branch, elbow legs, line stop, rest gap', () => {

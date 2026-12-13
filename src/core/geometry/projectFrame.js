@@ -79,6 +79,9 @@ export function rotateSourceProjection(result,orientation){
       const mapped=i<0?key:(rotational?'r':'')+keys[orientation.columns[i].findIndex(Boolean)];
       return [mapped,value];
     }));
+    if(meta.uxmlElbows)meta.uxmlElbows=meta.uxmlElbows.map(e=>({...e,corner:mapPoint(e.corner,orientation),
+      tangents:e.tangents.map(p=>mapPoint(p,orientation)),
+    }));
     if(meta.uxmlSupportRecords)meta.uxmlSupportRecords=meta.uxmlSupportRecords.map(r=>mappedRows(r,orientation));
     if(meta.sourceSupportEvidence)meta.sourceSupportEvidence=meta.sourceSupportEvidence.map(r=>r.frame
       ?{...r,frame:Object.fromEntries(keys.map(k=>[k,mapPoint(r.frame[k],orientation)]))}:r);

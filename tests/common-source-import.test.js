@@ -172,3 +172,37 @@ test('BM1 case 1 attaches distinct member load inputs without replacing them wit
     assert.ok(invalid.diagnostics.some(d=>d.message.includes('TEMPERATURE-1')));
   }finally{useAnalysisStore.setState(initial);}
 });
+
+test('BM1 uses both witnessed elbow tangencies and settles coupled sustained friction without changing its laws',async()=>{
+  const {loadCaseInput,solvePcdLoadCases}=await import('../src/3d-analysis/solvers/pcdLoadCases.js');
+  const {build3DSimplifiedModelContract}=await import('../src/3d-analysis/model/3dSimplifiedModelContract.js');
+  const {buildSupportReview,createSupportDecision}=await import('../src/sketcher/commands/supportMapper.js');
+  const source=prepareSourceImport('uxml',bm1),initial=calc();
+  try{
+    source.sourceModel.supportMapping={rules:[],decisions:Object.fromEntries(buildSupportReview(source).map(row=>[row.key,createSupportDecision(row,'accept')]))};
+    const calcModel=model(buildSketchAnalysisInput(source)),prepared=build3DSimplifiedModelContract(calcModel);
+    const options={useMemberProcess:true,params:{...calcModel.params,installTemp_F:69.8}};
+    const deck=loadCaseInput(prepared,options);
+    const arcs=deck.geometry.segments.filter(s=>s.meta.elbow);
+    assert.deepEqual(arcs.map(s=>s.meta.elbow.sourceElbowId),['BEND-50','BEND-60']);
+    assert.deepEqual(arcs.map(s=>s.meta.pressure.internalMPa),[2.15,2.1]);
+    for(const s of arcs)assert.ok(Math.abs(s.meta.elbow.radius_mm-457.199982)<1e-5);
+    const tampered=structuredClone(prepared);
+    tampered.nodes.U3.raw.rawProperties.sketcherSourceMeta.uxmlElbows[0].tangents[0][1]+=3;
+    assert.deepEqual(loadCaseInput(tampered,options).geometry.segments.filter(s=>s.meta.elbow).map(s=>s.meta.elbow.sourceElbowId),['BEND-60']);
+    const result=solvePcdLoadCases(prepared,options);
+    const sustained=result.cases.find(c=>c.id==='SUS');
+    assert.equal(sustained.contact.converged,true);
+    assert.ok(sustained.contact.iterations>80);
+    assert.ok(sustained.contact.iterationBudget<=320);
+    assert.equal(result.softRotationSprings,false);
+    for(const id of ['U5','U6']){
+      const s=sustained.contact.states.find(x=>x.nodeId===id);
+      assert.equal(s.mode,'SLIP');
+      assert.ok(Math.abs(s.frictionLimit_N-0.3*s.normalReaction_N)<1e-7);
+      assert.ok(Math.abs(Math.hypot(...s.friction_N)-s.frictionLimit_N)<1e-5);
+      assert.ok(s.friction_N.reduce((a,x,i)=>a+x*s.slip_mm[i],0)<0);
+    }
+    assert.ok(sustained.contact.equilibriumResidualN<0.001);
+  }finally{useAnalysisStore.setState(initial);}
+});

@@ -85,10 +85,17 @@ export function loadCaseInput(model = {}, { verticalAxis = 'Z', params = {}, mov
     })};
     notes.push('PCD case uses imported per-member T1/P1, project installation temperature and PCD material curves; no global operating temperature or pressure was substituted.');
   }
+  const sourceElbows=new Map();
+  if(useMemberProcess)for(const [id,n] of Object.entries(model.nodes??{})){
+    const raw=n.raw?.rawProperties?.sketcherSourceMeta?.uxmlElbows;
+    if(raw?.length)sourceElbows.set(input.find(id),[...(sourceElbows.get(input.find(id))??[]),...raw]);
+  }
   if (elbows !== 'CHORDS') {
     // A corner with a support, movement or point mass stays sharp (S6c, pcdArcs.js).
     const keep = new Set(nodes.filter((n) => Object.values(n.meta.sketcherSupport?.restraint || {}).some(Boolean) || n.meta.springs || n.meta.massKg > 0 || nodeOverrides[n.id]).map((n) => n.id));
-    const arcs = elbowArcs(geometry, { keep, fitting: model.fittingData || {} });
+    const arcs = elbowArcs(geometry, { keep, fitting: model.fittingData || {},
+      sourceElbows:useMemberProcess?sourceElbows:null,installationF:params.installTemp_F });
+    if(useMemberProcess&&sourceElbows.size===0)notes.push('No declared elbow tangents loaded. The source member case keeps sharp corners; reimport UXML to recover any available elbow evidence.');
     ({ geometry, corners } = arcs);
     notes.push(...arcs.notes);
   }
@@ -98,11 +105,15 @@ export function loadCaseInput(model = {}, { verticalAxis = 'Z', params = {}, mov
   return { ...built, geometry: setup.geometry, ranges: setup.ranges, baseSettings: { ...baseSettings, ...setup.settings }, setup };
 }
 
-function runCases(input, softAt = []) {
+const contactConverged=frame=>frame?.results?.contactConverged!==false;
+const CONTACT_RETRY_BUDGETS=[160,320];
+
+function runCases(input, softAt = [], retry = {}) {
   const springs = { rx: SOFT_ROTATION_NMM_PER_RAD, ry: SOFT_ROTATION_NMM_PER_RAD, rz: SOFT_ROTATION_NMM_PER_RAD };
   const nodeOverrides = { ...input.baseSettings.nodeOverrides };
   for (const id of softAt) nodeOverrides[id] = { ...nodeOverrides[id], springs };
-  return runPcdSolver(input.solverId, { geometry: input.geometry, cases: input.cases, ranges: input.ranges, baseSettings: { ...input.baseSettings, nodeOverrides } });
+  const cases=input.cases.map(c=>retry[c.id]?{...c,settings:{...c.settings,contactMaxIterations:retry[c.id]}}:c);
+  return runPcdSolver(input.solverId, { geometry: input.geometry, cases, ranges: input.ranges, baseSettings: { ...input.baseSettings, nodeOverrides } });
 }
 
 // Load cases reports freeResidualMax; Flexibility (PCD) reports its equilibrium residual in diagnostics.
@@ -136,24 +147,62 @@ export function solvePcdLoadCases(model = {}, options = {}) {
     const failed = input.cases.map((c) => run.results?.cases?.[c.id]).find((c) => !solvedCase(c, tolN));
     return { ...out, message: `The ${failed?.id ?? 'load'} case could not be solved: ${failed?.warnings?.at(-1) ?? failed?.frame?.warnings?.at(-1) ?? 'the pipe may be free to move; check the supports.'}` };
   }
+  let retry={};
+  if(input.solverId==='piping-load-cases'&&[...input.contactSupports.values()].some(s=>s.frictionFactor>0)){
+    for(const budget of CONTACT_RETRY_BUDGETS){
+      const unsettled=input.cases.filter(c=>!contactConverged(run.results.cases[c.id]?.frame));
+      if(!unsettled.length)break;
+      const trial={...retry,...Object.fromEntries(unsettled.map(c=>[c.id,budget]))};
+      const candidate=runCases(input,soft?input.supportedIds:[],trial);
+      if(!allSolved(candidate))break;
+      retry=trial;
+      run=candidate;
+    }
+  }
   if (soft) out.notes.push('The supports alone let the pipe spin about its own axis, so a very soft rotation spring (1 N·m/rad) was added at each support.');
   for (const c of input.cases) {
     const frame = run.results.cases[c.id].frame;
-    if (frame.results.contactConverged === false) out.notes.push(`${c.id}: the contact states did not settle; treat its loads with care.`);
-    const sections = options.flangeIds ? { sections: memberSections(frame.results, options.flangeIds) } : {}; // S8a flange check
+    const settled=contactConverged(frame);
+    const states=frame.results.contact?.records??Object.values(frame.results.contactResults??{});
+    const contact=typeof frame.results.contactConverged==='boolean'?{
+      converged:settled,iterations:frame.results.contact?.iterations??frame.results.contactIterations??null,
+      iterationBudget:retry[c.id]??80,equilibriumResidualN:residualOf(frame.results),
+      states:settled?states.map(s=>({nodeId:s.nodeId,mode:s.mode,normalReaction_N:s.normalReactionN,
+        frictionLimit_N:s.frictionLimitN,friction_N:s.frictionGlobalN,slip_mm:s.slipGlobalMm})):[],
+    }:null;
+    if(!settled)out.notes.push(c.id+': contact did not converge; reactions, movements and dependent stresses were withheld.');
+    else if(retry[c.id])out.notes.push(c.id+': unchanged contact laws and tolerances converged after extending the iteration budget to '+retry[c.id]+'.');
+    const sections = settled&&options.flangeIds ? { sections: memberSections(frame.results, options.flangeIds) } : {}; // S8a flange check
     if(input.useMemberProcess){
       (out.memberProcess??={installation_F:options.params.installTemp_F,caseInputs:{}}).caseInputs[c.id]=Object.entries(frame.results.elementResults??{}).map(([memberId,result])=>({
         memberId,operating_F:result.propertyTrace?.operatingF??null,pressure_MPa:result.pressure?.internalMPa??null,
         thermalStrain:result.thermalStrain??null,
       }));
     }
-    out.cases.push({ id: c.id, label: CASE_LABELS[c.id], status: frame.status, rows: caseRows(model, input, frame), nodeDisplacements: displacements(model, input, frame), ...sections });
+    out.cases.push({id:c.id,label:CASE_LABELS[c.id],status:frame.status,
+      ...(contact?{contact}:{}),rows:settled?caseRows(model,input,frame):[],
+      nodeDisplacements:settled?displacements(model,input,frame):{},...sections,
+    });
   }
-  const sus = run.results.cases.SUS.frame.results.nodeResults, ope = run.results.cases.OPE.frame.results.nodeResults;
-  for (const s of model.supports || []) {
+  const cold=run.results.cases.SUS.frame,hot=run.results.cases.OPE.frame;
+  const sus=cold.results.nodeResults,ope=hot.results.nodeResults;
+  if(contactConverged(hot))for (const s of model.supports || []) {
     if (lower(s.type) !== 'anchor') continue;
-    const id = input.find(s.nodeId);
-    out.anchors[s.nodeId] = { operating: loadOnAnchor(ope[id].reaction), heat: loadOnAnchor(ope[id].reaction.map((x, i) => x - sus[id].reaction[i])) };
+    const id=input.find(s.nodeId);
+    out.anchors[s.nodeId]={operating:loadOnAnchor(ope[id].reaction),
+      ...(contactConverged(cold)?{heat:loadOnAnchor(ope[id].reaction.map((x,i)=>x-sus[id].reaction[i]))}:{}),
+    };
+  }
+  if(input.useMemberProcess&&out.memberProcess){
+    out.memberProcess.solverKnownGravityWeight_N=[...input.geometry.segments,...input.geometry.nodes]
+      .reduce((mass,item)=>mass+(item.meta.massKg??0),0)*G_MM_S2/1000;
+    out.memberProcess.elbows=input.geometry.segments.filter(s=>s.meta.elbow?.sourceElbowId)
+      .map(s=>({id:s.meta.elbow.sourceElbowId,solverMemberId:s.id,radius_mm:s.meta.elbow.radius_mm,
+        angle_deg:s.meta.elbow.angle_deg,tangentNodeIds:[s.startNodeId,s.endNodeId],pressure_MPa:s.meta.pressure.internalMPa,
+        operating_F:s.meta.tOperate,arcMass_kg:s.meta.massKg,
+      }));
+    if(out.memberProcess.elbows.length)
+      out.notes.push('Support-load weight rows show the original route pieces. The PCD frame removes tangent cutbacks and uses each physical source arc; the exported result lists its actual known gravity weight separately.');
   }
   out.code = codeResults(run, input.setup);
   return { ...out, status: out.cases.every((c) => c.status === 'CALCULATED') ? 'CALCULATED' : 'PARTIAL', basis: 'LOAD_CASES_PCD_OPE', E_MPa: input.useMemberProcess?null:input.E_MPa, thermalStrain: input.useMemberProcess?null:input.thermalStrain, softRotationSprings: soft };

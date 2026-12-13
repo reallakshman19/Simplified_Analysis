@@ -230,7 +230,7 @@ export function create3DSimplifiedReport({
       importedMemberProcess:(model.segments??[]).filter(s=>s.sourceProcess).map(s=>({memberId:s.id,...s.sourceProcess})),
     }:{}),
     ...(supportLoads?.loadCases?.memberProcess?{appliedMemberProcess:supportLoads.loadCases.memberProcess,
-      memberProcessCases:supportLoads.loadCases.cases.map(({id,status,rows,nodeDisplacements})=>({id,status,rows,nodeDisplacements})),
+      memberProcessCases:supportLoads.loadCases.cases.map(({id,status,rows,nodeDisplacements,contact})=>({id,status,rows,nodeDisplacements,contact})),
     }:{}),
     assumptions: supportLoads?.assumptions || [],
 

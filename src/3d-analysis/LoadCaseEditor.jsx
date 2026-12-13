@@ -84,7 +84,7 @@ export default function LoadCaseEditor({ isSI }) {
           <label className="flex items-center gap-1.5 ml-auto">
             <span className="ws-label">Elbows in Load cases (PCD)</span>
             <select data-testid="3d-simplified-case-elbows" className="ws-select py-1 px-1" value={loadCases?.elbows ?? 'ARCS'} onChange={(e) => edit({ elbows: e.target.value })}>
-              <option value="ARCS">LR elbow arcs (R = 1.5 NPS)</option>
+              <option value="ARCS">{loadCases?.useMemberProcess?'Declared source elbow arcs':'LR elbow arcs (R = 1.5 NPS)'}</option>
               <option value="CHORDS">Sharp corners (chords)</option>
             </select>
           </label>

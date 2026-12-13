@@ -95,7 +95,7 @@ export function uxmlToCanonical(text, { verticalAxis = 'Z', graph: parsedGraph }
   const host = (p) => { for (const pc of pipePieces) { const t = onPiece(p, pc.a, pc.b); if (t !== null) return { pc, t }; } return null; };
   const isPipeEnd = (p) => pipePieces.some((pc) => dist(p, pc.a) <= TOL_MM || dist(p, pc.b) <= TOL_MM);
   const cut = (p, roles = []) => { const h = host(p); if (h) h.pc.cuts.push(h.t); if (roles.length) roleAt.push({ p, roles }); return h; };
-  const roleAt = [];
+  const roleAt = [],overlaidElbows=[];
   const supportPoints = [];
 
   for (const c of graph.components || []) {
@@ -109,7 +109,16 @@ export function uxmlToCanonical(text, { verticalAxis = 'Z', graph: parsedGraph }
     }
     if (SKIP.has(type)) { notes.unused.set(type, (notes.unused.get(type) || 0) + 1); continue; }
     if (ELBOWS.has(type)) {
-      if (p.CP && isPipeEnd(p.CP)) { notes.overlaidElbows += 1; continue; }
+      if (p.CP && isPipeEnd(p.CP)) {
+        notes.overlaidElbows += 1;
+        if(p.EP1&&p.EP2){
+          const size=sectionOf(c);
+          overlaidElbows.push({sourceId:c.id,corner:p.CP,tangents:[p.EP1,p.EP2],
+            pipe:{od_mm:size.od_mm,wall_mm:size.wall_mm,material:size.material},
+            process:uxmlProcessProperties(c,false).properties.sourceProcess??null});
+        }
+        continue;
+      }
       if (p.EP1 && p.EP2 && p.CP) { piece(p.EP1, p.CP, c, 'ELBOW'); piece(p.CP, p.EP2, c, 'ELBOW'); roleAt.push({ p: p.CP, roles: ['centre-point'] }); continue; }
     }
     if (TEES.has(type) && p.CP) {
@@ -175,6 +184,11 @@ export function uxmlToCanonical(text, { verticalAxis = 'Z', graph: parsedGraph }
   }
   for (const { p, roles } of roleAt) { const n = nodes.find((x) => dist(x.p, p) <= TOL_MM); if (n) roles.forEach((r) => n.roles.add(r)); }
 
+  for(const elbow of overlaidElbows){
+    const n=nodes.find(x=>dist(x.p,elbow.corner)<=TOL_MM);
+    if(n)(n.uxmlElbows??=[]).push(elbow);
+  }
+
   // 3. Supports on the nodes they cut.
   const supportExtras = {};
   const sourceRestraints = [];
@@ -201,6 +215,7 @@ export function uxmlToCanonical(text, { verticalAxis = 'Z', graph: parsedGraph }
     meta: {
       sketcherType: n.support?.sketcherType ?? (n.roles.has('tee-origin') ? 'tee' : 'free'),
       sourceRoles: [...n.roles],
+      ...(n.uxmlElbows?{uxmlElbows:n.uxmlElbows}:{}),
       ...(n.uxmlSupportRecords ? {uxmlSupportRecords:n.uxmlSupportRecords} : {}),
       ...(n.support ? { sketcherSupport: { supportType: n.support.sketcherType, supportTag: n.support.name, restraint: n.support.lineStopOnly?{x:false,y:false,z:false,...n.support.flags}:n.support.flags, ...(n.support.gap_mm!==null?{gap_mm:n.support.gap_mm}:{}) }, supportComponentUids: [n.support.name] } : {}),
     },
@@ -208,7 +223,7 @@ export function uxmlToCanonical(text, { verticalAxis = 'Z', graph: parsedGraph }
   const out = [];
   if (notes.missingSchedule.size) out.push(`No schedule in the file for ${notes.missingSchedule.size} part(s); STD was used. Check the wall in Properties.`);
   if (notes.missingSize.size) out.push(`No pipe size found for ${notes.missingSize.size} part(s): ${[...notes.missingSize].slice(0, 5).join(', ')}.`);
-  if (notes.overlaidElbows) out.push(`${notes.overlaidElbows} elbow(s) drawn over a pipe corner: 3D Calc makes its own bend at each corner.`);
+  if (notes.overlaidElbows) out.push(`${notes.overlaidElbows} elbow(s) drawn over a pipe corner: tangent evidence retained separately from the straight route.`);
   for (const [type, n] of notes.unused) out.push(`${n} ${type} part(s) not used by 3D Calc.`);
   out.push(...notes.text);
   const geometry = {
