@@ -22,7 +22,7 @@ export default function CodeStressTable({ code }) {
             {c.id} <span className={ratioClass(c.maxRatio)}>{num(c.maxRatio, 2)}</span>
           </button>
         ))}
-        <span className="text-slate-400 ml-1">{current.label}</span>
+        <span className="text-slate-400 ml-1">{current.label}{current.codeEdition?' · '+current.codeEdition:''}</span>
       </div>
       <div className="ws-table-wrap max-h-52">
         <table className="ws-table">
@@ -30,6 +30,7 @@ export default function CodeStressTable({ code }) {
             <tr>
               <th className="ws-th">Member</th>
               <th className="ws-th">Stress MPa</th>
+              <th className="ws-th" title="Distance along the solved member from its start">Station mm</th>
               <th className="ws-th">Allowable MPa</th>
               <th className="ws-th">Ratio</th>
               <th className="ws-th" title="Stress intensification used (in-plane = out-of-plane)">SIF</th>
@@ -41,6 +42,7 @@ export default function CodeStressTable({ code }) {
               <tr key={r.segmentId} data-testid={`3d-simplified-code-row-${current.id}-${r.segmentId}`}>
                 <td className="ws-td font-mono text-sky-300" title={`${r.equation}; at ${num(r.position_mm, 0)} mm from its start`}>{r.segmentId}</td>
                 <td className="ws-td font-mono">{num(r.stress_MPa)}</td>
+                <td className="ws-td font-mono" title={r.meshMemberId??''}>{num(r.position_mm)}</td>
                 <td className="ws-td font-mono">{num(r.allowable_MPa)}</td>
                 <td className={`ws-td font-mono ${ratioClass(r.ratio)}`} data-testid={`3d-simplified-code-ratio-${current.id}-${r.segmentId}`}>{num(r.ratio, 2)}</td>
                 <td className="ws-td font-mono">{num(r.sif, 2)}</td>
@@ -50,7 +52,7 @@ export default function CodeStressTable({ code }) {
           </tbody>
         </table>
       </div>
-      <p className="m-0 text-[10px] text-slate-400 leading-snug">ASME B31.3-2022 eq. (23a–d) and (17), evaluated by PipeComponentData on the solved cases. Each corner with two pipes is a B16.9 long-radius elbow arc (R = 1.5 NPS) with App D flexibility k and SIF on the arc; straight pipe has i = 1. A corner kept sharp (a support on it, a tee, or Sharp corners chosen) puts the SIF on the 1.5 OD next to it. Each row is the member's worst piece.</p>
+      <p className="m-0 text-[10px] text-slate-400 leading-snug">ASME B31.3-2022 eq. (23a–d) and (17), evaluated by PipeComponentData on the solved cases. Stations follow the solved member geometry, including the full arc length of a bend. Each row is the governing result for that member, not necessarily an endpoint.</p>
     </div>
   );
 }

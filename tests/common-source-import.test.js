@@ -190,7 +190,20 @@ test('BM1 uses both witnessed elbow tangencies and settles coupled sustained fri
     const tampered=structuredClone(prepared);
     tampered.nodes.U3.raw.rawProperties.sketcherSourceMeta.uxmlElbows[0].tangents[0][1]+=3;
     assert.deepEqual(loadCaseInput(tampered,options).geometry.segments.filter(s=>s.meta.elbow).map(s=>s.meta.elbow.sourceElbowId),['BEND-60']);
-    const result=solvePcdLoadCases(prepared,options);
+    const result=solvePcdLoadCases(prepared,{...options,code:{edition:'ASME B31.3-2022',source:'',corrosion_mm:1}});
+    const audit=result.stationAudit;
+    assert.equal(audit.codeEdition,'ASME B31.3-2022');
+    for(const c of audit.cases){
+      const bend=c.rows.filter(r=>r.sourceId==='BEND-50');
+      assert.equal(bend.length,36);
+      assert.equal(bend[0].station_mm,0);
+      assert.ok(Math.abs(bend.at(-1).station_mm-457.199982*Math.PI/2)<1e-6);
+      assert.ok(bend.at(-1).moment_Nm.every(Number.isFinite));
+      const mid=bend.filter(r=>Math.abs(r.station_mm-457.199982*Math.PI/4)<1e-6);
+      assert.equal(mid.length,2,'both side stations kept separately');
+    }
+    const piece=result.code.find(c=>c.id==='SUS').rows.find(r=>r.segmentId==='elbow U3').pieces.at(-1);
+    assert.ok(piece.position_mm>650,'last elbow mesh piece station is not reported in its first interval');
     const sustained=result.cases.find(c=>c.id==='SUS');
     assert.equal(sustained.contact.converged,true);
     assert.ok(sustained.contact.iterations>80);
@@ -205,4 +218,12 @@ test('BM1 uses both witnessed elbow tangencies and settles coupled sustained fri
     }
     assert.ok(sustained.contact.equilibriumResidualN<0.001);
   }finally{useAnalysisStore.setState(initial);}
+});
+
+test('solver station map handles reversed subpieces and refuses an unknown distance',async()=>{
+ const {stationMm}=await import('../src/3d-analysis/solvers/pcdStationAudit.js');
+ assert.equal(stationMm({start:100,end:140,length:38,reversed:true},0),140);
+ assert.equal(stationMm({start:100,end:140,length:38,reversed:true},38),100);
+ assert.equal(stationMm({start:100,end:140,length:38,reversed:false},42),null);
+ assert.equal(stationMm(null,0),null);
 });

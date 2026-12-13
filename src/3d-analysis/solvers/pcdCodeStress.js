@@ -18,6 +18,7 @@
  * model member shows its governing piece.
  */
 import { getSIFData } from '../GC3DSIFEngine.js';
+import {stationOwners,stationMm} from './pcdStationAudit.js';
 
 const MM_PER_IN = 25.4;
 const BEND_COS = Math.cos((179 * Math.PI) / 180); // two pipes within 1° of straight are a straight run
@@ -104,15 +105,16 @@ const KEEP_WARNING = (w) => !/^Incomplete load basis/u.test(w);
 const worse = (p, q) => (Number.isFinite(p.ratio) && Number.isFinite(q.ratio) ? q.ratio > p.ratio : q.stress_MPa > p.stress_MPa);
 
 /** One row per model member: its governing piece (bend zone or straight part), with every piece kept. */
-function rowsOf(members, setup) {
-  const bySegment = new Map();
+function rowsOf(members, setup, frame) {
+  const bySegment = new Map(),stations=stationOwners(frame);
   for (const [id, m] of Object.entries(members || {})) {
     // PCD meshes an elbow arc into pieces named <arc id>::arc:<n>; they all belong to the elbow.
     const piece = setup.pieceOf[id] ?? setup.pieceOf[id.split('::')[0]], c = m?.codeStress;
     if (!piece || !c) continue;
+    const local=stationMm(stations.get(id),c.positionMm);
     const p = {
-      zone: piece.zone, stress_MPa: c.stressMPa, allowable_MPa: c.allowableMPa, ratio: c.ratio, equation: c.equation,
-      position_mm: piece.offset_mm + (c.positionMm ?? 0), sif: c.factors ? Math.max(c.factors.inPlane, c.factors.outOfPlane) : null,
+      zone: piece.zone, stress_MPa: c.stressMPa,codeEdition:c.edition,meshMemberId:id,sectionBasis:c.sectionBasis??null, allowable_MPa: c.allowableMPa, ratio: c.ratio, equation: c.equation,
+      position_mm:local==null?null:piece.offset_mm+local, sif: c.factors ? Math.max(c.factors.inPlane, c.factors.outOfPlane) : null,
       note: piece.note, warnings: (c.warnings || []).filter(KEEP_WARNING),
     };
     bySegment.set(piece.segmentId, [...(bySegment.get(piece.segmentId) || []), p]);
@@ -127,15 +129,15 @@ function rowsOf(members, setup) {
 export function codeResults(run, setup) {
   if (!setup) return null;
   const out = [];
-  const add = (id, label, members) => {
-    const rows = rowsOf(members, setup);
+  const add = (id, label, members,frame) => {
+    const rows = rowsOf(members,setup,frame);
     if (!rows.length) return;
     const ratios = rows.map((r) => r.ratio).filter(Number.isFinite);
-    out.push({ id, label, rows, maxRatio: ratios.length === rows.length ? Math.max(...ratios) : null });
+    out.push({ id, label, codeEdition:rows[0]?.codeEdition??null, rows, maxRatio: ratios.length === rows.length ? Math.max(...ratios) : null });
   };
   const contactOk=id=>run.results?.cases?.[id]?.frame?.results?.contactConverged!==false;
-  if(contactOk('SUS'))add('SUS', 'SUS: S_L vs Sh', run.results?.cases?.SUS?.members);
-  if(contactOk('SUS')&&contactOk('OPE'))add('EXP', 'EXP: S_E vs S_A', run.results?.ranges?.EXP?.members);
-  if(contactOk('OCC'))add('OCC', 'OCC: S_L vs 1.33 Sh', run.results?.cases?.OCC?.members);
+  if(contactOk('SUS'))add('SUS', 'SUS: S_L vs Sh', run.results?.cases?.SUS?.members,run.results?.cases?.SUS?.frame);
+  if(contactOk('SUS')&&contactOk('OPE'))add('EXP', 'EXP: S_E vs S_A', run.results?.ranges?.EXP?.members,run.results?.cases?.OPE?.frame);
+  if(contactOk('OCC'))add('OCC', 'OCC: S_L vs 1.33 Sh', run.results?.cases?.OCC?.members,run.results?.cases?.OCC?.frame);
   return out;
 }

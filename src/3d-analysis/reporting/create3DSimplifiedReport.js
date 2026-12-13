@@ -181,8 +181,9 @@ export function create3DSimplifiedReport({
     // Stress method "B31.3 code stress (Load cases, PCD)" (owner 2026-12-11): the worst row per category.
     ...(codeStress?.code?.length ? {
       codeStressTable: codeStress.code.map((c) => ({
-        id: c.id, label: c.label, maxRatio: c.maxRatio,
-        rows: c.rows.map((r) => ({ segmentId: r.segmentId, zone: r.zone, stress_MPa: r.stress_MPa, allowable_MPa: r.allowable_MPa, ratio: r.ratio, sif: r.sif })),
+        id: c.id, label: c.label, codeEdition:c.codeEdition??null,maxRatio: c.maxRatio,
+        rows: c.rows.map((r) => ({ segmentId: r.segmentId, zone: r.zone, stress_MPa: r.stress_MPa, allowable_MPa: r.allowable_MPa, ratio: r.ratio, sif: r.sif, position_mm:r.position_mm??null,
+          meshMemberId:r.meshMemberId??null,sectionBasis:r.sectionBasis??null})),
       })),
     } : {}),
 
@@ -229,6 +230,7 @@ export function create3DSimplifiedReport({
     ...((model?.segments??[]).some(s=>s.sourceProcess)?{
       importedMemberProcess:(model.segments??[]).filter(s=>s.sourceProcess).map(s=>({memberId:s.id,...s.sourceProcess})),
     }:{}),
+    ...(supportLoads?.loadCases?.stationAudit?{stressStationAudit:supportLoads.loadCases.stationAudit}:{}),
     ...(supportLoads?.loadCases?.memberProcess?{appliedMemberProcess:supportLoads.loadCases.memberProcess,
       memberProcessCases:supportLoads.loadCases.cases.map(({id,status,rows,nodeDisplacements,contact})=>({id,status,rows,nodeDisplacements,contact})),
     }:{}),

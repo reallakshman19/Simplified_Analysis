@@ -21,6 +21,7 @@ import { runPcdSolver } from '../../core/pcd/pcdApi.js';
 import { frameInput } from './frameSupportLoads.js';
 import { loadOnAnchor } from './nozzleFrameLoads.js';
 import { codeSetup, codeResults } from './pcdCodeStress.js';
+import {pcdStationAudit} from './pcdStationAudit.js';
 import { elbowArcs } from './pcdArcs.js';
 import { caseRows, displacements, memberSections } from './pcdLoadCaseRows.js';
 
@@ -205,5 +206,6 @@ export function solvePcdLoadCases(model = {}, options = {}) {
       out.notes.push('Support-load weight rows show the original route pieces. The PCD frame removes tangent cutbacks and uses each physical source arc; the exported result lists its actual known gravity weight separately.');
   }
   out.code = codeResults(run, input.setup);
+  if(input.useMemberProcess&&input.setup)out.stationAudit=pcdStationAudit(run,input,options.code?.edition);
   return { ...out, status: out.cases.every((c) => c.status === 'CALCULATED') ? 'CALCULATED' : 'PARTIAL', basis: 'LOAD_CASES_PCD_OPE', E_MPa: input.useMemberProcess?null:input.E_MPa, thermalStrain: input.useMemberProcess?null:input.thermalStrain, softRotationSprings: soft };
 }
