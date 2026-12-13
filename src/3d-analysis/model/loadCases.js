@@ -49,8 +49,8 @@ export function normalizeLoadCases(raw, notes = []) {
   const elbows = ELBOW_MODELS.includes(raw.elbows) ? raw.elbows : DEFAULT_LOAD_CASES.elbows;
   return { install: install && operating ? install : null, operating: install && operating ? operating : null, pressure, occasional, elbows,
     ...(raw.useMemberProcess===true?{useMemberProcess:true}:{}),
-    ...(raw.sourceMechanics?{sourceMechanics:normalizeSourceMechanics(raw.sourceMechanics,notes)}:{}),
     ...(raw.componentStiffnessChoices?{componentStiffnessChoices:normalizeStiffnessChoices(raw.componentStiffnessChoices,notes)}:{}),
+    ...(raw.sourceMechanics?{sourceMechanics:normalizeSourceMechanics(raw.sourceMechanics,notes)}:{}),
   };
 }
 
@@ -92,13 +92,12 @@ export function caseList(params = {}, loadCases = DEFAULT_LOAD_CASES) {
  * loadCases and, when a temperature changed, the params the methods read (else null).
  */
 export function applyLoadCaseEdit(params, loadCases, patch = {}, preferUnit = 'F') {
-  const next = { ...DEFAULT_LOAD_CASES, ...loadCases };
-  if(typeof patch.useMemberProcess==='boolean'){
-    if(patch.useMemberProcess)next.useMemberProcess=true;
-    else delete next.useMemberProcess;
-  }
-  if(patch.componentStiffnessChoices)next.componentStiffnessChoices=normalizeStiffnessChoices(patch.componentStiffnessChoices);
-  if (patch.sourceMechanics) next.sourceMechanics=normalizeSourceMechanics(patch.sourceMechanics);
+  const {sourceMechanics, componentStiffnessChoices, useMemberProcess, ...previous} = loadCases??{};
+  const next = { ...DEFAULT_LOAD_CASES, ...previous };
+  if((patch.useMemberProcess??useMemberProcess)===true)next.useMemberProcess=true;
+  if(patch.componentStiffnessChoices||componentStiffnessChoices)
+    next.componentStiffnessChoices=patch.componentStiffnessChoices?normalizeStiffnessChoices(patch.componentStiffnessChoices):componentStiffnessChoices;
+  if (patch.sourceMechanics||sourceMechanics) next.sourceMechanics=normalizeSourceMechanics(patch.sourceMechanics??sourceMechanics);
   if (patch.pressure) next.pressure = { ...next.pressure, ...patch.pressure };
   if (patch.occasional) next.occasional = { ...next.occasional, ...patch.occasional };
   if (ELBOW_MODELS.includes(patch.elbows)) next.elbows = patch.elbows;

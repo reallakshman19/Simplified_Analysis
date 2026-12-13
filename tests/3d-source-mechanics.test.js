@@ -21,6 +21,8 @@ test('explicit source profile survives project normalization but is not enabled 
  assert.deepEqual(normalizeLoadCases(JSON.parse(JSON.stringify(edit))).sourceMechanics,{profile});
  assert.equal(applySourceMechanics(input,edit.sourceMechanics,70).sourceMechanicsAudit.profileStatus,'NOT_SELECTED');
  assert.equal(input.geometry.segments[0].meta.modulusMPa,undefined);
+ const edited=applyLoadCaseEdit({},edit,{componentStiffnessChoices:{}}).loadCases;
+ assert.equal(JSON.stringify(normalizeLoadCases(edited)),JSON.stringify(edited));
 });
 
 test('applies strain and stiffness only against exact source geometry, material and process',()=>{
