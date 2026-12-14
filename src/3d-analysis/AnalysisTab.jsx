@@ -10,6 +10,7 @@ import {
   ClipboardCheck,
   FlaskConical,
   FileInput,
+  FileChartColumn,
   FolderOpen,
   PanelRightClose,
   PenLine,
@@ -108,6 +109,7 @@ export const AnalysisTab = () => {
 
   const [dockCollapsed, setDockCollapsed] = useState(false);
   const [paramsOpen, setParamsOpen] = useState(false);
+  const [openReviewedKey, setOpenReviewedKey] = useState(null);
   const [errorCheckOpen, setErrorCheckOpen] = useState(false);
   const [foreground, setForeground] = useState('params');
   const workspace = useRef(null);
@@ -123,6 +125,13 @@ export const AnalysisTab = () => {
   const bm3Job=liveImportVertical==='Z'&&bm3Upload&&bm3Upload.snapshot===liveImportSnapshot&&liveImportSnapshot?.nodes===liveImportNodes
     &&liveImportSnapshot?.segments===liveImportSegments?bm3Upload.job:null;
   const [resultsJump, setResultsJump] = useState(null);
+  const reviewedKey=bm3Job?.project.sustainedReplay?bm3Job.expectedDigest+':'+bm3Job.importToken:null;
+  const reviewedOpen=reviewedKey!==null&&openReviewedKey===reviewedKey;
+  const reviewedResultsTrigger=useRef(null);
+  const openReviewedResults=()=>{
+    setOpenReviewedKey(reviewedKey);
+    requestAnimationFrame(()=>document.getElementById('sa-reviewed-results-heading')?.focus());
+  };
   // S9b: a 3D Solver project opened from Pipe Solver lands here with its notes.
   const openNotice = useAnalysisStore((s) => s.openNotice);
   useEffect(() => {
@@ -585,7 +594,7 @@ export const AnalysisTab = () => {
         ))}
       </div>
 
-      {bm3Job&&<Bm3SourceCasePanel key={bm3Job.expectedDigest+':'+bm3Job.importToken} job={bm3Job} reviewOverrides={reviewOverrides} elbowConfig={bm3ElbowConfig?.digest===bm3Job.expectedDigest?bm3ElbowConfig:null} onLocate={locateBm3Bend}/>}
+      {bm3Job&&!reviewedKey&&<Bm3SourceCasePanel key={bm3Job.expectedDigest+':'+bm3Job.importToken} job={bm3Job} reviewOverrides={reviewOverrides} elbowConfig={bm3ElbowConfig?.digest===bm3Job.expectedDigest?bm3ElbowConfig:null} onLocate={locateBm3Bend}/>}
     {projectMessage && (
         <div
           data-testid="3d-simplified-project-message"
@@ -603,6 +612,25 @@ export const AnalysisTab = () => {
         <ModelBrowser onInspect={() => scrollToSection(propertiesRef)} />
         <div className="flex flex-1 min-w-0 min-h-0 flex-col">
           <AnalysisCanvas />
+          {reviewedKey&&<>
+            <div className="shrink-0 flex items-center px-2 py-1 bg-slate-900 border-t border-slate-700">
+              <button type="button" ref={reviewedResultsTrigger} data-testid="sa-reviewed-results-toggle"
+                aria-expanded={reviewedOpen} aria-controls="sa-reviewed-results-dock"
+                title="Reviewed Case Results" className={'ws-btn ws-btn-sm '+(reviewedOpen?'ws-btn-primary':'')}
+                onClick={()=>reviewedOpen?setOpenReviewedKey(null):openReviewedResults()}>
+                <FileChartColumn size={14} aria-hidden="true"/> Reviewed Case Results
+              </button>
+            </div>
+            <section id="sa-reviewed-results-dock" aria-labelledby="sa-reviewed-results-heading" hidden={!reviewedOpen}
+              className="shrink-0 max-h-[42%] overflow-auto border-t border-slate-700 bg-slate-900 px-3 pb-3">
+              <header className="sticky top-0 z-10 flex items-center justify-between gap-2 py-2 bg-slate-900">
+                <h2 id="sa-reviewed-results-heading" tabIndex={-1} className="font-semibold text-sm">Reviewed Case Results</h2>
+                <button type="button" aria-label="Close Reviewed Case Results" className="ws-btn ws-btn-sm ws-btn-ghost"
+                  onClick={()=>{setOpenReviewedKey(null);reviewedResultsTrigger.current?.focus();}}><X size={14} aria-hidden="true"/></button>
+              </header>
+              <Bm3SourceCasePanel key={reviewedKey} job={bm3Job} reviewOverrides={reviewOverrides} onLocate={locateBm3Bend} embedded />
+            </section>
+          </>}
           <ResultsPanel stressSection={stressSection} jump={resultsJump} />
         </div>
 
@@ -705,8 +733,7 @@ export const AnalysisTab = () => {
             </details>}
             {bm3Job?.project.sustainedReplay&&<button type="button" className="ws-btn ws-btn-sm mt-3" data-testid="sa-reviewed-open-results" onClick={()=>{
               setParamsOpen(false);
-              const results=workspace.current?.querySelector('[data-testid="sa-bm3-case-panel"]')??document.querySelector('[data-testid="sa-bm3-case-panel"]');
-              if(results){results.open=true;results.scrollIntoView({block:'nearest'});results.querySelector('summary')?.focus();}
+              openReviewedResults();
             }}>Open reviewed case results</button>}
             {bm3Job&&<Bm3BendParams job={bm3Job} reviewOverrides={reviewOverrides} onReviewOverrides={setReviewOverrides} elbowConfig={bm3ElbowConfig?.digest===bm3Job.expectedDigest?bm3ElbowConfig:null} onElbowConfig={setBm3ElbowConfig} onLocate={locateBm3Bend}/>}
           </div>

@@ -136,12 +136,13 @@ function SustainedStressPanel({rows,onLocate}){
  </details>;
 }
 
-export function Bm3SourceCasePanel({job,onLocate,elbowConfig,reviewOverrides}){
+export function Bm3SourceCasePanel({job,onLocate,elbowConfig,reviewOverrides,embedded=false}){
  const review=job.project.sustainedReplay;
  const cases=review?[[review.caseNumber,'L'+review.caseNumber+' · SUS · '+review.expression]]:labels[job.project.name]??[];
  const [runner]=useState(()=>createLatestRunner());
  const [selection,setSelection]=useState(cases[0]?.[0]??null);
  const [compare,setCompare]=useState(false);
+ const [view,setView]=useState("supports");
  const [busy,setBusy]=useState(false),[display,setDisplay]=useState(null);
  useEffect(()=>()=>runner.cancel(),[runner]);
  const settings=elbowConfig?.mode==='CUSTOM'?elbowConfig.overrides?.[selection]:undefined;
@@ -154,8 +155,9 @@ export function Bm3SourceCasePanel({job,onLocate,elbowConfig,reviewOverrides}){
  };
  const factor=v=>Number.isFinite(v)?v.toFixed(3):'Unavailable';
  const cell=v=>Array.isArray(v)?v.map(n=>Number(n).toFixed(2)).join(' / '):'Unavailable';
- return <details data-testid="sa-bm3-case-panel" className="space-y-2 text-sm">
-  <summary>{review?'Reviewed source case':'BM3 source cases'} · {job.project.name}</summary>
+ const Container=embedded?'div':'details';
+ return <Container data-testid="sa-bm3-case-panel" className="space-y-2 text-sm">
+  {embedded?<p className="font-semibold">{job.project.name}</p>:<summary>{review?'Reviewed source case':'BM3 source cases'} · {job.project.name}</summary>}
   <p>Run a source case on the original ACCDB geometry. Results are SA native reactions, not the stored CAESAR benchmark.</p>
   <label>Load expression <select value={selection??''} disabled={busy} data-testid="sa-bm3-case-select" onChange={e=>{setSelection(Number(e.target.value));setDisplay(null);}}>
    {cases.map(([id,text])=><option key={id} value={id}>{text}</option>)}
@@ -165,9 +167,16 @@ export function Bm3SourceCasePanel({job,onLocate,elbowConfig,reviewOverrides}){
   {display&&display.settingsKey===settingsKey&&<div role="status" data-testid="sa-bm3-case-result">
    {display.error?<p>{display.error}</p>:<>
     <p>{display.caseId} · {display.rows.length} support stations · equilibrium residual {display.residual.toExponential(3)} N</p>
+    {embedded&&<div className="flex flex-wrap gap-1 py-2" role="group" aria-label="Reviewed case views">
+     {[['supports','Support loads'],['stress','Stress & comparison'],['factors','K & SIF']].map(([id,label])=>
+      <button type="button" key={id} aria-pressed={view===id}
+       className={'ws-btn ws-btn-sm '+(view===id?'ws-btn-primary':'')} onClick={()=>setView(id)}>{label}</button>)}
+    </div>}
+    <div hidden={embedded&&view!=='supports'} className="overflow-x-auto">
     <table><thead><tr><th>Source node</th><th>Force X/Y/Z (N)</th><th>Moment X/Y/Z (N·m)</th></tr></thead><tbody>
     {display.rows.map(r=><tr key={r.station}><td>{r.station}</td><td>{cell(r.force)}</td><td>{cell(r.moment)}</td></tr>)}
-    </tbody></table>
+    </tbody></table></div>
+    <div hidden={embedded&&view!=='stress'} className="space-y-2">
     {!!(display.weldoletSurfaces?.length||display.unmodeledWeldolets?.length)&&<details data-testid="sa-bm3-weldolet-surfaces">
      <summary>Weldolet branch surfaces</summary>
      <p>Geometry and branch-side forces. Directional flexibility is shown where its inputs are supported. Weldolet SIF is not applied.</p>
@@ -180,7 +189,9 @@ export function Bm3SourceCasePanel({job,onLocate,elbowConfig,reviewOverrides}){
     <WeldoletSifPanel surfaces={display.weldoletSurfaces??[]} evidence={job.project.mechanicalInputs?.weldoletSifEvidence} compare={compare} setCompare={setCompare}/>
     {review&&<ReviewedComparison rows={display.sustainedStress?.declared??[]} reference={job.reference} reviewOverrides={reviewOverrides} onLocate={onLocate}/>}
     <SustainedStressPanel rows={(compare?display.sustainedStress?.comparison:null)??display.sustainedStress?.declared} onLocate={onLocate}/>
-    <details data-testid="sa-bm3-bend-factors">
+    </div>
+    <div hidden={embedded&&view!=='factors'}>
+    <details open={embedded||undefined} data-testid="sa-bm3-bend-factors">
      <summary>Bend factors from this solved case</summary>
      <p><strong>{editionLabels[job.project.edition]??'Code edition not specified'}</strong></p>
      <p>Applied K comes from the solved frame. Case SIF is a separate calculation for the selected BM3 load case and does not change stiffness or certify code stress. {review?'Verified single-flange corrections are shown in Flanged ends.':'No flange-end correction is applied.'}</p>
@@ -190,7 +201,8 @@ export function Bm3SourceCasePanel({job,onLocate,elbowConfig,reviewOverrides}){
       <td>{b.caseSif?<>{format(b.caseSif.pressureMPa)} MPa · {b.caseSif.pressureBasis==='P1'?'P1':'Highest declared (P'+b.caseSif.slot+')'}<br/>{b.caseSif.category} · ×{b.caseSif.multiplier}</>:'Unavailable'}</td></tr>)}
      </tbody></table></div>
     </details>
+    </div>
    </>}
   </div>}
- </details>;
+ </Container>;
 }
