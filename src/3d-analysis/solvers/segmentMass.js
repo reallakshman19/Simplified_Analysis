@@ -50,8 +50,12 @@ function componentMassKg(segment) {
 
 /** Mass terms, the known part, and which terms are missing, for one segment. */
 export function segmentMass(segment) {
-  const rigid=segment.type==='PIPE'&&segment.component?.weightIncludesBody===true&&
-    segment.sourceStiffness?.rigid?.basis==='CAESAR_ACCDB_UNSPECIFIED';
+  const source=segment.sourceProcess, named=source?.caesarRigidWeight;
+  const verifiedNamed=['VALVE','FLANGE'].includes(segment.type)&&source?.format==='UXML'&&
+    source.sourceComponentId===segment.id&&/^[a-f0-9]{64}$/i.test(source.accdbSha256??'')&&
+    named?.basis==='CAESAR_ACCDB_NAMED_RIGID'&&Number.isInteger(named.pointer)&&named.pointer>0;
+  const rigid=segment.component?.weightIncludesBody===true&&(verifiedNamed||
+    (segment.type==='PIPE'&&segment.sourceStiffness?.rigid?.basis==='CAESAR_ACCDB_UNSPECIFIED'));
   const body=componentMassKg(segment), insulation=insulationMassKg(segment);
   // Same gravity basis as LFEA's CAESAR rigid authority: entered body weight,
   // original bore for fluid, and entered OD with a 1.75 insulation multiplier.

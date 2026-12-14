@@ -174,3 +174,29 @@ test('file source tee applies only with a verified three-member junction and two
   const wrong=structuredClone(profile);wrong.tees[0].offsetMm=[20,0,0];
   assert.equal(apply(wrong,true).geometry.segments[2].meta.sourceTeeEnd,undefined);
 });
+
+test('source-backed CAESAR valve and flange use rigid insulation, not generic catalog bodies',()=>{
+  const topology={kind:'SPAN',i:'10',j:'20'};
+  for(const [type,label] of [['VALVE','Valve'],['FLANGE','Flange Pair']]){
+    const record={accdbElementId:77,fromNodeId:'10',toNodeId:'20',rawAttributes:{RIGID_PTR:3},
+      childFeatures:[{kind:'RIGID',rawAttributes:{TYPE:label,WEIGHT:4000}}]};
+    const raw={'DRY-MASS-KG':4000/9.80665,'ACCDB-SHA256':'a'.repeat(64),'ACCDB-SOURCE-RECORD':JSON.stringify(record)};
+    const parsed=(attributes=raw,span=topology,single=true)=>uxmlProcessProperties({id:'E77',type,rawAttributes:attributes},single,undefined,span).properties;
+    const props=parsed();
+    const s={id:'E77',type,length_mm:1100,pipe:{od_mm:273,wall_mm:9.27,materialDensity_kg_m3:7800},
+      contents:{fluidDensity_kg_m3:965},insulation:{thickness_mm:63.5,density_kg_m3:50},component:props.component};
+    const native=segmentMass(s),rigid=segmentMass({...s,sourceProcess:props.sourceProcess});
+    assert.equal(props.sourceProcess.caesarRigidWeight.pointer,3);
+    assert.equal(rigid.masses.insulationMass_kg,1.75*native.masses.insulationMass_kg);
+    assert.equal(rigid.masses.fluidMass_kg,native.masses.fluidMass_kg);
+    assert.equal(rigid.masses.componentMass_kg,native.masses.componentMass_kg);
+    assert.equal(rigid.masses.metalMass_kg,0);
+    assert.deepEqual(segmentMass({...s,id:'other',sourceProcess:props.sourceProcess}),native);
+    assert.equal(parsed(raw,{...topology,j:'30'}).sourceProcess.caesarRigidWeight,undefined);
+    assert.equal(parsed(raw,topology,false).sourceProcess.caesarRigidWeight,undefined);
+    assert.equal(parsed({...raw,'ACCDB-SHA256':'a'}).sourceProcess.caesarRigidWeight,undefined);
+    assert.equal(parsed({...raw,'ACCDB-SOURCE-RECORD':JSON.stringify({...record,childFeatures:[]})}).sourceProcess.caesarRigidWeight,undefined);
+    const zero=parsed({...raw,'DRY-MASS-KG':0,'ACCDB-SOURCE-RECORD':JSON.stringify({...record,childFeatures:[{kind:'RIGID',rawAttributes:{TYPE:label,WEIGHT:0}}]})});
+    assert.equal(segmentMass({...s,sourceProcess:zero.sourceProcess,component:zero.component}).knownWeight_N,0);
+  }
+});

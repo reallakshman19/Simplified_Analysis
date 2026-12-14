@@ -26,7 +26,24 @@ const values={
   'DRY-MASS-KG':['dryMass_kg',positiveOrZero],
 };
 
-export function uxmlProcessProperties(component,singlePiece,verifiedGenericRigid){
+// A named body from an ACCDB rigid row has a gravity rule independent of
+// equivalent-section stiffness. Catalog and user-authored UXML do not inherit it.
+function caesarNamedRigidWeight(component,topology,dryMassKg){
+  const a=component.rawAttributes??{};
+  if(!['VALVE','FLANGE'].includes(component.type)||topology?.kind!=='SPAN'||typeof a['ACCDB-SHA256']!=='string'||!/^[a-f0-9]{64}$/i.test(a['ACCDB-SHA256']))return null;
+  let row;
+  try{row=JSON.parse(a['ACCDB-SOURCE-RECORD']);}catch{return null;}
+  const pointer=row?.rawAttributes?.RIGID_PTR;
+  if(!Number.isInteger(pointer)||pointer<=0||component.id!=='E'+row?.accdbElementId||row.fromNodeId!==topology.i||row.toNodeId!==topology.j||!Array.isArray(row.childFeatures))return null;
+  const rigid=row.childFeatures.filter(child=>child?.kind==='RIGID');
+  const raw=rigid.length===1?rigid[0].rawAttributes:null;
+  const type=raw?.TYPE;
+  if(typeof type!=='string'||!(component.type==='VALVE'?/^valve$/i:/^flange(?: pair)?$/i).test(type.trim())||
+     !Number.isFinite(raw.WEIGHT)||raw.WEIGHT<0||(raw.WEIGHT===0)!==(dryMassKg===0))return null;
+  return {basis:'CAESAR_ACCDB_NAMED_RIGID',pointer,sourceType:type.trim(),dryMassKg};
+}
+
+export function uxmlProcessProperties(component,singlePiece,verifiedGenericRigid,topology){
   const attrs=component.rawAttributes??{},source={},bad=[];
   for(const [key,[name,read]] of Object.entries(values)){
     if(!Object.hasOwn(attrs,key))continue;
@@ -37,7 +54,9 @@ export function uxmlProcessProperties(component,singlePiece,verifiedGenericRigid
   const dryApproved=singlePiece&&(['VALVE','FLANGE'].includes(component.type)||verifiedGenericRigid?.basis==='CAESAR_ACCDB_UNSPECIFIED')&&source.dryMass_kg!=null;
   if(source.dryMass_kg!=null&&!dryApproved)bad.push('DRY-MASS-KG (unassigned: shared or unsupported component body)');
   const digest=attrs['ACCDB-SHA256'];
-  if(typeof digest==='string'&&/^[a-f0-9]{64}$/.test(digest))source.accdbSha256=digest;
+  if(typeof digest==='string'&&/^[a-f0-9]{64}$/i.test(digest))source.accdbSha256=digest;
+  const namedRigid=dryApproved?caesarNamedRigidWeight(component,topology,source.dryMass_kg):null;
+  if(namedRigid)source.caesarRigidWeight=namedRigid;
   if(!bad.length&&!Object.keys(source).length)return {properties:{},bad};
   return {properties:{
     sourceProcess:{format:'UXML',sourceComponentId:component.id,caseIndex:1,...source},

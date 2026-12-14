@@ -230,7 +230,7 @@ export function uxmlToCanonical(text, { verticalAxis = 'Z', graph: parsedGraph }
     const component=byId.get(id);
     const result=uxmlStiffness(component,s,pieceCounts.get(id),dist(sourceNodes.get(s.startNodeId),sourceNodes.get(s.endNodeId)),topology.get(id));
     if(!processByComponent.has(id)){
-      const parsed=uxmlProcessProperties(component,pieceCounts.get(id)===1,result?.value?.rigid);
+      const parsed=uxmlProcessProperties(component,pieceCounts.get(id)===1,result?.value?.rigid,topology.get(id));
       processByComponent.set(id,parsed.properties);
       if(parsed.bad.length)notes.text.push(id+': source process fields not applied: '+parsed.bad.join(', ')+'.');
     }
