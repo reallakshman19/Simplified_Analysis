@@ -1,6 +1,6 @@
 import { Bm3BendParams, Bm3SourceCasePanel } from './Bm3SourceCasePanel.jsx';
 import {reviewFrameMismatch} from './store/analysisInputSnapshot.js';
-import {accdbProjectionOrientation,isAccdbFile,localAccdbAvailable,readEngineeringSourceFile} from '../core/geometry/adapters/readEngineeringSourceFile.js';
+import {accdbProjectionOrientation,isAccdbFile,localAccdbAvailable,readEngineeringSourceFile,readReviewedAccdbCase} from '../core/geometry/adapters/readEngineeringSourceFile.js';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import {
@@ -177,6 +177,10 @@ export const AnalysisTab = () => {
 
   const uxmlInputRef = useRef(null);
   const localAccdb = localAccdbAvailable();
+  const [reviewedInputs,setReviewedInputs]=useState({});
+  const [reviewedBusy,setReviewedBusy]=useState(false);
+  const [reviewedError,setReviewedError]=useState('');
+  const [reviewOverrides,setReviewOverrides]=useState(null);
   const loadTicket = useRef(0);
   useEffect(() => () => { loadTicket.current++; }, []);
   const loadSource = async (file, format, payload, initial, token, orientation, conversion) => {
@@ -202,7 +206,8 @@ export const AnalysisTab = () => {
     useAnalysisStore.setState(({nodes,segments})=>({sourceImportSnapshot:{nodes,segments,source},
       archivedSourceSketch:{scope:'FULL_MODEL',document:sourceDocument}}));
     setBm3Upload(conversion?.schema==='bm3-accdb-uxml-audit/v1'&&initial.verticalAxis==='Z'
-      ?{snapshot:useAnalysisStore.getState().sourceImportSnapshot,job:{payload,project:conversion.project,expectedDigest:conversion.accdbSha256}}:null);
+      ?{snapshot:useAnalysisStore.getState().sourceImportSnapshot,job:{payload,project:conversion.project,expectedDigest:conversion.accdbSha256,importToken:token,sourceFiles:conversion.sourceFiles,reference:conversion.reference}}:null);
+    setReviewOverrides(null);
     useAppStore.getState().consumeSourceOrientation(orientation);
     const sourceRows=format==='uxml'?source.sourceModel.records.reduce((n,r)=>n+(r.restraintEvidence?.rows.length??0),0):0;
     const details=format==='staged'
@@ -211,6 +216,16 @@ export const AnalysisTab = () => {
         ? source.segments.length+' pieces, '+Object.keys(source.nodes).length+' nodes, '+source.summary.supports+' solver supports, '+sourceRows+' declared source restraint rows.'
         : source.segments.length+' PCF pieces. Source support tags are not solver restraints.';
     setProjectMessage({error:false,text:conversion?'Converted ACCDB to UXML: '+details+' Review source restraint assignments before solving.':'Imported '+file.name+': '+details});
+  };
+  const importReviewedCase=async()=>{
+    if(reviewedBusy)return;
+    const token=++loadTicket.current,initial=useAnalysisStore.getState(),orientation=useAppStore.getState().nextSourceOrientation;
+    if(initial.verticalAxis!=='Z'){setReviewedError('Set project vertical axis to Z-up before importing a reviewed source case.');return;}
+    setReviewedBusy(true);setReviewedError('');
+    try{const {format,payload,conversion}=await readReviewedAccdbCase(reviewedInputs);
+      await loadSource(reviewedInputs.accdb,format,payload,initial,token,orientation,conversion);
+    }catch(error){if(token===loadTicket.current)setReviewedError(error.message);}
+    finally{setReviewedBusy(false);}
   };
   const importUxml = async (event) => {
     const file=event.target.files?.[0];event.target.value='';
@@ -570,7 +585,7 @@ export const AnalysisTab = () => {
         ))}
       </div>
 
-      {bm3Job&&<Bm3SourceCasePanel key={bm3Job.expectedDigest} job={bm3Job} elbowConfig={bm3ElbowConfig?.digest===bm3Job.expectedDigest?bm3ElbowConfig:null} onLocate={locateBm3Bend}/>}
+      {bm3Job&&<Bm3SourceCasePanel key={bm3Job.expectedDigest+':'+bm3Job.importToken} job={bm3Job} reviewOverrides={reviewOverrides} elbowConfig={bm3ElbowConfig?.digest===bm3Job.expectedDigest?bm3ElbowConfig:null} onLocate={locateBm3Bend}/>}
     {projectMessage && (
         <div
           data-testid="3d-simplified-project-message"
@@ -679,7 +694,21 @@ export const AnalysisTab = () => {
           active={foreground === 'params'} onActivate={() => setForeground('params')} onClose={() => setParamsOpen(false)}>
           <div className="p-3">
             <ConfigPanel compact />
-            {bm3Job&&<Bm3BendParams job={bm3Job} elbowConfig={bm3ElbowConfig?.digest===bm3Job.expectedDigest?bm3ElbowConfig:null} onElbowConfig={setBm3ElbowConfig} onLocate={locateBm3Bend}/>}
+            {localAccdb&&<details className="mt-3 space-y-2 text-sm" data-testid="sa-reviewed-case-import">
+              <summary>Source mechanics: import reviewed case</summary>
+              <p>Choose the original files. They stay in this local preview.</p>
+              {[[ 'accdb','ACCDB model','.accdb'],['report','CAESAR OUT report','.out'],['profile','Reviewed profile','.json']].map(([key,label,accept])=><label key={key} className="block">
+                {label} <input type="file" accept={accept} data-testid={'sa-reviewed-'+key} disabled={reviewedBusy} onChange={e=>{setReviewedInputs({...reviewedInputs,[key]:e.target.files?.[0]});setReviewedError('');}}/>
+              </label>)}
+              <button type="button" className="ws-btn ws-btn-sm" data-testid="sa-reviewed-import-run" disabled={reviewedBusy||!['accdb','report','profile'].every(k=>reviewedInputs[k])} onClick={importReviewedCase}>{reviewedBusy?'Importing…':'Import reviewed case'}</button>
+              {reviewedError&&<p role="alert">{reviewedError}</p>}
+            </details>}
+            {bm3Job?.project.sustainedReplay&&<button type="button" className="ws-btn ws-btn-sm mt-3" data-testid="sa-reviewed-open-results" onClick={()=>{
+              setParamsOpen(false);
+              const results=workspace.current?.querySelector('[data-testid="sa-bm3-case-panel"]')??document.querySelector('[data-testid="sa-bm3-case-panel"]');
+              if(results){results.open=true;results.scrollIntoView({block:'nearest'});results.querySelector('summary')?.focus();}
+            }}>Open reviewed case results</button>}
+            {bm3Job&&<Bm3BendParams job={bm3Job} reviewOverrides={reviewOverrides} onReviewOverrides={setReviewOverrides} elbowConfig={bm3ElbowConfig?.digest===bm3Job.expectedDigest?bm3ElbowConfig:null} onElbowConfig={setBm3ElbowConfig} onLocate={locateBm3Bend}/>}
           </div>
         </FloatingWindow>}
 

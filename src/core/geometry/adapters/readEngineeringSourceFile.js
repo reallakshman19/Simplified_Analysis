@@ -17,8 +17,19 @@ export async function readEngineeringSourceFile(file) {
     return {format:sourceFormatForFile(file.name),payload:await file.text()};
   }
   if(!localAccdbAvailable())throw Error('Convert the supported ACCDB locally, then import its UXML here.');
+  return readLocalAccdb(file);
+}
+
+export function readReviewedAccdbCase({accdb,report,profile}){
+ if(!localAccdbAvailable())throw Error('Reviewed ACCDB cases run in the configured local preview.');
+ const body=new FormData();
+ for(const [key,file] of Object.entries({accdb,report,profile}))body.append(key,file);
+ return readLocalAccdb(body,true);
+}
+
+async function readLocalAccdb(body,reviewed=false){
   const response=await fetch(import.meta.env.BASE_URL+'__local/accdb-to-uxml',{
-    method:'POST',headers:{'Content-Type':'application/octet-stream'},body:file,redirect:'error',
+    method:'POST',...(reviewed?{}:{headers:{'Content-Type':'application/octet-stream'}}),body,redirect:'error',
   });
   if(!response.headers.get('content-type')?.includes('application/json'))
     throw Error('Local ACCDB conversion is unavailable. Start the configured Simplified Analysis preview or import the converted UXML.');

@@ -68,14 +68,16 @@ function bindSupports(graph,geometry,basis,withHangers){
 }
 
 /** Map one reviewed CAESAR load expression to the native SA PCD frame. No reference results are inputs. */
-export function prepareBm3NativeCase(graph,project,caseNumber,expectedDigest,elbowSettings){
+export function prepareBm3NativeCase(graph,project,caseNumber,expectedDigest,elbowSettings,reviewOverrides){
  const replay=project?.sustainedReplay;
  const def=replay ? (replay.caseNumber===caseNumber&&replay.expression==='W+P1'?[caseNumber,'SUS',1,0,false]:null)
   :CASES[project?.name]?.find(row=>row[0]===caseNumber);
  const basis=project?.mechanicalInputs;
  if(!def||basis?.schema!=='sa-bm3-mechanical-inputs/v1'||!(project.bourdon==='NONE'||replay&&project.bourdon==='TRANSLATION'))throw Error('Unknown BM3 job or case expression.');
  const [,role,pressureSlot,tempSlot,withHangers]=def;
- const axialBasis=project.bourdon==='TRANSLATION'?'CLOSED_END_EXTENSION':'MEMBRANE_ONLY';
+ const bourdon=replay&&reviewOverrides?.bourdon!=null?reviewOverrides.bourdon:project.bourdon;
+ if(!['NONE','TRANSLATION'].includes(bourdon))throw Error('Unsupported Bourdon override.');
+ const axialBasis=bourdon==='TRANSLATION'?'CLOSED_END_EXTENSION':'MEMBRANE_ONLY';
  // Preserve the same raw-property adapter used by the Sketcher-to-Calc handoff,
  // while keeping this read-only benchmark independent of the live project store.
  const nodes=Object.fromEntries(Object.entries(graph.nodes).map(([id,n])=>[id,{...n,rawProperties:{...n.properties,...(n.meta?{sketcherSourceMeta:n.meta}:{})}}]));
@@ -128,7 +130,7 @@ export function prepareBm3NativeCase(graph,project,caseNumber,expectedDigest,elb
  const mesh=preparePcdComponentMesh(geometry,built.baseSettings);
  const support=bindSupports(graph,mesh.geometry,basis,withHangers);
  return {model,geometry,support,built,role,caseId:'BM3-L'+caseNumber,baseSettings:{...built.baseSettings,
-    ...(project.bourdon==='TRANSLATION'?{bourdonMode:'TRANSLATION'}:{}),nodeOverrides:support.nodeOverrides,contacts:support.contacts,nodeLoadTerms,thermalEnabled:tempSlot>0,elasticResidualTolerance:1e-5}};
+    ...(bourdon==='TRANSLATION'?{bourdonMode:'TRANSLATION'}:{}),nodeOverrides:support.nodeOverrides,contacts:support.contacts,nodeLoadTerms,thermalEnabled:tempSlot>0,elasticResidualTolerance:1e-5}};
 }
 export function solveBm3NativeCase(input){
  const run=runPcdSolver('piping-load-cases',{geometry:input.geometry,cases:[{id:input.caseId,kind:input.baseSettings.thermalEnabled?'OPERATING':'SUSTAINED',settings:{memberCaseOverrides:input.built.cases[0].settings?.memberCaseOverrides??{}}}],baseSettings:input.baseSettings});
@@ -181,10 +183,10 @@ export function bm3SolvedBendFactors(geometry,frame,edition,role){
  });
 }
 
-export async function runBm3SourceCaseReport({payload,project,caseNumber,expectedDigest,elbowSettings}){
+export async function runBm3SourceCaseReport({payload,project,caseNumber,expectedDigest,elbowSettings,reviewOverrides}){
  const {prepareSourceImport}=await import('../../core/geometry/adapters/prepareSourceImport.js');
  const graph=prepareSourceImport('uxml',payload);
- const input=prepareBm3NativeCase(graph,project,caseNumber,expectedDigest,elbowSettings),frame=solveBm3NativeCase(input);
+ const input=prepareBm3NativeCase(graph,project,caseNumber,expectedDigest,elbowSettings,reviewOverrides),frame=solveBm3NativeCase(input);
  const residual=frame.results?.freeResidualMax;
  if(frame.status==='UNDEFINED'||frame.results?.contactConverged===false||!Number.isFinite(residual)||residual>bm3NativeEquilibriumLimit(frame)){
    throw Error('Native BM3 case is not in equilibrium. '+(frame.warnings?.at(-1)??''));

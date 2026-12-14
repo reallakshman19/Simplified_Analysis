@@ -17,9 +17,9 @@ test('an equal-length non-BM4_L file is refused before reading Access tables',as
   await assert.rejects(convertBm4lAccdb(Buffer.alloc(BM4L_ACCDB_BYTES),'non-existing-checkout'),/does not match/);
 });
 
-async function serve(t,checkout) {
+async function serve(t,checkout,bm3) {
   let handler;
-  localAccdbConverter(checkout).configurePreviewServer({
+  localAccdbConverter(checkout,bm3).configurePreviewServer({
     config:{base:'/Simplified_Analysis/',logger:{error:msg=>assert.fail(msg)}},
     middlewares:{use:fn=>{handler=fn;}},
   });
@@ -53,4 +53,21 @@ test('without its local configuration the converter explains the supported UXML 
   const response=await request();
   assert.equal(response.status,503);
   assert.match((await response.json()).error,/SA_LFEA_CHECKOUT.*UXML/);
+});
+
+
+test('reviewed local import requires the original model, report and profile and stays same-origin',async t=>{
+ const {origin,url}=await serve(t,undefined,{checkout:'non-existing-checkout'});
+ const body=new FormData();
+ body.set('accdb',new Blob(['placeholder']),'model.accdb');
+ body.set('profile',new Blob(['{}']),'case.json');
+ const send=Origin=>fetch(url,{method:'POST',headers:{Origin},body});
+ assert.equal((await send('http://example.test')).status,403);
+ const missing=await send(origin);
+ assert.equal(missing.status,422);
+ assert.match((await missing.json()).error,/original ACCDB, its OUT report/);
+ body.set('report',new Blob(['placeholder']),'case.out');
+ const wrongProfile=await send(origin);
+ assert.equal(wrongProfile.status,422);
+ assert.match((await wrongProfile.json()).error,/source-bound sustained/);
 });

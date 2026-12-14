@@ -17,7 +17,22 @@ const format=(value,digits=3)=>Number.isFinite(value)?value.toFixed(digits):'Una
 function BendNode({node,onLocate}){
  return onLocate?<button type="button" className="ws-btn ws-btn-sm" title={'Locate source bend node '+node} onClick={()=>onLocate(node)}>{node}</button>:node;
 }
-export function Bm3BendParams({job,onLocate,elbowConfig,onElbowConfig}){
+export function Bm3BendParams({job,onLocate,elbowConfig,onElbowConfig,reviewOverrides,onReviewOverrides}){
+ const project=job.project,review=project.sustainedReplay;
+ const pressures=[...new Set(project.mechanicalInputs?.members?.map(m=>m.pressuresMPa?.[0]).filter(Number.isFinite)??[])];
+ return <>{review&&<details open className="mt-3 space-y-2 text-sm" data-testid="sa-reviewed-case-params">
+  <summary>Source mechanics: reviewed case</summary>
+  <p>{job.sourceFiles?.model??project.name} · {job.sourceFiles?.report??'Verified CAESAR report'}</p>
+  <p>{editionLabels[project.edition]} · L{review.caseNumber} (SUS) {review.expression} · Ambient {format(review.ambientC)} °C</p>
+  <p>Applied P1: {pressures.length===1?format(pressures[0])+' MPa':pressures.length?'Varies by member':'Unavailable'}. Source Bourdon: {project.bourdon==='TRANSLATION'?'Translation only':'Off'}.</p>
+  <label>Bourdon override <select data-testid="sa-reviewed-bourdon" value={reviewOverrides?.bourdon??''}
+    onChange={e=>onReviewOverrides(e.target.value?{bourdon:e.target.value}:null)}>
+    <option value="">Use source setting</option><option value="NONE">Off (what-if)</option><option value="TRANSLATION">Translation only (what-if)</option>
+  </select></label>
+  <p>Overrides do not change the source. A what-if run is not compared to the CAESAR result.</p>
+  </details>}<Bm3BendSourceParams {...{job,onLocate,elbowConfig,onElbowConfig}}/></>;
+}
+function Bm3BendSourceParams({job,onLocate,elbowConfig,onElbowConfig}){
  return <details data-testid="sa-bm3-bend-params" className="mt-3 space-y-2 text-sm">
   <summary>Bend factors · BM3 source</summary>
   <p><strong>Code edition:</strong> {editionLabels[job.project.edition]??'Not specified'}</p>
@@ -82,6 +97,25 @@ function WeldoletSifPanel({surfaces,evidence,compare,setCompare}){
  </details>;
 }
 
+function ReviewedComparison({rows,reference,reviewOverrides,onLocate}){
+ const [show,setShow]=useState(true);
+ const byId=new Map(rows.map(r=>[r.id,r]));
+ if(!reference?.length)return <p>No compatible CAESAR component stress rows were found in this ACCDB.</p>;
+ if(reviewOverrides?.bourdon!=null)return <p>CAESAR comparison hidden for this what-if run.</p>;
+ return <details open data-testid="sa-reviewed-comparison" className="space-y-2">
+  <summary>Reviewed bend comparison</summary>
+  <label><input type="checkbox" checked={show} onChange={e=>setShow(e.target.checked)}/> Show CAESAR values and difference</label>
+  <div className="overflow-x-auto"><table><thead><tr><th>Bend / report node</th><th>Physical section</th><th>SA (MPa)</th>{show&&<><th>CAESAR (MPa)</th><th>Δ SA−CAESAR (MPa)</th></>}</tr></thead>
+  <tbody>{reference.filter(x=>!x.straight).map(ref=>{
+   const row=byId.get(ref.id), sa=row?.stressMPa;
+   return <tr key={ref.id} data-testid="sa-reviewed-comparison-row"><td>{row?<BendNode node={row.node} onLocate={onLocate}/>:ref.owner} / {ref.node}</td><td>{ref.station}</td><td>{Number.isFinite(sa)?format(sa):row?.reason??'Not scored'}</td>{show&&<><td>{format(ref.stressMPa)}</td><td>{format(Number.isFinite(sa)?sa-ref.stressMPa:null)}</td></>}</tr>;
+  })}</tbody></table></div>
+  {show&&reference.some(x=>x.straight)&&<details data-testid="sa-reviewed-straight-controls"><summary>Adjacent straight-pipe controls (CAESAR reference)</summary>
+   <p>These are not bend sections and are not included in the bend comparison.</p>
+   <ul>{reference.filter(x=>x.straight).map(ref=><li key={ref.id}>{ref.station} · node {ref.node} · {format(ref.stressMPa)} MPa</li>)}</ul>
+  </details>}
+ </details>;
+}
 function SustainedStressPanel({rows,onLocate}){
  if(!rows?.length)return null;
  const available=rows.filter(r=>!r.reason).length, fmt=v=>format(v,4);
@@ -102,30 +136,32 @@ function SustainedStressPanel({rows,onLocate}){
  </details>;
 }
 
-export function Bm3SourceCasePanel({job,onLocate,elbowConfig}){
- const [runner]=useState(()=>createLatestRunner()), cases=labels[job.project.name]??[];
+export function Bm3SourceCasePanel({job,onLocate,elbowConfig,reviewOverrides}){
+ const review=job.project.sustainedReplay;
+ const cases=review?[[review.caseNumber,'L'+review.caseNumber+' · SUS · '+review.expression]]:labels[job.project.name]??[];
+ const [runner]=useState(()=>createLatestRunner());
  const [selection,setSelection]=useState(cases[0]?.[0]??null);
  const [compare,setCompare]=useState(false);
  const [busy,setBusy]=useState(false),[display,setDisplay]=useState(null);
  useEffect(()=>()=>runner.cancel(),[runner]);
  const settings=elbowConfig?.mode==='CUSTOM'?elbowConfig.overrides?.[selection]:undefined;
- const settingsKey=JSON.stringify(settings??null);
+ const settingsKey=JSON.stringify([settings??null,reviewOverrides??null]);
  const run=async()=>{
   setDisplay(null);setBusy(true);
-  try {setDisplay({...await runner.start('bm3-accdb-source-case',{...job,caseNumber:selection,elbowSettings:settings}),settingsKey});}
+  try {setDisplay({...await runner.start('bm3-accdb-source-case',{...job,caseNumber:selection,elbowSettings:settings,reviewOverrides}),settingsKey});}
   catch(e){if(e.name!=='AbortError')setDisplay({error:e.message,settingsKey});}
   finally {setBusy(false);}
  };
  const factor=v=>Number.isFinite(v)?v.toFixed(3):'Unavailable';
  const cell=v=>Array.isArray(v)?v.map(n=>Number(n).toFixed(2)).join(' / '):'Unavailable';
  return <details data-testid="sa-bm3-case-panel" className="space-y-2 text-sm">
-  <summary>BM3 source cases · {job.project.name}</summary>
+  <summary>{review?'Reviewed source case':'BM3 source cases'} · {job.project.name}</summary>
   <p>Run a source case on the original ACCDB geometry. Results are SA native reactions, not the stored CAESAR benchmark.</p>
   <label>Load expression <select value={selection??''} disabled={busy} data-testid="sa-bm3-case-select" onChange={e=>{setSelection(Number(e.target.value));setDisplay(null);}}>
    {cases.map(([id,text])=><option key={id} value={id}>{text}</option>)}
   </select></label>
-  <button type="button" className="ws-btn ws-btn-sm" data-testid="sa-bm3-case-run" disabled={busy||!selection} onClick={run}>{busy?'Solving…':'Run BM3 source case'}</button>
-  {display&&display.settingsKey!==settingsKey&&<p>Stiffening settings changed. Run the case again to see updated results.</p>}
+  <button type="button" className="ws-btn ws-btn-sm" data-testid="sa-bm3-case-run" disabled={busy||!selection} onClick={run}>{busy?'Solving…':'Run source case'}</button>
+  {display&&display.settingsKey!==settingsKey&&<p>Case settings changed. Run the case again to see updated results.</p>}
   {display&&display.settingsKey===settingsKey&&<div role="status" data-testid="sa-bm3-case-result">
    {display.error?<p>{display.error}</p>:<>
     <p>{display.caseId} · {display.rows.length} support stations · equilibrium residual {display.residual.toExponential(3)} N</p>
@@ -142,13 +178,14 @@ export function Bm3SourceCasePanel({job,onLocate,elbowConfig}){
      {display.unmodeledWeldolets?.map(r=><p key={r.nodeId}>{r.nodeId}: {r.reason}</p>)}
     </details>}
     <WeldoletSifPanel surfaces={display.weldoletSurfaces??[]} evidence={job.project.mechanicalInputs?.weldoletSifEvidence} compare={compare} setCompare={setCompare}/>
+    {review&&<ReviewedComparison rows={display.sustainedStress?.declared??[]} reference={job.reference} reviewOverrides={reviewOverrides} onLocate={onLocate}/>}
     <SustainedStressPanel rows={(compare?display.sustainedStress?.comparison:null)??display.sustainedStress?.declared} onLocate={onLocate}/>
     <details data-testid="sa-bm3-bend-factors">
      <summary>Bend factors from this solved case</summary>
      <p><strong>{editionLabels[job.project.edition]??'Code edition not specified'}</strong></p>
-     <p>Applied K comes from the solved frame. Case SIF is a separate calculation for the selected BM3 load case and does not change stiffness or certify code stress. No flange-end correction is applied.</p>
-     <div className="overflow-x-auto"><table><thead><tr><th>Source bend</th><th>Source node</th><th>Load pressure (MPa)</th>{hasCaseStiffness(job)&&<th>Elbow stiffening basis</th>}<th>Applied K in / out</th><th>Geometry K</th><th>Base model SIF in / out</th><th>Flanged ends</th><th>Case SIF in / out</th><th>SIF pressure and basis</th></tr></thead><tbody>
-      {display.bendFactors?.map(b=><tr key={b.owner}><td>{b.owner}</td><td><BendNode node={b.node} onLocate={onLocate}/></td><td>{factor(b.pressureMPa)}</td>{hasCaseStiffness(job)&&<td data-testid="sa-bm3-elbow-basis">{!b.elbowStiffness?'Recorded stiffness':b.elbowStiffness.retained?'Recorded stiffness · '+b.elbowStiffness.reason:<>{b.elbowStiffness.pressureBasis}{b.elbowStiffness.pressureBasis==='PMAX'?' (P'+b.elbowStiffness.slot+')':''} · {factor(b.elbowStiffness.pressureMPa)} MPa<br/>{b.elbowStiffness.modulusBasis} · {format(b.elbowStiffness.modulusMPa,1)} MPa</>}</td>}<td>{factor(b.flexibilityInPlane)} / {factor(b.flexibilityOutOfPlane)}</td><td>{factor(b.geometryK)}</td><td>{factor(b.sifInPlane)} / {factor(b.sifOutOfPlane)}</td><td title={b.flangedEnds?`ACCDB bend pointer ${b.flangedEnds.pointer}; raw TYPE ${b.flangedEnds.type??"not available"}`:undefined}>{b.flangedEnds?.count??'Unknown'}</td>
+     <p>Applied K comes from the solved frame. Case SIF is a separate calculation for the selected BM3 load case and does not change stiffness or certify code stress. {review?'Verified single-flange corrections are shown in Flanged ends.':'No flange-end correction is applied.'}</p>
+     <div className="overflow-x-auto"><table><thead><tr><th>Source bend</th><th>Source node</th><th>Load pressure (MPa)</th>{hasCaseStiffness(job)&&<th>Elbow stiffening basis</th>}<th>Applied K in / out</th><th>Geometry estimate K</th><th>Uncorrected mesh SIF in / out</th><th>Flanged ends</th><th>Case SIF in / out</th><th>SIF pressure and basis</th></tr></thead><tbody>
+      {display.bendFactors?.map(b=><tr key={b.owner}><td>{b.owner}</td><td><BendNode node={b.node} onLocate={onLocate}/></td><td>{factor(b.pressureMPa)}</td>{hasCaseStiffness(job)&&<td data-testid="sa-bm3-elbow-basis">{!b.elbowStiffness?'Recorded stiffness':b.elbowStiffness.retained?'Recorded stiffness · '+b.elbowStiffness.reason:<>{b.elbowStiffness.pressureBasis}{b.elbowStiffness.pressureBasis==='PMAX'?' (P'+b.elbowStiffness.slot+')':''} · {factor(b.elbowStiffness.pressureMPa)} MPa<br/>{b.elbowStiffness.modulusBasis} · {format(b.elbowStiffness.modulusMPa,1)} MPa</>}</td>}<td>{factor(b.flexibilityInPlane)} / {factor(b.flexibilityOutOfPlane)}</td><td>{factor(b.geometryK)}</td><td>{factor(b.sifInPlane)} / {factor(b.sifOutOfPlane)}</td><td title={b.flangedEnds?`ACCDB bend pointer ${b.flangedEnds.pointer}; raw TYPE ${b.flangedEnds.type??"not available"}`:undefined}>{b.flangedEnds?.count??'Unknown'}{b.flangedEnds?.correction&&<> · corrected (×{factor(b.flangedEnds.correction.coefficient)})</>}</td>
       <td data-testid="sa-bm3-case-sifs">{b.caseSif?format(b.caseSif.inPlane,6)+' / '+format(b.caseSif.outOfPlane,6):'Unavailable'}</td>
       <td>{b.caseSif?<>{format(b.caseSif.pressureMPa)} MPa · {b.caseSif.pressureBasis==='P1'?'P1':'Highest declared (P'+b.caseSif.slot+')'}<br/>{b.caseSif.category} · ×{b.caseSif.multiplier}</>:'Unavailable'}</td></tr>)}
      </tbody></table></div>

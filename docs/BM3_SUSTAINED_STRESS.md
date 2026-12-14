@@ -32,9 +32,11 @@ The INLET rerun had one explicit single-flanged bend declaration (pointer 7). Us
 
 Adjacent straight-pipe rows are not bend rows. Double flanged ends, K overrides on flanged elbows, operating cases and full code compliance are outside this replay. Private inputs remain outside the repository.
 
-### Proposed 3D Calc UI
+### 3D Calc reviewed case workflow
 
 1. **Params → Source mechanics → Reviewed case.** Reuse the current Params and ACCDB/UXML import route. In one collapsible card, show source report and model identity, code edition, load expression, active P1, ambient and Bourdon. Read-only source values and editable overrides are separate. Changing an input marks the result stale; it never overwrites the original settings or silently changes the reference.
 2. **Results → Bend factors.** Keep the existing element-wise table and canvas locate action. Show the ACCDB flange count next to the applied K and in/out case factors. Separate geometry-only estimates from solved data. Use the report's physical station IDs when present; if the flanged side itself is not bound, show the count without guessing which side. Show why an unknown or two-end case is not scored.
 3. **Results → Sustained stress.** Group inlet, midpoint sides and outlet under the bend. Keep adjoining straight-pipe sections in a separate group and optional CAESAR comparison in explicit columns (SA, reference, delta). No report output enters calculation inputs. Copy/export the settings and section evidence with the result.
 4. **Acceptance.** On Windows Chrome, import the actual pair, verify L2 settings and four distinct bend-side rows, select and locate the bend, change a reviewed setting and verify stale-result behavior, and confirm the original unflanged fixture still works. An operating case or unverified end condition must not inherit the sustained result.
+
+Local preview: configure `SA_BM3_LFEA_CHECKOUT`, then open **3D Calc → Params → Source mechanics: import reviewed case**. Select the ACCDB, its OUT report and the reviewed profile JSON. Use **Open reviewed case results → Run source case**. The view shows the source settings and a separate optional Bourdon override; changing it invalidates the previous result and hides the CAESAR comparison until source settings are restored and rerun. The comparison reads eligible CAESAR component-stress rows separately from the worker inputs. Adjacent straight-pipe controls are reference-only; they are not counted as SA bend comparisons. The existing built-in BM3 import path is unchanged.
