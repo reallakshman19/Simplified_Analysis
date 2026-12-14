@@ -82,6 +82,14 @@ export function Bm3SourceCasePanel({job,onLocate,elbowConfig}){
     <table><thead><tr><th>Source node</th><th>Force X/Y/Z (N)</th><th>Moment X/Y/Z (N·m)</th></tr></thead><tbody>
     {display.rows.map(r=><tr key={r.station}><td>{r.station}</td><td>{cell(r.force)}</td><td>{cell(r.moment)}</td></tr>)}
     </tbody></table>
+    {!!(display.weldoletSurfaces?.length||display.unmodeledWeldolets?.length)&&<details data-testid="sa-bm3-weldolet-surfaces">
+     <summary>Weldolet branch surfaces</summary>
+     <p>Geometry and branch-side forces only. Directional weldolet flexibility and SIF are not applied.</p>
+     {!!display.weldoletSurfaces?.length&&<div className="overflow-x-auto"><table><thead><tr><th>Junction</th><th>Branch</th><th>Surface offset (mm)</th><th>Elastic length (mm)</th><th>Force X/Y/Z (N)</th><th>Moment X/Y/Z (N·m)</th></tr></thead><tbody>
+      {display.weldoletSurfaces.map(r=><tr key={r.member}><td title={"ACCDB SIF pointer "+r.sourcePointer}>{r.node}</td><td>{r.member}</td><td>{format(r.offsetMm)}</td><td>{format(r.elasticLengthMm)}</td><td>{cell(r.force)}</td><td>{cell(r.moment)}</td></tr>)}
+     </tbody></table></div>}
+     {display.unmodeledWeldolets?.map(r=><p key={r.nodeId}>{r.nodeId}: {r.reason}</p>)}
+    </details>}
     <details data-testid="sa-bm3-bend-factors">
      <summary>Bend factors from this solved case</summary>
      <p><strong>{editionLabels[job.project.edition]??'Code edition not specified'}</strong></p>

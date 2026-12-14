@@ -185,7 +185,15 @@ export async function runBm3SourceCaseReport({payload,project,caseNumber,expecte
  if(frame.status==='UNDEFINED'||frame.results?.contactConverged===false||!Number.isFinite(residual)||residual>bm3NativeEquilibriumLimit(frame)){
    throw Error('Native BM3 case is not in equilibrium. '+(frame.warnings?.at(-1)??''));
  }
- return {caseId:input.caseId,residual,bendFactors:bm3SolvedBendFactors(input.geometry,frame,project.edition,input.role),rows:Object.entries(input.support.native).map(([station,id])=>{
+ const weldoletSurfaces=Object.values(frame.results.elementResults).flatMap(r=>{
+  const t=r.sourceTeeEnd;
+  if(t?.kind!=='WELDOLET_SURFACE_ONLY')return [];
+  const i=t.end==='START'?0:6;
+  const global=offset=>[0,1,2].map(j=>r.localAxes.reduce((v,a,k)=>v+a[j]*r.elasticEndForces[i+offset+k],0));
+  return [{node:t.nodeId.replace(/^N:/u,''),member:r.sourceMemberId,sourcePointer:t.sourcePointer,
+   offsetMm:Math.hypot(...t.offsetMm),elasticLengthMm:r.elasticLengthMm,force:global(0),moment:global(3).map(v=>v/1000)}];
+ });
+ return {caseId:input.caseId,residual,weldoletSurfaces,unmodeledWeldolets:project.mechanicalInputs.unmodeledWeldolets??[],bendFactors:bm3SolvedBendFactors(input.geometry,frame,project.edition,input.role),rows:Object.entries(input.support.native).map(([station,id])=>{
   const r=frame.results.nodeResults[id]?.reaction;
   if(r?.length!==6||r.some(n=>!Number.isFinite(n)))throw Error('No valid reaction at '+station);
   const p=input.support.preload[station];

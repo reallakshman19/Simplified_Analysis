@@ -5,6 +5,7 @@ import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { projectAccdbSource } from './bm4l-accdb-projection.mjs';
 import { compileBm3MechanicalInputs } from './bm3-source-mechanics-projection.mjs';
+import { bm3WeldoletGeometry } from './bm3-weldolet-geometry.mjs';
 
 export const BM3_LFEA_SOURCE_REVISION = '08858076ed5782b3c6a374ec2001eb1936baacf6';
 export const BM3_INPUTS = Object.freeze([
@@ -126,6 +127,11 @@ export async function convertBm3Accdb(bytes,lfeaCheckout,profileJson){
       vector:1,translation_mm:[0,0,0],rotation_rad:[0,0,0]}});
   }
   const mechanicalInputs=await compileBm3MechanicalInputs(load,pre);
+  const weldolets=bm3WeldoletGeometry({edition:model.edition,declarations:src.tables.INPUT_SIFTEES.rows,
+    members:mechanicalInputs.members,segments:pre.preparation.sourcePreparation.normalizedGeometry.segments,
+    existingTees:mechanicalInputs.tees});
+  mechanicalInputs.tees.push(...weldolets.tees);
+  mechanicalInputs.unmodeledWeldolets=weldolets.unmodeled;
   const bendEvidence=bm3BendEndEvidence(src);
   assert.equal(bendEvidence.size,mechanicalInputs.bends.length,'BM3 bend declaration coverage changed.');
   const elementByBend=new Map(src.sourceBundle.elementRecords.map(el=>['BEND-'+el.accdbElementId,el]));
