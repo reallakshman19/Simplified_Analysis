@@ -152,7 +152,7 @@ export function bm3CaseSif(edition,role,basis){
  if(!row||![row.pressureMPa,row.inPlane,row.outOfPlane].every(Number.isFinite))return null;
  const multiplier=indexed?.75:1;
  return {category:sustained?'Sustained':'Operating',pressureBasis:useMaximum?'Highest declared':'P1',
-  slot:useMaximum?basis.maximumSlot:1,pressureMPa:row.pressureMPa,multiplier,
+  slot:useMaximum?basis.maximumSlot:1,pressureMPa:row.pressureMPa,multiplier,...(Number.isFinite(row.torsional)?{torsional:row.torsional}:{}),
   inPlane:Math.max(1,row.inPlane*multiplier),outOfPlane:Math.max(1,row.outOfPlane*multiplier)};
 }
 
@@ -174,7 +174,7 @@ export function bm3SolvedBendFactors(geometry,frame,edition,role){
   return [{owner:bend.sourceElbowId,node:String(bend.corner??'').replace(/^N:/u,''),
    pressureMPa:s.meta.pressure?.internalMPa??null,geometryK:bend.k??null,
    ...(s.meta.bm3ElbowStiffness?{elbowStiffness:s.meta.bm3ElbowStiffness}:{}),
-   flangedEnds:s.meta.sourceArcDiscretization?.flangedEnds??null,caseSif:bm3CaseSif(edition,role,s.meta.sourceArcDiscretization?.caseSifBasis),chordCount:witnesses.length,...actual}];
+   flangedEnds:s.meta.sourceArcDiscretization?.flangedEnds??null,...(typeof s.meta.sourceArcDiscretization?.hasSourceInletStation==="boolean"?{hasSourceInletStation:s.meta.sourceArcDiscretization.hasSourceInletStation}:{}),caseSif:bm3CaseSif(edition,role,s.meta.sourceArcDiscretization?.caseSifBasis),chordCount:witnesses.length,...actual}];
  });
 }
 

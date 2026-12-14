@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import {recoverBm3SustainedSection} from '../src/3d-analysis/solvers/bm3SustainedReview.js';
+import {recoverBm3SustainedSection,bm3SustainedBendBasis} from '../src/3d-analysis/solvers/bm3SustainedReview.js';
 
 const t=Math.PI/24;
 const r=[Math.cos(t),Math.sin(t),0], s=[-Math.sin(t),Math.cos(t),0];
@@ -32,4 +32,13 @@ test('Unsupported conditions remain explicitly unscored, not defaulted',()=>{
   assert.equal(typeof res.reason,'string');
   assert.equal(res.stressMPa,undefined);
  }
+});
+
+test('Unflanged B31J uses its P1 factors, not the Appendix D multiplier or chord estimates',()=>{
+ const edition='B31_3_2022_B31J_2017', f={category:'Sustained',pressureMPa:.2,slot:1,multiplier:1,inPlane:1.954069,outOfPlane:1.628391,torsional:1};
+ const b={caseSif:f,flangedEnds:{count:0},hasSourceInletStation:false,sifInPlane:9,sifOutOfPlane:9};
+ assert.deepEqual(bm3SustainedBendBasis(edition,b,.2).indices,[1.954069,1.628391,1,1]);
+ for(const patch of [{flangedEnds:null},{flangedEnds:{count:1}},{hasSourceInletStation:null},{caseSif:{...f,torsional:null}},{caseSif:{...f,category:'Operating'}},{caseSif:{...f,multiplier:.75}}])
+  assert.equal(bm3SustainedBendBasis(edition,{...b,...patch},.2),null);
+ assert.equal(bm3SustainedBendBasis(edition,b,2),null);
 });

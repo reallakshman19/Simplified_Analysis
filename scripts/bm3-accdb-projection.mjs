@@ -75,7 +75,7 @@ export function bm3BendSifBasis(raw,row,units,calculate,ends){
  const at=p=>{
   const pressure=p*units.pressure;
   const f=calculate({outerDiameter:od,wallThickness:wall,bendRadius:radius,elasticModulus:modulus,pressure}).displacementSifs;
-  return {pressureMPa:pressure/1e6,inPlane:f.inPlaneBending,outOfPlane:f.outOfPlaneBending};
+  return {pressureMPa:pressure/1e6,inPlane:f.inPlaneBending,outOfPlane:f.outOfPlaneBending,torsional:f.torsional};
  };
  return {p1:at(slots[0]),maximum:at(maximum),maximumSlot:slots.indexOf(maximum)+1};
 }
@@ -154,6 +154,7 @@ export async function convertBm3Accdb(bytes,lfeaCheckout,profileJson){
     };
     return {...bend,elbowPressureInputs,flangedEnds:ends,sourceNode:String(el.toNodeId),
       declaredK:Number.isFinite(row?.KFACTOR)&&row.KFACTOR>0?row.KFACTOR:null,
+      hasSourceInletStation:[1,2,3].some(k=>row?.["ANGLE"+k]===0&&row["NODE"+k]>0),
       caseSifBasis:bm3BendSifBasis(el.rawAttributes,row,factorUnits,calculateBendFactors,ends)};
   });
   const summary={name:model.name,edition:model.edition,smooth90:model.smooth90,bourdon:'NONE',

@@ -37,6 +37,19 @@ export function recoverBm3SustainedSection({pipe,corrosion,pressure,pressureBasi
   appliedPressureMPa:pressure,corrosion,section,indices,tangent:t,plane:normal,axialN,inPlaneNmm,outOfPlaneNmm,torsionNmm};
 }
 
+export function bm3SustainedBendBasis(edition,b,appliedPressure){
+ const f=b.caseSif;
+ if(f?.category!=='Sustained')return null;
+ if(edition==='B31_3_2018_APPENDIX_D')return {indices:[f.inPlane,f.outOfPlane,1,1],label:'Appendix D sustained indices; P'+f.slot};
+ // Scope verified against the unflanged, P1-loaded B31J-2017 job.
+ // Do not reuse preview/chord SIFs or infer unknown flange/torsional data.
+ if(edition!=='B31_3_2022_B31J_2017'||b.flangedEnds?.count!==0||
+    typeof b.hasSourceInletStation!=='boolean'||f.multiplier!==1||f.slot!==1||
+    !finite(f.pressureMPa)||!finite(appliedPressure)||Math.abs(appliedPressure-f.pressureMPa)>1e-9||
+    f.torsional!==1)return null;
+ return {indices:[f.inPlane,f.outOfPlane,f.torsional,1],label:'B31J-2017 unflanged sustained indices; P1',
+  sourceStationScope:true};
+}
 export function bm3SustainedReview({input,frame,project,bendFactors,comparison=false}){
  if(input.role!=='SUS'||frame.results.contactConverged===false)return [];
  const basis=project.mechanicalInputs, members=new Map(basis.members.map(m=>[m.id,m]));
@@ -56,7 +69,8 @@ export function bm3SustainedReview({input,frame,project,bendFactors,comparison=f
   const normal=a&&z?unit(cross(a,z)):null;
   const mid=a&&z?unit(a.map((v,i)=>v+z[i])):null;
   const unscored=reason=>rows.push({id:b.owner,node:b.node,station:'Bend stations',reason});
-  if(project.edition!=='B31_3_2018_APPENDIX_D'||!b.caseSif||b.caseSif.category!=='Sustained'){
+  const factor=bm3SustainedBendBasis(project.edition,b,elbow?.meta?.pressure?.internalMPa);
+  if(!factor){
    unscored('Sustained indices for this bend edition have not been verified.');continue;
   }
   const children=byOwner.get(elbow?.id)??[], chain=[];
@@ -69,13 +83,15 @@ export function bm3SustainedReview({input,frame,project,bendFactors,comparison=f
   if(!normal||!chain.length||chain.length!==children.length||next!==elbow.endNodeId){
    unscored('No unique path and tangent for this source bend.');continue;
   }
-  const indices=[b.caseSif.inPlane,b.caseSif.outOfPlane,1,1];
+  const {indices,label}=factor;
   const insert=(key,station,tangent,element,end)=>rows.push(add({id:b.owner+'-'+key,node:b.node,station,
-   factorBasis:'Appendix D sustained indices; P'+b.caseSif.slot},elbow,{indices,tangent,plane:normal,element,end}));
-  insert('start','Inlet tangent',a,chain[0],'START');
+   factorBasis:label},elbow,{indices,tangent,plane:normal,element,end}));
+  const hasInlet=!factor.sourceStationScope||b.hasSourceInletStation;
+  if(hasInlet)insert('start','Inlet tangent',a,chain[0],'START');
+  else rows.push({id:b.owner+'-start',node:b.node,station:'Inlet tangent',reason:'Source does not identify the inlet tangent as a reporting station.'});
   const m=chain.length/2;
   if(mid&&Number.isInteger(m)&&chain.every(piece=>Math.abs(piece.lengthMm-chain[0].lengthMm)<0.005)){
-   insert('mid-in','Arc midpoint (incoming side)',mid,chain[m-1],'END');
+   if(hasInlet)insert('mid-in','Arc midpoint (incoming side)',mid,chain[m-1],'END');
    insert('mid-out','Arc midpoint (outgoing side)',mid,chain[m],'START');
   }else rows.push({id:b.owner+'-mid',node:b.node,station:'Arc midpoint',reason:'No solved end at a verified arc midpoint.'});
   insert('end','Outlet tangent',z,chain.at(-1),'END');
