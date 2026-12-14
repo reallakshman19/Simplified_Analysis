@@ -1,4 +1,4 @@
-import { circularSection } from '../../vendors/pcd/src/engine/props/sectionProps.js';
+import { pcdCircularSection as circularSection } from '../../core/pcd/pcdApi.js';
 import { weldoletSifReview } from '../weldoletSifReview.js';
 
 const dot=(a,b)=>a.reduce((v,x,i)=>v+x*b[i],0);
