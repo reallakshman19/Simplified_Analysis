@@ -138,7 +138,13 @@ export async function convertBm3Accdb(bytes,lfeaCheckout,profileJson){
     assert.ok(ends,'Missing ACCDB bend pointer for '+bend.owner);
     const el=elementByBend.get(bend.owner);
     const row=rowByPointer.get(ends.pointer);
-    return {...bend,flangedEnds:ends,sourceNode:String(el.toNodeId),
+    const raw=el.rawAttributes, present=v=>Number.isFinite(v)&&!isCaesarUnsetSentinel(v)&&v>=0;
+    const pressureMPa=value=>present(value)?value*factorUnits.pressure/1e6:null;
+    const elbowPressureInputs=model.name==='1001-P'?{
+      slotsMPa:Array.from({length:9},(_,i)=>pressureMPa(raw['PRESSURE'+(i+1)])),
+      hydroMPa:pressureMPa(raw.HYDRO_PRESSURE),
+    }:null;
+    return {...bend,...(elbowPressureInputs?{elbowPressureInputs}:{}),flangedEnds:ends,sourceNode:String(el.toNodeId),
       declaredK:Number.isFinite(row?.KFACTOR)&&row.KFACTOR>0?row.KFACTOR:null,
       caseSifBasis:bm3BendSifBasis(el.rawAttributes,row,factorUnits,calculateBendFactors,ends)};
   });

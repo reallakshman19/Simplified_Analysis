@@ -118,6 +118,7 @@ export const AnalysisTab = () => {
   const liveImportSnapshot=useAnalysisStore(s=>s.sourceImportSnapshot);
   const liveImportNodes=useAnalysisStore(s=>s.nodes);
   const liveImportSegments=useAnalysisStore(s=>s.segments);
+  const [bm3ElbowConfig,setBm3ElbowConfig]=useState(null);
   const liveImportVertical=useAnalysisStore(s=>s.verticalAxis);
   const bm3Job=liveImportVertical==='Z'&&bm3Upload&&bm3Upload.snapshot===liveImportSnapshot&&liveImportSnapshot?.nodes===liveImportNodes
     &&liveImportSnapshot?.segments===liveImportSegments?bm3Upload.job:null;
@@ -569,7 +570,7 @@ export const AnalysisTab = () => {
         ))}
       </div>
 
-      {bm3Job&&<Bm3SourceCasePanel key={bm3Job.expectedDigest} job={bm3Job} onLocate={locateBm3Bend}/>}
+      {bm3Job&&<Bm3SourceCasePanel key={bm3Job.expectedDigest} job={bm3Job} elbowConfig={bm3ElbowConfig?.digest===bm3Job.expectedDigest?bm3ElbowConfig:null} onLocate={locateBm3Bend}/>}
     {projectMessage && (
         <div
           data-testid="3d-simplified-project-message"
@@ -678,7 +679,7 @@ export const AnalysisTab = () => {
           active={foreground === 'params'} onActivate={() => setForeground('params')} onClose={() => setParamsOpen(false)}>
           <div className="p-3">
             <ConfigPanel compact />
-            {bm3Job&&<Bm3BendParams job={bm3Job} onLocate={locateBm3Bend}/>}
+            {bm3Job&&<Bm3BendParams job={bm3Job} elbowConfig={bm3ElbowConfig?.digest===bm3Job.expectedDigest?bm3ElbowConfig:null} onElbowConfig={setBm3ElbowConfig} onLocate={locateBm3Bend}/>}
           </div>
         </FloatingWindow>}
 

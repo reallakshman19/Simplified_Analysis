@@ -72,3 +72,31 @@ test('native benchmark worker rejects unbound selections without running a subst
  assert.throws(()=>prepareBm3NativeCase({}, {name:'1001-P'},6,'bad'),/Unknown BM3/);
  await assert.rejects(runTaskInline('bm3-accdb-source-case',{payload:'',project:{name:'1001-P'},caseNumber:6}),/empty/);
 });
+
+test('1001-P uses one PMax elbow basis across the OPE cases, not load pressure', async()=>{
+ const {bm3ElbowStiffness}=await import('../src/3d-analysis/solvers/bm3ElbowStiffness.js');
+ const project={name:'1001-P',edition:'B31_3_2018_APPENDIX_D'};
+ const bend={k:7.960976535364531, flangedEnds:{count:0}, elbowPressureInputs:{slotsMPa:[1,3,null],hydroMPa:1.5},
+  rigidity:{EIy_Nmm2:1.7e12,EIz_Nmm2:1.7e12,EA_N:2e7,GJ_Nmm2:3e12}};
+ const member={E_MPa:202701.25};
+ const base={project,bend,member,settings:{pressure:'SOURCE_1001P'}};
+ const run=(caseNumber,p,options={})=>bm3ElbowStiffness({...base,caseNumber,
+   meta:{pipe:{od_mm:273.0499878,wall_mm:9.2709999},elbow:{radius_mm:381},pressure:{internalMPa:p}},...options});
+ const a=run(4,1),b=run(5,3),sus=run(6,1);
+ assert.deepEqual(a,b);
+ assert.equal(a.receipt.slot,2);assert.equal(a.receipt.pressureMPa,3);
+ assert.ok(Math.abs(a.bend.k-7.65104952)<1e-7);
+ assert.equal(a.bend.rigidity.GJ_Nmm2,bend.rigidity.GJ_Nmm2);
+ assert.equal(a.bend.rigidity.EA_N,bend.rigidity.EA_N);
+ assert.ok(a.bend.rigidity.EIy_Nmm2>bend.rigidity.EIy_Nmm2);
+ assert.deepEqual(sus.bend,bend);assert.equal(sus.receipt.pressureBasis,'P1');
+ assert.equal(run(5,3,{settings:undefined}).bend,bend);
+ assert.equal(run(5,3,{project:{...project,name:'RELIEF-FLANGED'}}).bend,bend);
+ assert.equal(run(5,3,{settings:{pressure:'P9',modulus:'EC'}}).receipt.retained,true);
+ assert.equal(run(5,3,{settings:{pressure:'P2',modulus:'EH1'}}).receipt.retained,true);
+ assert.equal(run(5,3,{settings:{pressure:'HYDRO',modulus:'EC'}}).receipt.pressureMPa,1.5);
+ assert.equal(run(5,3,{settings:{pressure:'OFF',modulus:'EH1'}}).receipt.pressureMPa,0);
+ assert.equal(run(5,3,{bend:{...bend,flangedEnds:{count:1}}}).receipt.retained,true);
+ const hot=run(5,3,{bend:{...bend,elbowHotModuliMPa:[188599.424]},settings:{pressure:'P2',modulus:'EH1'}});
+ assert.equal(hot.receipt.modulusMPa,188599.424);assert.ok(hot.bend.k<a.bend.k);
+});

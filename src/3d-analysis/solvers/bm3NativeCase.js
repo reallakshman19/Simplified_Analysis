@@ -2,6 +2,8 @@ import {build3DSimplifiedModelContract} from '../model/3dSimplifiedModelContract
 import {loadCaseInput} from './pcdLoadCases.js';
 import {preparePcdComponentMesh,runPcdSolver} from '../../core/pcd/pcdApi.js';
 
+import {bm3ElbowStiffness} from './bm3ElbowStiffness.js';
+
 const AXES=['x','y','z'], DOFS=[...AXES,'rx','ry','rz'];
 const CASES=Object.freeze({
  '1001-P':[[6,'SUS',1,0,true],[4,'OPE',1,1,true],[5,'OPE',2,1,true]],
@@ -65,7 +67,7 @@ function bindSupports(graph,geometry,basis,withHangers){
 }
 
 /** Map one reviewed CAESAR load expression to the native SA PCD frame. No reference results are inputs. */
-export function prepareBm3NativeCase(graph,project,caseNumber,expectedDigest){
+export function prepareBm3NativeCase(graph,project,caseNumber,expectedDigest,elbowSettings){
  const def=CASES[project?.name]?.find(row=>row[0]===caseNumber);
  const basis=project?.mechanicalInputs;
  if(!def||basis?.schema!=='sa-bm3-mechanical-inputs/v1'||project.bourdon!=='NONE')throw Error('Unknown BM3 job or case expression.');
@@ -98,8 +100,10 @@ export function prepareBm3NativeCase(graph,project,caseNumber,expectedDigest){
    const meta={...s.meta,modulusMPa:member.E_MPa,shearModulusMPa:member.G_MPa,poisson:member.poisson,
     thermalStrain:strain(project,member,tempSlot),pressure:{internalMPa:requireValue(member.pressuresMPa[pressureSlot-1],member.id+' P'+pressureSlot),axialBasis:'MEMBRANE_ONLY'}};
    if(bend){
-    meta.sourceArcDiscretization=bend;
-    meta.bendFactors={...meta.bendFactors,flexibilityInPlane:bend.k,flexibilityOutOfPlane:bend.k};
+    const selected=bm3ElbowStiffness({project,caseNumber,settings:elbowSettings,bend,member,meta});
+    meta.sourceArcDiscretization=selected.bend;
+    if(selected.receipt)meta.bm3ElbowStiffness=selected.receipt;
+    meta.bendFactors={...meta.bendFactors,flexibilityInPlane:selected.bend.k,flexibilityOutOfPlane:selected.bend.k};
    }else if(s.type==='PIPE'&&!meta.stiffnessOnly&&!meta.sourceStiffness)meta.sourceStraightPipeShear=true;
    const tee=tees.get(s.id);
    if(tee){
@@ -168,14 +172,15 @@ export function bm3SolvedBendFactors(geometry,frame,edition,role){
   }));
   return [{owner:bend.sourceElbowId,node:String(bend.corner??'').replace(/^N:/u,''),
    pressureMPa:s.meta.pressure?.internalMPa??null,geometryK:bend.k??null,
+   ...(s.meta.bm3ElbowStiffness?{elbowStiffness:s.meta.bm3ElbowStiffness}:{}),
    flangedEnds:s.meta.sourceArcDiscretization?.flangedEnds??null,caseSif:bm3CaseSif(edition,role,s.meta.sourceArcDiscretization?.caseSifBasis),chordCount:witnesses.length,...actual}];
  });
 }
 
-export async function runBm3SourceCaseReport({payload,project,caseNumber,expectedDigest}){
+export async function runBm3SourceCaseReport({payload,project,caseNumber,expectedDigest,elbowSettings}){
  const {prepareSourceImport}=await import('../../core/geometry/adapters/prepareSourceImport.js');
  const graph=prepareSourceImport('uxml',payload);
- const input=prepareBm3NativeCase(graph,project,caseNumber,expectedDigest),frame=solveBm3NativeCase(input);
+ const input=prepareBm3NativeCase(graph,project,caseNumber,expectedDigest,elbowSettings),frame=solveBm3NativeCase(input);
  const residual=frame.results?.freeResidualMax;
  if(frame.status==='UNDEFINED'||frame.results?.contactConverged===false||!Number.isFinite(residual)||residual>bm3NativeEquilibriumLimit(frame)){
    throw Error('Native BM3 case is not in equilibrium. '+(frame.warnings?.at(-1)??''));

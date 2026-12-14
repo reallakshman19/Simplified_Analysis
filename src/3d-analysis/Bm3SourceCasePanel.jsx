@@ -15,11 +15,35 @@ const format=(value,digits=3)=>Number.isFinite(value)?value.toFixed(digits):'Una
 function BendNode({node,onLocate}){
  return onLocate?<button type="button" className="ws-btn ws-btn-sm" title={'Locate source bend node '+node} onClick={()=>onLocate(node)}>{node}</button>:node;
 }
-export function Bm3BendParams({job,onLocate}){
+export function Bm3BendParams({job,onLocate,elbowConfig,onElbowConfig}){
  return <details data-testid="sa-bm3-bend-params" className="mt-3 space-y-2 text-sm">
   <summary>Bend factors · BM3 source</summary>
   <p><strong>Code edition:</strong> {editionLabels[job.project.edition]??'Not specified'}</p>
-  <p>Read-only. Load-case SIF pressure and multiplier are shown in BM3 Results. These settings do not alter the stiffness used by the solver.</p>
+  <p>Read-only. Load-case SIF pressure and multiplier are shown in BM3 Results. The source table does not alter stiffness.</p>
+  {job.project.name==='1001-P'&&<fieldset className="space-y-2" data-testid="sa-bm3-elbow-settings">
+   <legend>1001-P elbow stiffening</legend>
+   <label>Stiffening profile <select aria-label="Stiffening profile" value={elbowConfig?.mode??'RECORDED'} onChange={e=>onElbowConfig({digest:job.expectedDigest,mode:e.target.value,overrides:elbowConfig?.overrides??{}})}>
+    <option value="RECORDED">Keep recorded stiffness</option><option value="SOURCE_1001P">Use reviewed CAESAR settings</option><option value="CUSTOM">Set by load case</option>
+   </select></label>
+   <p>CAESAR settings: L4 and L5 use PMax + cold modulus (EC); L6 uses P1 + EC. This does not change the load pressure or frame elastic modulus.</p>
+   {elbowConfig?.mode==='CUSTOM'&&labels['1001-P'].map(([id])=>{
+    const overrides=elbowConfig.overrides??{}, current=overrides[id]??{pressure:'RECORDED',modulus:'EC'};
+    const update=patch=>onElbowConfig({...elbowConfig,overrides:{...overrides,[id]:{...current,...patch}}});
+    return <div key={id} className="flex flex-wrap items-center gap-2">
+     <span>L{id}</span>
+     <label>Stiffening pressure <select aria-label={'L'+id+' stiffening pressure'} value={current.pressure} onChange={e=>update({pressure:e.target.value})}>
+      <option value="RECORDED">Keep recorded</option><option value="PMAX">PMax (P1–P9)</option><option value="OFF">Off</option>
+      {Array.from({length:9},(_,i)=><option key={i} value={'P'+(i+1)}>{'P'+(i+1)}</option>)}
+      <option value="HYDRO">Hydrostatic</option>
+     </select></label>
+     <label>Stiffening modulus <select aria-label={'L'+id+' stiffening modulus'} value={current.modulus} disabled={current.pressure==='RECORDED'||current.pressure==='OFF'} onChange={e=>update({modulus:e.target.value})}>
+      <option value="EC">Cold (EC)</option>
+      {Array.from({length:9},(_,i)=><option key={i} value={'EH'+(i+1)} disabled={!job.project.mechanicalInputs?.bends?.every(b=>Number.isFinite(b.elbowHotModuliMPa?.[i])&&b.elbowHotModuliMPa[i]>0)}>{'EH'+(i+1)+' (hot)'}</option>)}
+     </select></label>
+    </div>;
+   })}
+   {elbowConfig?.mode==='CUSTOM'&&<p>Unavailable source inputs are not assumed. Missing pressure data leaves the recorded stiffness in use, with a reason shown in Results.</p>}
+  </fieldset>}
   <div className="overflow-x-auto"><table><thead><tr><th>Bend node</th><th>Flanged ends</th><th>Source K override</th></tr></thead>
    <tbody>{job.project.mechanicalInputs?.bends?.map(b=><tr key={b.owner}>
     <td><BendNode node={b.sourceNode} onLocate={b.sourceNode?onLocate:undefined}/></td>
@@ -28,15 +52,17 @@ export function Bm3BendParams({job,onLocate}){
  </details>;
 }
 
-export function Bm3SourceCasePanel({job,onLocate}){
+export function Bm3SourceCasePanel({job,onLocate,elbowConfig}){
  const [runner]=useState(()=>createLatestRunner()), cases=labels[job.project.name]??[];
  const [selection,setSelection]=useState(cases[0]?.[0]??null);
  const [busy,setBusy]=useState(false),[display,setDisplay]=useState(null);
  useEffect(()=>()=>runner.cancel(),[runner]);
+ const settings=elbowConfig?.mode==='SOURCE_1001P'?{pressure:'SOURCE_1001P'}:elbowConfig?.mode==='CUSTOM'?elbowConfig.overrides?.[selection]:undefined;
+ const settingsKey=JSON.stringify(settings??null);
  const run=async()=>{
   setDisplay(null);setBusy(true);
-  try {setDisplay(await runner.start('bm3-accdb-source-case',{...job,caseNumber:selection}));}
-  catch(e){if(e.name!=='AbortError')setDisplay({error:e.message});}
+  try {setDisplay({...await runner.start('bm3-accdb-source-case',{...job,caseNumber:selection,elbowSettings:settings}),settingsKey});}
+  catch(e){if(e.name!=='AbortError')setDisplay({error:e.message,settingsKey});}
   finally {setBusy(false);}
  };
  const factor=v=>Number.isFinite(v)?v.toFixed(3):'Unavailable';
@@ -48,7 +74,8 @@ export function Bm3SourceCasePanel({job,onLocate}){
    {cases.map(([id,text])=><option key={id} value={id}>{text}</option>)}
   </select></label>
   <button type="button" className="ws-btn ws-btn-sm" data-testid="sa-bm3-case-run" disabled={busy||!selection} onClick={run}>{busy?'Solving…':'Run BM3 source case'}</button>
-  {display&&<div role="status" data-testid="sa-bm3-case-result">
+  {display&&display.settingsKey!==settingsKey&&<p>Stiffening settings changed. Run the case again to see updated results.</p>}
+  {display&&display.settingsKey===settingsKey&&<div role="status" data-testid="sa-bm3-case-result">
    {display.error?<p>{display.error}</p>:<>
     <p>{display.caseId} · {display.rows.length} support stations · equilibrium residual {display.residual.toExponential(3)} N</p>
     <table><thead><tr><th>Source node</th><th>Force X/Y/Z (N)</th><th>Moment X/Y/Z (N·m)</th></tr></thead><tbody>
@@ -58,8 +85,8 @@ export function Bm3SourceCasePanel({job,onLocate}){
      <summary>Bend factors from this solved case</summary>
      <p><strong>{editionLabels[job.project.edition]??'Code edition not specified'}</strong></p>
      <p>Applied K comes from the solved frame. Case SIF is a separate calculation for the selected BM3 load case and does not change stiffness or certify code stress. No flange-end correction is applied.</p>
-     <div className="overflow-x-auto"><table><thead><tr><th>Source bend</th><th>Source node</th><th>Load pressure (MPa)</th><th>Applied K in / out</th><th>Geometry K</th><th>Base model SIF in / out</th><th>Flanged ends</th><th>Case SIF in / out</th><th>SIF pressure and basis</th></tr></thead><tbody>
-      {display.bendFactors?.map(b=><tr key={b.owner}><td>{b.owner}</td><td><BendNode node={b.node} onLocate={onLocate}/></td><td>{factor(b.pressureMPa)}</td><td>{factor(b.flexibilityInPlane)} / {factor(b.flexibilityOutOfPlane)}</td><td>{factor(b.geometryK)}</td><td>{factor(b.sifInPlane)} / {factor(b.sifOutOfPlane)}</td><td title={b.flangedEnds?`ACCDB bend pointer ${b.flangedEnds.pointer}; raw TYPE ${b.flangedEnds.type??"not available"}`:undefined}>{b.flangedEnds?.count??'Unknown'}</td>
+     <div className="overflow-x-auto"><table><thead><tr><th>Source bend</th><th>Source node</th><th>Load pressure (MPa)</th>{job.project.name==='1001-P'&&<th>Elbow stiffening basis</th>}<th>Applied K in / out</th><th>Geometry K</th><th>Base model SIF in / out</th><th>Flanged ends</th><th>Case SIF in / out</th><th>SIF pressure and basis</th></tr></thead><tbody>
+      {display.bendFactors?.map(b=><tr key={b.owner}><td>{b.owner}</td><td><BendNode node={b.node} onLocate={onLocate}/></td><td>{factor(b.pressureMPa)}</td>{job.project.name==='1001-P'&&<td data-testid="sa-bm3-elbow-basis">{!b.elbowStiffness?'Recorded stiffness':b.elbowStiffness.retained?'Recorded stiffness · '+b.elbowStiffness.reason:<>{b.elbowStiffness.pressureBasis}{b.elbowStiffness.pressureBasis==='PMAX'?' (P'+b.elbowStiffness.slot+')':''} · {factor(b.elbowStiffness.pressureMPa)} MPa<br/>{b.elbowStiffness.modulusBasis} · {format(b.elbowStiffness.modulusMPa,1)} MPa</>}</td>}<td>{factor(b.flexibilityInPlane)} / {factor(b.flexibilityOutOfPlane)}</td><td>{factor(b.geometryK)}</td><td>{factor(b.sifInPlane)} / {factor(b.sifOutOfPlane)}</td><td title={b.flangedEnds?`ACCDB bend pointer ${b.flangedEnds.pointer}; raw TYPE ${b.flangedEnds.type??"not available"}`:undefined}>{b.flangedEnds?.count??'Unknown'}</td>
       <td data-testid="sa-bm3-case-sifs">{b.caseSif?format(b.caseSif.inPlane,6)+' / '+format(b.caseSif.outOfPlane,6):'Unavailable'}</td>
       <td>{b.caseSif?<>{format(b.caseSif.pressureMPa)} MPa · {b.caseSif.pressureBasis==='P1'?'P1':'Highest declared (P'+b.caseSif.slot+')'}<br/>{b.caseSif.category} · ×{b.caseSif.multiplier}</>:'Unavailable'}</td></tr>)}
      </tbody></table></div>
