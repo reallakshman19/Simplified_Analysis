@@ -100,7 +100,7 @@ export function prepareBm3NativeCase(graph,project,caseNumber,expectedDigest,elb
    const meta={...s.meta,modulusMPa:member.E_MPa,shearModulusMPa:member.G_MPa,poisson:member.poisson,
     thermalStrain:strain(project,member,tempSlot),pressure:{internalMPa:requireValue(member.pressuresMPa[pressureSlot-1],member.id+' P'+pressureSlot),axialBasis:'MEMBRANE_ONLY'}};
    if(bend){
-    const selected=bm3ElbowStiffness({project,caseNumber,settings:elbowSettings,bend,member,meta});
+    const selected=bm3ElbowStiffness({project,settings:elbowSettings,bend,member,meta});
     meta.sourceArcDiscretization=selected.bend;
     if(selected.receipt)meta.bm3ElbowStiffness=selected.receipt;
     meta.bendFactors={...meta.bendFactors,flexibilityInPlane:selected.bend.k,flexibilityOutOfPlane:selected.bend.k};

@@ -27,9 +27,11 @@ export async function compileBm3MechanicalInputs(load,pre){
    temperaturesK:[a.operatingTemperature,a.operatingTemperature2,a.operatingTemperature3].map(v=>v??null),
    pressuresMPa:[a.pressure,a.pressure2].map(v=>Number.isFinite(v)?v/1e6:null)};
  });
+ const capability=productionCapabilityProfileForHash(stiffnessPreflight.productionCapabilityProfileHash);
+ const segmentByBendOwner=new Map(normalizedGeometry.segments.map(s=>[id(s.id).replace(/^E(?=\d+$)/u,"BEND-"),s]));
  const bend=compileInputXmlProductionBendComponents({sourcePreparation,structuralPreparation,
   frameElementProfile:inputXmlStiffnessFrameElementProfile(),
-  capabilityProfile:productionCapabilityProfileForHash(stiffnessPreflight.productionCapabilityProfileHash),
+  capabilityProfile:capability,
   factorAuthority:stiffnessPreflight.bendFactorAuthority});
  const bends=bend.pipingComponents.map(c=>{
   const element=c.elements[0],m=element.frameElement.material,p=element.frameElement.section;
@@ -37,7 +39,10 @@ export async function compileBm3MechanicalInputs(load,pre){
   assert.ok(k>0&&element.frameElement.shearCorrection?.y.value>0,'Missing bend stiffness evidence '+c.componentId);
   const ordinal=c.componentId.match(/\.E(\d+)\.BEND$/u)?.[1];
   assert.ok(ordinal,'Unknown bend identity '+c.componentId);
-  return {owner:'BEND-'+ordinal,k,chordCount:c.elements.length,
+  const owner='BEND-'+ordinal, segment=segmentByBendOwner.get(owner);
+  assert.ok(segment,'Missing recorded stiffness source for '+owner);
+  const recordedPressureMPa=capability.pressureStiffening===true?(segment.meta.analysis.pressure??0)/1e6:0;
+  return {owner,k,chordCount:c.elements.length,recordedElbowStiffness:{pressureMPa:recordedPressureMPa,modulusMPa:m.elasticModulus/1e6},
    rigidity:{EA_N:m.elasticModulus*p.area,GJ_Nmm2:m.shearModulus*p.polarMoment*1e6,
     EIy_Nmm2:m.elasticModulus*p.secondMomentY*1e6/k,EIz_Nmm2:m.elasticModulus*p.secondMomentZ*1e6/k,
     GAy_N:m.shearModulus*p.area*element.frameElement.shearCorrection.y.value,
