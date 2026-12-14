@@ -1,5 +1,6 @@
 import {useEffect,useState} from 'react';
 import {createLatestRunner} from './run/runInWorker.js';
+import {weldoletSifReview} from './weldoletSifReview.js';
 
 const labels={
  '1001-P':[[6,'L6 · SUS · W + P1 + H'],[4,'L4 · OPE · W + T1 + P1 + H'],[5,'L5 · OPE · W + T1 + P2 + H']],
@@ -53,6 +54,34 @@ export function Bm3BendParams({job,onLocate,elbowConfig,onElbowConfig}){
  </details>;
 }
 
+
+function WeldoletSifPanel({surfaces,evidence}){
+ const [compare,setCompare]=useState(false);
+ const solved=new Map(surfaces.map(s=>[s.member,s]));
+ const data=(evidence??[]).filter(e=>solved.has(e.branchId));
+ if(!data.length)return null;
+ const formatFactors=v=>v?.map(x=>format(x,6)).join(' / ')??'Unavailable';
+ return <details data-testid="sa-bm3-weldolet-sif" className="space-y-2">
+  <summary>Weldolet SIF and sustained indices (read-only)</summary>
+  <p>Run factors are at the header centerline; reducing branch factors are at the physical surface. These are review values only. They do not change loads, stiffness, or code stress.</p>
+  <label><input type="checkbox" checked={compare} onChange={e=>setCompare(e.target.checked)}/> Use CAESAR comparison assumptions</label>
+  {compare&&<p>Uses r/rp = 0.85 only when the fitting radius was not declared. Allows matching nominal section through non-adjacent rigid spans for comparison only. A declared radius always takes precedence.</p>}
+  {data.map(item=>{
+    const s=solved.get(item.branchId), review=weldoletSifReview(item,compare);
+    return <div key={item.branchId} data-testid="sa-bm3-weldolet-sif-row">
+     <strong>Junction {s.node} · ACCDB pointer {item.sourcePointer}</strong>
+     <p>Fitting radius rp: {review.rpMm==null?'Unavailable':format(review.rpMm)+' mm'}{review.radiusSource?' · '+review.radiusSource:''}{review.ratioLimited?' · r/rp limited to 0.60':''}</p>
+     {review.headerBasis&&<p>Header basis: {review.headerBasis}</p>}
+     <div className="overflow-x-auto"><table><thead><tr><th>Station</th><th>Displacement SIF (in / out / torsion)</th><th>Sustained index (in / out / torsion)</th></tr></thead><tbody>
+      <tr><td>Run centerline ({item.runIds.join(' / ')})</td><td>{formatFactors(review.run?.sif)}</td><td>{formatFactors(review.run?.ssi)}</td></tr>
+      <tr><td>Branch surface ({s.member}, {format(s.offsetMm)} mm)</td><td>{formatFactors(review.branch?.sif)}</td><td>{formatFactors(review.branch?.ssi)}</td></tr>
+     </tbody></table></div>
+     {review.warning&&<p>{review.warning}</p>}
+    </div>;
+  })}
+ </details>;
+}
+
 export function Bm3SourceCasePanel({job,onLocate,elbowConfig}){
  const [runner]=useState(()=>createLatestRunner()), cases=labels[job.project.name]??[];
  const [selection,setSelection]=useState(cases[0]?.[0]??null);
@@ -91,6 +120,7 @@ export function Bm3SourceCasePanel({job,onLocate,elbowConfig}){
      </tbody></table></div>}
      {display.unmodeledWeldolets?.map(r=><p key={r.nodeId}>{r.nodeId}: {r.reason}</p>)}
     </details>}
+    <WeldoletSifPanel surfaces={display.weldoletSurfaces??[]} evidence={job.project.mechanicalInputs?.weldoletSifEvidence}/>
     <details data-testid="sa-bm3-bend-factors">
      <summary>Bend factors from this solved case</summary>
      <p><strong>{editionLabels[job.project.edition]??'Code edition not specified'}</strong></p>

@@ -129,10 +129,11 @@ export async function convertBm3Accdb(bytes,lfeaCheckout,profileJson){
   const mechanicalInputs=await compileBm3MechanicalInputs(load,pre);
   const weldolets=bm3WeldoletGeometry({edition:model.edition,declarations:src.tables.INPUT_SIFTEES.rows,
     members:mechanicalInputs.members,segments:pre.preparation.sourcePreparation.normalizedGeometry.segments,
-    existingTees:mechanicalInputs.tees,weldingFactors:calculateB31JWeldingTeeFactors,
+    existingTees:mechanicalInputs.tees,weldingFactors:calculateB31JWeldingTeeFactors,lengthToMm:units.length*1000,isUnset:isCaesarUnsetSentinel,
     allowNonAdjacentNominalRigid:JSON.parse(profileJson).weldoletHeaderBasis==='CAESAR_NOMINAL_NON_ADJACENT_RIGID'});
   mechanicalInputs.tees.push(...weldolets.tees);
   mechanicalInputs.unmodeledWeldolets=weldolets.unmodeled;
+  mechanicalInputs.weldoletSifEvidence=weldolets.sifEvidence;
   const bendEvidence=bm3BendEndEvidence(src);
   assert.equal(bendEvidence.size,mechanicalInputs.bends.length,'BM3 bend declaration coverage changed.');
   const elementByBend=new Map(src.sourceBundle.elementRecords.map(el=>['BEND-'+el.accdbElementId,el]));

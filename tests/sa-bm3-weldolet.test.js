@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import {weldoletSifReview} from '../src/3d-analysis/weldoletSifReview.js';
 import {weldoletFlexibility,weldoletBranchSpringRates} from '../scripts/bm3-weldolet-flexibility.mjs';
 import {branchEndGeometry} from '../src/vendors/pcd/src/engine/frame/branchEndCondition.js';
 import {axesTransform3d} from '../src/vendors/pcd/src/engine/frame/stiffness3d.js';
@@ -38,7 +39,7 @@ test('Ambiguous, unsupported or explicitly offset branches are not fabricated',(
   const r=bm3WeldoletGeometry(s);assert.equal(r.tees.length,0);assert.equal(r.unmodeled.length,1);
  }
  const s=source();s.declarations[0].TYPE=3;
- assert.deepEqual(bm3WeldoletGeometry(s),{tees:[],unmodeled:[]});
+ assert.deepEqual(bm3WeldoletGeometry(s),{tees:[],unmodeled:[],sifEvidence:[]});
 });
 
 const ones={inPlane:1,outOfPlane:1,torsional:1};
@@ -84,4 +85,43 @@ test('Nominal rigid continuity is explicit and cannot bypass the near-rigid adja
  assert.match(bm3WeldoletGeometry(s).tees[0].flexibility.headerBasis,/CAESAR comparison/);
  s.members[0].endMm=[-20,0,0];s.members.at(-1).startMm=[-20,0,0];
  assert.equal(bm3WeldoletGeometry(s).tees[0].flexibility,null);
+});
+
+const audit100={section:{runOuterDiameter:.1143,runWallThickness:.006,branchOuterDiameter:.0267,branchWallThickness:.0039},
+ radiusState:'missing',declaredRpMm:null,header:{strict:false,comparison:true},welding:{run:[1,1,1],branch:[1,1,1]}};
+test('Weldolet SIF review rejects silent assumptions; comparison reproduces the independent INLET witnesses',()=>{
+ const strict=weldoletSifReview(audit100);
+ assert.equal(strict.rpMm,null);assert.equal(strict.run,undefined);
+ const compare=weldoletSifReview(audit100,true);
+ assert.equal(compare.rpMm.toFixed(3),'13.412');
+ assert.equal(compare.run.sif[0].toFixed(6),'1.543454');
+ assert.equal(compare.branch.sif[1].toFixed(6),'1.223063');
+ assert.equal(compare.run.ssi[0].toFixed(6),'1.157590');
+ assert.deepEqual(compare.branch.ssi,[1,1,1]);
+ const b={...audit100,section:{...audit100.section,branchOuterDiameter:.0213,branchWallThickness:.0037},header:{strict:true,comparison:true}};
+ assert.equal(weldoletSifReview(b).branch,null);
+ assert.deepEqual(weldoletSifReview(b).run.sif,[1.5,1,1]);
+ assert.deepEqual(weldoletSifReview(b,true).branch.sif,[1,1,1]);
+ assert.equal(weldoletSifReview(b,true).rpMm.toFixed(3),'10.353');
+});
+test('Declared radius wins, invalid source is not imputed, and comparison cannot override missing header evidence',()=>{
+ const b={...audit100,header:{strict:true,comparison:true},radiusState:'declared',declaredRpMm:11.4};
+ const r=weldoletSifReview(b,true);
+ assert.equal(r.rpMm,11.4);assert.equal(r.radiusSource,'ACCDB declared');
+ assert.equal(r.branch.sif[1].toFixed(6),'1.481612');
+ assert.equal(weldoletSifReview({...b,declaredRpMm:45}).rOverRp,.6);
+ assert.equal(weldoletSifReview({...b,radiusState:'invalid',declaredRpMm:null},true).branch,null);
+ assert.equal(weldoletSifReview({...b,header:{strict:false,comparison:false}},true).run,undefined);
+ assert.match(weldoletSifReview({...b,hasOverrides:true},true).warning,/override/);
+});
+
+test('An ACCDB pointer is not an override and a declared radius retains its source unit scale',()=>{
+ const s=source();s.lengthToMm=25.4;s.isUnset=v=>Math.abs(v+1.0101)<.0001;
+ const triple={inPlaneBending:1,outOfPlaneBending:1,torsional:1};
+ s.weldingFactors=()=>({...welding(),displacementSifs:{run:triple,branch:triple}});
+ Object.assign(s.declarations[0],{SIF_NUM:1,FTG_RO:.5,SIF_IN:-1.010100007});
+ const b=bm3WeldoletGeometry(s).sifEvidence[0];
+ assert.equal(b.declaredRpMm,12.7);assert.equal(b.hasOverrides,false);
+ s.declarations[0].SIF_IN=1.65;
+ assert.equal(bm3WeldoletGeometry(s).sifEvidence[0].hasOverrides,true);
 });

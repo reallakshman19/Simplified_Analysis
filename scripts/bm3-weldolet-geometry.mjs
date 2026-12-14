@@ -8,8 +8,8 @@ const unit = a => a.map(x=>x/length(a));
 const dot = (a,b) => a.reduce((s,x,i)=>s+x*b[i],0);
 const straight = s => s && !['BEND','RIGID','VALVE','FLANGE','REDUCER'].includes(s.type)
   && !s.meta?.analysis?.rigid && !s.meta?.reducer && !s.meta?.analysis?.offset;
-export function bm3WeldoletGeometry({edition, declarations, members, segments, existingTees=[], weldingFactors, allowNonAdjacentNominalRigid=false}) {
- const tees=[], unmodeled=[];
+export function bm3WeldoletGeometry({edition, declarations, members, segments, existingTees=[], weldingFactors, lengthToMm, isUnset, allowNonAdjacentNominalRigid=false}) {
+ const tees=[], unmodeled=[], sifEvidence=[];
  const byId=new Map(segments.map(s=>[s.id.replace(/^ACCDB\./u,''),s]));
  const requested=[...new Set(declarations.filter(r=>r.TYPE===5&&Number.isInteger(r.NODE)&&r.NODE>0).map(r=>r.NODE))];
  for(const node of requested){
@@ -42,7 +42,7 @@ export function bm3WeldoletGeometry({edition, declarations, members, segments, e
   if([...existingTees,...tees].some(t=>t.branchId===branch.m.id)){
    unresolved('This member already has a branch-end condition');continue;
   }
-  const continuous=(leg)=>{
+  const continuous=(leg,allowRigid=allowNonAdjacentNominalRigid)=>{
    const axis=unit(leg.d), meanD=D-T;
    // Table 1-3 adjacency threshold, dimensionally expressed in mm.
    const adjacency=100*meanD*(meanD/T)**.4;
@@ -59,7 +59,7 @@ export function bm3WeldoletGeometry({edition, declarations, members, segments, e
     const {m,v,from}=options[0],s=byId.get(m.id);
     if(!s||s.diameter!==D||s.thickness!==T)return {ok:false,usedRigid};
     if(!straight(s)){
-     if(!allowNonAdjacentNominalRigid||!s.meta?.analysis?.rigid||s.meta?.analysis?.offset||distance<=adjacency)return {ok:false,usedRigid};
+     if(!allowRigid||!s.meta?.analysis?.rigid||s.meta?.analysis?.offset||distance<=adjacency)return {ok:false,usedRigid};
      usedRigid=true;
     }
     visited.add(m.id);distance+=length(v);next=from?m.to:m.from;
@@ -68,6 +68,17 @@ export function bm3WeldoletGeometry({edition, declarations, members, segments, e
   };
   const section={runOuterDiameter:D,runWallThickness:T,branchOuterDiameter:d,branchWallThickness:branch.section.thickness};
   const [left,right]=[continuous(a),continuous(b)];
+  if(Number.isFinite(lengthToMm)&&lengthToMm>0&&typeof weldingFactors==='function'&&typeof isUnset==='function'){
+   const raw=records[0].FTG_RO;
+   const radiusState=raw==null||isUnset(raw)?'missing':Number.isFinite(raw)&&raw>0?'declared':'invalid';
+   const lower=weldingFactors({...section,fittingQuality:'UNVERIFIED'}).displacementSifs;
+   const bendTorsion=f=>[f.inPlaneBending,f.outOfPlaneBending,f.torsional];
+   const hasOverrides=Object.entries(records[0]).some(([key,value])=>/^(SIF_(IN|OUT|TORSION|AXIAL|PRESSURE)$|STRESSINDEX_)/u.test(key)&&value!=null&&!isUnset(value));
+   sifEvidence.push({nodeId,branchId:branch.m.id,runIds:[a.m.id,b.m.id],sourcePointer:records[0].SIF_PTR,section,radiusState,hasOverrides,
+    declaredRpMm:radiusState==='declared'?raw*lengthToMm:null,
+    header:{strict:continuous(a,false).ok&&continuous(b,false).ok,comparison:continuous(a,true).ok&&continuous(b,true).ok},
+    welding:{run:bendTorsion(lower.run),branch:bendTorsion(lower.branch)}});
+  }
   const factors=typeof weldingFactors==='function'&&left.ok&&right.ok?weldoletFlexibility(section,weldingFactors):null;
   const springs=factors&&Object.values(factors.run).every(k=>k===1)
    ?weldoletBranchSpringRates(factors.branch,branch.m.E_MPa,branch.m.G_MPa,d*1000,section.branchWallThickness*1000):null;
@@ -78,5 +89,5 @@ export function bm3WeldoletGeometry({edition, declarations, members, segments, e
    runIds:[a.m.id,b.m.id],source:'ACCDB INPUT_SIFTEES / CAESAR B31J surface geometry',
    sourcePointer:records[0].SIF_PTR});
  }
- return {tees,unmodeled};
+ return {tees,unmodeled,sifEvidence};
 }
