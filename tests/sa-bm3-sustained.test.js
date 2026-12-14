@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import {reviewedCaseExport} from '../src/3d-analysis/reviewedCaseExport.js';
 import {createHash} from 'node:crypto';
 import {reviewedSustainedProfile} from '../scripts/bm3-accdb-projection.mjs';
 import {recoverBm3SustainedSection,bm3SustainedBendBasis} from '../src/3d-analysis/solvers/bm3SustainedReview.js';
@@ -68,4 +69,27 @@ test('Sustained recovery accepts the closed-end extension membrane exactly once'
  const correction={rule:'B31J_SINGLE_FLANGED_H_1_6',coefficient:.82348663};
  assert.equal(bm3SustainedBendBasis('B31_3_2022_B31J_2017',{...base,flangedEnds:{count:1,correction}},.2).indices[0],base.caseSif.inPlane);
  assert.equal(bm3SustainedBendBasis('B31_3_2022_B31J_2017',{...base,flangedEnds:{count:2,correction}},.2),null);
+});
+
+test('Reviewed result export separates what-if results and straight references from scored bends',()=>{
+ const job={expectedDigest:'source-hash',uxmlSha256:'uxml-hash',payload:'do not export',sourceFiles:{model:'case.accdb',report:'case.out'},
+  project:{name:'Reviewed case',edition:'B31_3_2022_B31J_2017',bourdon:'TRANSLATION',
+   sustainedReplay:{caseNumber:2,expression:'W+P1',reportSha256:'report-hash',ambientC:18}},
+  reference:[{id:'bend-end',stressMPa:60,sourceRow:{table:'OUTPUT_COMPONENT_STRESSES',from:168,to:170,column:'CODE_STRESST'}},
+   {id:'bend-start',stressMPa:52},{id:'straight',stressMPa:40,straight:true}]};
+ const result={caseId:'BM3-L2',residual:0,rows:[],bendFactors:[],
+  sustainedStress:{declared:[{id:'bend-end',stressMPa:62}]}};
+ const source=reviewedCaseExport(job,result);
+ assert.equal(source.source.uxmlSha256,'uxml-hash');
+ assert.equal(source.caesar.bendComparison[0].deltaMPa,2);
+ assert.equal(source.caesar.bendComparison[1].saMPa,null);
+ assert.equal(source.caesar.straightReferenceOnly.length,1);
+ assert.equal(source.case.sourceBourdon,'TRANSLATION');
+ assert.ok(!JSON.stringify(source).includes(job.payload));
+ const whatIf=reviewedCaseExport(job,result,{bourdon:'NONE'});
+ assert.equal(whatIf.caesar.status,'excluded-for-what-if');
+ assert.deepEqual(whatIf.caesar.bendComparison,[]);
+ assert.deepEqual(whatIf.caesar.straightReferenceOnly,[]);
+ assert.equal(whatIf.case.appliedBourdon,'NONE');
+ assert.equal(reviewedCaseExport(job,{...result,caseId:'BM3-L9'}),null);
 });

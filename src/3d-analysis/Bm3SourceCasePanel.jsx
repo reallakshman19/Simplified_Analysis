@@ -1,6 +1,8 @@
 import {useEffect,useState} from 'react';
 import {createLatestRunner} from './run/runInWorker.js';
 import {weldoletSifReview} from './weldoletSifReview.js';
+import {downloadTextFile} from '../core/pcfx/pcfxFileUtils.js';
+import {reviewedCaseExport} from './reviewedCaseExport.js';
 
 const labels={
  '1001-P':[[6,'L6 · SUS · W + P1 + H'],[4,'L4 · OPE · W + T1 + P1 + H'],[5,'L5 · OPE · W + T1 + P2 + H']],
@@ -155,6 +157,12 @@ export function Bm3SourceCasePanel({job,onLocate,elbowConfig,reviewOverrides,emb
  };
  const factor=v=>Number.isFinite(v)?v.toFixed(3):'Unavailable';
  const cell=v=>Array.isArray(v)?v.map(n=>Number(n).toFixed(2)).join(' / '):'Unavailable';
+ const exportResults=()=>{
+  if(busy||display?.settingsKey!==settingsKey)return;
+  const report=reviewedCaseExport(job,display,reviewOverrides);
+  if(report)downloadTextFile('reviewed-case-'+report.case.id+'-'+report.mode+'.json',
+   JSON.stringify(report,null,2)+'\n','application/json');
+ };
  const Container=embedded?'div':'details';
  return <Container data-testid="sa-bm3-case-panel" className="space-y-2 text-sm">
   {embedded?<p className="font-semibold">{job.project.name}</p>:<summary>{review?'Reviewed source case':'BM3 source cases'} · {job.project.name}</summary>}
@@ -167,6 +175,7 @@ export function Bm3SourceCasePanel({job,onLocate,elbowConfig,reviewOverrides,emb
   {display&&display.settingsKey===settingsKey&&<div role="status" data-testid="sa-bm3-case-result">
    {display.error?<p>{display.error}</p>:<>
     <p>{display.caseId} · {display.rows.length} support stations · equilibrium residual {display.residual.toExponential(3)} N</p>
+    {embedded&&review&&<button type="button" className="ws-btn ws-btn-sm" onClick={exportResults}>Download reviewed results (JSON)</button>}
     {embedded&&<div className="flex flex-wrap gap-1 py-2" role="group" aria-label="Reviewed case views">
      {[['supports','Support loads'],['stress','Stress & comparison'],['factors','K & SIF']].map(([id,label])=>
       <button type="button" key={id} aria-pressed={view===id}
