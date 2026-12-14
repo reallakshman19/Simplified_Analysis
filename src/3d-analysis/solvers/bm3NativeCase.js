@@ -3,6 +3,7 @@ import {loadCaseInput} from './pcdLoadCases.js';
 import {preparePcdComponentMesh,runPcdSolver} from '../../core/pcd/pcdApi.js';
 
 import {bm3ElbowStiffness} from './bm3ElbowStiffness.js';
+import {bm3SustainedReview} from './bm3SustainedReview.js';
 
 const AXES=['x','y','z'], DOFS=[...AXES,'rx','ry','rz'];
 const CASES=Object.freeze({
@@ -194,7 +195,10 @@ export async function runBm3SourceCaseReport({payload,project,caseNumber,expecte
    offsetMm:Math.hypot(...t.offsetMm),elasticLengthMm:r.elasticLengthMm,flexibility:t.flexibility??null,flexibilityNote:t.flexibilityNote??null,
    springNmPerDeg:Object.fromEntries(Object.entries(t.rotationalSprings_NmmPerRad).map(([axis,v])=>[axis,v*Math.PI/180000])),force:global(0),moment:global(3).map(v=>v/1000)}];
  });
- return {caseId:input.caseId,residual,weldoletSurfaces,unmodeledWeldolets:project.mechanicalInputs.unmodeledWeldolets??[],bendFactors:bm3SolvedBendFactors(input.geometry,frame,project.edition,input.role),rows:Object.entries(input.support.native).map(([station,id])=>{
+ const bendFactors=bm3SolvedBendFactors(input.geometry,frame,project.edition,input.role);
+ const reviewInput={input,frame,project,bendFactors};
+ const sustainedStress={declared:bm3SustainedReview(reviewInput),comparison:project.mechanicalInputs.weldoletSifEvidence?.length?bm3SustainedReview({...reviewInput,comparison:true}):null};
+ return {caseId:input.caseId,residual,weldoletSurfaces,unmodeledWeldolets:project.mechanicalInputs.unmodeledWeldolets??[],bendFactors,sustainedStress,rows:Object.entries(input.support.native).map(([station,id])=>{
   const r=frame.results.nodeResults[id]?.reaction;
   if(r?.length!==6||r.some(n=>!Number.isFinite(n)))throw Error('No valid reaction at '+station);
   const p=input.support.preload[station];

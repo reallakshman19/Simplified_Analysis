@@ -55,15 +55,15 @@ export function Bm3BendParams({job,onLocate,elbowConfig,onElbowConfig}){
 }
 
 
-function WeldoletSifPanel({surfaces,evidence}){
- const [compare,setCompare]=useState(false);
+function WeldoletSifPanel({surfaces,evidence,compare,setCompare}){
+
  const solved=new Map(surfaces.map(s=>[s.member,s]));
  const data=(evidence??[]).filter(e=>solved.has(e.branchId));
  if(!data.length)return null;
  const formatFactors=v=>v?.map(x=>format(x,6)).join(' / ')??'Unavailable';
  return <details data-testid="sa-bm3-weldolet-sif" className="space-y-2">
   <summary>Weldolet SIF and sustained indices (read-only)</summary>
-  <p>Run factors are at the header centerline; reducing branch factors are at the physical surface. These are review values only. They do not change loads, stiffness, or code stress.</p>
+  <p>Run factors are at the header centerline; reducing branch factors are at the physical surface. These are review values only. They do not change loads or stiffness. The Sustained Stress view uses these indices for supported sections.</p>
   <label><input type="checkbox" checked={compare} onChange={e=>setCompare(e.target.checked)}/> Use CAESAR comparison assumptions</label>
   {compare&&<p>Uses r/rp = 0.85 only when the fitting radius was not declared. Allows matching nominal section through non-adjacent rigid spans for comparison only. A declared radius always takes precedence.</p>}
   {data.map(item=>{
@@ -82,9 +82,30 @@ function WeldoletSifPanel({surfaces,evidence}){
  </details>;
 }
 
+function SustainedStressPanel({rows,onLocate}){
+ if(!rows?.length)return null;
+ const available=rows.filter(r=>!r.reason).length, fmt=v=>format(v,4);
+ return <details data-testid="sa-bm3-sustained-stress" className="space-y-2">
+  <summary>Sustained Stress ({available} of {rows.length} sections calculated)</summary>
+  <p>Read-only recovery from solved loads and source geometry. Not a code compliance check.</p>
+  <div className="overflow-x-auto"><table><thead><tr><th>Source node</th><th>Physical section</th><th>Stress (MPa)</th><th>Calculation details</th></tr></thead>
+  <tbody>{rows.map(r=><tr key={r.id} data-testid="sa-bm3-sustained-row">
+   <td><BendNode node={r.node} onLocate={onLocate}/></td><td>{r.station}</td><td>{r.reason?'Not scored':fmt(r.stressMPa)}</td>
+   <td>{r.reason??<details><summary>Section, indices and loads</summary>
+    <p>Source corrosion allowance {fmt(r.corrosion)} mm · OD {fmt(r.section.od)} mm · nominal wall {fmt(r.section.nominalWall)} mm · remaining wall {fmt(r.section.effectiveWall)} mm</p>
+    <p>Area {fmt(r.section.area)} mm² · section modulus {fmt(r.section.sectionModulus)} mm³</p>
+    <p>Indices (in / out / torsion / axial): {r.indices.map(fmt).join(' / ')} · {r.factorBasis}</p>
+    <p>Applied pressure {fmt(r.appliedPressureMPa)} MPa · pressure / axial / bending / torsion stress (MPa): {[r.pressureMPa,r.axialMPa,r.bendingMPa,r.torsionMPa].map(fmt).join(' / ')}</p>
+    <p>Axial {fmt(r.axialN)} N · moments in / out / torsion (N·m): {[r.inPlaneNmm,r.outOfPlaneNmm,r.torsionNmm].map(v=>fmt(v/1000)).join(' / ')}</p>
+    <p>Physical tangent (X/Y/Z): {r.tangent.map(fmt).join(' / ')}</p>
+   </details>}</td></tr>)}</tbody></table></div>
+ </details>;
+}
+
 export function Bm3SourceCasePanel({job,onLocate,elbowConfig}){
  const [runner]=useState(()=>createLatestRunner()), cases=labels[job.project.name]??[];
  const [selection,setSelection]=useState(cases[0]?.[0]??null);
+ const [compare,setCompare]=useState(false);
  const [busy,setBusy]=useState(false),[display,setDisplay]=useState(null);
  useEffect(()=>()=>runner.cancel(),[runner]);
  const settings=elbowConfig?.mode==='CUSTOM'?elbowConfig.overrides?.[selection]:undefined;
@@ -120,7 +141,8 @@ export function Bm3SourceCasePanel({job,onLocate,elbowConfig}){
      </tbody></table></div>}
      {display.unmodeledWeldolets?.map(r=><p key={r.nodeId}>{r.nodeId}: {r.reason}</p>)}
     </details>}
-    <WeldoletSifPanel surfaces={display.weldoletSurfaces??[]} evidence={job.project.mechanicalInputs?.weldoletSifEvidence}/>
+    <WeldoletSifPanel surfaces={display.weldoletSurfaces??[]} evidence={job.project.mechanicalInputs?.weldoletSifEvidence} compare={compare} setCompare={setCompare}/>
+    <SustainedStressPanel rows={(compare?display.sustainedStress?.comparison:null)??display.sustainedStress?.declared} onLocate={onLocate}/>
     <details data-testid="sa-bm3-bend-factors">
      <summary>Bend factors from this solved case</summary>
      <p><strong>{editionLabels[job.project.edition]??'Code edition not specified'}</strong></p>
