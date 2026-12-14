@@ -19,7 +19,7 @@ References: CAESAR II v14 Users Guide, B31J Methods (https://docs.hexagonppm.com
 
 ## Source-bound sustained replay: one flanged elbow
 
-The local command `node scripts/sa-sustained-source-replay.mjs <model.accdb> <report.out> <profile.json> <pinned-LFEA-checkout> <case-number>` runs a reviewed B31.3-2022 / B31J-2017 sustained `W+P1` case outside the three existing fixture IDs. It reads no CAESAR result tables. The source-bound `lfea-accdb-job-profile/v1` records the input SHA-256 and evidence. Its `sustainedReplay` member supplies `name`, `reportSha256`, `edition`, `caseNumber`, `expression`, `ambientC`, `bourdon` and explicit boolean `smooth90`. The original report corroborates the job, case, edition, ambient and Bourdon setting. Only the reviewed sustained expression is supported. Translation-only Bourdon uses the existing frame solver's pressure-extension path; it does not activate elbow opening. No thermal curve is required for this sustained-only replay.
+The local command `node scripts/sa-sustained-source-replay.mjs <model.accdb> <report.out> <profile.json> <pinned-LFEA-checkout> <case-number>` runs a reviewed B31.3-2022 / B31J-2017 sustained `W+P1` case outside the three existing fixture IDs. By default it reads no CAESAR result tables. The source-bound `lfea-accdb-job-profile/v1` records the input SHA-256 and evidence. Its `sustainedReplay` member supplies `name`, `reportSha256`, `edition`, `caseNumber`, `expression`, `ambientC`, `bourdon` and explicit boolean `smooth90`. The original report corroborates the job, case, edition, ambient and Bourdon setting. Only the reviewed sustained expression is supported. Translation-only Bourdon uses the existing frame solver's pressure-extension path; it does not activate elbow opening. No thermal curve is required for this sustained-only replay.
 
 The INLET rerun had one explicit single-flanged bend declaration (pointer 7). Using the source inputs gives K = 3.428053, in/out factors 1.609150 / 1.340958. Using independently solved SA forces/moments, the four bend-side sections were:
 
@@ -31,6 +31,8 @@ The INLET rerun had one explicit single-flanged bend declaration (pointer 7). Us
 | 170 outlet | 62.18869 | 61.96200 |
 
 Adjacent straight-pipe rows are not bend rows. Double flanged ends, K overrides on flanged elbows, operating cases and full code compliance are outside this replay. Private inputs remain outside the repository.
+
+Append `--compare` to emit the JSON evidence ledger instead of native results. The reference reader runs only after the native solve. It distinguishes OUT bend ranges (not case-specific factors), uniquely matched ACCDB stress sections, native-only diagnostics, missing evidence and straight-pipe reference-only controls. Report line, ACCDB bend pointer, component stress row/end, units and source hashes make the comparison reproducible. A flange count does not prove which physical tangent carries the flange. This does not enable additional solver cases.
 
 ### 3D Calc reviewed case workflow
 

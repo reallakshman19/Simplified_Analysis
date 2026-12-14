@@ -36,7 +36,8 @@ export function reviewedSustainedReference(bytes, checkout, project, inputTables
    const r=match[0],flangeSide=suffix.startsWith('straight');
    if(flangeSide&&![r['SIFIN'+side],r['SIFOUT'+side],r['SIFTORS'+side],r['SIFAXL'+side]].every(v=>v===1))return [];
    const stressMPa=value(match,side);
-   return stressMPa==null?[]:[{id:b.owner+'-'+suffix,owner:b.owner,station,node,stressMPa,straight:flangeSide}];
+   return stressMPa==null?[]:[{id:b.owner+'-'+suffix,owner:b.owner,station,node,stressMPa,straight:flangeSide,
+    sourceRow:{table:"OUTPUT_COMPONENT_STRESSES",caseNumber,from:r.FROM_NODE,to:r.TO_NODE,column:"CODE_STRESS"+side}}];
   });
  });
 }
