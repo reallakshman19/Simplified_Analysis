@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import {bm3BendEndEvidence,bm3RestraintEvidence,identifyBm3} from '../scripts/bm3-accdb-projection.mjs';
+import {bm3BendEndEvidence,bm3RestraintEvidence,identifyBm3,verifyReviewedBendEnd} from '../scripts/bm3-accdb-projection.mjs';
 import {uxmlProcessProperties} from '../src/core/geometry/adapters/uxmlProcess.js';
 import {bm3CaseNumbers,bm3CaseSif,bm3NativeEquilibriumLimit,bm3SolvedBendFactors,prepareBm3NativeCase} from '../src/3d-analysis/solvers/bm3NativeCase.js';
 import {elbowArcs} from '../src/3d-analysis/solvers/pcdArcs.js';
@@ -24,8 +24,29 @@ test('BM3 flange counts follow the exact bend pointer, never a nearby flange or 
  ]}});
  assert.deepEqual([...out],[
   ['BEND-40',{pointer:7,type:0,count:0}],['BEND-50',{pointer:8,type:1,count:1}],['BEND-80',{pointer:9,type:2,count:2}],
-  ['BEND-90',{pointer:10,type:null,count:null}],['BEND-100',{pointer:11,type:null,count:null}],['BEND-110',{pointer:12,type:9,count:null}],
+  ['BEND-90',{pointer:10,type:null,count:null,issue:'No matching INPUT_BENDS row'}],['BEND-100',{pointer:11,type:null,count:null,issue:'Duplicate INPUT_BENDS pointer'}],['BEND-110',{pointer:12,type:9,count:null}],
  ]);
+});
+test('two different elements cannot inherit one bend row; duplicate owner IDs are also ambiguous',()=>{
+ const el=(accdbElementId,BEND_PTR)=>({accdbElementId,rawAttributes:{BEND_PTR}});
+ const out=bm3BendEndEvidence({tables:{INPUT_BENDS:{rows:[{BEND_PTR:17,TYPE:1},{BEND_PTR:18,TYPE:0}]}},
+  sourceBundle:{elementRecords:[el('12',17),el('13',17),el('20',18),el('20',19)]}});
+ assert.equal(out.get('BEND-12').count,null);
+ assert.match(out.get('BEND-13').issue,/shared/);
+ assert.equal(out.get('BEND-20').count,null);
+ assert.match(out.get('BEND-20').issue,/identity/);
+});
+test('reviewed replay refuses contradicted end data and never re-corrects explicit K',()=>{
+ const v={ends:{count:0},sourceNode:170,reportRows:[{node:170,flangedEnds:0}],declaredK:2.123,compiledK:2.123};
+ assert.doesNotThrow(()=>verifyReviewedBendEnd(v));
+ assert.throws(()=>verifyReviewedBendEnd({...v,compiledK:2.11}),/preserve/);
+ assert.throws(()=>verifyReviewedBendEnd({...v,declaredK:-1}),/invalid explicit/);
+ assert.throws(()=>verifyReviewedBendEnd({...v,ends:{count:null}}),/No explicit/);
+ assert.throws(()=>verifyReviewedBendEnd({...v,reportRows:[{node:170,flangedEnds:1}]}),/disagree/);
+ assert.throws(()=>verifyReviewedBendEnd({...v,reportRows:[...v.reportRows,...v.reportRows]}),/ambiguous/);
+ assert.throws(()=>verifyReviewedBendEnd({...v,ends:{count:1},reportRows:[]}),/override plus flange/);
+ assert.throws(()=>verifyReviewedBendEnd({...v,ends:{count:2},reportRows:[],declaredK:null}),/not verified/);
+ assert.doesNotThrow(()=>verifyReviewedBendEnd({...v,ends:{count:1},reportRows:[{node:170,flangedEnds:1}],declaredK:null}));
 });
 test('source process values keep P1, P2 and T2 distinct without inheriting missing slots',()=>{
  const attrs={'PRESSURE-1':'1000 KPA','PRESSURE-2':'3000 KPA','TEMPERATURE-1':'350 C','TEMPERATURE-2':'450 C'};

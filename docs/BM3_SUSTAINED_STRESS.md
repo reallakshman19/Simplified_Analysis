@@ -34,6 +34,8 @@ Adjacent straight-pipe rows are not bend rows. Double flanged ends, K overrides 
 
 Append `--compare` to emit the JSON evidence ledger instead of native results. The reference reader runs only after the native solve. It distinguishes OUT bend ranges (not case-specific factors), uniquely matched ACCDB stress sections, native-only diagnostics, missing evidence and straight-pipe reference-only controls. Report line, ACCDB bend pointer, component stress row/end, units and source hashes make the comparison reproducible. A flange count does not prove which physical tangent carries the flange. This does not enable additional solver cases.
 
+Reviewed replay requires unique bend pointer ownership and an explicit supported count. If the OUT also declares the count, it must agree. An explicit unflanged K override must survive compilation unchanged; a flanged override is not silently corrected. The source bend location is not evidence of which physical tangent is flanged.
+
 ### 3D Calc reviewed case workflow
 
 1. **Params → Source mechanics → Reviewed case.** Reuse the current Params and ACCDB/UXML import route. In one collapsible card, show source report and model identity, code edition, load expression, active P1, ambient and Bourdon. Read-only source values and editable overrides are separate. Changing an input marks the result stale; it never overwrites the original settings or silently changes the reference.

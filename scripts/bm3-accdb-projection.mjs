@@ -6,6 +6,7 @@ import { pathToFileURL } from 'node:url';
 import { projectAccdbSource } from './bm4l-accdb-projection.mjs';
 import { compileBm3MechanicalInputs } from './bm3-source-mechanics-projection.mjs';
 import { bm3WeldoletGeometry } from './bm3-weldolet-geometry.mjs';
+import { readCaesarBendRanges } from './reviewed-sustained-ledger.mjs';
 
 export const BM3_LFEA_SOURCE_REVISION = '08858076ed5782b3c6a374ec2001eb1936baacf6';
 export const BM3_INPUTS = Object.freeze([
@@ -45,7 +46,14 @@ export function bm3RestraintEvidence(label, row, units, isUnset){
 // Keep ACCDB declarations separate from applied factors. TYPE is on the bend
 // row, not the neighbouring component or job name.
 export function bm3BendEndEvidence(src){
- const rows=new Map();
+ const rows=new Map(), owners=new Map(), uses=new Map();
+ for(const el of src.sourceBundle.elementRecords){
+  const pointer=el.rawAttributes?.BEND_PTR;
+  if(!Number.isInteger(pointer)||pointer<=0)continue;
+  uses.set(pointer,(uses.get(pointer)??0)+1);
+  const key='BEND-'+el.accdbElementId;
+  owners.set(key,(owners.get(key)??0)+1);
+ }
  for(const row of src.tables.INPUT_BENDS.rows){
   const matches=rows.get(row.BEND_PTR)??[];
   matches.push(row);
@@ -55,10 +63,30 @@ export function bm3BendEndEvidence(src){
   const pointer=el.rawAttributes?.BEND_PTR;
   if(!Number.isInteger(pointer)||pointer<=0)return [];
   const matches=rows.get(pointer)??[];
-  const type=matches.length===1?(matches[0].TYPE??null):null;
+  const key='BEND-'+el.accdbElementId;
+  const issue=owners.get(key)!==1?'Duplicate element identity':
+    uses.get(pointer)!==1?'Bend pointer is shared by multiple elements':
+    matches.length>1?'Duplicate INPUT_BENDS pointer':
+    matches.length===0?'No matching INPUT_BENDS row':null;
+  const type=issue?null:(matches[0].TYPE??null);
   const count=[0,1,2].includes(type)?type:null;
-  return [['BEND-'+el.accdbElementId,{pointer,type,count}]];
+  return [[key,{pointer,type,count,...(issue?{issue}:{})}]];
  }));
+}
+
+export function verifyReviewedBendEnd({ends,sourceNode,declaredK,reportRows,compiledK}){
+ if(ends?.count==null||![0,1,2].includes(ends.count))
+  throw Error('Bend '+sourceNode+': '+(ends?.issue??'No explicit supported flange count')+'.');
+ const matches=reportRows.filter(row=>row.node===Number(sourceNode));
+ if(matches.length>1)throw Error('Bend '+sourceNode+': ambiguous OUT bend records.');
+ if(matches.length===1&&matches[0].flangedEnds!==ends.count)
+  throw Error('Bend '+sourceNode+': ACCDB and OUT flange counts disagree.');
+ if(ends.count===2)throw Error('Bend '+sourceNode+': two-flange correction is not verified for reviewed replay.');
+ if(declaredK==null)return;
+ if(!Number.isFinite(declaredK)||declaredK<=0)throw Error('Bend '+sourceNode+': invalid explicit K override.');
+ if(ends.count===1)throw Error('Bend '+sourceNode+': explicit K override plus flange correction is not verified.');
+ if(!Number.isFinite(compiledK)||Math.abs(compiledK-declaredK)>1e-9)
+  throw Error('Bend '+sourceNode+': compiled stiffness did not preserve the explicit K override.');
 }
 
 // Source-only inputs to the separate case-SIF display. The solver's precomputed
@@ -175,11 +203,19 @@ export async function convertBm3Accdb(bytes,lfeaCheckout,profileJson,reportBytes
   const factorUnits={...units,emodulus:resolveAccdbUnitScale(unitsRow,'emodulus').factor,
     pressure:resolveAccdbUnitScale(unitsRow,'pressure').factor};
   const rowByPointer=new Map(src.tables.INPUT_BENDS.rows.map(row=>[row.BEND_PTR,row]));
+  const reportBends=model.sourceReplay?readCaesarBendRanges(Buffer.from(reportBytes).toString('latin1')):[];
   mechanicalInputs.bends=mechanicalInputs.bends.map(bend=>{
     const ends=bendEvidence.get(bend.owner);
     assert.ok(ends,'Missing ACCDB bend pointer for '+bend.owner);
     const el=elementByBend.get(bend.owner);
-    const row=rowByPointer.get(ends.pointer);
+    const row=ends.issue?null:rowByPointer.get(ends.pointer);
+    const kField=row?.KFACTOR;
+    const declaredK=Number.isFinite(kField)&&kField>0?kField:null;
+    if(model.sourceReplay){
+      // OUT declarations corroborate source identity only; no reference factors enter the frame.
+      const explicitK=kField==null||kField===0||Number.isFinite(kField)&&isCaesarUnsetSentinel(kField)?null:kField;
+      verifyReviewedBendEnd({ends,sourceNode:el.toNodeId,declaredK:explicitK,reportRows:reportBends,compiledK:bend.k});
+    }
     const raw=el.rawAttributes, present=v=>Number.isFinite(v)&&!isCaesarUnsetSentinel(v)&&v>=0;
     const pressureMPa=value=>present(value)?value*factorUnits.pressure/1e6:null;
     const elbowPressureInputs={
@@ -187,9 +223,7 @@ export async function convertBm3Accdb(bytes,lfeaCheckout,profileJson,reportBytes
       hydroMPa:pressureMPa(raw.HYDRO_PRESSURE),
     };
     let adjusted=bend, effectiveEnds=ends;
-    if(model.sourceReplay && ends.count!==0){
-      if(ends.count!==1||!row||Number.isFinite(row.KFACTOR)&&row.KFACTOR>0)
-        throw Error('No reviewed flexibility law for bend '+el.toNodeId+' end condition or K override.');
+    if(model.sourceReplay&&ends.count===1){
       const diameter=raw.DIAMETER*units.length, wall=raw.WALL_THICK*units.length, radius=row.RADIUS*units.length;
       if(!(diameter>2*wall&&wall>0&&radius>diameter/2))throw Error('Invalid flanged elbow section.');
       const h=wall*radius/((diameter-wall)/2)**2, coefficient=h**(1/6), k=Math.max(1,bend.k*coefficient);
@@ -198,7 +232,7 @@ export async function convertBm3Accdb(bytes,lfeaCheckout,profileJson,reportBytes
       effectiveEnds={...ends,correction:{rule:'B31J_SINGLE_FLANGED_H_1_6',characteristic:h,coefficient}};
     }
     return {...adjusted,elbowPressureInputs,flangedEnds:effectiveEnds,sourceNode:String(el.toNodeId),
-      declaredK:Number.isFinite(row?.KFACTOR)&&row.KFACTOR>0?row.KFACTOR:null,
+      declaredK,
       hasSourceInletStation:[1,2,3].some(k=>row?.["ANGLE"+k]===0&&row["NODE"+k]>0),
       caseSifBasis:bm3BendSifBasis(el.rawAttributes,row,factorUnits,calculateBendFactors,effectiveEnds)};
   });
