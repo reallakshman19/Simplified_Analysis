@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import {bm3BendEndEvidence,bm3RestraintEvidence,identifyBm3} from '../scripts/bm3-accdb-projection.mjs';
 import {uxmlProcessProperties} from '../src/core/geometry/adapters/uxmlProcess.js';
-import {bm3CaseNumbers,bm3NativeEquilibriumLimit,bm3SolvedBendFactors,prepareBm3NativeCase} from '../src/3d-analysis/solvers/bm3NativeCase.js';
+import {bm3CaseNumbers,bm3CaseSif,bm3NativeEquilibriumLimit,bm3SolvedBendFactors,prepareBm3NativeCase} from '../src/3d-analysis/solvers/bm3NativeCase.js';
 import {elbowArcs} from '../src/3d-analysis/solvers/pcdArcs.js';
 import {runTaskInline} from '../src/3d-analysis/run/tasks.js';
 
@@ -49,8 +49,21 @@ test('BM3 bend report uses solved chord factors and never substitutes the geomet
  const a={flexibilityInPlane:7.96098,flexibilityOutOfPlane:7.96098,sifInPlane:2.60508,sifOutOfPlane:2.17090};
  const frame={results:{elementResults:{c1:{sourceMemberId:'arc1',bendFactors:a},c2:{sourceMemberId:'arc1',bendFactors:{...a,sifOutOfPlane:2.0}}}}};
  assert.deepEqual(bm3SolvedBendFactors(geometry,frame),[{owner:'BEND-4',node:'50',pressureMPa:3,geometryK:8.12555,
-  flangedEnds:null,chordCount:2,flexibilityInPlane:7.96098,flexibilityOutOfPlane:7.96098,sifInPlane:2.60508,sifOutOfPlane:null}]);
+  flangedEnds:null,caseSif:null,chordCount:2,flexibilityInPlane:7.96098,flexibilityOutOfPlane:7.96098,sifInPlane:2.60508,sifOutOfPlane:null}]);
  assert.equal(bm3SolvedBendFactors(geometry,{})[0].flexibilityInPlane,null);
+});
+test('BM3 case SIF separates pressure basis and the sustained factor from stiffness',()=>{
+ const appendix='B31_3_2018_APPENDIX_D',b31j='B31_3_2022_B31J_2017';
+ const basis={p1:{pressureMPa:1,inPlane:2.5419808620401927,outOfPlane:1.2},
+  maximum:{pressureMPa:3,inPlane:2.424521987578633,outOfPlane:1.1},maximumSlot:2};
+ assert.deepEqual(bm3CaseSif(appendix,'OPE',basis),{category:'Operating',pressureBasis:'Highest declared',
+  slot:2,pressureMPa:3,multiplier:1,inPlane:2.424521987578633,outOfPlane:1.1});
+ assert.equal(bm3CaseSif(appendix,'THERMAL_SUS_LABEL',basis).inPlane,1.9064856465301445);
+ assert.equal(bm3CaseSif(appendix,'SUS',basis).outOfPlane,1);
+ assert.equal(bm3CaseSif(b31j,'SUS',basis).multiplier,1);
+ assert.equal(bm3CaseSif(b31j,'OPE',basis).pressureMPa,1);
+ assert.equal(bm3CaseSif('OTHER','SUS',basis),null);
+ assert.equal(bm3CaseSif(b31j,'SUS',null),null);
 });
 test('native benchmark worker rejects unbound selections without running a substitute',async()=>{
  assert.deepEqual(bm3CaseNumbers('1001-P'),[6,4,5]);

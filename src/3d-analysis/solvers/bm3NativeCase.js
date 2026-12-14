@@ -136,7 +136,22 @@ export function bm3NativeEquilibriumLimit(frame){
 
 // Report only factors emitted by the solved chords. Geometry-only values are
 // identified separately and never used as substitutes for missing solved factors.
-export function bm3SolvedBendFactors(geometry,frame){
+export function bm3CaseSif(edition,role,basis){
+ if(!['B31_3_2018_APPENDIX_D','B31_3_2022_B31J_2017'].includes(edition)
+   ||!['SUS','THERMAL_SUS_LABEL','OPE','CONTROL'].includes(role)||!basis)return null;
+ const sustained=role==='SUS'||role==='THERMAL_SUS_LABEL';
+ const indexed=edition==='B31_3_2018_APPENDIX_D'&&sustained;
+ // Observed for the reviewed BM3 job profiles, not a global CAESAR default.
+ const useMaximum=edition==='B31_3_2018_APPENDIX_D'&&!sustained;
+ const row=useMaximum?basis.maximum:basis.p1;
+ if(!row||![row.pressureMPa,row.inPlane,row.outOfPlane].every(Number.isFinite))return null;
+ const multiplier=indexed?.75:1;
+ return {category:sustained?'Sustained':'Operating',pressureBasis:useMaximum?'Highest declared':'P1',
+  slot:useMaximum?basis.maximumSlot:1,pressureMPa:row.pressureMPa,multiplier,
+  inPlane:Math.max(1,row.inPlane*multiplier),outOfPlane:Math.max(1,row.outOfPlane*multiplier)};
+}
+
+export function bm3SolvedBendFactors(geometry,frame,edition,role){
  const keys=['flexibilityInPlane','flexibilityOutOfPlane','sifInPlane','sifOutOfPlane'];
  const byParent=new Map();
  for(const result of Object.values(frame.results?.elementResults??{})){
@@ -153,7 +168,7 @@ export function bm3SolvedBendFactors(geometry,frame){
   }));
   return [{owner:bend.sourceElbowId,node:String(bend.corner??'').replace(/^N:/u,''),
    pressureMPa:s.meta.pressure?.internalMPa??null,geometryK:bend.k??null,
-   flangedEnds:s.meta.sourceArcDiscretization?.flangedEnds??null,chordCount:witnesses.length,...actual}];
+   flangedEnds:s.meta.sourceArcDiscretization?.flangedEnds??null,caseSif:bm3CaseSif(edition,role,s.meta.sourceArcDiscretization?.caseSifBasis),chordCount:witnesses.length,...actual}];
  });
 }
 
@@ -165,7 +180,7 @@ export async function runBm3SourceCaseReport({payload,project,caseNumber,expecte
  if(frame.status==='UNDEFINED'||frame.results?.contactConverged===false||!Number.isFinite(residual)||residual>bm3NativeEquilibriumLimit(frame)){
    throw Error('Native BM3 case is not in equilibrium. '+(frame.warnings?.at(-1)??''));
  }
- return {caseId:input.caseId,residual,bendFactors:bm3SolvedBendFactors(input.geometry,frame),rows:Object.entries(input.support.native).map(([station,id])=>{
+ return {caseId:input.caseId,residual,bendFactors:bm3SolvedBendFactors(input.geometry,frame,project.edition,input.role),rows:Object.entries(input.support.native).map(([station,id])=>{
   const r=frame.results.nodeResults[id]?.reaction;
   if(r?.length!==6||r.some(n=>!Number.isFinite(n)))throw Error('No valid reaction at '+station);
   const p=input.support.preload[station];

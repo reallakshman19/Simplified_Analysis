@@ -60,6 +60,25 @@ export function bm3BendEndEvidence(src){
  }));
 }
 
+// Source-only inputs to the separate case-SIF display. The solver's precomputed
+// rigidity is independent of this display. This importer admits only pinned BM3 jobs.
+export function bm3BendSifBasis(raw,row,units,calculate,ends){
+ if(ends?.count!==0)return null;
+ const od=raw?.DIAMETER*units.length, wall=raw?.WALL_THICK*units.length;
+ const radius=row?.RADIUS*units.length, modulus=raw?.MODULUS*units.emodulus;
+ const slots=Array.from({length:9},(_,i)=>raw?.['PRESSURE'+(i+1)]);
+ if(![od,wall,radius,modulus,units.pressure].every(Number.isFinite)
+  ||!(wall>0&&od>2*wall&&radius>od/2&&modulus>0&&units.pressure>0)
+  ||!Number.isFinite(slots[0])||slots[0]<0)return null;
+ const maximum=Math.max(...slots.filter(x=>Number.isFinite(x)&&x>=0));
+ const at=p=>{
+  const pressure=p*units.pressure;
+  const f=calculate({outerDiameter:od,wallThickness:wall,bendRadius:radius,elasticModulus:modulus,pressure}).displacementSifs;
+  return {pressureMPa:pressure/1e6,inPlane:f.inPlaneBending,outOfPlane:f.outOfPlaneBending};
+ };
+ return {p1:at(slots[0]),maximum:at(maximum),maximumSlot:slots.indexOf(maximum)+1};
+}
+
 export async function convertBm3Accdb(bytes,lfeaCheckout,profileJson){
   const model=identifyBm3(bytes);
   if(!model)throw Error('This converter supports only the three reviewed BM3 ACCDB files.');
@@ -67,11 +86,13 @@ export async function convertBm3Accdb(bytes,lfeaCheckout,profileJson){
   const [
     {readLfeaAccdbSource,createLfeaAccdbIntake,prepareLfeaAccdbPreFlight},
     {readLfeaAccdbJobProfile}, {accdbRestraintTypeCorrespondence}, {isCaesarUnsetSentinel},
-    {sealInputXmlProductionBendFactorAuthority}, {sealInputXmlProductionBranchFactorAuthority},
+    {calculateBendFactors}, {resolveAccdbUnitScale}, {sealInputXmlProductionBendFactorAuthority}, {sealInputXmlProductionBranchFactorAuthority},
   ]=await Promise.all([
     load('workspace/lfea-accdb-source.js'),load('workspace/lfea-accdb-job-profile.js'),
     load('core/geometry/adapters/accdb-restraint-type-correspondence.js'),
     load('core/geometry/adapters/caesar-unset-sentinel.js'),
+    load('core/linear-fea-b31-factor-calculator/equations.js'),
+    load('core/geometry/adapters/accdb-unit-system.js'),
     load('core/linear-piping-analysis-consumer/inputxml-production-bend-factor-authority.js'),
     load('core/linear-piping-analysis-consumer/inputxml-production-branch-factor-authority.js'),
   ]);
@@ -107,10 +128,19 @@ export async function convertBm3Accdb(bytes,lfeaCheckout,profileJson){
   const mechanicalInputs=await compileBm3MechanicalInputs(load,pre);
   const bendEvidence=bm3BendEndEvidence(src);
   assert.equal(bendEvidence.size,mechanicalInputs.bends.length,'BM3 bend declaration coverage changed.');
+  const elementByBend=new Map(src.sourceBundle.elementRecords.map(el=>['BEND-'+el.accdbElementId,el]));
+  const unitsRow=src.tables.INPUT_UNITS.rows[0];
+  const factorUnits={...units,emodulus:resolveAccdbUnitScale(unitsRow,'emodulus').factor,
+    pressure:resolveAccdbUnitScale(unitsRow,'pressure').factor};
+  const rowByPointer=new Map(src.tables.INPUT_BENDS.rows.map(row=>[row.BEND_PTR,row]));
   mechanicalInputs.bends=mechanicalInputs.bends.map(bend=>{
     const ends=bendEvidence.get(bend.owner);
     assert.ok(ends,'Missing ACCDB bend pointer for '+bend.owner);
-    return {...bend,flangedEnds:ends};
+    const el=elementByBend.get(bend.owner);
+    const row=rowByPointer.get(ends.pointer);
+    return {...bend,flangedEnds:ends,sourceNode:String(el.toNodeId),
+      declaredK:Number.isFinite(row?.KFACTOR)&&row.KFACTOR>0?row.KFACTOR:null,
+      caseSifBasis:bm3BendSifBasis(el.rawAttributes,row,factorUnits,calculateBendFactors,ends)};
   });
   const summary={name:model.name,edition:model.edition,smooth90:model.smooth90,bourdon:'NONE',
     thermalBasis,jobProfileSha256:createHash('sha256').update(profileJson).digest('hex'),reviewedProjection:BM3_LFEA_SOURCE_REVISION,

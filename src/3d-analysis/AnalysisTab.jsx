@@ -1,4 +1,4 @@
-import { Bm3SourceCasePanel } from './Bm3SourceCasePanel.jsx';
+import { Bm3BendParams, Bm3SourceCasePanel } from './Bm3SourceCasePanel.jsx';
 import {reviewFrameMismatch} from './store/analysisInputSnapshot.js';
 import {accdbProjectionOrientation,isAccdbFile,localAccdbAvailable,readEngineeringSourceFile} from '../core/geometry/adapters/readEngineeringSourceFile.js';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
@@ -310,6 +310,7 @@ export const AnalysisTab = () => {
     setErrorCheckOpen(false);
     scrollToSection(propertiesRef);
   };
+  const locateBm3Bend = (node) => locateFinding({kind:'node',id:'N:'+node});
   const headerBadgeStatus = overallResult || (hasGeometry ? 'READY' : 'NOT_RUN');
   const headerWords = overallResult ? statusWords(overallResult) : null; // S3 passes the missing items
 
@@ -568,7 +569,7 @@ export const AnalysisTab = () => {
         ))}
       </div>
 
-      {bm3Job&&<Bm3SourceCasePanel key={bm3Job.expectedDigest} job={bm3Job}/>}
+      {bm3Job&&<Bm3SourceCasePanel key={bm3Job.expectedDigest} job={bm3Job} onLocate={locateBm3Bend}/>}
     {projectMessage && (
         <div
           data-testid="3d-simplified-project-message"
@@ -677,6 +678,7 @@ export const AnalysisTab = () => {
           active={foreground === 'params'} onActivate={() => setForeground('params')} onClose={() => setParamsOpen(false)}>
           <div className="p-3">
             <ConfigPanel compact />
+            {bm3Job&&<Bm3BendParams job={bm3Job} onLocate={locateBm3Bend}/>}
           </div>
         </FloatingWindow>}
 
