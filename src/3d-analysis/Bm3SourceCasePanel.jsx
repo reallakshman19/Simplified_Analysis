@@ -84,9 +84,10 @@ export function Bm3SourceCasePanel({job,onLocate,elbowConfig}){
     </tbody></table>
     {!!(display.weldoletSurfaces?.length||display.unmodeledWeldolets?.length)&&<details data-testid="sa-bm3-weldolet-surfaces">
      <summary>Weldolet branch surfaces</summary>
-     <p>Geometry and branch-side forces only. Directional weldolet flexibility and SIF are not applied.</p>
-     {!!display.weldoletSurfaces?.length&&<div className="overflow-x-auto"><table><thead><tr><th>Junction</th><th>Branch</th><th>Surface offset (mm)</th><th>Elastic length (mm)</th><th>Force X/Y/Z (N)</th><th>Moment X/Y/Z (N·m)</th></tr></thead><tbody>
-      {display.weldoletSurfaces.map(r=><tr key={r.member}><td title={"ACCDB SIF pointer "+r.sourcePointer}>{r.node}</td><td>{r.member}</td><td>{format(r.offsetMm)}</td><td>{format(r.elasticLengthMm)}</td><td>{cell(r.force)}</td><td>{cell(r.moment)}</td></tr>)}
+     <p>Geometry and branch-side forces. Directional flexibility is shown where its inputs are supported. Weldolet SIF is not applied.</p>
+     {display.weldoletSurfaces.some(r=>r.flexibility?.headerBasis.startsWith("CAESAR comparison"))&&<p>CAESAR comparison basis enabled: nominal section through non-adjacent rigid members. This is not a code compliance check.</p>}
+     {!!display.weldoletSurfaces?.length&&<div className="overflow-x-auto"><table><thead><tr><th>Junction</th><th>Branch</th><th>Surface offset (mm)</th><th>Elastic length (mm)</th><th>Branch k (in / out / torsion)</th><th>Spring (N·m/°)</th><th>Force X/Y/Z (N)</th><th>Moment X/Y/Z (N·m)</th></tr></thead><tbody>
+      {display.weldoletSurfaces.map(r=><tr key={r.member}><td title={"ACCDB SIF pointer "+r.sourcePointer}>{r.node}</td><td>{r.member}</td><td>{format(r.offsetMm)}</td><td>{format(r.elasticLengthMm)}</td><td title={r.flexibility?.headerBasis??r.flexibilityNote??undefined}>{r.flexibility?[r.flexibility.branch.inPlane,r.flexibility.branch.outOfPlane,r.flexibility.branch.torsional].map(factor).join(" / "):"Geometry only"}</td><td title={r.flexibility?"Source elastic modulus "+format(r.flexibility.modulusMPa,1)+" MPa":undefined}>{r.flexibility?(Object.entries(r.springNmPerDeg).map(([axis,v])=>axis+" "+format(v,1)).join(", ")||"None (unity)"):"Not applied"}</td><td>{cell(r.force)}</td><td>{cell(r.moment)}</td></tr>)}
      </tbody></table></div>}
      {display.unmodeledWeldolets?.map(r=><p key={r.nodeId}>{r.nodeId}: {r.reason}</p>)}
     </details>}

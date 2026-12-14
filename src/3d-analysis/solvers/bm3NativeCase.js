@@ -187,11 +187,12 @@ export async function runBm3SourceCaseReport({payload,project,caseNumber,expecte
  }
  const weldoletSurfaces=Object.values(frame.results.elementResults).flatMap(r=>{
   const t=r.sourceTeeEnd;
-  if(t?.kind!=='WELDOLET_SURFACE_ONLY')return [];
+  if(!['WELDOLET_SURFACE_ONLY','WELDOLET_DIRECTIONAL'].includes(t?.kind))return [];
   const i=t.end==='START'?0:6;
   const global=offset=>[0,1,2].map(j=>r.localAxes.reduce((v,a,k)=>v+a[j]*r.elasticEndForces[i+offset+k],0));
   return [{node:t.nodeId.replace(/^N:/u,''),member:r.sourceMemberId,sourcePointer:t.sourcePointer,
-   offsetMm:Math.hypot(...t.offsetMm),elasticLengthMm:r.elasticLengthMm,force:global(0),moment:global(3).map(v=>v/1000)}];
+   offsetMm:Math.hypot(...t.offsetMm),elasticLengthMm:r.elasticLengthMm,flexibility:t.flexibility??null,flexibilityNote:t.flexibilityNote??null,
+   springNmPerDeg:Object.fromEntries(Object.entries(t.rotationalSprings_NmmPerRad).map(([axis,v])=>[axis,v*Math.PI/180000])),force:global(0),moment:global(3).map(v=>v/1000)}];
  });
  return {caseId:input.caseId,residual,weldoletSurfaces,unmodeledWeldolets:project.mechanicalInputs.unmodeledWeldolets??[],bendFactors:bm3SolvedBendFactors(input.geometry,frame,project.edition,input.role),rows:Object.entries(input.support.native).map(([station,id])=>{
   const r=frame.results.nodeResults[id]?.reaction;

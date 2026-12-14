@@ -1,5 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import {weldoletFlexibility,weldoletBranchSpringRates} from '../scripts/bm3-weldolet-flexibility.mjs';
+import {branchEndGeometry} from '../src/vendors/pcd/src/engine/frame/branchEndCondition.js';
+import {axesTransform3d} from '../src/vendors/pcd/src/engine/frame/stiffness3d.js';
 import {bm3WeldoletGeometry} from '../scripts/bm3-weldolet-geometry.mjs';
 
 const source=(reversed=false)=>{
@@ -36,4 +39,49 @@ test('Ambiguous, unsupported or explicitly offset branches are not fabricated',(
  }
  const s=source();s.declarations[0].TYPE=3;
  assert.deepEqual(bm3WeldoletGeometry(s),{tees:[],unmodeled:[]});
+});
+
+const ones={inPlane:1,outOfPlane:1,torsional:1};
+const welding=()=>({flexibility:{run:ones,branch:ones}});
+test('Sketch 2.6 uses mean diameters and keeps unity free of an artificial finite spring',()=>{
+ const dims={runOuterDiameter:114.3,runWallThickness:6,branchOuterDiameter:26.7,branchWallThickness:3.9};
+ const flex=weldoletFlexibility(dims,welding);
+ assert.equal(flex.branch.outOfPlane.toFixed(6),'1.299454');
+ assert.deepEqual(flex.run,ones);
+ const small=weldoletFlexibility({...dims,branchOuterDiameter:21.3,branchWallThickness:3.7},welding);
+ assert.deepEqual(small.branch,ones);
+ assert.deepEqual(weldoletBranchSpringRates(small.branch,203390.703125,78711,21.3,3.7),{});
+ const big=weldoletBranchSpringRates(flex.branch,203390.703125,78711,26.7,3.9);
+ assert.deepEqual(Object.keys(big),['RY']);
+ assert.equal((big.RY*Math.PI/180000).toFixed(2),'2238.55');
+ assert.equal(weldoletFlexibility({...dims,runWallThickness:.5},welding),null);
+});
+test('Out-of-plane compliance rotates about the in-plane axis, at either element end',()=>{
+ for(const reversed of [false,true]){
+  const s=source(reversed); s.weldingFactors=welding;
+  const m=s.members[2];Object.assign(m,{E_MPa:203390.703125,G_MPa:78711});
+  const t=bm3WeldoletGeometry(s).tees[0];
+  assert.equal(t.kind,'WELDOLET_DIRECTIONAL');
+  assert.deepEqual(Object.keys(t.rotationalSprings_NmmPerRad),['RY']);
+  const dx=[0,reversed?-80:80,0], branch=branchEndGeometry({id:'b1',type:'PIPE',meta:{sourceTeeEnd:t}},dx);
+  const {R}=axesTransform3d(dx,branch.planeNormal);
+  assert.equal(Math.abs(R[1][0]),1); // local Y lies along the header within the tee plane
+  assert.equal(Math.abs(R[2][2]),1); // local Z is normal to the tee plane
+  assert.equal(branch.base,reversed?6:0);
+  s.members[0].endMm=[-50,0,0];
+  const short=bm3WeldoletGeometry(s).tees[0];
+  assert.equal(short.kind,'WELDOLET_SURFACE_ONLY');
+ }
+});
+
+test('Nominal rigid continuity is explicit and cannot bypass the near-rigid adjacency threshold',()=>{
+ const s=source();s.weldingFactors=welding;s.members[0].endMm=[-127,0,0];
+ Object.assign(s.members[2],{E_MPa:203390.703125,G_MPa:78711});
+ s.members.push({id:'rig',from:'N:1',to:'N:5',startMm:[-127,0,0],endMm:[-600,0,0]});
+ s.segments.push({id:'ACCDB.rig',type:'RIGID',diameter:.1143,thickness:.006,meta:{analysis:{rigid:{}}}});
+ assert.equal(bm3WeldoletGeometry(s).tees[0].flexibility,null);
+ s.allowNonAdjacentNominalRigid=true;
+ assert.match(bm3WeldoletGeometry(s).tees[0].flexibility.headerBasis,/CAESAR comparison/);
+ s.members[0].endMm=[-20,0,0];s.members.at(-1).startMm=[-20,0,0];
+ assert.equal(bm3WeldoletGeometry(s).tees[0].flexibility,null);
 });

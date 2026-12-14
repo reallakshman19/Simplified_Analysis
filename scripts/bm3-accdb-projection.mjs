@@ -87,7 +87,7 @@ export async function convertBm3Accdb(bytes,lfeaCheckout,profileJson){
   const [
     {readLfeaAccdbSource,createLfeaAccdbIntake,prepareLfeaAccdbPreFlight},
     {readLfeaAccdbJobProfile}, {accdbRestraintTypeCorrespondence}, {isCaesarUnsetSentinel},
-    {calculateBendFactors}, {resolveAccdbUnitScale}, {sealInputXmlProductionBendFactorAuthority}, {sealInputXmlProductionBranchFactorAuthority},
+    {calculateBendFactors,calculateB31JWeldingTeeFactors}, {resolveAccdbUnitScale}, {sealInputXmlProductionBendFactorAuthority}, {sealInputXmlProductionBranchFactorAuthority},
   ]=await Promise.all([
     load('workspace/lfea-accdb-source.js'),load('workspace/lfea-accdb-job-profile.js'),
     load('core/geometry/adapters/accdb-restraint-type-correspondence.js'),
@@ -129,7 +129,8 @@ export async function convertBm3Accdb(bytes,lfeaCheckout,profileJson){
   const mechanicalInputs=await compileBm3MechanicalInputs(load,pre);
   const weldolets=bm3WeldoletGeometry({edition:model.edition,declarations:src.tables.INPUT_SIFTEES.rows,
     members:mechanicalInputs.members,segments:pre.preparation.sourcePreparation.normalizedGeometry.segments,
-    existingTees:mechanicalInputs.tees});
+    existingTees:mechanicalInputs.tees,weldingFactors:calculateB31JWeldingTeeFactors,
+    allowNonAdjacentNominalRigid:JSON.parse(profileJson).weldoletHeaderBasis==='CAESAR_NOMINAL_NON_ADJACENT_RIGID'});
   mechanicalInputs.tees.push(...weldolets.tees);
   mechanicalInputs.unmodeledWeldolets=weldolets.unmodeled;
   const bendEvidence=bm3BendEndEvidence(src);

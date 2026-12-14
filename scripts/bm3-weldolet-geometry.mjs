@@ -1,3 +1,5 @@
+import {weldoletFlexibility,weldoletBranchSpringRates} from './bm3-weldolet-flexibility.mjs';
+
 // CAESAR B31J Surface Node, geometry only. Directional flexibility and
 // stress intensification are intentionally not inferred from this split.
 const sub = (a,b) => a.map((x,i)=>x-b[i]);
@@ -6,7 +8,7 @@ const unit = a => a.map(x=>x/length(a));
 const dot = (a,b) => a.reduce((s,x,i)=>s+x*b[i],0);
 const straight = s => s && !['BEND','RIGID','VALVE','FLANGE','REDUCER'].includes(s.type)
   && !s.meta?.analysis?.rigid && !s.meta?.reducer && !s.meta?.analysis?.offset;
-export function bm3WeldoletGeometry({edition, declarations, members, segments, existingTees=[]}) {
+export function bm3WeldoletGeometry({edition, declarations, members, segments, existingTees=[], weldingFactors, allowNonAdjacentNominalRigid=false}) {
  const tees=[], unmodeled=[];
  const byId=new Map(segments.map(s=>[s.id.replace(/^ACCDB\./u,''),s]));
  const requested=[...new Set(declarations.filter(r=>r.TYPE===5&&Number.isInteger(r.NODE)&&r.NODE>0).map(r=>r.NODE))];
@@ -40,8 +42,39 @@ export function bm3WeldoletGeometry({edition, declarations, members, segments, e
   if([...existingTees,...tees].some(t=>t.branchId===branch.m.id)){
    unresolved('This member already has a branch-end condition');continue;
   }
-  tees.push({kind:'WELDOLET_SURFACE_ONLY',nodeId,branchId:branch.m.id,end:branch.atStart?'START':'END',
-   offsetMm:unit(branch.d).map(v=>v*arm),referenceY:unit(a.d),spring_NmmPerRad:null,rotationalSprings_NmmPerRad:{},
+  const continuous=(leg)=>{
+   const axis=unit(leg.d), meanD=D-T;
+   // Table 1-3 adjacency threshold, dimensionally expressed in mm.
+   const adjacency=100*meanD*(meanD/T)**.4;
+   let usedRigid=false;
+   const target=2*(D-T)*1000;
+   let distance=length(leg.d), next=leg.atStart?leg.m.to:leg.m.from;
+   const visited=new Set([leg.m.id]);
+   while(distance<target){
+    const options=members.filter(m=>!visited.has(m.id)&&(m.from===next||m.to===next)).flatMap(m=>{
+     const from=m.from===next, v=sub(from?m.endMm:m.startMm,from?m.startMm:m.endMm);
+     return length(v)>0&&dot(unit(v),axis)>1-1e-8?[{m,v,from}]:[];
+    });
+    if(options.length!==1)return {ok:false,usedRigid};
+    const {m,v,from}=options[0],s=byId.get(m.id);
+    if(!s||s.diameter!==D||s.thickness!==T)return {ok:false,usedRigid};
+    if(!straight(s)){
+     if(!allowNonAdjacentNominalRigid||!s.meta?.analysis?.rigid||s.meta?.analysis?.offset||distance<=adjacency)return {ok:false,usedRigid};
+     usedRigid=true;
+    }
+    visited.add(m.id);distance+=length(v);next=from?m.to:m.from;
+   }
+   return {ok:true,usedRigid};
+  };
+  const section={runOuterDiameter:D,runWallThickness:T,branchOuterDiameter:d,branchWallThickness:branch.section.thickness};
+  const [left,right]=[continuous(a),continuous(b)];
+  const factors=typeof weldingFactors==='function'&&left.ok&&right.ok?weldoletFlexibility(section,weldingFactors):null;
+  const springs=factors&&Object.values(factors.run).every(k=>k===1)
+   ?weldoletBranchSpringRates(factors.branch,branch.m.E_MPa,branch.m.G_MPa,d*1000,section.branchWallThickness*1000):null;
+  const flexibility=springs?{branch:factors.branch,run:factors.run,modulusMPa:branch.m.E_MPa,rule:'B31J-2017 Table 1-1 Sketch 2.6',headerBasis:left.usedRigid||right.usedRigid?'CAESAR comparison: nominal section through non-adjacent rigid':'Continuous matching pipe section'}:null;
+  tees.push({kind:(flexibility?'WELDOLET_DIRECTIONAL':'WELDOLET_SURFACE_ONLY'),nodeId,branchId:branch.m.id,end:branch.atStart?'START':'END',
+   offsetMm:unit(branch.d).map(v=>v*arm),referenceY:unit(a.d),spring_NmmPerRad:null,rotationalSprings_NmmPerRad:springs??{},flexibility,
+   flexibilityNote:flexibility?null:!left.ok||!right.ok?'Matching pipe is not established for two mean diameters on both sides':'Directional factors or spring basis are outside supported scope',
    runIds:[a.m.id,b.m.id],source:'ACCDB INPUT_SIFTEES / CAESAR B31J surface geometry',
    sourcePointer:records[0].SIF_PTR});
  }
