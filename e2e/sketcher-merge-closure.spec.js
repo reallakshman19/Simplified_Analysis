@@ -35,7 +35,10 @@ test('MC02: 20 pointer edits and 100 native undo/redo cycles',async({page},testI
  for(let i=0;i<10;i++){
   const target=[-4000+i*300,0,0],screen=await project(page,target);
   await page.mouse.click(screen.x,screen.y,{button:'right'});
-  await page.getByRole('menuitem',{name:'Insert connection point here'}).click();
+  const split=page.getByRole('menuitem',{name:'Insert connection point here'});
+  const hit=await page.evaluate(({x,y})=>{const element=document.elementFromPoint(x,y);return element?.outerHTML?.slice(0,240);},screen);
+  await expect(split,`Split at ${JSON.stringify({target,screen,hit,menu:await page.getByRole('menuitem').allTextContents()})}`).toBeVisible();
+  await split.click();
   const after=await readGraph(page);expect(after.segments).toHaveLength(3);
   const added=Object.keys(after.nodes).filter(id=>!before.nodes[id]);expect(added).toHaveLength(1);
   const pos=after.nodes[added[0]].pos,scale=Math.abs((await project(page,[-4000,0,0])).x-(await project(page,[-3000,0,0])).x)/1000;

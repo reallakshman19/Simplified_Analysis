@@ -3,6 +3,9 @@ import { defineConfig, devices } from '@playwright/test';
 // Optional diagnostic override; CI and normal project runs use the pinned
 // project-local Chromium unless a caller explicitly names a browser channel.
 const browserChannel = process.env.PLAYWRIGHT_BROWSER_CHANNEL || 'chromium';
+const port = Number(process.env.PLAYWRIGHT_PORT ?? 5173);
+if (!Number.isInteger(port) || port < 1 || port > 65535) throw new Error('Invalid PLAYWRIGHT_PORT');
+const baseURL = `http://localhost:${port}`;
 const videoMode = process.env.PLAYWRIGHT_ENABLE_VIDEO === '1' ? 'retain-on-failure' : 'off';
 
 export default defineConfig({
@@ -13,7 +16,7 @@ export default defineConfig({
   workers: process.env.CI ? 1 : undefined,
   reporter: 'html',
   use: {
-    baseURL: 'http://localhost:5173',
+    baseURL,
     trace: 'on-first-retry',
     screenshot: 'only-on-failure',
     video: videoMode,
@@ -28,9 +31,9 @@ export default defineConfig({
     },
   ],
   webServer: {
-    command: 'npm run dev -- --host --port 5173 --strictPort',
-    url: 'http://localhost:5173',
-    reuseExistingServer: !process.env.CI,
+    command: `npm run dev -- --host --port ${port} --strictPort`,
+    url: baseURL,
+    reuseExistingServer: !process.env.CI && !process.env.PLAYWRIGHT_PORT,
     timeout: 120_000,
   },
 });
