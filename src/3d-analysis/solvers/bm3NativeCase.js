@@ -69,10 +69,13 @@ function bindSupports(graph,geometry,basis,withHangers){
 
 /** Map one reviewed CAESAR load expression to the native SA PCD frame. No reference results are inputs. */
 export function prepareBm3NativeCase(graph,project,caseNumber,expectedDigest,elbowSettings){
- const def=CASES[project?.name]?.find(row=>row[0]===caseNumber);
+ const replay=project?.sustainedReplay;
+ const def=replay ? (replay.caseNumber===caseNumber&&replay.expression==='W+P1'?[caseNumber,'SUS',1,0,false]:null)
+  :CASES[project?.name]?.find(row=>row[0]===caseNumber);
  const basis=project?.mechanicalInputs;
- if(!def||basis?.schema!=='sa-bm3-mechanical-inputs/v1'||project.bourdon!=='NONE')throw Error('Unknown BM3 job or case expression.');
+ if(!def||basis?.schema!=='sa-bm3-mechanical-inputs/v1'||!(project.bourdon==='NONE'||replay&&project.bourdon==='TRANSLATION'))throw Error('Unknown BM3 job or case expression.');
  const [,role,pressureSlot,tempSlot,withHangers]=def;
+ const axialBasis=project.bourdon==='TRANSLATION'?'CLOSED_END_EXTENSION':'MEMBRANE_ONLY';
  // Preserve the same raw-property adapter used by the Sketcher-to-Calc handoff,
  // while keeping this read-only benchmark independent of the live project store.
  const nodes=Object.fromEntries(Object.entries(graph.nodes).map(([id,n])=>[id,{...n,rawProperties:{...n.properties,...(n.meta?{sketcherSourceMeta:n.meta}:{})}}]));
@@ -99,7 +102,7 @@ export function prepareBm3NativeCase(graph,project,caseNumber,expectedDigest,elb
    if(!member||arc&&!bend)throw Error('BM3 member authority missing at '+s.id);
    if(arc)seen.add(arc);
    const meta={...s.meta,modulusMPa:member.E_MPa,shearModulusMPa:member.G_MPa,poisson:member.poisson,
-    thermalStrain:strain(project,member,tempSlot),pressure:{internalMPa:requireValue(member.pressuresMPa[pressureSlot-1],member.id+' P'+pressureSlot),axialBasis:'MEMBRANE_ONLY'}};
+    thermalStrain:strain(project,member,tempSlot),pressure:{internalMPa:requireValue(member.pressuresMPa[pressureSlot-1],member.id+' P'+pressureSlot),axialBasis}};
    if(bend){
     const selected=bm3ElbowStiffness({project,settings:elbowSettings,bend,member,meta});
     meta.sourceArcDiscretization=selected.bend;
@@ -125,7 +128,7 @@ export function prepareBm3NativeCase(graph,project,caseNumber,expectedDigest,elb
  const mesh=preparePcdComponentMesh(geometry,built.baseSettings);
  const support=bindSupports(graph,mesh.geometry,basis,withHangers);
  return {model,geometry,support,built,role,caseId:'BM3-L'+caseNumber,baseSettings:{...built.baseSettings,
-    nodeOverrides:support.nodeOverrides,contacts:support.contacts,nodeLoadTerms,thermalEnabled:tempSlot>0,elasticResidualTolerance:1e-5}};
+    ...(project.bourdon==='TRANSLATION'?{bourdonMode:'TRANSLATION'}:{}),nodeOverrides:support.nodeOverrides,contacts:support.contacts,nodeLoadTerms,thermalEnabled:tempSlot>0,elasticResidualTolerance:1e-5}};
 }
 export function solveBm3NativeCase(input){
  const run=runPcdSolver('piping-load-cases',{geometry:input.geometry,cases:[{id:input.caseId,kind:input.baseSettings.thermalEnabled?'OPERATING':'SUSTAINED',settings:{memberCaseOverrides:input.built.cases[0].settings?.memberCaseOverrides??{}}}],baseSettings:input.baseSettings});

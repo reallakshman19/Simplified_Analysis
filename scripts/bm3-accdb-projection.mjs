@@ -64,7 +64,7 @@ export function bm3BendEndEvidence(src){
 // Source-only inputs to the separate case-SIF display. The solver's precomputed
 // rigidity is independent of this display. This importer admits only pinned BM3 jobs.
 export function bm3BendSifBasis(raw,row,units,calculate,ends){
- if(ends?.count!==0)return null;
+ if(ends?.count!==0&&!ends?.correction)return null;
  const od=raw?.DIAMETER*units.length, wall=raw?.WALL_THICK*units.length;
  const radius=row?.RADIUS*units.length, modulus=raw?.MODULUS*units.emodulus;
  const slots=Array.from({length:9},(_,i)=>raw?.['PRESSURE'+(i+1)]);
@@ -75,14 +75,36 @@ export function bm3BendSifBasis(raw,row,units,calculate,ends){
  const at=p=>{
   const pressure=p*units.pressure;
   const f=calculate({outerDiameter:od,wallThickness:wall,bendRadius:radius,elasticModulus:modulus,pressure}).displacementSifs;
-  return {pressureMPa:pressure/1e6,inPlane:f.inPlaneBending,outOfPlane:f.outOfPlaneBending,torsional:f.torsional};
+  return {pressureMPa:pressure/1e6,inPlane:Math.max(1,f.inPlaneBending*(ends.correction?.coefficient??1)),outOfPlane:Math.max(1,f.outOfPlaneBending*(ends.correction?.coefficient??1)),torsional:f.torsional};
  };
  return {p1:at(slots[0]),maximum:at(maximum),maximumSlot:slots.indexOf(maximum)+1};
 }
 
-export async function convertBm3Accdb(bytes,lfeaCheckout,profileJson){
-  const model=identifyBm3(bytes);
-  if(!model)throw Error('This converter supports only the three reviewed BM3 ACCDB files.');
+export function reviewedSustainedProfile(bytes, profileJson, reportBytes){
+ const profile=JSON.parse(profileJson), replay=profile.sustainedReplay;
+ const sha=createHash('sha256').update(bytes).digest('hex');
+ const reportHash=reportBytes?createHash('sha256').update(reportBytes).digest('hex'):null;
+ if(!replay||profile.schema!=='lfea-accdb-job-profile/v1'||profile.sourceSha256!==sha||
+    !reportHash||reportHash!==replay.reportSha256||
+    replay.edition!=='B31_3_2022_B31J_2017'||!['NONE','TRANSLATION'].includes(replay.bourdon)||
+    typeof replay.smooth90!=='boolean'||!Number.isInteger(replay.caseNumber)||replay.caseNumber<1||
+    replay.expression!=='W+P1'||!Number.isFinite(replay.ambientC)||replay.ambientC<=-273.15||
+    profile.thermal!==undefined&&(!Number.isFinite(profile.thermal.installationTemperature)||
+      Math.abs(profile.thermal.installationTemperature-(replay.ambientC+273.15))>1e-6)||
+    typeof replay.name!=='string'||!replay.name.trim()||!profile.evidence?.trim())
+   throw Error('Non-pinned ACCDB requires a source-bound sustained W+P1 profile with reviewed execution settings.');
+ const report=Buffer.from(reportBytes).toString('latin1');
+ const ambient=report.match(/Ambient Temperature\s*\.{2,}\s*([-+]?\d+(?:\.\d+)?)\s*C\b/iu);
+ const bourdon=report.match(/Bourdon Option\s*\.{2,}\s*(\d+(?:\.\d+)?)/iu);
+ const loadCase=new RegExp('^\\s*'+replay.caseNumber+'\\s*\\(SUS\\)\\s*W\\+P1[ \\t]*\\r?$','imu');
+ if(!/B31\.3\s*[-(]\s*2022/iu.test(report)||!/\bB31J\b/iu.test(report)||!loadCase.test(report)||
+    !ambient||Number(ambient[1])!==replay.ambientC||!bourdon||Number(bourdon[1])!==(replay.bourdon==='TRANSLATION'?1:0))
+    throw Error('Sustained profile disagrees with the CAESAR report edition, case, ambient or Bourdon mode.');
+ return {...replay,name:replay.name.trim(),sha,sourceReplay:true};
+}
+
+export async function convertBm3Accdb(bytes,lfeaCheckout,profileJson,reportBytes){
+  const model=identifyBm3(bytes)??reviewedSustainedProfile(bytes,profileJson,reportBytes);
   const load=loadPinned(lfeaCheckout);
   const [
     {readLfeaAccdbSource,createLfeaAccdbIntake,prepareLfeaAccdbPreFlight},
@@ -99,7 +121,19 @@ export async function convertBm3Accdb(bytes,lfeaCheckout,profileJson){
   ]);
   const fileName=model.name+'.ACCDB';
   const original=await readLfeaAccdbSource({name:fileName,arrayBuffer:async()=>bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.byteLength)},{retainUnresolvedGeometry:true});
-  const {source:src,thermalBasis,label}=readLfeaAccdbJobProfile(profileJson,original);
+  if(model.sourceReplay){
+   const job=original.tables.INPUT_CONTROL?.rows?.[0]?.JOBNAME?.trim();
+   const jobNames=Buffer.from(reportBytes).toString('latin1').split(/\r?\n/u)
+     .flatMap(line=>line.match(/^\s*Job Name:\s*(.*?)\s*$/iu)?.[1]??[]);
+   if(!job||!jobNames.some(name=>name.toUpperCase()===job.toUpperCase()))
+     throw Error('The report job does not match the ACCDB control record.');
+  }
+  const rawProfile=JSON.parse(profileJson);
+  const rawOnly=model.sourceReplay&&!rawProfile.thermal&&!rawProfile.includeRigidTeeLoad&&
+    ['reducers','selectedHangers','prescribedZeroD1'].every(key=>rawProfile[key]===undefined);
+  const {source:src,thermalBasis,label}=rawOnly?{source:original,
+    thermalBasis:{installationTemperature:model.ambientC+273.15,meanCoefficientCurveByMaterial:{}},
+    label:rawProfile.evidence}:readLfeaAccdbJobProfile(profileJson,original);
   assert.equal(src.sha256,model.sha);
   assert.ok(Object.keys(src.tables).every(k=>k.startsWith('INPUT_')),'Result tables must never enter SA import.');
   const intake=createLfeaAccdbIntake(src,{requestedCaseIds:['IXP-W']});
@@ -108,7 +142,7 @@ export async function convertBm3Accdb(bytes,lfeaCheckout,profileJson){
     bourdonMode:'NONE',
     bendFactorAuthority:sealInputXmlProductionBendFactorAuthority({...authority,authorityId:'BM3-BEND-'+model.name,smooth90FlexibilityCorrection:model.smooth90}),
     branchFactorAuthority:sealInputXmlProductionBranchFactorAuthority({...authority,authorityId:'BM3-BRANCH-'+model.name}),
-    preparationOptions:{authorityOptions:{thermalDefaultBasis:thermalBasis}},
+    preparationOptions:{authorityOptions:{thermalDefaultBasis:rawOnly?null:thermalBasis}},
   });
   if(pre.status==='BLOCK')throw Error('BM3 source preparation blocked: '+pre.preparation.findings.filter(x=>x.disposition==='BLOCK').map(x=>x.message).join(' '));
   const units=src.sourceBundle.unitSystem.rawToSi;
@@ -152,12 +186,24 @@ export async function convertBm3Accdb(bytes,lfeaCheckout,profileJson){
       slotsMPa:Array.from({length:9},(_,i)=>pressureMPa(raw['PRESSURE'+(i+1)])),
       hydroMPa:pressureMPa(raw.HYDRO_PRESSURE),
     };
-    return {...bend,elbowPressureInputs,flangedEnds:ends,sourceNode:String(el.toNodeId),
+    let adjusted=bend, effectiveEnds=ends;
+    if(model.sourceReplay && ends.count!==0){
+      if(ends.count!==1||!row||Number.isFinite(row.KFACTOR)&&row.KFACTOR>0)
+        throw Error('No reviewed flexibility law for bend '+el.toNodeId+' end condition or K override.');
+      const diameter=raw.DIAMETER*units.length, wall=raw.WALL_THICK*units.length, radius=row.RADIUS*units.length;
+      if(!(diameter>2*wall&&wall>0&&radius>diameter/2))throw Error('Invalid flanged elbow section.');
+      const h=wall*radius/((diameter-wall)/2)**2, coefficient=h**(1/6), k=Math.max(1,bend.k*coefficient);
+      const ratio=bend.k/k;
+      adjusted={...bend,k,rigidity:{...bend.rigidity,EIy_Nmm2:bend.rigidity.EIy_Nmm2*ratio,EIz_Nmm2:bend.rigidity.EIz_Nmm2*ratio}};
+      effectiveEnds={...ends,correction:{rule:'B31J_SINGLE_FLANGED_H_1_6',characteristic:h,coefficient}};
+    }
+    return {...adjusted,elbowPressureInputs,flangedEnds:effectiveEnds,sourceNode:String(el.toNodeId),
       declaredK:Number.isFinite(row?.KFACTOR)&&row.KFACTOR>0?row.KFACTOR:null,
       hasSourceInletStation:[1,2,3].some(k=>row?.["ANGLE"+k]===0&&row["NODE"+k]>0),
-      caseSifBasis:bm3BendSifBasis(el.rawAttributes,row,factorUnits,calculateBendFactors,ends)};
+      caseSifBasis:bm3BendSifBasis(el.rawAttributes,row,factorUnits,calculateBendFactors,effectiveEnds)};
   });
-  const summary={name:model.name,edition:model.edition,smooth90:model.smooth90,bourdon:'NONE',
+  const summary={name:model.name,edition:model.edition,smooth90:model.smooth90,bourdon:model.bourdon??'NONE',
+    ...(model.sourceReplay?{sustainedReplay:{caseNumber:model.caseNumber,expression:model.expression,reportSha256:model.reportSha256,ambientC:model.ambientC}}:{}),
     thermalBasis,jobProfileSha256:createHash('sha256').update(profileJson).digest('hex'),reviewedProjection:BM3_LFEA_SOURCE_REVISION,
     includeRigidTeeLoad:JSON.parse(profileJson).includeRigidTeeLoad===true,label,
     mechanicalInputs};

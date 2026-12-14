@@ -16,3 +16,25 @@ The BM3 source converter now carries the directional P1 factors and station evid
 INLET L2 is W+P1 at 0.2 MPa. All 11 original bend records declare zero flanged ends. The independent comparison joined the original global end loads to component stresses by case, element and side and projected the actions on each physical section. Using the source-calculated indices and CAESAR actions reproduced the 42 reported element ends within 0.0015 MPa. With SA actions, all 42 agreed within 0.59%. L4 repeats the same load expression and result, so is not additional independent coverage. Node 129 marks the 45-degree station for bend 130, not its inlet; bend 130's inlet is shown as unscored. Neither case validates flanged B31J elbows, other load categories or a general code-compliance workflow.
 
 References: CAESAR II v14 Users Guide, B31J Methods (https://docs.hexagonppm.com/r/en-US/CAESAR-II-Users-Guide/Version-14/1467330); original INLET ACCDB INPUT_BENDS, OUTPUT_GLOBAL_ELEMENT_FORCES and OUTPUT_COMPONENT_STRESSES, with MISC. BEND REPORT in the companion OUT.
+
+## Source-bound sustained replay: one flanged elbow
+
+The local command `node scripts/sa-sustained-source-replay.mjs <model.accdb> <report.out> <profile.json> <pinned-LFEA-checkout> <case-number>` runs a reviewed B31.3-2022 / B31J-2017 sustained `W+P1` case outside the three existing fixture IDs. It reads no CAESAR result tables. The source-bound `lfea-accdb-job-profile/v1` records the input SHA-256 and evidence. Its `sustainedReplay` member supplies `name`, `reportSha256`, `edition`, `caseNumber`, `expression`, `ambientC`, `bourdon` and explicit boolean `smooth90`. The original report corroborates the job, case, edition, ambient and Bourdon setting. Only the reviewed sustained expression is supported. Translation-only Bourdon uses the existing frame solver's pressure-extension path; it does not activate elbow opening. No thermal curve is required for this sustained-only replay.
+
+The INLET rerun had one explicit single-flanged bend declaration (pointer 7). Using the source inputs gives K = 3.428053, in/out factors 1.609150 / 1.340958. Using independently solved SA forces/moments, the four bend-side sections were:
+
+| CAESAR station | SA (MPa) | CAESAR ACCDB (MPa) |
+| --- | ---: | ---: |
+| 168 inlet | 50.75576 | 50.57131 |
+| 169 mid, incoming | 58.18908 | 57.97538 |
+| 169 mid, outgoing | 58.18908 | 57.97538 |
+| 170 outlet | 62.18869 | 61.96200 |
+
+Adjacent straight-pipe rows are not bend rows. Double flanged ends, K overrides on flanged elbows, operating cases and full code compliance are outside this replay. Private inputs remain outside the repository.
+
+### Proposed 3D Calc UI
+
+1. **Params → Source mechanics → Reviewed case.** Reuse the current Params and ACCDB/UXML import route. In one collapsible card, show source report and model identity, code edition, load expression, active P1, ambient and Bourdon. Read-only source values and editable overrides are separate. Changing an input marks the result stale; it never overwrites the original settings or silently changes the reference.
+2. **Results → Bend factors.** Keep the existing element-wise table and canvas locate action. Show the ACCDB flange count next to the applied K and in/out case factors. Separate geometry-only estimates from solved data. Use the report's physical station IDs when present; if the flanged side itself is not bound, show the count without guessing which side. Show why an unknown or two-end case is not scored.
+3. **Results → Sustained stress.** Group inlet, midpoint sides and outlet under the bend. Keep adjoining straight-pipe sections in a separate group and optional CAESAR comparison in explicit columns (SA, reference, delta). No report output enters calculation inputs. Copy/export the settings and section evidence with the result.
+4. **Acceptance.** On Windows Chrome, import the actual pair, verify L2 settings and four distinct bend-side rows, select and locate the bend, change a reviewed setting and verify stale-result behavior, and confirm the original unflanged fixture still works. An operating case or unverified end condition must not inherit the sustained result.

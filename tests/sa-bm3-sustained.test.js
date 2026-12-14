@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import {createHash} from 'node:crypto';
+import {reviewedSustainedProfile} from '../scripts/bm3-accdb-projection.mjs';
 import {recoverBm3SustainedSection,bm3SustainedBendBasis} from '../src/3d-analysis/solvers/bm3SustainedReview.js';
 
 const t=Math.PI/24;
@@ -41,4 +43,29 @@ test('Unflanged B31J uses its P1 factors, not the Appendix D multiplier or chord
  for(const patch of [{flangedEnds:null},{flangedEnds:{count:1}},{hasSourceInletStation:null},{caseSif:{...f,torsional:null}},{caseSif:{...f,category:'Operating'}},{caseSif:{...f,multiplier:.75}}])
   assert.equal(bm3SustainedBendBasis(edition,{...b,...patch},.2),null);
  assert.equal(bm3SustainedBendBasis(edition,b,2),null);
+});
+
+
+test('Source-bound sustained replay checks the actual report and execution settings',()=>{
+ const bytes=Buffer.from('input sentinel for custody test');
+ const report=Buffer.from('B31.3 (2022) B31J\r\n2 (SUS) W+P1\r\nAmbient Temperature ........ 17.997 C\r\nBourdon Option ........ 1.000\r\n');
+ const hash=b=>createHash('sha256').update(b).digest('hex');
+ const profile={schema:'lfea-accdb-job-profile/v1',sourceSha256:hash(bytes),evidence:'Reviewed execution report',
+   sustainedReplay:{name:'User-selected case',reportSha256:hash(report),edition:'B31_3_2022_B31J_2017',
+     caseNumber:2,expression:'W+P1',ambientC:17.997,bourdon:'TRANSLATION',smooth90:true}};
+ assert.equal(reviewedSustainedProfile(bytes,JSON.stringify(profile),report).bourdon,'TRANSLATION');
+ for(const patch of [{caseNumber:3},{expression:'W+P2'},{ambientC:21},{bourdon:'NONE'},{edition:'B31_3_2018_APPENDIX_D'}])
+   assert.throws(()=>reviewedSustainedProfile(bytes,JSON.stringify({...profile,sustainedReplay:{...profile.sustainedReplay,...patch}}),report));
+ assert.throws(()=>reviewedSustainedProfile(bytes,JSON.stringify(profile),Buffer.concat([report,Buffer.from('modified')])));
+ assert.throws(()=>reviewedSustainedProfile(Buffer.from('different ACCDB'),JSON.stringify(profile),report));
+});
+
+test('Sustained recovery accepts the closed-end extension membrane exactly once',()=>{
+ const a=evaluate(global),b=evaluate(global,'END',{pressureBasis:'CLOSED_END_EXTENSION'});
+ assert.equal(a.stressMPa,b.stressMPa);
+ const base={hasSourceInletStation:true,caseSif:{category:'Sustained',pressureMPa:.2,slot:1,
+   multiplier:1,inPlane:1.60914952,outOfPlane:1.34095793,torsional:1}};
+ const correction={rule:'B31J_SINGLE_FLANGED_H_1_6',coefficient:.82348663};
+ assert.equal(bm3SustainedBendBasis('B31_3_2022_B31J_2017',{...base,flangedEnds:{count:1,correction}},.2).indices[0],base.caseSif.inPlane);
+ assert.equal(bm3SustainedBendBasis('B31_3_2022_B31J_2017',{...base,flangedEnds:{count:2,correction}},.2),null);
 });

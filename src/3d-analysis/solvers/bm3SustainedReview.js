@@ -18,7 +18,7 @@ export function recoverBm3SustainedSection({pipe,corrosion,pressure,pressureBasi
  if(!finite(corrosion)||corrosion<0)return missing('No valid corrosion allowance declared in the source.');
  const section=circularSection({od:pipe?.od_mm,wall:pipe?.wall_mm,corrosion});
  if(!section)return missing('The declared corrosion allowance leaves no valid pipe section.');
- if(pressureBasis!=='MEMBRANE_ONLY'||!finite(pressure)||pressure<0)return missing('Applied pressure or its axial-force basis is not verified.');
+ if(!['MEMBRANE_ONLY','CLOSED_END_EXTENSION'].includes(pressureBasis)||!finite(pressure)||pressure<0)return missing('Applied pressure or its axial-force basis is not verified.');
  if(!Array.isArray(indices)||indices.length!==4||!indices.every(x=>finite(x)&&x>=1))return missing('Applicable sustained indices are not verified.');
  const t=unit(tangent), normal=unit(plane);
  if(!t||!normal||Math.abs(dot(t,normal))>1e-7)return missing('The physical section axes could not be established.');
@@ -43,11 +43,12 @@ export function bm3SustainedBendBasis(edition,b,appliedPressure){
  if(edition==='B31_3_2018_APPENDIX_D')return {indices:[f.inPlane,f.outOfPlane,1,1],label:'Appendix D sustained indices; P'+f.slot};
  // Scope verified against the unflanged, P1-loaded B31J-2017 job.
  // Do not reuse preview/chord SIFs or infer unknown flange/torsional data.
- if(edition!=='B31_3_2022_B31J_2017'||b.flangedEnds?.count!==0||
+ const oneFlanged=b.flangedEnds?.count===1&&b.flangedEnds.correction?.rule==='B31J_SINGLE_FLANGED_H_1_6';
+ if(edition!=='B31_3_2022_B31J_2017'||!(b.flangedEnds?.count===0||oneFlanged)||
     typeof b.hasSourceInletStation!=='boolean'||f.multiplier!==1||f.slot!==1||
     !finite(f.pressureMPa)||!finite(appliedPressure)||Math.abs(appliedPressure-f.pressureMPa)>1e-9||
     f.torsional!==1)return null;
- return {indices:[f.inPlane,f.outOfPlane,f.torsional,1],label:'B31J-2017 unflanged sustained indices; P1',
+ return {indices:[f.inPlane,f.outOfPlane,f.torsional,1],label:'B31J-2017 '+(oneFlanged?'one flanged end':'unflanged')+' sustained indices; P1',
   sourceStationScope:true};
 }
 export function bm3SustainedReview({input,frame,project,bendFactors,comparison=false}){
