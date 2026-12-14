@@ -41,6 +41,25 @@ export function bm3RestraintEvidence(label, row, units, isUnset){
   };
 }
 
+// Keep ACCDB declarations separate from applied factors. TYPE is on the bend
+// row, not the neighbouring component or job name.
+export function bm3BendEndEvidence(src){
+ const rows=new Map();
+ for(const row of src.tables.INPUT_BENDS.rows){
+  const matches=rows.get(row.BEND_PTR)??[];
+  matches.push(row);
+  rows.set(row.BEND_PTR,matches);
+ }
+ return new Map(src.sourceBundle.elementRecords.flatMap(el=>{
+  const pointer=el.rawAttributes?.BEND_PTR;
+  if(!Number.isInteger(pointer)||pointer<=0)return [];
+  const matches=rows.get(pointer)??[];
+  const type=matches.length===1?(matches[0].TYPE??null):null;
+  const count=[0,1,2].includes(type)?type:null;
+  return [['BEND-'+el.accdbElementId,{pointer,type,count}]];
+ }));
+}
+
 export async function convertBm3Accdb(bytes,lfeaCheckout,profileJson){
   const model=identifyBm3(bytes);
   if(!model)throw Error('This converter supports only the three reviewed BM3 ACCDB files.');
@@ -85,10 +104,18 @@ export async function convertBm3Accdb(bytes,lfeaCheckout,profileJson){
     supports.push({station:String(raw.NODE_NUM),raw,mechanics:{kind:'PRESCRIBED_DISPLACEMENT',frame:'GLOBAL',sourceType:'CAESAR_D1',
       vector:1,translation_mm:[0,0,0],rotation_rad:[0,0,0]}});
   }
+  const mechanicalInputs=await compileBm3MechanicalInputs(load,pre);
+  const bendEvidence=bm3BendEndEvidence(src);
+  assert.equal(bendEvidence.size,mechanicalInputs.bends.length,'BM3 bend declaration coverage changed.');
+  mechanicalInputs.bends=mechanicalInputs.bends.map(bend=>{
+    const ends=bendEvidence.get(bend.owner);
+    assert.ok(ends,'Missing ACCDB bend pointer for '+bend.owner);
+    return {...bend,flangedEnds:ends};
+  });
   const summary={name:model.name,edition:model.edition,smooth90:model.smooth90,bourdon:'NONE',
     thermalBasis,jobProfileSha256:createHash('sha256').update(profileJson).digest('hex'),reviewedProjection:BM3_LFEA_SOURCE_REVISION,
     includeRigidTeeLoad:JSON.parse(profileJson).includeRigidTeeLoad===true,label,
-    mechanicalInputs:await compileBm3MechanicalInputs(load,pre)};
+    mechanicalInputs};
   return projectAccdbSource({src,sp:pre.preparation.sourcePreparation,accdbRestraintTypeCorrespondence,
     job:{summary,supports,mapRestraint:(label,raw)=>bm3RestraintEvidence(label,raw,units,isCaesarUnsetSentinel)}});
 }

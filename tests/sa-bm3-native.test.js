@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import {bm3RestraintEvidence,identifyBm3} from '../scripts/bm3-accdb-projection.mjs';
+import {bm3BendEndEvidence,bm3RestraintEvidence,identifyBm3} from '../scripts/bm3-accdb-projection.mjs';
 import {uxmlProcessProperties} from '../src/core/geometry/adapters/uxmlProcess.js';
-import {bm3CaseNumbers,bm3NativeEquilibriumLimit,prepareBm3NativeCase} from '../src/3d-analysis/solvers/bm3NativeCase.js';
+import {bm3CaseNumbers,bm3NativeEquilibriumLimit,bm3SolvedBendFactors,prepareBm3NativeCase} from '../src/3d-analysis/solvers/bm3NativeCase.js';
 import {elbowArcs} from '../src/3d-analysis/solvers/pcdArcs.js';
 import {runTaskInline} from '../src/3d-analysis/run/tasks.js';
 
@@ -15,6 +15,17 @@ test('BM3 +Z becomes a negative project-Y contact, not a two-way guide',()=>{
  assert.equal('gap' in a,false);
  assert.throws(()=>bm3RestraintEvidence('+Y',raw,units,sentinel),/disagree/);
  assert.throws(()=>bm3RestraintEvidence('+Z',{...raw,CNODE:40},units,sentinel),/Connected/);
+});
+test('BM3 flange counts follow the exact bend pointer, never a nearby flange or missing declaration',()=>{
+ const element=(id,BEND_PTR,FLANGE_PTR=0)=>({accdbElementId:id,rawAttributes:{BEND_PTR,FLANGE_PTR}});
+ const rows=[{BEND_PTR:9,TYPE:2},{BEND_PTR:7,TYPE:0},{BEND_PTR:8,TYPE:1},{BEND_PTR:11,TYPE:0},{BEND_PTR:11,TYPE:2},{BEND_PTR:12,TYPE:9}];
+ const out=bm3BendEndEvidence({tables:{INPUT_BENDS:{rows}},sourceBundle:{elementRecords:[
+  element('40',7,42),element('50',8),element('80',9),element('81',0,42),element('90',10),element('100',11),element('110',12),
+ ]}});
+ assert.deepEqual([...out],[
+  ['BEND-40',{pointer:7,type:0,count:0}],['BEND-50',{pointer:8,type:1,count:1}],['BEND-80',{pointer:9,type:2,count:2}],
+  ['BEND-90',{pointer:10,type:null,count:null}],['BEND-100',{pointer:11,type:null,count:null}],['BEND-110',{pointer:12,type:9,count:null}],
+ ]);
 });
 test('source process values keep P1, P2 and T2 distinct without inheriting missing slots',()=>{
  const attrs={'PRESSURE-1':'1000 KPA','PRESSURE-2':'3000 KPA','TEMPERATURE-1':'350 C','TEMPERATURE-2':'450 C'};
@@ -32,6 +43,14 @@ test('reviewed tangent can preserve a positive remnant, never overlap',()=>{
  const fine=elbowArcs(g(-152.4004),{sourceElbows,installationF:70,preserveVerifiedSubMillimetreSpans:true});
  assert.equal(fine.corners.size,1);assert.equal(fine.geometry.segments.length,3);
  assert.equal(elbowArcs(g(-152.3996),{sourceElbows,installationF:70,preserveVerifiedSubMillimetreSpans:true}).corners.size,0);
+});
+test('BM3 bend report uses solved chord factors and never substitutes the geometry estimate',()=>{
+ const geometry={segments:[{id:'arc1',meta:{elbow:{sourceElbowId:'BEND-4',corner:'N:50',k:8.12555},pressure:{internalMPa:3}}}]};
+ const a={flexibilityInPlane:7.96098,flexibilityOutOfPlane:7.96098,sifInPlane:2.60508,sifOutOfPlane:2.17090};
+ const frame={results:{elementResults:{c1:{sourceMemberId:'arc1',bendFactors:a},c2:{sourceMemberId:'arc1',bendFactors:{...a,sifOutOfPlane:2.0}}}}};
+ assert.deepEqual(bm3SolvedBendFactors(geometry,frame),[{owner:'BEND-4',node:'50',pressureMPa:3,geometryK:8.12555,
+  flangedEnds:null,chordCount:2,flexibilityInPlane:7.96098,flexibilityOutOfPlane:7.96098,sifInPlane:2.60508,sifOutOfPlane:null}]);
+ assert.equal(bm3SolvedBendFactors(geometry,{})[0].flexibilityInPlane,null);
 });
 test('native benchmark worker rejects unbound selections without running a substitute',async()=>{
  assert.deepEqual(bm3CaseNumbers('1001-P'),[6,4,5]);

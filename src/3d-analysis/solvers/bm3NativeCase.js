@@ -134,6 +134,29 @@ export function bm3NativeEquilibriumLimit(frame){
  return Math.max(.01,1e-6*kg*9.80665);
 }
 
+// Report only factors emitted by the solved chords. Geometry-only values are
+// identified separately and never used as substitutes for missing solved factors.
+export function bm3SolvedBendFactors(geometry,frame){
+ const keys=['flexibilityInPlane','flexibilityOutOfPlane','sifInPlane','sifOutOfPlane'];
+ const byParent=new Map();
+ for(const result of Object.values(frame.results?.elementResults??{})){
+  if(!byParent.has(result.sourceMemberId))byParent.set(result.sourceMemberId,[]);
+  byParent.get(result.sourceMemberId).push(result.bendFactors);
+ }
+ return geometry.segments.flatMap(s=>{
+  const bend=s.meta?.elbow;
+  if(!bend?.sourceElbowId)return [];
+  const witnesses=byParent.get(s.id)??[];
+  const actual=Object.fromEntries(keys.map(key=>{
+   const first=witnesses[0]?.[key];
+   return [key,Number.isFinite(first)&&witnesses.every(f=>f?.[key]===first)?first:null];
+  }));
+  return [{owner:bend.sourceElbowId,node:String(bend.corner??'').replace(/^N:/u,''),
+   pressureMPa:s.meta.pressure?.internalMPa??null,geometryK:bend.k??null,
+   flangedEnds:s.meta.sourceArcDiscretization?.flangedEnds??null,chordCount:witnesses.length,...actual}];
+ });
+}
+
 export async function runBm3SourceCaseReport({payload,project,caseNumber,expectedDigest}){
  const {prepareSourceImport}=await import('../../core/geometry/adapters/prepareSourceImport.js');
  const graph=prepareSourceImport('uxml',payload);
@@ -142,7 +165,7 @@ export async function runBm3SourceCaseReport({payload,project,caseNumber,expecte
  if(frame.status==='UNDEFINED'||frame.results?.contactConverged===false||!Number.isFinite(residual)||residual>bm3NativeEquilibriumLimit(frame)){
    throw Error('Native BM3 case is not in equilibrium. '+(frame.warnings?.at(-1)??''));
  }
- return {caseId:input.caseId,residual,rows:Object.entries(input.support.native).map(([station,id])=>{
+ return {caseId:input.caseId,residual,bendFactors:bm3SolvedBendFactors(input.geometry,frame),rows:Object.entries(input.support.native).map(([station,id])=>{
   const r=frame.results.nodeResults[id]?.reaction;
   if(r?.length!==6||r.some(n=>!Number.isFinite(n)))throw Error('No valid reaction at '+station);
   const p=input.support.preload[station];

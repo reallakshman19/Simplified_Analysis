@@ -18,6 +18,7 @@ export function Bm3SourceCasePanel({job}){
   catch(e){if(e.name!=='AbortError')setDisplay({error:e.message});}
   finally {setBusy(false);}
  };
+ const factor=v=>Number.isFinite(v)?v.toFixed(3):'Unavailable';
  const cell=v=>Array.isArray(v)?v.map(n=>Number(n).toFixed(2)).join(' / '):'Unavailable';
  return <details data-testid="sa-bm3-case-panel" className="space-y-2 text-sm">
   <summary>BM3 source cases · {job.project.name}</summary>
@@ -32,6 +33,13 @@ export function Bm3SourceCasePanel({job}){
     <table><thead><tr><th>Source node</th><th>Force X/Y/Z (N)</th><th>Moment X/Y/Z (N·m)</th></tr></thead><tbody>
     {display.rows.map(r=><tr key={r.station}><td>{r.station}</td><td>{cell(r.force)}</td><td>{cell(r.moment)}</td></tr>)}
     </tbody></table>
+    <details data-testid="sa-bm3-bend-factors">
+     <summary>Bend factors from this solved case</summary>
+     <p>The K values below come from the solved frame. Geometry K is shown separately as a geometry estimate. SIF values are model factors, not a code-stress check. Source flange-end declarations are shown for audit; this BM3 path does not apply a flange-end correction.</p>
+     <table><thead><tr><th>Source bend</th><th>Source node</th><th>Pressure (MPa)</th><th>Solved K in / out</th><th>Geometry K</th><th>SIF in / out</th><th>Flanged ends (source)</th></tr></thead><tbody>
+      {display.bendFactors?.map(b=><tr key={b.owner}><td>{b.owner}</td><td>{b.node}</td><td>{factor(b.pressureMPa)}</td><td>{factor(b.flexibilityInPlane)} / {factor(b.flexibilityOutOfPlane)}</td><td>{factor(b.geometryK)}</td><td>{factor(b.sifInPlane)} / {factor(b.sifOutOfPlane)}</td><td title={b.flangedEnds?`ACCDB bend pointer ${b.flangedEnds.pointer}; raw TYPE ${b.flangedEnds.type??"not available"}`:undefined}>{b.flangedEnds?.count??'Unavailable'}</td></tr>)}
+     </tbody></table>
+    </details>
    </>}
   </div>}
  </details>;
