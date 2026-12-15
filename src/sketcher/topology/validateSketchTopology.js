@@ -63,6 +63,13 @@ export function validateSketchTopology(nodes = {}, segments = [], options = {}) 
     }
   }
 
+  // WT-01 S-02: count connected groups; more than one usually means a missed joint.
+  const groups = connectedGroups(nodes, segments);
+  if (groups.length > 1) {
+    const sizes = groups.map((g) => g.segmentIds.length);
+    issues.push(issue('warn', 'DISCONNECTED_GROUPS', `The model has ${groups.length} separate connected groups (${sizes.join(', ')} segments). Join them, or confirm they are separate systems.`, { groupCount: groups.length, groups }));
+  }
+
   const unsupportedForGC3D = Object.values(nodes).some((node) =>
     ['tee', 'olet', 'branch'].includes(String(node.type || '').toLowerCase())
   );
@@ -73,10 +80,33 @@ export function validateSketchTopology(nodes = {}, segments = [], options = {}) 
     unsupportedForGC3D,
     issues,
     summary: {
+      groupCount: groups.length,
       nodeCount: Object.keys(nodes).length,
       segmentCount: segments.length,
       errorCount: issues.filter((item) => item.severity === 'error').length,
       warningCount: issues.filter((item) => item.severity === 'warn').length,
     },
   };
+}
+
+/** Connected groups of segments (nodes joined through shared segment ends). */
+export function connectedGroups(nodes = {}, segments = []) {
+  const parent = new Map();
+  const find = (x) => { while (parent.get(x) !== x) { parent.set(x, parent.get(parent.get(x))); x = parent.get(x); } return x; };
+  const add = (x) => { if (!parent.has(x)) parent.set(x, x); };
+  for (const s of segments) {
+    if (!s.startNode || !s.endNode) continue;
+    add(s.startNode); add(s.endNode);
+    const a = find(s.startNode), b = find(s.endNode);
+    if (a !== b) parent.set(a, b);
+  }
+  const groups = new Map();
+  for (const s of segments) {
+    if (!s.startNode || !s.endNode) continue;
+    const root = find(s.startNode);
+    if (!groups.has(root)) groups.set(root, { nodeIds: new Set(), segmentIds: [] });
+    const g = groups.get(root);
+    g.nodeIds.add(s.startNode); g.nodeIds.add(s.endNode); g.segmentIds.push(s.id);
+  }
+  return [...groups.values()].map((g) => ({ nodeIds: [...g.nodeIds], segmentIds: g.segmentIds })).sort((a, b) => b.segmentIds.length - a.segmentIds.length);
 }
