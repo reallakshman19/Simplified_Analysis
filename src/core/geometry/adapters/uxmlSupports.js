@@ -4,6 +4,8 @@
  *   ANCHOR -> anchor; SPRING -> spring; GUIDE (with or without REST) -> guide (a 3D Calc guide
  *   already holds the vertical); REST -> rest ('support', the Sketcher's name).
  *   LINESTOP / LIMITSTOP add the pipe's own axis as a held direction.
+ * Kinds in the support record's restraint.additionalRestraints count too, so a REST + GUIDE
+ * support written as SUPPORT-KIND "REST" plus an additional GUIDE becomes a guide.
  * The REST row's gap becomes the support gap. A kind 3D Calc does not know is kept as a free
  * point with a note, never guessed.
  */
@@ -32,7 +34,12 @@ const finitePositive = (v) => (typeof v === 'number' && Number.isFinite(v) && v 
 export function uxmlSupport(component, support, pipeAxis, verticalAxis = 'z') {
   const attrs = component?.rawAttributes || {};
   const raw = String(support?.supportKind || attrs['SUPPORT-KIND'] || attrs.SUPPORT_KIND || attrs.SUBTYPE || attrs.TYPE || '').toUpperCase();
-  const tokens = raw.replaceAll(' ', '').split('+').filter(Boolean);
+  // A multi-kind support (e.g. REST + GUIDE) declares its first kind in SUPPORT-KIND and the
+  // others in the support record's restraint.additionalRestraints. Those count only when a
+  // kind is declared; restraint rows alone still assign nothing.
+  const additional = raw && Array.isArray(support?.restraint?.additionalRestraints) ? support.restraint.additionalRestraints : [];
+  const extra = additional.map((r) => String(r?.kind || '').toUpperCase().replaceAll(' ', '')).filter(Boolean);
+  const tokens = [...new Set([...raw.replaceAll(' ', '').split('+').filter(Boolean), ...extra])];
   const kind = KINDS.find((k) => tokens.includes(k)) ?? null;
   const stop = tokens.some((t) => t === 'LINESTOP' || t === 'LIMITSTOP');
   const flags = {};
@@ -45,6 +52,8 @@ export function uxmlSupport(component, support, pipeAxis, verticalAxis = 'z') {
   else if (!kind) note = `Support ${name} is a line stop only; it holds the pipe axis (${pipeAxis ?? 'unknown'}) and nothing else.`;
   else if (stop && !pipeAxis) note = `Support ${name}: the line stop's pipe axis is not clear; only its ${kind.toLowerCase()} part was kept.`;
   if (kind === 'SPRING') note = `Support ${name} is a spring; enter its rate in the support editor (the UXML file carries none).`;
+  const guideGap = finitePositive(additional.find((r) => String(r?.kind).toUpperCase() === 'GUIDE' && finitePositive(r?.gap) > 0)?.gap);
+  if (kind === 'GUIDE' && guideGap) note = `Support ${name}: guide lateral gap ${guideGap} mm is in the source rows; the 3D Calc guide is modelled without a lateral gap.`;
   if (!kind && stop) {
     // A line stop alone: a rest that does not hold the vertical, plus the pipe axis.
     return { kind: 'REST', sketcherType: 'support', restraint: 'SUPPORT', flags: { ...flags, [verticalAxis]: flags[verticalAxis] ?? false }, gap_mm: null, note, lineStopOnly: true };

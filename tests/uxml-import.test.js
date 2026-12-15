@@ -313,3 +313,43 @@ test('editor UXML with header units carries T1, P1 and corrosion into imported m
     assert.equal(p.temperature_C, 250, s.id); near(p.pressure_MPa, 1.5, s.id); assert.equal(p.corrosion_mm, 1.5, s.id);
   }
 });
+
+test('WT-01 S-11: REST with an additional GUIDE imports as a guide; rows alone still assign nothing', () => {
+  const component = { name: 'S-05', rawAttributes: { 'SUPPORT-KIND': 'REST' } };
+  const support = { supportKind: 'REST', restraint: { kind: 'REST', additionalRestraints: [{ kind: 'GUIDE', direction: 'LATERAL', gap: 3 }] } };
+  const m = uxmlSupport(component, support, 'y', 'z');
+  assert.equal(m.kind, 'GUIDE'); assert.equal(m.sketcherType, 'guide'); assert.equal(m.restraint, 'GUIDE');
+  assert.match(m.note, /lateral gap 3 mm/);
+  assert.equal(uxmlSupport(component, { supportKind: 'REST', restraint: { kind: 'REST' } }, 'y', 'z').kind, 'REST');
+  const rowOnly = { name: 'R', rawAttributes: { 'ENGINEERING-RESTRAINTS': JSON.stringify([{ kind: 'GUIDE' }]) } };
+  assert.equal(uxmlSupport(rowOnly, { restraint: { additionalRestraints: [{ kind: 'GUIDE' }] } }, 'y', 'z').kind, null);
+});
+
+test('WT-01 S-10: inline parts with a size but no schedule take OD and wall from the adjacent pipe', () => {
+  const g = fromUxmlXml(fixture('glb-pcf-pcf-scene.uxml'));
+  for (const c of g.components) {
+    if (c.type === 'PIPE') c.rawAttributes = { ...c.rawAttributes, SCHEDULE: '80' };
+    if (['F1', 'V1', 'F2'].includes(c.id)) { const { SCHEDULE: _drop, ...rest } = c.rawAttributes; c.rawAttributes = rest; }
+  }
+  const { geometry, notes } = uxmlToCanonical(toUxmlXml(g));
+  const seg = (id) => geometry.segments.find((s) => s.id === id);
+  const pipe = seg('P1');
+  assert.equal(pipe.meta.schedule, '80');
+  for (const id of ['F1', 'V1', 'F2']) {
+    const s = seg(id);
+    assert.equal(s.meta.od_mm, pipe.meta.od_mm, id); assert.equal(s.meta.wall_mm, pipe.meta.wall_mm, id);
+    assert.equal(s.meta.schedule, '80', id); assert.equal(s.meta.sectionSource, 'ADJACENT_PIPE', id); assert.equal(s.thickness, pipe.meta.wall_mm, id);
+  }
+  const text = notes.text ?? notes;
+  assert.ok(text.some((t) => /3 inline part\(s\).*adjacent NPS 4 Sch 80/.test(t)), JSON.stringify(text));
+  assert.ok(!text.some((t) => /No schedule in the file/.test(t)), JSON.stringify(text));
+  // Disagreeing pipes on either side: the part is not guessed.
+  const h = fromUxmlXml(fixture('glb-pcf-pcf-scene.uxml'));
+  for (const c of h.components) {
+    if (c.id === 'P1') c.rawAttributes = { ...c.rawAttributes, SCHEDULE: '80' };
+    if (c.id === 'P2') c.rawAttributes = { ...c.rawAttributes, SCHEDULE: '40' };
+    if (['F1', 'V1', 'F2'].includes(c.id)) { const { SCHEDULE: _drop, ...rest } = c.rawAttributes; c.rawAttributes = rest; }
+  }
+  const mixed = uxmlToCanonical(toUxmlXml(h)).geometry.segments.find((s) => s.id === 'V1');
+  assert.notEqual(mixed.meta.sectionSource, 'ADJACENT_PIPE');
+});

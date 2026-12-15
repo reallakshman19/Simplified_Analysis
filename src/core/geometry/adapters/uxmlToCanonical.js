@@ -79,6 +79,45 @@ function section(component, units, notes) {
   return { dn_mm: dn, nps: r?.nps ?? null, schedule: schedule || (hasBoth ? null : 'STD'), od_mm: valid ? od : null, wall_mm: valid ? wall : null, material: attrs.MATERIAL || null };
 }
 
+// An inline part (flange, gasket, valve...) written with a nominal size but no schedule or
+// physical section takes OD and wall from the pipe it sits in, not a guessed STD wall: the connected pipe(s) of the
+// same DN reached through other such parts. All reachable pipes must agree; otherwise the
+// part stays unresolved. Its own catalogue weight is kept as the component weight.
+function inheritInlineSections(segments, byId, notes) {
+  // notes.missingSchedule holds parts with neither a schedule nor an explicit OD + wall.
+  const unresolved = (s) => s.type !== 'PIPE' && s.meta.dn_mm > 0 && notes.missingSchedule.has(s.sourceComponentId);
+  const byNode = new Map();
+  for (const s of segments) for (const n of [s.startNodeId, s.endNodeId]) { if (!byNode.has(n)) byNode.set(n, []); byNode.get(n).push(s); }
+  const fixed = new Map();
+  for (const start of segments.filter(unresolved)) {
+    const seen = new Set([start]), queue = [start], donors = [];
+    while (queue.length) {
+      const s = queue.shift();
+      for (const n of [s.startNodeId, s.endNodeId]) for (const t of byNode.get(n) || []) {
+        if (seen.has(t)) continue; seen.add(t);
+        if (unresolved(t) && t.meta.dn_mm === start.meta.dn_mm) queue.push(t);
+        else if (t.type === 'PIPE' && t.meta.dn_mm === start.meta.dn_mm && t.meta.od_mm > 0 && t.meta.wall_mm > 0) donors.push(t);
+      }
+    }
+    const kinds = new Set(donors.map((d) => d.meta.od_mm + '/' + d.meta.wall_mm));
+    if (kinds.size !== 1) continue;
+    const d = donors[0];
+    fixed.set(start, d);
+  }
+  if (!fixed.size) return;
+  const ids = new Set(), labels = new Set();
+  for (const [s, d] of fixed) {
+    Object.assign(s.meta, { od_mm: d.meta.od_mm, wall_mm: d.meta.wall_mm, schedule: d.meta.schedule, nps: d.meta.nps, sectionSource: 'ADJACENT_PIPE' });
+    s.thickness = d.meta.wall_mm;
+    ids.add(s.sourceComponentId); labels.add(`NPS ${d.meta.nps} Sch ${d.meta.schedule} (${d.meta.od_mm} x ${d.meta.wall_mm} mm)`);
+  }
+  for (const id of ids) {
+    const parts = segments.filter((s) => s.sourceComponentId === id);
+    if (parts.every((s) => s.meta.od_mm > 0)) { notes.missingSize.delete(id); notes.missingSchedule.delete(id); }
+  }
+  notes.text.push(`${ids.size} inline part(s) had a size but no schedule or section; they took OD and wall from the adjacent ${[...labels].join(', ')} pipe: ${[...ids].slice(0, 5).join(', ')}${ids.size > 5 ? ', …' : ''}. Their own weights are kept.`);
+}
+
 /**
  * @param {string} text UXML file text
  * @param {{ verticalAxis?: 'X'|'Y'|'Z' }} options
@@ -238,6 +277,7 @@ export function uxmlToCanonical(text, { verticalAxis = 'Z', graph: parsedGraph }
       });
     }
   }
+  inheritInlineSections(segments, byId, notes);
   const pieceCounts=new Map();
   for(const s of segments)pieceCounts.set(s.sourceComponentId,(pieceCounts.get(s.sourceComponentId)??0)+1);
   const sourceNodes=new Map(nodes.map(n=>[n.id,n.p]));
