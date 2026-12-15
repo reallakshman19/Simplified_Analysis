@@ -30,6 +30,8 @@ function NumberField({ id, label, unit, value, onChange, note }) {
 /** Support type, the six directions it holds, spring rate, gap and friction (step S4a). */
 export default function SupportEditor({ nodeId, node, isSI }) {
   const setNodeSupport = useAnalysisStore((s) => s.setNodeSupport);
+  const setSpringPreloadFromWeight = useAnalysisStore((s) => s.setSpringPreloadFromWeight);
+  const [presetNote, setPresetNote] = React.useState('');
   const segments = useAnalysisStore((s) => s.segments);
   const nodes = useAnalysisStore((s) => s.nodes);
   const verticalAxis = useAnalysisStore((s) => s.verticalAxis);
@@ -77,6 +79,19 @@ export default function SupportEditor({ nodeId, node, isSI }) {
             <NumberField id="spring" label="Spring rate" unit={isSI ? 'N/mm' : 'lb/in'}
               value={toUnit(node.spring_N_per_mm, isSI ? 1 : N_PER_MM_PER_LB_PER_IN)}
               onChange={(v) => edit({ spring_N_per_mm: v == null ? null : v * (isSI ? 1 : N_PER_MM_PER_LB_PER_IN) })} />
+          )}
+          {kind === 'spring' && (
+            <>
+              <NumberField id="spring-preload" label="Installed load" unit={isSI ? 'N' : 'lb'}
+                value={toUnit(node.spring_preload_N, isSI ? 1 : 4.4482216152605)}
+                onChange={(v) => { setPresetNote(''); edit({ spring_preload_N: v == null ? null : v * (isSI ? 1 : 4.4482216152605) }); }}
+                note="Variable spring cold load: an upward force in every case with weight; the rate adds k × movement. Empty: no preset." />
+              <button type="button" data-testid="3d-simplified-support-spring-preset" className="ws-btn ws-btn-sm ws-btn-ghost"
+                onClick={() => setPresetNote(setSpringPreloadFromWeight(nodeId)?.message || '')}>
+                Set to carry the weight
+              </button>
+              {presetNote && <p className="m-0 text-[11px] text-slate-400 leading-snug" data-testid="3d-simplified-support-spring-preset-note">{presetNote}</p>}
+            </>
           )}
           {kind !== 'anchor' && (
             <div className="grid grid-cols-2 gap-1.5">

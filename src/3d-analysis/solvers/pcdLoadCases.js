@@ -240,6 +240,15 @@ export function solvePcdLoadCases(model = {}, options = {}) {
       nodeDisplacements:settled?displacements(model,input,frame):{},...sections,
     });
   }
+  // WT-01 SP-06: per spring, installed (cold) load, operating (hot) load and the load variation
+  // |hot - cold| / hot; MSS SP-58 practice keeps it at or below 25%.
+  const vAxis=(options.verticalAxis||'Z').toUpperCase(),opeRows=out.cases.find(c=>c.id==='OPE')?.rows||[];
+  out.springs=(model.supports||[]).filter(s=>lower(s.type)==='spring'&&s.spring_N_per_mm>0).map(s=>{
+    const hot=opeRows.find(r=>r.supportId===s.id)?.F_N?.[vAxis],cold=s.spring_preload_N>0?s.spring_preload_N:null;
+    const variation=cold!=null&&Number.isFinite(hot)&&Math.abs(hot)>1e-9?Math.abs(hot-cold)/Math.abs(hot):null;
+    if(variation>0.25)out.notes.push('Spring '+s.id+': load variation '+Math.round(variation*100)+'% (installed '+Math.round(cold)+' N, operating '+Math.round(hot)+' N) is above 25%; consider a stiffer or a constant-load hanger.');
+    return {supportId:s.id,nodeId:s.nodeId,rate_N_per_mm:s.spring_N_per_mm,installed_N:cold,operating_N:Number.isFinite(hot)?hot:null,variation};
+  });
   const cold=run.results.cases.SUS.frame,hot=run.results.cases.OPE.frame;
   const sus=cold.results.nodeResults,ope=hot.results.nodeResults;
   if(contactConverged(hot))for (const s of model.supports || []) {
