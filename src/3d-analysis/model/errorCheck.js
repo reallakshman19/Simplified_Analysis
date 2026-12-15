@@ -42,6 +42,8 @@ const RULES = {
   ANALYSIS_SOURCE_REFERENCE_UNRESOLVED: [SOURCE, 'Unresolved source connections', 'Review the referenced branches and confirm the correct connection in Sketcher.'],
   SOURCE_SUPPORT_FUNCTION_UNRESOLVED: [SOURCE, 'Source support function unresolved', 'Use the source support specification to assign its analysis restraint.'],
   SOURCE_TERMINAL_RESTRAINT_UNRESOLVED: [SOURCE, 'Terminal restraint unresolved', 'Confirm the terminal boundary condition in the source model.'],
+  SPRING_RATE_MISSING: [SUPPORT, 'Spring without a rate', 'Enter the spring rate in the support editor, or change the support type.'],
+  LOAD_CASE_PRESSURE_ZERO: [LOADS, 'Load cases at zero pressure', 'Set the case pressure in Params, or turn on the imported member inputs.'],
   CODE_ALLOWABLES_INCOMPLETE: [LOADS, 'Code allowable basis incomplete', 'Set the project allowable values and their source in Params.'],
   CALCULATION_EXCEPTION: [SOLVER, 'Calculation stopped', 'Review the reported error and the current inputs, then rerun.'],
 };
@@ -178,6 +180,22 @@ export function buildErrorCheck(state) {
       issue('FRAME_PIPE_SECTION_INVALID', 'error', `The frame cannot use the section assigned to ${id}.`,
         { segmentId: id, od_mm: pipe.od_mm, wall_mm: pipe.wall_mm });
     }
+  }
+  // WT-01 S-14: a spring with no rate is held rigid by the frame and load-case methods, which can
+  // lock a leg's thermal growth and give a false stress peak.
+  for (const support of model.supports) {
+    if (String(support.type).toLowerCase() !== 'spring' || support.spring_N_per_mm > 0) continue;
+    issue('SPRING_RATE_MISSING', frame ? 'error' : 'warning',
+      `Support ${support.id} at ${support.nodeId} is a spring with no rate.${frame ? ' The frame and load-case methods hold it rigid, which can lock thermal growth.' : ''}`,
+      { nodeId: support.nodeId, supportId: support.id });
+  }
+  // WT-01 S-13: the PCD load cases and the flange check run at the case pressure.
+  const casePressure = Number(state.loadCases?.pressure?.value) || 0;
+  const declared = segments.map(segment => Number(segment.designPressure_barg ?? segment.operating?.designPressure_barg)).filter(value => value > 0);
+  const pcdCases = codeStress || ['LOAD_CASES_PCD', 'FLEX_PCD', 'FRAME_PCD'].includes(supportLoadMethod) || segments.some(segment => String(segment.type).toUpperCase() === 'FLANGE');
+  if (pcdCases && casePressure === 0 && state.loadCases?.useMemberProcess !== true && declared.length) {
+    issue('LOAD_CASE_PRESSURE_ZERO', 'warning',
+      `The load cases run at 0 pressure, but ${declared.length} member(s) declare a design pressure up to ${Math.max(...declared)} barg.`, { members: declared.length });
   }
   if (codeStress || supportLoadMethod === 'LOAD_CASES_PCD' || supportLoadMethod === 'FLEX_PCD') {
     const basis = codeAllowables(params, state.codeBasis);

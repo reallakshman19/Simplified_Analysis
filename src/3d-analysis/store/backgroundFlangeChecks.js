@@ -21,10 +21,14 @@ export function startFlangeChecks({ get, set, revision, model }) {
     return;
   }
   const { flangeCheck, weightDefaults, verticalAxis, params = {}, nodes, loadCases } = get();
+  const member = loadCases?.useMemberProcess === true && (flangeCheck?.basis || 'LOAD_CASES_PCD') === 'LOAD_CASES_PCD';
   const options = {
     settings: flangeCheck, weightDefaults, defaultClass: Number(weightDefaults?.ratingClass) || 150,
     temperature_F: params.designTemp_F, pressure_MPa: pressureMPaOf(loadCases),
-    verticalAxis, params: { E_psi: params.E_psi, alpha_in_in_F: params.alpha_in_in_F, deltaT_F: params.deltaT_F },
+    // WT-01 S-13: with imported member inputs on, the load-case flange forces use each member's
+    // own temperature and pressure, the same as Load cases (PCD) support loads.
+    ...(member ? { useMemberProcess: true } : {}),
+    verticalAxis, params: { E_psi: params.E_psi, alpha_in_in_F: params.alpha_in_in_F, deltaT_F: params.deltaT_F, ...(member ? { installTemp_F: params.installTemp_F } : {}) },
     movements_in: movementsOf(nodes), occasional: loadCases?.occasional ?? null, elbows: loadCases?.elbows ?? 'ARCS',
   };
   const current = () => get().analysisRevision === revision;
