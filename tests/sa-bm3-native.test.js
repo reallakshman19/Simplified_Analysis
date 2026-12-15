@@ -163,3 +163,25 @@ test('reviewed friction changes the selected case only and never creates frictio
  assert.equal(bm3ContactSettings(source,6,options).contacts,source);
  assert.deepEqual(bm3ContactSettings(source,4),{contacts:source});
 });
+
+test('Explicit K preserves the source and both non-bending rigidities',async()=>{
+ const {bm3ExplicitBendK}=await import('../src/3d-analysis/solvers/bm3ElbowStiffness.js');
+ const bend={owner:'BEND-4',k:8,rigidity:{EIy_Nmm2:1200,EIz_Nmm2:900,EA_N:20,GJ_Nmm2:30}};
+ const applied=bm3ExplicitBendK(bend,4);
+ assert.deepEqual(applied.bend.rigidity,{EIy_Nmm2:2400,EIz_Nmm2:1800,EA_N:20,GJ_Nmm2:30});
+ assert.equal(applied.receipt.recordedK,8);
+ assert.equal(applied.bend.k,4);
+ assert.equal(bend.rigidity.EIy_Nmm2,1200);
+ for(const value of [0,.5,Infinity,'4',NaN])assert.throws(()=>bm3ExplicitBendK(bend,value));
+ assert.throws(()=>bm3ExplicitBendK({...bend,rigidity:{}},4),/source bending rigidity/i);
+});
+test('Explicit bend edits survive digest-bound project normalization without leaking to other cases',async()=>{
+ const {normalizeBm3ReviewProfile,bm3WhatIf}=await import('../src/3d-analysis/model/bm3ReviewSettings.js');
+ const wanted={'6':{'BEND-4':{k:1,sustainedInPlane:2.5},'BEND-5':{sustainedOutOfPlane:1.1}}};
+ const raw={digest:'a'.repeat(64),mechanics:{bendFactors:{...wanted,'5':{'BEND-4':{k:'10',sustainedInPlane:-4}}}}};
+ const profile=normalizeBm3ReviewProfile(JSON.parse(JSON.stringify(raw)));
+ assert.deepEqual(profile.mechanics.bendFactors,wanted);
+ assert.equal(bm3WhatIf(null,profile.mechanics,6),true);
+ assert.equal(bm3WhatIf(null,profile.mechanics,5),false);
+ assert.equal(normalizeBm3ReviewProfile({...raw,digest:'other'}),null);
+});

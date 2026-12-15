@@ -3,7 +3,7 @@ import test from 'node:test';
 import {reviewedCaseExport} from '../src/3d-analysis/reviewedCaseExport.js';
 import {createHash} from 'node:crypto';
 import {reviewedSustainedProfile} from '../scripts/bm3-accdb-projection.mjs';
-import {recoverBm3SustainedSection,bm3SustainedBendBasis} from '../src/3d-analysis/solvers/bm3SustainedReview.js';
+import {recoverBm3SustainedSection,bm3SustainedBendBasis,bm3SustainedReview} from '../src/3d-analysis/solvers/bm3SustainedReview.js';
 
 const t=Math.PI/24;
 const r=[Math.cos(t),Math.sin(t),0], s=[-Math.sin(t),Math.cos(t),0];
@@ -92,4 +92,22 @@ test('Reviewed result export separates what-if results and straight references f
  assert.deepEqual(whatIf.caesar.straightReferenceOnly,[]);
  assert.equal(whatIf.case.appliedBourdon,'NONE');
  assert.equal(reviewedCaseExport(job,{...result,caseId:'BM3-L9'}),null);
+});
+
+test('Sustained override changes only the requested bend stress index on the same recovered actions',()=>{
+ const b={owner:'BEND-4',caseSif:{category:'Sustained',inPlane:2,outOfPlane:1.5,slot:1}};
+ const bend={id:'arc',startNodeId:'a',endNodeId:'b',meta:{elbow:{sourceElbowId:b.owner},pipe:{od_mm:100,wall_mm:5},sourceCorrosionMm:0,
+  pressure:{internalMPa:1,axialBasis:'MEMBRANE_ONLY'}}};
+ const ctx={input:{role:'SUS',geometry:{segments:[bend]}},
+  frame:{results:{elementResults:{first:{sourceMemberId:'arc',startNodeId:'a',endNodeId:'b',localAxes:global,
+   localEndForces:[0,0,0,0,0,0,0,0,0,0,0,500000]}}}},
+  project:{edition:'B31_3_2018_APPENDIX_D',mechanicalInputs:{members:[
+   {id:'E4',from:'n1',to:'n2',startMm:[0,0,0],endMm:[100,0,0]},{id:'E5',from:'n2',to:'n3',startMm:[100,0,0],endMm:[100,100,0]}]}}};
+ const run=bendFactors=>bm3SustainedReview({...ctx,bendFactors}).find(row=>row.id==='BEND-4-end');
+ const source=run([b]), edit=run([{...b,requestedSustainedIndices:{inPlane:3}}]);
+ assert.deepEqual(edit.indices,[3,1.5,1,1]);
+ assert.equal(edit.inPlaneNmm,source.inPlaneNmm);
+ assert.equal(edit.bendingMPa,source.bendingMPa*1.5);
+ assert.match(edit.factorBasis,/explicit/);
+ assert.deepEqual(b.caseSif,{category:'Sustained',inPlane:2,outOfPlane:1.5,slot:1});
 });

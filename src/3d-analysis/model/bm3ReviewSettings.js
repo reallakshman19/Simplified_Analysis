@@ -6,6 +6,8 @@ const caseKey=id=>/^[1-9]\d{0,3}$/u.test(id);
 const record=value=>value!==null&&typeof value==='object'&&!Array.isArray(value);
 export const validBm3Multiplier=v=>Number.isFinite(v)&&v>=0;
 
+export const validBm3BendFactor=v=>Number.isFinite(v)&&v>=1;
+export const BM3_BEND_FIELDS=Object.freeze(['k','sustainedInPlane','sustainedOutOfPlane']);
 export function normalizeBm3Overrides(raw,notes=[]){
  const out={};
  if(!record(raw))return out;
@@ -23,6 +25,19 @@ export function normalizeBm3Overrides(raw,notes=[]){
   const entries=Object.entries(raw.frictionMultipliers).filter(([id,v])=>caseKey(id)&&validBm3Multiplier(v));
   if(entries.length!==Object.keys(raw.frictionMultipliers).length)notes.push('Invalid reviewed-case friction multiplier ignored.');
   if(entries.length)out.frictionMultipliers=Object.fromEntries(entries);
+ }
+ if(record(raw.bendFactors)){
+  const cases=Object.entries(raw.bendFactors).flatMap(([id,value])=>{
+   if(!caseKey(id)||!record(value))return [];
+   const bends=Object.entries(value).flatMap(([owner,rawFields])=>{
+    if(!/^BEND-[1-9]\d*$/u.test(owner)||!record(rawFields))return [];
+    const fields=Object.fromEntries(BM3_BEND_FIELDS.filter(key=>validBm3BendFactor(rawFields[key])).map(key=>[key,rawFields[key]]));
+    if(Object.keys(fields).length!==Object.keys(rawFields).length)notes.push('Invalid explicit bend factor ignored.');
+    return Object.keys(fields).length?[[owner,fields]]:[];
+   });
+   return bends.length?[[id,Object.fromEntries(bends)]]:[];
+  });
+  if(cases.length)out.bendFactors=Object.fromEntries(cases);
  }
  return out;
 }
@@ -45,5 +60,5 @@ export function normalizeBm3ReviewProfile(raw,notes=[]){
 
 export function bm3WhatIf(elbow,mechanics,caseNumber){
  return (elbow?.pressure!=null&&elbow.pressure!=='RECORDED')||mechanics?.ambientC!=null||mechanics?.bourdon!=null
-  ||mechanics?.tangentialStiffnessNPerMm!=null||mechanics?.frictionMultipliers?.[caseNumber]!=null;
+  ||mechanics?.tangentialStiffnessNPerMm!=null||mechanics?.frictionMultipliers?.[caseNumber]!=null||Object.keys(mechanics?.bendFactors?.[caseNumber]??{}).length>0;
 }

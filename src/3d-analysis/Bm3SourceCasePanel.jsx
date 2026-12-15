@@ -1,4 +1,6 @@
-import {bm3WhatIf,validBm3Multiplier} from './model/bm3ReviewSettings.js';
+import {bm3WhatIf,validBm3Multiplier,validBm3BendFactor} from './model/bm3ReviewSettings.js';
+import {bm3CaseSif,bm3CaseRole} from './solvers/bm3NativeCase.js';
+import {bm3SustainedBendBasis} from './solvers/bm3SustainedReview.js';
 import {useEffect,useState} from 'react';
 import {createLatestRunner} from './run/runInWorker.js';
 import {weldoletSifReview} from './weldoletSifReview.js';
@@ -20,6 +22,7 @@ const needsOriginalAccdb=receipt=>['MISSING_FLANGE_CLASSIFICATION','MISSING_RECO
 const pressureLabel=basis=>({PMAX:'Pmax',OFF:'Off',HYDRO:'Hydrostatic'})[basis]??basis;
 function AppliedElbowBasis({receipt,factor}){
  if(!receipt)return 'Recorded stiffness';
+ if(receipt.source==='Explicit bend K')return <>Manual K {factor(receipt.requestedK)}<br/>Recorded K {factor(receipt.recordedK)}</>;
  if(receipt.retained)return <>
   <strong>{pressureLabel(receipt.pressureBasis)}{receipt.pressureBasis!=='OFF'&&receipt.modulusBasis?' / '+receipt.modulusBasis:''} requested · recorded K retained</strong>
   <br/>{receipt.reason}
@@ -43,6 +46,13 @@ export function Bm3BendParams({job,onLocate,elbowConfig,onElbowConfig,reviewOver
  const project=job.project,review=project.sustainedReplay;
  const changeOverride=(key,value)=>{const next={...reviewOverrides};if(value==null)delete next[key];else next[key]=value;onReviewOverrides(Object.keys(next).length?next:null);};
  const changeFriction=(id,value)=>{const next={...reviewOverrides?.frictionMultipliers};if(value==null)delete next[id];else next[id]=value;changeOverride('frictionMultipliers',Object.keys(next).length?next:null);};
+ const changeFactor=(caseId,owner,field,value)=>{
+  const all={...reviewOverrides?.bendFactors}, perCase={...all[caseId]}, fields={...perCase[owner]};
+  if(value==null)delete fields[field];else fields[field]=value;
+  if(Object.keys(fields).length)perCase[owner]=fields;else delete perCase[owner];
+  if(Object.keys(perCase).length)all[caseId]=perCase;else delete all[caseId];
+  changeOverride('bendFactors',Object.keys(all).length?all:null);
+ };
  const pressures=[...new Set(project.mechanicalInputs?.members?.map(m=>m.pressuresMPa?.[0]).filter(Number.isFinite)??[])];
  const kt=reviewOverrides?.tangentialStiffnessNPerMm;
  return <><details open={review?true:undefined} className="mt-3 space-y-2 text-sm" data-testid="sa-reviewed-case-params">
@@ -66,8 +76,41 @@ export function Bm3BendParams({job,onLocate,elbowConfig,onElbowConfig,reviewOver
     valid={validBm3Multiplier} onApply={v=>changeFriction(id,v)}/>;
   })}
   <p>Overrides leave the source intact. Save the 3D Calc project to keep them; reopen and reimport the matching original ACCDB to reuse them. A what-if run is not compared to CAESAR.</p>
-  </details><EffectiveSettings {...{job,reviewOverrides,elbowConfig,caseReceipt}}/><Bm3BendSourceParams {...{job,onLocate,elbowConfig,onElbowConfig}}/></>;
+  </details><EffectiveSettings {...{job,reviewOverrides,elbowConfig,caseReceipt}}/><Bm3BendSourceParams {...{job,onLocate,elbowConfig,onElbowConfig}}/><ExplicitBendParams {...{job,onLocate,reviewOverrides,changeFactor}}/></>;
 }
+function ExplicitBendParams({job,onLocate,reviewOverrides,changeFactor}){
+ const project=job.project,cases=casesFor(project);
+ const [caseId,setCaseId]=useState(cases[0]?.[0]??null);
+ const bends=project.mechanicalInputs?.bends??[];
+ const [owner,setOwner]=useState(bends[0]?.owner??'');
+ const bend=bends.find(b=>b.owner===owner);
+ if(!bend||caseId==null)return null;
+ const isSustained=bm3CaseRole(project,caseId)==='SUS';
+ const member=project.mechanicalInputs.members.find(m=>m.id===owner.replace(/^BEND-/u,'E'));
+ const caseSif=bm3CaseSif(project.edition,'SUS',bend.caseSifBasis);
+ const indices=isSustained?bm3SustainedBendBasis(project.edition,{...bend,caseSif},member?.pressuresMPa?.[0])?.indices:null;
+ const fields=reviewOverrides?.bendFactors?.[caseId]?.[owner];
+ const control=(key,label)=><NumericOverride key={caseId+':'+owner+':'+key+':'+fields?.[key]}
+  id={'sa-bm3-manual-'+key} label={label} value={fields?.[key]} valid={validBm3BendFactor}
+  onApply={value=>changeFactor(caseId,owner,key,value)}/>;
+ return <details className="mt-3 space-y-2 text-sm" data-testid="sa-bm3-explicit-bend-params">
+  <summary>Explicit bend overrides (what-if)</summary>
+  <p>Apply to one source bend in one load case. Values must be at least 1. Restore returns to the recorded or configured case basis.</p>
+  <label>Load case <select value={caseId} onChange={e=>setCaseId(Number(e.target.value))}>
+   {cases.map(([id,label])=><option key={id} value={id}>{label}</option>)}
+  </select></label>
+  <label>Source bend <select value={owner} onChange={e=>setOwner(e.target.value)}>
+   {bends.map(b=><option key={b.owner} value={b.owner}>{b.sourceNode??b.owner} · {b.owner}{reviewOverrides?.bendFactors?.[caseId]?.[b.owner]?' (edited)':''}</option>)}
+  </select></label>
+  <BendNode node={bend.sourceNode} onLocate={bend.sourceNode?onLocate:undefined}/>
+  <p>Recorded K: {format(bend.k)}. Manual K takes precedence over the case pressure setting for this bend.</p>
+  {[bend.k,bend.rigidity?.EIy_Nmm2,bend.rigidity?.EIz_Nmm2].every(v=>Number.isFinite(v)&&v>0)?control('k','Manual K'):<p>Manual K is unavailable without recorded bending rigidity.</p>}
+  {indices?<><p>Source sustained indices: {format(indices[0])} in-plane / {format(indices[1])} out-of-plane. These edits affect sustained stress only, not the solved loads.</p>
+   {control('sustainedInPlane','Sustained in-plane index')}
+   {control('sustainedOutOfPlane','Sustained out-of-plane index')}</>:<p>No supported sustained bend stress calculation for this bend and case.</p>}
+ </details>;
+}
+
 function NumericOverride({label,id,value,valid,onApply}){
  const [draft,setDraft]=useState(value??'');
  const number=Number(draft), accepted=draft!==''&&valid(number);
@@ -304,7 +347,7 @@ export function Bm3SourceCasePanel({job,onLocate,elbowConfig,reviewOverrides,emb
      <div className="overflow-x-auto"><table><thead><tr><th>Source bend</th><th>Source node</th><th>Load pressure (MPa)</th><th>Elbow stiffness basis</th><th>Applied K in / out</th><th>Geometry estimate K</th><th>Uncorrected mesh SIF in / out</th><th>Flanged ends</th><th>Case SIF in / out</th><th>SIF pressure and basis</th></tr></thead><tbody>
       {display.bendFactors?.map(b=><tr key={b.owner}><td>{b.owner}</td><td><BendNode node={b.node} onLocate={onLocate}/></td><td>{factor(b.pressureMPa)}</td><td data-testid="sa-bm3-elbow-basis"><AppliedElbowBasis receipt={b.elbowStiffness} factor={factor}/></td><td>{factor(b.flexibilityInPlane)} / {factor(b.flexibilityOutOfPlane)}</td><td>{factor(b.geometryK)}</td><td>{factor(b.sifInPlane)} / {factor(b.sifOutOfPlane)}</td><td title={b.flangedEnds?`ACCDB bend pointer ${b.flangedEnds.pointer}; raw TYPE ${b.flangedEnds.type??"not available"}`:undefined}>{b.flangedEnds?.count??'Unknown'}{b.flangedEnds?.correction&&<> · corrected (×{factor(b.flangedEnds.correction.coefficient)})</>}</td>
       <td data-testid="sa-bm3-case-sifs">{b.caseSif?format(b.caseSif.inPlane,6)+' / '+format(b.caseSif.outOfPlane,6):'Unavailable'}</td>
-      <td>{b.caseSif?<>{format(b.caseSif.pressureMPa)} MPa · {b.caseSif.pressureBasis==='P1'?'P1':'Highest declared (P'+b.caseSif.slot+')'}<br/>{b.caseSif.category} · ×{b.caseSif.multiplier}</>:'Unavailable'}</td></tr>)}
+      <td>{b.caseSif?<>{format(b.caseSif.pressureMPa)} MPa · {b.caseSif.pressureBasis==='P1'?'P1':'Highest declared (P'+b.caseSif.slot+')'}<br/>{b.caseSif.category} · ×{b.caseSif.multiplier}{b.requestedSustainedIndices&&<><br/>Explicit stress index requested. See sustained stress rows for applied indices.</>}</>:'Unavailable'}</td></tr>)}
      </tbody></table></div>
     </details>
     </div>

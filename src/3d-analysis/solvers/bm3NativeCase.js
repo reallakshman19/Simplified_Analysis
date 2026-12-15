@@ -3,7 +3,7 @@ import {loadCaseInput} from './pcdLoadCases.js';
 import {preparePcdComponentMesh,runPcdSolver} from '../../core/pcd/pcdApi.js';
 
 import {normalizeBm3Overrides} from '../model/bm3ReviewSettings.js';
-import {bm3ElbowStiffness} from './bm3ElbowStiffness.js';
+import {bm3ElbowStiffness,bm3ExplicitBendK} from './bm3ElbowStiffness.js';
 import {bm3SustainedReview} from './bm3SustainedReview.js';
 
 const AXES=['x','y','z'], DOFS=[...AXES,'rx','ry','rz'];
@@ -12,6 +12,10 @@ const CASES=Object.freeze({
  'RELIEF-FLANGED':[[4,'THERMAL_SUS_LABEL',1,2,true],[3,'OPE',1,1,true],[6,'OPE',1,2,true],[7,'CONTROL',1,0,false]],
  'INLET-SEPARATOR-SKID-C2':[[2,'SUS',1,0,false],[4,'SUS',1,0,false],[1,'OPE',1,1,false],[3,'OPE',1,1,false]],
 });
+const bm3CaseDefinition=(project,caseNumber)=>project?.sustainedReplay
+ ?project.sustainedReplay.caseNumber===caseNumber&&project.sustainedReplay.expression==='W+P1'?[caseNumber,'SUS',1,0,false]:null
+ :CASES[project?.name]?.find(row=>row[0]===caseNumber);
+export const bm3CaseRole=(project,caseNumber)=>bm3CaseDefinition(project,caseNumber)?.[1]??null;
 export const bm3CaseNumbers=name=>CASES[name]?.map(x=>x[0])??[];
 const length=(a,b)=>Math.hypot(...a.map((x,i)=>x-b[i]));
 const pos=n=>[n.x,n.y,n.z];
@@ -84,8 +88,7 @@ export function bm3ContactSettings(contacts,caseNumber,overrides={}){
 /** Map one reviewed CAESAR load expression to the native SA PCD frame. No reference results are inputs. */
 export function prepareBm3NativeCase(graph,project,caseNumber,expectedDigest,elbowSettings,reviewOverrides){
  const replay=project?.sustainedReplay;
- const def=replay ? (replay.caseNumber===caseNumber&&replay.expression==='W+P1'?[caseNumber,'SUS',1,0,false]:null)
-  :CASES[project?.name]?.find(row=>row[0]===caseNumber);
+ const def=bm3CaseDefinition(project,caseNumber);
  const basis=project?.mechanicalInputs;
  if(!def||basis?.schema!=='sa-bm3-mechanical-inputs/v1'||!(project.bourdon==='NONE'||replay&&project.bourdon==='TRANSLATION'))throw Error('Unknown BM3 job or case expression.');
  const [,role,pressureSlot,tempSlot,withHangers]=def;
@@ -115,6 +118,10 @@ export function prepareBm3NativeCase(graph,project,caseNumber,expectedDigest,elb
    sourceMechanics:{pressure:'MEMBRANE_ONLY'},sourceMemberElastic:members,preserveVerifiedSubMillimetreSpans:true});
  if(built.missingSection.length||built.processMissing.length)throw Error('BM3 missing source section: '+built.missingSection.map(s=>s.id).join(', ')+'; missing process: '+built.processMissing.join(', '));
  const bends=new Map(basis.bends.map(b=>[b.owner,b])),seen=new Set(),tees=new Map(basis.tees.map(t=>[t.branchId,t]));
+ const manualByBend=overrides.bendFactors?.[caseNumber];
+ for(const owner of Object.keys(manualByBend??{})){
+  if(!bends.has(owner))throw Error('Explicit bend override has no matching source bend: '+owner);
+ }
  const nodeLoadTerms=[];
  const geometry={...built.geometry,segments:built.geometry.segments.map(s=>{
    const arc=s.meta.elbow?.sourceElbowId, bend=arc?bends.get(arc):null;
@@ -124,7 +131,10 @@ export function prepareBm3NativeCase(graph,project,caseNumber,expectedDigest,elb
    const meta={...s.meta,modulusMPa:member.E_MPa,shearModulusMPa:member.G_MPa,poisson:member.poisson,
     thermalStrain:strain(project,member,tempSlot,installationK),pressure:{internalMPa:requireValue(member.pressuresMPa[pressureSlot-1],member.id+' P'+pressureSlot),axialBasis}};
    if(bend){
-    const selected=bm3ElbowStiffness({project,settings:elbowSettings,bend,member,meta});
+    const manual=manualByBend?.[bend.owner];
+    const selected=manual?.k==null?bm3ElbowStiffness({project,settings:elbowSettings,bend,member,meta}):bm3ExplicitBendK(bend,manual.k);
+    if(role==='SUS'&&manual&&(manual.sustainedInPlane!=null||manual.sustainedOutOfPlane!=null))
+     meta.bm3SustainedIndexOverrides={inPlane:manual.sustainedInPlane,outOfPlane:manual.sustainedOutOfPlane};
     meta.sourceArcDiscretization=selected.bend;
     if(selected.receipt)meta.bm3ElbowStiffness=selected.receipt;
     meta.bendFactors={...meta.bendFactors,flexibilityInPlane:selected.bend.k,flexibilityOutOfPlane:selected.bend.k};
@@ -197,6 +207,7 @@ export function bm3SolvedBendFactors(geometry,frame,edition,role){
   return [{owner:bend.sourceElbowId,node:String(bend.corner??'').replace(/^N:/u,''),
    pressureMPa:s.meta.pressure?.internalMPa??null,geometryK:bend.k??null,
    ...(s.meta.bm3ElbowStiffness?{elbowStiffness:s.meta.bm3ElbowStiffness}:{}),
+   ...(s.meta.bm3SustainedIndexOverrides?{requestedSustainedIndices:s.meta.bm3SustainedIndexOverrides}:{}),
    flangedEnds:s.meta.sourceArcDiscretization?.flangedEnds??null,...(typeof s.meta.sourceArcDiscretization?.hasSourceInletStation==="boolean"?{hasSourceInletStation:s.meta.sourceArcDiscretization.hasSourceInletStation}:{}),caseSif:bm3CaseSif(edition,role,s.meta.sourceArcDiscretization?.caseSifBasis),chordCount:witnesses.length,...actual}];
  });
 }

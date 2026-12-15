@@ -1,3 +1,17 @@
+import {validBm3BendFactor} from '../model/bm3ReviewSettings.js';
+
+// A manual K supersedes the pressure-derived choice on this bend only.
+// Use the recorded flexural rigidity as the reference; do not alter EA/GJ.
+export function bm3ExplicitBendK(bend,k){
+ if(!validBm3BendFactor(k))throw Error('Enter an explicit bend K of at least 1.');
+ const b=bend.rigidity, ratio=bend.k/k;
+ const EIy_Nmm2=b?.EIy_Nmm2*ratio,EIz_Nmm2=b?.EIz_Nmm2*ratio;
+ if(![bend.k,EIy_Nmm2,EIz_Nmm2].every(v=>Number.isFinite(v)&&v>0))
+  throw Error('Source bending rigidity is unavailable for '+bend.owner+'.');
+ return {bend:{...bend,k,rigidity:{...b,EIy_Nmm2,EIz_Nmm2}},
+  receipt:{source:'Explicit bend K',requestedK:k,recordedK:bend.k}};
+}
+
 // Rebase the recorded Appendix D flexibility using explicit source and case inputs.
 export function bm3ElbowStiffness({project,settings,bend,member,meta}){
  if(!settings||settings.pressure==='RECORDED')return {bend};
