@@ -322,6 +322,11 @@ export const useAnalysisStore = create((set, get) => ({
   },
   setSegments: (segments) => { set({ segments }); get().runAnalysis(); },
   setIncludeSIF: (val) => { set({ includeSIF: val }); get().runAnalysis(); },
+  // WT-01 S-09 option C. Undefined = one global temperature, so existing inputs keep their fingerprint.
+  setTemperatureBasis: (basis) => {
+    if (!['GLOBAL', 'PER_LINE'].includes(basis)) return;
+    set({ temperatureBasis: basis === 'PER_LINE' ? 'PER_LINE' : undefined }); get().runAnalysis();
+  },
   setExpansionRule: (rule) => {
     if (!EXPANSION_RULES.some((r) => r.id === rule)) return;
     set({ expansionRule: rule }); get().runAnalysis();
