@@ -51,3 +51,20 @@ Explicit source rests with zero gap can be reviewed and accepted with the origin
 | L13 SUS | W+P1 | 320, not converged | 122.15 N | 0.59189 | 0 |
 
 The raw residual is the solver's mixed force/moment-component maximum in native units; it is not a CAESAR discrepancy. The app's original threshold was not relaxed. The ACCDB contains 30 restraint and 112 displacement reference rows per case. The last iterates were not used for load/displacement, stress, nozzle, or 95% agreement claims. The next investigation should track normal-reaction and stick/slide changes at the failing contacts, then compare a coupled correction against single-contact hand cases and the unchanged BM4_L input.
+
+#### Coupled solve and member-equilibrium refinement
+
+The previous cap overruns were not a direct 21610↔22020 feedback loop: measured cross-normal influence between those two stations was at most 8.63×10⁻⁹ N/N on the accepted diagnostic basis. The block update includes the signed normal-reaction and displacement influences of all 37 free tangential directions on the same constrained frame. It verifies the friction law on a fresh solve with the proposed loads. On independent cardinal holds, the existing physical-member deformation residual corrects cancellation in the assembled equilibrium equations. No contact or frame acceptance tolerance was raised; unilateral, rigid-stick, and mixed-contact paths retain their prior behavior.
+
+Run the source-bound diagnostic:
+
+```text
+node scripts/compare-bm4l-bilateral-friction.mjs <LFEA checkout> <BM4_L.ACCDB> <CAESAR profile JSON>
+```
+
+| Case | Coupled iterations | Friction-law residual (N) | Free force residual (N) | Force vectors passing | Moment vectors passing | Max translation difference |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| L7 OPE | 11 | 9.63×10⁻¹¹ | 1.72×10⁻⁵ | 21/30 | 29/30 | 2.131 mm (21710) |
+| L13 SUS | 18 | 1.32×10⁻¹¹ | 9.98×10⁻⁷ | 27/30 | 30/30 | 0.123 mm (21720) |
+
+Both cases met the unchanged 0.094735 free-equilibrium limit and the 10⁻⁶ N contact-law tolerance; 97 of 112 translation stations per case could be paired by saved source identity. The largest vector differences were 4.642 kN and 360.7 N·m (L7), and 0.568 kN and 35.3 N·m (L13). Force and moment passing counts use <100 N or <100 N·m, respectively, or ≤5% vector error. This is not CAESAR qualification: the model's material curve and element formulation are not fully matched, the app reports both cases as partial, and force agreement is below the target. Stresses and nozzle loads were not compared.

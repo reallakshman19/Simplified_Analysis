@@ -214,6 +214,7 @@ export function solvePcdLoadCases(model = {}, options = {}) {
     const states=frame.results.contact?.records??Object.values(frame.results.contactResults??{});
     const contact=typeof frame.results.contactConverged==='boolean'?{
       converged:settled,iterations:frame.results.contact?.iterations??frame.results.contactIterations??null,
+      ...(frame.results.contact?.coupledFriction?{coupledFriction:frame.results.contact.coupledFriction}:{}),
       iterationBudget:retry[c.id]??80,equilibriumResidualN:residualOf(frame.results),
       states:settled?states.map(s=>({nodeId:s.nodeId,mode:s.mode,normalReaction_N:s.normalReactionN,
         frictionLimit_N:s.frictionLimitN,...(s.bilateral?{bilateral:true,normalMagnitude_N:Math.abs(s.normalReactionN)}:{}),friction_N:s.frictionGlobalN,slip_mm:s.slipGlobalMm})):[],

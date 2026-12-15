@@ -279,3 +279,28 @@ test('imported bilateral through PCD worker stays held where a one-way rest lift
   near(cases[0].contact.states.find(s=>s.nodeId==='C').frictionLimit_N,0,'SUS friction-off');
   assert.ok(cases[1].contact.states.find(s=>s.nodeId==='C').frictionLimit_N>0);
 });
+test('coupled bilateral friction resolves both signed normal magnitudes together and is order invariant', async()=>{
+  const {solveGeneralContact}=await import('../src/vendors/pcd/src/engine/frame/generalContact.js');
+  const K=Array.from({length:12},(_,i)=>Array.from({length:12},(_,j)=>i===j?100:0));
+  K[2][6]=K[6][2]=30; // B translation changes A's positive normal reaction
+  K[8][0]=K[0][8]=40; // A translation changes B's negative normal reaction
+  const fixed=new Map([1,3,4,5,7,9,10,11].map(d=>[d,0]));
+  const contacts=['A','B'].map(id=>({id,nodeId:id,axis:'z',frictionCoefficient:.3,bilateral:true}));
+  const solve=rows=>solveGeneralContact({K,fixed,spring:Array(12).fill(0),nodes:[{id:'A'},{id:'B'}],useSparse:false,
+    rhs:[80,0,-150,0,0,0,60,0,100,0,0,0],settings:{contacts:rows,tangentialStiffnessNPerMm:300,traceCoupledFriction:true}});
+  // Both contacts slide. Equilibrium gives 100A+9B=35; -12A+100B=30.
+  const a=3230/10108,b=3420/10108;
+  for(const rows of [contacts,[...contacts].reverse()]){
+    const result=solve(rows),q=result.contact, byId=Object.fromEntries(q.records.map(r=>[r.id,r]));
+    assert.ok(q.converged&&q.coupledFriction.accepted);
+    assert.equal(q.coupledFriction.linearInfluenceColumns,2,'fixed tangents excluded');
+    near(result.u[0],a,'coupled A displacement',1e-8);
+    near(result.u[6],b,'coupled B displacement',1e-8);
+    near(byId.A.normalReactionN,150+30*b,'positive signed reaction',1e-7);
+    near(byId.B.normalReactionN,-100+40*a,'negative signed reaction',1e-7);
+    for(const hit of Object.values(byId)){
+      assert.equal(hit.mode,'SLIP');
+      near(Math.abs(hit.frictionGlobalN[0]),.3*Math.abs(hit.normalReactionN),'final cone at current normal',1e-7);
+    }
+  }
+});
