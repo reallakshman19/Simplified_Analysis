@@ -120,6 +120,7 @@ export const AnalysisTab = () => {
   const liveImportSnapshot=useAnalysisStore(s=>s.sourceImportSnapshot);
   const liveImportNodes=useAnalysisStore(s=>s.nodes);
   const liveImportSegments=useAnalysisStore(s=>s.segments);
+  const [savedBm3Profile,setSavedBm3Profile]=useState(null);
   const [bm3ElbowConfig,setBm3ElbowConfig]=useState(null);
   const [bm3CaseReceipt,setBm3CaseReceipt]=useState(null);
   const liveImportVertical=useAnalysisStore(s=>s.verticalAxis);
@@ -155,7 +156,9 @@ export const AnalysisTab = () => {
   const saveProject = () => {
     const state = useAnalysisStore.getState();
     if (!state.segments.length) { setProjectMessage({ error: true, text: 'Nothing to save: the model is empty.' }); return; }
-    downloadTextFile('3d-calc-project.json', `${JSON.stringify(buildCalc3DProject({...state,projectFrame:useAppStore.getState().projectFrame}), null, 2)}
+    const bm3ReviewProfile=bm3Job?{digest:bm3Job.expectedDigest,mechanics:reviewOverrides,
+      elbows:bm3ElbowConfig?.digest===bm3Job.expectedDigest?bm3ElbowConfig:null}:savedBm3Profile;
+    downloadTextFile('3d-calc-project.json', `${JSON.stringify(buildCalc3DProject({...state,bm3ReviewProfile,projectFrame:useAppStore.getState().projectFrame}), null, 2)}
 `, 'application/json');
     const scope=state.archivedSourceSketch?.scope;
     setProjectMessage({error:false,text:'Saved 3d-calc-project.json.'+(scope
@@ -217,7 +220,9 @@ export const AnalysisTab = () => {
       archivedSourceSketch:{scope:'FULL_MODEL',document:sourceDocument}}));
     setBm3Upload(conversion?.schema==='bm3-accdb-uxml-audit/v1'&&initial.verticalAxis==='Z'
       ?{snapshot:useAnalysisStore.getState().sourceImportSnapshot,job:{payload,project:conversion.project,expectedDigest:conversion.accdbSha256,importToken:token,sourceFiles:conversion.sourceFiles,reference:conversion.reference,uxmlSha256:conversion.uxmlSha256}}:null);
-    setReviewOverrides(null);
+    const matchingProfile=conversion?.schema==='bm3-accdb-uxml-audit/v1'&&savedBm3Profile?.digest===conversion.accdbSha256?savedBm3Profile:null;
+    setReviewOverrides(matchingProfile?.mechanics??null);
+    if(matchingProfile)setBm3ElbowConfig(matchingProfile.elbows);
     useAppStore.getState().consumeSourceOrientation(orientation);
     const sourceRows=format==='uxml'?source.sourceModel.records.reduce((n,r)=>n+(r.restraintEvidence?.rows.length??0),0):0;
     const details=format==='staged'
@@ -265,7 +270,13 @@ export const AnalysisTab = () => {
       if(current.nodes!==initial.nodes||current.segments!==initial.segments)throw Error('The model changed while reading; no import was applied.');
       const project=parseCalc3DProject(raw);
       if(!current.loadCalc3DProject(project))throw Error('The project has no route to load.');
-      setProjectMessage({error:false,text:[`Opened ${file.name}.`,...project.notes].join(' ')});
+      setSavedBm3Profile(project.bm3ReviewProfile??null);
+      setBm3ElbowConfig(null);
+      setReviewOverrides(null);
+      setBm3Upload(null);
+      setBm3CaseReceipt(null);
+      setProjectMessage({error:false,text:[`Opened ${file.name}.`,...project.notes,
+        ...(project.bm3ReviewProfile?['Reviewed-case settings saved. Reimport the matching original ACCDB to reactivate them.']:[])].join(' ')});
     }catch(error){
       if(token===loadTicket.current)setProjectMessage({error:true,text:`Could not open ${file.name}: ${error.message}`});
     }
@@ -629,7 +640,7 @@ export const AnalysisTab = () => {
                 <button type="button" aria-label="Close Reviewed Case Results" className="ws-btn ws-btn-sm ws-btn-ghost"
                   onClick={()=>{setOpenReviewedKey(null);reviewedResultsTrigger.current?.focus();}}><X size={14} aria-hidden="true"/></button>
               </header>
-              <Bm3SourceCasePanel onCaseReceipt={setBm3CaseReceipt} key={reviewedKey} job={bm3Job} reviewOverrides={reviewOverrides} onLocate={locateBm3Bend} embedded />
+              <Bm3SourceCasePanel onCaseReceipt={setBm3CaseReceipt} key={reviewedKey} job={bm3Job} reviewOverrides={reviewOverrides} elbowConfig={bm3ElbowConfig?.digest===bm3Job.expectedDigest?bm3ElbowConfig:null} onLocate={locateBm3Bend} embedded />
             </section>
           </>}
           <ResultsPanel stressSection={stressSection} jump={resultsJump} />

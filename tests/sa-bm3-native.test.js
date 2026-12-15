@@ -132,3 +132,34 @@ test('Explicit PMax stiffness is independent of case number, filename and load p
  const hot=run(5,3,{bend:{...bend,elbowHotModuliMPa:[188599.424]},settings:{pressure:'P2',modulus:'EH1'}});
  assert.equal(hot.receipt.modulusMPa,188599.424);assert.ok(hot.bend.k<a.bend.k);
 });
+
+test('reviewed settings round-trip independently and keep explicit zero',async()=>{
+ const {buildCalc3DProject,parseCalc3DProject}=await import('../src/3d-analysis/project/calc3DProject.js');
+ const {bm3WhatIf}=await import('../src/3d-analysis/model/bm3ReviewSettings.js');
+ const digest='e'.repeat(64);
+ const profile={digest,elbows:{mode:'CUSTOM',overrides:{4:{pressure:'PMAX',modulus:'EC'},6:{pressure:'P1',modulus:'EH1'}}},
+  mechanics:{ambientC:28,bourdon:'TRANSLATION_AND_ROTATION',tangentialStiffnessNPerMm:175000,frictionMultipliers:{4:0,6:.5}}};
+ const doc=buildCalc3DProject({bm3ReviewProfile:profile});
+ const saved=parseCalc3DProject(JSON.stringify(doc));
+ assert.equal(saved.bm3ReviewProfile.digest,digest);
+ assert.deepEqual(saved.bm3ReviewProfile.elbows.overrides,profile.elbows.overrides);
+ assert.deepEqual(saved.bm3ReviewProfile.mechanics,profile.mechanics);
+ assert.equal(parseCalc3DProject({...doc,bm3ReviewProfile:{...profile,digest:'unbound'}}).bm3ReviewProfile,null);
+ assert.equal(bm3WhatIf(null,{frictionMultipliers:{4:0}},4),true);
+ assert.equal(bm3WhatIf(null,{frictionMultipliers:{4:0}},6),false);
+ assert.equal(bm3WhatIf({pressure:'RECORDED'},null,4),false);
+ assert.equal(bm3WhatIf({pressure:'PMAX'},null,4),true);
+});
+
+test('reviewed friction changes the selected case only and never creates friction where absent',async()=>{
+ const {bm3ContactSettings}=await import('../src/3d-analysis/solvers/bm3NativeCase.js');
+ const source=Object.freeze([
+  Object.freeze({nodeId:'A',axis:'z',sign:1,gapMm:0,frictionCoefficient:.3}),
+  Object.freeze({nodeId:'B',axis:'x',sign:-1,gapMm:4,frictionCoefficient:0}),
+ ]);
+ const options={frictionMultipliers:{4:0,5:.5},tangentialStiffnessNPerMm:175000};
+ assert.deepEqual(bm3ContactSettings(source,4,options),{contacts:[{...source[0],frictionCoefficient:0},source[1]],tangentialStiffnessNPerMm:175000});
+ assert.deepEqual(bm3ContactSettings(source,5,options).contacts,[{...source[0],frictionCoefficient:.15},source[1]]);
+ assert.equal(bm3ContactSettings(source,6,options).contacts,source);
+ assert.deepEqual(bm3ContactSettings(source,4),{contacts:source});
+});

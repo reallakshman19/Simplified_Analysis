@@ -2,6 +2,7 @@ import {build3DSimplifiedModelContract} from '../model/3dSimplifiedModelContract
 import {loadCaseInput} from './pcdLoadCases.js';
 import {preparePcdComponentMesh,runPcdSolver} from '../../core/pcd/pcdApi.js';
 
+import {normalizeBm3Overrides} from '../model/bm3ReviewSettings.js';
 import {bm3ElbowStiffness} from './bm3ElbowStiffness.js';
 import {bm3SustainedReview} from './bm3SustainedReview.js';
 
@@ -67,6 +68,19 @@ function bindSupports(graph,geometry,basis,withHangers){
  return {nodeOverrides:overrides,contacts,native,preload};
 }
 
+// Apply a case multiplier only to source coefficients; contact axes, gaps, and
+// the normal/lift-off behavior are independent of the tangential settings.
+export function bm3ContactSettings(contacts,caseNumber,overrides={}){
+ const scale=overrides.frictionMultipliers?.[caseNumber];
+ const kt=overrides.tangentialStiffnessNPerMm;
+ const configured=scale==null?contacts:contacts.map(c=>{
+  const frictionCoefficient=c.frictionCoefficient*scale;
+  if(!Number.isFinite(frictionCoefficient))throw Error('Reviewed-case friction coefficient exceeds the numeric range.');
+  return {...c,frictionCoefficient};
+ });
+ return {contacts:configured,...(kt==null?{}:{tangentialStiffnessNPerMm:kt})};
+}
+
 /** Map one reviewed CAESAR load expression to the native SA PCD frame. No reference results are inputs. */
 export function prepareBm3NativeCase(graph,project,caseNumber,expectedDigest,elbowSettings,reviewOverrides){
  const replay=project?.sustainedReplay;
@@ -75,9 +89,10 @@ export function prepareBm3NativeCase(graph,project,caseNumber,expectedDigest,elb
  const basis=project?.mechanicalInputs;
  if(!def||basis?.schema!=='sa-bm3-mechanical-inputs/v1'||!(project.bourdon==='NONE'||replay&&project.bourdon==='TRANSLATION'))throw Error('Unknown BM3 job or case expression.');
  const [,role,pressureSlot,tempSlot,withHangers]=def;
- const bourdon=replay&&reviewOverrides?.bourdon!=null?reviewOverrides.bourdon:project.bourdon;
- if(!['NONE','TRANSLATION'].includes(bourdon))throw Error('Unsupported Bourdon override.');
- const axialBasis=bourdon==='TRANSLATION'?'CLOSED_END_EXTENSION':'MEMBRANE_ONLY';
+ const notes=[], overrides=normalizeBm3Overrides(reviewOverrides,notes);
+ if(notes.length)throw Error(notes.join(' '));
+ const bourdon=overrides.bourdon??project.bourdon;
+ const axialBasis=bourdon==='NONE'?'MEMBRANE_ONLY':'CLOSED_END_EXTENSION';
  // Preserve the same raw-property adapter used by the Sketcher-to-Calc handoff,
  // while keeping this read-only benchmark independent of the live project store.
  const nodes=Object.fromEntries(Object.entries(graph.nodes).map(([id,n])=>[id,{...n,rawProperties:{...n.properties,...(n.meta?{sketcherSourceMeta:n.meta}:{})}}]));
@@ -92,9 +107,7 @@ export function prepareBm3NativeCase(graph,project,caseNumber,expectedDigest,elb
     ||length(xyz(a),m.startMm)>1e-6||length(xyz(b),m.endMm)>1e-6)
     throw Error('BM3 source witness differs: '+s.id);
  }
- const overrideAmbient=replay?reviewOverrides?.ambientC:null;
- if(overrideAmbient!=null&&(!Number.isFinite(overrideAmbient)||overrideAmbient<=-273.15))
-   throw Error('Ambient temperature must be above absolute zero.');
+ const overrideAmbient=overrides.ambientC;
  const installationK=overrideAmbient==null
    ?requireValue(project.thermalBasis?.installationTemperature,'installation temperature'):overrideAmbient+273.15;
  const installF=(installationK-273.15)*9/5+32;
@@ -134,8 +147,8 @@ export function prepareBm3NativeCase(graph,project,caseNumber,expectedDigest,elb
  if(seen.size!==bends.size)throw Error('Not all declared BM3 elbows reached SA frame geometry: '+[...bends.keys()].filter(k=>!seen.has(k)).join(', ')+'; '+built.notes.filter(n=>n.includes('sharp corner')).join(' '));
  const mesh=preparePcdComponentMesh(geometry,built.baseSettings);
  const support=bindSupports(graph,mesh.geometry,basis,withHangers);
- return {model,geometry,support,built,role,installF,caseId:'BM3-L'+caseNumber,baseSettings:{...built.baseSettings,
-    ...(bourdon==='TRANSLATION'?{bourdonMode:'TRANSLATION'}:{}),nodeOverrides:support.nodeOverrides,contacts:support.contacts,nodeLoadTerms,thermalEnabled:tempSlot>0,elasticResidualTolerance:1e-5}};
+ return {model,geometry,support,built,role,installF,appliedFrictionMultiplier:overrides.frictionMultipliers?.[caseNumber]??null,caseId:'BM3-L'+caseNumber,baseSettings:{...built.baseSettings,
+    ...(bourdon!=='NONE'?{bourdonMode:bourdon}:{}),nodeOverrides:support.nodeOverrides,...bm3ContactSettings(support.contacts,caseNumber,overrides),nodeLoadTerms,thermalEnabled:tempSlot>0,elasticResidualTolerance:1e-5}};
 }
 export function solveBm3NativeCase(input){
  const run=runPcdSolver('piping-load-cases',{geometry:input.geometry,cases:[{id:input.caseId,kind:input.baseSettings.thermalEnabled?'OPERATING':'SUSTAINED',settings:{memberCaseOverrides:input.built.cases[0].settings?.memberCaseOverrides??{}}}],baseSettings:input.baseSettings});
@@ -208,10 +221,18 @@ export async function runBm3SourceCaseReport({payload,project,caseNumber,expecte
  const bendFactors=bm3SolvedBendFactors(input.geometry,frame,project.edition,input.role);
  const reviewInput={input,frame,project,bendFactors};
  const sustainedStress={declared:bm3SustainedReview(reviewInput),comparison:project.mechanicalInputs.weldoletSifEvidence?.length?bm3SustainedReview({...reviewInput,comparison:true}):null};
+ const contactStates=frame.results.contact?.records??Object.values(frame.results.contactResults??{});
+ const kt=input.baseSettings.tangentialStiffnessNPerMm;
+ const activeFrictionStiffnessContacts=kt==null?0:contactStates.filter(s=>
+  s.active&&s.frictionLimitN>0&&s.tangentialStiffnessNPerMm===kt).length;
  const effectiveSettings={
   ambientC:(input.installF-32)*5/9,
   bourdon:input.baseSettings.bourdonMode??'NONE',
   contacts:input.baseSettings.contacts.length,
+  frictionMultiplier:input.appliedFrictionMultiplier,
+  sourceFrictionalContacts:input.support.contacts.filter(c=>c.frictionCoefficient>0).length,
+  tangentialStiffnessNPerMm:activeFrictionStiffnessContacts?kt:null,
+  activeFrictionStiffnessContacts,
   frictionalContacts:input.baseSettings.contacts.filter(c=>c.frictionCoefficient>0).length,
  };
  return {caseId:input.caseId,effectiveSettings,residual,weldoletSurfaces,unmodeledWeldolets:project.mechanicalInputs.unmodeledWeldolets??[],bendFactors,sustainedStress,rows:Object.entries(input.support.native).map(([station,id])=>{

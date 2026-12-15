@@ -1,3 +1,4 @@
+import {bm3WhatIf,validBm3Multiplier} from './model/bm3ReviewSettings.js';
 import {useEffect,useState} from 'react';
 import {createLatestRunner} from './run/runInWorker.js';
 import {weldoletSifReview} from './weldoletSifReview.js';
@@ -33,23 +34,48 @@ const format=(value,digits=3)=>Number.isFinite(value)?value.toFixed(digits):'Una
 function BendNode({node,onLocate}){
  return onLocate?<button type="button" className="ws-btn ws-btn-sm" title={'Locate source bend node '+node} onClick={()=>onLocate(node)}>{node}</button>:node;
 }
+const casesFor=project=>project.sustainedReplay
+ ? [[project.sustainedReplay.caseNumber,'L'+project.sustainedReplay.caseNumber+' · SUS · '+project.sustainedReplay.expression]]
+ : labels[project.name]??[];
+const bourdonLabel=v=>({NONE:'Off',TRANSLATION:'Translation only',TRANSLATION_AND_ROTATION:'Translation + rotation'})[v]??'Not available';
+
 export function Bm3BendParams({job,onLocate,elbowConfig,onElbowConfig,reviewOverrides,onReviewOverrides,caseReceipt}){
  const project=job.project,review=project.sustainedReplay;
  const changeOverride=(key,value)=>{const next={...reviewOverrides};if(value==null)delete next[key];else next[key]=value;onReviewOverrides(Object.keys(next).length?next:null);};
+ const changeFriction=(id,value)=>{const next={...reviewOverrides?.frictionMultipliers};if(value==null)delete next[id];else next[id]=value;changeOverride('frictionMultipliers',Object.keys(next).length?next:null);};
  const pressures=[...new Set(project.mechanicalInputs?.members?.map(m=>m.pressuresMPa?.[0]).filter(Number.isFinite)??[])];
- return <>{review&&<details open className="mt-3 space-y-2 text-sm" data-testid="sa-reviewed-case-params">
-  <summary>Source mechanics: reviewed case</summary>
-  <p>{job.sourceFiles?.model??project.name} · {job.sourceFiles?.report??'Verified CAESAR report'}</p>
+ const kt=reviewOverrides?.tangentialStiffnessNPerMm;
+ return <><details open={review?true:undefined} className="mt-3 space-y-2 text-sm" data-testid="sa-reviewed-case-params">
+  <summary>{review?'Source mechanics: reviewed case':'Source mechanics: BM3 cases'}</summary>
+  {review&&<><p>{job.sourceFiles?.model??project.name} · {job.sourceFiles?.report??'Verified CAESAR report'}</p>
   <p>{editionLabels[project.edition]} · L{review.caseNumber} (SUS) {review.expression} · Ambient {format(review.ambientC)} °C</p>
-  <p>Applied P1: {pressures.length===1?format(pressures[0])+' MPa':pressures.length?'Varies by member':'Unavailable'}. Source Bourdon: {project.bourdon==='TRANSLATION'?'Translation only':'Off'}.</p>
+  <p>Applied P1: {pressures.length===1?format(pressures[0])+' MPa':pressures.length?'Varies by member':'Unavailable'}. Source Bourdon: {bourdonLabel(project.bourdon)}.</p></>}
   <label>Bourdon override <select data-testid="sa-reviewed-bourdon" value={reviewOverrides?.bourdon??''}
     onChange={e=>changeOverride('bourdon',e.target.value||null)}>
     <option value="">Use source setting</option><option value="NONE">Off (what-if)</option><option value="TRANSLATION">Translation only (what-if)</option>
+    <option value="TRANSLATION_AND_ROTATION">Translation + rotation (what-if)</option>
   </select></label>
   <AmbientOverride key={job.importToken+':'+(reviewOverrides?.ambientC??'source')} value={reviewOverrides?.ambientC}
    onApply={value=>changeOverride('ambientC',value)} />
-  <p>Overrides do not change the source. A what-if run is not compared to the CAESAR result.</p>
-  </details>}<EffectiveSettings {...{job,reviewOverrides,elbowConfig,caseReceipt}}/><Bm3BendSourceParams {...{job,onLocate,elbowConfig,onElbowConfig}}/></>;
+  <NumericOverride key={'kt:'+kt} label="Tangential friction stiffness (N/mm)" id="sa-reviewed-kt" value={kt}
+   valid={v=>Number.isFinite(v)&&v>0&&Number.isFinite(1/v)} onApply={v=>changeOverride('tangentialStiffnessNPerMm',v)}/>
+  <p>Blank stiffness keeps the original solver behavior. A multiplier of 0 disables tangential friction only. Supports that already have zero friction stay at zero.</p>
+  {casesFor(project).map(([id])=>{
+   const value=reviewOverrides?.frictionMultipliers?.[id];
+   return <NumericOverride key={id+':'+value} label={'L'+id+' friction multiplier'} value={value} id={'sa-reviewed-friction-L'+id}
+    valid={validBm3Multiplier} onApply={v=>changeFriction(id,v)}/>;
+  })}
+  <p>Overrides leave the source intact. Save the 3D Calc project to keep them; reopen and reimport the matching original ACCDB to reuse them. A what-if run is not compared to CAESAR.</p>
+  </details><EffectiveSettings {...{job,reviewOverrides,elbowConfig,caseReceipt}}/><Bm3BendSourceParams {...{job,onLocate,elbowConfig,onElbowConfig}}/></>;
+}
+function NumericOverride({label,id,value,valid,onApply}){
+ const [draft,setDraft]=useState(value??'');
+ const number=Number(draft), accepted=draft!==''&&valid(number);
+ return <div className="flex flex-wrap gap-2 items-center">
+  <label>{label} <input data-testid={id} type="number" step="any" className="ws-input w-28" value={draft} onChange={e=>setDraft(e.target.value)}/></label>
+  <button type="button" className="ws-btn ws-btn-sm" aria-label={'Apply '+label} disabled={!accepted||number===value} onClick={()=>onApply(number)}>Apply</button>
+  {value!=null&&<button type="button" className="ws-btn ws-btn-sm" aria-label={'Restore '+label} onClick={()=>onApply(null)}>Restore</button>}
+ </div>;
 }
 function AmbientOverride({value,onApply}){
  const [draft,setDraft]=useState(value??'');
@@ -74,13 +100,14 @@ function EffectiveSettings({job,reviewOverrides,elbowConfig,caseReceipt}){
   caseReceipt.settingsKey===JSON.stringify([elbow??null,reviewOverrides??null]);
  const a=current?caseReceipt.effectiveSettings:null;
  const temp=v=>Number.isFinite(v)?format(v)+' °C':'Not available';
- const bourdon=v=>v==='TRANSLATION'?'Translation only':v==='NONE'?'Off':'Not available';
+ const friction=reviewOverrides?.frictionMultipliers?.[caseReceipt?.caseNumber];
  const pending=current?'Not reported':'Run a case';
  const rows=[
   ['Ambient / installation temperature',temp(sourceAmbient),reviewOverrides?.ambientC!=null?temp(reviewOverrides.ambientC):'No override',a?temp(a.ambientC):pending],
-  ['Bourdon',bourdon(project.bourdon),reviewOverrides?.bourdon?bourdon(reviewOverrides.bourdon):'No override',a?bourdon(a.bourdon):pending],
-  ['Tangential friction stiffness','Not imported','No override','Not used by this solver path'],
-  ['Case friction multiplier','Not imported','No override','No case multiplier; uses contact coefficients directly'],
+  ['Bourdon',bourdonLabel(project.bourdon),reviewOverrides?.bourdon?bourdonLabel(reviewOverrides.bourdon):'No override',a?bourdonLabel(a.bourdon):pending],
+  ['Tangential friction stiffness','Original stick behavior',reviewOverrides?.tangentialStiffnessNPerMm==null?'No override':reviewOverrides.tangentialStiffnessNPerMm+' N/mm',
+    a?a.tangentialStiffnessNPerMm==null?'Not active':a.tangentialStiffnessNPerMm+' N/mm · '+a.activeFrictionStiffnessContacts+' active contacts':pending],
+  ['Case friction multiplier','Source support values',friction??'No override',a?a.frictionMultiplier==null?'Source coefficients unchanged':a.sourceFrictionalContacts?a.frictionMultiplier+' × source coefficients':'Not active: no source friction':pending],
   ['Contacts with friction enabled','Per-support source coefficients','No override',a?a.frictionalContacts+' of '+a.contacts+' modeled contacts':pending],
  ];
  return <details className="mt-3 space-y-2 text-sm" data-testid="sa-effective-settings">
@@ -101,7 +128,7 @@ function Bm3BendSourceParams({job,onLocate,elbowConfig,onElbowConfig}){
  return <details data-testid="sa-bm3-bend-params" className="mt-3 space-y-2 text-sm">
   <summary>Bend factors · BM3 source</summary>
   <p><strong>Code edition:</strong> {editionLabels[job.project.edition]??'Not specified'}</p>
-  <p>Read-only. Load-case SIF pressure and multiplier are shown in BM3 Results. The source table does not alter stiffness.</p>
+  <p>The source table is read-only. Edit the load-case stiffness basis below where supported; SIF pressure and multiplier are reported in BM3 Results.</p>
   {missingEvidence&&<p>Recorded elbow stiffness is in use. To choose a different stiffness basis, reimport the original ACCDB so the app can read the missing bend data.</p>}
   {configurable&&<fieldset className="space-y-2" data-testid="sa-bm3-elbow-settings">
    <legend>Elbow stiffening by load case</legend>
@@ -109,7 +136,7 @@ function Bm3BendSourceParams({job,onLocate,elbowConfig,onElbowConfig}){
     <option value="RECORDED">Keep recorded stiffness</option><option value="CUSTOM">Set by load case</option>
    </select></label>
    <p>Choose the stiffness basis from the source case settings. This does not change the applied load pressure or frame elastic modulus.</p>
-   {elbowConfig?.mode==='CUSTOM'&&(labels[job.project.name]??[]).map(([id])=>{
+   {elbowConfig?.mode==='CUSTOM'&&casesFor(job.project).map(([id])=>{
     const overrides=elbowConfig.overrides??{}, current=overrides[id]??{pressure:'RECORDED',modulus:'EC'};
     const update=patch=>onElbowConfig({...elbowConfig,overrides:{...overrides,[id]:{...current,...patch}}});
     return <div key={id} className="flex flex-wrap items-center gap-2">
@@ -163,11 +190,11 @@ function WeldoletSifPanel({surfaces,evidence,compare,setCompare}){
  </details>;
 }
 
-function ReviewedComparison({rows,reference,reviewOverrides,onLocate}){
+function ReviewedComparison({rows,reference,whatIf,onLocate}){
  const [show,setShow]=useState(true);
  const byId=new Map(rows.map(r=>[r.id,r]));
  if(!reference?.length)return <p>No compatible CAESAR component stress rows were found in this ACCDB.</p>;
- if(reviewOverrides?.bourdon!=null||reviewOverrides?.ambientC!=null)return <p>CAESAR comparison hidden for this what-if run.</p>;
+ if(whatIf)return <p>CAESAR comparison hidden for this what-if run.</p>;
  return <details open data-testid="sa-reviewed-comparison" className="space-y-2">
   <summary>Reviewed bend comparison</summary>
   <label><input type="checkbox" checked={show} onChange={e=>setShow(e.target.checked)}/> Show CAESAR values and difference</label>
@@ -204,7 +231,7 @@ function SustainedStressPanel({rows,onLocate}){
 
 export function Bm3SourceCasePanel({job,onLocate,elbowConfig,reviewOverrides,embedded=false,onCaseReceipt}){
  const review=job.project.sustainedReplay;
- const cases=review?[[review.caseNumber,'L'+review.caseNumber+' · SUS · '+review.expression]]:labels[job.project.name]??[];
+ const cases=casesFor(job.project);
  const [runner]=useState(()=>createLatestRunner());
  const [selection,setSelection]=useState(cases[0]?.[0]??null);
  const [compare,setCompare]=useState(false);
@@ -227,7 +254,7 @@ export function Bm3SourceCasePanel({job,onLocate,elbowConfig,reviewOverrides,emb
  const cell=v=>Array.isArray(v)?v.map(n=>Number(n).toFixed(2)).join(' / '):'Unavailable';
  const exportResults=()=>{
   if(busy||display?.settingsKey!==settingsKey)return;
-  const report=reviewedCaseExport(job,display,reviewOverrides);
+  const report=reviewedCaseExport(job,display,reviewOverrides,settings);
   if(report)downloadTextFile('reviewed-case-'+report.case.id+'-'+report.mode+'.json',
    JSON.stringify(report,null,2)+'\n','application/json');
  };
@@ -265,7 +292,7 @@ export function Bm3SourceCasePanel({job,onLocate,elbowConfig,reviewOverrides,emb
      {display.unmodeledWeldolets?.map(r=><p key={r.nodeId}>{r.nodeId}: {r.reason}</p>)}
     </details>}
     <WeldoletSifPanel surfaces={display.weldoletSurfaces??[]} evidence={job.project.mechanicalInputs?.weldoletSifEvidence} compare={compare} setCompare={setCompare}/>
-    {review&&<ReviewedComparison rows={display.sustainedStress?.declared??[]} reference={job.reference} reviewOverrides={reviewOverrides} onLocate={onLocate}/>}
+    {review&&<ReviewedComparison rows={display.sustainedStress?.declared??[]} reference={job.reference} whatIf={bm3WhatIf(settings,reviewOverrides,selection)} onLocate={onLocate}/>}
     <SustainedStressPanel rows={(compare?display.sustainedStress?.comparison:null)??display.sustainedStress?.declared} onLocate={onLocate}/>
     </div>
     <div hidden={embedded&&view!=='factors'}>
