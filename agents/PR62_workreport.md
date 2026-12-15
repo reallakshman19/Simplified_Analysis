@@ -1,0 +1,5 @@
+# P8 receiver — explicit UXML outlet host
+Mission: protect midspan outlet identity against coincident or stale host geometry; retain actual WT-01 legacy unique-host behavior. Source: editor PR45 P8-C. Base 5d8113868cee08b61a712ad09605c8b6a0fbcc34. Draft only; no merge. Implementation: modular declared host resolver and host-scoped station nodes; invalid declaration retains branch without host; seven executable receiver falsifiers; no vendor changes. Remaining: CI and actual editor producer interoperability, full coincident endpoint topology is existing separate concern. Next: verify actual P8 receiver checkout and evidence, then reconcile parent roadmap. IR pending owner confirmation.
+
+## Stage 2 — PR62
+Draft https://github.com/reallakshman19/Simplified_Analysis/pull/62; branch fix/uxml-explicit-outlet-host-p8; production checkpoint f9da64c5e85379d5b2bfd889df82c42a11f764e5; no main merge. Current status IMPLEMENTED, runtime pending. Exact next action: execute seven tests and cross-repository producer fixtures; keep actual native IDs and warning semantics.
