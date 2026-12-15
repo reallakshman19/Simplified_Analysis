@@ -1,3 +1,4 @@
+import { segmentThermalStrains } from '../model/lineTemperatures.js';
 import {captureAnalysisInput,changedAnalysisFields,reviewFrameMismatch,reviewFrameMessage} from './analysisInputSnapshot.js';
 import {cancelModesRun} from './runModes.js';
 /**
@@ -137,18 +138,20 @@ export function createRunAnalysis(set, get) {
 
   function executeAnalysis(revision,snapshot,current) {
     const run=snapshot.input;
-    const { nodes, segments, params, includeSIF, fittingData, importDiagnostics, expansionRule, calcMethod, forceConvention, ignoreShortDrops, frictionFactor, verticalAxis } = run;
+    const { nodes, segments, params, includeSIF, fittingData, importDiagnostics, expansionRule, calcMethod, forceConvention, ignoreShortDrops, frictionFactor, verticalAxis, temperatureBasis } = run;
     const resolvedSettings=run.settings;
     const readRun=()=>({...get(),...run});
     const publishSet=patch=>{if(current())set(patch);};
     const lumped = isLumpedMethod(calcMethod);
     // Per-leg short-drop option: only sent when on, so default payloads stay as before.
     const shortDropParams = !lumped && ignoreShortDrops ? { ignoreShortDrops: true, verticalAxis } : {};
+    // WT-01 S-09 option C: each line's own temperature for per leg and branch screening.
+    const perLine = !lumped && temperatureBasis === 'PER_LINE' ? segmentThermalStrains(segments, params) : null;
 
     const payload = JSON.parse(JSON.stringify({
         nodes,
         segments,
-        params: { ...params, expansionRule, ...shortDropParams },
+        params: { ...params, expansionRule, ...shortDropParams, ...(perLine ? { segmentThermalStrain: perLine.strains } : {}) },
         fittingData,
         includeSIF,
         shortDropLimit_ft: resolvedSettings.shortDropLimit_ft,

@@ -3,6 +3,7 @@ import {createNativeFileActions} from './adapters/createNativeFileActions.js';
 import {createMasterDbActions} from './commands/createMasterDbActions.js';
 import {recordNodeChanges} from './commands/nodeChanges.js';
 import {updateSegmentTransaction} from './commands/segmentTransactions.js';
+import {fillProcessFromFileTransaction} from './commands/fileProcessFill.js';
 import {createHistoryActions} from './commands/createHistoryActions.js';
 import {appendHistory,normalizeHistoryLimit} from './commands/historyRetention.js';
 import { create } from 'zustand';
@@ -158,6 +159,11 @@ export const useSketchStore = create((set, get) => ({
       const next=updateSegmentTransaction(get(),id,updates);
       if(!next)return false;
       set(next);return true;
+  },
+  fillProcessFromFile: (options = {}) => {
+      const result=fillProcessFromFileTransaction(get(),options);
+      if(!result)return 0;
+      set(result.patch);return result.count;
   },
   deleteSegment: id => {const next=deleteGraphSelection(get(),[],[id]);if(next)set(next);return !!next;},
 

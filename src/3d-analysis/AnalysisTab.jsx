@@ -22,6 +22,7 @@ import {
 } from 'lucide-react';
 import { useAnalysisStore } from './AnalysisStore';
 import { EXPANSION_RULES } from '../core/solvers/gc3d/expansionRules.js';
+import { TEMPERATURE_BASES } from './model/lineTemperatures.js';
 import { CALC_METHODS, isLumpedMethod, isCodeStressMethod } from '../core/solvers/gc3d/calcMethods.js';
 import { METHOD_GROUPS, methodsOf } from './methods/registry.js';
 import CodeStressCard from './CodeStressCard.jsx';
@@ -76,6 +77,8 @@ export const AnalysisTab = () => {
     setIncludeSIF,
     expansionRule,
     setExpansionRule,
+    temperatureBasis,
+    setTemperatureBasis,
     calcMethod,
     setCalcMethod,
     colorMode,
@@ -95,6 +98,8 @@ export const AnalysisTab = () => {
     setIncludeSIF: state.setIncludeSIF,
     expansionRule: state.expansionRule,
     setExpansionRule: state.setExpansionRule,
+    temperatureBasis: state.temperatureBasis,
+    setTemperatureBasis: state.setTemperatureBasis,
     calcMethod: state.calcMethod,
     setCalcMethod: state.setCalcMethod,
     colorMode: state.colorMode,
@@ -473,6 +478,21 @@ export const AnalysisTab = () => {
               aria-label="Thermal expansion rule"
             >
               {EXPANSION_RULES.map((r) => <option key={r.id} value={r.id}>{r.label}</option>)}
+            </select>
+          </label>
+          )}
+
+          {!isLumpedMethod(calcMethod) && (
+          <label className="flex items-center gap-1.5 text-xs text-slate-200" title={TEMPERATURE_BASES.find((b) => b.id === (temperatureBasis || 'GLOBAL'))?.note}>
+            <span className="text-slate-400">Temperature:</span>
+            <select
+              data-testid="3d-simplified-temperature-basis"
+              value={temperatureBasis || 'GLOBAL'}
+              onChange={(e) => setTemperatureBasis(e.target.value)}
+              className="ws-select py-1 px-2 text-xs"
+              aria-label="Temperature basis"
+            >
+              {TEMPERATURE_BASES.map((b) => <option key={b.id} value={b.id}>{b.label}</option>)}
             </select>
           </label>
           )}
