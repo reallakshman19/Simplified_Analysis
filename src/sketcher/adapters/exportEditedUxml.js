@@ -4,6 +4,25 @@ import {uxmlToCanonical} from '../../core/geometry/adapters/uxmlToCanonical.js';
 import {canonicalGeometryToSketcher} from '../../core/geometry/adapters/sketcherToCanonicalGeometry.js';
 
 import {editedUxmlAnchors} from './editedUxmlAnchors.js';
+import {npsOfOd,longRadiusMm} from '../../3d-analysis/solvers/pcdArcs.js';
+
+// WT-01 SP-08: Convert Bend sets type 'elbow' and meta.convertedBy (and meta.componentData when
+// a resolver ran). Those are the only node edits UXML can carry; anything else is named.
+const BEND_META=new Set(['convertedBy','componentData']);
+function bendEdit(record,edited){
+  if(edited.type!=='elbow'||record.type==='elbow'||edited.meta?.convertedBy!=='CONVERT_BEND')return false;
+  if(record.supportType||edited.supportType)return false;
+  const strip=({type:_t,meta={},...rest})=>({...rest,meta:Object.fromEntries(Object.entries(meta).filter(([k])=>!BEND_META.has(k)))});
+  return same(strip(record),strip(edited));
+}
+function changedFields(record,edited){
+  const keys=new Set([...Object.keys(record),...Object.keys(edited)]),out=[];
+  for(const k of keys){
+    if(k==='meta'){for(const m of new Set([...Object.keys(record.meta??{}),...Object.keys(edited.meta??{})]))if(!same(record.meta?.[m],edited.meta?.[m]))out.push('meta.'+m);}
+    else if(!same(record[k],edited[k]))out.push(k);
+  }
+  return out;
+}
 
 const canonical=value=>Array.isArray(value)?value.map(canonical):value&&typeof value==='object'
   ?Object.fromEntries(Object.keys(value).sort().map(k=>[k,canonical(value[k])])):value;
@@ -31,11 +50,14 @@ export function exportEditedUxml({sourceModel,nodes:currentNodes,segments}){
   if(orientation&&!same(orientation,receipt))throw Error('The saved source orientation is invalid.');
   const projected=orientation?rotateSourceProjection(baseline,orientation):baseline;
   const nodes={};
-  const moved=new Set();
+  const moved=new Set(),bends=[];
   if(!same(Object.keys(baseline.nodes).sort(),Object.keys(currentNodes).sort()))throw Error('Added or deleted nodes cannot be exported to UXML; use Sketcher Save.');
   for(const [id,{pos,...record}] of Object.entries(projected.nodes)){
     const {pos:position,...edited}=currentNodes[id];
-    if(!same(record,edited))throw Error('Node '+id+' has a restraint or metadata edit not supported in UXML export; use Sketcher Save.');
+    if(!same(record,edited)){
+      if(bendEdit(record,edited))bends.push(id);
+      else throw Error('Node '+id+': '+changedFields(record,edited).join(', ')+' edit is not supported in UXML export; use Sketcher Save.');
+    }
     if(!Array.isArray(position)||position.length!==3||!position.every(Number.isFinite))throw Error('Invalid coordinates at '+id+'.');
     if(!same(pos,position))moved.add(id);
     nodes[id]={...baseline.nodes[id],pos:orientation?mapPoint(position,orientation,true):position};
@@ -81,6 +103,38 @@ export function exportEditedUxml({sourceModel,nodes:currentNodes,segments}){
       .map(([field,,after,before])=>({field,before,after,unit:'mm'}))});
   }
   const components=new Map([...owners].filter(([,group])=>group.some(e=>e.changed)).map(([id])=>[id,graph.components.find(c=>c.id===id)]));
+  // WT-01 SP-08: each converted corner is written on the two pieces that meet there, as
+  // SKETCHER-BEND [{point (source frame, mm), radius_mm (B16.9 long radius), angle_deg}].
+  const bendRecords=new Map();
+  for(const id of bends){
+    const touching=segments.filter(s=>s.startNode===id||s.endNode===id);
+    if(touching.length!==2)throw Error('Node '+id+': a bend needs exactly two pieces at the corner.');
+    const ownersAt=[...new Set(touching.map(s=>s.properties?.sourceComponentUid))];
+    if(ownersAt.some(o=>!o))throw Error('Node '+id+': a piece at this bend has no source component.');
+    const far=s=>currentNodes[s.startNode===id?s.endNode:s.startNode].pos,at=currentNodes[id].pos;
+    const [u,v]=touching.map(s=>far(s).map((x,i)=>x-at[i])),dot=u.reduce((t,x,i)=>t+x*v[i],0);
+    const angle_deg=180-Math.acos(Math.max(-1,Math.min(1,dot/Math.hypot(...u)/Math.hypot(...v))))*180/Math.PI;
+    if(!(angle_deg>0.5))throw Error('Node '+id+': the pieces are in line, so there is no bend to export.');
+    const od=size(touching[0].properties)[0],radius_mm=longRadiusMm(npsOfOd(od));
+    if(!(radius_mm>0))throw Error('Node '+id+': no long-radius bend size for OD '+od+' mm.');
+    const point=nodes[id].pos.map(x=>Math.round(x*1e6)/1e6),entry={point,radius_mm:Math.round(radius_mm*1000)/1000,angle_deg:Math.round(angle_deg*1000)/1000};
+    for(const owner of ownersAt){
+      const item=components.get(owner)??graph.components.find(c=>c.id===owner);
+      if(!item)throw Error('Cannot identify source component '+owner+' for the bend at '+id+'.');
+      components.set(owner,item);
+      (bendRecords.get(owner)??bendRecords.set(owner,[]).get(owner)).push({nodeId:id,...entry});
+    }
+  }
+  for(const [owner,list] of bendRecords){
+    const item=components.get(owner),attributes=(item.rawAttributes??={});
+    let previous=[];
+    try{previous=attributes['SKETCHER-BEND']?JSON.parse(attributes['SKETCHER-BEND']):[];}catch{previous=[];}
+    const kept=previous.filter(p=>!list.some(b=>same(b.point,p.point)));
+    attributes['SKETCHER-BEND']=JSON.stringify([...kept,...list.map(({nodeId:_n,...b})=>b)]);
+    const fields=list.map(b=>({field:'bend',node:b.nodeId,after:{point:b.point,radius_mm:b.radius_mm,angle_deg:b.angle_deg},unit:'mm'}));
+    const existing=componentChanges.find(c=>c.sourceId===owner);
+    if(existing)existing.fields.push(...fields);else componentChanges.push({sourceId:owner,fields});
+  }
   const text=rewriteItems(rewriteItems(raw,'Components','components',components),'Anchors','anchors',anchors);
   if(moved.size||componentChanges.length){
     const reopened=canonicalGeometryToSketcher(uxmlToCanonical(text,options).geometry);
@@ -91,12 +145,17 @@ export function exportEditedUxml({sourceModel,nodes:currentNodes,segments}){
       !same(Object.keys(reopened.nodes),Object.keys(baseline.nodes))||
       Object.entries(reopened.nodes).some(([id,node])=>{
         const {pos,...record}=node,{pos:want,...expected}=nodes[id];
+        if(bends.includes(id)){
+          // A converted corner reopens as an elbow carrying its radius; nothing else may change.
+          const loose=({type:_t,meta:{sketcherType:_s,sourceRoles:_r,bendRadius_mm:_b,...meta}={},...rest})=>({...rest,meta});
+          return node.type!=='elbow'||!(node.meta?.bendRadius_mm>0)||!same(loose(record),loose(expected))||!same(pos,want);
+        }
         return !same(record,expected)||!same(pos,want);
       }))throw Error('Reopening this UXML changes connectivity, coordinates or restraints. Use Sketcher Save to preserve the edit.');
   }
   const originalAnchors=new Map(graph.anchors.map(a=>[a.id,a]));
   const point=a=>[a.point.x,a.point.y,a.point.z];
-  return {text,changedComponents:componentChanges.length,changedNodes:moved.size,changedAnchors:anchors.size,
+  return {text,changedComponents:componentChanges.length,changedNodes:moved.size,bendNodeIds:bends,bendComponents:[...bendRecords.keys()].filter(id=>!owners.get(id)?.some(e=>e.changed)).length,changedAnchors:anchors.size,
     componentChanges,nodeIds:[...moved],anchorChanges:[...anchors.values()].map(a=>({
       sourceId:a.id,componentId:a.componentId,role:a.role,before:point(originalAnchors.get(a.id)),after:point(a),unit:'mm',
     }))};
