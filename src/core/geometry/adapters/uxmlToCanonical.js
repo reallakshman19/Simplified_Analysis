@@ -338,7 +338,7 @@ export function uxmlToCanonical(text, { verticalAxis = 'Z', graph: parsedGraph }
     id: n.id, x: n.p[0], y: n.p[1], z: n.p[2],
     restraint: n.support?.restraint ?? 'FREE',
     meta: {
-      sketcherType: n.support?.sketcherType ?? (n.roles.has('tee-origin') ? 'tee' : 'free'),
+      sketcherType: n.support?.sketcherType ?? (n.roles.has('tee-origin') ? 'tee' : n.roles.has('centre-point') ? 'elbow' : 'free'),
       sourceRoles: [...n.roles],
       ...(n.uxmlElbows?{uxmlElbows:n.uxmlElbows}:{}),
       ...(n.uxmlSupportRecords ? {uxmlSupportRecords:n.uxmlSupportRecords} : {}),
