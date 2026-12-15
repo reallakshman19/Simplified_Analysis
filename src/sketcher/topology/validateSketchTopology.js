@@ -90,7 +90,7 @@ export function validateSketchTopology(nodes = {}, segments = [], options = {}) 
 }
 
 /** Connected groups of segments (nodes joined through shared segment ends). */
-export function connectedGroups(nodes = {}, segments = []) {
+export function connectedGroups(_nodes = {}, segments = []) {
   const parent = new Map();
   const find = (x) => { while (parent.get(x) !== x) { parent.set(x, parent.get(parent.get(x))); x = parent.get(x); } return x; };
   const add = (x) => { if (!parent.has(x)) parent.set(x, x); };
