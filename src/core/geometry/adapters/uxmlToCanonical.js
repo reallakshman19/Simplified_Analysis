@@ -337,7 +337,22 @@ export function uxmlToCanonical(text, { verticalAxis = 'Z', graph: parsedGraph }
     if(result?.value)s.meta.sourceStiffness=result.value;
     else if(result?.warning)notes.text.push(component.id+': '+result.warning);
   }
+  // WT-01 SP-08: a corner turned into a bend in the Sketcher (SKETCHER-BEND, written by
+  // exportEditedUxml on the two pieces that meet there) reopens as an elbow node.
+  const bendAt = [];
+  for (const c of graph.components || []) {
+    const raw = c.rawAttributes?.['SKETCHER-BEND'];
+    if (raw == null || raw === '') continue;
+    let list = null;
+    try { list = typeof raw === 'string' ? JSON.parse(raw) : raw; } catch { notes.text.push(c.id + ': SKETCHER-BEND is not valid JSON; ignored.'); continue; }
+    for (const b of Array.isArray(list) ? list : []) {
+      if (!Array.isArray(b?.point) || b.point.length !== 3 || !b.point.every(Number.isFinite)) continue;
+      roleAt.push({ p: b.point, roles: ['bend-point'] });
+      bendAt.push(b);
+    }
+  }
   for (const { p, roles } of roleAt) { const n = nodes.find((x) => dist(x.p, p) <= TOL_MM); if (n) roles.forEach((r) => n.roles.add(r)); }
+  for (const b of bendAt) { const n = nodes.find((x) => dist(x.p, b.point) <= TOL_MM); if (n && b.radius_mm > 0) n.bendRadius_mm = b.radius_mm; }
 
   for(const elbow of overlaidElbows){
     const n=explicitTopology?explicitNodes.get(elbow.sourceAt):nodes.find(x=>dist(x.p,elbow.corner)<=TOL_MM);
@@ -369,8 +384,9 @@ export function uxmlToCanonical(text, { verticalAxis = 'Z', graph: parsedGraph }
     id: n.id, x: n.p[0], y: n.p[1], z: n.p[2],
     restraint: n.support?.restraint ?? 'FREE',
     meta: {
-      sketcherType: n.support?.sketcherType ?? (n.roles.has('tee-origin') ? 'tee' : n.roles.has('centre-point') ? 'elbow' : n.roles.has('olet-origin') ? 'olet' : 'free'),
+      sketcherType: n.support?.sketcherType ?? (n.roles.has('tee-origin') ? 'tee' : n.roles.has('centre-point') || n.roles.has('bend-point') ? 'elbow' : n.roles.has('olet-origin') ? 'olet' : 'free'),
       sourceRoles: [...n.roles],
+      ...(n.bendRadius_mm ? { bendRadius_mm: n.bendRadius_mm } : {}),
       ...(n.uxmlElbows?{uxmlElbows:n.uxmlElbows}:{}),
       ...(n.uxmlSupportRecords ? {uxmlSupportRecords:n.uxmlSupportRecords} : {}),
       ...(n.support ? { sketcherSupport: { supportType: n.support.sketcherType, supportTag: n.support.name, restraint: n.support.lineStopOnly?{x:false,y:false,z:false,...n.support.flags}:n.support.flags, ...(n.support.gap_mm!==null?{gap_mm:n.support.gap_mm}:{}) }, supportComponentUids: [n.support.name] } : {}),

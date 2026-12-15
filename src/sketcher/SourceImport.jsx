@@ -53,7 +53,7 @@ export function SourceImport(){
       const {text, ...changes}=exportEditedUxml({sourceModel,nodes,segments});
       report={...context,status:'ready',...changes};
       if(createFile)downloadTextFile('sketcher-edited.uxml',text,'application/xml');
-      setMessage((createFile?'Exported UXML: ':'UXML check: ')+changes.changedComponents+' pipe section edits and '+changes.changedNodes+' node position edits. Support Mapper decisions remain in the native project.');
+      setMessage((createFile?'Exported UXML: ':'UXML check: ')+(changes.changedComponents-(changes.bendComponents??0))+' pipe section edits, '+(changes.bendNodeIds?.length??0)+' corner(s) converted to bends'+(changes.bendNodeIds?.length?' ('+changes.bendNodeIds.join(', ')+')':'')+' and '+changes.changedNodes+' node position edits. Support Mapper decisions remain in the native project.');
     }catch(err){
       report={...context,status:'not-exportable',reason:err.message};
       setMessage('UXML export not saved: '+err.message);
