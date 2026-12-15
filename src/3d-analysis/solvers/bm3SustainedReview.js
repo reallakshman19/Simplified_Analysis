@@ -84,7 +84,9 @@ export function bm3SustainedReview({input,frame,project,bendFactors,comparison=f
   if(!normal||!chain.length||chain.length!==children.length||next!==elbow.endNodeId){
    unscored('No unique path and tangent for this source bend.');continue;
   }
-  const {indices,label}=factor;
+  const manual=b.requestedSustainedIndices;
+  const indices=manual?[manual.inPlane??factor.indices[0],manual.outOfPlane??factor.indices[1],...factor.indices.slice(2)]:factor.indices;
+  const label=factor.label+(manual?' · explicit sustained index override':'');
   const insert=(key,station,tangent,element,end)=>rows.push(add({id:b.owner+'-'+key,node:b.node,station,
    factorBasis:label},elbow,{indices,tangent,plane:normal,element,end}));
   const hasInlet=!factor.sourceStationScope||b.hasSourceInletStation;

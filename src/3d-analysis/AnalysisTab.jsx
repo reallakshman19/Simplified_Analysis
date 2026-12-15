@@ -1,3 +1,5 @@
+import {Bm3ProjectionParams} from './Bm3ProjectionParams.jsx';
+import {acceptBm3Reprojection} from './model/bm3ReviewedProjection.js';
 import { Bm3BendParams, Bm3SourceCasePanel } from './Bm3SourceCasePanel.jsx';
 import {reviewFrameMismatch} from './store/analysisInputSnapshot.js';
 import {accdbProjectionOrientation,isAccdbFile,localAccdbAvailable,readEngineeringSourceFile,readReviewedAccdbCase} from '../core/geometry/adapters/readEngineeringSourceFile.js';
@@ -125,11 +127,20 @@ export const AnalysisTab = () => {
   const liveImportSnapshot=useAnalysisStore(s=>s.sourceImportSnapshot);
   const liveImportNodes=useAnalysisStore(s=>s.nodes);
   const liveImportSegments=useAnalysisStore(s=>s.segments);
+  const [savedBm3Profile,setSavedBm3Profile]=useState(null);
   const [bm3ElbowConfig,setBm3ElbowConfig]=useState(null);
   const [bm3CaseReceipt,setBm3CaseReceipt]=useState(null);
   const liveImportVertical=useAnalysisStore(s=>s.verticalAxis);
-  const bm3Job=liveImportVertical==='Z'&&bm3Upload&&bm3Upload.snapshot===liveImportSnapshot&&liveImportSnapshot?.nodes===liveImportNodes
+  const [bm3Variant,setBm3Variant]=useState(null);
+  const [reprojectionBusy,setReprojectionBusy]=useState(false);
+  const [reprojectionError,setReprojectionError]=useState(null);
+  const reprojectionTicket=useRef(0);
+  const bm3SourceJob=liveImportVertical==='Z'&&bm3Upload&&bm3Upload.snapshot===liveImportSnapshot&&liveImportSnapshot?.nodes===liveImportNodes
     &&liveImportSnapshot?.segments===liveImportSegments?bm3Upload.job:null;
+  const bm3Job=bm3SourceJob&&bm3Variant?.token===bm3SourceJob.importToken?bm3Variant.job??bm3SourceJob:bm3SourceJob;
+  const storedProjection=savedBm3Profile?.digest===bm3SourceJob?.expectedDigest&&
+    savedBm3Profile?.projection?.profileSha256===bm3SourceJob?.project.jobProfileSha256&&
+    savedBm3Profile?.projection?.reportSha256===bm3SourceJob?.project.sustainedReplay?.reportSha256?savedBm3Profile?.projection:null;
   const [resultsJump, setResultsJump] = useState(null);
   const reviewedKey=bm3Job?.project.sustainedReplay?bm3Job.expectedDigest+':'+bm3Job.importToken:null;
   const reviewedOpen=reviewedKey!==null&&openReviewedKey===reviewedKey;
@@ -160,7 +171,12 @@ export const AnalysisTab = () => {
   const saveProject = () => {
     const state = useAnalysisStore.getState();
     if (!state.segments.length) { setProjectMessage({ error: true, text: 'Nothing to save: the model is empty.' }); return; }
-    downloadTextFile('3d-calc-project.json', `${JSON.stringify(buildCalc3DProject({...state,projectFrame:useAppStore.getState().projectFrame}), null, 2)}
+    const bm3ReviewProfile=bm3Job?{digest:bm3Job.expectedDigest,mechanics:reviewOverrides,
+      elbows:bm3ElbowConfig?.digest===bm3Job.expectedDigest?bm3ElbowConfig:null,
+      projection:bm3Job.project.projectionOverride?{request:bm3Job.project.projectionOverride,
+        reportSha256:bm3Job.project.sustainedReplay.reportSha256,profileSha256:bm3Job.project.jobProfileSha256}:
+        bm3Variant?.token===bm3Job.importToken?null:storedProjection}:savedBm3Profile;
+    downloadTextFile('3d-calc-project.json', `${JSON.stringify(buildCalc3DProject({...state,bm3ReviewProfile,projectFrame:useAppStore.getState().projectFrame}), null, 2)}
 `, 'application/json');
     const scope=state.archivedSourceSketch?.scope;
     setProjectMessage({error:false,text:'Saved 3d-calc-project.json.'+(scope
@@ -220,9 +236,13 @@ export const AnalysisTab = () => {
     }},projectFrame);
     useAnalysisStore.setState(({nodes,segments})=>({sourceImportSnapshot:{nodes,segments,source},
       archivedSourceSketch:{scope:'FULL_MODEL',document:sourceDocument}}));
+    reprojectionTicket.current++;
+    setBm3Variant(null);setReprojectionBusy(false);setReprojectionError(null);
     setBm3Upload(conversion?.schema==='bm3-accdb-uxml-audit/v1'&&initial.verticalAxis==='Z'
       ?{snapshot:useAnalysisStore.getState().sourceImportSnapshot,job:{payload,project:conversion.project,expectedDigest:conversion.accdbSha256,importToken:token,sourceFiles:conversion.sourceFiles,reference:conversion.reference,uxmlSha256:conversion.uxmlSha256}}:null);
-    setReviewOverrides(null);
+    const matchingProfile=conversion?.schema==='bm3-accdb-uxml-audit/v1'&&savedBm3Profile?.digest===conversion.accdbSha256?savedBm3Profile:null;
+    setReviewOverrides(matchingProfile?.mechanics??null);
+    if(matchingProfile)setBm3ElbowConfig(matchingProfile.elbows);
     useAppStore.getState().consumeSourceOrientation(orientation);
     const sourceRows=format==='uxml'?source.sourceModel.records.reduce((n,r)=>n+(r.restraintEvidence?.rows.length??0),0):0;
     const details=format==='staged'
@@ -232,6 +252,25 @@ export const AnalysisTab = () => {
         : source.segments.length+' PCF pieces. Source support tags are not solver restraints.';
     setProjectMessage({error:false,text:conversion?'Converted ACCDB to UXML: '+details+' Review source restraint assignments before solving.':'Imported '+file.name+': '+details});
   };
+  const reprojectReviewedCase=async(request)=>{
+    if(reprojectionBusy||!bm3SourceJob?.project.sustainedReplay||!bm3Upload.files)return;
+    const ticket=++reprojectionTicket.current, source=bm3SourceJob, snapshot=bm3Upload.snapshot, sourceImport=loadTicket.current;
+    setReprojectionBusy(true);setReprojectionError(null);
+    try{
+      const converted=await readReviewedAccdbCase(bm3Upload.files,request);
+      if(ticket!==reprojectionTicket.current||sourceImport!==loadTicket.current)return;
+      const live=useAnalysisStore.getState();
+      if(live.sourceImportSnapshot!==snapshot||live.nodes!==snapshot.nodes||live.segments!==snapshot.segments||live.verticalAxis!=='Z')
+        throw Error('The imported model changed; recalculation was not applied.');
+      const job=acceptBm3Reprojection(source,converted,request);
+      setBm3Variant({token:source.importToken,job});setBm3CaseReceipt(null);
+    }catch(error){if(ticket===reprojectionTicket.current)setReprojectionError(error.message);}
+    finally{if(ticket===reprojectionTicket.current)setReprojectionBusy(false);}
+  };
+  const restoreReviewedProjection=()=>{
+    reprojectionTicket.current++;
+    setBm3Variant({token:bm3SourceJob.importToken,job:null});setBm3CaseReceipt(null);setReprojectionError(null);
+  };
   const importReviewedCase=async()=>{
     if(reviewedBusy)return;
     const token=++loadTicket.current,initial=useAnalysisStore.getState(),orientation=useAppStore.getState().nextSourceOrientation;
@@ -239,6 +278,7 @@ export const AnalysisTab = () => {
     setReviewedBusy(true);setReviewedError('');
     try{const {format,payload,conversion}=await readReviewedAccdbCase(reviewedInputs);
       await loadSource(reviewedInputs.accdb,format,payload,initial,token,orientation,conversion);
+      if(token===loadTicket.current)setBm3Upload(current=>current?.job.importToken===token?{...current,files:reviewedInputs}:current);
     }catch(error){if(token===loadTicket.current)setReviewedError(error.message);}
     finally{setReviewedBusy(false);}
   };
@@ -270,7 +310,13 @@ export const AnalysisTab = () => {
       if(current.nodes!==initial.nodes||current.segments!==initial.segments)throw Error('The model changed while reading; no import was applied.');
       const project=parseCalc3DProject(raw);
       if(!current.loadCalc3DProject(project))throw Error('The project has no route to load.');
-      setProjectMessage({error:false,text:[`Opened ${file.name}.`,...project.notes].join(' ')});
+      setSavedBm3Profile(project.bm3ReviewProfile??null);
+      setBm3ElbowConfig(null);
+      setReviewOverrides(null);
+      setBm3Upload(null);
+      setBm3CaseReceipt(null);
+      setProjectMessage({error:false,text:[`Opened ${file.name}.`,...project.notes,
+        ...(project.bm3ReviewProfile?['Reviewed-case settings saved. Reimport the matching original ACCDB to reactivate them.']:[])].join(' ')});
     }catch(error){
       if(token===loadTicket.current)setProjectMessage({error:true,text:`Could not open ${file.name}: ${error.message}`});
     }
@@ -649,7 +695,7 @@ export const AnalysisTab = () => {
                 <button type="button" aria-label="Close Reviewed Case Results" className="ws-btn ws-btn-sm ws-btn-ghost"
                   onClick={()=>{setOpenReviewedKey(null);reviewedResultsTrigger.current?.focus();}}><X size={14} aria-hidden="true"/></button>
               </header>
-              <Bm3SourceCasePanel onCaseReceipt={setBm3CaseReceipt} key={reviewedKey} job={bm3Job} reviewOverrides={reviewOverrides} onLocate={locateBm3Bend} embedded />
+              <Bm3SourceCasePanel onCaseReceipt={setBm3CaseReceipt} key={reviewedKey} job={bm3Job} reviewOverrides={reviewOverrides} elbowConfig={bm3ElbowConfig?.digest===bm3Job.expectedDigest?bm3ElbowConfig:null} onLocate={locateBm3Bend} embedded />
             </section>
           </>}
           <ResultsPanel stressSection={stressSection} jump={resultsJump} />
@@ -756,6 +802,11 @@ export const AnalysisTab = () => {
               setParamsOpen(false);
               openReviewedResults();
             }}>Open reviewed case results</button>}
+            {bm3SourceJob?.project.sustainedReplay&&bm3Upload.files&&<Bm3ProjectionParams
+              key={bm3SourceJob.importToken} source={bm3SourceJob}
+              initial={bm3Job.project.projectionOverride??(bm3Variant?.token===bm3SourceJob.importToken?null:storedProjection?.request)}
+              applied={bm3Job.project.projectionOverride?bm3Job.project:null}
+              busy={reprojectionBusy} error={reprojectionError} onApply={reprojectReviewedCase} onRestore={restoreReviewedProjection}/>}
             {bm3Job&&<Bm3BendParams caseReceipt={bm3CaseReceipt} job={bm3Job} reviewOverrides={reviewOverrides} onReviewOverrides={setReviewOverrides} elbowConfig={bm3ElbowConfig?.digest===bm3Job.expectedDigest?bm3ElbowConfig:null} onElbowConfig={setBm3ElbowConfig} onLocate={locateBm3Bend}/>}
           </div>
         </FloatingWindow>}

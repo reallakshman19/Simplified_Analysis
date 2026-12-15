@@ -20,10 +20,11 @@ export async function readEngineeringSourceFile(file) {
   return readLocalAccdb(file);
 }
 
-export function readReviewedAccdbCase({accdb,report,profile}){
+export function readReviewedAccdbCase({accdb,report,profile},mechanicsVariant){
  if(!localAccdbAvailable())throw Error('Reviewed ACCDB cases run in the configured local preview.');
  const body=new FormData();
  for(const [key,file] of Object.entries({accdb,report,profile}))body.append(key,file);
+ if(mechanicsVariant)body.append('mechanicsVariant',JSON.stringify(mechanicsVariant));
  return readLocalAccdb(body,true);
 }
 

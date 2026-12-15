@@ -39,9 +39,12 @@ export function localAccdbConverter(lfeaCheckout, bm3 = {}) {
             return finish(422,{error:'Select an original ACCDB, its OUT report, and its reviewed profile JSON (maximum 1 MiB).'});
           const bytes=Buffer.from(await source.arrayBuffer()),report=Buffer.from(await out.arrayBuffer());
           if(identifyBm3(bytes))return finish(422,{error:'This is an existing built-in benchmark. Open it from the regular ACCDB import instead.'});
-          const {uxml,summary,inputArchive}=await convertBm3Accdb(bytes,bm3.checkout,await profile.text(),report);
+          const variant=form.get('mechanicsVariant');
+          if(variant!=null&&(typeof variant!=='string'||variant.length>512))
+            return finish(422,{error:'Invalid reviewed mechanics selection.'});
+          const {uxml,summary,inputArchive}=await convertBm3Accdb(bytes,bm3.checkout,await profile.text(),report,variant==null?null:JSON.parse(variant));
           let reference=[];
-          try{reference=reviewedSustainedReference(bytes,bm3.checkout,summary.project,inputArchive.tables);}
+          try{if(!summary.project.projectionOverride)reference=reviewedSustainedReference(bytes,bm3.checkout,summary.project,inputArchive.tables);}
           catch(error){server.config.logger.warn('Optional CAESAR comparison unavailable: '+error.message);}
           return finish(200,{uxml,summary:{...summary,reference,sourceFiles:{model:source.name,report:out.name}}});
         }catch(error){return finish(422,{error:error.message});}

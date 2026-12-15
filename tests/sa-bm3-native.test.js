@@ -111,17 +111,110 @@ test('Explicit PMax stiffness is independent of case number, filename and load p
  assert.equal(a.bend.rigidity.EA_N,bend.rigidity.EA_N);
  assert.ok(a.bend.rigidity.EIy_Nmm2>bend.rigidity.EIy_Nmm2);
  assert.deepEqual(sus.bend,bend);assert.equal(sus.receipt.pressureBasis,'P1');
- assert.equal(run(5,3,{settings:undefined}).bend,bend);
- assert.equal(run(5,3,{project:{...project,edition:'B31_3_2022_B31J_2017'}}).receipt.retained,true);
- assert.equal(run(5,3,{bend:{...bend,recordedElbowStiffness:null}}).receipt.retained,true);
- assert.equal(run(5,3,{bend:{...bend,elbowPressureInputs:{slotsMPa:[1,3]}}}).receipt.retained,true);
- assert.equal(run(5,3,{bend:{...bend,declaredK:2}}).receipt.retained,true);
+ assert.deepEqual(run(5,3,{settings:undefined}),{bend});
+ const missingFlange={...bend,flangedEnds:null};
+ const older=run(4,1,{bend:missingFlange});
+ assert.equal(older.bend,missingFlange);
+ assert.equal(older.receipt.pressureBasis,'PMAX');
+ assert.equal(older.receipt.modulusBasis,'EC');
+ assert.equal(older.receipt.pressureMPa,undefined);
+ assert.equal(older.receipt.reasonCode,'MISSING_FLANGE_CLASSIFICATION');
+ assert.equal(run(5,3,{project:{...project,edition:'B31_3_2022_B31J_2017'}}).receipt.reasonCode,'UNSUPPORTED_EDITION');
+ assert.equal(run(5,3,{bend:{...bend,recordedElbowStiffness:null}}).receipt.reasonCode,'MISSING_RECORDED_BASIS');
+ assert.equal(run(5,3,{bend:{...bend,elbowPressureInputs:{slotsMPa:[1,3]}}}).receipt.reasonCode,'INCOMPLETE_PRESSURE_SLOTS');
+ assert.equal(run(5,3,{bend:{...bend,declaredK:2}}).receipt.reasonCode,'SOURCE_K_OVERRIDE');
  assert.equal(run(5,3,{settings:{pressure:'SOURCE_1001P'}}).receipt.retained,true);
  assert.equal(run(5,3,{settings:{pressure:'P9',modulus:'EC'}}).receipt.retained,true);
  assert.equal(run(5,3,{settings:{pressure:'P2',modulus:'EH1'}}).receipt.retained,true);
  assert.equal(run(5,3,{settings:{pressure:'HYDRO',modulus:'EC'}}).receipt.pressureMPa,1.5);
  assert.equal(run(5,3,{settings:{pressure:'OFF',modulus:'EH1'}}).receipt.pressureMPa,0);
- assert.equal(run(5,3,{bend:{...bend,flangedEnds:{count:1}}}).receipt.retained,true);
+ assert.equal(run(5,3,{bend:{...bend,flangedEnds:{count:1}}}).receipt.reasonCode,'FLANGED_BEND');
  const hot=run(5,3,{bend:{...bend,elbowHotModuliMPa:[188599.424]},settings:{pressure:'P2',modulus:'EH1'}});
  assert.equal(hot.receipt.modulusMPa,188599.424);assert.ok(hot.bend.k<a.bend.k);
+});
+
+test('reviewed settings round-trip independently and keep explicit zero',async()=>{
+ const {buildCalc3DProject,parseCalc3DProject}=await import('../src/3d-analysis/project/calc3DProject.js');
+ const {bm3WhatIf}=await import('../src/3d-analysis/model/bm3ReviewSettings.js');
+ const digest='e'.repeat(64);
+ const profile={digest,elbows:{mode:'CUSTOM',overrides:{4:{pressure:'PMAX',modulus:'EC'},6:{pressure:'P1',modulus:'EH1'}}},
+  mechanics:{ambientC:28,bourdon:'TRANSLATION_AND_ROTATION',tangentialStiffnessNPerMm:175000,frictionMultipliers:{4:0,6:.5}}};
+ const doc=buildCalc3DProject({bm3ReviewProfile:profile});
+ const saved=parseCalc3DProject(JSON.stringify(doc));
+ assert.equal(saved.bm3ReviewProfile.digest,digest);
+ assert.deepEqual(saved.bm3ReviewProfile.elbows.overrides,profile.elbows.overrides);
+ assert.deepEqual(saved.bm3ReviewProfile.mechanics,profile.mechanics);
+ assert.equal(parseCalc3DProject({...doc,bm3ReviewProfile:{...profile,digest:'unbound'}}).bm3ReviewProfile,null);
+ assert.equal(bm3WhatIf(null,{frictionMultipliers:{4:0}},4),true);
+ assert.equal(bm3WhatIf(null,{frictionMultipliers:{4:0}},6),false);
+ assert.equal(bm3WhatIf({pressure:'RECORDED'},null,4),false);
+ assert.equal(bm3WhatIf({pressure:'PMAX'},null,4),true);
+});
+
+test('reviewed friction changes the selected case only and never creates friction where absent',async()=>{
+ const {bm3ContactSettings}=await import('../src/3d-analysis/solvers/bm3NativeCase.js');
+ const source=Object.freeze([
+  Object.freeze({nodeId:'A',axis:'z',sign:1,gapMm:0,frictionCoefficient:.3}),
+  Object.freeze({nodeId:'B',axis:'x',sign:-1,gapMm:4,frictionCoefficient:0}),
+ ]);
+ const options={frictionMultipliers:{4:0,5:.5},tangentialStiffnessNPerMm:175000};
+ assert.deepEqual(bm3ContactSettings(source,4,options),{contacts:[{...source[0],frictionCoefficient:0},source[1]],tangentialStiffnessNPerMm:175000});
+ assert.deepEqual(bm3ContactSettings(source,5,options).contacts,[{...source[0],frictionCoefficient:.15},source[1]]);
+ assert.equal(bm3ContactSettings(source,6,options).contacts,source);
+ assert.deepEqual(bm3ContactSettings(source,4),{contacts:source});
+});
+
+test('Explicit K preserves the source and both non-bending rigidities',async()=>{
+ const {bm3ExplicitBendK}=await import('../src/3d-analysis/solvers/bm3ElbowStiffness.js');
+ const bend={owner:'BEND-4',k:8,rigidity:{EIy_Nmm2:1200,EIz_Nmm2:900,EA_N:20,GJ_Nmm2:30}};
+ const applied=bm3ExplicitBendK(bend,4);
+ assert.deepEqual(applied.bend.rigidity,{EIy_Nmm2:2400,EIz_Nmm2:1800,EA_N:20,GJ_Nmm2:30});
+ assert.equal(applied.receipt.recordedK,8);
+ assert.equal(applied.bend.k,4);
+ assert.equal(bend.rigidity.EIy_Nmm2,1200);
+ for(const value of [0,.5,Infinity,'4',NaN])assert.throws(()=>bm3ExplicitBendK(bend,value));
+ assert.throws(()=>bm3ExplicitBendK({...bend,rigidity:{}},4),/source bending rigidity/i);
+});
+test('Explicit bend edits survive digest-bound project normalization without leaking to other cases',async()=>{
+ const {normalizeBm3ReviewProfile,bm3WhatIf}=await import('../src/3d-analysis/model/bm3ReviewSettings.js');
+ const wanted={'6':{'BEND-4':{k:1,sustainedInPlane:2.5},'BEND-5':{sustainedOutOfPlane:1.1}}};
+ const raw={digest:'a'.repeat(64),mechanics:{bendFactors:{...wanted,'5':{'BEND-4':{k:'10',sustainedInPlane:-4}}}}};
+ const profile=normalizeBm3ReviewProfile(JSON.parse(JSON.stringify(raw)));
+ assert.deepEqual(profile.mechanics.bendFactors,wanted);
+ assert.equal(bm3WhatIf(null,profile.mechanics,6),true);
+ assert.equal(bm3WhatIf(null,profile.mechanics,5),false);
+ assert.equal(normalizeBm3ReviewProfile({...raw,digest:'other'}),null);
+});
+
+test('Reviewed reprojection scopes one flange removal to its exact original pointer',async()=>{
+ const {bm3ProjectionChoice}=await import('../scripts/bm3-accdb-projection.mjs');
+ const source={sourceReplay:true,edition:'B31_3_2022_B31J_2017',smooth90:true}, edition='B31_3_2018_APPENDIX_D';
+ const ends=new Map([['BEND-20',{count:1,pointer:13}],['BEND-21',{count:0,pointer:14}]]);
+ const unflanged={owner:'BEND-20',pointer:13};
+ assert.equal(bm3ProjectionChoice(source,ends,{unflanged}).model,source);
+ assert.deepEqual(bm3ProjectionChoice(source,ends,{edition,unflanged}).model,{...source,edition,smooth90:false});
+ assert.equal(source.edition,'B31_3_2022_B31J_2017');
+ assert.throws(()=>bm3ProjectionChoice(source,ends,{edition}),/unflanged/);
+ assert.throws(()=>bm3ProjectionChoice(source,ends,{unflanged:{...unflanged,pointer:14}}),/exact/);
+ assert.throws(()=>bm3ProjectionChoice(source,ends,{flangeCount:2}),/reviewed source/);
+ assert.throws(()=>bm3ProjectionChoice({...source,sourceReplay:false},ends,{unflanged}),/reviewed source/);
+ assert.throws(()=>bm3ProjectionChoice(source,new Map([...ends,['BEND-30',{count:2,pointer:22}]]),{edition,unflanged}),/unflanged/);
+});
+
+test('Reprojection cannot substitute source bytes, restraints or a second bend in a local flange experiment',async()=>{
+ const {acceptBm3Reprojection}=await import('../src/3d-analysis/model/bm3ReviewedProjection.js');
+ const before={owner:'BEND-20',k:3.4,flangedEnds:{count:1,pointer:13}}, neighbor={owner:'BEND-21',k:4};
+ const source={expectedDigest:'model',uxmlSha256:'route',payload:'original-uxml',reference:[{id:'benchmark'}],project:{
+  edition:'B31_3_2022_B31J_2017',sustainedReplay:{caseNumber:2,reportSha256:'report'},jobProfileSha256:'profile',
+  mechanicalInputs:{members:[{id:'E20'}],boundaries:[{id:'ANC'}],bends:[before,neighbor]}}};
+ const request={unflanged:{owner:'BEND-20',pointer:13}};
+ const project={...source.project,sourceEdition:source.project.edition,projectionOverride:request,mechanicalInputs:{
+  ...source.project.mechanicalInputs,bends:[{...before,k:4.1,flangedEnds:{count:0,sourceCount:1,pointer:13}},neighbor]}};
+ const res={payload:source.payload,conversion:{accdbSha256:'model',uxmlSha256:'route',project}};
+ assert.deepEqual(acceptBm3Reprojection(source,res,request).reference,[]);
+ assert.equal(source.project.mechanicalInputs.bends[0].k,3.4);
+ assert.throws(()=>acceptBm3Reprojection(source,{...res,payload:'other'},request),/original/);
+ for(const [patch,reason] of [[{boundaries:[]},/boundary/],[{bends:[project.mechanicalInputs.bends[0],{...neighbor,k:9}]},/outside/]]){
+  assert.throws(()=>acceptBm3Reprojection(source,{...res,conversion:{...res.conversion,project:{...project,mechanicalInputs:{...project.mechanicalInputs,...patch}}}},request),reason);
+ }
 });
