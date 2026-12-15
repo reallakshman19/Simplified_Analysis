@@ -3,12 +3,13 @@ import { solveDenseScaled,solveSparseSystem,sparseMultiply } from './sparseLdl.j
 import { mv } from './stiffness3d.js';
 import {createReusableFrameSolver} from './reusableFactor.js';
 import {resolveContactSpecs} from './contactSpecs.js';
+import {refineElasticEquilibrium} from './elasticResidual.js';
 const axes=['x','y','z'], finite=Number.isFinite;
 const norm=a=>Math.hypot(...a);
 
 // Axis-aligned unilateral contact. Each bearing has one normal, optional two-axis Coulomb friction.
 // Friction is a monotonic, single-increment approximation relative to supplied reference displacement.
-export function solveSpatialContact({K,rhs,fixed,spring,nodes,settings,useSparse}){
+export function solveSpatialContact({K,rhs,fixed,spring,nodes,settings,useSparse,refine}){
  const product=u=>useSparse?sparseMultiply(K,u):mv(K,u);
  const specs=resolveContactSpecs(nodes,settings);
  const engine=createReusableFrameSolver(K,{sparse:useSparse,pivotTolerance:settings.pivotTolerance??1e-13,cacheSize:settings.factorCacheSize??16});
@@ -38,16 +39,20 @@ export function solveSpatialContact({K,rhs,fixed,spring,nodes,settings,useSparse
   let solution;
   try{solution=engine.solve(load,fx,spring);}
   catch(e){if(!contacts.length)throw e;error=e.message;break;}
-  const u=solution.u,ku=product(u),constraint=ku.map((v,i)=>v-load[i]+spring[i]*u[i]);
-  const reactions=ku.map((v,i)=>fx.has(i)?v-rhs[i]:-spring[i]*u[i]+load[i]-rhs[i]);
-  const residual=free.reduce((m,i)=>Math.max(m,Math.abs(constraint[i])),0);
+  const correction=refine&&!contacts.length
+    ?refineElasticEquilibrium(refine,engine.solve,{u:solution.u,fixed:fx,free,rhs:load,spring,tolerance:settings.elasticResidualTolerance})
+    :null;
+  const u=correction?.u??solution.u,ku=correction?null:product(u);
+  const constraint=ku?ku.map((v,i)=>v-load[i]+spring[i]*u[i]):null;
+  const reactions=correction?.reactions??ku.map((v,i)=>fx.has(i)?v-rhs[i]:-spring[i]*u[i]+load[i]-rhs[i]);
+  const residual=correction?.residual??free.reduce((m,i)=>Math.max(m,Math.abs(constraint[i])),0);
   const records=contacts.map(c=>{
     const normal=c.active?c.sign*constraint[c.d]:0;
     const friction=c.active?c.t.map((d,j)=>fixed.has(d)?0:c.mode==='STICK'?constraint[d]:c.mode==='SLIP'?c.slip[j]:0):[0,0];
     const n=axes.map((_,i)=>i===c.d%6?c.sign:0),fGlobal=[0,0,0],slipGlobal=[0,0,0];c.t.forEach((d,j)=>{fGlobal[d%6]=friction[j];slipGlobal[d%6]=fixed.has(d)?0:u[d]-c.ref[j];});
     return {id:c.id,nodeId:c.nodeId,normal:n,frictionGlobalN:fGlobal,slipGlobalMm:slipGlobal,axis:axes[c.d%6],sign:c.sign,active:c.active,mode:c.active?c.mode:'OPEN',normalReactionN:normal,clearanceMm:c.sign*u[c.d]+c.gap,frictionN:friction,frictionLimitN:c.mu*Math.max(0,normal),slipMm:c.t.map((d,j)=>fixed.has(d)?0:u[d]-c.ref[j])};
   });
-  last={...solution,fixed:fx,free,reactions,residual,records};
+  last={...solution,...(correction??{}),fixed:fx,free,reactions,residual,records};
   let changed=false;
   for(let i=0;i<contacts.length;i++){
     const c=contacts[i],q=records[i];

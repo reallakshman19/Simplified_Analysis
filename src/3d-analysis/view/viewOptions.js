@@ -4,4 +4,6 @@ import { create } from 'zustand';
 export const useViewOptions = create((set) => ({
   showDeflected: false,
   toggleDeflected: () => set((s) => ({ showDeflected: !s.showDeflected })),
+  marqueeRect: null,
+  setMarqueeRect: (marqueeRect) => set({ marqueeRect }),
 }));

@@ -1,6 +1,15 @@
-import React,{useEffect,useRef,useState} from 'react';
+import {useAppStore} from '../store/appStore.js';
+import React,{useEffect,useMemo,useRef,useState} from 'react';
+import {formatStagedSupportCounts} from './adapters/stagedSupportRecognition.js';
 import {useSketchStore} from './SketcherStore';
+import {downloadTextFile} from '../core/pcfx/pcfxFileUtils.js';
+import {localAccdbAvailable} from '../core/geometry/adapters/readEngineeringSourceFile.js';
 export function SourceImport(){
+  const localAccdb=localAccdbAvailable();
+  const sourceModel=useSketchStore(s=>s.sourceModel),nodes=useSketchStore(s=>s.nodes),segments=useSketchStore(s=>s.segments);
+  const sourceFormat=sourceModel?.format,uxmlLoaded=sourceModel?.schema==='uxml-source/v1';
+  const [audit,setAudit]=useState(null);
+  const auditCurrent=audit&&audit.sourceModel===sourceModel&&audit.nodes===nodes&&audit.segments===segments;
   const [message,setMessage]=useState(''),[busy,setBusy]=useState(false),worker=useRef(null),ticket=useRef(0);
   const stop=()=>{ticket.current++;worker.current?.terminate();worker.current=null;};
   useEffect(()=>()=>stop(),[]);
@@ -8,32 +17,76 @@ export function SourceImport(){
   const load=async e=>{
     const file=e.target.files?.[0];e.target.value='';if(!file)return;
     stop();const token=ticket.current,initial=useSketchStore.getState();
+    const {projectFrame,nextSourceOrientation}=useAppStore.getState();
     setBusy(true);setMessage('Reading source...');
     const current=()=>token===ticket.current;
-    const unchanged=()=>{const s=useSketchStore.getState();return s.nodes===initial.nodes&&s.segments===initial.segments&&s.sourceModel===initial.sourceModel;};
+    const unchanged=()=>{const s=useSketchStore.getState();return s.nodes===initial.nodes&&s.segments===initial.segments&&s.sourceModel===initial.sourceModel&&useAppStore.getState().projectFrame.upAxis===projectFrame.upAxis&&useAppStore.getState().nextSourceOrientation===nextSourceOrientation;};
     const finish=msg=>{if(!current())return;worker.current?.terminate();worker.current=null;setBusy(false);setMessage(msg);};
     try{
-      if(/\.(uxml|xml)$/i.test(file.name)){
-        const text=await file.text();if(!current())return;
-        if(!unchanged()){finish('Model changed during import; source not applied. Reopen source to replace current model.');return;}
-        const {uxmlToCanonical}=await import('../core/geometry/adapters/uxmlToCanonical.js');if(!current())return;
-        if(!unchanged()){finish('Model changed during import; source not applied.');return;}
-        const r=uxmlToCanonical(text),s=useSketchStore.getState();s.importFromCanonicalGeometry(r.geometry);
-        useSketchStore.setState(v=>({sourceModel:{schema:'uxml-source/v1',rawText:text,notes:r.notes},importWarnings:[...v.importWarnings,...r.notes],lastDraftingCommand:'IMPORT_UXML'}));
-        finish('Imported '+r.geometry.segments.length+' UXML pieces; '+r.notes.length+' notes');return;
-      }
       const w=new Worker(new URL('./adapters/stagedImport.worker.js',import.meta.url),{type:'module'});worker.current=w;
       w.onmessage=({data})=>{
         if(!current())return;
         if(data.stage){setMessage(data.stage);return;}
         if(data.error){finish('Import error: '+data.error);return;}
         if(!unchanged()){finish('Model changed during import; source not applied. Reopen source to replace current model.');return;}
-        try{const r=useSketchStore.getState().applyStagedImport(data.result);
-          finish(r.summary.records+' source records / '+r.summary.branches+' branches; '+r.summary.represented+' represented; '+r.summary.unrepresented+' retained without geometry; '+r.summary.unresolvedLinks+' unresolved links; '+r.summary.supportRecords+' supports; '+r.summary.supportTopology.attachedInterior+' exact interior attachments');}
+        try{const r=useSketchStore.getState().applySourceImport(data.result);useAppStore.getState().consumeSourceOrientation(nextSourceOrientation);
+          if(data.conversion){finish('Converted ACCDB to UXML: '+r.segments.length+' spans, '+Object.keys(r.nodes).length+' nodes, '+data.conversion.restraintRows+' source restraint rows. Review in Support Mapper before solving.');return;}
+          if(r.summary.sourceFormat==='uxml'){finish('Imported '+r.segments.length+' UXML pieces; '+r.diagnostics.length+' notes');return;}
+          if(r.summary.sourceFormat==='pcf'){finish('Imported '+r.segments.length+' PCF pieces; '+r.summary.unrepresented+' source records without a segment or support attachment');return;}
+          finish(r.summary.records+' source records / '+r.summary.branches+' branches; '+r.summary.represented+' represented; '+r.summary.unrepresented+' retained without geometry; '+r.summary.unresolvedLinks+' unresolved links; '+r.summary.supportRecords+' supports; '+r.summary.supportTopology.attachedInterior+' exact interior attachments; '+formatStagedSupportCounts(r.summary.supportRecognition));}
         catch(error){finish('Import error: '+error.message);}
       };
-      w.onerror=e=>finish('Import worker error: '+e.message);w.onmessageerror=()=>finish('Import worker response could not be decoded.');w.postMessage({file});
+      w.onerror=e=>finish('Import worker error: '+e.message);w.onmessageerror=()=>finish('Import worker response could not be decoded.');w.postMessage({file,verticalAxis:projectFrame.upAxis,orientation:nextSourceOrientation});
     }catch(err){finish('Import error: '+err.message);}
   };
-  return <div className="space-y-1"><label className="ws-btn ws-btn-sm w-full cursor-pointer">Import UXML / staged JSON<input data-testid="sketcher-source-import" type="file" accept=".uxml,.xml,.json" className="hidden" onChange={load}/></label>{busy&&<button className="ws-btn ws-btn-sm" onClick={cancel}>Cancel import</button>}<div data-testid="sketcher-import-summary" role="status" className="text-xs text-slate-300">{message}</div></div>;
+  const exportUxml=async(createFile)=>{
+    const {exportEditedUxml}=await import('./adapters/exportEditedUxml.js');
+    const {sourceModel,nodes,segments}=useSketchStore.getState();
+    const decisions=Object.entries(sourceModel?.supportMapping?.decisions??{})
+      .map(([sourceId,d])=>({sourceId,action:d.action}));
+    const context={format:'UXML',coordinateBasis:'Original source axes; edited anchors in mm',
+      notWritten:['Support Mapper rules and decisions','3D Calc inputs and results','Project settings'],
+      supportDecisionsNotWritten:decisions};
+    let report;
+    try{
+      const {text, ...changes}=exportEditedUxml({sourceModel,nodes,segments});
+      report={...context,status:'ready',...changes};
+      if(createFile)downloadTextFile('sketcher-edited.uxml',text,'application/xml');
+      setMessage((createFile?'Exported UXML: ':'UXML check: ')+changes.changedComponents+' pipe section edits and '+changes.changedNodes+' node position edits. Support Mapper decisions remain in the native project.');
+    }catch(err){
+      report={...context,status:'not-exportable',reason:err.message};
+      setMessage('UXML export not saved: '+err.message);
+    }
+    setAudit({sourceModel,nodes,segments,report});
+  };
+  return <div className="space-y-1"><label className="ws-btn ws-btn-sm w-full cursor-pointer">Import PCF / staged JSON / UXML{localAccdb?' / ACCDB':''}<input data-testid="sketcher-source-import" type="file" accept={'.pcf,.uxml,.xml,.json'+(localAccdb?',.accdb':'')} className="hidden" onChange={load}/></label>{uxmlLoaded&&<><UxmlSupportLocator/><button type="button" className="ws-btn ws-btn-sm w-full" onClick={()=>exportUxml(true)} disabled={busy} title="Export pipe OD, wall and supported straight-run position edits">Export UXML</button>
+    <button type="button" className="ws-btn ws-btn-sm w-full" disabled={busy} onClick={()=>exportUxml(false)}>Check UXML export</button></>}
+    {sourceFormat&&<details className="text-xs text-slate-300"><summary className="cursor-pointer">What gets saved?</summary>
+      <p>Sketcher Save preserves the editable drawing, source evidence, review decisions and project settings.</p>
+      {uxmlLoaded?<p>UXML writes pipe OD/wall and supported straight-run moves only. It retains original restraint records; it does not apply Support Mapper decisions, bend/tee moves or topology edits.</p>
+        :<p>There is no edited {sourceFormat==='pcf'?'PCF':'staged JSON'} export here. Use Sketcher Save to keep the editable drawing and source records.</p>}
+    </details>}
+    {auditCurrent&&<div className="space-y-1 text-xs text-slate-300">
+      {audit.report.status==='ready'&&<p>{audit.report.componentChanges.map(c=>c.sourceId).concat(audit.report.anchorChanges.map(a=>a.sourceId)).join(', ')||'No source records changed.'}</p>}
+      <button type="button" className="ws-btn ws-btn-sm w-full" onClick={()=>downloadTextFile('uxml-export-audit.json',JSON.stringify(audit.report,null,2),'application/json')}>Download UXML audit</button>
+    </div>}{busy&&<button className="ws-btn ws-btn-sm" onClick={cancel}>Cancel import</button>}<div data-testid="sketcher-import-summary" role="status" className="text-xs text-slate-300">{message}</div></div>;
+}
+
+function UxmlSupportLocator(){
+  const nodes=useSketchStore(s=>s.nodes),selected=useSketchStore(s=>s.selectedNodeId);
+  const stations=useMemo(()=>Object.entries(nodes).flatMap(([id,n])=>{
+    const rows=n.meta?.uxmlSupportRecords;
+    return rows?.length?[{id,label:rows.map(r=>r.name||r.componentId).join(' / ')+' ('+id+')'}]:[];
+  }),[nodes]);
+  if(!stations.length)return null;
+  return <label className="grid gap-1 text-xs">
+    <span>Find UXML support</span>
+    <select className="ws-input w-full" value={stations.some(s=>s.id===selected)?selected:''} onChange={e=>{
+      const id=e.target.value||null;
+      useSketchStore.setState({activeTool:'select',selectedNodeId:id,selectedSegmentId:null,selectedItems:{nodes:[],segments:[]},snapNodeId:null});
+    }}>
+      <option value="">Select support station</option>
+      {stations.map(({id,label})=><option key={id} value={id}>{label}</option>)}
+    </select>
+  </label>;
 }

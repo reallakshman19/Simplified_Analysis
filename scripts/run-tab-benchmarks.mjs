@@ -326,16 +326,12 @@ function evaluateSettingsUnits() {
 }
 
 function evaluateSettingsState() {
-  const storeSource = readText('src/store/appStore.js');
-  const settingsSource = readText('src/settings/SettingsTab.jsx');
+  const workflow = 'e2e/settings-persistence.spec.js';
+  const run = runPlaywrightQualification(workflow);
   return evidence(
-    { sources: ['src/store/appStore.js', 'src/settings/SettingsTab.jsx'] },
-    { editsMarkStale: true, settingsOnlyPersistence: true, staleBannerVisible: true },
-    {
-      editsMarkStale: storeSource.includes('resultsStale: true'),
-      settingsOnlyPersistence: storeSource.includes('partialize: (state) => ({ engineeringDefaults: state.engineeringDefaults })'),
-      staleBannerVisible: settingsSource.includes('settings-results-stale-banner'),
-    },
+    { workflow, testFileSemanticHash: semanticHash(readText(workflow).replaceAll('\r\n', '\n')) },
+    { exitCode: 0 },
+    { exitCode: run.exitCode },
     null,
   );
 }
@@ -415,11 +411,11 @@ function runNodeScript(script) {
   return { script, exitCode: run.status ?? 1 };
 }
 
-function runPlaywrightQualification() {
+function runPlaywrightQualification(workflow = 'e2e/simplified-nine-tab-qualification.spec.js') {
   const script = 'scripts/run-playwright.mjs';
   const run = spawnSync(process.execPath, [
     script,
-    'e2e/simplified-nine-tab-qualification.spec.js',
+    workflow,
     '--project=chromium',
     '--reporter=line',
     '--workers=1',
@@ -428,6 +424,7 @@ function runPlaywrightQualification() {
     encoding: 'utf8',
     env: { ...process.env, PLAYWRIGHT_BROWSERS_PATH: '0' },
   });
+  if (run.status !== 0) console.error(workflow, run.error?.message ?? '', run.stdout, run.stderr);
   return { script, exitCode: run.status ?? 1 };
 }
 

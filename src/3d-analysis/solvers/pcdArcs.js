@@ -14,6 +14,8 @@
  *   when the two pipes differ in size, when the OD is not a standard NPS, or when a leg is too short
  *   for the cut-backs at both its ends. Three or more pipes (a tee) keep the chord too.
  */
+import {segmentMass} from './segmentMass.js';
+
 const MM_PER_IN = 25.4;
 const STRAIGHT_RAD = Math.PI / 180; // a turn under 1 degree is a straight run
 const NPS_BY_OD_IN = [[0.84, 0.5], [1.05, 0.75], [1.315, 1], [1.66, 1.25], [1.9, 1.5], [2.375, 2], [2.875, 2.5], [3.5, 3], [4, 3.5], [4.5, 4], [5.563, 5], [6.625, 6], [8.625, 8], [10.75, 10], [12.75, 12]];
@@ -51,7 +53,7 @@ export function appDElbow(pipe, R) {
  * @param {object} options keep: Set of node ids that must stay corners; fitting: model fittingData by segment id
  * @returns {{geometry, corners: Map<string, string[]>, notes: string[]}} corners: corner id -> its two cut points
  */
-export function elbowArcs(geometry, { keep = new Set(), fitting = {} } = {}) {
+export function elbowArcs(geometry, { keep = new Set(), fitting = {}, sourceElbows = null, installationF, preserveVerifiedSubMillimetreSpans = false } = {}) {
   const at = new Map(geometry.nodes.map((n) => [n.id, [n.x, n.y, n.z]]));
   const lengthOf = (s) => norm(sub(at.get(s.endNodeId), at.get(s.startNodeId)));
   const ends = new Map();
@@ -63,21 +65,35 @@ export function elbowArcs(geometry, { keep = new Set(), fitting = {} } = {}) {
     const theta = Math.PI - Math.acos(Math.max(-1, Math.min(1, dot(u1, u2))));
     if (theta < STRAIGHT_RAD) continue;
     const [a, b] = list.map((x) => x.s.meta.pipe);
-    const nps = npsOfOd(a.od_mm), R = longRadiusMm(nps);
+    const [m1,m2]=list.map(({s})=>s.meta);
+    const processMismatch=(m1.sourceProcess||m2.sourceProcess)&&[
+      [m1.tOperate,m2.tOperate],[m1.pressure?.internalMPa,m2.pressure?.internalMPa],
+      [m1.sourceCorrosionMm,m2.sourceCorrosionMm],[list[0].s.material,list[1].s.material],
+    ].some(([x,y])=>x!==y);
+    const source=sourceElbows?.get(c);
+    const witness=source?.length===1?declaredElbow(source[0],p,u1,u2,theta,a,b,installationF):null;
+    const nps = npsOfOd(a.od_mm), R = sourceElbows?witness?.radius:longRadiusMm(nps);
     let why = null;
     if (keep.has(c)) why = 'a support, a movement or a point mass sits on the corner';
     else if (Math.abs(a.od_mm - b.od_mm) > 0.01 || Math.abs(a.wall_mm - b.wall_mm) > 0.01) why = 'the two pipes differ in size';
+    else if(sourceElbows&&!witness)why=source?.length?'the declared elbow tangents, section or process do not match this route':'there is no declared source elbow at this corner';
+    else if(!witness&&processMismatch) why='the two members have different imported process inputs; the arc load cannot be assigned without its own source values';
     else if (!R) why = `OD ${a.od_mm} mm is not a standard NPS`;
     if (why) { notes.push(`Corner ${c}: ${why}, so it stays a sharp corner (chord).`); continue; }
-    plan.push({ c, p, list, u1, u2, theta, R, T: R * Math.tan(theta / 2) });
+    plan.push({ c, p, list, u1, u2, theta, R, T: R * Math.tan(theta / 2), witness });
   }
-  const cut = new Map();
-  for (const k of plan) for (const { s } of k.list) cut.set(s.id, (cut.get(s.id) || 0) + k.T);
+  const cut = new Map(), inferred = new Set();
+  for (const k of plan) for (const { s } of k.list) {
+    cut.set(s.id, (cut.get(s.id) || 0) + k.T);
+    if(!k.witness)inferred.add(s.id);
+  }
   const nodes = [...geometry.nodes], segs = new Map(geometry.segments.map((s) => [s.id, { ...s }])), corners = new Map(), arcs = [];
   const rate = new Map(geometry.segments.map((s) => [s.id, (Number(s.meta.massKg) || 0) / lengthOf(s)]));
   for (const k of plan) {
-    if (k.list.some(({ s }) => cut.get(s.id) > lengthOf(s) - 1)) { notes.push(`Corner ${k.c}: a leg is too short for the elbow, so it stays a sharp corner (chord).`); continue; }
-    const p1 = add(k.p, mul(k.u1, k.T)), p2 = add(k.p, mul(k.u2, k.T));
+    // A declared tangent may leave a real sub-mm straight span. Do not use
+    // the legacy drafting allowance to erase it; still reject overlap/coincidence.
+    if (k.list.some(({ s }) => lengthOf(s)-cut.get(s.id) <= (inferred.has(s.id)?1:preserveVerifiedSubMillimetreSpans?1e-6:0.01))) { notes.push(`Corner ${k.c}: a leg is too short for the elbow, so it stays a sharp corner (chord).`); continue; }
+    const [p1,p2]=k.witness?.tangents??[add(k.p,mul(k.u1,k.T)),add(k.p,mul(k.u2,k.T))];
     const ids = [`${k.c}~e1`, `${k.c}~e2`];
     [p1, p2].forEach(([x, y, z], j) => nodes.push({ id: ids[j], x, y, z, meta: { sketcherSupport: { restraint: {} }, massKg: 0 } }));
     k.list.forEach(({ s }, j) => { const g = segs.get(s.id); if (g.startNodeId === k.c) g.startNodeId = ids[j]; else g.endNodeId = ids[j]; });
@@ -89,14 +105,21 @@ export function elbowArcs(geometry, { keep = new Set(), fitting = {} } = {}) {
     const deg = (k.theta * 180) / Math.PI;
     arcs.push({
       id: `${k.c}~elbow`, type: 'ELBOW', startNodeId: ids[0], endNodeId: ids[1],
+      ...((k.witness?.material??k.list[0].s.material)?{material:k.witness?.material??k.list[0].s.material}:{}),
       meta: {
         ...k.list[0].s.meta, massKg: (rate.get(k.list[0].s.id) + rate.get(k.list[1].s.id)) * k.T,
+        ...(k.witness?.meta??{}),
         arc: { centerMm: center, normal, sweepRad: k.theta },
         bendFactors: { method: 'B31_3_APP_D_LR_ELBOW', source: ELBOW_K_SOURCE, h: f.h, flexibilityInPlane: f.k, flexibilityOutOfPlane: f.k, sifInPlane: sif.i_i, sifOutOfPlane: sif.i_o },
         elbow: {
           corner: k.c, radius_mm: k.R, angle_deg: deg, k: f.k, ...sif,
-          source: row ? 'B31.3 App D SIF from the model fitting data, on the elbow arc' : 'B31.3 App D SIF of an assumed B16.9 long-radius elbow, on the elbow arc',
-          note: `LR elbow R ${Math.round(k.R)} mm, ${deg.toFixed(0)}°, k = ${f.k.toFixed(2)}, i = ${sif.i_i.toFixed(2)} / ${sif.i_o.toFixed(2)}${row ? ' (model row)' : ''}`,
+          ...(row?{explicitSif:true}:{}),
+          ...(k.witness?{sourceElbowId:k.witness.sourceId}:{}),
+          ...(k.witness?.sourceBendEnds?{sourceBendEnds:k.witness.sourceBendEnds}:{}),
+          ...(k.witness?.sourceSifChecked?{sourceSifChecked:true}:{}),
+          ...(k.witness?.attachedSif?{attachedSif:k.witness.attachedSif}:{}),
+          source: k.witness?'UXML tangent geometry; App D factors unless supplied in the fitting row':row ? 'B31.3 App D SIF from the model fitting data, on the elbow arc' : 'B31.3 App D SIF of an assumed B16.9 long-radius elbow, on the elbow arc',
+          note: `${k.witness?k.witness.sourceId:'LR elbow'} R ${Math.round(k.R)} mm, ${deg.toFixed(0)}°, k = ${f.k.toFixed(2)}, i = ${sif.i_i.toFixed(2)} / ${sif.i_o.toFixed(2)}${row ? ' (model row)' : ''}`,
         },
       },
     });
@@ -107,4 +130,38 @@ export function elbowArcs(geometry, { keep = new Set(), fitting = {} } = {}) {
   const segments = [...segs.values()].map((s) => ({ ...s, meta: { ...s.meta, massKg: rate.get(s.id) * norm(sub(pos.get(s.endNodeId), pos.get(s.startNodeId))) } }));
   const used = new Set([...segments, ...arcs].flatMap((s) => [s.startNodeId, s.endNodeId]));
   return { geometry: { ...geometry, nodes: nodes.filter((n) => used.has(n.id) || !corners.has(n.id)), segments: [...segments, ...arcs] }, corners, notes };
+}
+
+/** Recover a circular bend only when the source's two tangent points fit
+ * the live, straight incoming and outgoing runs. No nearest-port conversion. */
+function declaredElbow(source,corner,u1,u2,theta,a,b,installationF){
+  const tol=0.01,angle=Math.tan(theta/2),pipe=source.pipe??{},p=source.process??{};
+  if(!source.tangents?.every(t=>t?.length===3&&t.every(Number.isFinite))||
+    !source.corner?.every(Number.isFinite)||norm(sub(source.corner,corner))>tol||
+    !(pipe.od_mm>2*pipe.wall_mm&&pipe.wall_mm>0&&a.od_mm>0&&b.od_mm>0)||
+    Math.abs(pipe.od_mm-a.od_mm)>tol||Math.abs(pipe.od_mm-b.od_mm)>tol||
+    Math.abs(pipe.wall_mm-a.wall_mm)>tol||Math.abs(pipe.wall_mm-b.wall_mm)>tol||
+    !(angle>0)||!Number.isFinite(angle)||!Number.isFinite(installationF)||
+    !pipe.material||!Number.isFinite(p.temperature_C)||p.temperature_C<=-273.15||
+    !Number.isFinite(p.pressure_MPa)||p.pressure_MPa<0)return null;
+  const to=(t,v)=>{
+    const delta=sub(t,corner),length=dot(delta,v);
+    return length>tol&&norm(sub(delta,mul(v,length)))<=tol?length:null;
+  };
+  let [t1,t2]=source.tangents,T1=to(t1,u1),T2=to(t2,u2);
+  if(T1===null||T2===null){[t1,t2]=[t2,t1];T1=to(t1,u1);T2=to(t2,u2);}
+  if(T1===null||T2===null||Math.abs(T1-T2)>tol)return null;
+  const radius=(T1+T2)/(2*angle);
+  if(!(radius>pipe.od_mm/2))return null;
+  // Reuse the known tube/contents/insulation mass along the physical arc.
+  // There is no discrete added body mass for this explicitly tubular elbow.
+  const mass=segmentMass({type:'PIPE',pipe:{...pipe,materialDensity_kg_m3:p.metalDensity_kg_m3},
+    length_mm:radius*theta,contents:{fluidDensity_kg_m3:p.fluidDensity_kg_m3},
+    insulation:{thickness_mm:p.insulation_mm,density_kg_m3:p.insulationDensity_kg_m3}});
+  if(mass.incomplete)return null;
+  return {radius,tangents:[t1,t2],sourceId:source.sourceId,sourceBendEnds:source.sourceBendEnds,sourceSifChecked:source.sourceSifChecked,attachedSif:source.attachedSif,material:pipe.material,meta:{
+    pipe,massKg:mass.knownMass_kg,tOperate:p.temperature_C*9/5+32,tInstall:installationF,sourceProcess:p,
+    pressure:{internalMPa:p.pressure_MPa,axialBasis:'CLOSED_END_EXTENSION'},
+    sourceCorrosionMm:p.corrosion_mm,
+  }};
 }

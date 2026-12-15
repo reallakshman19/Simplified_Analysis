@@ -14,8 +14,28 @@
  */
 import { fromUxmlXml } from '../../pcd/pcdApi.js';
 import { resolvePipeDimensions, npsToDn } from '../pipeSchedules.js';
+import { readUxmlSupportEvidence } from './uxmlSupportEvidence.js';
 import { uxmlSupport } from './uxmlSupports.js';
+import {uxmlProcessProperties} from './uxmlProcess.js';
+import {uxmlStiffness} from './uxmlStiffness.js';
 
+// Preserve a co-located source junction declaration; do not apply an isolated
+// elbow SIF at this station. No output stress values are used.
+function checkedAccdbSif(component,at){
+  const a=component.rawAttributes??{};
+  if(typeof a['ACCDB-SHA256']!=='string'||!/^[a-f0-9]{64}$/iu.test(a['ACCDB-SHA256']))return null;
+  let source;
+  try{source=JSON.parse(a['ACCDB-SOURCE-RECORD']);}catch{return null;}
+  if(typeof source?.accdbElementId!=='string'||component.id!=='BEND-'+source.accdbElementId||
+    source.toNodeId!==at||!Array.isArray(source.childFeatures))return null;
+  const rows=source.childFeatures.filter(x=>x.kind==='SIF'&&String(x.rawAttributes?.NODE)===at);
+  let ends=null;
+  try{ends=JSON.parse(a['ACCDB-BEND-ENDS']);}catch{/* Older project or unknown end conditions. */}
+  const verified=ends?.pointer===source.rawAttributes?.BEND_PTR&&Number.isInteger(ends?.pointer)&&ends.pointer>0&&
+    [0,1,2].includes(ends.count)&&(ends.explicitK===null||Number.isFinite(ends.explicitK)&&ends.explicitK>0);
+  return {sourceSifChecked:true,...(rows.length?{attachedSif:{node:at,types:rows.map(x=>x.rawAttributes.TYPE)}}:{}),
+    ...(verified?{sourceBendEnds:{pointer:ends.pointer,count:ends.count,explicitK:ends.explicitK}}:{})};
+}
 const TOL_MM = 1;
 const SCALE = { MM: 1, CM: 10, M: 1000, IN: 25.4, INCH: 25.4, FT: 304.8 };
 const ELBOWS = new Set(['ELBOW', 'BEND']);
@@ -44,10 +64,19 @@ function section(component, units, notes) {
   const bore = Number(component.bore ?? attrs.SIZE);
   const dn = !(bore > 0) ? null : boreUnit.startsWith('IN') ? npsToDn(bore) : bore;
   const schedule = String(attrs.SCHEDULE || attrs.schedule || '').trim();
-  if (!schedule) notes.missingSchedule.add(component.id);
+  // LFEA's source-backed order: explicit physical dimensions are already
+  // millimetres and take precedence over the bore/schedule table.
+  const physical = component.derived?.engineeringGeometry || {};
+  const explicitOd = physical.odMm ?? attrs['OUTSIDE-DIAMETER'];
+  const explicitWall = physical.wallThicknessMm ?? attrs['WALL-THICKNESS'];
+  const hasBoth = explicitOd != null && explicitWall != null;
+  if (!schedule && !hasBoth) notes.missingSchedule.add(component.id);
   const r = dn ? resolvePipeDimensions(dn, schedule || 'STD') : null;
-  if (!r?.od || !r?.wt) notes.missingSize.add(component.id);
-  return { dn_mm: dn, nps: r?.nps ?? null, schedule: schedule || 'STD', od_mm: r?.od ?? null, wall_mm: r?.wt ?? null, material: attrs.MATERIAL || null };
+  const dimension = (value, fallback) => value == null ? fallback ?? null : Number(value) > 0 && Number.isFinite(Number(value)) ? Number(value) : null;
+  const od = dimension(explicitOd,r?.od), wall = dimension(explicitWall,r?.wt);
+  const valid = od && wall && wall * 2 < od;
+  if (!valid) notes.missingSize.add(component.id);
+  return { dn_mm: dn, nps: r?.nps ?? null, schedule: schedule || (hasBoth ? null : 'STD'), od_mm: valid ? od : null, wall_mm: valid ? wall : null, material: attrs.MATERIAL || null };
 }
 
 /**
@@ -55,9 +84,9 @@ function section(component, units, notes) {
  * @param {{ verticalAxis?: 'X'|'Y'|'Z' }} options
  * @returns {{ geometry: object, supportExtras: Record<string, { gap_mm: number }>, notes: string[] }}
  */
-export function uxmlToCanonical(text, { verticalAxis = 'Z' } = {}) {
+export function uxmlToCanonical(text, { verticalAxis = 'Z', graph: parsedGraph } = {}) {
   const clean = String(text || '').replace(/^\uFEFF/, '').replace(/^\s*<\?xml[^>]*\?>\s*/i, '').trim();
-  const graph = fromUxmlXml(clean);
+  const graph = parsedGraph ?? fromUxmlXml(clean);
   const unitKey = String(graph.units?.coordinates || 'MM').toUpperCase();
   const scale = SCALE[unitKey];
   if (!scale) throw new Error(`UXML coordinates are in "${unitKey}", which 3D Calc does not read (mm, cm, m, in, ft).`);
@@ -71,6 +100,31 @@ export function uxmlToCanonical(text, { verticalAxis = 'Z' } = {}) {
     points.get(a.componentId)[a.role] = p;
   }
   const byId = new Map((graph.components || []).map((c) => [c.id, c]));
+  const declaredNodeById = new Map();
+  const rawTopology = (c) => c.rawAttributes?.['ENGINEERING-TOPOLOGY'];
+  const explicitTopology = [...byId.values()].some(c => rawTopology(c) != null);
+  const topology = new Map();
+  if (explicitTopology) for (const c of byId.values()) {
+    const type = String(c.type).toUpperCase();
+    if (SKIP.has(type) && type !== 'SUPPORT') continue;
+    let record;
+    try { record = JSON.parse(rawTopology(c)); } catch { throw Error(c.id+': invalid or missing explicit topology record.'); }
+    const expected = type==='SUPPORT'?'SUPPORT':ELBOWS.has(type)?'ELBOW':'SPAN';
+    const keys=expected==='SPAN'?[['i','EP1'],['j','EP2']]:[['at',expected==='SUPPORT'?'SUPPORT_POINT':'CP']];
+    if(record?.schema!=='uxml-source-node-ids/v1'||record.kind!==expected)
+      throw Error(c.id+': explicit topology role does not match its component.');
+    for(const [key,role] of keys){
+      const id=record[key], p=points.get(c.id)?.[role];
+      if(typeof id!=='string'||!/^[A-Za-z0-9_.:-]{1,96}$/.test(id)||!p)
+        throw Error(c.id+': missing valid '+role+' source node.');
+      const known=declaredNodeById.get(id);
+      if(known&&dist(known,p)>1e-6)throw Error(c.id+': conflicting coordinates for source node '+id+'.');
+      if(!known)declaredNodeById.set(id,p);
+    }
+    if(expected==='SPAN'&&(record.i===record.j||dist(points.get(c.id).EP1,points.get(c.id).EP2)<=1e-6))
+      throw Error(c.id+': exact route has a zero-length or repeated-node span; no geometry was inferred.');
+    topology.set(c.id,record);
+  }
   const supportOf = new Map((graph.supports || []).map((s) => [s.componentId, s]));
   const sections = new Map();
   const sectionOf = (c) => { if (!sections.has(c.id)) sections.set(c.id, section(c, graph.units, notes)); return sections.get(c.id); };
@@ -79,18 +133,35 @@ export function uxmlToCanonical(text, { verticalAxis = 'Z' } = {}) {
   const pieces = [];
   const piece = (a, b, c, type) => { if (dist(a, b) > TOL_MM) pieces.push({ a, b, comp: c, type, cuts: [0, 1], overlays: [] }); };
   const pipes = (graph.components || []).filter((c) => c.type === 'PIPE');
-  for (const c of pipes) { const p = points.get(c.id) || {}; if (p.EP1 && p.EP2) piece(p.EP1, p.EP2, c, 'PIPE'); }
+  for (const c of pipes) {
+    const p = points.get(c.id) || {};
+    if(!explicitTopology && p.EP1 && p.EP2) piece(p.EP1, p.EP2, c, 'PIPE');
+  }
   const pipePieces = [...pieces];
   const host = (p) => { for (const pc of pipePieces) { const t = onPiece(p, pc.a, pc.b); if (t !== null) return { pc, t }; } return null; };
   const isPipeEnd = (p) => pipePieces.some((pc) => dist(p, pc.a) <= TOL_MM || dist(p, pc.b) <= TOL_MM);
   const cut = (p, roles = []) => { const h = host(p); if (h) h.pc.cuts.push(h.t); if (roles.length) roleAt.push({ p, roles }); return h; };
-  const roleAt = [];
+  const roleAt = [],overlaidElbows=[];
   const supportPoints = [];
 
   for (const c of graph.components || []) {
-    if (c.type === 'PIPE') continue;
+    if (!explicitTopology && c.type === 'PIPE') continue;
     const p = points.get(c.id) || {};
     const type = String(c.type || 'UNKNOWN').toUpperCase();
+    if (explicitTopology && topology.has(c.id)) {
+      const t=topology.get(c.id);
+      if(t.kind==='SPAN'){
+        pieces.push({a:p.EP1,b:p.EP2,comp:c,type,cuts:[0,1],overlays:[],sourceNodes:[t.i,t.j]});
+      } else if(t.kind==='SUPPORT'){
+        supportPoints.push({c,at:p.SUPPORT_POINT,sourceAt:t.at});
+      } else {
+        if(!p.EP1||!p.EP2)throw Error(c.id+': explicit elbow has missing tangent points.');
+        const size=sectionOf(c);
+        overlaidElbows.push({sourceId:c.id,sourceAt:t.at,corner:p.CP,tangents:[p.EP1,p.EP2],...checkedAccdbSif(c,t.at),
+          pipe:{od_mm:size.od_mm,wall_mm:size.wall_mm,material:size.material},process:uxmlProcessProperties(c,false).properties.sourceProcess??null});
+      }
+      continue;
+    }
     if (type === 'SUPPORT') {
       const at = p.SUPPORT_POINT || p.CP || Object.values(p)[0];
       if (at) supportPoints.push({ c, at });
@@ -98,7 +169,16 @@ export function uxmlToCanonical(text, { verticalAxis = 'Z' } = {}) {
     }
     if (SKIP.has(type)) { notes.unused.set(type, (notes.unused.get(type) || 0) + 1); continue; }
     if (ELBOWS.has(type)) {
-      if (p.CP && isPipeEnd(p.CP)) { notes.overlaidElbows += 1; continue; }
+      if (p.CP && isPipeEnd(p.CP)) {
+        notes.overlaidElbows += 1;
+        if(p.EP1&&p.EP2){
+          const size=sectionOf(c);
+          overlaidElbows.push({sourceId:c.id,corner:p.CP,tangents:[p.EP1,p.EP2],
+            pipe:{od_mm:size.od_mm,wall_mm:size.wall_mm,material:size.material},
+            process:uxmlProcessProperties(c,false).properties.sourceProcess??null});
+        }
+        continue;
+      }
       if (p.EP1 && p.EP2 && p.CP) { piece(p.EP1, p.CP, c, 'ELBOW'); piece(p.CP, p.EP2, c, 'ELBOW'); roleAt.push({ p: p.CP, roles: ['centre-point'] }); continue; }
     }
     if (TEES.has(type) && p.CP) {
@@ -121,11 +201,19 @@ export function uxmlToCanonical(text, { verticalAxis = 'Z' } = {}) {
     }
     notes.unused.set(type, (notes.unused.get(type) || 0) + 1);
   }
-  for (const s of supportPoints) s.host = cut(s.at);
+  if(!explicitTopology)for (const s of supportPoints) s.host = cut(s.at);
 
   // 2. Nodes: points closer than TOL_MM are one node.
   const nodes = [];
-  const nodeAt = (p) => {
+  const explicitNodes = new Map();
+  const nodeAt = (p, sourceId) => {
+    if(sourceId!==undefined){
+      if(!explicitNodes.has(sourceId)){
+        const n={id:'N:'+sourceId,p:declaredNodeById.get(sourceId),roles:new Set(),support:null};
+        explicitNodes.set(sourceId,n);nodes.push(n);
+      }
+      return explicitNodes.get(sourceId);
+    }
     for (const n of nodes) if (dist(n.p, p) <= TOL_MM) return n;
     const n = { id: `U${nodes.length + 1}`, p: p.map((x) => Math.round(x * 1e6) / 1e6), roles: new Set(), support: null };
     nodes.push(n);
@@ -136,11 +224,11 @@ export function uxmlToCanonical(text, { verticalAxis = 'Z' } = {}) {
     const ts = [...new Set(pc.cuts.map((t) => Math.round(t * 1e9) / 1e9))].sort((x, y) => x - y);
     for (let i = 1; i < ts.length; i += 1) {
       const a = lerp(pc.a, pc.b, ts[i - 1]), b = lerp(pc.a, pc.b, ts[i]);
-      if (dist(a, b) <= TOL_MM) continue;
+      if (!pc.sourceNodes && dist(a, b) <= TOL_MM) continue;
       const mid = (ts[i - 1] + ts[i]) / 2, over = pc.overlays.find((o) => mid > o.t0 && mid < o.t1);
       const comp = over?.comp ?? pc.comp, type = over?.type ?? pc.type;
       const s = sectionOf(comp.type === 'PIPE' || !over ? pc.comp : comp);
-      const n1 = nodeAt(a), n2 = nodeAt(b);
+      const n1 = nodeAt(a,pc.sourceNodes?.[0]), n2 = nodeAt(b,pc.sourceNodes?.[1]);
       if (n1 === n2) continue;
       const count = segments.filter((x) => x.sourceComponentId === comp.id).length;
       segments.push({
@@ -150,19 +238,58 @@ export function uxmlToCanonical(text, { verticalAxis = 'Z' } = {}) {
       });
     }
   }
+  const pieceCounts=new Map();
+  for(const s of segments)pieceCounts.set(s.sourceComponentId,(pieceCounts.get(s.sourceComponentId)??0)+1);
+  const sourceNodes=new Map(nodes.map(n=>[n.id,n.p]));
+  const processByComponent=new Map();
+  for(const s of segments){
+    const id=s.sourceComponentId;
+    const component=byId.get(id);
+    const result=uxmlStiffness(component,s,pieceCounts.get(id),dist(sourceNodes.get(s.startNodeId),sourceNodes.get(s.endNodeId)),topology.get(id));
+    if(!processByComponent.has(id)){
+      const parsed=uxmlProcessProperties(component,pieceCounts.get(id)===1,result?.value?.rigid,topology.get(id));
+      processByComponent.set(id,parsed.properties);
+      if(parsed.bad.length)notes.text.push(id+': source process fields not applied: '+parsed.bad.join(', ')+'.');
+    }
+    Object.assign(s.meta,processByComponent.get(id));
+    const taper=component.derived?.engineeringGeometry?.directedReducer;
+    if(taper){
+      const t=topology.get(component.id);
+      const {outletOdMm:od,outletWallMm:wall}=taper;
+      if(taper.version===1&&taper.source==='CAESAR_ACCDB'&&s.type==='REDUCER-CONCENTRIC'&&pieceCounts.get(component.id)===1&&
+        taper.from===t?.i&&taper.to===t?.j&&['DECLARED','UNIQUE_MATCHING_DOWNSTREAM'].includes(taper.wallBasis)&&
+        Number.isFinite(od)&&Number.isFinite(wall)&&wall>0&&od>2*wall){
+        s.meta.sourceReducer={...taper,sourceId:s.id,startNode:s.startNodeId,endNode:s.endNodeId,
+          inletOdMm:s.meta.od_mm,inletWallMm:s.meta.wall_mm,spanMm:dist(sourceNodes.get(s.startNodeId),sourceNodes.get(s.endNodeId))};
+      }else notes.text.push(component.id+': invalid directed reducer; outlet section not applied.');
+    }
+    if(result?.value)s.meta.sourceStiffness=result.value;
+    else if(result?.warning)notes.text.push(component.id+': '+result.warning);
+  }
   for (const { p, roles } of roleAt) { const n = nodes.find((x) => dist(x.p, p) <= TOL_MM); if (n) roles.forEach((r) => n.roles.add(r)); }
+
+  for(const elbow of overlaidElbows){
+    const n=explicitTopology?explicitNodes.get(elbow.sourceAt):nodes.find(x=>dist(x.p,elbow.corner)<=TOL_MM);
+    if(explicitTopology&&!n)notes.text.push(elbow.sourceId+': referenced source node is not an endpoint of the route.');
+    if(n)(n.uxmlElbows??=[]).push(elbow);
+  }
 
   // 3. Supports on the nodes they cut.
   const supportExtras = {};
+  const sourceRestraints = [];
   const v = String(verticalAxis).toLowerCase();
   for (const s of supportPoints) {
-    const n = nodes.find((x) => dist(x.p, s.at) <= TOL_MM);
-    const name = s.c.name || s.c.id;
+    const n = explicitTopology?explicitNodes.get(s.sourceAt):nodes.find((x) => dist(x.p, s.at) <= TOL_MM);
+    const evidence = readUxmlSupportEvidence(s.c);
+    const name = evidence.name;
+    sourceRestraints.push({...evidence, nodeId: n?.id ?? null});
+    if (n) (n.uxmlSupportRecords ??= []).push(evidence);
+    if (evidence.invalid) notes.text.push(`Support ${name}: invalid ENGINEERING-RESTRAINTS retained for review.`);
     if (!n) { notes.text.push(`Support ${name} is not on the pipe; it was left out.`); continue; }
     if (n.support) { notes.text.push(`Supports ${n.support.name} and ${name} are at one point; ${n.support.name} was kept.`); continue; }
     const axis = s.host ? mainAxis(s.host.pc.a, s.host.pc.b) : null;
     const m = uxmlSupport(s.c, supportOf.get(s.c.id), axis, v);
-    if (m.note) notes.text.push(m.note);
+    if (m.note) notes.text.push(!m.kind && evidence.rows.length ? `Support ${name}: ${evidence.rows.length} source restraint row(s) retained; no solver restraint assigned from those rows.` : m.note);
     n.support = { name, ...m };
     if (m.gap_mm !== null) supportExtras[n.id] = { gap_mm: m.gap_mm };
   }
@@ -173,13 +300,16 @@ export function uxmlToCanonical(text, { verticalAxis = 'Z' } = {}) {
     meta: {
       sketcherType: n.support?.sketcherType ?? (n.roles.has('tee-origin') ? 'tee' : 'free'),
       sourceRoles: [...n.roles],
-      ...(n.support ? { sketcherSupport: { supportType: n.support.sketcherType, supportTag: n.support.name, restraint: n.support.flags }, supportComponentUids: [n.support.name] } : {}),
+      ...(n.uxmlElbows?{uxmlElbows:n.uxmlElbows}:{}),
+      ...(n.uxmlSupportRecords ? {uxmlSupportRecords:n.uxmlSupportRecords} : {}),
+      ...(n.support ? { sketcherSupport: { supportType: n.support.sketcherType, supportTag: n.support.name, restraint: n.support.lineStopOnly?{x:false,y:false,z:false,...n.support.flags}:n.support.flags, ...(n.support.gap_mm!==null?{gap_mm:n.support.gap_mm}:{}) }, supportComponentUids: [n.support.name] } : {}),
     },
   }));
   const out = [];
+  if(explicitTopology)out.push('Explicit source node IDs used. Short spans and distinct nearby points were not merged.');
   if (notes.missingSchedule.size) out.push(`No schedule in the file for ${notes.missingSchedule.size} part(s); STD was used. Check the wall in Properties.`);
   if (notes.missingSize.size) out.push(`No pipe size found for ${notes.missingSize.size} part(s): ${[...notes.missingSize].slice(0, 5).join(', ')}.`);
-  if (notes.overlaidElbows) out.push(`${notes.overlaidElbows} elbow(s) drawn over a pipe corner: 3D Calc makes its own bend at each corner.`);
+  if (notes.overlaidElbows) out.push(`${notes.overlaidElbows} elbow(s) drawn over a pipe corner: tangent evidence retained separately from the straight route.`);
   for (const [type, n] of notes.unused) out.push(`${n} ${type} part(s) not used by 3D Calc.`);
   out.push(...notes.text);
   const geometry = {
@@ -187,5 +317,5 @@ export function uxmlToCanonical(text, { verticalAxis = 'Z' } = {}) {
     nodes: canonicalNodes, segments, diagnostics: [],
     summary: { components: byId.size, nodeCount: canonicalNodes.length, segmentCount: segments.length, supports: canonicalNodes.filter((n) => n.restraint !== 'FREE').length },
   };
-  return { geometry, supportExtras, notes: out };
+  return { geometry, supportExtras, sourceRestraints, notes: out };
 }

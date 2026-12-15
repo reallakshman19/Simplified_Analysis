@@ -1,42 +1,49 @@
-import React, { useState, useEffect } from 'react';
+import React, { useEffect } from 'react';
 import { useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import { useAnalysisStore } from './AnalysisStore';
+import { useViewOptions } from './view/viewOptions.js';
+
+export function MarqueeOverlay() {
+    const rect = useViewOptions((s) => s.marqueeRect);
+    return rect && <div data-testid="3d-calc-marquee-overlay" aria-hidden="true"
+        className="pointer-events-none fixed z-20 border-2 border-dashed border-sky-400 bg-sky-400/20" style={rect} />;
+}
 
 export const MarqueeZoom = () => {
-    const { camera, gl, scene, controls } = useThree();
+    const { camera, gl, scene, controls, invalidate } = useThree();
     const activeTool = useAnalysisStore(s => s.activeTool);
     const setActiveTool = useAnalysisStore(s => s.setActiveTool);
 
-    const [startPoint, setStartPoint] = useState(null);
-    const [currentPoint, setCurrentPoint] = useState(null);
-
     useEffect(() => {
-        if (activeTool !== 'marquee') {
-            setStartPoint(null);
-            setCurrentPoint(null);
-            // Re-enable controls
-            if (controls) controls.enabled = true;
-            return;
-        }
-
-        // Disable orbit controls while using marquee zoom
+        if (activeTool !== 'marquee') return;
+        const setRect = useViewOptions.getState().setMarqueeRect;
+        const wasEnabled = controls?.enabled;
         if (controls) controls.enabled = false;
+        let startPoint = null;
+        const show = (e) => setRect({
+            left: Math.min(startPoint.x, e.clientX), top: Math.min(startPoint.y, e.clientY),
+            width: Math.abs(startPoint.x - e.clientX), height: Math.abs(startPoint.y - e.clientY),
+        });
 
         const handlePointerDown = (e) => {
-            if (e.button !== 0) return; // Only left click
-            setStartPoint({ x: e.clientX, y: e.clientY });
-            setCurrentPoint({ x: e.clientX, y: e.clientY });
+            if (e.button !== 0 || startPoint) return;
+            startPoint = { x: e.clientX, y: e.clientY, pointer: e.pointerId };
+            show(e);
         };
 
         const handlePointerMove = (e) => {
-            if (startPoint) {
-                setCurrentPoint({ x: e.clientX, y: e.clientY });
-            }
+            if (startPoint?.pointer === e.pointerId) show(e);
+        };
+
+        const finishDrag = () => {
+            startPoint = null;
+            setRect(null);
+            setActiveTool('select');
         };
 
         const handlePointerUp = (e) => {
-            if (!startPoint) return;
+            if (!startPoint || startPoint.pointer !== e.pointerId) return;
 
             const endPoint = { x: e.clientX, y: e.clientY };
 
@@ -59,18 +66,12 @@ export const MarqueeZoom = () => {
                 raycaster.setFromCamera(new THREE.Vector2(ndcX, ndcY), camera);
 
                 // Find intersections with all objects in the scene
-                const intersects = raycaster.intersectObjects(scene.children, true);
-
-                let targetPos = new THREE.Vector3();
-
-                if (intersects.length > 0) {
-                    targetPos.copy(intersects[0].point);
-                } else {
-                    // Fallback: ray intersect with a plane passing through controls target
-                    const targetPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0).applyQuaternion(camera.quaternion), 0);
-                    targetPlane.translate(controls ? controls.target : new THREE.Vector3());
-                    raycaster.ray.intersectPlane(targetPlane, targetPos);
-                }
+                const hit = raycaster.intersectObjects(scene.children, true)
+                    .find(({ object }) => object.isInstancedMesh || object.userData.isSegment);
+                const previousTarget = controls?.target ?? new THREE.Vector3();
+                const targetPlane = new THREE.Plane()
+                    .setFromNormalAndCoplanarPoint(camera.getWorldDirection(new THREE.Vector3()), previousTarget);
+                const targetPos = hit?.point ?? raycaster.ray.intersectPlane(targetPlane, new THREE.Vector3());
 
                 if (targetPos) {
                     // Calculate zoom ratio based on the larger dimension of the marquee box
@@ -84,64 +85,42 @@ export const MarqueeZoom = () => {
 
                     if (camera.isPerspectiveCamera) {
                         // Move camera closer along its current direction vector
-                        const dir = new THREE.Vector3().subVectors(camera.position, controls ? controls.target : targetPos).normalize();
-                        const currentDistance = camera.position.distanceTo(controls ? controls.target : targetPos);
-                        const newDistance = currentDistance / zoomRatio;
-
-                        camera.position.copy(targetPos).add(dir.multiplyScalar(newDistance));
+                        const offset = camera.position.clone().sub(previousTarget).divideScalar(zoomRatio);
+                        camera.position.copy(targetPos).add(offset);
                     } else if (camera.isOrthographicCamera) {
                         camera.zoom *= zoomRatio;
                         camera.updateProjectionMatrix();
-                        camera.position.set(targetPos.x, targetPos.y, targetPos.z);
+                        camera.position.add(new THREE.Vector3().subVectors(targetPos, previousTarget));
                     }
 
                     if (controls) {
                         controls.target.copy(targetPos);
                         controls.update();
                     }
+                    invalidate();
                 }
             }
 
-            setStartPoint(null);
-            setCurrentPoint(null);
-            setActiveTool('select'); // Reset to select tool after zooming
+            finishDrag();
         };
 
+        const handlePointerCancel = (e) => {
+            if (startPoint?.pointer === e.pointerId) finishDrag();
+        };
         const canvas = gl.domElement;
         canvas.addEventListener('pointerdown', handlePointerDown);
-        canvas.addEventListener('pointermove', handlePointerMove);
-        window.addEventListener('pointerup', handlePointerUp); // Use window to catch release outside canvas
+        window.addEventListener('pointermove', handlePointerMove);
+        window.addEventListener('pointerup', handlePointerUp);
+        window.addEventListener('pointercancel', handlePointerCancel);
 
         return () => {
             canvas.removeEventListener('pointerdown', handlePointerDown);
-            canvas.removeEventListener('pointermove', handlePointerMove);
+            window.removeEventListener('pointermove', handlePointerMove);
             window.removeEventListener('pointerup', handlePointerUp);
-            if (controls) controls.enabled = true;
+            window.removeEventListener('pointercancel', handlePointerCancel);
+            setRect(null);
+            if (controls) controls.enabled = wasEnabled;
         };
-    }, [activeTool, camera, gl, scene, controls, setActiveTool]);
-
-    if (!startPoint || !currentPoint) return null;
-
-    // Render 2D Marquee Box overlay (in screen space) using HTML or DOM overlay
-    const left = Math.min(startPoint.x, currentPoint.x);
-    const top = Math.min(startPoint.y, currentPoint.y);
-    const width = Math.abs(currentPoint.x - startPoint.x);
-    const height = Math.abs(currentPoint.y - startPoint.y);
-
-    return (
-        <div style={{
-            position: 'fixed',
-            top: 0, left: 0, right: 0, bottom: 0,
-            pointerEvents: 'none',
-            zIndex: 100000
-        }}>
-            <div style={{
-                position: 'fixed',
-                left, top, width, height,
-                border: '2px dashed #38bdf8',
-                backgroundColor: 'rgba(56, 189, 248, 0.2)',
-                boxSizing: 'border-box'
-            }} />
-        </div>
-    );
+    }, [activeTool, camera, gl, scene, controls, setActiveTool, invalidate]);
+    return null;
 };

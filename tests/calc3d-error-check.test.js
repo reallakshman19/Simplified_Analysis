@@ -1,0 +1,126 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { buildErrorCheck } from '../src/3d-analysis/model/errorCheck.js';
+
+function pipe(id, startNode, endNode) {
+  return {
+    id, startNode, endNode, compType: 'PIPE', length_mm: 2540, length_in: 100,
+    od_in: 6.625, wt_in: 0.280, material: 'A106-B', materialDensity_kg_m3: 7850,
+    fluidDensity_kg_m3: 0,
+  };
+}
+
+function model() {
+  return {
+    nodes: {
+      A: { pos: [0, 0, 0], type: 'anchor' },
+      B: { pos: [2540, 0, 0], type: 'elbow' },
+      C: { pos: [2540, 2540, 0], type: 'anchor' },
+    },
+    segments: [pipe('AB', 'A', 'B'), pipe('BC', 'B', 'C')],
+    verticalAxis: 'Z', calcMethod: 'PER_LEG', supportLoadMethod: 'THREE_MOMENT',
+    params: { E_psi: 28e6, alpha_in_in_F: 6.5e-6, deltaT_F: 300 },
+  };
+}
+
+function freezeTree(value) {
+  if (value && typeof value === 'object') {
+    for (const child of Object.values(value)) freezeTree(child);
+    Object.freeze(value);
+  }
+  return value;
+}
+
+const groupsFor = (report, code) => report.groups.filter(group => group.code === code);
+
+test('3D Calc error check reads an anchored L-bend without solving or altering inputs', () => {
+  const state = freezeTree(model());
+  const snapshot = structuredClone(state);
+  const result = buildErrorCheck(state);
+
+  assert.deepEqual(result.model, { nodes: 3, members: 2, systems: 1, activeRestraints: 2 });
+  assert.deepEqual(result.totals, { error: 0, warning: 0, info: 0 });
+  assert.equal(result.runStatus, 'Not run');
+  assert.deepEqual(state, snapshot);
+});
+
+test('a wall as thick as the pipe radius identifies the affected member', () => {
+  const state = model();
+  state.segments[1].wt_in = 3.3125;
+  const result = buildErrorCheck(state);
+  const [group] = groupsFor(result, 'GC3D_INVALID_PIPE_SECTION');
+
+  assert.equal(result.totals.error, 1);
+  assert.equal(group.level, 'error');
+  assert.equal(group.stage, 'Model');
+  assert.equal(group.category, 'Sections & materials');
+  assert.deepEqual(group.findings.map(finding => finding.location), [{ kind: 'segment', id: 'BC' }]);
+  assert.equal(group.findings[0].evidence.wt_in, 3.3125);
+});
+
+test('two member-bearing systems and an isolated node get different findings', () => {
+  const state = model();
+  state.nodes.D = { pos: [0, 5080, 0], type: 'free' };
+  state.nodes.E = { pos: [2540, 5080, 0], type: 'free' };
+  state.nodes.F = { pos: [0, 7620, 0], type: 'anchor' };
+  state.segments.push(pipe('DE', 'D', 'E'));
+  const result = buildErrorCheck(state);
+
+  assert.deepEqual(result.model, { nodes: 6, members: 3, systems: 2, activeRestraints: 2 });
+  const [systems] = groupsFor(result, 'DISCONNECTED_RUNS');
+  assert.equal(systems.level, 'error');
+  assert.deepEqual(systems.findings.map(finding => [finding.location.id, finding.evidence.memberCount]), [['AB', 2], ['DE', 1]]);
+  const [isolated] = groupsFor(result, 'DISCONNECTED_NODE');
+  assert.equal(isolated.level, 'warning');
+  assert.deepEqual(isolated.findings.map(finding => finding.location), [{ kind: 'node', id: 'F' }]);
+  assert.deepEqual(groupsFor(result, 'UNRESTRAINED_SYSTEM')[0].findings.map(finding => finding.location), [{ kind: 'segment', id: 'DE' }]);
+});
+
+test('unrestrained geometry is a warning for the screen and an error for a stiffness frame', () => {
+  const state = model();
+  state.nodes.A.type = 'free';
+  state.nodes.C.type = 'free';
+
+  const screen = buildErrorCheck(state);
+  assert.equal(screen.model.activeRestraints, 0);
+  assert.equal(screen.totals.error, 0);
+  assert.equal(groupsFor(screen, 'NO_ANALYSIS_RESTRAINTS')[0].level, 'warning');
+
+  const frame = buildErrorCheck({ ...state, supportLoadMethod: 'FRAME_PCD' });
+  assert.equal(frame.totals.error, 1);
+  const [group] = groupsFor(frame, 'NO_ANALYSIS_RESTRAINTS');
+  assert.equal(group.level, 'error');
+  assert.deepEqual(group.findings[0].location, { kind: 'segment', id: 'AB' });
+});
+
+test('import evidence survives Run deduplication and a worker diagnostic retains its stage', () => {
+  const link = {
+    severity: 'warn', code: 'ANALYSIS_SOURCE_REFERENCE_UNRESOLVED',
+    message: 'B12 HREF branch-96 UNRESOLVED; no analytical connection inferred.',
+    data: { branchId: 'B12', field: 'HREF', reference: 'branch-96' },
+  };
+  const worker = {
+    severity: 'warn', code: 'SUPPORT_LOAD_MASS_UNRESOLVED', message: 'Review unresolved mass on AB.',
+    data: { segmentId: 'AB' },
+  };
+  const state = {
+    ...model(), importDiagnostics: [link], solverDiagnostics: [structuredClone(link)],
+    runActivity: { status: 'done' }, overallResult: 'SCREENING_ONLY',
+    supportLoads: { diagnostics: [worker] },
+    sketcherInput: { revision: 7, scope: 'FULL_MODEL' }, sketchRevision: 8,
+  };
+  const result = buildErrorCheck(state);
+
+  assert.equal(result.totals.warning, 2);
+  assert.match(result.scopeLabel, /Sketch revision 7.*Upstream sketch changed/);
+  assert.equal(result.runStatus, 'SCREENING_ONLY');
+  const imported = groupsFor(result, link.code);
+  assert.equal(imported.length, 1);
+  assert.equal(imported[0].stage, 'Import');
+  assert.equal(imported[0].findings.length, 1);
+  assert.deepEqual(imported[0].findings[0].evidence, link.data);
+  assert.equal(imported[0].findings[0].location, undefined);
+  const published = groupsFor(result, worker.code);
+  assert.equal(published[0].stage, 'Run');
+  assert.deepEqual(published[0].findings[0].location, { kind: 'segment', id: 'AB' });
+});

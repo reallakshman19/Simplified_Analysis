@@ -1,0 +1,11 @@
+# Source mechanics in 3D Calc
+
+In **Params → Load cases**, turn on imported member temperatures and pressures. Expand **Source mechanics** to choose the pressure effect, enable pressure-corrected flexibility on verified source elbows, or import a reviewed element profile. Loading the file does not activate it. These controls only change the **Load cases (PCD)** method. Older projects and unselected controls retain the previous behavior.
+
+The optional JSON uses schema `sa-source-mechanics/v1`: a provenance string `source`, installation temperature `installation_F`, and `rows` for the exact physical pieces emitted before PCD meshes the model. Each row declares `id`, source `owner`, `material`, the `witness` vector below, dimensionless `strain`, `E_MPa`, `G_MPa`, and dimensionless `poisson`. Pieces sharing an owner must carry identical properties. Supply only values independently established for that source and installation/operating case.
+
+Witness order: start XYZ mm, end XYZ mm, OD mm, nominal wall mm, operating °F, gauge pressure MPa, corrosion mm, source bend radius mm, arc sweep radians, center XYZ mm. Straight pieces use zero for radius, sweep and center. The working frame and order matter. `mechanicsWitness()` provides the application-side witness for replay tools. Any missing/duplicate row, changed geometry, material, process or installation temperature prevents reuse of the entire profile. The solve continues on normal material curves and reports why. There is no implicit calibration.
+
+The thermal profile applies to operating strain only. Material stiffness applies in sustained and operating; component equivalent dimensions still belong to the separate element-wise **Component stiffness** table. Membrane-only pressure retains pressure stress but does not produce axial strain. The elbow option changes mechanical flexibility, not the reported code method, stress intensification factors, or allowables. The JSON report records the settings used and activation status.
+
+BM1 uses local benchmark mechanical evidence, not a qualification of a code-stress method or approval for design. The LFEA comparison retains its own case and material authorities. Do not copy benchmark profiles into unrelated projects.

@@ -39,9 +39,7 @@ function Ring({ axis }) {
   );
 }
 
-export function SupportGlyph({ id, node }) {
-  const segments = useAnalysisStore((s) => s.segments);
-  const nodes = useAnalysisStore((s) => s.nodes);
+export function SupportGlyph({ id, node, nodes, segments, span }) {
   const verticalAxis = useAnalysisStore((s) => s.verticalAxis);
   const kind = supportKind(node.supportType || node.type);
   const held = useMemo(() => {
@@ -49,13 +47,7 @@ export function SupportGlyph({ id, node }) {
     const pipeAxes = pipeAxesAt(id, segments, (n) => nodes[n]?.pos ?? null);
     return resolveRestraint(kind, node.restraint, { verticalAxis, pipeAxes });
   }, [id, kind, node.restraint, segments, nodes, verticalAxis]);
-  // Sized to the model: about 1/18 of its largest extent, never smaller than the drawn size.
-  const scale = useMemo(() => {
-    const pts = Object.values(nodes).map((n) => n.pos).filter(Boolean);
-    if (!pts.length) return 1;
-    const span = Math.max(...[0, 1, 2].map((i) => Math.max(...pts.map((p) => p[i])) - Math.min(...pts.map((p) => p[i]))));
-    return Math.max(1, span / 18 / L);
-  }, [nodes]);
+  const scale = Math.max(1, span / 18 / L);
   if (!held) return null;
   const parts = supportGlyphParts({ kind, held, verticalAxis });
   return (

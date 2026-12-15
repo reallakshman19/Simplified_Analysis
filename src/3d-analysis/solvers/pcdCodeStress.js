@@ -18,6 +18,7 @@
  * model member shows its governing piece.
  */
 import { getSIFData } from '../GC3DSIFEngine.js';
+import {stationOwners,stationMm} from './pcdStationAudit.js';
 
 const MM_PER_IN = 25.4;
 const BEND_COS = Math.cos((179 * Math.PI) / 180); // two pipes within 1° of straight are a straight run
@@ -72,9 +73,24 @@ export function codeSetup(model, input, code) {
   for (const s of input.geometry.segments) {
     if (s.meta.elbow) { // an LR elbow arc (S6c, pcdArcs.js): its own App D SIF on the arc, by plane
       const e = s.meta.elbow;
-      segments.push({ ...s, meta: { ...s.meta, codeProperties: { ...base, factorSource: e.source, sustainedAxial: 1, sustainedTorsion: 1, sustainedInPlane: Math.max(1, 0.75 * e.i_i), sustainedOutOfPlane: Math.max(1, 0.75 * e.i_o), rangeAxial: 1, rangeTorsion: 1, rangeInPlane: e.i_i, rangeOutOfPlane: e.i_o } } });
+      segments.push({ ...s, meta: { ...s.meta, codeProperties: { ...base,
+        ...(Number.isFinite(s.meta.sourceCorrosionMm)?{internalAllowanceMm:s.meta.sourceCorrosionMm}:{}), factorSource: e.source, sustainedAxial: 1, sustainedTorsion: 1, sustainedInPlane: Math.max(1, 0.75 * e.i_i), sustainedOutOfPlane: Math.max(1, 0.75 * e.i_o), rangeAxial: 1, rangeTorsion: 1, rangeInPlane: e.i_i, rangeOutOfPlane: e.i_o } } });
       pieceOf[s.id] = { segmentId: `elbow ${e.corner}`, offset_mm: 0, zone: 'elbow', note: e.note };
       props[s.id] = true;
+      continue;
+    }
+    // Report stresses on the imported physical mesh, not on guessed bend-zone
+    // cuts. In particular, a taper owns a varying section and distributed mass;
+    // a straight-pipe fractional mass split would change its mechanics.
+    if(input.useMemberProcess||s.type==='REDUCER'){
+      const note=s.type==='REDUCER'?'Directed tapered section; no assumed bend-zone factors':
+        bends.has(s.startNodeId)||bends.has(s.endNodeId)?'Source member retained; no unverified bend-zone factors assigned':null;
+      segments.push({...s,meta:{...s.meta,codeProperties:{...base,
+        ...(Number.isFinite(s.meta.sourceCorrosionMm)?{internalAllowanceMm:s.meta.sourceCorrosionMm}:{}),
+      }}});
+      pieceOf[s.id]={segmentId:s.id,offset_mm:0,zone:s.type==='REDUCER'?'reducer':'straight',
+        stiffnessOnly:Boolean(s.meta.sourceStiffness||s.meta.stiffnessOnly),note};
+      props[s.id]=true;
       continue;
     }
     const a = at.get(s.startNodeId), b = at.get(s.endNodeId), L = Math.hypot(...b.map((v, k) => v - a[k]));
@@ -89,8 +105,10 @@ export function codeSetup(model, input, code) {
     for (let k = 0; k < cuts.length - 1; k += 1) {
       const bend = k === 0 && ends[0] ? ends[0] : k === cuts.length - 2 && ends[1] ? ends[1] : null;
       const id = cuts.length === 2 ? s.id : `${s.id}~${k}`;
-      segments.push({ ...s, id, startNodeId: ids[k], endNodeId: ids[k + 1], meta: { ...s.meta, massKg: (s.meta.massKg * (cuts[k + 1] - cuts[k])) / L, codeProperties: bend ? withSif(bend) : base } });
-      pieceOf[id] = { segmentId: s.id, offset_mm: cuts[k], zone: bend ? 'bend' : 'straight', note: bend ? bend.note : component ?? (ends.some(Boolean) ? 'straight part, i = 1' : null) };
+      segments.push({ ...s, id, startNodeId: ids[k], endNodeId: ids[k + 1], meta: { ...s.meta, massKg: (s.meta.massKg * (cuts[k + 1] - cuts[k])) / L, codeProperties: { ...(bend ? withSif(bend) : base),
+        ...(Number.isFinite(s.meta.sourceCorrosionMm)?{internalAllowanceMm:s.meta.sourceCorrosionMm}:{}),
+      } } });
+      pieceOf[id] = { segmentId: s.id, offset_mm: cuts[k], zone: bend ? 'bend' : 'straight', stiffnessOnly:Boolean(s.meta.sourceStiffness||s.meta.stiffnessOnly), note: bend ? bend.note : component ?? (ends.some(Boolean) ? 'straight part, i = 1' : null) };
       props[id] = true;
     }
   }
@@ -101,16 +119,18 @@ const KEEP_WARNING = (w) => !/^Incomplete load basis/u.test(w);
 const worse = (p, q) => (Number.isFinite(p.ratio) && Number.isFinite(q.ratio) ? q.ratio > p.ratio : q.stress_MPa > p.stress_MPa);
 
 /** One row per model member: its governing piece (bend zone or straight part), with every piece kept. */
-function rowsOf(members, setup) {
-  const bySegment = new Map();
+function rowsOf(members, setup, frame) {
+  const bySegment = new Map(),stations=stationOwners(frame);
   for (const [id, m] of Object.entries(members || {})) {
     // PCD meshes an elbow arc into pieces named <arc id>::arc:<n>; they all belong to the elbow.
     const piece = setup.pieceOf[id] ?? setup.pieceOf[id.split('::')[0]], c = m?.codeStress;
-    if (!piece || !c) continue;
+    if (!piece || !c || piece.stiffnessOnly) continue;
+    const local=stationMm(stations.get(id),c.positionMm);
     const p = {
-      zone: piece.zone, stress_MPa: c.stressMPa, allowable_MPa: c.allowableMPa, ratio: c.ratio, equation: c.equation,
-      position_mm: piece.offset_mm + (c.positionMm ?? 0), sif: c.factors ? Math.max(c.factors.inPlane, c.factors.outOfPlane) : null,
-      note: piece.note, warnings: (c.warnings || []).filter(KEEP_WARNING),
+      zone: piece.zone, stress_MPa: c.stressMPa,codeEdition:c.edition,meshMemberId:id,sectionBasis:c.sectionBasis??null, allowable_MPa: c.allowableMPa, ratio: c.ratio, equation: c.equation,
+      position_mm:local==null?null:piece.offset_mm+local, sif: c.factors ? Math.max(c.factors.inPlane, c.factors.outOfPlane) : null,
+      ...(c.factors?{directionalFactors:c.factors}:{}),
+      note: /^Appendix D isolated elbow, range pressure /u.test(c.factors?.source??'')?c.factors.source:piece.note, warnings: (c.warnings || []).filter(KEEP_WARNING),
     };
     bySegment.set(piece.segmentId, [...(bySegment.get(piece.segmentId) || []), p]);
   }
@@ -123,15 +143,16 @@ function rowsOf(members, setup) {
 /** Code stress per category: SUS, EXP (range) and OCC when solved. */
 export function codeResults(run, setup) {
   if (!setup) return null;
-  const out = [];
-  const add = (id, label, members) => {
-    const rows = rowsOf(members, setup);
-    if (!rows.length) return;
+  const out = [],excludedComponents=[...new Set(Object.values(setup.pieceOf).filter(p=>p.stiffnessOnly).map(p=>p.segmentId))];
+  const add = (id, label, members,frame) => {
+    const rows = rowsOf(members,setup,frame);
+    if (!rows.length&&!excludedComponents.length) return;
     const ratios = rows.map((r) => r.ratio).filter(Number.isFinite);
-    out.push({ id, label, rows, maxRatio: ratios.length === rows.length ? Math.max(...ratios) : null });
+    out.push({ id, label, codeEdition:rows[0]?.codeEdition??null, rows, ...(excludedComponents.length?{excludedComponents}:{}), maxRatio: ratios.length>0&&ratios.length===rows.length?Math.max(...ratios):null });
   };
-  add('SUS', 'SUS: S_L vs Sh', run.results?.cases?.SUS?.members);
-  add('EXP', 'EXP: S_E vs S_A', run.results?.ranges?.EXP?.members);
-  add('OCC', 'OCC: S_L vs 1.33 Sh', run.results?.cases?.OCC?.members);
+  const contactOk=id=>run.results?.cases?.[id]?.frame?.results?.contactConverged!==false;
+  if(contactOk('SUS'))add('SUS', 'SUS: S_L vs Sh', run.results?.cases?.SUS?.members,run.results?.cases?.SUS?.frame);
+  if(contactOk('SUS')&&contactOk('OPE'))add('EXP', 'EXP: S_E vs S_A', run.results?.ranges?.EXP?.members,run.results?.cases?.OPE?.frame);
+  if(contactOk('OCC'))add('OCC', 'OCC: S_L vs 1.33 Sh', run.results?.cases?.OCC?.members,run.results?.cases?.OCC?.frame);
   return out;
 }

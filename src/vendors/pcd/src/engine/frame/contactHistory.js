@@ -1,6 +1,6 @@
 import {solveSpatialFrameKernel} from './solveSpatialFrame.js';
 import {settingsFor} from './loadCases.js';
-import {resolveContactSpecs} from './contactSpecs.js';
+import {resolveContactSpecs,nextFrictionReference} from './contactSpecs.js';
 const finite=Number.isFinite,dot=(a,b)=>a.reduce((v,x,i)=>v+x*b[i],0),sub=(a,b)=>a.map((v,i)=>v-b[i]);
 function contactsOf(geometry,settings){return resolveContactSpecs(geometry.nodes??[],settings);}
 function normalOf(c){const k=['x','y','z'].indexOf(c.axis),v=c.normal??[0,1,2].map(i=>i===k?(c.sign??1):0);const m=Math.hypot(...v);return m>0?v.map(x=>x/m):null;}
@@ -24,12 +24,12 @@ export function solveContactHistoryKernel({geometry,baseSettings={},steps=[]}={}
    let incrementDissipation=0;
    for(const c of result.contact.records){
     const spec=specById.get(c.id),old=state.get(c.id),u=result.nodeResults[c.nodeId].displacement.slice(0,3),ref=mapped.find(x=>x.id===c.id).referenceDisplacementMm;
-    const du=sub(u,ref),friction=c.frictionGlobalN??[0,0,0];
+    const nextRef=nextFrictionReference(c,u,ref),du=sub(nextRef,ref),friction=c.frictionGlobalN??[0,0,0];
     const dissipation=c.mode==='SLIP'?Math.max(0,-dot(friction,du)):0;
     incrementDissipation+=dissipation;
     if(old?.mode==='OPEN'&&c.active)warnings.push(step.id+'/'+c.id+': recontact within increment; slip onset approximated at previous displacement.');
     transitions.push({id:c.id,nodeId:c.nodeId,from:old?.mode??'INITIAL',to:c.mode,normalReactionN:c.normalReactionN,frictionGlobalN:friction,displacementMm:u,incrementalDissipationNmm:dissipation});
-    next.set(c.id,{nodeId:c.nodeId,normal:spec.n,mode:c.mode,displacement:u});
+    next.set(c.id,{nodeId:c.nodeId,normal:spec.n,mode:c.mode,displacement:nextRef});
    }
    if(converged){state=next;totalDissipationNmm+=incrementDissipation;previous=step.id;}
    else warnings.push(step.id+': nonconverged contact state not used as history reference; subsequent increments not advanced.');

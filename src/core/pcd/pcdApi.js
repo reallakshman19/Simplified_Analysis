@@ -14,7 +14,7 @@
  *   is not a failure. See src/vendors/pcd/README-VENDOR.md for the traps to guard.
  */
 import {
-  createPipeDataDb, fromCsv, enrichWithPipeData, resolveConnectivity, toCanonicalGeometry, fromUxmlXml,
+  createPipeDataDb, fromCsv, enrichWithPipeData, resolveConnectivity, toCanonicalGeometry, fromUxmlXml, toUxmlXml,
 } from '../../vendors/pcd/src/index.js';
 import { createDefaultEngine } from '../../vendors/pcd/src/engine/index.js';
 // Flange check (S8a) and nozzle loads (S8 shim): PCD's screens, wrench algebra and pressure-rating basis.
@@ -22,11 +22,17 @@ export { flangeScreen, mistShell, vendorInteraction } from '../../vendors/pcd/sr
 export {
   nozzleAxes, translateWrench, fromFrameReaction, combineWrenches, toNozzleLoads,
 } from '../../vendors/pcd/src/engine/equipment/wrench3d.js';
+export { prepareComponentMesh as preparePcdComponentMesh } from '../../vendors/pcd/src/engine/frame/componentMesh.js';
+export { settingsFor as pcdCaseSettings } from '../../vendors/pcd/src/engine/frame/caseExecution.js';
+export { resolveMemberConstitutive as resolvePcdMemberConstitutive } from '../../vendors/pcd/src/engine/project/resolvedMemberProperties.js';
+export {localStiffness3d as pcdLocalStiffness3d} from '../../vendors/pcd/src/engine/frame/stiffness3d.js';
+export { bendSifPressureDivisor, weldingElbowFactors as resolvePcdWeldingElbowFactors } from '../../vendors/pcd/src/engine/props/bendFactors.js';
+export { circularSection as pcdCircularSection } from '../../vendors/pcd/src/engine/props/sectionProps.js';
 export { resolveFlangePressureBasis } from '../../vendors/pcd/src/engine/props/catalogBridge.js';
 
-export { createPipeDataDb, fromCsv, enrichWithPipeData, resolveConnectivity, toCanonicalGeometry, fromUxmlXml };
+export { createPipeDataDb, fromCsv, enrichWithPipeData, resolveConnectivity, toCanonicalGeometry, fromUxmlXml, toUxmlXml };
 
-export const PCD_UPSTREAM = Object.freeze({ repo: 'reallakshman19/PipeComponentData', commit: '8b12499de87a6b62fbf41d1839d633586e373e74' });
+export const PCD_UPSTREAM = Object.freeze({ repo: 'reallakshman19/PipeComponentData', commit: '1cd0a91ee33e0b48cade8ce398b3bac1bc701e19' });
 
 let engine = null;
 const pcdEngine = () => (engine ??= createDefaultEngine());

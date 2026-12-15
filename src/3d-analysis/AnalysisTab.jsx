@@ -1,10 +1,16 @@
-import React, { useEffect, useRef, useState } from 'react';
+import { Bm3BendParams, Bm3SourceCasePanel } from './Bm3SourceCasePanel.jsx';
+import {reviewFrameMismatch} from './store/analysisInputSnapshot.js';
+import {accdbProjectionOrientation,isAccdbFile,localAccdbAvailable,readEngineeringSourceFile,readReviewedAccdbCase} from '../core/geometry/adapters/readEngineeringSourceFile.js';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { useShallow } from 'zustand/react/shallow';
 import {
   Activity,
   ChevronDown,
   ChevronUp,
+  ClipboardCheck,
   FlaskConical,
   FileInput,
+  FileChartColumn,
   FolderOpen,
   PanelRightClose,
   PenLine,
@@ -19,8 +25,14 @@ import { EXPANSION_RULES } from '../core/solvers/gc3d/expansionRules.js';
 import { CALC_METHODS, isLumpedMethod, isCodeStressMethod } from '../core/solvers/gc3d/calcMethods.js';
 import { METHOD_GROUPS, methodsOf } from './methods/registry.js';
 import CodeStressCard from './CodeStressCard.jsx';
-import { LumpedRouteResultPanel } from './LumpedRouteResultPanel';
+import { ModelBrowser } from './ModelBrowser.jsx';
+import ResultsPanel from './ResultsPanel.jsx';
+import RunFeedback from './RunFeedback.jsx';
+import ErrorCheckPanel from './ErrorCheckPanel.jsx';
+import FloatingWindow from './FloatingWindow.jsx';
+import { buildErrorCheck } from './model/errorCheck.js';
 import { MOCK_MODELS, loadMockModel } from './mockModels.js';
+import { makeNativeSketch } from '../sketcher/adapters/nativeSketchFile.js';
 import { buildCalc3DProject, parseCalc3DProject } from './project/calc3DProject.js';
 import { downloadTextFile } from '../core/pcfx/pcfxFileUtils.js';
 import { AnalysisCanvas } from './AnalysisCanvas';
@@ -29,6 +41,7 @@ import { ConfigPanel } from './ConfigPanel';
 import { DebugConsole } from './DebugConsole';
 import { DebugTable } from './DebugTable';
 import { ModelContractPanel } from './ModelContractPanel';
+import GeometryTable from './GeometryTable.jsx';
 import SupportLoadToolbar from './SupportLoadToolbar.jsx';
 import { analysisToSketcher } from './project/analysisToSketcher.js';
 import { sketcherToCanonicalGeometry } from '../core/geometry/adapters/sketcherToCanonicalGeometry.js';
@@ -39,8 +52,23 @@ import { statusWords } from './run/statusWords.js';
 const MIN_DOCK_WIDTH = 340;
 const MAX_DOCK_WIDTH = 560;
 
+function CurrentErrorCheck({ sketchRevision, onLocate, onReturnToSketcher }) {
+  const input = useAnalysisStore(useShallow(state => ({
+    nodes: state.nodes, segments: state.segments, fittingData: state.fittingData, params: state.params,
+    verticalAxis: state.verticalAxis, calcMethod: state.calcMethod, supportLoadMethod: state.supportLoadMethod,
+    codeBasis: state.codeBasis, frictionFactor: state.frictionFactor, ignoreShortDrops: state.ignoreShortDrops, weightDefaults: state.weightDefaults,
+    importDiagnostics: state.importDiagnostics, sketcherInput: state.sketcherInput,
+    runActivity: state.runActivity, analysisRevision: state.analysisRevision, overallResult: state.overallResult,
+    solverDiagnostics: state.solverDiagnostics, supportLoads: state.supportLoads,
+    codeStress: state.codeStress, flangeChecks: state.flangeChecks,
+  })));
+  const report = useMemo(() => buildErrorCheck({ ...input, sketchRevision }), [input, sketchRevision]);
+  return <ErrorCheckPanel report={report} onLocate={onLocate} onReturnToSketcher={onReturnToSketcher} />;
+}
+
 export const AnalysisTab = () => {
   const {
+    importPreview,
     segments,
     nodeResults,
     overallResult,
@@ -55,13 +83,56 @@ export const AnalysisTab = () => {
     dataGridCollapsed,
     toggleDataGrid,
     runAnalysis,
+    runActivity,
     selectedSegmentIds,
     selectedNodeId,
-  } = useAnalysisStore();
+  } = useAnalysisStore(useShallow(state => ({
+    importPreview: state.importPreview,
+    segments: state.segments,
+    nodeResults: state.nodeResults,
+    overallResult: state.overallResult,
+    includeSIF: state.includeSIF,
+    setIncludeSIF: state.setIncludeSIF,
+    expansionRule: state.expansionRule,
+    setExpansionRule: state.setExpansionRule,
+    calcMethod: state.calcMethod,
+    setCalcMethod: state.setCalcMethod,
+    colorMode: state.colorMode,
+    setColorMode: state.setColorMode,
+    dataGridCollapsed: state.dataGridCollapsed,
+    toggleDataGrid: state.toggleDataGrid,
+    runAnalysis: state.runAnalysis,
+    runActivity: state.runActivity,
+    selectedSegmentIds: state.selectedSegmentIds,
+    selectedNodeId: state.selectedNodeId,
+  })));
 
   const [dockCollapsed, setDockCollapsed] = useState(false);
   const [paramsOpen, setParamsOpen] = useState(false);
+  const [openReviewedKey, setOpenReviewedKey] = useState(null);
+  const [errorCheckOpen, setErrorCheckOpen] = useState(false);
+  const [foreground, setForeground] = useState('params');
+  const workspace = useRef(null);
+  const paramsBounds = useRef(null);
+  const errorCheckBounds = useRef(null);
   const [projectMessage, setProjectMessage] = useState(null);
+  const [bm3Upload, setBm3Upload]=useState(null);
+  const liveImportSnapshot=useAnalysisStore(s=>s.sourceImportSnapshot);
+  const liveImportNodes=useAnalysisStore(s=>s.nodes);
+  const liveImportSegments=useAnalysisStore(s=>s.segments);
+  const [bm3ElbowConfig,setBm3ElbowConfig]=useState(null);
+  const [bm3CaseReceipt,setBm3CaseReceipt]=useState(null);
+  const liveImportVertical=useAnalysisStore(s=>s.verticalAxis);
+  const bm3Job=liveImportVertical==='Z'&&bm3Upload&&bm3Upload.snapshot===liveImportSnapshot&&liveImportSnapshot?.nodes===liveImportNodes
+    &&liveImportSnapshot?.segments===liveImportSegments?bm3Upload.job:null;
+  const [resultsJump, setResultsJump] = useState(null);
+  const reviewedKey=bm3Job?.project.sustainedReplay?bm3Job.expectedDigest+':'+bm3Job.importToken:null;
+  const reviewedOpen=reviewedKey!==null&&openReviewedKey===reviewedKey;
+  const reviewedResultsTrigger=useRef(null);
+  const openReviewedResults=()=>{
+    setOpenReviewedKey(reviewedKey);
+    requestAnimationFrame(()=>document.getElementById('sa-reviewed-results-heading')?.focus());
+  };
   // S9b: a 3D Solver project opened from Pipe Solver lands here with its notes.
   const openNotice = useAnalysisStore((s) => s.openNotice);
   useEffect(() => {
@@ -70,40 +141,133 @@ export const AnalysisTab = () => {
     useAnalysisStore.setState({ openNotice: null });
   }, [openNotice]);
   const projectInputRef = useRef(null);
+  const archivedSourceSketch=useAnalysisStore(s=>s.archivedSourceSketch);
+  const sourceImportedHere=useAnalysisStore(s=>Boolean(s.sourceImportSnapshot));
+  const openArchivedSource=(showMapper=false)=>{
+    const archive=useAnalysisStore.getState().archivedSourceSketch;
+    if(!archive)return;
+    const sketch=useSketchStore.getState();
+    if(Object.keys(sketch.nodes).length&&!window.confirm('Replace the current Sketcher document with the saved source sketch? Changes made only in 3D Calc are not transferred.'))return;
+    if(!sketch.applyNativeDocument(structuredClone(archive.document)))return;
+    if(showMapper)useAppStore.setState({supportMapperRequested:true});
+    useAppStore.getState().setActiveTab('sketcher');
+  };
   const saveProject = () => {
     const state = useAnalysisStore.getState();
     if (!state.segments.length) { setProjectMessage({ error: true, text: 'Nothing to save: the model is empty.' }); return; }
-    downloadTextFile('3d-calc-project.json', `${JSON.stringify(buildCalc3DProject(state), null, 2)}
+    downloadTextFile('3d-calc-project.json', `${JSON.stringify(buildCalc3DProject({...state,projectFrame:useAppStore.getState().projectFrame}), null, 2)}
 `, 'application/json');
-    setProjectMessage({ error: false, text: 'Saved 3d-calc-project.json.' });
+    const scope=state.archivedSourceSketch?.scope;
+    setProjectMessage({error:false,text:'Saved 3d-calc-project.json.'+(scope
+      ? scope==='CONNECTED_SELECTION'
+        ? ' Contains the selected calculation and the complete editable source sketch as separate data.'
+        : ' Includes a separate editable source sketch; Calc-only changes stay in the calculation model.'
+      : '')});
   };
-  // UXML from GLB-PCF-2.5-Editor ("Export UXML"): geometry only. The reader loads on first use.
+  const editInSketcher = (showMapper=false) => {
+              const sketch = useSketchStore.getState();
+              if(showMapper&&!useAnalysisStore.getState().sketcherInput&&useAnalysisStore.getState().archivedSourceSketch){openArchivedSource(true);return;}
+              if(useAnalysisStore.getState().sketcherInput){if(showMapper)useAppStore.setState({supportMapperRequested:true});useAppStore.getState().setActiveTab('sketcher');return;}
+              if (Object.keys(sketch.nodes).length > 0
+                && !window.confirm('The Sketcher already has geometry. Replace it with the 3D Calc model?')) return;
+              const {nodes:n,segments:s,sourceImportSnapshot}=useAnalysisStore.getState();
+              if(sourceImportSnapshot){
+                if(n===sourceImportSnapshot.nodes&&s===sourceImportSnapshot.segments){
+                  sketch.applySourceImport(sourceImportSnapshot.source);
+                  if(showMapper)useAppStore.setState({supportMapperRequested:true});useAppStore.getState().setActiveTab('sketcher');
+                  return;
+                }
+                if(!window.confirm('3D Calc has local model edits. Transfer an analysis copy without editable source links? The original source stays unchanged.'))return;
+              }
+              const graph = analysisToSketcher(n, s);
+              sketch.importFromCanonicalGeometry(sketcherToCanonicalGeometry(graph.nodes, graph.segments, { source: '3d-calc' }));
+              sketch.triggerAutoCenter?.();
+              if(showMapper)useAppStore.setState({supportMapperRequested:true});useAppStore.getState().setActiveTab('sketcher');
+  };
+
   const uxmlInputRef = useRef(null);
+  const localAccdb = localAccdbAvailable();
+  const [reviewedInputs,setReviewedInputs]=useState({});
+  const [reviewedBusy,setReviewedBusy]=useState(false);
+  const [reviewedError,setReviewedError]=useState('');
+  const [reviewOverrides,setReviewOverrides]=useState(null);
+  const loadTicket = useRef(0);
+  useEffect(() => () => { loadTicket.current++; }, []);
+  const loadSource = async (file, format, payload, initial, token, orientation, conversion) => {
+    const [{ prepareSourceImport }, { buildSketchAnalysisInput }, { formatStagedSupportCounts }, {withSupportProfile}] = await Promise.all([
+      import('../core/geometry/adapters/prepareSourceImport.js'),
+      import('../sketcher/adapters/sketchAnalysisInput.js'),
+      import('../sketcher/adapters/stagedSupportRecognition.js'),
+      import('../sketcher/commands/supportMapper.js'),
+    ]);
+    if(token!==loadTicket.current)return;
+    const current=useAnalysisStore.getState();
+    if(current.nodes!==initial.nodes||current.segments!==initial.segments||current.verticalAxis!==initial.verticalAxis||useAppStore.getState().nextSourceOrientation!==orientation)
+      throw Error('The model or orientation changed while reading; no import was applied.');
+    const projection=conversion?accdbProjectionOrientation(initial.verticalAxis,orientation):orientation;
+    const source=withSupportProfile(prepareSourceImport(format,payload,{verticalAxis:initial.verticalAxis,orientation:projection}),useAppStore.getState().supportRules);
+    const input=buildSketchAnalysisInput(source,'FULL_MODEL',{verticalAxis:initial.verticalAxis});
+    current.importFromSketcher(input.nodes,input.segments,input.settings);
+    const projectFrame=useAppStore.getState().projectFrame;
+    const designTemperature=useSketchStore.getState().designTemperature;
+    const sourceDocument=makeNativeSketch({...source,designTemperature,sourceModel:{
+      ...source.sourceModel,initialSketchDesignTemperature:designTemperature,
+    }},projectFrame);
+    useAnalysisStore.setState(({nodes,segments})=>({sourceImportSnapshot:{nodes,segments,source},
+      archivedSourceSketch:{scope:'FULL_MODEL',document:sourceDocument}}));
+    setBm3Upload(conversion?.schema==='bm3-accdb-uxml-audit/v1'&&initial.verticalAxis==='Z'
+      ?{snapshot:useAnalysisStore.getState().sourceImportSnapshot,job:{payload,project:conversion.project,expectedDigest:conversion.accdbSha256,importToken:token,sourceFiles:conversion.sourceFiles,reference:conversion.reference,uxmlSha256:conversion.uxmlSha256}}:null);
+    setReviewOverrides(null);
+    useAppStore.getState().consumeSourceOrientation(orientation);
+    const sourceRows=format==='uxml'?source.sourceModel.records.reduce((n,r)=>n+(r.restraintEvidence?.rows.length??0),0):0;
+    const details=format==='staged'
+      ? formatStagedSupportCounts(source.summary.supportRecognition)+'. Source types are shown in Model Browser; solver restraints are not automatically assigned.'
+      : format==='uxml'
+        ? source.segments.length+' pieces, '+Object.keys(source.nodes).length+' nodes, '+source.summary.supports+' solver supports, '+sourceRows+' declared source restraint rows.'
+        : source.segments.length+' PCF pieces. Source support tags are not solver restraints.';
+    setProjectMessage({error:false,text:conversion?'Converted ACCDB to UXML: '+details+' Review source restraint assignments before solving.':'Imported '+file.name+': '+details});
+  };
+  const importReviewedCase=async()=>{
+    if(reviewedBusy)return;
+    const token=++loadTicket.current,initial=useAnalysisStore.getState(),orientation=useAppStore.getState().nextSourceOrientation;
+    if(initial.verticalAxis!=='Z'){setReviewedError('Set project vertical axis to Z-up before importing a reviewed source case.');return;}
+    setReviewedBusy(true);setReviewedError('');
+    try{const {format,payload,conversion}=await readReviewedAccdbCase(reviewedInputs);
+      await loadSource(reviewedInputs.accdb,format,payload,initial,token,orientation,conversion);
+    }catch(error){if(token===loadTicket.current)setReviewedError(error.message);}
+    finally{setReviewedBusy(false);}
+  };
   const importUxml = async (event) => {
-    const file = event.target.files?.[0];
-    event.target.value = '';
-    if (!file) return;
-    try {
-      const { uxmlToCanonical } = await import('../core/geometry/adapters/uxmlToCanonical.js');
-      const result = uxmlToCanonical(await file.text(), { verticalAxis: useAnalysisStore.getState().verticalAxis });
-      if (!result.geometry.segments.length) throw new Error('the file has no pipe 3D Calc can use.');
-      if (!useAnalysisStore.getState().importFromUxmlResult(result)) throw new Error('the route did not pass the geometry check.');
-      const { nodeCount, segmentCount, supports } = result.geometry.summary;
-      setProjectMessage({ error: false, text: [`Imported ${file.name}: ${segmentCount} pieces, ${nodeCount} nodes, ${supports} supports.`, ...result.notes].join(' ') });
-    } catch (error) {
-      setProjectMessage({ error: true, text: `Could not import ${file.name}: ${error.message}` });
+    const file=event.target.files?.[0];event.target.value='';
+    if(!file)return;
+    const token=++loadTicket.current,initial=useAnalysisStore.getState(),orientation=useAppStore.getState().nextSourceOrientation;
+    try{
+      if(isAccdbFile(file.name))setProjectMessage({error:false,text:'Converting ACCDB to UXML locally...'});
+      const {format,payload,conversion}=await readEngineeringSourceFile(file);
+      await loadSource(file,format,payload,initial,token,orientation,conversion);
+    }catch(error){
+      if(token===loadTicket.current)setProjectMessage({error:true,text:'Could not import '+file.name+': '+error.message});
     }
   };
   const openProject = async (event) => {
-    const file = event.target.files?.[0];
-    event.target.value = '';
-    if (!file) return;
-    try {
-      const project = parseCalc3DProject(await file.text());
-      if (!useAnalysisStore.getState().loadCalc3DProject(project)) throw new Error('The project has no route to load.');
-      setProjectMessage({ error: false, text: [`Opened ${file.name}.`, ...project.notes].join(' ') });
-    } catch (error) {
-      setProjectMessage({ error: true, text: `Could not open ${file.name}: ${error.message}` });
+    const file=event.target.files?.[0];event.target.value='';
+    if(!file)return;
+    const token=++loadTicket.current,initial=useAnalysisStore.getState(),orientation=useAppStore.getState().nextSourceOrientation;
+    try{
+      let raw;
+      try { raw=JSON.parse(await file.text()); } catch { throw new Error('The file is not valid JSON.'); }
+      if(token!==loadTicket.current)return;
+      if(Array.isArray(raw)||raw?.schema==='inputxml-managed-stage/v1'){
+        await loadSource(file,'staged',raw,initial,token,orientation);
+        return;
+      }
+      const current=useAnalysisStore.getState();
+      if(current.nodes!==initial.nodes||current.segments!==initial.segments)throw Error('The model changed while reading; no import was applied.');
+      const project=parseCalc3DProject(raw);
+      if(!current.loadCalc3DProject(project))throw Error('The project has no route to load.');
+      setProjectMessage({error:false,text:[`Opened ${file.name}.`,...project.notes].join(' ')});
+    }catch(error){
+      if(token===loadTicket.current)setProjectMessage({error:true,text:`Could not open ${file.name}: ${error.message}`});
     }
   };
   const [dockWidth, setDockWidth] = useState(() =>
@@ -112,9 +276,7 @@ export const AnalysisTab = () => {
   const resizingRef = useRef(false);
 
   const summaryRef = useRef(null);
-  const supportRef = useRef(null);
   const propertiesRef = useRef(null);
-  const stressRef = useRef(null);
   const reportRef = useRef(null);
   const consoleRef = useRef(null);
 
@@ -146,17 +308,35 @@ export const AnalysisTab = () => {
   }, []);
 
   useEffect(() => {
-    if (!paramsOpen) return undefined;
+    if (!paramsOpen && !errorCheckOpen) return undefined;
     const onKeyDown = (event) => {
-      if (event.key === 'Escape') setParamsOpen(false);
+      if (event.key !== 'Escape' || event.defaultPrevented) return;
+      if (errorCheckOpen && (!paramsOpen || foreground === 'error-check')) setErrorCheckOpen(false);
+      else setParamsOpen(false);
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [paramsOpen]);
+  }, [paramsOpen, errorCheckOpen, foreground]);
 
   const sketcherInput=useAnalysisStore(s=>s.sketcherInput);
+  const upstreamStale=useAnalysisStore(s=>s.sketcherOutOfDate),reviewAxisStale=useAnalysisStore(reviewFrameMismatch);
+  const receipt=useAnalysisStore(s=>s.inputReceipt),inputNotice=useAnalysisStore(s=>s.inputInvalidation);
   const currentSketchRevision=useSketchStore(s=>s.modelRevision);
   const hasGeometry = segments.length > 0;
+  const openErrorCheck = () => {
+    setForeground('error-check');
+    setErrorCheckOpen(true);
+  };
+  const locateFinding = ({ kind, id }) => {
+    const state = useAnalysisStore.getState();
+    if (kind === 'node' && state.nodes[id]) state.setSelectedNode(id);
+    else if (kind === 'segment' && state.segments.some(segment => segment.id === id)) state.toggleSegmentSelection(id, false);
+    else return;
+    state.setCameraViewMode('selected');
+    setErrorCheckOpen(false);
+    scrollToSection(propertiesRef);
+  };
+  const locateBm3Bend = (node) => locateFinding({kind:'node',id:'N:'+node});
   const headerBadgeStatus = overallResult || (hasGeometry ? 'READY' : 'NOT_RUN');
   const headerWords = overallResult ? statusWords(overallResult) : null; // S3 passes the missing items
 
@@ -167,7 +347,7 @@ export const AnalysisTab = () => {
   );
 
   const stressSection = (
-    <section ref={stressRef} className="ws-card">
+    <section className="ws-card">
       <div
         role="button"
         tabIndex={0}
@@ -222,13 +402,18 @@ export const AnalysisTab = () => {
         <div className="flex flex-wrap items-center gap-2.5">
           <button
             type="button"
-            onClick={runAnalysis}
-            disabled={!hasGeometry}
+            onClick={() => runAnalysis({ manual: true })}
+            disabled={!hasGeometry||upstreamStale||reviewAxisStale||runActivity?.status==='running'}
             className="ws-btn ws-btn-sm ws-btn-primary"
-            title={hasGeometry ? 'Run 3D guided cantilever & support load screening' : 'Load piping geometry first'}
+            title={upstreamStale?'Re-send from Sketcher before running':reviewAxisStale?'Reviewed restraints do not use the current project up-axis':hasGeometry?'Run 3D guided cantilever & support load screening':'Load piping geometry first'}
           >
             <Play size={12} aria-hidden="true" />
-            <span>Run</span>
+            <span>{runActivity?.status === 'running' ? 'Running…' : 'Run'}</span>
+          </button>
+
+          <button type="button" className="ws-btn ws-btn-sm" aria-haspopup="dialog"
+            onClick={openErrorCheck} title="Review model inputs and calculation diagnostics">
+            <ClipboardCheck size={13} aria-hidden="true" /> Error Check
           </button>
 
           <label className="flex items-center gap-1.5 text-xs text-slate-200">
@@ -275,7 +460,7 @@ export const AnalysisTab = () => {
             </select>
           </label>
 
-          <SupportLoadToolbar />
+          <SupportLoadToolbar onOpenSupportMapper={()=>editInSketcher(true)} />
 
           {!isLumpedMethod(calcMethod) && (
           <label className="flex items-center gap-1.5 text-xs text-slate-200" title={EXPANSION_RULES.find((r) => r.id === expansionRule)?.note}>
@@ -296,7 +481,7 @@ export const AnalysisTab = () => {
             type="button"
             data-testid="3d-simplified-save-project"
             onClick={saveProject}
-            title="Save the 3D Calc model and settings as a project file"
+            title={archivedSourceSketch?'Save the calculation plus the complete editable source sketch from the last handoff':'Save the 3D Calc model and settings as a project file'}
             className="ws-btn ws-btn-sm"
           >
             <Save size={13} aria-hidden="true" />
@@ -306,7 +491,7 @@ export const AnalysisTab = () => {
             type="button"
             data-testid="3d-simplified-open-project"
             onClick={() => projectInputRef.current?.click()}
-            title="Open a 3D Calc project, or an old Pipe Solver 3D Solver project"
+            title="Open a 3D Calc project, staged JSON, or an old Pipe Solver 3D project"
             className="ws-btn ws-btn-sm"
           >
             <FolderOpen size={13} aria-hidden="true" />
@@ -316,37 +501,33 @@ export const AnalysisTab = () => {
             type="button"
             data-testid="3d-simplified-edit-in-sketcher"
             disabled={!hasGeometry}
-            onClick={() => {
-              const sketch = useSketchStore.getState();
-              if(useAnalysisStore.getState().sketcherInput){useAppStore.getState().setActiveTab('sketcher');return;}
-              if (Object.keys(sketch.nodes).length > 0
-                && !window.confirm('The Sketcher already has geometry. Replace it with the 3D Calc model?')) return;
-              const { nodes: n, segments: s } = useAnalysisStore.getState();
-              const graph = analysisToSketcher(n, s);
-              sketch.importFromCanonicalGeometry(sketcherToCanonicalGeometry(graph.nodes, graph.segments, { source: '3d-calc' }));
-              sketch.triggerAutoCenter?.();
-              useAppStore.getState().setActiveTab('sketcher');
-            }}
+            onClick={()=>editInSketcher()}
             title="Open this model in the Sketcher tab to edit it; send it back with the Sketcher's Push 3D Calc button"
             className="ws-btn ws-btn-sm"
           >
             <PenLine size={13} aria-hidden="true" />
-            <span>{sketcherInput?'Return to upstream sketch':'Edit in Sketcher'}</span>
+            <span>{sketcherInput?'Return to upstream sketch':archivedSourceSketch&&!sourceImportedHere?'Edit Calc copy':'Edit in Sketcher'}</span>
           </button>
+          {archivedSourceSketch&&<button type="button" className="ws-btn ws-btn-sm"
+            data-testid="3d-simplified-open-source-sketch" onClick={()=>openArchivedSource()}
+            title="Open the complete source snapshot from the last handoff; Calc-only edits stay in 3D Calc">
+            <FolderOpen size={13} aria-hidden="true" />
+            <span>Open saved source sketch</span>
+          </button>}
           <button
             type="button"
             data-testid="3d-simplified-import-uxml"
             onClick={() => uxmlInputRef.current?.click()}
-            title="Import geometry from a UXML file (GLB-PCF-2.5-Editor: Export UXML)"
+            title={localAccdb?'Import PCF, UXML, or a supported ACCDB locally':'Import an engineering PCF or UXML source file'}
             className="ws-btn ws-btn-sm"
           >
             <FileInput size={13} aria-hidden="true" />
-            <span>Import UXML</span>
+            <span>Import PCF / UXML{localAccdb?' / ACCDB':''}</span>
           </button>
           <input
             ref={uxmlInputRef}
             type="file"
-            accept=".uxml,.xml,application/xml,text/xml"
+            accept={'.pcf,.uxml,.xml,application/xml,text/xml'+(localAccdb?',.accdb':'')}
             data-testid="3d-simplified-import-uxml-input"
             onChange={importUxml}
             className="hidden"
@@ -363,7 +544,7 @@ export const AnalysisTab = () => {
           <button
             type="button"
             data-testid="3d-simplified-params-toggle"
-            onClick={() => setParamsOpen((prev) => !prev)}
+            onClick={() => { setForeground('params'); setParamsOpen(open => !open); }}
             title="Edit process, material, and corrosion parameters"
             className={`ws-btn ws-btn-sm ${paramsOpen ? 'ws-btn-primary' : ''}`}
           >
@@ -383,7 +564,14 @@ export const AnalysisTab = () => {
         </div>
       </div>
 
-      {sketcherInput&&<div role="status" className={'px-3 py-1 text-xs '+(sketcherInput.revision!==currentSketchRevision?'bg-amber-950 text-amber-200':'text-slate-300')} data-testid="3d-sketcher-revision">{sketcherInput.revision!==currentSketchRevision?'Upstream sketch changed; analysis is from an earlier model. Re-send the current system to update.':'Sketch revision '+sketcherInput.revision+' · '+sketcherInput.scope}</div>}
+      <RunFeedback onReviewDiagnostics={openErrorCheck} />
+
+      {sketcherInput&&<div role="status" className={'px-3 py-1 text-xs '+(upstreamStale?'bg-amber-950 text-amber-200':'text-slate-300')} data-testid="3d-sketcher-revision">{upstreamStale?'Upstream sketch changed; analysis is from an earlier model. Re-send the current system to update.':'Sketch revision '+sketcherInput.revision+' · '+sketcherInput.scope}</div>}
+      {(receipt||inputNotice)&&<div role="status" data-testid="3d-calc-input-receipt"
+        className={'px-3 py-1 text-xs '+(inputNotice?'bg-amber-950 text-amber-200':'text-slate-300')}>
+        {inputNotice??(receipt?.status==='current'?'Results for ':receipt?.status==='failed'?'Failed run: ':'Running inputs: ')}
+        {receipt&&<span> {receipt.fingerprint} · {receipt.verticalAxis} up · {receipt.reviewedSupports} reviewed support stations</span>}
+      </div>}
       {/* Mock test models: one click loads a [SIMULATED] model, for testing. */}
       <div
         data-testid="3d-simplified-mock-bar"
@@ -407,7 +595,8 @@ export const AnalysisTab = () => {
         ))}
       </div>
 
-      {projectMessage && (
+      {bm3Job&&!reviewedKey&&<Bm3SourceCasePanel onCaseReceipt={setBm3CaseReceipt} key={bm3Job.expectedDigest+':'+bm3Job.importToken} job={bm3Job} reviewOverrides={reviewOverrides} elbowConfig={bm3ElbowConfig?.digest===bm3Job.expectedDigest?bm3ElbowConfig:null} onLocate={locateBm3Bend}/>}
+    {projectMessage && (
         <div
           data-testid="3d-simplified-project-message"
           role="status"
@@ -420,9 +609,31 @@ export const AnalysisTab = () => {
         </div>
       )}
 
-      {/* True CAD Split Workspace: Viewport (Left/Center) + Docked Inspector (Right) */}
-      <div className="flex-1 min-h-0 flex flex-row overflow-hidden relative">
-        <AnalysisCanvas />
+      <div ref={workspace} data-testid="3d-calc-workspace" className="flex-1 min-h-0 flex flex-row overflow-hidden relative">
+        <ModelBrowser onInspect={() => scrollToSection(propertiesRef)} />
+        <div className="flex flex-1 min-w-0 min-h-0 flex-col">
+          <AnalysisCanvas />
+          {reviewedKey&&<>
+            <div className="shrink-0 flex items-center px-2 py-1 bg-slate-900 border-t border-slate-700">
+              <button type="button" ref={reviewedResultsTrigger} data-testid="sa-reviewed-results-toggle"
+                aria-expanded={reviewedOpen} aria-controls="sa-reviewed-results-dock"
+                title="Reviewed Case Results" className={'ws-btn ws-btn-sm '+(reviewedOpen?'ws-btn-primary':'')}
+                onClick={()=>reviewedOpen?setOpenReviewedKey(null):openReviewedResults()}>
+                <FileChartColumn size={14} aria-hidden="true"/> Reviewed Case Results
+              </button>
+            </div>
+            <section id="sa-reviewed-results-dock" aria-labelledby="sa-reviewed-results-heading" hidden={!reviewedOpen}
+              className="shrink-0 max-h-[42%] overflow-auto border-t border-slate-700 bg-slate-900 px-3 pb-3">
+              <header className="sticky top-0 z-10 flex items-center justify-between gap-2 py-2 bg-slate-900">
+                <h2 id="sa-reviewed-results-heading" tabIndex={-1} className="font-semibold text-sm">Reviewed Case Results</h2>
+                <button type="button" aria-label="Close Reviewed Case Results" className="ws-btn ws-btn-sm ws-btn-ghost"
+                  onClick={()=>{setOpenReviewedKey(null);reviewedResultsTrigger.current?.focus();}}><X size={14} aria-hidden="true"/></button>
+              </header>
+              <Bm3SourceCasePanel onCaseReceipt={setBm3CaseReceipt} key={reviewedKey} job={bm3Job} reviewOverrides={reviewOverrides} onLocate={locateBm3Bend} embedded />
+            </section>
+          </>}
+          <ResultsPanel stressSection={stressSection} jump={resultsJump} />
+        </div>
 
         {!dockCollapsed && (
           <div
@@ -459,9 +670,9 @@ export const AnalysisTab = () => {
               <div className="flex items-center justify-between gap-0.5 px-2 py-1.5 bg-[#0b1120] border-b border-slate-800 shrink-0">
                 {[
                   ['Summary', summaryRef],
-                  ['Supports', supportRef],
+                  ['Supports', () => setResultsJump({ section: 'support' })],
                   ['Properties', propertiesRef],
-                  ['Stress', stressRef],
+                  ['Stress', () => setResultsJump({ section: 'stress' })],
                   ['Export', reportRef],
                   ['Console', consoleRef],
                 ].map(([label, targetRef]) => {
@@ -471,7 +682,7 @@ export const AnalysisTab = () => {
                     <button
                       key={label}
                       type="button"
-                      onClick={() => scrollToSection(targetRef)}
+                      onClick={() => typeof targetRef === 'function' ? targetRef() : scrollToSection(targetRef)}
                       className={`px-1.5 py-1 rounded text-[11px] font-semibold whitespace-nowrap cursor-pointer transition-colors ${
                         isPropsActive
                           ? 'bg-blue-600/30 text-sky-300 border border-blue-500/50'
@@ -486,13 +697,17 @@ export const AnalysisTab = () => {
 
               {/* Scrollable Inspector Stack */}
               <div className="flex-1 min-h-0 overflow-y-auto p-3 space-y-3 custom-scrollbar">
-                <LumpedRouteResultPanel />
-                <ModelContractPanel
+                {importPreview ? <>
+                  <section ref={summaryRef} className="ws-card p-3 space-y-2 text-xs text-slate-200">
+                    <p role="status" data-testid="3d-calc-import-preview">{upstreamStale?'Results cleared. Re-send the reviewed model from Sketcher.':'Model loaded for review. Use Run to check the model, or return to Sketcher and use Analyze selected connected system.'}</p>
+                    <GeometryTable />
+                  </section>
+                  {propertiesSection}
+                </> : <ModelContractPanel
                   onJumpToProperties={() => scrollToSection(propertiesRef)}
-                  sectionRefs={{ summaryRef, supportRef, reportRef }}
+                  sectionRefs={{ summaryRef, reportRef }}
                   propertiesSection={propertiesSection}
-                  stressSection={stressSection}
-                />
+                />}
 
                 <div ref={consoleRef}>
                   <DebugConsole />
@@ -502,33 +717,36 @@ export const AnalysisTab = () => {
           )}
         </aside>
 
-        {/* Solver Parameters Slide-Over Drawer */}
-        {paramsOpen && (
-          <div
-            role="dialog"
-            aria-label="3D Solver Process and Material Parameters"
-            className="absolute top-3 right-3 z-30 w-96 max-w-[calc(100%-24px)] max-h-[calc(100%-24px)] ws-card flex flex-col shadow-2xl"
-            style={{ boxShadow: 'var(--ws-shadow-popover)' }}
-          >
-            <div className="ws-card-header">
-              <span className="flex items-center gap-1.5">
-                <SlidersHorizontal size={13} className="text-sky-400" />
-                <span>3D Solver Parameters</span>
-              </span>
-              <button
-                type="button"
-                onClick={() => setParamsOpen(false)}
-                aria-label="Close parameters"
-                className="ws-btn ws-btn-sm ws-btn-ghost p-1"
-              >
-                <X size={13} />
-              </button>
-            </div>
-            <div className="flex-1 min-h-0 overflow-y-auto p-3 custom-scrollbar">
-              <ConfigPanel compact />
-            </div>
+        {paramsOpen && <FloatingWindow workspace={workspace} positionMemory={paramsBounds}
+          title="3D Solver Parameters" closeLabel="Close parameters" testId="3d-calc-params-panel" width={384} height={600}
+          icon={<SlidersHorizontal size={13} className="shrink-0 text-sky-400" aria-hidden="true" />}
+          active={foreground === 'params'} onActivate={() => setForeground('params')} onClose={() => setParamsOpen(false)}>
+          <div className="p-3">
+            <ConfigPanel compact />
+            {localAccdb&&<details className="mt-3 space-y-2 text-sm" data-testid="sa-reviewed-case-import">
+              <summary>Source mechanics: import reviewed case</summary>
+              <p>Choose the original files. They stay in this local preview.</p>
+              {[[ 'accdb','ACCDB model','.accdb'],['report','CAESAR OUT report','.out'],['profile','Reviewed profile','.json']].map(([key,label,accept])=><label key={key} className="block">
+                {label} <input type="file" accept={accept} data-testid={'sa-reviewed-'+key} disabled={reviewedBusy} onChange={e=>{setReviewedInputs({...reviewedInputs,[key]:e.target.files?.[0]});setReviewedError('');}}/>
+              </label>)}
+              <button type="button" className="ws-btn ws-btn-sm" data-testid="sa-reviewed-import-run" disabled={reviewedBusy||!['accdb','report','profile'].every(k=>reviewedInputs[k])} onClick={importReviewedCase}>{reviewedBusy?'Importing…':'Import reviewed case'}</button>
+              {reviewedError&&<p role="alert">{reviewedError}</p>}
+            </details>}
+            {bm3Job?.project.sustainedReplay&&<button type="button" className="ws-btn ws-btn-sm mt-3" data-testid="sa-reviewed-open-results" onClick={()=>{
+              setParamsOpen(false);
+              openReviewedResults();
+            }}>Open reviewed case results</button>}
+            {bm3Job&&<Bm3BendParams caseReceipt={bm3CaseReceipt} job={bm3Job} reviewOverrides={reviewOverrides} onReviewOverrides={setReviewOverrides} elbowConfig={bm3ElbowConfig?.digest===bm3Job.expectedDigest?bm3ElbowConfig:null} onElbowConfig={setBm3ElbowConfig} onLocate={locateBm3Bend}/>}
           </div>
-        )}
+        </FloatingWindow>}
+
+        {errorCheckOpen && <FloatingWindow workspace={workspace} positionMemory={errorCheckBounds}
+          title="Engineering Error Check" closeLabel="Close Error Check" testId="3d-calc-error-check-panel" width={900} height={600} center
+          icon={<ClipboardCheck size={14} className="shrink-0 text-sky-400" aria-hidden="true" />}
+          active={foreground === 'error-check'} onActivate={() => setForeground('error-check')} onClose={() => setErrorCheckOpen(false)}>
+          <CurrentErrorCheck sketchRevision={upstreamStale?currentSketchRevision:sketcherInput?.revision??currentSketchRevision} onLocate={locateFinding}
+            onReturnToSketcher={sketcherInput ? () => useAppStore.getState().setActiveTab('sketcher') : undefined} />
+        </FloatingWindow>}
       </div>
     </div>
   );

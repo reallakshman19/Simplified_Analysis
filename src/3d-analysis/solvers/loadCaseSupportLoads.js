@@ -37,7 +37,9 @@ export function solveLoadCaseSupportLoads(model = {}, { verticalAxis = 'Z', case
   const how = SOLVERS[solver];
   const run = how.solve(model, { verticalAxis, ...cases });
   const pulled = new Set((run.pullDowns || []).filter((p) => p.caseId === 'SUS').map((p) => p.supportId));
-  const sus = run.cases.find((c) => c.id === 'SUS');
+  const sustained=run.cases.find(c=>c.id==='SUS');
+  const contactUnavailable=sustained?.contact?.converged===false;
+  const sus=contactUnavailable?null:sustained;
   const rowOf = new Map((sus?.rows || []).map((r) => [r.supportId, r]));
   const masses = new Map((model.segments || []).map((s) => [s.id, segmentMass(s)]));
   const incomplete = !sus || [...masses.values()].some((m) => m.incomplete);
@@ -47,7 +49,7 @@ export function solveLoadCaseSupportLoads(model = {}, { verticalAxis = 'Z', case
     const parts = r ? { fx_N: r.F_N.X, fy_N: r.F_N.Y, fz_N: r.F_N.Z, mx_Nm: r.M_Nm.X, my_Nm: r.M_Nm.Y, mz_Nm: r.M_Nm.Z } : null;
     return [s.nodeId, {
       supportId: s.id, nodeId: s.nodeId, type: s.type, restraint: s.restraint, frictionFactor: s.frictionFactor,
-      knownReaction_N: r ? r.F_N[AXES[v]] : 0, reactionComponents: parts, contactState: r?.state ?? null,
+      knownReaction_N: r ? r.F_N[AXES[v]] : contactUnavailable?null:0, reactionComponents: parts, contactState: r?.state ?? null,
       incomplete, released: r?.state === 'lifted off', pullsDown: pulled.has(s.id), notVertical: s.restraint?.[verticalAxis.toLowerCase()] === false,
       assignedSegments: [], routeIds: [],
     }];
@@ -67,8 +69,12 @@ export function solveLoadCaseSupportLoads(model = {}, { verticalAxis = 'Z', case
       verticalAxis,
       assumptions: [
         ...how.rests,
-        'SUS includes the design pressure on closed ends (it stretches the pipe). OPE adds heat (alpha x deltaT, E as per leg) and anchor movements; OCC adds the g-load.',
-        'Corners are B16.9 long-radius elbow arcs (R = 1.5 NPS, App D flexibility k = 1.65/h) unless Sharp corners is chosen; a corner with a support, a movement or a tee stays sharp.',
+        cases.useMemberProcess
+          ? 'SUS and OPE use imported member pressure. OPE uses the imported member temperature relative to the project installation temperature, with PCD material curves.'
+          : 'SUS includes the design pressure on closed ends (it stretches the pipe). OPE adds heat (alpha x deltaT, E as per leg) and anchor movements; OCC adds the g-load.',
+        cases.useMemberProcess
+          ? 'Source elbows use the declared tangent geometry where it fits the live run. Other corners stay sharp; source bend stress/flexibility factors are not inferred from CAESAR results.'
+          : 'Corners are B16.9 long-radius elbow arcs (R = 1.5 NPS, App D flexibility k = 1.65/h) unless Sharp corners is chosen; a corner with a support, a movement or a tee stays sharp.',
         'An anchor holds all six directions. Same segment weights as the other methods.',
       ],
       formulas: [...MASS_FORMULAS, { id: how.methodId, expression: how.formula }],

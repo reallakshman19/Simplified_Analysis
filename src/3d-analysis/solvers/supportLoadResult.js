@@ -9,12 +9,13 @@ export function finishSupportLoads({ methodId, upstreamMethod = null, verticalAx
     ...support,
     routeIds,
     knownReaction_N: round(support.knownReaction_N, 3),
-    knownReaction_kgf: round(support.knownReaction_N / GRAVITY_M_S2, 6),
+    knownReaction_kgf: support.knownReaction_N==null?null:round(support.knownReaction_N / GRAVITY_M_S2, 6),
     reaction_N: incomplete ? null : round(support.knownReaction_N, 3),
     reaction_kgf: incomplete ? null : round(support.knownReaction_N / GRAVITY_M_S2, 6),
   }));
   const knownSegmentWeight_N = segmentLoads.reduce((sum, row) => sum + row.knownWeight_N, 0);
-  const knownReaction_N = supportReactions.reduce((sum, row) => sum + row.knownReaction_N, 0);
+  const knownReaction_N=supportReactions.length&&supportReactions.every(r=>r.knownReaction_N===null)
+    ?null:supportReactions.reduce((sum,row)=>sum+(row.knownReaction_N??0),0);
   const unresolvedSegmentCount = segmentLoads.filter((row) => row.totalWeight_N === null).length;
   const unallocated = segmentLoads.filter((row) => !row.supportNodeIds.length);
   const unallocatedKnownWeight_N = unallocated.reduce((sum, row) => sum + row.knownWeight_N, 0);

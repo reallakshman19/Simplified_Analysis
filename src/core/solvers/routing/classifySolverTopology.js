@@ -72,15 +72,16 @@ export function classifySolverTopology(payload = {}) {
     let mainSegmentIds = [];
     let branchSegmentId = null;
     let colinearityScore = null;
+    const pcf=node.rawProperties?.sketcherSourceMeta?.pcfTeeJunction??node.meta?.pcfTeeJunction;
 
     if (t === 'tee' && connected.length === 3) {
       const classification = classifyTeeMainBranch(nodes, nodeId, connected);
-      if (classification.ok) {
+      if (classification.ok&&(!pcf||matchesPcfJunction(pcf,classification,nodes,nodeId))) {
         mainSegmentIds = classification.main.map(s => s.id);
         branchSegmentId = classification.branch?.id || null;
         colinearityScore = classification.colinearityScore;
       }
-    } else {
+    } else if(!pcf) {
       mainSegmentIds = connected.slice(0, 2).map(s => s.id);
       branchSegmentId = connected[2]?.id || null;
     }
@@ -94,4 +95,22 @@ export function classifySolverTopology(payload = {}) {
   }
 
   return { schemaVersion: SOLVER_TOPOLOGY_SCHEMA_VERSION, topologyType: SOLVER_TOPOLOGY_TYPE.BRANCH_ROUTE, route: 'BRANCH_SCREENING', canRunGC3D: false, canRunBranchScreening: true, branchDetails, diagnostics: [] };
+}
+
+// A moved PCF port must still describe the same junction; don't silently
+// reinterpret a branch as a run just because the edited angles now fit better.
+function matchesPcfJunction(source,geometry,nodes,centre){
+  if(source.branchSegmentId!==geometry.branch?.id||
+    source.runSegmentIds?.length!==2||
+    !geometry.main.every(s=>source.runSegmentIds.includes(s.id)))return false;
+  const origin=nodes[centre]?.pos;
+  if(!origin)return false;
+  const vector=s=>{
+    const p=nodes[s.startNode===centre?s.endNode:s.startNode]?.pos;
+    const v=p?.map((x,i)=>x-origin[i]),n=v&&Math.hypot(...v);
+    return n>0?v.map(x=>x/n):null;
+  };
+  const [a,b,c]=[...geometry.main,geometry.branch].map(vector);
+  const dot=(u,v)=>u.reduce((sum,x,i)=>sum+x*v[i],0);
+  return Boolean(a&&b&&c&&dot(a,b)<-1+1e-8&&Math.abs(dot(a,c))<1-1e-8);
 }

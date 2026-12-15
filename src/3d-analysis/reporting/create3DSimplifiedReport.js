@@ -133,6 +133,7 @@ export function create3DSimplifiedReport({
   supportLoads,
   gc3dStatus,
   gc3dDiagnostics,
+  inputReceipt = null,
   calcMethod = null,
   nozzleChecks = [],
   modes = null,
@@ -158,6 +159,7 @@ export function create3DSimplifiedReport({
     source,
     status: validation?.status || 'UNKNOWN',
     gc3dStatus: gc3dStatus ?? 'NOT_RUN',
+    ...(inputReceipt?{inputReceipt}:{}),
     ...(calcMethod ? { calcMethod } : {}),
     ...(nozzleChecks?.length ? {
       nozzleTable: nozzleChecks.map((c) => ({
@@ -179,8 +181,9 @@ export function create3DSimplifiedReport({
     // Stress method "B31.3 code stress (Load cases, PCD)" (owner 2026-12-11): the worst row per category.
     ...(codeStress?.code?.length ? {
       codeStressTable: codeStress.code.map((c) => ({
-        id: c.id, label: c.label, maxRatio: c.maxRatio,
-        rows: c.rows.map((r) => ({ segmentId: r.segmentId, zone: r.zone, stress_MPa: r.stress_MPa, allowable_MPa: r.allowable_MPa, ratio: r.ratio, sif: r.sif })),
+        id: c.id, label: c.label, codeEdition:c.codeEdition??null,maxRatio: c.maxRatio,
+        rows: c.rows.map((r) => ({ segmentId: r.segmentId, zone: r.zone, stress_MPa: r.stress_MPa, allowable_MPa: r.allowable_MPa, ratio: r.ratio, sif: r.sif, position_mm:r.position_mm??null,
+          meshMemberId:r.meshMemberId??null,sectionBasis:r.sectionBasis??null,...(r.directionalFactors?{directionalFactors:r.directionalFactors}:{})})),
       })),
     } : {}),
 
@@ -224,6 +227,24 @@ export function create3DSimplifiedReport({
       formulaIds: segment.formulaIds || [],
     })),
 
+    ...((model?.segments??[]).some(s=>s.sourceStiffness)?{
+      importedMemberStiffness:model.segments.filter(s=>s.sourceStiffness).map(s=>({memberId:s.id,...s.sourceStiffness})),
+    }:{}),
+    ...(supportLoads?.loadCases?.sourceMechanicsAudit?{sourceMechanics:supportLoads.loadCases.sourceMechanicsAudit}:{}),
+    ...(supportLoads?.loadCases?.sourceStiffness?{appliedMemberStiffness:supportLoads.loadCases.sourceStiffness}:{}),
+    ...((model?.segments??[]).some(s=>s.sourceProcess)?{
+      importedMemberProcess:(model.segments??[]).filter(s=>s.sourceProcess).map(s=>({memberId:s.id,...s.sourceProcess})),
+    }:{}),
+    ...(supportLoads?.loadCases?.cases?.some(c=>c.tangentialStiffness)?{
+      appliedTangentialFrictionStiffness:supportLoads.loadCases.cases.filter(c=>c.tangentialStiffness).map(c=>({id:c.id,status:c.status,...c.tangentialStiffness})),
+    }:{}),
+    ...(supportLoads?.loadCases?.cases?.some(c=>c.friction)?{
+      appliedCaseFriction:supportLoads.loadCases.cases.filter(c=>c.friction).map(c=>({id:c.id,status:c.status,...c.friction})),
+    }:{}),
+    ...(supportLoads?.loadCases?.stationAudit?{stressStationAudit:supportLoads.loadCases.stationAudit}:{}),
+    ...(supportLoads?.loadCases?.memberProcess?{appliedMemberProcess:supportLoads.loadCases.memberProcess,
+      memberProcessCases:supportLoads.loadCases.cases.map(({id,status,rows,nodeDisplacements,contact})=>({id,status,rows,nodeDisplacements,contact})),
+    }:{}),
     assumptions: supportLoads?.assumptions || [],
 
     formulas: supportLoads?.formulas || [],
@@ -242,12 +263,29 @@ export function create3DSimplifiedReportMarkdown(report = {}) {
   lines.push(`# ${report.title || '3D Simplified Calculation Report'}`);
   lines.push('');
   lines.push(`Report ID: ${report.reportId || 'UNSPECIFIED'}`);
+  if(report.inputReceipt){
+    const r=report.inputReceipt;
+    lines.push(`Analysis inputs: ${r.fingerprint} · ${r.scope} · ${r.verticalAxis} up · ${r.reviewedSupports} reviewed support stations`);
+  }
   lines.push(`Schema: ${report.schemaVersion || 'UNSPECIFIED'}`);
   lines.push(`Model validation status: ${report.status || 'UNKNOWN'}`);
   lines.push(`${report.calcMethod?.short ?? 'GC3D'} screening status: ${report.gc3dStatus ?? 'NOT_RUN'}`);
   if (report.calcMethod) lines.push(`Calculation method: ${report.calcMethod.label} (force ${report.calcMethod.forceConvention})`);
   lines.push(`Method IDs: ${(report.methodIds || []).join(', ') || 'UNSPECIFIED'}`);
   lines.push('');
+
+
+  if (report.appliedTangentialFrictionStiffness?.length) {
+    lines.push('## Effective tangential friction stiffness');
+    for(const row of report.appliedTangentialFrictionStiffness)lines.push(row.id+': configured '+row.requestedNPerMm+' N/mm; '+(row.appliedNPerMm==null?'not applied or not converged':row.appliedNPerMm+' N/mm at '+row.activeContacts+' contact(s)'));
+    lines.push('');
+  }
+  if (report.appliedCaseFriction?.length) {
+    lines.push('## Applied friction by load case');
+    lines.push('');
+    for (const f of report.appliedCaseFriction) lines.push(f.id + ': ×' + f.applied + ' · ' + f.contacts + ' modeled contacts · ' + f.status);
+    lines.push('');
+  }
 
   if (report.nozzleTable?.length) {
     const f0 = (v) => (Number.isFinite(v) ? v.toFixed(0) : '-');
