@@ -19,6 +19,18 @@ import { uxmlSupport } from './uxmlSupports.js';
 import {uxmlProcessProperties} from './uxmlProcess.js';
 import {uxmlStiffness} from './uxmlStiffness.js';
 
+// Preserve a co-located source junction declaration; do not apply an isolated
+// elbow SIF at this station. No output stress values are used.
+function checkedAccdbSif(component,at){
+  const a=component.rawAttributes??{};
+  if(typeof a['ACCDB-SHA256']!=='string'||!/^[a-f0-9]{64}$/iu.test(a['ACCDB-SHA256']))return null;
+  let source;
+  try{source=JSON.parse(a['ACCDB-SOURCE-RECORD']);}catch{return null;}
+  if(typeof source?.accdbElementId!=='string'||component.id!=='BEND-'+source.accdbElementId||
+    source.toNodeId!==at||!Array.isArray(source.childFeatures))return null;
+  const rows=source.childFeatures.filter(x=>x.kind==='SIF'&&String(x.rawAttributes?.NODE)===at);
+  return {sourceSifChecked:true,...(rows.length?{attachedSif:{node:at,types:rows.map(x=>x.rawAttributes.TYPE)}}:{})};
+}
 const TOL_MM = 1;
 const SCALE = { MM: 1, CM: 10, M: 1000, IN: 25.4, INCH: 25.4, FT: 304.8 };
 const ELBOWS = new Set(['ELBOW', 'BEND']);
@@ -140,7 +152,7 @@ export function uxmlToCanonical(text, { verticalAxis = 'Z', graph: parsedGraph }
       } else {
         if(!p.EP1||!p.EP2)throw Error(c.id+': explicit elbow has missing tangent points.');
         const size=sectionOf(c);
-        overlaidElbows.push({sourceId:c.id,sourceAt:t.at,corner:p.CP,tangents:[p.EP1,p.EP2],
+        overlaidElbows.push({sourceId:c.id,sourceAt:t.at,corner:p.CP,tangents:[p.EP1,p.EP2],...checkedAccdbSif(c,t.at),
           pipe:{od_mm:size.od_mm,wall_mm:size.wall_mm,material:size.material},process:uxmlProcessProperties(c,false).properties.sourceProcess??null});
       }
       continue;

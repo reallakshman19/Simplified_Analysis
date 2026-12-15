@@ -4,6 +4,9 @@
 export const B31J_ELBOW_METHOD='B31J2017_UNFLANGED_90';
 export const B31J_WELDING_ELBOW_METHOD='B31J2017_WELDING_90';
 export const isB31JElbowMethod=v=>[B31J_ELBOW_METHOD,B31J_WELDING_ELBOW_METHOD].includes(v);
+// Shared pressure divisor used by the legacy Appendix D and B31J bend equations.
+export const bendSifPressureDivisor=({pressureMPa,modulusMPa,meanRadiusMm,wallMm,bendRadiusMm})=>
+ 1+3.25*(pressureMPa/modulusMPa)*(meanRadiusMm/wallMm)**(5/2)*(bendRadiusMm/meanRadiusMm)**(2/3);
 export function weldingElbowFactors({odMm,wallMm,bendRadiusMm,sweepRad,pressureCorrection,pressureMPa,modulusMPa,method=B31J_ELBOW_METHOD,flexibilityOption,rigidEnds=0,rigidCorrection}={}){
  const unavailable=warning=>({factors:null,warnings:[warning]});
  const finite=Number.isFinite;
@@ -21,7 +24,7 @@ export function weldingElbowFactors({odMm,wallMm,bendRadiusMm,sweepRad,pressureC
  if(pressureCorrection==='YES'){
   if(!finite(pressureMPa)||pressureMPa<0||!finite(modulusMPa)||modulusMPa<=0)return unavailable('Pressure correction requires known pressure and elastic modulus.');
   divisorK+=6*(pressureMPa/modulusMPa)*(r/wallMm)**(7/3)*(bendRadiusMm/r)**(1/3);
-  divisorI+=3.25*(pressureMPa/modulusMPa)*(r/wallMm)**(5/2)*(bendRadiusMm/r)**(2/3);
+  divisorI=bendSifPressureDivisor({pressureMPa,modulusMPa,meanRadiusMm:r,wallMm,bendRadiusMm});
  }
  const k=Math.max(1,(option==='NOTE3_130'?1.3:1.65)/h/divisorK*(rigidEnds?rigidCorrection.k:1)),ii=Math.max(1,0.9/h**(2/3)/divisorI*(rigidEnds?rigidCorrection.i:1)),io=Math.max(1,0.75/h**(2/3)/divisorI*(rigidEnds?rigidCorrection.i:1));
  return {factors:{method,flexibilityOption:option,rigidEnds,rigidCorrection:rigidEnds?{...rigidCorrection}:null,source:'ASME B31J-2017 Table 1-1 Sketch 1.1; Bentley AutoPIPE welding elbow documentation'+(rigidEnds?'; user-supplied correction: '+rigidCorrection.source:''),h,flexibilityInPlane:k,flexibilityOutOfPlane:k,sifInPlane:ii,sifOutOfPlane:io,sifAxial:1,sifTorsion:1,pressureCorrection,pressureMPa:pressureCorrection==='YES'?pressureMPa:null,modulusMPa:pressureCorrection==='YES'?modulusMPa:null},warnings:[]};

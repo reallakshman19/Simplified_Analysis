@@ -38,6 +38,13 @@
       "files": [
         "src/engine/frame/generalContact.js"
       ]
+    },
+    {
+      "reason": "Share bend pressure factor divisor and report category-specific stress-factor provenance",
+      "files": [
+        "src/engine/props/bendFactors.js",
+        "src/engine/frame/codeStress.js"
+      ]
     }
   ],
   "upstreamRepo": "reallakshman19/PipeComponentData",
@@ -113,7 +120,7 @@
     "src/engine/frame/branchEndCondition.js": "0729948ac177d62bfe2e85d30fe97900e72beb40b86e64a59acff928b09a71df",
     "src/engine/frame/caseExecution.js": "b6622892db0a42074176ecdbc0112580bd0b0ee343dbf26191bbf3a84bd35ddf",
     "src/engine/frame/circularCenterline.js": "de80ebd00d4636fec524646548f09c318321f5e3591a97c3a3e0c30e8064b0b6",
-    "src/engine/frame/codeStress.js": "ce05abd1f24c3e837626fe3ad90fc0bb51afb99a6d13f694318c7d6fdf669af0",
+    "src/engine/frame/codeStress.js": "ad971ae5672b2d61b09ddf5350767c58ecbc2233aeb8294be64e875d0c9b6677",
     "src/engine/frame/componentMassOwnership.js": "5b7c51bf340efee78c981ae91d8d064d102ce4ef1b2afd0c4ea8a35e6d7af5d5",
     "src/engine/frame/componentMesh.js": "4341792da83b853f634f3c037f8cfaeba95cd731d4d5f54f6872df8dafad9d6c",
     "src/engine/frame/constraintElimination.js": "6a94d3febb3468f8b99664946e3866eb5267e73e7b0b4c84607ae1f271d5ef04",
@@ -172,7 +179,7 @@
     "src/engine/project/resolvedFittingProperties.js": "7a95cbad0bcb80a4e70015f47c97561cbf27f965a12699fe6276c46ee67190d1",
     "src/engine/project/resolvedMemberProperties.js": "9828ffeca6c647ebcc98317ecb3e0c3f6133daaed840fcf5a9d4b20de87ca8e8",
     "src/engine/project/resolvedSourceMember.js": "5e5bf582eb9c5569d5189728085994620a6d2deafdc76f26cb2e576011711381",
-    "src/engine/props/bendFactors.js": "59124dcaac495d8f4bb6f82ebe14109fd9274f3e16e27a3b1e830c4ee2f708c2",
+    "src/engine/props/bendFactors.js": "0764023506e7dc12dbd09dd7ea37887eb9217e52e9a00b7b53d832344253687d",
     "src/engine/props/catalogBridge.js": "a64c9adc35976cde8a20ba2d947b744501e8942014477212f7039018886ca1eb",
     "src/engine/props/catalogSection.js": "d6204cfbdb0143443adefc8ed4d5bb32c07623a9132798b42632950e0af17c60",
     "src/engine/props/componentMass.js": "b35318f095e18cc0da4a82e329ee97ff377b41b7ad7a8ff21fd2d7eaec2a35df",
@@ -254,5 +261,5 @@
     "src/validation/qualificationRouter.js": "24ed804695f64a1b2786b53d495faaad6354da66946743355f0b8b9b1007122f",
     "src/validation/ruleEngine.js": "309d57274fc06884219aed4bbdda0ee58f5b957596cb6f3f178fb871b4af1f76"
   },
-  "treeSha256": "15e788e425797607ff5cb58c028c24a2f81181fe73b0ce30b7d6c582da75cfa1"
+  "treeSha256": "dc7cccbf0072b658ed200136b1cec61b893aabb7bf192cde5e0389da628b6c19"
 }

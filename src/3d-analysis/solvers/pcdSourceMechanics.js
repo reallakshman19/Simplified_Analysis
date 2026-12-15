@@ -1,5 +1,5 @@
 import {BOURDON_MODES,FILE_MECHANICS_SCHEMA,normalizeSourceMechanics} from '../model/sourceMechanics.js';
-import {resolvePcdMemberConstitutive as resolveMemberConstitutive} from '../../core/pcd/pcdApi.js';
+import {bendSifPressureDivisor, resolvePcdMemberConstitutive as resolveMemberConstitutive} from '../../core/pcd/pcdApi.js';
 
 // Coordinates are in the active model frame; source profile values are not reused after geometry or process edits.
 export function mechanicsWitness(s, at) {
@@ -73,6 +73,7 @@ export function applySourceMechanics(input, raw, installationF) {
     profileSource:settings.profile?.source ?? null,
     ...(file?{profileScope:settings.profile.scope,sourceSha256:settings.profile.sourceSha256}:{}),
     appliedRows:eligible?rows.size:0, bends:[],
+    ...(settings.rangeBendSif?{rangeBendSif:{...settings.rangeBendSif,scope:'Isolated source elbow; no tee or flange-end correction',bends:[]}}:{}),
     ...(settings.profile?.frameBasis?{frameStatus:frameApplied?'APPLIED':settings.useFrameBasis?'INCOMPATIBLE':'NOT_SELECTED',
       frameSource:settings.profile.frameBasis.source,frameStraightCount:frameApplied?input.geometry.segments.filter(straight).length:0,
       frameBendCount:frameApplied?frameRows.size:0}:{}),
@@ -106,8 +107,39 @@ export function applySourceMechanics(input, raw, installationF) {
         flexibilityInPlane:factor,flexibilityOutOfPlane:factor};
       audit.bends.push({element:e.sourceElbowId,pressure_MPa:p,modulus_MPa:E,k:factor});
     }
+    if(audit.rangeBendSif&&meta.arc&&e?.sourceElbowId&&meta.codeProperties){
+      const {pressureMPa,modulusMPa,source}=settings.rangeBendSif;
+      const spec=meta.codeProperties, wallMm=meta.pipe.wall_mm, bendRadiusMm=e.radius_mm, r=(meta.pipe.od_mm-wallMm)/2;
+      const h=meta.bendFactors.h;
+      const row={element:e.sourceElbowId,unadjustedInPlane:spec.rangeInPlane,unadjustedOutOfPlane:spec.rangeOutOfPlane};
+      if(e.attachedSif){
+        audit.rangeBendSif.bends.push({...row,status:'JUNCTION_NOT_CORRECTED',sourceJunction:e.attachedSif});
+      }else if(meta.sourceProcess?.accdbSha256&&!e.sourceSifChecked){
+        audit.rangeBendSif.bends.push({...row,status:'SOURCE_JUNCTIONS_NOT_REVIEWED'});
+      }else if(e.explicitSif||spec.rangeInPlane!==e.i_i||spec.rangeOutOfPlane!==e.i_o||spec.rangeFactorSource){
+        audit.rangeBendSif.bends.push({...row,status:'EXISTING_FACTORS_RETAINED'});
+      }else if([wallMm,bendRadiusMm,r,h].every(v=>Number.isFinite(v)&&v>0)){
+        const divisor=bendSifPressureDivisor({pressureMPa,modulusMPa,meanRadiusMm:r,wallMm,bendRadiusMm});
+        if(Number.isFinite(divisor)){
+          const inPlane=Math.max(1,0.9/h**(2/3)/divisor),outOfPlane=Math.max(1,0.75/h**(2/3)/divisor);
+          meta.codeProperties={...spec,rangeInPlane:inPlane,rangeOutOfPlane:outOfPlane,
+            rangeFactorSource:'Appendix D isolated elbow, range pressure '+pressureMPa+' MPa and modulus '+modulusMPa+' MPa; '+source};
+          audit.rangeBendSif.bends.push({...row,status:'APPLIED',inPlane,outOfPlane,divisor});
+        }
+      }
+    }
     return {...s,meta};
   });
+  if(audit.rangeBendSif){
+    const count=audit.rangeBendSif.bends.filter(b=>b.status==='APPLIED').length;
+    const junctions=audit.rangeBendSif.bends.filter(b=>b.status==='JUNCTION_NOT_CORRECTED');
+    if(audit.rangeBendSif.bends.some(b=>b.status==='SOURCE_JUNCTIONS_NOT_REVIEWED'))
+      input.notes.push('Reimport the original ACCDB or its converted UXML to review junction declarations before applying range SIF correction to cached ACCDB geometry.');
+    if(junctions.length)input.notes.push('Isolated elbow factor not used at declared junction node(s): '+junctions.map(b=>b.sourceJunction.node).join(', ')+'. Existing range factors retained, not validated.');
+    input.notes.push(count
+      ? 'Appendix D pressure-corrected range SIF applied to '+count+' isolated source elbow calculations. Tee and flange-end interactions are not verified; sustained stress indices and stiffness are unchanged.'
+      : 'Appendix D range SIF correction did not apply: no eligible declared elbow with code stress enabled.');
+  }
   const setup=tees.size&&input.setup?{...input.setup,pieceOf:Object.fromEntries(Object.entries(input.setup.pieceOf).map(([id,row])=>[id,tees.has(id)?{...row,stiffnessOnly:true}:row]))}:input.setup;
   return {...input, setup,geometry:{...input.geometry,segments}, ...(bourdon?{baseSettings:{...input.baseSettings,bourdonMode:bourdon}}:{}), sourceMechanicsAudit:audit};
 }

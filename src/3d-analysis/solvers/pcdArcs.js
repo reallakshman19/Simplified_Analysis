@@ -113,7 +113,10 @@ export function elbowArcs(geometry, { keep = new Set(), fitting = {}, sourceElbo
         bendFactors: { method: 'B31_3_APP_D_LR_ELBOW', source: ELBOW_K_SOURCE, h: f.h, flexibilityInPlane: f.k, flexibilityOutOfPlane: f.k, sifInPlane: sif.i_i, sifOutOfPlane: sif.i_o },
         elbow: {
           corner: k.c, radius_mm: k.R, angle_deg: deg, k: f.k, ...sif,
+          ...(row?{explicitSif:true}:{}),
           ...(k.witness?{sourceElbowId:k.witness.sourceId}:{}),
+          ...(k.witness?.sourceSifChecked?{sourceSifChecked:true}:{}),
+          ...(k.witness?.attachedSif?{attachedSif:k.witness.attachedSif}:{}),
           source: k.witness?'UXML tangent geometry; App D factors unless supplied in the fitting row':row ? 'B31.3 App D SIF from the model fitting data, on the elbow arc' : 'B31.3 App D SIF of an assumed B16.9 long-radius elbow, on the elbow arc',
           note: `${k.witness?k.witness.sourceId:'LR elbow'} R ${Math.round(k.R)} mm, ${deg.toFixed(0)}°, k = ${f.k.toFixed(2)}, i = ${sif.i_i.toFixed(2)} / ${sif.i_o.toFixed(2)}${row ? ' (model row)' : ''}`,
         },
@@ -155,7 +158,7 @@ function declaredElbow(source,corner,u1,u2,theta,a,b,installationF){
     length_mm:radius*theta,contents:{fluidDensity_kg_m3:p.fluidDensity_kg_m3},
     insulation:{thickness_mm:p.insulation_mm,density_kg_m3:p.insulationDensity_kg_m3}});
   if(mass.incomplete)return null;
-  return {radius,tangents:[t1,t2],sourceId:source.sourceId,material:pipe.material,meta:{
+  return {radius,tangents:[t1,t2],sourceId:source.sourceId,sourceSifChecked:source.sourceSifChecked,attachedSif:source.attachedSif,material:pipe.material,meta:{
     pipe,massKg:mass.knownMass_kg,tOperate:p.temperature_C*9/5+32,tInstall:installationF,sourceProcess:p,
     pressure:{internalMPa:p.pressure_MPa,axialBasis:'CLOSED_END_EXTENSION'},
     sourceCorrosionMm:p.corrosion_mm,

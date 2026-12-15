@@ -129,7 +129,8 @@ function rowsOf(members, setup, frame) {
     const p = {
       zone: piece.zone, stress_MPa: c.stressMPa,codeEdition:c.edition,meshMemberId:id,sectionBasis:c.sectionBasis??null, allowable_MPa: c.allowableMPa, ratio: c.ratio, equation: c.equation,
       position_mm:local==null?null:piece.offset_mm+local, sif: c.factors ? Math.max(c.factors.inPlane, c.factors.outOfPlane) : null,
-      note: piece.note, warnings: (c.warnings || []).filter(KEEP_WARNING),
+      ...(c.factors?{directionalFactors:c.factors}:{}),
+      note: /^Appendix D isolated elbow, range pressure /u.test(c.factors?.source??'')?c.factors.source:piece.note, warnings: (c.warnings || []).filter(KEEP_WARNING),
     };
     bySegment.set(piece.segmentId, [...(bySegment.get(piece.segmentId) || []), p]);
   }

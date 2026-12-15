@@ -95,3 +95,39 @@ test('file-bound frame basis is one opt-in; mismatch, friction contact and unsup
  assert.equal(applySourceMechanics(input,pref,70).sourceMechanicsAudit.frameStatus,'INCOMPATIBLE');
  assert.equal(normalizeMechanicsProfile({...profile,frameBasis:{...profile.frameBasis,arcs:[{owner:'B1',chordCount:6,rigidity:{...rigidity,GAz_N:-1}}]}}),null);
 });
+
+test('Appendix D factor pressure and modulus affect only displacement-range factors, and preserve junctions and explicit SIFs',()=>{
+ const {input}=fixture(),s=input.geometry.segments[0];
+ s.type='ELBOW';
+ const h=18.26259994506836*381/((273-18.26259994506836)/2)**2;
+ Object.assign(s.meta,{pipe:{od_mm:273,wall_mm:18.26259994506836},arc:{},
+   elbow:{sourceElbowId:'example',radius_mm:381,i_i:.9/h**(2/3),i_o:.75/h**(2/3)},
+   bendFactors:{h,flexibilityInPlane:3.8,flexibilityOutOfPlane:3.8},
+   codeProperties:{rangeInPlane:.9/h**(2/3),rangeOutOfPlane:.75/h**(2/3),sustainedInPlane:1.18,sustainedOutOfPlane:1, factorSource:'original'}});
+ const range={method:'APP_D_PRESSURE',pressureMPa:11.6,modulusMPa:203395.008,source:'Reviewed reference'};
+ const args=applyLoadCaseEdit({},null,{sourceMechanics:{rangeBendSif:range}}).loadCases;
+ const setting=normalizeLoadCases(JSON.parse(JSON.stringify(args))).sourceMechanics;
+ assert.deepEqual(setting.rangeBendSif,range);
+ for(const bad of [{pressureMPa:''},{pressureMPa:-1},{modulusMPa:0},{source:' '}])
+   assert.equal(normalizeLoadCases({...args,sourceMechanics:{rangeBendSif:{...range,...bad}}}).sourceMechanics.rangeBendSif,undefined);
+ const out=applySourceMechanics(input,setting,70), m=out.geometry.segments[0].meta;
+ assert.deepEqual({...m,codeProperties:s.meta.codeProperties},s.meta);
+ assert.ok(Math.abs(m.codeProperties.rangeInPlane-1.507928729)<4e-7);
+ assert.ok(Math.abs(m.codeProperties.rangeOutOfPlane-1.256607413)<4e-7);
+ assert.equal(m.codeProperties.sustainedInPlane,1.18);
+ assert.equal(m.codeProperties.factorSource,'original');
+ assert.match(m.codeProperties.rangeFactorSource,/11.6 MPa and modulus 203395.008 MPa/);
+ assert.equal(out.sourceMechanicsAudit.rangeBendSif.bends[0].status,'APPLIED');
+ const zero=applySourceMechanics(input,{rangeBendSif:{...range,pressureMPa:0}},70);
+ assert.equal(zero.geometry.segments[0].meta.codeProperties.rangeInPlane,s.meta.codeProperties.rangeInPlane);
+ s.meta.sourceProcess.accdbSha256='f'.repeat(64);
+ assert.equal(applySourceMechanics(input,setting,70).sourceMechanicsAudit.rangeBendSif.bends[0].status,'SOURCE_JUNCTIONS_NOT_REVIEWED');
+ s.meta.elbow.sourceSifChecked=true;
+ s.meta.elbow.explicitSif=true;
+ for(const [status,junction] of [['EXISTING_FACTORS_RETAINED',undefined],['JUNCTION_NOT_CORRECTED',{node:'77',types:[3]}]]){
+  s.meta.elbow.attachedSif=junction;
+  const retained=applySourceMechanics(input,setting,70);
+  assert.deepEqual(retained.geometry.segments[0].meta.codeProperties,s.meta.codeProperties);
+  assert.equal(retained.sourceMechanicsAudit.rangeBendSif.bends[0].status,status);
+ }
+});

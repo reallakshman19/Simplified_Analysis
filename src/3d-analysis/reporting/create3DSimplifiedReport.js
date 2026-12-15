@@ -183,7 +183,7 @@ export function create3DSimplifiedReport({
       codeStressTable: codeStress.code.map((c) => ({
         id: c.id, label: c.label, codeEdition:c.codeEdition??null,maxRatio: c.maxRatio,
         rows: c.rows.map((r) => ({ segmentId: r.segmentId, zone: r.zone, stress_MPa: r.stress_MPa, allowable_MPa: r.allowable_MPa, ratio: r.ratio, sif: r.sif, position_mm:r.position_mm??null,
-          meshMemberId:r.meshMemberId??null,sectionBasis:r.sectionBasis??null})),
+          meshMemberId:r.meshMemberId??null,sectionBasis:r.sectionBasis??null,...(r.directionalFactors?{directionalFactors:r.directionalFactors}:{})})),
       })),
     } : {}),
 

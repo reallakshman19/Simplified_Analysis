@@ -51,12 +51,13 @@ export function evaluateB313Member({member,source,settings={},category,pressureM
  const sec=sectionForCode(member.recoverySection,spec,range);
  if(!sec)return unavailable('Code section unavailable: supply applicable internal/external allowances for sustained stress, or valid nominal section.');
  const prefix=range?'range':'sustained';
+ const factorSource=spec[prefix+'FactorSource']??spec.factorSource;
  const keys=['Axial','InPlane','OutOfPlane','Torsion'];
  const derived=isB31JElbowMethod(member.bendFactors?.method)?member.bendFactors:null;
  const computed=derived?(range?[derived.sifAxial,derived.sifInPlane,derived.sifOutOfPlane,derived.sifTorsion]:[1,Math.max(1,0.75*derived.sifInPlane),Math.max(1,0.75*derived.sifOutOfPlane),1]):[];
  const factors=keys.map((k,i)=>spec[prefix+k]??(straight?1:computed[i]??null));
  if(!factors.every(v=>finite(v)&&v>=1))return unavailable('Four applicable axial, in-plane, out-of-plane and torsional indices are required.');
- if(((bend&&!derived)||keys.some(k=>supplied(spec[prefix+k])))&&(!String(spec.factorSource??'').trim()||spec.edition!==edition))return unavailable('Supplied component indices require a source and matching edition.');
+ if(((bend&&!derived)||keys.some(k=>supplied(spec[prefix+k])))&&(!String(factorSource??'').trim()||spec.edition!==edition))return unavailable('Supplied component indices require a source and matching edition.');
  if(straight&&factors[1]!==factors[2])return unavailable('Straight section requires equal directional indices unless a defined component plane is modeled.');
  if(bend){const k=member.bendFactors??source.meta.bendFactors;if(!String(k?.source??'').trim()||![k.flexibilityInPlane,k.flexibilityOutOfPlane].every(v=>finite(v)&&v>=1)){warnings.push('Bend flexibility basis incomplete; equation computed from available frame forces only.');complete=false;}}
  const [ia,ii,io,it]=factors;
@@ -88,5 +89,5 @@ export function evaluateB313Member({member,source,settings={},category,pressureM
  if(allow.warning)warnings.push(allow.warning);
  if(!complete)warnings.push('Incomplete load basis; equation result retained without utilization.');
  const ratio=complete&&positive(allow.valueMPa)?peak.stressMPa/allow.valueMPa:null;
- return {...out,...peak,sectionBasis:sec.basis,factors:{axial:ia,inPlane:ii,outOfPlane:io,torsion:it,source:spec.factorSource??derived?.source??'STRAIGHT_PIPE_UNITY'},allowableMPa:allow.valueMPa,allowableBasis:allow.basis,allowableSource:allow.source,ratio,status:ratio===null?'PARTIAL':ratio>1?'FAILED':'CALCULATED'};
+ return {...out,...peak,sectionBasis:sec.basis,factors:{axial:ia,inPlane:ii,outOfPlane:io,torsion:it,source:factorSource??derived?.source??'STRAIGHT_PIPE_UNITY'},allowableMPa:allow.valueMPa,allowableBasis:allow.basis,allowableSource:allow.source,ratio,status:ratio===null?'PARTIAL':ratio>1?'FAILED':'CALCULATED'};
 }

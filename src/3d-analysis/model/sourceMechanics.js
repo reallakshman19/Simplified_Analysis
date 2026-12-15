@@ -63,11 +63,17 @@ export function normalizeMechanicsProfile(raw) {
 export function normalizeSourceMechanics(raw, notes = []) {
   if (!raw || typeof raw !== 'object') return null;
   const profile = normalizeMechanicsProfile(raw.profile);
+  const range=raw.rangeBendSif;
+  const rangeBendSif=range?.method==='APP_D_PRESSURE'&&finite(range.pressureMPa)&&range.pressureMPa>=0&&
+    finite(range.modulusMPa)&&range.modulusMPa>0&&string(range.source,300)
+    ?{method:range.method,pressureMPa:range.pressureMPa,modulusMPa:range.modulusMPa,source:range.source.trim()}:null;
+  if(range&&!rangeBendSif)notes.push('Elbow range SIF correction needs an explicit nonnegative pressure, positive modulus and source; previous factor basis retained.');
   if(raw.pressure&&!['CLOSED_END_EXTENSION','MEMBRANE_ONLY',...BOURDON_MODES].includes(raw.pressure))notes.push('Unknown source pressure setting; existing closed-end behavior retained.');
   if (raw.profile && !profile) notes.push('Invalid source mechanics profile was not loaded.');
   return {
     ...(['MEMBRANE_ONLY',...BOURDON_MODES].includes(raw.pressure)?{pressure:raw.pressure}:{}),
     ...(raw.bend === 'APP_D_PRESSURE' ? {bend:'APP_D_PRESSURE'} : {}),
+    ...(rangeBendSif?{rangeBendSif}:{}),
     ...(profile ? {profile} : {}),
     ...(raw.useProfile === true && profile ? {useProfile:true} : {}),
     ...(raw.useFrameBasis===true&&raw.useProfile===true&&profile?.frameBasis?{useFrameBasis:true}:{}),

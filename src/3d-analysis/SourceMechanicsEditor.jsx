@@ -3,7 +3,12 @@ import {normalizeMechanicsProfile} from './model/sourceMechanics.js';
 
 export default function SourceMechanicsEditor({value, active, onEdit}) {
   const [error,setError]=useState('');
+  const [rangeDraft,setRangeDraft]=useState(null);
   const m=value??{};
+  const range=rangeDraft??m.rangeBendSif??{};
+  const rangeReady=[range.pressureMPa,range.modulusMPa].every(v=>v!=null&&String(v).trim()!==''&&Number.isFinite(Number(v)))&&
+    Number(range.pressureMPa)>=0&&Number(range.modulusMPa)>0&&Boolean(range.source?.trim());
+  const changeRange=(key,v)=>setRangeDraft({...range,[key]:v});
   const set=(patch)=>onEdit({sourceMechanics:{...m,...patch}});
   const read=async(e)=>{
     const file=e.target.files?.[0];
@@ -31,6 +36,16 @@ export default function SourceMechanicsEditor({value, active, onEdit}) {
         </select></label>
       <p>Choose the pressure setting used for the reference job. ACCDB import does not infer it. Bend opening uses declared elbow arcs; it is separate from elbow pressure stiffening.</p>
       <label className="flex gap-2"><input data-testid="3d-source-elbow-pressure" type="checkbox" checked={m.bend==='APP_D_PRESSURE'} onChange={e=>set({bend:e.target.checked?'APP_D_PRESSURE':null})}/>Pressure-corrected elbow flexibility (declared arcs only)</label>
+      <details className="border border-slate-700 rounded p-2 space-y-2">
+        <summary>Appendix D elbow range SIF</summary>
+        <p>For isolated, unflanged source elbows. Applies to displacement-range stress only. Load pressure, elbow flexibility and sustained indices are unchanged. Reimport older ACCDB projects to include source junction checks.</p>
+        <label className="flex items-center gap-2">Factor pressure (MPa)<input type="number" min="0" step="any" className="ws-select" data-testid="3d-range-sif-pressure" value={range.pressureMPa??''} onChange={e=>changeRange('pressureMPa',e.target.value)}/></label>
+        <label className="flex items-center gap-2">Factor modulus (MPa)<input type="number" min="0" step="any" className="ws-select" data-testid="3d-range-sif-modulus" value={range.modulusMPa??''} onChange={e=>changeRange('modulusMPa',e.target.value)}/></label>
+        <label className="flex items-center gap-2">Reference for P and E<input type="text" maxLength={300} className="ws-select" data-testid="3d-range-sif-source" value={range.source??''} onChange={e=>changeRange('source',e.target.value)}/></label>
+        <button type="button" className="ws-btn" data-testid="3d-range-sif-apply" disabled={!rangeReady} onClick={()=>{set({rangeBendSif:{method:'APP_D_PRESSURE',pressureMPa:Number(range.pressureMPa),modulusMPa:Number(range.modulusMPa),source:range.source.trim()}});setRangeDraft(null);}}>Apply to range stress</button>
+        {m.rangeBendSif&&<button type="button" className="ws-btn" onClick={()=>{set({rangeBendSif:null});setRangeDraft(null);}}>Use original range SIF</button>}
+        <p role="status">{m.rangeBendSif?'Applied settings: '+m.rangeBendSif.pressureMPa+' MPa / '+m.rangeBendSif.modulusMPa+' MPa.':'No range SIF correction selected.'}</p>
+      </details>
       <label className="flex flex-wrap items-center gap-2">Load element strain and stiffness profile <input type="file" accept=".json,application/json" data-testid="3d-source-mechanics-file" onChange={read}/></label>
       {error&&<p role="alert" className="text-amber-300">{error}</p>}
       {m.profile&&<>
