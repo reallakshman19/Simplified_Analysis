@@ -12,6 +12,7 @@ import { exportEditedUxml } from '../src/sketcher/adapters/exportEditedUxml.js';
 import { sourceRestraintGlyphs } from '../src/core/geometry/adapters/sourceRestraintGlyphs.js';
 import { uxmlToCanonical } from '../src/core/geometry/adapters/uxmlToCanonical.js';
 import { uxmlSupport } from '../src/core/geometry/adapters/uxmlSupports.js';
+import { uxmlProcessProperties } from '../src/core/geometry/adapters/uxmlProcess.js';
 import { fromUxmlXml,toUxmlXml } from '../src/vendors/pcd/src/index.js';
 import { canonicalGeometryToSketcher } from '../src/core/geometry/adapters/sketcherToCanonicalGeometry.js';
 import { analysisToSketcher } from '../src/3d-analysis/project/analysisToSketcher.js';
@@ -282,4 +283,33 @@ test('stiffness choices are per declaration, validated on save, and not used by 
   assert.deepEqual(supportLoadOptionsOf({supportLoadMethod:'LOAD_CASES_PCD',loadCases}).cases.componentStiffnessChoices,loadCases.componentStiffnessChoices);
   assert.equal(supportLoadOptionsOf({supportLoadMethod:'FLEX_PCD',loadCases}).cases.componentStiffnessChoices,undefined);
   assert.equal(supportLoadOptionsOf({supportLoadMethod:'LOAD_CASES_PCD',loadCases:{...loadCases,useMemberProcess:false}}).cases.componentStiffnessChoices,undefined);
+});
+
+// WT-01 walkthrough S-01: the editor writes process values as bare numbers under the document
+// <Units> header (temperature C, pressure kPa). They were all rejected as "not applied".
+test('bare process numbers use the document <Units> header; inline units still win; no header still rejects', () => {
+  const read = (attrs, units) => uxmlProcessProperties({ id: 'P', type: 'PIPE', rawAttributes: attrs }, true, undefined, undefined, units);
+  const header = { temperature: 'C', pressure: 'kPa', length: 'MM' };
+  const ok = read({ 'TEMPERATURE-1': 250, 'TEMPERATURE-2': '180', 'PRESSURE-1': 1500, 'CORROSION-ALLOWANCE': 1.5 }, header);
+  assert.deepEqual(ok.bad, []);
+  const p = ok.properties.sourceProcess;
+  assert.equal(p.temperature_C, 250); assert.equal(p.temperature2_C, 180); near(p.pressure_MPa, 1.5, 'kPa -> MPa'); assert.equal(p.corrosion_mm, 1.5);
+  const imperial = read({ 'TEMPERATURE-1': 482, 'PRESSURE-1': 150, 'CORROSION-ALLOWANCE': 0.0625 }, { temperature: 'F', pressure: 'PSIG', length: 'IN' }).properties.sourceProcess;
+  near(imperial.temperature_C, 250, 'F -> C'); near(imperial.pressure_MPa, 1.0342135939752, 'psig -> MPa', 1e-9); near(imperial.corrosion_mm, 1.5875, 'in -> mm');
+  assert.equal(read({ 'TEMPERATURE-1': '120 C' }, { temperature: 'F' }).properties.sourceProcess.temperature_C, 120, 'inline unit wins');
+  assert.deepEqual(read({ 'TEMPERATURE-1': 250, 'PRESSURE-1': 1500 }, null).bad, ['TEMPERATURE-1', 'PRESSURE-1'], 'no declared unit: still rejected');
+  assert.deepEqual(read({ 'TEMPERATURE-1': 250 }, { temperature: 'K' }).bad, ['TEMPERATURE-1'], 'unknown declared unit: rejected');
+  assert.deepEqual(read({ 'TEMPERATURE-1': -300 }, header).bad, ['TEMPERATURE-1'], 'below absolute zero: rejected');
+});
+
+test('editor UXML with header units carries T1, P1 and corrosion into imported members', () => {
+  const g = fromUxmlXml(fixture('glb-pcf-route-z.uxml'));
+  assert.equal(g.units.temperature, 'C'); assert.equal(g.units.pressure, 'kPa');
+  for (const c of g.components) if (c.type === 'PIPE') c.rawAttributes = { ...c.rawAttributes, 'TEMPERATURE-1': 250, 'PRESSURE-1': 1500, 'CORROSION-ALLOWANCE': 1.5 };
+  const { geometry, notes } = uxmlToCanonical(toUxmlXml(g));
+  assert.equal((notes.text ?? []).filter((t) => /process fields not applied/.test(t)).length, 0);
+  for (const s of geometry.segments) {
+    const p = s.meta.sourceProcess;
+    assert.equal(p.temperature_C, 250, s.id); near(p.pressure_MPa, 1.5, s.id); assert.equal(p.corrosion_mm, 1.5, s.id);
+  }
 });
