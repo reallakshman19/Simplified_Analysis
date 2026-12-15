@@ -15,6 +15,8 @@ import { EXPANSION_RULES } from '../core/solvers/gc3d/expansionRules.js';
 import { CALC_METHODS, DEFAULT_CALC_METHOD, FORCE_CONVENTIONS, DEFAULT_FORCE_CONVENTION, defaultIgnoreShortDrops } from '../core/solvers/gc3d/calcMethods.js';
 import { createRunAnalysis,createInvalidateAnalysis,withRunsPaused } from './store/runAnalysis.js';
 import { applySupportEdit } from './store/supportEdits.js';
+import { weightCarryingPreload } from './store/springPreset.js';
+import { build3DSimplifiedModelContract } from './model/3dSimplifiedModelContract.js';
 import { explicitFlags } from './model/supportPresets.js';
 import { DEFAULT_LOAD_CASES, applyLoadCaseEdit } from './model/loadCases.js';
 import { DEFAULT_CODE_BASIS, normalizeCodeBasis } from './model/codeAllowables.js';
@@ -190,6 +192,15 @@ export const useAnalysisStore = create((set, get) => ({
     if (!node) return;
     set((s) => ({ nodes: { ...s.nodes, [id]: applySupportEdit(node, patch) } }));
     get().runAnalysis();
+  },
+  /** WT-01 SP-06: set a spring's installed load to carry its share of the weight (spring held rigid). */
+  setSpringPreloadFromWeight: (id) => {
+    const { nodes, segments, fittingData, params, verticalAxis } = get();
+    if (!nodes[id]) return null;
+    const model = build3DSimplifiedModelContract({ nodes, segments, fittingData, params, verticalAxis, source: '3d-analysis-store' });
+    const result = weightCarryingPreload(model, id, verticalAxis);
+    if (result.preload_N > 0) get().setNodeSupport(id, { spring_preload_N: result.preload_N });
+    return result;
   },
   /**
    * Mark an anchor as a vessel nozzle (step 4) and set its data: vesselOD_in, vesselThk_in,
@@ -759,6 +770,7 @@ export const useAnalysisStore = create((set, get) => ({
               // Only the flags that were set; the support type's preset fills the rest (S4a).
               restraint: explicitFlags(node.restraint || nodeProps.restraint || {}),
               spring_N_per_mm: node.spring_N_per_mm ?? nodeProps.spring_N_per_mm ?? null,
+              spring_preload_N: node.spring_preload_N ?? nodeProps.spring_preload_N ?? null,
               gap_mm: node.gap_mm ?? nodeProps.gap_mm ?? null,
               ...(node.bilateralVerticalAxis?{bilateralVerticalAxis:node.bilateralVerticalAxis}:{}),
               supportTag: textOrEmpty(node.supportTag || nodeProps.supportTag),

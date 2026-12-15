@@ -40,6 +40,7 @@ function normalizeNode(id, node = {}) {
     restraint: explicitFlags(node.restraint),
     frictionFactor: finite(node.frictionFactor, null),
     spring_N_per_mm: finite(node.spring_N_per_mm, null),
+    spring_preload_N: finite(node.spring_preload_N, null),
     gap_mm: finite(node.gap_mm, null),
     ...(['X','Y','Z'].includes(node.bilateralVerticalAxis)?{bilateralVerticalAxis:node.bilateralVerticalAxis}:{}),
 
@@ -162,6 +163,7 @@ function supportEntry({ id, nodeId, type, raw, given, segments, nodes, verticalA
     id, nodeId, type, restraint,
     frictionFactor: finite(given.frictionFactor, null),
     spring_N_per_mm: supportKind(type) === 'spring' ? finite(given.spring_N_per_mm, null) : null,
+    spring_preload_N: supportKind(type) === 'spring' ? finite(given.spring_preload_N, null) : null,
     gap_mm: finite(given.gap_mm, null),
     ...(['X','Y','Z'].includes(given.bilateralVerticalAxis)?{bilateralVerticalAxis:given.bilateralVerticalAxis}:{}),
     extraHeld: extraHeld(type, restraint, context),
