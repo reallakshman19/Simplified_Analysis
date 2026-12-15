@@ -129,7 +129,7 @@ export function prepareBm3NativeCase(graph,project,caseNumber,expectedDigest,elb
  if(seen.size!==bends.size)throw Error('Not all declared BM3 elbows reached SA frame geometry: '+[...bends.keys()].filter(k=>!seen.has(k)).join(', ')+'; '+built.notes.filter(n=>n.includes('sharp corner')).join(' '));
  const mesh=preparePcdComponentMesh(geometry,built.baseSettings);
  const support=bindSupports(graph,mesh.geometry,basis,withHangers);
- return {model,geometry,support,built,role,caseId:'BM3-L'+caseNumber,baseSettings:{...built.baseSettings,
+ return {model,geometry,support,built,role,installF,caseId:'BM3-L'+caseNumber,baseSettings:{...built.baseSettings,
     ...(bourdon==='TRANSLATION'?{bourdonMode:'TRANSLATION'}:{}),nodeOverrides:support.nodeOverrides,contacts:support.contacts,nodeLoadTerms,thermalEnabled:tempSlot>0,elasticResidualTolerance:1e-5}};
 }
 export function solveBm3NativeCase(input){
@@ -203,7 +203,13 @@ export async function runBm3SourceCaseReport({payload,project,caseNumber,expecte
  const bendFactors=bm3SolvedBendFactors(input.geometry,frame,project.edition,input.role);
  const reviewInput={input,frame,project,bendFactors};
  const sustainedStress={declared:bm3SustainedReview(reviewInput),comparison:project.mechanicalInputs.weldoletSifEvidence?.length?bm3SustainedReview({...reviewInput,comparison:true}):null};
- return {caseId:input.caseId,residual,weldoletSurfaces,unmodeledWeldolets:project.mechanicalInputs.unmodeledWeldolets??[],bendFactors,sustainedStress,rows:Object.entries(input.support.native).map(([station,id])=>{
+ const effectiveSettings={
+  ambientC:(input.installF-32)*5/9,
+  bourdon:input.baseSettings.bourdonMode??'NONE',
+  contacts:input.baseSettings.contacts.length,
+  frictionalContacts:input.baseSettings.contacts.filter(c=>c.frictionCoefficient>0).length,
+ };
+ return {caseId:input.caseId,effectiveSettings,residual,weldoletSurfaces,unmodeledWeldolets:project.mechanicalInputs.unmodeledWeldolets??[],bendFactors,sustainedStress,rows:Object.entries(input.support.native).map(([station,id])=>{
   const r=frame.results.nodeResults[id]?.reaction;
   if(r?.length!==6||r.some(n=>!Number.isFinite(n)))throw Error('No valid reaction at '+station);
   const p=input.support.preload[station];

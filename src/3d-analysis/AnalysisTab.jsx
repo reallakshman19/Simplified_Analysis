@@ -121,6 +121,7 @@ export const AnalysisTab = () => {
   const liveImportNodes=useAnalysisStore(s=>s.nodes);
   const liveImportSegments=useAnalysisStore(s=>s.segments);
   const [bm3ElbowConfig,setBm3ElbowConfig]=useState(null);
+  const [bm3CaseReceipt,setBm3CaseReceipt]=useState(null);
   const liveImportVertical=useAnalysisStore(s=>s.verticalAxis);
   const bm3Job=liveImportVertical==='Z'&&bm3Upload&&bm3Upload.snapshot===liveImportSnapshot&&liveImportSnapshot?.nodes===liveImportNodes
     &&liveImportSnapshot?.segments===liveImportSegments?bm3Upload.job:null;
@@ -594,7 +595,7 @@ export const AnalysisTab = () => {
         ))}
       </div>
 
-      {bm3Job&&!reviewedKey&&<Bm3SourceCasePanel key={bm3Job.expectedDigest+':'+bm3Job.importToken} job={bm3Job} reviewOverrides={reviewOverrides} elbowConfig={bm3ElbowConfig?.digest===bm3Job.expectedDigest?bm3ElbowConfig:null} onLocate={locateBm3Bend}/>}
+      {bm3Job&&!reviewedKey&&<Bm3SourceCasePanel onCaseReceipt={setBm3CaseReceipt} key={bm3Job.expectedDigest+':'+bm3Job.importToken} job={bm3Job} reviewOverrides={reviewOverrides} elbowConfig={bm3ElbowConfig?.digest===bm3Job.expectedDigest?bm3ElbowConfig:null} onLocate={locateBm3Bend}/>}
     {projectMessage && (
         <div
           data-testid="3d-simplified-project-message"
@@ -628,7 +629,7 @@ export const AnalysisTab = () => {
                 <button type="button" aria-label="Close Reviewed Case Results" className="ws-btn ws-btn-sm ws-btn-ghost"
                   onClick={()=>{setOpenReviewedKey(null);reviewedResultsTrigger.current?.focus();}}><X size={14} aria-hidden="true"/></button>
               </header>
-              <Bm3SourceCasePanel key={reviewedKey} job={bm3Job} reviewOverrides={reviewOverrides} onLocate={locateBm3Bend} embedded />
+              <Bm3SourceCasePanel onCaseReceipt={setBm3CaseReceipt} key={reviewedKey} job={bm3Job} reviewOverrides={reviewOverrides} onLocate={locateBm3Bend} embedded />
             </section>
           </>}
           <ResultsPanel stressSection={stressSection} jump={resultsJump} />
@@ -735,7 +736,7 @@ export const AnalysisTab = () => {
               setParamsOpen(false);
               openReviewedResults();
             }}>Open reviewed case results</button>}
-            {bm3Job&&<Bm3BendParams job={bm3Job} reviewOverrides={reviewOverrides} onReviewOverrides={setReviewOverrides} elbowConfig={bm3ElbowConfig?.digest===bm3Job.expectedDigest?bm3ElbowConfig:null} onElbowConfig={setBm3ElbowConfig} onLocate={locateBm3Bend}/>}
+            {bm3Job&&<Bm3BendParams caseReceipt={bm3CaseReceipt} job={bm3Job} reviewOverrides={reviewOverrides} onReviewOverrides={setReviewOverrides} elbowConfig={bm3ElbowConfig?.digest===bm3Job.expectedDigest?bm3ElbowConfig:null} onElbowConfig={setBm3ElbowConfig} onLocate={locateBm3Bend}/>}
           </div>
         </FloatingWindow>}
 

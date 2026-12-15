@@ -19,7 +19,7 @@ const format=(value,digits=3)=>Number.isFinite(value)?value.toFixed(digits):'Una
 function BendNode({node,onLocate}){
  return onLocate?<button type="button" className="ws-btn ws-btn-sm" title={'Locate source bend node '+node} onClick={()=>onLocate(node)}>{node}</button>:node;
 }
-export function Bm3BendParams({job,onLocate,elbowConfig,onElbowConfig,reviewOverrides,onReviewOverrides}){
+export function Bm3BendParams({job,onLocate,elbowConfig,onElbowConfig,reviewOverrides,onReviewOverrides,caseReceipt}){
  const project=job.project,review=project.sustainedReplay;
  const pressures=[...new Set(project.mechanicalInputs?.members?.map(m=>m.pressuresMPa?.[0]).filter(Number.isFinite)??[])];
  return <>{review&&<details open className="mt-3 space-y-2 text-sm" data-testid="sa-reviewed-case-params">
@@ -32,7 +32,35 @@ export function Bm3BendParams({job,onLocate,elbowConfig,onElbowConfig,reviewOver
     <option value="">Use source setting</option><option value="NONE">Off (what-if)</option><option value="TRANSLATION">Translation only (what-if)</option>
   </select></label>
   <p>Overrides do not change the source. A what-if run is not compared to the CAESAR result.</p>
-  </details>}<Bm3BendSourceParams {...{job,onLocate,elbowConfig,onElbowConfig}}/></>;
+  </details>}<EffectiveSettings {...{job,reviewOverrides,elbowConfig,caseReceipt}}/><Bm3BendSourceParams {...{job,onLocate,elbowConfig,onElbowConfig}}/></>;
+}
+function EffectiveSettings({job,reviewOverrides,elbowConfig,caseReceipt}){
+ const {project}=job;
+ const kelvin=project.thermalBasis?.installationTemperature;
+ const sourceAmbient=project.sustainedReplay?.ambientC??(Number.isFinite(kelvin)?kelvin-273.15:null);
+ const elbow=elbowConfig?.mode==='CUSTOM'?elbowConfig.overrides?.[caseReceipt?.caseNumber]:null;
+ const current=caseReceipt!=null&&caseReceipt.importToken===job.importToken&&
+  caseReceipt.settingsKey===JSON.stringify([elbow??null,reviewOverrides??null]);
+ const a=current?caseReceipt.effectiveSettings:null;
+ const temp=v=>Number.isFinite(v)?format(v)+' °C':'Not available';
+ const bourdon=v=>v==='TRANSLATION'?'Translation only':v==='NONE'?'Off':'Not available';
+ const pending=current?'Not reported':'Run a case';
+ const rows=[
+  ['Ambient / installation temperature',temp(sourceAmbient),'No override',a?temp(a.ambientC):pending],
+  ['Bourdon',bourdon(project.bourdon),reviewOverrides?.bourdon?bourdon(reviewOverrides.bourdon):'No override',a?bourdon(a.bourdon):pending],
+  ['Tangential friction stiffness','Not imported','No override','Not used by this solver path'],
+  ['Case friction multiplier','Not imported','No override','No case multiplier; uses contact coefficients directly'],
+  ['Contacts with friction enabled','Per-support source coefficients','No override',a?a.frictionalContacts+' of '+a.contacts+' modeled contacts':pending],
+ ];
+ return <details className="mt-3 space-y-2 text-sm" data-testid="sa-effective-settings">
+  <summary>Effective settings</summary>
+  <p>{a?'Last verified run: '+caseReceipt.caseId:caseReceipt&&caseReceipt.importToken===job.importToken?'Settings changed. Run the case again.':'Run a source case to see its applied settings.'}</p>
+  <div className="ws-table-wrap overflow-x-auto"><table className="ws-table"><thead><tr>
+   {['Setting','Source','Override','Applied'].map(h=><th scope="col" key={h}>{h}</th>)}
+  </tr></thead><tbody>{rows.map(([name,...cells])=><tr key={name}><th scope="row">{name}</th>
+   {cells.map((cell,i)=><td key={i}>{cell}</td>)}</tr>)}</tbody></table></div>
+  <p>Contact counts describe the solver inputs, not whether a support stuck, slid, or lifted off. Comparison tolerances are not solver settings.</p>
+ </details>;
 }
 function Bm3BendSourceParams({job,onLocate,elbowConfig,onElbowConfig}){
  return <details data-testid="sa-bm3-bend-params" className="mt-3 space-y-2 text-sm">
@@ -138,7 +166,7 @@ function SustainedStressPanel({rows,onLocate}){
  </details>;
 }
 
-export function Bm3SourceCasePanel({job,onLocate,elbowConfig,reviewOverrides,embedded=false}){
+export function Bm3SourceCasePanel({job,onLocate,elbowConfig,reviewOverrides,embedded=false,onCaseReceipt}){
  const review=job.project.sustainedReplay;
  const cases=review?[[review.caseNumber,'L'+review.caseNumber+' · SUS · '+review.expression]]:labels[job.project.name]??[];
  const [runner]=useState(()=>createLatestRunner());
@@ -150,8 +178,12 @@ export function Bm3SourceCasePanel({job,onLocate,elbowConfig,reviewOverrides,emb
  const settings=elbowConfig?.mode==='CUSTOM'?elbowConfig.overrides?.[selection]:undefined;
  const settingsKey=JSON.stringify([settings??null,reviewOverrides??null]);
  const run=async()=>{
-  setDisplay(null);setBusy(true);
-  try {setDisplay({...await runner.start('bm3-accdb-source-case',{...job,caseNumber:selection,elbowSettings:settings,reviewOverrides}),settingsKey});}
+  setDisplay(null);onCaseReceipt?.(null);setBusy(true);
+  try {
+   const data=await runner.start('bm3-accdb-source-case',{...job,caseNumber:selection,elbowSettings:settings,reviewOverrides});
+   setDisplay({...data,settingsKey});
+   if(data.effectiveSettings)onCaseReceipt?.({effectiveSettings:data.effectiveSettings,caseId:data.caseId,caseNumber:selection,importToken:job.importToken,settingsKey});
+  }
   catch(e){if(e.name!=='AbortError')setDisplay({error:e.message,settingsKey});}
   finally {setBusy(false);}
  };
@@ -167,7 +199,7 @@ export function Bm3SourceCasePanel({job,onLocate,elbowConfig,reviewOverrides,emb
  return <Container data-testid="sa-bm3-case-panel" className="space-y-2 text-sm">
   {embedded?<p className="font-semibold">{job.project.name}</p>:<summary>{review?'Reviewed source case':'BM3 source cases'} · {job.project.name}</summary>}
   <p>Run a source case on the original ACCDB geometry. Results are SA native reactions, not the stored CAESAR benchmark.</p>
-  <label>Load expression <select value={selection??''} disabled={busy} data-testid="sa-bm3-case-select" onChange={e=>{setSelection(Number(e.target.value));setDisplay(null);}}>
+  <label>Load expression <select value={selection??''} disabled={busy} data-testid="sa-bm3-case-select" onChange={e=>{setSelection(Number(e.target.value));setDisplay(null);onCaseReceipt?.(null);}}>
    {cases.map(([id,text])=><option key={id} value={id}>{text}</option>)}
   </select></label>
   <button type="button" className="ws-btn ws-btn-sm" data-testid="sa-bm3-case-run" disabled={busy||!selection} onClick={run}>{busy?'Solving…':'Run source case'}</button>
