@@ -1,6 +1,12 @@
 // Explicit disclosed values only; no assumed units or line-level fallback.
+// A unit is disclosed either inline ("250 C") or, for a bare number, by the
+// document <Units> header for that quantity (UXML temperature / pressure /
+// length). A bare number with no declared unit is still rejected.
 const finite=Number.isFinite;
-const unitValue=(value,units)=>{
+const NUMBER=/^\s*([+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:E[+-]?\d+)?)\s*$/i;
+const unitValue=(value,units,declared)=>{
+  const bare=typeof value==='number'?value:typeof value==='string'&&NUMBER.test(value)?Number(value):null;
+  if(bare!==null){const convert=typeof declared==='string'&&units[declared.trim().replace(/^°/,'').toUpperCase()];return convert&&finite(bare)?convert(bare):null;}
   if(typeof value!=='string')return null;
   const m=/^\s*([+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:E[+-]?\d+)?)\s*°?([A-Z/]+)\s*$/i.exec(value);
   const convert=m&&units[m[2].toUpperCase()];
@@ -12,13 +18,16 @@ const positiveOrZero=value=>{
   return finite(n)&&n>=0?n:null;
 };
 const identity=n=>n;
+const TEMP={C:identity,F:n=>(n-32)*5/9};
+const PRESS={KPA:n=>n/1000,MPA:identity,BAR:n=>n/10,BARG:n=>n/10,PSIG:n=>n*0.006894757293168};
+const LENGTH={MM:identity,IN:n=>n*25.4};
 const values={
-  'TEMPERATURE-1':['temperature_C',v=>unitValue(v,{C:identity,F:n=>(n-32)*5/9})],
-  'TEMPERATURE-2':['temperature2_C',v=>unitValue(v,{C:identity,F:n=>(n-32)*5/9})],
-  'TEMPERATURE-3':['temperature3_C',v=>unitValue(v,{C:identity,F:n=>(n-32)*5/9})],
-  'PRESSURE-1':['pressure_MPa',v=>unitValue(v,{KPA:n=>n/1000,MPA:identity,BAR:n=>n/10,BARG:n=>n/10,PSIG:n=>n*0.006894757293168})],
-  'PRESSURE-2':['pressure2_MPa',v=>unitValue(v,{KPA:n=>n/1000,MPA:identity,BAR:n=>n/10,BARG:n=>n/10,PSIG:n=>n*0.006894757293168})],
-  'CORROSION-ALLOWANCE':['corrosion_mm',v=>unitValue(v,{MM:identity,IN:n=>n*25.4})],
+  'TEMPERATURE-1':['temperature_C',(v,d)=>unitValue(v,TEMP,d?.temperature)],
+  'TEMPERATURE-2':['temperature2_C',(v,d)=>unitValue(v,TEMP,d?.temperature)],
+  'TEMPERATURE-3':['temperature3_C',(v,d)=>unitValue(v,TEMP,d?.temperature)],
+  'PRESSURE-1':['pressure_MPa',(v,d)=>unitValue(v,PRESS,d?.pressure)],
+  'PRESSURE-2':['pressure2_MPa',(v,d)=>unitValue(v,PRESS,d?.pressure)],
+  'CORROSION-ALLOWANCE':['corrosion_mm',(v,d)=>unitValue(v,LENGTH,d?.length)],
   'MATERIAL-DENSITY-KG-M3':['metalDensity_kg_m3',positiveOrZero],
   'FLUID-DENSITY-KG-M3':['fluidDensity_kg_m3',positiveOrZero],
   'INSULATION-THICKNESS':['insulation_mm',positiveOrZero],
@@ -43,11 +52,11 @@ function caesarNamedRigidWeight(component,topology,dryMassKg){
   return {basis:'CAESAR_ACCDB_NAMED_RIGID',pointer,sourceType:type.trim(),dryMassKg};
 }
 
-export function uxmlProcessProperties(component,singlePiece,verifiedGenericRigid,topology){
+export function uxmlProcessProperties(component,singlePiece,verifiedGenericRigid,topology,documentUnits=null){
   const attrs=component.rawAttributes??{},source={},bad=[];
   for(const [key,[name,read]] of Object.entries(values)){
     if(!Object.hasOwn(attrs,key))continue;
-    const v=read(attrs[key]);
+    const v=read(attrs[key],documentUnits);
     if(!finite(v)||(name.startsWith('temperature')?v<=-273.15:v<0))bad.push(key);
     else source[name]=v;
   }

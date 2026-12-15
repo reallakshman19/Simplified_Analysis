@@ -158,7 +158,7 @@ export function uxmlToCanonical(text, { verticalAxis = 'Z', graph: parsedGraph }
         if(!p.EP1||!p.EP2)throw Error(c.id+': explicit elbow has missing tangent points.');
         const size=sectionOf(c);
         overlaidElbows.push({sourceId:c.id,sourceAt:t.at,corner:p.CP,tangents:[p.EP1,p.EP2],...checkedAccdbSif(c,t.at),
-          pipe:{od_mm:size.od_mm,wall_mm:size.wall_mm,material:size.material},process:uxmlProcessProperties(c,false).properties.sourceProcess??null});
+          pipe:{od_mm:size.od_mm,wall_mm:size.wall_mm,material:size.material},process:uxmlProcessProperties(c,false,undefined,undefined,graph.units).properties.sourceProcess??null});
       }
       continue;
     }
@@ -175,7 +175,7 @@ export function uxmlToCanonical(text, { verticalAxis = 'Z', graph: parsedGraph }
           const size=sectionOf(c);
           overlaidElbows.push({sourceId:c.id,corner:p.CP,tangents:[p.EP1,p.EP2],
             pipe:{od_mm:size.od_mm,wall_mm:size.wall_mm,material:size.material},
-            process:uxmlProcessProperties(c,false).properties.sourceProcess??null});
+            process:uxmlProcessProperties(c,false,undefined,undefined,graph.units).properties.sourceProcess??null});
         }
         continue;
       }
@@ -247,7 +247,7 @@ export function uxmlToCanonical(text, { verticalAxis = 'Z', graph: parsedGraph }
     const component=byId.get(id);
     const result=uxmlStiffness(component,s,pieceCounts.get(id),dist(sourceNodes.get(s.startNodeId),sourceNodes.get(s.endNodeId)),topology.get(id));
     if(!processByComponent.has(id)){
-      const parsed=uxmlProcessProperties(component,pieceCounts.get(id)===1,result?.value?.rigid,topology.get(id));
+      const parsed=uxmlProcessProperties(component,pieceCounts.get(id)===1,result?.value?.rigid,topology.get(id),graph.units);
       processByComponent.set(id,parsed.properties);
       if(parsed.bad.length)notes.text.push(id+': source process fields not applied: '+parsed.bad.join(', ')+'.');
     }
