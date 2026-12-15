@@ -52,6 +52,7 @@ export default function LoadCaseSupportTable({ loadCases }) {
         ))}
         <span className="text-slate-400 ml-1">{current.label}</span>
       </div>
+      {current.friction&&<p data-testid="3d-applied-case-friction">Friction multiplier ×{current.friction.applied} · {current.friction.contacts} modeled contacts</p>}
       {current.contact?.converged===false&&<p role="status" className="text-xs text-amber-300">Contact did not converge. Reactions and movements are unavailable for this case.</p>}
       <div className="ws-table-wrap max-h-52">
         <table className="ws-table">

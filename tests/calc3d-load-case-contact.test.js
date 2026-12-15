@@ -138,3 +138,32 @@ test('wiring: the method is a background Solver; only it adds case inputs to the
   const done = await runTaskInline('pcd-load-case-support-loads', { model: twoSpan(), options: { method: 'LOAD_CASES_PCD', verticalAxis: 'Z', cases: COLD } });
   assert.equal(at(done, 'C').released, true);
 });
+
+test('per-case friction: zero and half change only tangential friction; one reproduces the legacy solve', () => {
+  const model={
+    nodes:Object.fromEntries([node('A',0),node('B',3000),node('C',6000),node('D',9000)]),
+    segments:[seg('S1','A','B',3000),seg('S2','B','C',3000),seg('S3','C','D',3000)],
+    supports:[sup('A','anchor',ALL),...['B','C','D'].map(id=>sup(id,'rest',{y:true,z:true},{frictionFactor:.3}))],
+  };
+  const cases={params:{...COLD.params,deltaT_F:300}};
+  const solve=f=>solveLoadCaseSupportLoads(model,{cases:{...cases,...(f===undefined?{}:{frictionMultipliers:{OPE:f}})}});
+  const legacy=solve(), one=solve(1), zero=solve(0), half=solve(.5);
+  const read=(r,id)=>r.loadCases.cases.find(c=>c.id===id);
+  assert.deepEqual(read(one,'OPE').rows,read(legacy,'OPE').rows);
+  assert.deepEqual(read(one,'OPE').nodeDisplacements,read(legacy,'OPE').nodeDisplacements);
+  assert.deepEqual(read(zero,'SUS'),read(legacy,'SUS'),'SUS unchanged by OPE override');
+  assert.deepEqual(read(zero,'OPE').friction,{override:0,applied:0,contacts:3});
+  for(const id of ['B','C','D']){
+    const ref=row(legacy,'OPE',id), stopped=row(zero,'OPE',id), reduced=row(half,'OPE',id);
+    assert.ok(ref.F_N.Z>0);
+    near(stopped.F_N.Z,ref.F_N.Z,id+' retains normal load');
+    near(stopped.F_N.X,0,id+' tangential force off');
+    near(reduced.F_N.X,-.15*reduced.F_N.Z,id+' half-friction cap');
+    assert.notEqual(stopped.state,'lifted off');
+  }
+  assert.equal(model.supports[1].frictionFactor,.3);
+  const overhang=twoSpan();overhang.supports[2].frictionFactor=.3;
+  const result=solveLoadCaseSupportLoads(overhang,{cases:{...COLD,frictionMultipliers:{SUS:0}}});
+  assert.equal(row(result,'SUS','C').state,'lifted off');
+  near(row(result,'SUS','C').F_N.Z,0,'open support carries no normal force');
+});

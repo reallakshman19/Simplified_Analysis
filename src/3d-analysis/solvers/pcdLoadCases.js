@@ -18,6 +18,7 @@
  * Loads are the six parts each support puts on the pipe (signed, global axes, N and N·m).
  */
 import { runPcdSolver } from '../../core/pcd/pcdApi.js';
+import {normalizeCaseFriction} from '../model/loadCases.js';
 import { frameInput } from './frameSupportLoads.js';
 import { loadOnAnchor } from './nozzleFrameLoads.js';
 import { codeSetup, codeResults } from './pcdCodeStress.js';
@@ -41,7 +42,7 @@ const lower = (v) => String(v || '').toLowerCase();
 const isContact = (s, v) => CONTACT_TYPES.has(lower(s.type)) && s.restraint?.[v] === true && !(s.spring_N_per_mm > 0) && s.bilateralVerticalAxis!==v.toUpperCase();
 
 /** Frame input with rests as contacts, and the PCD case list. Plain data. */
-export function loadCaseInput(model = {}, { verticalAxis = 'Z', params = {}, movements_in = {}, occasional = null, pressure_MPa = 0, code = null, elbows = 'ARCS', useMemberProcess = false, componentStiffnessChoices = {}, sourceMechanics = null, sourceMemberElastic = null, preserveVerifiedSubMillimetreSpans = false, twoWayRests = false, solverId = 'piping-load-cases' } = {}) {
+export function loadCaseInput(model = {}, { verticalAxis = 'Z', params = {}, movements_in = {}, occasional = null, pressure_MPa = 0, code = null, elbows = 'ARCS', useMemberProcess = false, componentStiffnessChoices = {}, sourceMechanics = null, sourceMemberElastic = null, preserveVerifiedSubMillimetreSpans = false, twoWayRests = false, frictionMultipliers = null, solverId = 'piping-load-cases' } = {}) {
   const v = verticalAxis.toLowerCase();
   const input = frameInput(model, verticalAxis);
   const { find, acceleration } = input;
@@ -67,6 +68,22 @@ export function loadCaseInput(model = {}, { verticalAxis = 'Z', params = {}, mov
   if (occasional?.enabled) {
     const g = [occasional.gx, occasional.gy, occasional.gz].map((x) => Number(x) || 0);
     cases.push({ id: 'OCC', kind: 'OCCASIONAL', category: 'OCCASIONAL', occasionalIncludesSustained: true, settings: { thermalStrain: 0, accelerationMmS2: acceleration.map((a, i) => a + g[i] * G_MM_S2) } });
+  }
+  if(solverId==='piping-load-cases'&&!twoWayRests){
+    const factors=normalizeCaseFriction(frictionMultipliers,notes);
+    for(const c of cases){
+      const override=factors[c.id], applied=override??1;
+      if(override===undefined)continue;
+      c.friction={override,applied,contacts:contactSupports.size};
+      if(applied===1)continue; // Exact legacy input for the neutral override.
+      const changed=Object.fromEntries([...contactSupports.keys()].map(id=>{
+        const contact=nodeOverrides[id].contact;
+        const effective=contact.frictionCoefficient*applied;
+        if(!Number.isFinite(effective))throw Error(c.id+': friction multiplier produces a non-finite coefficient.');
+        return [id,{contact:{...contact,frictionCoefficient:effective}}];
+      }));
+      c.settings={...c.settings,nodeOverrides:changed};
+    }
   }
   const pressure = { internalMPa: Math.max(0, Number(pressure_MPa) || 0), axialBasis: 'CLOSED_END_EXTENSION' };
   const baseSettings = { accelerationMmS2: acceleration, thermalEnabled: true, fluidDensityKgM3: 0, insulationMm: 0, linearSolver: 'auto', nodeOverrides,
@@ -208,6 +225,7 @@ export function solvePcdLoadCases(model = {}, options = {}) {
     }
     out.cases.push({id:c.id,label:CASE_LABELS[c.id],status:frame.status,
       ...(contact?{contact}:{}),
+      ...(c.friction?{friction:c.friction}:{}),
       ...(frame.results.elasticResidualRefinement?{equilibrium:{...frame.results.elasticResidualRefinement,wrench:frame.results.equilibriumWrench}}:{}),
       rows:settled?caseRows(model,input,frame):[],
       nodeDisplacements:settled?displacements(model,input,frame):{},...sections,

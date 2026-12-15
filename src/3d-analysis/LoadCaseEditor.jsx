@@ -40,6 +40,7 @@ export default function LoadCaseEditor({ isSI }) {
   const loadCases = useAnalysisStore((s) => s.loadCases);
   const setLoadCases = useAnalysisStore((s) => s.setLoadCases);
   const segments=useAnalysisStore(s=>s.segments);
+  const method=useAnalysisStore(s=>s.supportLoadMethod);
   const processMembers=segments.filter(s=>s.rawProperties?.sourceProcess?.format==='UXML');
   const prefer = isSI ? 'C' : 'F';
   const edit = (patch) => setLoadCases(patch, prefer);
@@ -98,6 +99,22 @@ export default function LoadCaseEditor({ isSI }) {
           <p>{processMembers.filter(s=>Number.isFinite(s.rawProperties.sourceProcess.temperature_C)&&Number.isFinite(s.rawProperties.sourceProcess.pressure_MPa)).length}/{segments.length} members have both inputs. Install temperature still comes from this editor. Other methods keep the global settings.</p>
         </div>}
         {(processMembers.length>0||loadCases?.sourceMechanics)&&<SourceMechanicsEditor value={loadCases?.sourceMechanics} active={loadCases?.useMemberProcess===true} onEdit={edit} />}
+        <details className="space-y-1 border border-slate-700 rounded p-2 text-[11px]">
+          <summary>Friction multiplier by load case</summary>
+          <p>Load cases (PCD) scales each support's friction coefficient. Blank keeps it unchanged (×1). Zero disables friction, not normal contact.</p>
+          {method!=='LOAD_CASES_PCD'&&<p>Not applied by the active support-load method.</p>}
+          <div className="flex flex-wrap gap-2">
+            {cases.filter(c=>c.id!=='EXP').map(c=><label key={c.id} className="grid gap-1">{c.id} friction multiplier
+              <input data-testid={'3d-case-friction-'+c.id} type="number" min="0" step="any" placeholder="1"
+                className="ws-input w-20 font-mono" value={loadCases?.frictionMultipliers?.[c.id]??''}
+                onChange={e=>{
+                  const raw=e.target.value, value=Number(raw);
+                  if(!e.target.validity.badInput&&(raw===''||Number.isFinite(value)&&value>=0))
+                    edit({frictionMultipliers:{[c.id]:raw===''?null:value}});
+                }}/>
+            </label>)}
+          </div>
+        </details>
         <ComponentStiffnessEditor segments={segments} loadCases={loadCases} onEdit={edit} />
         <table className="w-full text-[11px]">
           <thead><tr className="text-slate-400 text-left"><th>Case</th><th>Loads</th><th>Used by</th></tr></thead>

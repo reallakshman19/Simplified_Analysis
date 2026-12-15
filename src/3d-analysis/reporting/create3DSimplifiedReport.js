@@ -235,6 +235,9 @@ export function create3DSimplifiedReport({
     ...((model?.segments??[]).some(s=>s.sourceProcess)?{
       importedMemberProcess:(model.segments??[]).filter(s=>s.sourceProcess).map(s=>({memberId:s.id,...s.sourceProcess})),
     }:{}),
+    ...(supportLoads?.loadCases?.cases?.some(c=>c.friction)?{
+      appliedCaseFriction:supportLoads.loadCases.cases.filter(c=>c.friction).map(c=>({id:c.id,status:c.status,...c.friction})),
+    }:{}),
     ...(supportLoads?.loadCases?.stationAudit?{stressStationAudit:supportLoads.loadCases.stationAudit}:{}),
     ...(supportLoads?.loadCases?.memberProcess?{appliedMemberProcess:supportLoads.loadCases.memberProcess,
       memberProcessCases:supportLoads.loadCases.cases.map(({id,status,rows,nodeDisplacements,contact})=>({id,status,rows,nodeDisplacements,contact})),
@@ -267,6 +270,14 @@ export function create3DSimplifiedReportMarkdown(report = {}) {
   if (report.calcMethod) lines.push(`Calculation method: ${report.calcMethod.label} (force ${report.calcMethod.forceConvention})`);
   lines.push(`Method IDs: ${(report.methodIds || []).join(', ') || 'UNSPECIFIED'}`);
   lines.push('');
+
+
+  if (report.appliedCaseFriction?.length) {
+    lines.push('## Applied friction by load case');
+    lines.push('');
+    for (const f of report.appliedCaseFriction) lines.push(f.id + ': ×' + f.applied + ' · ' + f.contacts + ' modeled contacts · ' + f.status);
+    lines.push('');
+  }
 
   if (report.nozzleTable?.length) {
     const f0 = (v) => (Number.isFinite(v) ? v.toFixed(0) : '-');

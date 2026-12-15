@@ -28,6 +28,17 @@ export const DEFAULT_LOAD_CASES = Object.freeze({
   occasional: Object.freeze({ enabled: false, gx: 0, gy: 0, gz: 0 }),
   elbows: 'ARCS', // S6c: Load cases (PCD) puts LR elbow arcs at corners; 'CHORDS' keeps sharp corners
 });
+export const FRICTION_CASES=Object.freeze(['SUS','OPE','OCC']);
+export function normalizeCaseFriction(raw, notes=[]) {
+ const clean={};
+ for(const id of FRICTION_CASES){
+  const v=raw?.[id];
+  if(v==null||v==='')continue;
+  if(typeof v==='number'&&Number.isFinite(v)&&v>=0)clean[id]=v;
+  else notes.push(id+': invalid friction multiplier ignored; support coefficients are kept.');
+ }
+ return clean;
+}
 export const ELBOW_MODELS = Object.freeze(['ARCS', 'CHORDS']);
 
 const temperature = (raw) => {
@@ -47,7 +58,8 @@ export function normalizeLoadCases(raw, notes = []) {
   const o = raw.occasional || {};
   const occasional = { enabled: o.enabled === true, gx: finite(o.gx) ?? 0, gy: finite(o.gy) ?? 0, gz: finite(o.gz) ?? 0 };
   const elbows = ELBOW_MODELS.includes(raw.elbows) ? raw.elbows : DEFAULT_LOAD_CASES.elbows;
-  return { install: install && operating ? install : null, operating: install && operating ? operating : null, pressure, occasional, elbows,
+  const frictionMultipliers=normalizeCaseFriction(raw.frictionMultipliers,notes);
+  return { ...(Object.keys(frictionMultipliers).length?{frictionMultipliers}:{}), install: install && operating ? install : null, operating: install && operating ? operating : null, pressure, occasional, elbows,
     ...(raw.useMemberProcess===true?{useMemberProcess:true}:{}),
     ...(raw.componentStiffnessChoices?{componentStiffnessChoices:normalizeStiffnessChoices(raw.componentStiffnessChoices,notes)}:{}),
     ...(raw.sourceMechanics?{sourceMechanics:normalizeSourceMechanics(raw.sourceMechanics,notes)}:{}),
@@ -92,12 +104,14 @@ export function caseList(params = {}, loadCases = DEFAULT_LOAD_CASES) {
  * loadCases and, when a temperature changed, the params the methods read (else null).
  */
 export function applyLoadCaseEdit(params, loadCases, patch = {}, preferUnit = 'F') {
-  const {sourceMechanics, componentStiffnessChoices, useMemberProcess, ...previous} = loadCases??{};
+  const {sourceMechanics, componentStiffnessChoices, useMemberProcess, frictionMultipliers, ...previous} = loadCases??{};
   const next = { ...DEFAULT_LOAD_CASES, ...previous };
   if((patch.useMemberProcess??useMemberProcess)===true)next.useMemberProcess=true;
   if(patch.componentStiffnessChoices||componentStiffnessChoices)
     next.componentStiffnessChoices=patch.componentStiffnessChoices?normalizeStiffnessChoices(patch.componentStiffnessChoices):componentStiffnessChoices;
   if (patch.sourceMechanics||sourceMechanics) next.sourceMechanics=normalizeSourceMechanics(patch.sourceMechanics??sourceMechanics);
+  const friction=normalizeCaseFriction({...frictionMultipliers,...patch.frictionMultipliers});
+  if(Object.keys(friction).length)next.frictionMultipliers=friction;
   if (patch.pressure) next.pressure = { ...next.pressure, ...patch.pressure };
   if (patch.occasional) next.occasional = { ...next.occasional, ...patch.occasional };
   if (ELBOW_MODELS.includes(patch.elbows)) next.elbows = patch.elbows;

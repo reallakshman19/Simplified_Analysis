@@ -107,3 +107,13 @@ test('28 C ambient survives a project reopen and changes the calculated thermal 
   store().setLoadCases({install:{value:-273.15,unit:'C'}});
   assert.deepEqual(store().loadCases.install,{value:28,unit:'C'});
 });
+
+test('case friction override keeps explicit zero across save/open and affects only Load cases (PCD)',()=>{
+ loadMockModel(store(),'l-bend');
+ store().setLoadCases({frictionMultipliers:{SUS:0,OPE:.5}});
+ const parsed=parseCalc3DProject(JSON.stringify(buildCalc3DProject(store())));
+ store().setLoadCases({frictionMultipliers:{SUS:null}});
+ assert.deepEqual(store().loadCases.frictionMultipliers,{OPE:.5});
+ store().loadCalc3DProject(parsed);
+ assert.deepEqual(store().loadCases.frictionMultipliers,{SUS:0,OPE:.5});
+});
