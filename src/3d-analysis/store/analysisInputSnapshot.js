@@ -3,7 +3,7 @@ const fields=Object.freeze([
   'nodes','segments','fittingData','params','importDiagnostics','includeSIF','expansionRule',
   'calcMethod','forceConvention','ignoreShortDrops','frictionFactor','verticalAxis',
   'supportLoadMethod','nozzleLoadBasis','weightDefaults','loadCases','codeBasis','flangeCheck',
-  'sketcherInput','sourceOrientationReceipt','supportReviewReceipt',
+  'sketcherInput','sourceOrientationReceipt','supportReviewReceipt','temperatureBasis',
 ]);
 const select=(state,settings)=>({
   ...Object.fromEntries(fields.map(k=>[k,state[k]])),

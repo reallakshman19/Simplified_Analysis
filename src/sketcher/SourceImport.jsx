@@ -3,6 +3,7 @@ import React,{useEffect,useMemo,useRef,useState} from 'react';
 import {formatStagedSupportCounts} from './adapters/stagedSupportRecognition.js';
 import {useSketchStore} from './SketcherStore';
 import {downloadTextFile} from '../core/pcfx/pcfxFileUtils.js';
+import {fileProcessSummary} from './commands/fileProcessFill.js';
 import {localAccdbAvailable} from '../core/geometry/adapters/readEngineeringSourceFile.js';
 export function SourceImport(){
   const localAccdb=localAccdbAvailable();
@@ -59,7 +60,7 @@ export function SourceImport(){
     }
     setAudit({sourceModel,nodes,segments,report});
   };
-  return <div className="space-y-1"><label className="ws-btn ws-btn-sm w-full cursor-pointer">Import PCF / staged JSON / UXML{localAccdb?' / ACCDB':''}<input data-testid="sketcher-source-import" type="file" accept={'.pcf,.uxml,.xml,.json'+(localAccdb?',.accdb':'')} className="hidden" onChange={load}/></label>{uxmlLoaded&&<><UxmlSupportLocator/><button type="button" className="ws-btn ws-btn-sm w-full" onClick={()=>exportUxml(true)} disabled={busy} title="Export pipe OD, wall and supported straight-run position edits">Export UXML</button>
+  return <div className="space-y-1"><label className="ws-btn ws-btn-sm w-full cursor-pointer">Import PCF / staged JSON / UXML{localAccdb?' / ACCDB':''}<input data-testid="sketcher-source-import" type="file" accept={'.pcf,.uxml,.xml,.json'+(localAccdb?',.accdb':'')} className="hidden" onChange={load}/></label>{segments.some(s=>s.properties?.sourceProcess)&&<FileProcessFill segments={segments}/>}{uxmlLoaded&&<><UxmlSupportLocator/><button type="button" className="ws-btn ws-btn-sm w-full" onClick={()=>exportUxml(true)} disabled={busy} title="Export pipe OD, wall and supported straight-run position edits">Export UXML</button>
     <button type="button" className="ws-btn ws-btn-sm w-full" disabled={busy} onClick={()=>exportUxml(false)}>Check UXML export</button></>}
     {sourceFormat&&<details className="text-xs text-slate-300"><summary className="cursor-pointer">What gets saved?</summary>
       <p>Sketcher Save preserves the editable drawing, source evidence, review decisions and project settings.</p>
@@ -89,4 +90,17 @@ function UxmlSupportLocator(){
       {stations.map(({id,label})=><option key={id} value={id}>{label}</option>)}
     </select>
   </label>;
+}
+// WT-01 S-09 option A: fill the Sketcher Temp/Press fields from the file's own
+// line values. Opt-in: the file values stay stored separately either way.
+function FileProcessFill({segments}){
+  const [overwrite,setOverwrite]=useState(false),[note,setNote]=useState('');
+  const {available,fillable}=useMemo(()=>fileProcessSummary(segments,{overwrite}),[segments,overwrite]);
+  const fill=()=>{const n=useSketchStore.getState().fillProcessFromFile({overwrite});setNote(n?`Filled Temp/Press on ${n} line(s) from the file (one undo step).`:'Nothing to fill.');};
+  return <div className="space-y-1 text-xs text-slate-300" data-testid="sketcher-file-process">
+    <p>{available} line(s) carry their own design temperature and pressure from the file.</p>
+    <label className="flex items-center gap-1"><input type="checkbox" data-testid="sketcher-file-process-overwrite" checked={overwrite} onChange={e=>setOverwrite(e.target.checked)}/>Replace values already typed</label>
+    <button type="button" data-testid="sketcher-file-process-fill" className="ws-btn ws-btn-sm w-full" disabled={!fillable} onClick={fill}>Fill Temp/Press from file ({fillable})</button>
+    {note&&<p role="status">{note}</p>}
+  </div>;
 }
