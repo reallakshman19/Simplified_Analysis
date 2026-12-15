@@ -40,6 +40,7 @@ const TOL_MM = 1;
 const SCALE = { MM: 1, CM: 10, M: 1000, IN: 25.4, INCH: 25.4, FT: 304.8 };
 const ELBOWS = new Set(['ELBOW', 'BEND']);
 const TEES = new Set(['TEE', 'OLET', 'WELDOLET', 'SOCKOLET', 'THREDOLET']);
+const OLETS = new Set(['OLET', 'WELDOLET', 'SOCKOLET', 'THREDOLET']);
 const SKIP = new Set(['SUPPORT', 'GUIDE', 'ANNOTATION', 'DERIVED-SOLID', 'UNKNOWN']);
 
 const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
@@ -181,6 +182,21 @@ export function uxmlToCanonical(text, { verticalAxis = 'Z', graph: parsedGraph }
   const isPipeEnd = (p) => pipePieces.some((pc) => dist(p, pc.a) <= TOL_MM || dist(p, pc.b) <= TOL_MM);
   const cut = (p, roles = []) => { const h = host(p); if (h) h.pc.cuts.push(h.t); if (roles.length) roleAt.push({ p, roles }); return h; };
   const roleAt = [],overlaidElbows=[];
+  // The run an olet sits on: the base point lies on a pipe's outside surface (within 2 mm of
+  // OD/2 from its centreline, inside its length) and the outlet points away from that pipe.
+  const oletSeat = (base, outlet) => {
+    let best = null;
+    for (const pc of pipePieces) {
+      const d = sub(pc.b, pc.a), L2 = dot(d, d);
+      if (!(L2 > 0)) continue;
+      const t = dot(sub(base, pc.a), d) / L2, L = Math.sqrt(L2);
+      if (t <= TOL_MM / L || t >= 1 - TOL_MM / L) continue;
+      const foot = lerp(pc.a, pc.b, t), r = (sectionOf(pc.comp).od_mm || 0) / 2, gap = Math.abs(dist(base, foot) - r);
+      if (!(r > 0) || gap > 2 || dot(sub(outlet, base), sub(base, foot)) <= 0) continue;
+      if (!best || gap < best.gap) best = { pc, t, foot, outlet, gap, station: t * L };
+    }
+    return best;
+  };
   const supportPoints = [];
 
   for (const c of graph.components || []) {
@@ -219,6 +235,19 @@ export function uxmlToCanonical(text, { verticalAxis = 'Z', graph: parsedGraph }
         continue;
       }
       if (p.EP1 && p.EP2 && p.CP) { piece(p.EP1, p.CP, c, 'ELBOW'); piece(p.CP, p.EP2, c, 'ELBOW'); roleAt.push({ p: p.CP, roles: ['centre-point'] }); continue; }
+    }
+    // WT-01 SP-02: an olet given only by its base (on the run's outside surface) and its
+    // outlet face joins its run at the run's centreline: the run is split there and the
+    // olet runs from that point to its outlet face (run radius + olet height).
+    if (OLETS.has(type) && !p.CP && p.EP1 && p.EP2) {
+      const seat = oletSeat(p.EP1, p.EP2) || oletSeat(p.EP2, p.EP1);
+      if (seat) {
+        seat.pc.cuts.push(seat.t);
+        roleAt.push({ p: seat.foot, roles: ['olet-origin'] });
+        piece(seat.foot, seat.outlet, c, type);
+        notes.text.push(`${c.id}: olet joined to its run at ${Math.round(seat.station)} mm along the run.`);
+        continue;
+      }
     }
     if (TEES.has(type) && p.CP) {
       const run = cut(p.CP, ['tee-origin']);
@@ -338,7 +367,7 @@ export function uxmlToCanonical(text, { verticalAxis = 'Z', graph: parsedGraph }
     id: n.id, x: n.p[0], y: n.p[1], z: n.p[2],
     restraint: n.support?.restraint ?? 'FREE',
     meta: {
-      sketcherType: n.support?.sketcherType ?? (n.roles.has('tee-origin') ? 'tee' : n.roles.has('centre-point') ? 'elbow' : 'free'),
+      sketcherType: n.support?.sketcherType ?? (n.roles.has('tee-origin') ? 'tee' : n.roles.has('centre-point') ? 'elbow' : n.roles.has('olet-origin') ? 'olet' : 'free'),
       sourceRoles: [...n.roles],
       ...(n.uxmlElbows?{uxmlElbows:n.uxmlElbows}:{}),
       ...(n.uxmlSupportRecords ? {uxmlSupportRecords:n.uxmlSupportRecords} : {}),
