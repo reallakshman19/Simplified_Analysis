@@ -1,4 +1,24 @@
 /**
+ * Thermal strain (in/in) of each element. WT-01 S-09 option C: with the "each line's own
+ * temperature" basis, params.segmentThermalStrain holds α(T_line)·(T_line − T_install) by
+ * segment id; elements without one use the global α·ΔT. Returns null when no element has
+ * its own value, so the global formulas stay exactly as before.
+ */
+export function segmentStrainOf(params, segments, alpha, deltaT) {
+  const own = params?.segmentThermalStrain;
+  if (!own || typeof own !== 'object') return null;
+  const strains = segments.map((seg) => (Number.isFinite(own[seg.id]) ? own[seg.id] : alpha * deltaT));
+  return strains.some((v, i) => Number.isFinite(own[segments[i].id])) ? (_seg, index) => strains[index] : null;
+}
+
+/** Σ L·strain per run axis (the per-line form of α·ΔT·L_total_axis). */
+export function axisGrowth(segments, lengthOf, strainOf) {
+  const out = { X: 0, Y: 0, Z: 0 };
+  segments.forEach((seg, index) => { if (Object.hasOwn(out, seg.axis)) out[seg.axis] += lengthOf(seg, index) * strainOf(seg, index); });
+  return out;
+}
+
+/**
  * Thermal displacement each straight leg must absorb, by axis, in guided-cantilever screening.
  * Two rules, side by side; the user picks one.
  *
@@ -54,14 +74,15 @@ const anyMovement = (range) => AXES.some((axis) => range[axis] !== 0);
  * @param {string} [input.rule]
  * @returns {{ rule: string, requestedRule?: string, fellBack?: boolean, displacementOf: (segmentId: string) => {X: number, Y: number, Z: number}, trace: object, diagnostics: object[] }}
  */
-export function legDisplacements({ nodes = {}, segments = [], legs, lengthOf, bendingLengthOf, inertiaOf, alpha, deltaT, rule = DEFAULT_EXPANSION_RULE }) {
+export function legDisplacements({ nodes = {}, segments = [], legs, lengthOf, bendingLengthOf, inertiaOf, alpha, deltaT, strainOf = null, rule = DEFAULT_EXPANSION_RULE }) {
   const growth = (length) => alpha * length * deltaT;
   const totalRun = () => {
     const totalRuns = { X: 0, Y: 0, Z: 0 };
     segments.forEach((seg, index) => { if (Object.hasOwn(totalRuns, seg.axis)) totalRuns[seg.axis] += lengthOf(seg, index); });
     // Imposed anchor movement: the largest relative movement between anchors is added (conservative).
     const range = anchorMovementRange(nodes);
-    const deltas = { X: growth(totalRuns.X) + range.X, Y: growth(totalRuns.Y) + range.Y, Z: growth(totalRuns.Z) + range.Z };
+    const own = strainOf ? axisGrowth(segments, lengthOf, strainOf) : null;
+    const deltas = own ? { X: own.X + range.X, Y: own.Y + range.Y, Z: own.Z + range.Z } : { X: growth(totalRuns.X) + range.X, Y: growth(totalRuns.Y) + range.Y, Z: growth(totalRuns.Z) + range.Z };
     return {
       rule: 'TOTAL_RUN', displacementOf: () => deltas, diagnostics: [],
       trace: {
@@ -131,8 +152,8 @@ export function legDisplacements({ nodes = {}, segments = [], legs, lengthOf, be
   const paths = [];
   for (const start of anchors) {
     for (const { end, steps } of pathsFrom(start)) {
-      const net = { X: 0, Y: 0, Z: 0 };
-      steps.forEach(({ index, sign }) => { net[segments[index].axis] += sign * signedRun[index]; });
+      const net = { X: 0, Y: 0, Z: 0 }, netGrowth = { X: 0, Y: 0, Z: 0 };
+      steps.forEach(({ index, sign }) => { net[segments[index].axis] += sign * signedRun[index]; if (strainOf) netGrowth[segments[index].axis] += sign * signedRun[index] * strainOf(segments[index], index); });
       const legIds = [...new Set(steps.map(({ index }) => legs.get(segments[index].id).legId))];
       const legAxis = new Map(steps.map(({ index }) => [legs.get(segments[index].id).legId, segments[index].axis]));
       const shares = {};
@@ -142,7 +163,7 @@ export function legDisplacements({ nodes = {}, segments = [], legs, lengthOf, be
       const mEnd = anchorMovement(nodes[end]);
       const imposed = { X: mEnd.X - mStart.X, Y: mEnd.Y - mStart.Y, Z: mEnd.Z - mStart.Z };
       for (const axis of AXES) {
-        const free = Math.abs(growth(net[axis]) - imposed[axis]);
+        const free = Math.abs((strainOf ? netGrowth[axis] : growth(net[axis])) - imposed[axis]);
         const across = legIds.filter((legId) => legAxis.get(legId) !== axis);
         const flex = across.map((legId) => bendingLengthOf(legId) ** 3 / inertiaOf(legId));
         const sum = flex.reduce((s, f) => s + f, 0);

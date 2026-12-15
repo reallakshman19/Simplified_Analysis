@@ -12,7 +12,7 @@ import { materialPropertyTable, resolveMaterial } from '../../data/materialPrope
 import { readFiniteNumber } from '../../core/solvers/readFiniteNumber.js';
 import { connectedNodesById } from '../../core/geometry/segmentConnectivity.js';
 import { groupStraightLegs } from '../../core/solvers/gc3d/straightLegs.js';
-import { DEFAULT_EXPANSION_RULE, legDisplacements, anchorMovementRange } from '../../core/solvers/gc3d/expansionRules.js';
+import { DEFAULT_EXPANSION_RULE, legDisplacements, anchorMovementRange, segmentStrainOf, axisGrowth } from '../../core/solvers/gc3d/expansionRules.js';
 
 const UNIT_SYSTEM_GC3D = Object.freeze({ length: 'in', force: 'lbf', stress: 'psi', moment: 'in-lbf', temperature: 'F' });
 
@@ -185,18 +185,21 @@ export function solveGC3D(payload) {
   segments.forEach((seg, index) => {
     if (Object.hasOwn(totalRuns, seg.axis)) totalRuns[seg.axis] += pipeSections[index].lengthIn;
   });
+  // WT-01 S-09 option C: each line's own thermal strain, when the store sends it.
+  const strainOf = segmentStrainOf(params, segments, alpha, deltaT);
+  const ownGrowth = strainOf ? axisGrowth(segments, (_s, i) => pipeSections[i].lengthIn, strainOf) : null;
 
   // Imposed anchor movement (total-run rule): the largest relative movement between anchors is added.
   const movementRange = anchorMovementRange(nodes);
   const deltas = {
-    X: thermalDisplacement(alpha, totalRuns.X, deltaT) + movementRange.X,
-    Y: thermalDisplacement(alpha, totalRuns.Y, deltaT) + movementRange.Y,
-    Z: thermalDisplacement(alpha, totalRuns.Z, deltaT) + movementRange.Z,
+    X: (ownGrowth ? ownGrowth.X : thermalDisplacement(alpha, totalRuns.X, deltaT)) + movementRange.X,
+    Y: (ownGrowth ? ownGrowth.Y : thermalDisplacement(alpha, totalRuns.Y, deltaT)) + movementRange.Y,
+    Z: (ownGrowth ? ownGrowth.Z : thermalDisplacement(alpha, totalRuns.Z, deltaT)) + movementRange.Z,
   };
   const hasMovement = ['X', 'Y', 'Z'].some((axis) => movementRange[axis] !== 0);
   formulaTrace.push(hasMovement
-    ? { name: 'Thermal displacement by run axis', expression: 'delta = alpha * L * deltaT + (max - min imposed anchor movement)', values: { alpha, deltaT, totalRuns, anchorMovementRange_in: movementRange, deltas } }
-    : { name: 'Thermal displacement by run axis', expression: 'delta = alpha * L * deltaT', values: { alpha, deltaT, totalRuns, deltas } });
+    ? { name: 'Thermal displacement by run axis', expression: 'delta = alpha * L * deltaT + (max - min imposed anchor movement)', values: { alpha, deltaT, totalRuns, anchorMovementRange_in: movementRange, deltas, ...(ownGrowth ? { temperatureBasis: 'PER_LINE', perLineGrowth_in: ownGrowth } : {}) } }
+    : { name: 'Thermal displacement by run axis', expression: 'delta = alpha * L * deltaT', values: { alpha, deltaT, totalRuns, deltas, ...(ownGrowth ? { temperatureBasis: 'PER_LINE', perLineGrowth_in: ownGrowth } : {}) } });
   log(4, `Thermal displacements (in): dX=${deltas.X.toFixed(4)}, dY=${deltas.Y.toFixed(4)}, dZ=${deltas.Z.toFixed(4)}`);
 
   // Each element bends over its whole straight leg, not over its own length.
@@ -217,7 +220,7 @@ export function solveGC3D(payload) {
     return pipeSections[longest].I;
   };
   const netRule = expansionRule === 'TOTAL_RUN' ? null : legDisplacements({
-    nodes, segments, legs: straightLegs, rule: expansionRule, alpha, deltaT,
+    nodes, segments, legs: straightLegs, rule: expansionRule, alpha, deltaT, strainOf,
     lengthOf: (_seg, index) => pipeSections[index].lengthIn,
     bendingLengthOf: (legId) => legIdsSeen.get(legId).legLength_in,
     inertiaOf: legInertia,
