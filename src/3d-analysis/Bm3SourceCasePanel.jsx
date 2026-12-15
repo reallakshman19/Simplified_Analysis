@@ -15,6 +15,20 @@ const editionLabels={
  B31_3_2022_B31J_2017:'ASME B31.3-2022 · B31J-2017',
 };
 const hasCaseStiffness=job=>job.project.edition==='B31_3_2018_APPENDIX_D'&&job.project.mechanicalInputs?.bends?.some(b=>b.recordedElbowStiffness&&b.flangedEnds?.count===0&&b.declaredK==null);
+const needsOriginalAccdb=receipt=>['MISSING_FLANGE_CLASSIFICATION','MISSING_RECORDED_BASIS','INCOMPLETE_PRESSURE_SLOTS'].includes(receipt.reasonCode);
+const pressureLabel=basis=>({PMAX:'Pmax',OFF:'Off',HYDRO:'Hydrostatic'})[basis]??basis;
+function AppliedElbowBasis({receipt,factor}){
+ if(!receipt)return 'Recorded stiffness';
+ if(receipt.retained)return <>
+  <strong>{pressureLabel(receipt.pressureBasis)}{receipt.pressureBasis!=='OFF'&&receipt.modulusBasis?' / '+receipt.modulusBasis:''} requested · recorded K retained</strong>
+  <br/>{receipt.reason}
+  {needsOriginalAccdb(receipt)&&<><br/>Reimport the original ACCDB to check the missing source data.</>}
+ </>;
+ return <>
+  {pressureLabel(receipt.pressureBasis)}{receipt.pressureBasis==='PMAX'?' (P'+receipt.slot+')':''} · {factor(receipt.pressureMPa)} MPa<br/>
+  {receipt.modulusBasis} · {format(receipt.modulusMPa,1)} MPa
+ </>;
+}
 const format=(value,digits=3)=>Number.isFinite(value)?value.toFixed(digits):'Unavailable';
 function BendNode({node,onLocate}){
  return onLocate?<button type="button" className="ws-btn ws-btn-sm" title={'Locate source bend node '+node} onClick={()=>onLocate(node)}>{node}</button>:node;
@@ -80,11 +94,16 @@ function EffectiveSettings({job,reviewOverrides,elbowConfig,caseReceipt}){
  </details>;
 }
 function Bm3BendSourceParams({job,onLocate,elbowConfig,onElbowConfig}){
+ const bends=job.project.mechanicalInputs?.bends??[];
+ const configurable=hasCaseStiffness(job);
+ const missingEvidence=job.project.edition==='B31_3_2018_APPENDIX_D'&&!configurable&&bends.some(b=>
+  b.declaredK==null&&(b.flangedEnds?.count==null||(b.flangedEnds.count===0&&!b.recordedElbowStiffness)));
  return <details data-testid="sa-bm3-bend-params" className="mt-3 space-y-2 text-sm">
   <summary>Bend factors · BM3 source</summary>
   <p><strong>Code edition:</strong> {editionLabels[job.project.edition]??'Not specified'}</p>
   <p>Read-only. Load-case SIF pressure and multiplier are shown in BM3 Results. The source table does not alter stiffness.</p>
-  {hasCaseStiffness(job)&&<fieldset className="space-y-2" data-testid="sa-bm3-elbow-settings">
+  {missingEvidence&&<p>Recorded elbow stiffness is in use. To choose a different stiffness basis, reimport the original ACCDB so the app can read the missing bend data.</p>}
+  {configurable&&<fieldset className="space-y-2" data-testid="sa-bm3-elbow-settings">
    <legend>Elbow stiffening by load case</legend>
    <label>Stiffening profile <select aria-label="Stiffening profile" value={elbowConfig?.mode??'RECORDED'} onChange={e=>onElbowConfig({digest:job.expectedDigest,mode:e.target.value,overrides:elbowConfig?.overrides??{}})}>
     <option value="RECORDED">Keep recorded stiffness</option><option value="CUSTOM">Set by load case</option>
@@ -212,6 +231,7 @@ export function Bm3SourceCasePanel({job,onLocate,elbowConfig,reviewOverrides,emb
   if(report)downloadTextFile('reviewed-case-'+report.case.id+'-'+report.mode+'.json',
    JSON.stringify(report,null,2)+'\n','application/json');
  };
+ const retainedBends=display?.bendFactors?.filter(b=>b.elbowStiffness?.retained).length??0;
  const Container=embedded?'div':'details';
  return <Container data-testid="sa-bm3-case-panel" className="space-y-2 text-sm">
   {embedded?<p className="font-semibold">{job.project.name}</p>:<summary>{review?'Reviewed source case':'BM3 source cases'} · {job.project.name}</summary>}
@@ -253,8 +273,9 @@ export function Bm3SourceCasePanel({job,onLocate,elbowConfig,reviewOverrides,emb
      <summary>Bend factors from this solved case</summary>
      <p><strong>{editionLabels[job.project.edition]??'Code edition not specified'}</strong></p>
      <p>Applied K comes from the solved frame. Case SIF is a separate calculation for the selected BM3 load case and does not change stiffness or certify code stress. {review?'Verified single-flange corrections are shown in Flanged ends.':'No flange-end correction is applied.'}</p>
-     <div className="overflow-x-auto"><table><thead><tr><th>Source bend</th><th>Source node</th><th>Load pressure (MPa)</th>{hasCaseStiffness(job)&&<th>Elbow stiffening basis</th>}<th>Applied K in / out</th><th>Geometry estimate K</th><th>Uncorrected mesh SIF in / out</th><th>Flanged ends</th><th>Case SIF in / out</th><th>SIF pressure and basis</th></tr></thead><tbody>
-      {display.bendFactors?.map(b=><tr key={b.owner}><td>{b.owner}</td><td><BendNode node={b.node} onLocate={onLocate}/></td><td>{factor(b.pressureMPa)}</td>{hasCaseStiffness(job)&&<td data-testid="sa-bm3-elbow-basis">{!b.elbowStiffness?'Recorded stiffness':b.elbowStiffness.retained?'Recorded stiffness · '+b.elbowStiffness.reason:<>{b.elbowStiffness.pressureBasis}{b.elbowStiffness.pressureBasis==='PMAX'?' (P'+b.elbowStiffness.slot+')':''} · {factor(b.elbowStiffness.pressureMPa)} MPa<br/>{b.elbowStiffness.modulusBasis} · {format(b.elbowStiffness.modulusMPa,1)} MPa</>}</td>}<td>{factor(b.flexibilityInPlane)} / {factor(b.flexibilityOutOfPlane)}</td><td>{factor(b.geometryK)}</td><td>{factor(b.sifInPlane)} / {factor(b.sifOutOfPlane)}</td><td title={b.flangedEnds?`ACCDB bend pointer ${b.flangedEnds.pointer}; raw TYPE ${b.flangedEnds.type??"not available"}`:undefined}>{b.flangedEnds?.count??'Unknown'}{b.flangedEnds?.correction&&<> · corrected (×{factor(b.flangedEnds.correction.coefficient)})</>}</td>
+     {!!retainedBends&&<p>{retainedBends} of {display.bendFactors.length} bends retained recorded K. See the elbow stiffness basis for each reason.</p>}
+     <div className="overflow-x-auto"><table><thead><tr><th>Source bend</th><th>Source node</th><th>Load pressure (MPa)</th><th>Elbow stiffness basis</th><th>Applied K in / out</th><th>Geometry estimate K</th><th>Uncorrected mesh SIF in / out</th><th>Flanged ends</th><th>Case SIF in / out</th><th>SIF pressure and basis</th></tr></thead><tbody>
+      {display.bendFactors?.map(b=><tr key={b.owner}><td>{b.owner}</td><td><BendNode node={b.node} onLocate={onLocate}/></td><td>{factor(b.pressureMPa)}</td><td data-testid="sa-bm3-elbow-basis"><AppliedElbowBasis receipt={b.elbowStiffness} factor={factor}/></td><td>{factor(b.flexibilityInPlane)} / {factor(b.flexibilityOutOfPlane)}</td><td>{factor(b.geometryK)}</td><td>{factor(b.sifInPlane)} / {factor(b.sifOutOfPlane)}</td><td title={b.flangedEnds?`ACCDB bend pointer ${b.flangedEnds.pointer}; raw TYPE ${b.flangedEnds.type??"not available"}`:undefined}>{b.flangedEnds?.count??'Unknown'}{b.flangedEnds?.correction&&<> · corrected (×{factor(b.flangedEnds.correction.coefficient)})</>}</td>
       <td data-testid="sa-bm3-case-sifs">{b.caseSif?format(b.caseSif.inPlane,6)+' / '+format(b.caseSif.outOfPlane,6):'Unavailable'}</td>
       <td>{b.caseSif?<>{format(b.caseSif.pressureMPa)} MPa · {b.caseSif.pressureBasis==='P1'?'P1':'Highest declared (P'+b.caseSif.slot+')'}<br/>{b.caseSif.category} · ×{b.caseSif.multiplier}</>:'Unavailable'}</td></tr>)}
      </tbody></table></div>
