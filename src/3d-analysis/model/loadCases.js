@@ -39,6 +39,12 @@ export function normalizeCaseFriction(raw, notes=[]) {
  }
  return clean;
 }
+export function normalizeTangentialStiffness(raw, notes=[]) {
+  if(raw==null||raw==='')return null;
+  if(typeof raw==='number'&&Number.isFinite(raw)&&raw>0&&Number.isFinite(1/raw))return raw;
+  notes.push('Invalid tangential friction stiffness; the legacy rigid-stick law is used.');
+  return null;
+}
 export const ELBOW_MODELS = Object.freeze(['ARCS', 'CHORDS']);
 
 const temperature = (raw) => {
@@ -59,7 +65,8 @@ export function normalizeLoadCases(raw, notes = []) {
   const occasional = { enabled: o.enabled === true, gx: finite(o.gx) ?? 0, gy: finite(o.gy) ?? 0, gz: finite(o.gz) ?? 0 };
   const elbows = ELBOW_MODELS.includes(raw.elbows) ? raw.elbows : DEFAULT_LOAD_CASES.elbows;
   const frictionMultipliers=normalizeCaseFriction(raw.frictionMultipliers,notes);
-  return { ...(Object.keys(frictionMultipliers).length?{frictionMultipliers}:{}), install: install && operating ? install : null, operating: install && operating ? operating : null, pressure, occasional, elbows,
+  const tangentialStiffness=normalizeTangentialStiffness(raw.tangentialStiffnessNPerMm,notes);
+  return { ...(tangentialStiffness==null?{}:{tangentialStiffnessNPerMm:tangentialStiffness}), ...(Object.keys(frictionMultipliers).length?{frictionMultipliers}:{}), install: install && operating ? install : null, operating: install && operating ? operating : null, pressure, occasional, elbows,
     ...(raw.useMemberProcess===true?{useMemberProcess:true}:{}),
     ...(raw.componentStiffnessChoices?{componentStiffnessChoices:normalizeStiffnessChoices(raw.componentStiffnessChoices,notes)}:{}),
     ...(raw.sourceMechanics?{sourceMechanics:normalizeSourceMechanics(raw.sourceMechanics,notes)}:{}),
@@ -104,7 +111,7 @@ export function caseList(params = {}, loadCases = DEFAULT_LOAD_CASES) {
  * loadCases and, when a temperature changed, the params the methods read (else null).
  */
 export function applyLoadCaseEdit(params, loadCases, patch = {}, preferUnit = 'F') {
-  const {sourceMechanics, componentStiffnessChoices, useMemberProcess, frictionMultipliers, ...previous} = loadCases??{};
+  const {sourceMechanics, componentStiffnessChoices, useMemberProcess, frictionMultipliers, tangentialStiffnessNPerMm, ...previous} = loadCases??{};
   const next = { ...DEFAULT_LOAD_CASES, ...previous };
   if((patch.useMemberProcess??useMemberProcess)===true)next.useMemberProcess=true;
   if(patch.componentStiffnessChoices||componentStiffnessChoices)
@@ -112,6 +119,8 @@ export function applyLoadCaseEdit(params, loadCases, patch = {}, preferUnit = 'F
   if (patch.sourceMechanics||sourceMechanics) next.sourceMechanics=normalizeSourceMechanics(patch.sourceMechanics??sourceMechanics);
   const friction=normalizeCaseFriction({...frictionMultipliers,...patch.frictionMultipliers});
   if(Object.keys(friction).length)next.frictionMultipliers=friction;
+  const stiffness=normalizeTangentialStiffness(Object.hasOwn(patch,'tangentialStiffnessNPerMm')?patch.tangentialStiffnessNPerMm:tangentialStiffnessNPerMm);
+  if(stiffness!=null)next.tangentialStiffnessNPerMm=stiffness;
   if (patch.pressure) next.pressure = { ...next.pressure, ...patch.pressure };
   if (patch.occasional) next.occasional = { ...next.occasional, ...patch.occasional };
   if (ELBOW_MODELS.includes(patch.elbows)) next.elbows = patch.elbows;

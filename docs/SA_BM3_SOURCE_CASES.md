@@ -32,3 +32,11 @@ curves, reducer SIF and code-stress parity remain separate validation topics.
 
 ### Project load-case friction multipliers
 In **3D Calc → Params → Load cases → Friction multiplier by load case**, set SUS, OPE or an enabled OCC separately for **Load cases (PCD)**. Blank retains the original support coefficients (×1), 0 disables tangential friction without removing the bearing condition, and a positive number scales the support coefficient. The project file keeps explicit zero. The case result and JSON/Markdown reports show the applied multiplier and modeled contact count. This does not set a friction stiffness or change locked benchmark replay cases, spring supports, or two-way restraints.
+
+### Optional tangential stiffness in project load cases
+
+In **3D Calc → Params → Load cases → Contact friction settings**, enter a positive stiffness in N/mm or leave it blank to retain the previous rigid-stick law. This changes **Load cases (PCD)** only, is separate from the support coefficient and case multiplier, and is saved with the project. Zero case multiplier still leaves the normal contact intact. Locked reviewed benchmark cases do not consume this project setting.
+
+The finite law resolves tangential force in the plane of active contact. Elastic force opposes movement from the stress-free reference; sliding caps the resultant at μ multiplied by compressive normal reaction. For an accepted history step, only plastic slip advances the stress-free reference; lift-off removes tangential force. A recontact position inside a finite increment is approximate. History and single-increment project solves are distinct. Effective settings and report exports identify the applied stiffness and loaded contact count and do not present an unconverged solution as applied.
+
+BM4_L is not a parity claim for this feature. The original ACCDB exports distinguish L7 (operating W+T1+P1) and L13 (sustained W+P1), both with friction on. All 26 BM4_L source restraint rows with positive friction are bidirectional Y restraints. The production mapper does not currently admit friction on those restraints; converting them to one-way rests or clearing their coefficients would change the model. Do not score the cases until bilateral friction is implemented and the rest of the load and settings basis is reproduced.

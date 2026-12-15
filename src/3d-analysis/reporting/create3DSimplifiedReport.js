@@ -235,6 +235,9 @@ export function create3DSimplifiedReport({
     ...((model?.segments??[]).some(s=>s.sourceProcess)?{
       importedMemberProcess:(model.segments??[]).filter(s=>s.sourceProcess).map(s=>({memberId:s.id,...s.sourceProcess})),
     }:{}),
+    ...(supportLoads?.loadCases?.cases?.some(c=>c.tangentialStiffness)?{
+      appliedTangentialFrictionStiffness:supportLoads.loadCases.cases.filter(c=>c.tangentialStiffness).map(c=>({id:c.id,status:c.status,...c.tangentialStiffness})),
+    }:{}),
     ...(supportLoads?.loadCases?.cases?.some(c=>c.friction)?{
       appliedCaseFriction:supportLoads.loadCases.cases.filter(c=>c.friction).map(c=>({id:c.id,status:c.status,...c.friction})),
     }:{}),
@@ -272,6 +275,11 @@ export function create3DSimplifiedReportMarkdown(report = {}) {
   lines.push('');
 
 
+  if (report.appliedTangentialFrictionStiffness?.length) {
+    lines.push('## Effective tangential friction stiffness');
+    for(const row of report.appliedTangentialFrictionStiffness)lines.push(row.id+': configured '+row.requestedNPerMm+' N/mm; '+(row.appliedNPerMm==null?'not applied or not converged':row.appliedNPerMm+' N/mm at '+row.activeContacts+' contact(s)'));
+    lines.push('');
+  }
   if (report.appliedCaseFriction?.length) {
     lines.push('## Applied friction by load case');
     lines.push('');

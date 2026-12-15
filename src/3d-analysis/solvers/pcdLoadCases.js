@@ -18,7 +18,7 @@
  * Loads are the six parts each support puts on the pipe (signed, global axes, N and N·m).
  */
 import { runPcdSolver } from '../../core/pcd/pcdApi.js';
-import {normalizeCaseFriction} from '../model/loadCases.js';
+import {normalizeCaseFriction,normalizeTangentialStiffness} from '../model/loadCases.js';
 import { frameInput } from './frameSupportLoads.js';
 import { loadOnAnchor } from './nozzleFrameLoads.js';
 import { codeSetup, codeResults } from './pcdCodeStress.js';
@@ -42,7 +42,7 @@ const lower = (v) => String(v || '').toLowerCase();
 const isContact = (s, v) => CONTACT_TYPES.has(lower(s.type)) && s.restraint?.[v] === true && !(s.spring_N_per_mm > 0) && s.bilateralVerticalAxis!==v.toUpperCase();
 
 /** Frame input with rests as contacts, and the PCD case list. Plain data. */
-export function loadCaseInput(model = {}, { verticalAxis = 'Z', params = {}, movements_in = {}, occasional = null, pressure_MPa = 0, code = null, elbows = 'ARCS', useMemberProcess = false, componentStiffnessChoices = {}, sourceMechanics = null, sourceMemberElastic = null, preserveVerifiedSubMillimetreSpans = false, twoWayRests = false, frictionMultipliers = null, solverId = 'piping-load-cases' } = {}) {
+export function loadCaseInput(model = {}, { verticalAxis = 'Z', params = {}, movements_in = {}, occasional = null, pressure_MPa = 0, code = null, elbows = 'ARCS', useMemberProcess = false, componentStiffnessChoices = {}, sourceMechanics = null, sourceMemberElastic = null, preserveVerifiedSubMillimetreSpans = false, twoWayRests = false, frictionMultipliers = null, tangentialStiffnessNPerMm = null, solverId = 'piping-load-cases' } = {}) {
   const v = verticalAxis.toLowerCase();
   const input = frameInput(model, verticalAxis);
   const { find, acceleration } = input;
@@ -86,7 +86,8 @@ export function loadCaseInput(model = {}, { verticalAxis = 'Z', params = {}, mov
     }
   }
   const pressure = { internalMPa: Math.max(0, Number(pressure_MPa) || 0), axialBasis: 'CLOSED_END_EXTENSION' };
-  const baseSettings = { accelerationMmS2: acceleration, thermalEnabled: true, fluidDensityKgM3: 0, insulationMm: 0, linearSolver: 'auto', nodeOverrides,
+  const kt=solverId==='piping-load-cases'&&!twoWayRests?normalizeTangentialStiffness(tangentialStiffnessNPerMm,notes):null;
+  const baseSettings = { ...(kt==null?{}:{tangentialStiffnessNPerMm:kt}), accelerationMmS2: acceleration, thermalEnabled: true, fluidDensityKgM3: 0, insulationMm: 0, linearSolver: 'auto', nodeOverrides,
     ...(!useMemberProcess?{modulusMPa:E_MPa,thermalStrain,pressure}:{}),
   };
   let geometry = { ...input.geometry, nodes }, corners = new Map();
@@ -216,6 +217,9 @@ export function solvePcdLoadCases(model = {}, options = {}) {
     }:null;
     if(!settled)out.notes.push(c.id+': contact did not converge; reactions, movements and dependent stresses were withheld.');
     else if(retry[c.id])out.notes.push(c.id+': unchanged contact laws and tolerances converged after extending the iteration budget to '+retry[c.id]+'.');
+    const kt=input.baseSettings.tangentialStiffnessNPerMm;
+    const stiffness=kt==null?null:{requestedNPerMm:kt,appliedNPerMm:settled&&states.some(s=>s.active&&s.tangentialStiffnessNPerMm===kt&&s.frictionLimitN>0)?kt:null,
+      activeContacts:settled?states.filter(s=>s.active&&s.tangentialStiffnessNPerMm===kt&&s.frictionLimitN>0).length:null,model:frame.results.contact?.model??null};
     const sections = settled&&options.flangeIds ? { sections: memberSections(frame.results, options.flangeIds) } : {}; // S8a flange check
     if(input.useMemberProcess){
       (out.memberProcess??={installation_F:options.params.installTemp_F,caseInputs:{}}).caseInputs[c.id]=Object.entries(frame.results.elementResults??{}).map(([memberId,result])=>({
@@ -225,6 +229,7 @@ export function solvePcdLoadCases(model = {}, options = {}) {
     }
     out.cases.push({id:c.id,label:CASE_LABELS[c.id],status:frame.status,
       ...(contact?{contact}:{}),
+      ...(stiffness?{tangentialStiffness:stiffness}:{}),
       ...(c.friction?{friction:c.friction}:{}),
       ...(frame.results.elasticResidualRefinement?{equilibrium:{...frame.results.elasticResidualRefinement,wrench:frame.results.equilibriumWrench}}:{}),
       rows:settled?caseRows(model,input,frame):[],

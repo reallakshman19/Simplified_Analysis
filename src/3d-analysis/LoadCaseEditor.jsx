@@ -41,6 +41,10 @@ export default function LoadCaseEditor({ isSI }) {
   const setLoadCases = useAnalysisStore((s) => s.setLoadCases);
   const segments=useAnalysisStore(s=>s.segments);
   const method=useAnalysisStore(s=>s.supportLoadMethod);
+  const supportLoads=useAnalysisStore(s=>s.supportLoads);
+  const requested=loadCases?.tangentialStiffnessNPerMm;
+  const applied=method==='LOAD_CASES_PCD'&&!supportLoads?.pending&&!supportLoads?.failed
+    ?supportLoads?.loadCases?.cases?.filter(c=>c.tangentialStiffness?.requestedNPerMm===requested&&requested!=null)??[]:[];
   const processMembers=segments.filter(s=>s.rawProperties?.sourceProcess?.format==='UXML');
   const prefer = isSI ? 'C' : 'F';
   const edit = (patch) => setLoadCases(patch, prefer);
@@ -100,7 +104,20 @@ export default function LoadCaseEditor({ isSI }) {
         </div>}
         {(processMembers.length>0||loadCases?.sourceMechanics)&&<SourceMechanicsEditor value={loadCases?.sourceMechanics} active={loadCases?.useMemberProcess===true} onEdit={edit} />}
         <details className="space-y-1 border border-slate-700 rounded p-2 text-[11px]">
-          <summary>Friction multiplier by load case</summary>
+          <summary>Contact friction settings</summary>
+          <label className="grid gap-1">Tangential friction stiffness (N/mm)
+            <input data-testid="3d-tangential-friction-stiffness" type="number" min="0" step="any" placeholder="Legacy rigid stick"
+              className="ws-input w-44 font-mono" value={loadCases?.tangentialStiffnessNPerMm??''}
+              onChange={e=>{const raw=e.target.value,value=Number(raw);if(!e.target.validity.badInput&&(raw===''||Number.isFinite(value)&&value>0&&Number.isFinite(1/value)))edit({tangentialStiffnessNPerMm:raw===''?null:value});}}/>
+          </label>
+          {method==='LOAD_CASES_PCD'&&requested!=null&&<div className="space-y-0.5" data-testid="3d-applied-tangential-friction-stiffness">
+            <p className="font-semibold">Effective settings · Tangential friction stiffness</p>
+            {!applied.length&&<p>No current solved receipt.</p>}
+            {applied.map(({id,tangentialStiffness:s})=><p key={id} data-testid={'3d-effective-tangent-'+id}>{id}: {s.appliedNPerMm!=null
+              ?s.appliedNPerMm+' N/mm at '+s.activeContacts+' contact(s)'
+              :s.activeContacts==null?'not verified (contact did not converge)':'not used (no loaded friction contacts)'}</p>)}
+          </div>}
+          <p>Blank keeps the existing rigid-stick model. Enter a positive stiffness to allow elastic slip before the friction limit. This is not the normal support stiffness.</p>
           <p>Load cases (PCD) scales each support's friction coefficient. Blank keeps it unchanged (×1). Zero disables friction, not normal contact.</p>
           {method!=='LOAD_CASES_PCD'&&<p>Not applied by the active support-load method.</p>}
           <div className="flex flex-wrap gap-2">

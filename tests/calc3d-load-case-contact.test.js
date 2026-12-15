@@ -167,3 +167,53 @@ test('per-case friction: zero and half change only tangential friction; one repr
   assert.equal(row(result,'SUS','C').state,'lifted off');
   near(row(result,'SUS','C').F_N.Z,0,'open support carries no normal force');
 });
+
+test('finite tangential stiffness reaches the PCD worker, with an independent elastic-stick check and zero multiplier', async () => {
+  const model={
+    nodes:Object.fromEntries([node('A',0),node('B',3000)]),
+    segments:[seg('S1','A','B',3000)],
+    supports:[sup('A','anchor',ALL),sup('B','rest',{y:true,z:true},{frictionFactor:.3})],
+  };
+  const k=300;
+  const go=(f,deltaT_F)=>runTaskInline('pcd-load-case-support-loads',{
+    model,options:{method:'LOAD_CASES_PCD',verticalAxis:'Z',cases:{
+      params:{...COLD.params,deltaT_F},tangentialStiffnessNPerMm:k,frictionMultipliers:{OPE:f}
+    }}
+  });
+  const r=await go(1,.1), ope=row(r,'OPE','B'), c=r.loadCases.cases.find(c=>c.id==='OPE');
+  assert.equal(c.contact.converged,true);
+  assert.ok(ope.F_N.Z>0 && ope.move_mm.X>0);
+  near(ope.F_N.X,-k*ope.move_mm.X,'elastic stick load',1e-6);
+  assert.ok(Math.abs(ope.F_N.X)<.3*ope.F_N.Z);
+  assert.equal(c.tangentialStiffness.appliedNPerMm,k);
+  const off=await go(0,.1), no=row(off,'OPE','B');
+  near(no.F_N.Z,ope.F_N.Z,'no change to normal load');
+  near(no.F_N.X,0,'explicit zero overrides the shear law');
+  assert.equal(off.loadCases.cases.find(c=>c.id==='OPE').tangentialStiffness.appliedNPerMm,null);
+});
+
+test('finite friction: independent stick, circular sliding, reversal and lift-off statics', async () => {
+  const {solveGeneralContact}=await import('../src/vendors/pcd/src/engine/frame/generalContact.js');
+  const K=Array.from({length:6},(_,i)=>Array.from({length:6},(_,j)=>i===j?100:0));
+  const fixed=new Map([[3,0],[4,0],[5,0]]);
+  const problem={K,fixed,spring:Array(6).fill(0),nodes:[{id:'B'}],useSparse:false};
+  const settings={tangentialStiffnessNPerMm:300,contacts:[{id:'R',nodeId:'B',axis:'z',frictionCoefficient:.3}]};
+  const solve=(fx,fy,fz,extra={})=>solveGeneralContact({...problem,rhs:[fx,fy,fz,0,0,0],settings:{...settings,...extra}});
+  const r=solve(20,0,-100);assert.ok(r.contact.converged);
+  near(r.u[0],.05,'stick displacement',1e-8);
+  near(r.contact.records[0].frictionGlobalN[0],-15,'stick force',1e-7);
+  const slid=solve(56,42,-100);assert.ok(slid.contact.converged);
+  near(slid.u[0],.32,'sliding x',1e-7);near(slid.u[1],.24,'sliding y',1e-7);
+  near(slid.contact.records[0].frictionGlobalN[0],-24,'disk Fx',1e-6);
+  near(slid.contact.records[0].frictionGlobalN[1],-18,'disk Fy',1e-6);
+  const path=solveGeneralContact({...problem,mechanical:[70,0,0,0,0,0],rhs:[70,0,-100,0,0,0],settings:{...settings,contactLoadStages:[{id:'forward',m:1,t:1,steps:1},{id:'reverse',m:1/7,t:1,steps:1}]}});
+  assert.ok(path.contact.converged);
+  near(path.contact.history.checkpoints[0].displacement[0],.4,'forward slide',1e-7);
+  near(path.contact.history.checkpoints[1].displacement[0],.25,'reverse stick from plastic reference',1e-7);
+  near(path.contact.records[0].frictionGlobalN[0],15,'reversed friction',1e-6);
+  near(path.contact.history.frictionWorkEstimateNmm,9,'plastic work only',1e-6);
+  const open=solve(20,0,100);assert.ok(open.contact.converged);
+  assert.equal(open.contact.records[0].mode,'OPEN');
+  assert.deepEqual(open.contact.records[0].frictionGlobalN,[0,0,0]);
+  near(open.u[0],.2,'open tangential movement',1e-8);
+});
