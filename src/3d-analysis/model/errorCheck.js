@@ -115,7 +115,8 @@ export function buildErrorCheck(state) {
     'MODEL_SEGMENT_START_NODE_MISSING', 'MODEL_SEGMENT_END_NODE_MISSING', 'MODEL_SEGMENT_ID_MISSING',
   ]);
   const zeroLength = new Set(topology.issues.filter(item => item.code === 'ZERO_LENGTH_SEGMENT').map(item => item.data.segmentId));
-  for (const item of topology.issues) add(item);
+  // DISCONNECTED_GROUPS (Sketcher Validate) is reported here as DISCONNECTED_RUNS.
+  for (const item of topology.issues) if (item.code !== 'DISCONNECTED_GROUPS') add(item);
   for (const item of validate3DSimplifiedModelContract(model).diagnostics) {
     if (topologyAliases.has(item.code) || (item.code === 'MODEL_SEGMENT_LENGTH_INVALID' && zeroLength.has(item.data?.segmentId))) continue;
     add(item);
