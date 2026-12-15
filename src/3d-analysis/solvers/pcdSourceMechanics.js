@@ -1,4 +1,5 @@
-import {BOURDON_MODES,FILE_MECHANICS_SCHEMA,normalizeSourceMechanics} from '../model/sourceMechanics.js';
+import {applySourceThermalCurve,applyAccdbElastic,applySmooth90Flexibility} from './pcdSourceOptions.js';
+import {BOURDON_MODES,FILE_MECHANICS_SCHEMA,SMOOTH_90_FLEX,normalizeSourceMechanics} from '../model/sourceMechanics.js';
 import {bendSifPressureDivisor, resolvePcdMemberConstitutive as resolveMemberConstitutive} from '../../core/pcd/pcdApi.js';
 
 // Coordinates are in the active model frame; source profile values are not reused after geometry or process edits.
@@ -73,6 +74,9 @@ export function applySourceMechanics(input, raw, installationF) {
     profileSource:settings.profile?.source ?? null,
     ...(file?{profileScope:settings.profile.scope,sourceSha256:settings.profile.sourceSha256}:{}),
     appliedRows:eligible?rows.size:0, bends:[],
+    ...(settings.thermalCurve?{thermalCurve:{kind:settings.thermalCurve,applied:0,notApplied:[]}}:{}),
+    ...(settings.useAccdbElastic?{accdbElastic:{applied:0,notApplied:[]}}:{}),
+    ...(settings.bend===SMOOTH_90_FLEX?{smooth90Skipped:[]}:{}),
     ...(settings.rangeBendSif?{rangeBendSif:{...settings.rangeBendSif,scope:'Isolated source elbow; no tee or flange-end correction',bends:[]}}:{}),
     ...(settings.profile?.frameBasis?{frameStatus:frameApplied?'APPLIED':settings.useFrameBasis?'INCOMPATIBLE':'NOT_SELECTED',
       frameSource:settings.profile.frameBasis.source,frameStraightCount:frameApplied?input.geometry.segments.filter(straight).length:0,
@@ -94,11 +98,14 @@ export function applySourceMechanics(input, raw, installationF) {
       const r=rows.get(s.id);
       Object.assign(meta,{thermalStrain:r.strain,modulusMPa:r.E_MPa,shearModulusMPa:r.G_MPa,poisson:r.poisson});
     }
+    if(audit.accdbElastic)applyAccdbElastic(meta,s,audit.accdbElastic,eligible);
+    if(audit.thermalCurve)applySourceThermalCurve(meta,s,installationF,audit.thermalCurve);
     if(tees.has(s.id))meta.sourceTeeEnd=tees.get(s.id);
     if(frameApplied&&straight(s))meta.sourceStraightPipeShear=true;
     if(frameApplied&&meta.arc&&frameRows.has(meta.elbow?.sourceElbowId))meta.sourceArcDiscretization=frameRows.get(meta.elbow.sourceElbowId);
     const e=meta.elbow,p=meta.pressure?.internalMPa;
-    if(settings.bend && e?.sourceElbowId && Number.isFinite(p) && p>=0){
+    if(settings.bend===SMOOTH_90_FLEX&&e?.sourceElbowId)applySmooth90Flexibility(meta,s,input.baseSettings,audit);
+    else if(settings.bend==='APP_D_PRESSURE' && e?.sourceElbowId && Number.isFinite(p) && p>=0){
       const E=resolveMemberConstitutive({...s,meta},input.baseSettings).E;
       const t=meta.pipe.wall_mm, R=e.radius_mm, r=(meta.pipe.od_mm-t)/2;
       const factor=Math.max(1,(1.65/meta.bendFactors.h)/(1+6*(p/E)*(r/t)**(7/3)*(R/r)**(1/3)));
@@ -130,6 +137,9 @@ export function applySourceMechanics(input, raw, installationF) {
     }
     return {...s,meta};
   });
+  if(audit.thermalCurve)input.notes.push('ASME B31.3-2022 C-1M group 1, mean coefficient A: used for '+audit.thermalCurve.applied+' A106 Grade B members (limits 20–150 °C). '+audit.thermalCurve.notApplied.length+' outside scope kept their original strain basis. This explicit curve takes precedence over profile strain on applicable members.');
+  if(audit.accdbElastic)input.notes.push('ACCDB elastic properties: applied on '+audit.accdbElastic.applied+' members with identical cold and T1 modulus. '+audit.accdbElastic.notApplied.length+' retained their previous basis (including an explicitly selected mechanics profile).');
+  if(audit.smooth90Skipped)input.notes.push('1.30/h welding elbow flexibility: '+audit.bends.length+' applied; '+audit.smooth90Skipped.length+' left unchanged. Source bend-end evidence, no explicit K, and an eligible 90° arc are required. Stress factors do not change.');
   if(audit.rangeBendSif){
     const count=audit.rangeBendSif.bends.filter(b=>b.status==='APPLIED').length;
     const junctions=audit.rangeBendSif.bends.filter(b=>b.status==='JUNCTION_NOT_CORRECTED');

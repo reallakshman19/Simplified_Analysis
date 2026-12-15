@@ -131,3 +131,47 @@ test('Appendix D factor pressure and modulus affect only displacement-range fact
   assert.equal(retained.sourceMechanicsAudit.rangeBendSif.bends[0].status,status);
  }
 });
+
+test('opt-in source thermal curve, elastic authority and smooth 90 K remain independent',()=>{
+ const {input}=fixture(), s=input.geometry.segments[0];
+ s.material='A106 Grade B';s.type='ELBOW';
+ const od=168.27499389648438,t=10.972800254821777,R=228.59999084472656,h=t*R/((od-t)/2)**2;
+ Object.assign(s.meta,{tOperate:248,pipe:{od_mm:od,wall_mm:t},pressure:{internalMPa:11.6},
+   sourceProcess:{accdbSha256:'f'.repeat(64),accdbElastic:{E_MPa:203395.008,poisson:.292,material:'A106 Gr B'}},
+   arc:{sweepRad:Math.PI/2},elbow:{sourceElbowId:'arc',radius_mm:R,sourceBendEnds:{pointer:2,count:0,explicitK:null}},
+   bendFactors:{h,flexibilityInPlane:1.65/h,flexibilityOutOfPlane:1.65/h,sifInPlane:1.6,sifOutOfPlane:1.3},
+   codeProperties:{rangeInPlane:1.6,rangeOutOfPlane:1.3,sustainedInPlane:1.2}});
+ const raw={bend:'B31J_SMOOTH90_PRESSURE',thermalCurve:'B313_2022_C1M_A106B',useAccdbElastic:true};
+ const lc=applyLoadCaseEdit({},null,{sourceMechanics:raw}).loadCases;
+ assert.deepEqual(normalizeLoadCases(JSON.parse(JSON.stringify(lc))).sourceMechanics,raw);
+ const applied=opts=>applySourceMechanics({...input,notes:[]},opts,69.8);
+ const m=applied(raw).geometry.segments[0].meta, original=s.meta;
+ assert.ok(Math.abs(m.thermalStrain-.00121449)<1e-12);
+ assert.equal(m.modulusMPa,203395.008);
+ assert.ok(Math.abs(m.bendFactors.flexibilityInPlane-3.058033)<1e-6);
+ assert.equal(m.bendFactors.sifInPlane,1.6);
+ assert.deepEqual(m.codeProperties,original.codeProperties);
+ assert.deepEqual(m.pressure,original.pressure);
+ assert.equal(applied({thermalCurve:raw.thermalCurve}).geometry.segments[0].meta.bendFactors,original.bendFactors);
+ assert.equal(applied({bend:raw.bend,useAccdbElastic:true}).geometry.segments[0].meta.thermalStrain,undefined);
+ for(const ends of [undefined,{count:1,explicitK:null},{count:0,explicitK:4.2}]){
+   original.elbow.sourceBendEnds=ends;
+   const g=applied(raw);
+   assert.equal(g.geometry.segments[0].meta.bendFactors,original.bendFactors);
+   assert.equal(g.sourceMechanicsAudit.smooth90Skipped.length,1);
+ }
+ original.elbow.sourceBendEnds={pointer:2,count:0,explicitK:null};original.arc.sweepRad=Math.PI/4;
+ assert.equal(applied(raw).geometry.segments[0].meta.bendFactors,original.bendFactors);
+ s.material='A312 TP316';
+ assert.equal(applied({thermalCurve:raw.thermalCurve,useAccdbElastic:true}).sourceMechanicsAudit.thermalCurve.applied,0);
+ assert.equal(applied({useAccdbElastic:true}).sourceMechanicsAudit.accdbElastic.applied,0);
+});
+
+test('bounded expansion uses the two endpoint strains and never extrapolates',async()=>{
+ const {appendixCStrain}=await import('../src/3d-analysis/solvers/pcdSourceOptions.js');
+ assert.ok(Math.abs(appendixCStrain('ASTM A106 GR. B',120,21)+.00121449)<1e-12);
+ assert.ok(Math.abs(appendixCStrain('A106B',50,75)-.0003005)<1e-12);
+ assert.equal(appendixCStrain('A106 B',19,120),null);
+ assert.equal(appendixCStrain('A106 B',20,151),null);
+ assert.equal(appendixCStrain('unknown',20,120),null);
+});

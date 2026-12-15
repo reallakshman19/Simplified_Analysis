@@ -29,7 +29,12 @@ function checkedAccdbSif(component,at){
   if(typeof source?.accdbElementId!=='string'||component.id!=='BEND-'+source.accdbElementId||
     source.toNodeId!==at||!Array.isArray(source.childFeatures))return null;
   const rows=source.childFeatures.filter(x=>x.kind==='SIF'&&String(x.rawAttributes?.NODE)===at);
-  return {sourceSifChecked:true,...(rows.length?{attachedSif:{node:at,types:rows.map(x=>x.rawAttributes.TYPE)}}:{})};
+  let ends=null;
+  try{ends=JSON.parse(a['ACCDB-BEND-ENDS']);}catch{/* Older project or unknown end conditions. */}
+  const verified=ends?.pointer===source.rawAttributes?.BEND_PTR&&Number.isInteger(ends?.pointer)&&ends.pointer>0&&
+    [0,1,2].includes(ends.count)&&(ends.explicitK===null||Number.isFinite(ends.explicitK)&&ends.explicitK>0);
+  return {sourceSifChecked:true,...(rows.length?{attachedSif:{node:at,types:rows.map(x=>x.rawAttributes.TYPE)}}:{}),
+    ...(verified?{sourceBendEnds:{pointer:ends.pointer,count:ends.count,explicitK:ends.explicitK}}:{})};
 }
 const TOL_MM = 1;
 const SCALE = { MM: 1, CM: 10, M: 1000, IN: 25.4, INCH: 25.4, FT: 304.8 };

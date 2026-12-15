@@ -1,5 +1,5 @@
 import React, {useState} from 'react';
-import {normalizeMechanicsProfile} from './model/sourceMechanics.js';
+import {APPENDIX_C_THERMAL,SMOOTH_90_FLEX,normalizeMechanicsProfile} from './model/sourceMechanics.js';
 
 export default function SourceMechanicsEditor({value, active, onEdit}) {
   const [error,setError]=useState('');
@@ -35,7 +35,19 @@ export default function SourceMechanicsEditor({value, active, onEdit}) {
           <option value="TRANSLATION_AND_ROTATION">Bourdon: translation + bend opening</option>
         </select></label>
       <p>Choose the pressure setting used for the reference job. ACCDB import does not infer it. Bend opening uses declared elbow arcs; it is separate from elbow pressure stiffening.</p>
-      <label className="flex gap-2"><input data-testid="3d-source-elbow-pressure" type="checkbox" checked={m.bend==='APP_D_PRESSURE'} onChange={e=>set({bend:e.target.checked?'APP_D_PRESSURE':null})}/>Pressure-corrected elbow flexibility (declared arcs only)</label>
+      <label className="flex items-center gap-2">Thermal expansion curve
+        <select className="ws-select" data-testid="3d-source-thermal-curve" value={m.thermalCurve??''} onChange={e=>set({thermalCurve:e.target.value||null})}>
+          <option value="">Keep project strain basis</option><option value={APPENDIX_C_THERMAL}>B31.3-2022 C-1M · A106 Gr B</option>
+        </select></label>
+      {m.thermalCurve&&<p>Uses the 20–150 °C section of Group 1, coefficient A. Overrides profile strain for matching A106 Gr B members only.</p>}
+      <label className="flex items-center gap-2">Elbow flexibility (K)
+        <select className="ws-select" data-testid="3d-source-elbow-pressure" value={m.bend??''} onChange={e=>set({bend:e.target.value||null})}>
+          <option value="">Original (unpressurized)</option>
+          <option value="APP_D_PRESSURE">1.65/h · pressure-corrected (Appendix D)</option>
+          <option value={SMOOTH_90_FLEX}>1.30/h · pressure-corrected (smooth 90°)</option>
+        </select></label>
+      {m.bend===SMOOTH_90_FLEX&&<p>Select only when the source specifies smooth 90° welding elbows. Requires imported unflanged-end evidence and no explicit K override. Older ACCDB projects may need reimport. Does not change the SIFs.</p>}
+      <label className="flex gap-2"><input data-testid="3d-source-accdb-elastic" type="checkbox" checked={m.useAccdbElastic===true} onChange={e=>set({useAccdbElastic:e.target.checked})}/>Use declared ACCDB modulus and Poisson ratio (cold = T1)</label>
       <details className="border border-slate-700 rounded p-2 space-y-2">
         <summary>Appendix D elbow range SIF</summary>
         <p>For isolated, unflanged source elbows. Applies to displacement-range stress only. Load pressure, elbow flexibility and sustained indices are unchanged. Reimport older ACCDB projects to include source junction checks.</p>

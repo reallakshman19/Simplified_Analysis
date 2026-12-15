@@ -4,6 +4,8 @@ export const SOURCE_MECHANICS_SCHEMA = 'sa-source-mechanics/v1';
 export const MECHANICS_WITNESS_LENGTH = 16;
 export const FILE_MECHANICS_SCHEMA='sa-source-mechanics/v2';
 export const FILE_MECHANICS_WITNESS_LENGTH=21;
+export const APPENDIX_C_THERMAL='B313_2022_C1M_A106B';
+export const SMOOTH_90_FLEX='B31J_SMOOTH90_PRESSURE';
 export const BOURDON_MODES=Object.freeze(['TRANSLATION','TRANSLATION_AND_ROTATION']);
 const vec3=v=>Array.isArray(v)&&v.length===3&&v.every(finite);
 function normalizeTees(raw,ids){
@@ -72,7 +74,9 @@ export function normalizeSourceMechanics(raw, notes = []) {
   if (raw.profile && !profile) notes.push('Invalid source mechanics profile was not loaded.');
   return {
     ...(['MEMBRANE_ONLY',...BOURDON_MODES].includes(raw.pressure)?{pressure:raw.pressure}:{}),
-    ...(raw.bend === 'APP_D_PRESSURE' ? {bend:'APP_D_PRESSURE'} : {}),
+    ...(['APP_D_PRESSURE',SMOOTH_90_FLEX].includes(raw.bend)?{bend:raw.bend}:{}),
+    ...(raw.thermalCurve===APPENDIX_C_THERMAL?{thermalCurve:APPENDIX_C_THERMAL}:{}),
+    ...(raw.useAccdbElastic===true?{useAccdbElastic:true}:{}),
     ...(rangeBendSif?{rangeBendSif}:{}),
     ...(profile ? {profile} : {}),
     ...(raw.useProfile === true && profile ? {useProfile:true} : {}),

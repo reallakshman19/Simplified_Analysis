@@ -3,6 +3,7 @@ import { createHash } from 'node:crypto';
 import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { fromUxmlXml } from '../src/core/pcd/pcdApi.js';
+import { accdbBendEndEvidence } from './accdb-bend-end-evidence.mjs';
 import { prepareSourceImport } from '../src/core/geometry/adapters/prepareSourceImport.js';
 
 export const BM4L_ACCDB_BYTES = 5136384;
@@ -32,6 +33,12 @@ export function projectAccdbSource({src,sp,accdbRestraintTypeCorrespondence,job=
   const geom=sp.normalizedGeometry;
   assert.equal(geom.unit,'m');
   const nodes = new Map(geom.nodes.map(n=>[n.id,n]));
+  const ends=accdbBendEndEvidence(src);
+  const sourceRows=new Map();
+  for(const row of src.tables.INPUT_BASIC_ELEMENT_DATA.rows){
+    const id=String(row.ELEMENTID);
+    sourceRows.set(id,sourceRows.has(id)?null:row);
+  }
   const originals = new Map(src.sourceBundle.elementRecords.map(r=>[r.accdbElementId,r]));
   const convert = ({x,y,z})=>({x:x*1000,y:-z*1000,z:y*1000});
   const blank=n=>!Number.isFinite(n)||[-1.0101,-2.0202].some(x=>Math.abs(x-n)<.0001);
@@ -66,6 +73,13 @@ export function projectAccdbSource({src,sp,accdbRestraintTypeCorrespondence,job=
    if(type==='FLANGE'&&!a.rigid)type='PIPE';
    const data={'ACCDB-SOURCE-RECORD':JSON.stringify(acc),'ACCDB-NODE-I':seg.startNodeId,'ACCDB-NODE-J':seg.endNodeId,
      'ACCDB-SHA256':src.sha256,MATERIAL:seg.material,'OUTSIDE-DIAMETER':physical.odMm,'WALL-THICKNESS':physical.wallThicknessMm};
+   const materialRow=sourceRows.get(acc.accdbElementId);
+   if(materialRow&&String(materialRow.FROM_NODE)===seg.startNodeId&&String(materialRow.TO_NODE)===seg.endNodeId&&
+      materialRow.MODULUS>0&&materialRow.HOT_MOD1===materialRow.MODULUS&&
+      materialRow.POISSONS===a.poissonRatio&&Number.isFinite(a.elasticModulus)&&a.elasticModulus>0&&
+      a.poissonRatio>-1&&a.poissonRatio<0.5){
+    data['ACCDB-ELASTIC-P1']=JSON.stringify({E_MPa:a.elasticModulus/1e6,poisson:a.poissonRatio,material:seg.material});
+   }
    if(Number.isFinite(a.operatingTemperature))data['TEMPERATURE-1']=String(a.operatingTemperature-273.15)+' C';
    if(Number.isFinite(a.pressure))data['PRESSURE-1']=String(a.pressure/1e3)+' KPA';
    if(job){
@@ -90,7 +104,11 @@ export function projectAccdbSource({src,sp,accdbRestraintTypeCorrespondence,job=
    add(id,type,{...data,'ENGINEERING-TOPOLOGY':exact('SPAN',{i:seg.startNodeId,j:seg.endNodeId})},{EP1:nodes.get(seg.startNodeId),EP2:nodes.get(seg.endNodeId)},{engineeringGeometry:physical});
    if(seg.meta.bendTangentStart&&seg.meta.bendTangentEnd){
     const bendId='BEND-'+acc.accdbElementId; modifiers.push(bendId);
-    add(bendId,'ELBOW',{...data,'ENGINEERING-TOPOLOGY':exact('ELBOW',{at:seg.endNodeId})},{EP1:seg.meta.bendTangentStart,EP2:seg.meta.bendTangentEnd,CP:nodes.get(seg.endNodeId)},{engineeringGeometry:physical});
+    const end=ends.get(bendId);
+    const declaration=(src.tables.INPUT_BENDS?.rows??[]).find(b=>b.BEND_PTR===end?.pointer);
+    const k=declaration?.KFACTOR;
+    const qualified=end?.count!=null&&Number.isFinite(k)&&(k>0||blank(k));
+    add(bendId,'ELBOW',{...data,...(qualified?{'ACCDB-BEND-ENDS':JSON.stringify({pointer:end.pointer,count:end.count,explicitK:k>0?k:null})}:{}),'ENGINEERING-TOPOLOGY':exact('ELBOW',{at:seg.endNodeId})},{EP1:seg.meta.bendTangentStart,EP2:seg.meta.bendTangentEnd,CP:nodes.get(seg.endNodeId)},{engineeringGeometry:physical});
    }
    attached.push({id,accdbElement:acc.accdbElementId,from:seg.startNodeId,to:seg.endNodeId,length_mm:seg.length*1e3,type});
   }

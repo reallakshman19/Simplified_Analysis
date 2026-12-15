@@ -26,7 +26,7 @@ export { prepareComponentMesh as preparePcdComponentMesh } from '../../vendors/p
 export { settingsFor as pcdCaseSettings } from '../../vendors/pcd/src/engine/frame/caseExecution.js';
 export { resolveMemberConstitutive as resolvePcdMemberConstitutive } from '../../vendors/pcd/src/engine/project/resolvedMemberProperties.js';
 export {localStiffness3d as pcdLocalStiffness3d} from '../../vendors/pcd/src/engine/frame/stiffness3d.js';
-export { bendSifPressureDivisor } from '../../vendors/pcd/src/engine/props/bendFactors.js';
+export { bendSifPressureDivisor, weldingElbowFactors as resolvePcdWeldingElbowFactors } from '../../vendors/pcd/src/engine/props/bendFactors.js';
 export { circularSection as pcdCircularSection } from '../../vendors/pcd/src/engine/props/sectionProps.js';
 export { resolveFlangePressureBasis } from '../../vendors/pcd/src/engine/props/catalogBridge.js';
 

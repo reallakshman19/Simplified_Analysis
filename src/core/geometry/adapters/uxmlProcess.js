@@ -54,7 +54,16 @@ export function uxmlProcessProperties(component,singlePiece,verifiedGenericRigid
   const dryApproved=singlePiece&&(['VALVE','FLANGE'].includes(component.type)||verifiedGenericRigid?.basis==='CAESAR_ACCDB_UNSPECIFIED')&&source.dryMass_kg!=null;
   if(source.dryMass_kg!=null&&!dryApproved)bad.push('DRY-MASS-KG (unassigned: shared or unsupported component body)');
   const digest=attrs['ACCDB-SHA256'];
-  if(typeof digest==='string'&&/^[a-f0-9]{64}$/i.test(digest))source.accdbSha256=digest;
+  if(typeof digest==='string'&&/^[a-f0-9]{64}$/i.test(digest)){
+    source.accdbSha256=digest;
+    if(attrs['ACCDB-ELASTIC-P1']){
+      let x;
+      try{x=JSON.parse(attrs['ACCDB-ELASTIC-P1']);}catch{/* An invalid declaration cannot drive stiffness. */}
+      if(x?.material===attrs.MATERIAL&&typeof x?.material==='string'&&finite(x.E_MPa)&&x.E_MPa>0&&
+        finite(x.poisson)&&x.poisson>-1&&x.poisson<.5)source.accdbElastic={E_MPa:x.E_MPa,poisson:x.poisson,material:x.material};
+      else bad.push('ACCDB-ELASTIC-P1');
+    }
+  }
   const namedRigid=dryApproved?caesarNamedRigidWeight(component,topology,source.dryMass_kg):null;
   if(namedRigid)source.caesarRigidWeight=namedRigid;
   if(!bad.length&&!Object.keys(source).length)return {properties:{},bad};
