@@ -304,3 +304,26 @@ test('coupled bilateral friction resolves both signed normal magnitudes together
     }
   }
 });
+
+test('zero-friction independent bilateral holds use member equilibrium without a tangent solve', async()=>{
+  const {solveGeneralContact}=await import('../src/vendors/pcd/src/engine/frame/generalContact.js');
+  const K=Array.from({length:6},(_,i)=>Array.from({length:6},(_,j)=>i===j?100:0));
+  const refine=(u,low,rhs,_spring,free)=>{
+    const physical=u.map((x,i)=>[100*x,100*low[i]]);
+    const residual=physical.map((x,i)=>free.includes(i)?x[0]+x[1]-rhs[i]:0);
+    const forceN=Math.max(...residual.map(Math.abs));
+    return {physical,residual,forceN,momentNmm:0,max:forceN};
+  };
+  const r=solveGeneralContact({K,rhs:[70,0,100,0,0,0],fixed:new Map([[1,0],[3,0],[4,0],[5,0]]),
+    spring:Array(6).fill(0),nodes:[{id:'A'}],useSparse:false,refine,
+    settings:{contacts:[{id:'rest',nodeId:'A',axis:'z',bilateral:true,frictionCoefficient:0}],
+      elasticResidualTolerance:1e-8}});
+  assert.equal(r.refinement.method,'MEMBER_DEFORMATION_RESIDUAL');
+  assert.ok(r.contact.converged);
+  assert.equal(r.contact.iterations,1);
+  assert.equal(r.contact.coupledFriction,undefined);
+  near(r.u[0],.7,'free tangent motion');
+  near(r.u[2],0,'held normal displacement');
+  near(r.contact.records[0].normalReactionN,-100,'signed normal reaction');
+  assert.deepEqual(r.contact.records[0].frictionGlobalN,[0,0,0]);
+});

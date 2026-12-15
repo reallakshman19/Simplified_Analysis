@@ -68,3 +68,18 @@ node scripts/compare-bm4l-bilateral-friction.mjs <LFEA checkout> <BM4_L.ACCDB> <
 | L13 SUS | 18 | 1.32×10⁻¹¹ | 9.98×10⁻⁷ | 27/30 | 30/30 | 0.123 mm (21720) |
 
 Both cases met the unchanged 0.094735 free-equilibrium limit and the 10⁻⁶ N contact-law tolerance; 97 of 112 translation stations per case could be paired by saved source identity. The largest vector differences were 4.642 kN and 360.7 N·m (L7), and 0.568 kN and 35.3 N·m (L13). Force and moment passing counts use <100 N or <100 N·m, respectively, or ≤5% vector error. This is not CAESAR qualification: the model's material curve and element formulation are not fully matched, the app reports both cases as partial, and force agreement is below the target. Stresses and nozzle loads were not compared.
+
+### BM4_L: matched zero-friction controls and support 20250
+
+The original ACCDB restraint summary identifies L5/L7 as W+T1+P1 and L6/L13 as W+P1. The saved load-case profile sets friction multipliers 0/1 in each pair. Replay compares actual signed support vectors in (X,-Z,Y), not output magnitudes alone. Neither the thermal curve nor vendor member stiffness is fitted to these outputs.
+
+Zero-friction cases had no tangent channels and formerly skipped the physical member residual refinement. The independent cardinal normal holds now use the same refinement with zero tangential load. No unilateral, oblique, transformed, redundant, or modal path is changed. The 0.09473493 N equilibrium limit is unchanged. L5/L6 free residuals are 0.00008531 N / 0.00000407 N; L7/L13 results are unchanged. The diagnostic emits all four comparisons and signed on-minus-off increments.
+
+| CAESAR case | Supports within force criterion | Within moment criterion |
+| --- | ---: | ---: |
+| L5, operating friction off | 23/30 | 29/30 |
+| L7, operating friction on | 21/30 | 29/30 |
+| L6, sustained friction off | 29/30 | 30/30 |
+| L13, sustained friction on | 27/30 | 30/30 |
+
+At node 20250, the friction-off operating difference is 1.322 kN, predominantly vertical. With friction it is 4.642 kN, predominantly on the restrained line-stop axis. For the operating on-minus-off increment, SA minus CAESAR is (-1.702, +3.836, -0.786) kN in model coordinates. X is the friction direction; Y is independently held. The increment therefore measures load redistribution as well as the friction reaction. The next discriminator is member-end forces of 20240–20250 and 20250–20280 and the adjacent elbow/rigid stiffness and thermal strain, not a friction-coefficient fit.

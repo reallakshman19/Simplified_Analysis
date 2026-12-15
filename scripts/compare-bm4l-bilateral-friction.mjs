@@ -40,6 +40,10 @@ assert.equal(options.frictionMultipliers.SUS,1);assert.equal(options.frictionMul
 const built=loadCaseInput(model,options);
 console.error('Mapped '+modelFriction.length+' two-way friction restraints; '+built.geometry.segments.length+' members; material/frame unqualified; starting replay');
 const solution=solvePcdLoadCases(model,options); const equilibriumLimit=Math.max(.01,1e-6*[...built.masses.values()].reduce((sum,m)=>sum+m.knownWeight_N,0));
+const controlFriction={SUS:layer.loadCase.cases.L6.FRICTION_MULTIPLIER,OPE:layer.loadCase.cases.L5.FRICTION_MULTIPLIER};
+assert.deepEqual(controlFriction,{SUS:0,OPE:0});
+const control=solvePcdLoadCases(model,{...options,frictionMultipliers:controlFriction});
+assert.equal(control.cases.length,2,control.message);
 const rawCases={};
 for(const c of built.cases){
  const run=runPcdSolver('piping-load-cases',{geometry:built.geometry,baseSettings:{...built.baseSettings,elasticResidualTolerance:equilibriumLimit/1000},cases:[{...c,settings:{...c.settings,contactMaxIterations:80,traceCoupledFriction:true}}],ranges:[]});
@@ -54,10 +58,10 @@ const conv=v=>axisMap(v).map(x=>-x);
 const list=rows=>[...new Set(rows)];
 const unit=v=>v.trim().toLowerCase().replaceAll('.','');
 const diff=(a,b)=>{const error=Math.hypot(...a.map((x,i)=>x-b[i]));return {actual:a,reference:b,error,pass:error<100||error<=.05*Math.hypot(...b)}};
-const replays=[['OPE',7],['SUS',13]].map(([id,n])=>{
- const c=solution.cases.find(x=>x.id===id),refs=OUTPUT_RESTRAINTS_SUMMARY.rows.filter(r=>r.LCASE_NUM===n),ds=OUTPUT_DISPLACEMENTS.rows.filter(r=>r.LCASE_NUM===n);
+const replays=[['OPE',7,solution],['SUS',13,solution],['OPE',5,control],['SUS',6,control]].map(([id,n,replay])=>{
+ const c=replay.cases.find(x=>x.id===id),refs=OUTPUT_RESTRAINTS_SUMMARY.rows.filter(r=>r.LCASE_NUM===n),ds=OUTPUT_DISPLACEMENTS.rows.filter(r=>r.LCASE_NUM===n);
  assert.ok(refs.length===30&&ds.length===112);
- assert.ok(refs.every(r=>r.CASE===(n===7?'CASE 7 (OPE) W+T1+P1':'CASE 13 (SUS) W+P1')));
+ assert.ok(refs.every(r=>r.CASE===('CASE '+n+(id==='OPE'?' (OPE) W+T1+P1':' (SUS) W+P1'))));
  assert.deepEqual(list(refs.map(r=>unit(r.FUNITS))),['n']);
  assert.ok(list(refs.map(r=>unit(r.MUNITS))).every(u=>['n-m','n.m','nm','n*m','n m'].includes(u)));
  assert.deepEqual(list(ds.map(r=>unit(r.DUNITS))),['mm']);
@@ -67,8 +71,19 @@ const replays=[['OPE',7],['SUS',13]].map(([id,n])=>{
  const displacement=ds.flatMap(r=>{const q=disp.get(String(r.NODE));return q?[{node:r.NODE,deltaMm:Math.hypot(...axisMap(vec(r,'D')).map((x,i)=>x-[q.dx_mm,q.dy_mm,q.dz_mm][i]))}]:[];}).sort((a,b)=>b.deltaMm-a.deltaMm);
  const rows=refs.flatMap(r=>{const a=byNode.get(String(r.NODE));return a?[{node:r.NODE,force:diff(Object.values(a.F_N),conv(vec(r,'F'))),moment:diff(Object.values(a.M_Nm),conv(vec(r,'M')))}]:[]});
  return {case:n,expression:refs[0]?.CASE,status:c?.status??solution.status,converged:c?.contact?.converged??null,budget:c?.contact?.iterationBudget??null,
-  iterations:c?.contact?.iterations??null,contactCount:c?.contact?.states.length??0,references:refs.length,displacementReferences:ds.length,mapped:rows.length,
+  iterations:c?.contact?.iterations??null,equilibriumResidualN:c?.contact?.equilibriumResidualN??null,contactCount:c?.contact?.states.length??0,references:refs.length,displacementReferences:ds.length,mapped:rows.length,
   forcePass:rows.filter(r=>r.force.pass).length,momentPass:rows.filter(r=>r.moment.pass).length,worstForce:Math.max(0,...rows.map(r=>r.force.error)),worstMoment:Math.max(0,...rows.map(r=>r.moment.error)),displacementMapped:displacement.length,worstDisplacement:displacement[0]??null,rows};
 });
-const summary={basis:'Diagnostic SA project replay, not CAESAR qualification; application material curve and unreviewed frame basis',accdbSha256:BM4L_ACCDB_SHA,stiffness,equilibriumLimit,modelFriction:modelFriction.length,geometry:built.geometry.segments.length,status:solution.status,message:solution.message,rawCases,notes:solution.notes,replays};
+const subtract=(a,b)=>a.map((x,i)=>x-b[i]);
+const increments=[[7,5],[13,6]].map(([onCase,offCase])=>{
+ const on=replays.find(r=>r.case===onCase),off=replays.find(r=>r.case===offCase);
+ const controls=new Map(off.rows.map(r=>[r.node,r]));
+ return {onCase,offCase,rows:on.rows.map(row=>{
+   const base=controls.get(row.node);
+   assert.ok(base,'Missing corresponding control at node '+row.node);
+   const actual=subtract(row.force.actual,base.force.actual),reference=subtract(row.force.reference,base.force.reference);
+   return {node:row.node,actual,reference,delta:subtract(actual,reference)};
+ })};
+});
+const summary={increments,basis:'Diagnostic SA project replay, not CAESAR qualification; application material curve and unreviewed frame basis',accdbSha256:BM4L_ACCDB_SHA,stiffness,equilibriumLimit,modelFriction:modelFriction.length,geometry:built.geometry.segments.length,status:solution.status,message:solution.message,rawCases,notes:solution.notes,replays};
 console.log(JSON.stringify(summary,null,2));

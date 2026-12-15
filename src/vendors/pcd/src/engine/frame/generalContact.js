@@ -31,10 +31,11 @@ export function solveGeneralContactStep({K,rhs,fixed,spring,nodes,settings,useSp
  const stats={factorizations:0,reusedFactorizations:0,linearSolves:0};
  const seeds=[...contacts].sort((a,b)=>dot(rhs.slice(6*a.j,6*a.j+3),a.n)-dot(rhs.slice(6*b.j,6*b.j+3),b.n)||a.sourceId.localeCompare(b.sourceId));
  const attempted=new Set();
- let coupled=null;
+ let coupled=null,normalOnly=null;
  const linearWith=(rhs,constraints,elasticRows,returnBasis=false)=>{const result=solveLinearConstraints({K,rhs,spring,useSparse,transform:T,dimension:dim,constraints,elasticRows,pivotTolerance:settings.pivotTolerance??1e-13,returnBasis,factorCache,factorCacheSize:cacheSize});for(const key of Object.keys(stats))stats[key]+=result.statistics?.stepCounts?.[key]??0;return result;};
  if(!frozen&&!settings.modalAnalysis&&contacts.length&&contacts.every(c=>c.bilateral&&c.stiffness==null&&(!c.mu||c.kt!=null))){
    const normalConstraints=[...base,...contacts.map(c=>({id:c.id+':n',row:c.normalRow,value:c.plane}))];
+   let refinedCardinal=false;
    let constrainedSolve=l=>linearWith(l,normalConstraints,[]);
    // Cardinal, independent normal holds are ordinary prescribed DOFs.
    // Use the same physical-member residual refinement as the linear frame
@@ -44,6 +45,7 @@ export function solveGeneralContactStep({K,rhs,fixed,spring,nodes,settings,useSp
      const normalFixed=new Map(fixed);
      for(const c of contacts){const [d,sign]=c.normalRow[0];normalFixed.set(d,c.plane/sign);}
      if(normalFixed.size===fixed.size+contacts.length){
+       refinedCardinal=true;
        const engine=createReusableFrameSolver(K,{sparse:useSparse,pivotTolerance:settings.pivotTolerance??1e-13,cacheSize});
        const free=rhs.map((_,i)=>i).filter(i=>!normalFixed.has(i));
        constrainedSolve=l=>{
@@ -57,14 +59,17 @@ export function solveGeneralContactStep({K,rhs,fixed,spring,nodes,settings,useSp
        };
      }
    }
-   coupled=solveCoupledBilateral({contacts,load:rhs,linear:constrainedSolve,fixed,tolerance:tolN,maxIterations:max});
+   // Without tangent forces there is no nonlinear problem, but the same
+   // prescribed normal frame still needs its physical residual refinement.
+   if(refinedCardinal&&contacts.every(c=>c.mu===0))normalOnly=constrainedSolve(rhs);
+   else coupled=solveCoupledBilateral({contacts,load:rhs,linear:constrainedSolve,fixed,tolerance:tolN,maxIterations:max});
    if(coupled?.witness&&!coupled.witness.accepted)warnings.push('Coupled friction update did not meet the constitutive tolerance; checking the standard active set.');
  }
  for(let iter=0;iter<(contacts.length?max:1);iter++){
   const coupledAccepted=Boolean(coupled?.s);
   iterations=coupledAccepted?coupled.witness.iterations:iter+1;
   const load=coupledAccepted?coupled.applied:[...rhs],constraints=[...base],elasticRows=[];
-  for(const c of contacts)if(c.active&&!coupledAccepted){
+  for(const c of contacts)if(c.active&&!coupledAccepted&&!normalOnly){
    const normal={id:c.id+':n',row:c.normalRow,value:c.plane};
    if(c.stiffness==null)constraints.push(normal);else elasticRows.push({...normal,stiffness:c.stiffness});
    if(c.mode==='STICK')for(let k=0;k<2;k++){
@@ -76,7 +81,7 @@ export function solveGeneralContactStep({K,rhs,fixed,spring,nodes,settings,useSp
   }
   const linear=(rhs,returnBasis=false)=>linearWith(rhs,constraints,elasticRows,returnBasis);
   let s;
-  try{s=coupledAccepted?coupled.s:linear(load,Boolean(settings.modalAnalysis));}
+  try{s=normalOnly??(coupledAccepted?coupled.s:linear(load,Boolean(settings.modalAnalysis)));}
   catch(e){
    failure=e.message;
    if(!frozen&&!last&&/singular|unrestrained|zero-stiffness|ill-conditioned/i.test(failure)){
@@ -94,7 +99,7 @@ export function solveGeneralContactStep({K,rhs,fixed,spring,nodes,settings,useSp
    return {id:c.sourceId,nodeId:c.nodeId,normal:c.n,referenceDisplacementMm:c.t[0].map((v,i)=>v*c.ref[0]+c.t[1][i]*c.ref[1]),mode:selected?.mode??(c.active?c.mode:'OPEN'),active:c.active,normalReactionN:normal,...(c.bilateral?{bilateral:true}:{}),clearanceMm:dot(u,c.n)-c.plane,frictionN:friction,slipGlobalMm:c.t[0].map((x,i)=>x*tangentDisplacement[0]+c.t[1][i]*tangentDisplacement[1]),frictionGlobalN:c.t[0].map((x,i)=>x*friction[0]+c.t[1][i]*friction[1]),frictionLimitN:c.mu*(c.bilateral?Math.abs(normal):Math.max(0,normal)),slipMm:tangentDisplacement,normalStiffnessNPerMm:c.stiffness,...(c.kt==null?{}:{tangentialStiffnessNPerMm:c.kt}),normalSpringEnergyNmm:c.active&&c.stiffness!=null?.5*normal*normal/c.stiffness:0};
   });
   last={...s,reactions,fixed:new Map(fixed),records,elasticRows};
-  if(frozen||coupledAccepted){converged=true;break;}
+  if(frozen||coupledAccepted||normalOnly){converged=true;break;}
   const tensile=contacts.map((c,i)=>({c,q:records[i]})).filter(x=>x.c.active&&!x.c.bilateral&&x.q.normalReactionN< -tolN).sort((a,b)=>a.q.normalReactionN-b.q.normalReactionN);
   if(tensile.length){const c=tensile[0].c;c.active=false;c.slip=[0,0];continue;}
   const violated=contacts.map((c,i)=>({c,q:records[i]})).filter(x=>!x.c.active&&x.q.clearanceMm< -tolU).sort((a,b)=>a.q.clearanceMm-b.q.clearanceMm||a.c.sourceId.localeCompare(b.c.sourceId));
