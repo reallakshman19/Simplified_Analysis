@@ -42,6 +42,16 @@ export function normalizeBm3Overrides(raw,notes=[]){
  return out;
 }
 
+export function normalizeBm3ProjectionRequest(raw){
+ if(!record(raw))return null;
+ const edition=raw.edition==='B31_3_2018_APPENDIX_D'?raw.edition:null;
+ const b=raw.unflanged;
+ const target=record(b)&&/^BEND-[1-9]\d*$/u.test(b.owner)&&Number.isSafeInteger(b.pointer)&&b.pointer>0
+  ?{owner:b.owner,pointer:b.pointer}:null;
+ if(raw.edition!=null&&!edition||raw.unflanged!=null&&!target)return null;
+ return edition||target?{...(edition?{edition}:{}),...(target?{unflanged:target}:{})}:null;
+}
+
 export function normalizeBm3ReviewProfile(raw,notes=[]){
  if(raw==null)return null;
  if(!record(raw)||!/^[a-f0-9]{64}$/u.test(raw.digest??'')){
@@ -54,7 +64,11 @@ export function normalizeBm3ReviewProfile(raw,notes=[]){
   &&(['RECORDED','PMAX','OFF','HYDRO'].includes(v.pressure)||/^P[1-9]$/u.test(v.pressure??''))
   &&(v.modulus==='EC'||/^EH[1-9]$/u.test(v.modulus??'')));
  if(valid.length!==entries.length)notes.push('Invalid reviewed elbow settings were ignored.');
- return {digest:raw.digest,mechanics,elbows:{digest:raw.digest,
+ const projection=normalizeBm3ProjectionRequest(raw.projection?.request);
+ const reportSha256=raw.projection?.reportSha256,profileSha256=raw.projection?.profileSha256;
+ const digest=v=>typeof v==='string'&&/^[a-f0-9]{64}$/u.test(v);
+ return {digest:raw.digest,mechanics,
+  ...(projection&&digest(reportSha256)&&digest(profileSha256)?{projection:{request:projection,reportSha256,profileSha256}}:{}),elbows:{digest:raw.digest,
   mode:elbows?.mode==='CUSTOM'?'CUSTOM':'RECORDED',overrides:Object.fromEntries(valid.map(([id,{pressure,modulus}])=>[id,{pressure,modulus}]))}};
 }
 

@@ -102,8 +102,30 @@ export function reviewedSustainedProfile(bytes, profileJson, reportBytes){
  return {...replay,name:replay.name.trim(),sha,sourceReplay:true};
 }
 
-export async function convertBm3Accdb(bytes,lfeaCheckout,profileJson,reportBytes){
-  const model=identifyBm3(bytes)??reviewedSustainedProfile(bytes,profileJson,reportBytes);
+// The original edition/report remain the source of record. These explicitly
+// requested changes are valid only for the already reviewed sustained route.
+export function bm3ProjectionChoice(source,ends,requested){
+ if(requested==null)return {model:source,override:null};
+ if(!source.sourceReplay||typeof requested!=='object'||Array.isArray(requested)
+   ||Object.keys(requested).some(key=>!['edition','unflanged'].includes(key)))
+  throw Error('Mechanical reprojection requires a supported reviewed source case.');
+ const {edition,unflanged}=requested;
+ if(edition!==undefined&&edition!=='B31_3_2018_APPENDIX_D')
+  throw Error('Only the Appendix D alternate edition is available for this reviewed case.');
+ if(unflanged!==undefined){
+  const declared=unflanged&&ends.get(unflanged.owner);
+  if(declared?.count!==1||declared.pointer!==unflanged.pointer)
+   throw Error('Flange removal requires the exact source-declared one-flange bend and pointer.');
+ }
+ if(edition&&[...ends].some(([owner,end])=>end.count!==0&&owner!==unflanged?.owner))
+  throw Error('Appendix D what-if is supported here only for unflanged bends. Single- or two-end Appendix D corrections have not been qualified.');
+ const override={...(edition?{edition}:{}),...(unflanged?{unflanged:{owner:unflanged.owner,pointer:unflanged.pointer}}:{})};
+ if(!Object.keys(override).length)return {model:source,override:null};
+ return {model:edition?{...source,edition,smooth90:false}:source,override};
+}
+
+export async function convertBm3Accdb(bytes,lfeaCheckout,profileJson,reportBytes,requested){
+  const sourceModel=identifyBm3(bytes)??reviewedSustainedProfile(bytes,profileJson,reportBytes);
   const load=loadPinned(lfeaCheckout);
   const [
     {readLfeaAccdbSource,createLfeaAccdbIntake,prepareLfeaAccdbPreFlight},
@@ -118,15 +140,16 @@ export async function convertBm3Accdb(bytes,lfeaCheckout,profileJson,reportBytes
     load('core/linear-piping-analysis-consumer/inputxml-production-bend-factor-authority.js'),
     load('core/linear-piping-analysis-consumer/inputxml-production-branch-factor-authority.js'),
   ]);
-  const fileName=model.name+'.ACCDB';
+  const fileName=sourceModel.name+'.ACCDB';
   const original=await readLfeaAccdbSource({name:fileName,arrayBuffer:async()=>bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.byteLength)},{retainUnresolvedGeometry:true});
-  if(model.sourceReplay){
+  if(sourceModel.sourceReplay){
    const job=original.tables.INPUT_CONTROL?.rows?.[0]?.JOBNAME?.trim();
    const jobNames=Buffer.from(reportBytes).toString('latin1').split(/\r?\n/u)
      .flatMap(line=>line.match(/^\s*Job Name:\s*(.*?)\s*$/iu)?.[1]??[]);
    if(!job||!jobNames.some(name=>name.toUpperCase()===job.toUpperCase()))
      throw Error('The report job does not match the ACCDB control record.');
   }
+  const {model,override}=bm3ProjectionChoice(sourceModel,bm3BendEndEvidence(original),requested);
   const rawProfile=JSON.parse(profileJson);
   const rawOnly=model.sourceReplay&&!rawProfile.thermal&&!rawProfile.includeRigidTeeLoad&&
     ['reducers','selectedHangers','prescribedZeroD1'].every(key=>rawProfile[key]===undefined);
@@ -136,7 +159,7 @@ export async function convertBm3Accdb(bytes,lfeaCheckout,profileJson,reportBytes
   assert.equal(src.sha256,model.sha);
   assert.ok(Object.keys(src.tables).every(k=>k.startsWith('INPUT_')),'Result tables must never enter SA import.');
   const intake=createLfeaAccdbIntake(src,{requestedCaseIds:['IXP-W']});
-  const authority={editionProfileId:model.edition,sourceId:'SA_BM3_CAESAR_OUT_JOB_EDITION',sourceRevision:model.sha};
+  const authority={editionProfileId:model.edition,sourceId:override?.edition?'SA_BM3_EXPLICIT_WHAT_IF_EDITION':'SA_BM3_CAESAR_OUT_JOB_EDITION',sourceRevision:model.sha};
   const pre=prepareLfeaAccdbPreFlight(src,intake,{
     bourdonMode:'NONE',
     bendFactorAuthority:sealInputXmlProductionBendFactorAuthority({...authority,authorityId:'BM3-BEND-'+model.name,smooth90FlexibilityCorrection:model.smooth90}),
@@ -194,7 +217,9 @@ export async function convertBm3Accdb(bytes,lfeaCheckout,profileJson,reportBytes
       hydroMPa:pressureMPa(raw.HYDRO_PRESSURE),
     };
     let adjusted=bend, effectiveEnds=ends;
-    if(model.sourceReplay&&ends.count===1){
+     const removed=override?.unflanged?.owner===bend.owner;
+     if(removed)effectiveEnds={...ends,count:0,override:'REMOVE_END_CORRECTION',sourceCount:1};
+     if(model.sourceReplay&&ends.count===1&&!removed){
       const diameter=raw.DIAMETER*units.length, wall=raw.WALL_THICK*units.length, radius=row.RADIUS*units.length;
       if(!(diameter>2*wall&&wall>0&&radius>diameter/2))throw Error('Invalid flanged elbow section.');
       const h=wall*radius/((diameter-wall)/2)**2, coefficient=h**(1/6), k=Math.max(1,bend.k*coefficient);
@@ -211,6 +236,7 @@ export async function convertBm3Accdb(bytes,lfeaCheckout,profileJson,reportBytes
     ...(model.sourceReplay?{sustainedReplay:{caseNumber:model.caseNumber,expression:model.expression,reportSha256:model.reportSha256,ambientC:model.ambientC}}:{}),
     thermalBasis,jobProfileSha256:createHash('sha256').update(profileJson).digest('hex'),reviewedProjection:BM3_LFEA_SOURCE_REVISION,
     includeRigidTeeLoad:JSON.parse(profileJson).includeRigidTeeLoad===true,label,
+    ...(override?{projectionOverride:override,sourceEdition:sourceModel.edition}:{}),
     mechanicalInputs};
   return projectAccdbSource({src,sp:pre.preparation.sourcePreparation,accdbRestraintTypeCorrespondence,
     job:{summary,supports,mapRestraint:(label,raw)=>bm3RestraintEvidence(label,raw,units,isCaesarUnsetSentinel)}});

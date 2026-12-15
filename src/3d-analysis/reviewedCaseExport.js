@@ -7,7 +7,7 @@ export function reviewedCaseExport(job, result, overrides=null,elbow=null) {
  if(!review||result?.error||result?.caseId!=='BM3-L'+review.caseNumber||
     !Array.isArray(result.rows)||!Array.isArray(result.bendFactors)||!Number.isFinite(result.residual))return null;
  const pressure=[...new Set(project.mechanicalInputs?.members?.map(m=>m.pressuresMPa?.[0]).filter(Number.isFinite)??[])];
- const mode=bm3WhatIf(elbow,overrides,review.caseNumber)?'what-if':'source';
+ const mode=(project.projectionOverride||bm3WhatIf(elbow,overrides,review.caseNumber))?'what-if':'source';
  const sections=result.sustainedStress?.declared??[];
  const byId=new Map(sections.map(section=>[section.id,section]));
  const ref=mode==='source'?job.reference??[]:[];
@@ -25,7 +25,7 @@ export function reviewedCaseExport(job, result, overrides=null,elbow=null) {
    accdbSha256:job.expectedDigest,reportSha256:review.reportSha256,profileSha256:project.jobProfileSha256,
    uxmlSha256:job.uxmlSha256??null,projectionRevision:project.reviewedProjection??null},
   case:{id:result.caseId,number:review.caseNumber,category:'Sustained',expression:review.expression,
-   edition:project.edition,ambientC:review.ambientC,appliedAmbientC:result.effectiveSettings?.ambientC??overrides?.ambientC??review.ambientC,appliedP1MPa:pressure,sourceBourdon:project.bourdon,
+   edition:project.edition,sourceEdition:project.sourceEdition??project.edition,...(project.projectionOverride?{mechanicsOverride:project.projectionOverride}:{}),ambientC:review.ambientC,appliedAmbientC:result.effectiveSettings?.ambientC??overrides?.ambientC??review.ambientC,appliedP1MPa:pressure,sourceBourdon:project.bourdon,
    appliedBourdon:overrides?.bourdon??project.bourdon},
   units:{force:'N',moment:'N·m',stress:'MPa',pressure:'MPa',ambient:'°C',axisBasis:'SA project XYZ (Z up)'},
   ...(result.effectiveSettings?{appliedSettings:result.effectiveSettings}:{}),

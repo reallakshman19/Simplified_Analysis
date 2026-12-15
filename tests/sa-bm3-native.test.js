@@ -185,3 +185,36 @@ test('Explicit bend edits survive digest-bound project normalization without lea
  assert.equal(bm3WhatIf(null,profile.mechanics,5),false);
  assert.equal(normalizeBm3ReviewProfile({...raw,digest:'other'}),null);
 });
+
+test('Reviewed reprojection scopes one flange removal to its exact original pointer',async()=>{
+ const {bm3ProjectionChoice}=await import('../scripts/bm3-accdb-projection.mjs');
+ const source={sourceReplay:true,edition:'B31_3_2022_B31J_2017',smooth90:true}, edition='B31_3_2018_APPENDIX_D';
+ const ends=new Map([['BEND-20',{count:1,pointer:13}],['BEND-21',{count:0,pointer:14}]]);
+ const unflanged={owner:'BEND-20',pointer:13};
+ assert.equal(bm3ProjectionChoice(source,ends,{unflanged}).model,source);
+ assert.deepEqual(bm3ProjectionChoice(source,ends,{edition,unflanged}).model,{...source,edition,smooth90:false});
+ assert.equal(source.edition,'B31_3_2022_B31J_2017');
+ assert.throws(()=>bm3ProjectionChoice(source,ends,{edition}),/unflanged/);
+ assert.throws(()=>bm3ProjectionChoice(source,ends,{unflanged:{...unflanged,pointer:14}}),/exact/);
+ assert.throws(()=>bm3ProjectionChoice(source,ends,{flangeCount:2}),/reviewed source/);
+ assert.throws(()=>bm3ProjectionChoice({...source,sourceReplay:false},ends,{unflanged}),/reviewed source/);
+ assert.throws(()=>bm3ProjectionChoice(source,new Map([...ends,['BEND-30',{count:2,pointer:22}]]),{edition,unflanged}),/unflanged/);
+});
+
+test('Reprojection cannot substitute source bytes, restraints or a second bend in a local flange experiment',async()=>{
+ const {acceptBm3Reprojection}=await import('../src/3d-analysis/model/bm3ReviewedProjection.js');
+ const before={owner:'BEND-20',k:3.4,flangedEnds:{count:1,pointer:13}}, neighbor={owner:'BEND-21',k:4};
+ const source={expectedDigest:'model',uxmlSha256:'route',payload:'original-uxml',reference:[{id:'benchmark'}],project:{
+  edition:'B31_3_2022_B31J_2017',sustainedReplay:{caseNumber:2,reportSha256:'report'},jobProfileSha256:'profile',
+  mechanicalInputs:{members:[{id:'E20'}],boundaries:[{id:'ANC'}],bends:[before,neighbor]}}};
+ const request={unflanged:{owner:'BEND-20',pointer:13}};
+ const project={...source.project,sourceEdition:source.project.edition,projectionOverride:request,mechanicalInputs:{
+  ...source.project.mechanicalInputs,bends:[{...before,k:4.1,flangedEnds:{count:0,sourceCount:1,pointer:13}},neighbor]}};
+ const res={payload:source.payload,conversion:{accdbSha256:'model',uxmlSha256:'route',project}};
+ assert.deepEqual(acceptBm3Reprojection(source,res,request).reference,[]);
+ assert.equal(source.project.mechanicalInputs.bends[0].k,3.4);
+ assert.throws(()=>acceptBm3Reprojection(source,{...res,payload:'other'},request),/original/);
+ for(const [patch,reason] of [[{boundaries:[]},/boundary/],[{bends:[project.mechanicalInputs.bends[0],{...neighbor,k:9}]},/outside/]]){
+  assert.throws(()=>acceptBm3Reprojection(source,{...res,conversion:{...res.conversion,project:{...project,mechanicalInputs:{...project.mechanicalInputs,...patch}}}},request),reason);
+ }
+});

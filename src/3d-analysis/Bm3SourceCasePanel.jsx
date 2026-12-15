@@ -13,7 +13,7 @@ const labels={
  'INLET-SEPARATOR-SKID-C2':[[2,'L2 · SUS · W + P1'],[4,'L4 · SUS replay · W + P1'],[1,'L1 · OPE · W + T1 + P1'],[3,'L3 · OPE replay · W + T1 + P1']],
 };
 
-const editionLabels={
+export const editionLabels={
  B31_3_2018_APPENDIX_D:'ASME B31.3-2018 · Appendix D',
  B31_3_2022_B31J_2017:'ASME B31.3-2022 · B31J-2017',
 };
@@ -140,7 +140,7 @@ function EffectiveSettings({job,reviewOverrides,elbowConfig,caseReceipt}){
  const sourceAmbient=project.sustainedReplay?.ambientC??(Number.isFinite(kelvin)?kelvin-273.15:null);
  const elbow=elbowConfig?.mode==='CUSTOM'?elbowConfig.overrides?.[caseReceipt?.caseNumber]:null;
  const current=caseReceipt!=null&&caseReceipt.importToken===job.importToken&&
-  caseReceipt.settingsKey===JSON.stringify([elbow??null,reviewOverrides??null]);
+  caseReceipt.settingsKey===JSON.stringify([elbow??null,reviewOverrides??null,project.projectionOverride??null]);
  const a=current?caseReceipt.effectiveSettings:null;
  const temp=v=>Number.isFinite(v)?format(v)+' °C':'Not available';
  const friction=reviewOverrides?.frictionMultipliers?.[caseReceipt?.caseNumber];
@@ -282,7 +282,7 @@ export function Bm3SourceCasePanel({job,onLocate,elbowConfig,reviewOverrides,emb
  const [busy,setBusy]=useState(false),[display,setDisplay]=useState(null);
  useEffect(()=>()=>runner.cancel(),[runner]);
  const settings=elbowConfig?.mode==='CUSTOM'?elbowConfig.overrides?.[selection]:undefined;
- const settingsKey=JSON.stringify([settings??null,reviewOverrides??null]);
+ const settingsKey=JSON.stringify([settings??null,reviewOverrides??null,job.project.projectionOverride??null]);
  const run=async()=>{
   setDisplay(null);onCaseReceipt?.(null);setBusy(true);
   try {
@@ -335,7 +335,7 @@ export function Bm3SourceCasePanel({job,onLocate,elbowConfig,reviewOverrides,emb
      {display.unmodeledWeldolets?.map(r=><p key={r.nodeId}>{r.nodeId}: {r.reason}</p>)}
     </details>}
     <WeldoletSifPanel surfaces={display.weldoletSurfaces??[]} evidence={job.project.mechanicalInputs?.weldoletSifEvidence} compare={compare} setCompare={setCompare}/>
-    {review&&<ReviewedComparison rows={display.sustainedStress?.declared??[]} reference={job.reference} whatIf={bm3WhatIf(settings,reviewOverrides,selection)} onLocate={onLocate}/>}
+    {review&&<ReviewedComparison rows={display.sustainedStress?.declared??[]} reference={job.reference} whatIf={!!job.project.projectionOverride||bm3WhatIf(settings,reviewOverrides,selection)} onLocate={onLocate}/>}
     <SustainedStressPanel rows={(compare?display.sustainedStress?.comparison:null)??display.sustainedStress?.declared} onLocate={onLocate}/>
     </div>
     <div hidden={embedded&&view!=='factors'}>
