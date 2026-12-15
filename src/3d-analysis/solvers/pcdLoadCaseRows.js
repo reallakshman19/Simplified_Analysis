@@ -13,7 +13,9 @@ export function caseRows(model, input, frame) {
   for (const s of model.supports || []) share.set(find(s.nodeId), (share.get(find(s.nodeId)) || 0) + 1);
   return (model.supports || []).map((s) => {
     const id = find(s.nodeId), node = r.nodeResults[id], contact = r.contactResults?.[id];
-    const parts = (node?.reaction || [0, 0, 0, 0, 0, 0]).map((x, i) => x / share.get(id) / (i < 3 ? 1 : 1000));
+    // WT-01 SP-06: a preset spring carries its installed load on top of its spring reaction.
+    const vIndex = (input.acceleration || []).findIndex((a) => a !== 0), preload = input.preloadOf?.get(id) || 0;
+    const parts = (node?.reaction || [0, 0, 0, 0, 0, 0]).map((x, i) => (x + (i === vIndex ? preload : 0)) / share.get(id) / (i < 3 ? 1 : 1000));
     const d = node?.displacement || [0, 0, 0];
     return {
       supportId: s.id, nodeId: s.nodeId, type: s.type,

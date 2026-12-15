@@ -190,6 +190,13 @@ export function buildErrorCheck(state) {
       `Support ${support.id} at ${support.nodeId} is a spring with no rate.${frame ? ' The frame and load-case methods hold it rigid, which can lock thermal growth.' : ''}`,
       { nodeId: support.nodeId, supportId: support.id });
   }
+  // WT-01 SP-06: a spring with a rate but no installed load carries nothing until the pipe moves.
+  for (const support of model.supports) {
+    if (String(support.type).toLowerCase() !== 'spring' || !(support.spring_N_per_mm > 0) || support.spring_preload_N > 0) continue;
+    issue('SPRING_PRELOAD_MISSING', 'info',
+      `Spring ${support.id} at ${support.nodeId} has no installed load, so in the frame and load-case methods it carries weight only as it deflects; its share moves to the nearby supports. Use "Set to carry the weight" in the support editor.`,
+      { nodeId: support.nodeId, supportId: support.id });
+  }
   // WT-01 S-13: the PCD load cases and the flange check run at the case pressure.
   const casePressure = Number(state.loadCases?.pressure?.value) || 0;
   const declared = segments.map(segment => Number(segment.designPressure_barg ?? segment.operating?.designPressure_barg)).filter(value => value > 0);

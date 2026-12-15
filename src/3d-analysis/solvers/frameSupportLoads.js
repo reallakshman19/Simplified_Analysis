@@ -40,24 +40,28 @@ function buildGeometry(model, verticalAxis, supportMap, find, pointSegments, mas
   const nodeMass = new Map(), restraintOf = new Map();
   for (const s of model.segments || []) if (pointSegments.has(s.id)) nodeMass.set(find(s.startNode), (nodeMass.get(find(s.startNode)) || 0) + masses.get(s.id).knownMass_kg);
   // A spring support (S4a) holds the vertical through its rate instead of rigidly.
-  const v = verticalAxis.toLowerCase(), springOf = new Map(), anchored = new Set();
+  // WT-01 SP-06: a variable spring's installed (cold) load is an upward force at its node in
+  // every case with weight; its rate stays a stiffness (load = preload + k x movement).
+  const v = verticalAxis.toLowerCase(), springOf = new Map(), preloadOf = new Map(), anchored = new Set();
   for (const support of supportMap.values()) {
     const id = find(support.nodeId), held = restraintOf.get(id) || {};
     for (const k of [...AXES, ...ROT]) if (holdsAll(support) || support.restraint?.[k] === true) held[k] = true;
     restraintOf.set(id, held);
     if (holdsAll(support)) anchored.add(id);
     if (support.spring_N_per_mm > 0) springOf.set(id, (springOf.get(id) || 0) + support.spring_N_per_mm);
+    if (support.spring_N_per_mm > 0 && support.spring_preload_N > 0) preloadOf.set(id, (preloadOf.get(id) || 0) + support.spring_preload_N);
   }
   for (const id of springOf.keys()) if (!anchored.has(id)) restraintOf.get(id)[v] = false;
+  for (const id of anchored) preloadOf.delete(id);
   const ids = [...new Set(Object.keys(model.nodes || {}).map(find))];
-  const meta = (id) => ({ sketcherSupport: { restraint: restraintOf.get(id) || {} }, ...(springOf.has(id) ? { springs: { [v]: springOf.get(id) } } : {}), massKg: nodeMass.get(id) || 0 });
+  const meta = (id) => ({ sketcherSupport: { restraint: restraintOf.get(id) || {} }, ...(springOf.has(id) ? { springs: { [v]: springOf.get(id) } } : {}), ...(preloadOf.has(id) ? { loads: { [v]: preloadOf.get(id) } } : {}), massKg: nodeMass.get(id) || 0 });
   const nodes = ids.map((id) => { const [x, y, z] = point(model.nodes[id]); return { id, x, y, z, meta: meta(id) }; });
   const segments = (model.segments || []).filter((s) => !pointSegments.has(s.id)).map((s) => ({
     id: s.id, type: 'PIPE', startNodeId: find(s.startNode), endNodeId: find(s.endNode),
     meta: { pipe: { od_mm: s.pipe?.od_mm, wall_mm: s.pipe?.wall_mm }, massKg: masses.get(s.id).knownMass_kg, fluidDensityKgM3: 0, insulationMm: 0 },
   }));
   const acceleration = [0, 0, 0]; acceleration[AXES.indexOf(verticalAxis.toLowerCase())] = -GRAVITY_M_S2 * 1000;
-  return { geometry: { unit: 'mm', material: 'Carbon Steel', tInstall: 70, tOperate: 70, nodes, segments }, acceleration, supportedIds: [...restraintOf.keys()] };
+  return { geometry: { unit: 'mm', material: 'Carbon Steel', tInstall: 70, tOperate: 70, nodes, segments }, acceleration, supportedIds: [...restraintOf.keys()], preloadOf };
 }
 
 function solve(engine, geometry, acceleration, springsAt) {
@@ -70,7 +74,7 @@ function solve(engine, geometry, acceleration, springsAt) {
 /** Frame input shared by every frame case: the weight case here, the heat case in nozzleFrameLoads.js. */
 export function frameInput(model = {}, verticalAxis = 'Z') {
   const v = verticalAxis.toLowerCase();
-  const supportMap = new Map((model.supports || []).map((s) => [s.nodeId, { supportId: s.id, nodeId: s.nodeId, type: s.type, restraint: s.restraint, frictionFactor: s.frictionFactor, spring_N_per_mm: s.spring_N_per_mm ?? null, knownReaction_N: 0, incomplete: false, released: false, pullsDown: false, notVertical: s.restraint?.[v] === false, assignedSegments: [], routeIds: [] }]));
+  const supportMap = new Map((model.supports || []).map((s) => [s.nodeId, { supportId: s.id, nodeId: s.nodeId, type: s.type, restraint: s.restraint, frictionFactor: s.frictionFactor, spring_N_per_mm: s.spring_N_per_mm ?? null, spring_preload_N: s.spring_preload_N ?? null, knownReaction_N: 0, incomplete: false, released: false, pullsDown: false, notVertical: s.restraint?.[v] === false, assignedSegments: [], routeIds: [] }]));
   const masses = new Map((model.segments || []).map((s) => [s.id, segmentMass(s)]));
   const { find, pointSegments } = collapseCoincident(model);
   const missingSection = (model.segments || []).filter((s) => !pointSegments.has(s.id) && !(s.pipe?.od_mm > 0 && s.pipe?.wall_mm > 0));
@@ -86,7 +90,7 @@ export function solveFrameSupportLoads(model = {}, { verticalAxis = 'Z', engine 
   const methodId = engine.methodId;
   const vIndex = AXES.indexOf(verticalAxis.toLowerCase());
   const diagnostics = [];
-  const { supportMap, masses, find, missingSection, geometry, acceleration, supportedIds } = frameInput(model, verticalAxis);
+  const { supportMap, masses, find, missingSection, geometry, acceleration, supportedIds, preloadOf } = frameInput(model, verticalAxis);
   const incomplete = [...masses.values()].some((m) => m.incomplete);
 
   let result = { status: 'UNDEFINED', warnings: [] }, softSprings = false;
@@ -113,9 +117,11 @@ export function solveFrameSupportLoads(model = {}, { verticalAxis = 'Z', engine 
     support.incomplete = incomplete || !solved;
     if (!r) continue;
     const share = sharing.get(id);
-    support.knownReaction_N = r.reaction[vIndex] / share;
+    // The spring's own reaction plus its installed load is what the hanger carries.
+    const reaction = r.reaction.map((value, i) => value + (i === vIndex ? preloadOf.get(id) || 0 : 0));
+    support.knownReaction_N = reaction[vIndex] / share;
     // All six reaction parts at the support, global axes: forces in N, moments in N·m.
-    const [fx, fy, fz, mx, my, mz] = r.reaction.map((value, i) => value / share / (i < 3 ? 1 : 1000));
+    const [fx, fy, fz, mx, my, mz] = reaction.map((value, i) => value / share / (i < 3 ? 1 : 1000));
     support.reactionComponents = { fx_N: fx, fy_N: fy, fz_N: fz, mx_Nm: mx, my_Nm: my, mz_Nm: mz };
     support.pullsDown = support.knownReaction_N < -0.5;
     support.assignedSegments = (model.segments || []).filter((s) => find(s.startNode) === id || find(s.endNode) === id).map((s) => s.id);

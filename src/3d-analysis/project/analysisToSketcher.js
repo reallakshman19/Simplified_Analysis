@@ -25,7 +25,7 @@ export function analysisToSketcher(nodes = {}, segments = []) {
       restraint: { ...(n.restraint || {}) },
       frictionFactor: n.frictionFactor ?? null,
       // The canonical hop keeps node.properties, not top-level gap/spring; importFromSketcher reads both.
-      properties: { ...(n.rawProperties || {}), spring_N_per_mm: n.spring_N_per_mm ?? null, gap_mm: n.gap_mm ?? null },
+      properties: { ...(n.rawProperties || {}), spring_N_per_mm: n.spring_N_per_mm ?? null, spring_preload_N: n.spring_preload_N ?? null, gap_mm: n.gap_mm ?? null },
     };
   }
   const sketchSegments = segments.map((s) => {
