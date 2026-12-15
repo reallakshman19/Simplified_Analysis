@@ -18,6 +18,7 @@ import { readUxmlSupportEvidence } from './uxmlSupportEvidence.js';
 import { uxmlSupport } from './uxmlSupports.js';
 import {uxmlProcessProperties} from './uxmlProcess.js';
 import {uxmlStiffness} from './uxmlStiffness.js';
+import {createOutletHostResolver} from './uxmlOutletHost.js';
 
 // Preserve a co-located source junction declaration; do not apply an isolated
 // elbow SIF at this station. No output stress values are used.
@@ -171,13 +172,16 @@ export function uxmlToCanonical(text, { verticalAxis = 'Z', graph: parsedGraph }
 
   // 1. Pipes are the route; other parts are laid over them or added between them.
   const pieces = [];
-  const piece = (a, b, c, type) => { if (dist(a, b) > TOL_MM) pieces.push({ a, b, comp: c, type, cuts: [0, 1], overlays: [] }); };
+  const piece = (a, b, c, type) => { if (dist(a, b) > TOL_MM) {const pc={a,b,comp:c,type,cuts:[0,1],overlays:[]};pieces.push(pc);return pc;}return null; };
   const pipes = (graph.components || []).filter((c) => c.type === 'PIPE');
   for (const c of pipes) {
     const p = points.get(c.id) || {};
     if(!explicitTopology && p.EP1 && p.EP2) piece(p.EP1, p.EP2, c, 'PIPE');
   }
   const pipePieces = [...pieces];
+  const resolveOutletHost=createOutletHostResolver(graph,pipePieces,sectionOf,scale);
+  const cutKey=t=>Math.round(t*1e9);
+  const seatKey=(pc,t)=>JSON.stringify(['outlet-host',pc.comp.id,cutKey(t)]);
   const host = (p) => { for (const pc of pipePieces) { const t = onPiece(p, pc.a, pc.b); if (t !== null) return { pc, t }; } return null; };
   const isPipeEnd = (p) => pipePieces.some((pc) => dist(p, pc.a) <= TOL_MM || dist(p, pc.b) <= TOL_MM);
   const cut = (p, roles = []) => { const h = host(p); if (h) h.pc.cuts.push(h.t); if (roles.length) roleAt.push({ p, roles }); return h; };
@@ -185,7 +189,7 @@ export function uxmlToCanonical(text, { verticalAxis = 'Z', graph: parsedGraph }
   // The run an olet sits on: the base point lies on a pipe's outside surface (within 2 mm of
   // OD/2 from its centreline, inside its length) and the outlet points away from that pipe.
   const oletSeat = (base, outlet) => {
-    let best = null;
+    const candidates=[];
     for (const pc of pipePieces) {
       const d = sub(pc.b, pc.a), L2 = dot(d, d);
       if (!(L2 > 0)) continue;
@@ -193,9 +197,9 @@ export function uxmlToCanonical(text, { verticalAxis = 'Z', graph: parsedGraph }
       if (t <= TOL_MM / L || t >= 1 - TOL_MM / L) continue;
       const foot = lerp(pc.a, pc.b, t), r = (sectionOf(pc.comp).od_mm || 0) / 2, gap = Math.abs(dist(base, foot) - r);
       if (!(r > 0) || gap > 2 || dot(sub(outlet, base), sub(base, foot)) <= 0) continue;
-      if (!best || gap < best.gap) best = { pc, t, foot, outlet, gap, station: t * L };
+      candidates.push({pc,t,foot,outlet,gap,station:t*L});
     }
-    return best;
+    return candidates;
   };
   const supportPoints = [];
 
@@ -240,12 +244,20 @@ export function uxmlToCanonical(text, { verticalAxis = 'Z', graph: parsedGraph }
     // outlet face joins its run at the run's centreline: the run is split there and the
     // olet runs from that point to its outlet face (run radius + olet height).
     if (OLETS.has(type) && !p.CP && p.EP1 && p.EP2) {
-      const seat = oletSeat(p.EP1, p.EP2) || oletSeat(p.EP2, p.EP1);
+      const explicit=resolveOutletHost(c,p.EP1,p.EP2);
+      const candidates=explicit.declared?[]:[...oletSeat(p.EP1,p.EP2),...oletSeat(p.EP2,p.EP1)];
+      const seat=explicit.declared?explicit.seat:candidates.length===1?candidates[0]:null;
       if (seat) {
         seat.pc.cuts.push(seat.t);
-        roleAt.push({ p: seat.foot, roles: ['olet-origin'] });
-        piece(seat.foot, seat.outlet, c, type);
-        notes.text.push(`${c.id}: olet joined to its run at ${Math.round(seat.station)} mm along the run.`);
+        const key=seatKey(seat.pc,seat.t);(seat.pc.outletSeats??=new Map()).set(cutKey(seat.t),key);
+        roleAt.push({p:seat.foot,roles:['olet-origin'],key});
+        const branch=piece(seat.foot,seat.outlet,c,type);if(branch)branch.outletStartKey=key;
+        notes.text.push(`${c.id}: olet joined to its run at ${Math.round(seat.station)} mm along the run.${explicit.declared?' Explicit host '+seat.pc.comp.id+'.':' Legacy unique geometric host.'}`);
+        continue;
+      }
+      if(explicit.declared||candidates.length>1){
+        const branch=piece(p.EP1,p.EP2,c,type);if(branch)branch.outletStartKey=JSON.stringify(['unresolved-outlet',c.id]);
+        notes.text.push(c.id+': '+(explicit.declared?'invalid or unresolved explicit outlet host':'ambiguous geometric outlet host')+'; branch retained without host attachment.');
         continue;
       }
     }
@@ -273,8 +285,9 @@ export function uxmlToCanonical(text, { verticalAxis = 'Z', graph: parsedGraph }
 
   // 2. Nodes: points closer than TOL_MM are one node.
   const nodes = [];
-  const explicitNodes = new Map();
-  const nodeAt = (p, sourceId) => {
+  const explicitNodes = new Map(),outletNodes=new Map();
+  const nodeAt = (p, sourceId, outletKey) => {
+    if(outletKey!==undefined){if(!outletNodes.has(outletKey)){const n={id:'U'+(nodes.length+1),p:p.map(x=>Math.round(x*1e6)/1e6),roles:new Set(),support:null,outletScoped:true};outletNodes.set(outletKey,n);nodes.push(n);}return outletNodes.get(outletKey);}
     if(sourceId!==undefined){
       if(!explicitNodes.has(sourceId)){
         const n={id:'N:'+sourceId,p:declaredNodeById.get(sourceId),roles:new Set(),support:null};
@@ -282,7 +295,7 @@ export function uxmlToCanonical(text, { verticalAxis = 'Z', graph: parsedGraph }
       }
       return explicitNodes.get(sourceId);
     }
-    for (const n of nodes) if (dist(n.p, p) <= TOL_MM) return n;
+    for (const n of nodes) if (!n.outletScoped&&dist(n.p, p) <= TOL_MM) return n;
     const n = { id: `U${nodes.length + 1}`, p: p.map((x) => Math.round(x * 1e6) / 1e6), roles: new Set(), support: null };
     nodes.push(n);
     return n;
@@ -296,7 +309,7 @@ export function uxmlToCanonical(text, { verticalAxis = 'Z', graph: parsedGraph }
       const mid = (ts[i - 1] + ts[i]) / 2, over = pc.overlays.find((o) => mid > o.t0 && mid < o.t1);
       const comp = over?.comp ?? pc.comp, type = over?.type ?? pc.type;
       const s = sectionOf(comp.type === 'PIPE' || !over ? pc.comp : comp);
-      const n1 = nodeAt(a,pc.sourceNodes?.[0]), n2 = nodeAt(b,pc.sourceNodes?.[1]);
+      const n1 = nodeAt(a,pc.sourceNodes?.[0],pc.outletSeats?.get(cutKey(ts[i-1]))??(i===1?pc.outletStartKey:undefined)), n2 = nodeAt(b,pc.sourceNodes?.[1],pc.outletSeats?.get(cutKey(ts[i])));
       if (n1 === n2) continue;
       const count = segments.filter((x) => x.sourceComponentId === comp.id).length;
       segments.push({
@@ -335,7 +348,7 @@ export function uxmlToCanonical(text, { verticalAxis = 'Z', graph: parsedGraph }
     if(result?.value)s.meta.sourceStiffness=result.value;
     else if(result?.warning)notes.text.push(component.id+': '+result.warning);
   }
-  for (const { p, roles } of roleAt) { const n = nodes.find((x) => dist(x.p, p) <= TOL_MM); if (n) roles.forEach((r) => n.roles.add(r)); }
+  for (const { p, roles,key } of roleAt) { const n = key===undefined?nodes.find((x) => dist(x.p, p) <= TOL_MM):outletNodes.get(key); if (n) roles.forEach((r) => n.roles.add(r)); }
 
   for(const elbow of overlaidElbows){
     const n=explicitTopology?explicitNodes.get(elbow.sourceAt):nodes.find(x=>dist(x.p,elbow.corner)<=TOL_MM);
@@ -348,7 +361,7 @@ export function uxmlToCanonical(text, { verticalAxis = 'Z', graph: parsedGraph }
   const sourceRestraints = [];
   const v = String(verticalAxis).toLowerCase();
   for (const s of supportPoints) {
-    const n = explicitTopology?explicitNodes.get(s.sourceAt):nodes.find((x) => dist(x.p, s.at) <= TOL_MM);
+    const n = explicitTopology?explicitNodes.get(s.sourceAt):outletNodes.get(s.host?.pc?.outletSeats?.get(cutKey(s.host.t)))??nodes.find((x) => dist(x.p, s.at) <= TOL_MM);
     const evidence = readUxmlSupportEvidence(s.c);
     const name = evidence.name;
     sourceRestraints.push({...evidence, nodeId: n?.id ?? null});
