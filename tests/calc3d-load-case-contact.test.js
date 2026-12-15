@@ -217,3 +217,65 @@ test('finite friction: independent stick, circular sliding, reversal and lift-of
   assert.deepEqual(open.contact.records[0].frictionGlobalN,[0,0,0]);
   near(open.u[0],.2,'open tangential movement',1e-8);
 });
+
+test('bilateral friction keeps the normal hold under signed reversal and respects the cap in both directions', async () => {
+  const {solveGeneralContact}=await import('../src/vendors/pcd/src/engine/frame/generalContact.js');
+  const {projectContactResults}=await import('../src/vendors/pcd/src/engine/frame/supportResultProjection.js');
+  const K=Array.from({length:6},(_,i)=>Array.from({length:6},(_,j)=>i===j?100:0));
+  const fixed=new Map([[3,0],[4,0],[5,0],[1,2]]); // a guided, imposed lateral displacement is not a second friction DOF
+  const problem={K,fixed,spring:Array(6).fill(0),nodes:[{id:'B'}],useSparse:false};
+  const solve=(fx,fz,mu,kt=300)=>solveGeneralContact({...problem,rhs:[fx,0,fz,0,0,0],settings:{
+    ...(kt==null?{}:{tangentialStiffnessNPerMm:kt}),
+    contacts:[{id:'R',nodeId:'B',axis:'z',bilateral:true,frictionCoefficient:mu}]
+  }});
+  for(const fz of [-100,100]){
+    const result=solve(70,fz,.3),r=result.contact.records[0];
+    assert.ok(result.contact.converged);
+    assert.equal(r.mode,'SLIP');assert.ok(r.active&&r.bilateral);
+    near(r.normalReactionN,-fz,'signed normal load');
+    near(result.u[2],0,'normal cannot open');
+    near(r.frictionLimitN,30,'cap from magnitude');
+    near(r.frictionGlobalN[0],-30,'sliding tangent load');
+    near(r.frictionGlobalN[1],0,'imposed guide axis carries its own load');
+    near(result.u[0],.4,'sliding motion');
+    const {residual}=projectContactResults([r]);
+    near(residual.normalN,0,'signed support is not a unilateral violation');
+    near(residual.coneN,0,'Coulomb disk excess');
+  }
+  const elastic=solve(20,100,.3).contact.records[0];
+  assert.equal(elastic.mode,'STICK'); near(elastic.frictionN[0],-15,'finite stick under reverse normal');
+  const legacy=solve(20,100,.3,null);
+  assert.equal(legacy.contact.records[0].mode,'STICK');
+  near(legacy.u[0],0,'no new stiffness default');
+  near(legacy.contact.records[0].frictionN[0],-20,'rigid stick reaction');
+  const unloaded=solve(70,0,.3),disabled=solve(70,100,0);
+  for(const result of [unloaded,disabled]){
+    const r=result.contact.records[0];
+    assert.ok(result.contact.converged&&r.active);
+    near(r.frictionGlobalN[0],0,'no friction without load or without coefficient');
+    near(result.u[0],.7,'friction-free translation');
+    near(result.u[2],0,'bilateral hold retained');
+  }
+});
+
+test('imported bilateral through PCD worker stays held where a one-way rest lifts under net upward loading', async () => {
+  const model=twoSpan();
+  model.supports[2].frictionFactor=.3;
+  model.supports[2].bilateralVerticalAxis='Z';
+  const r=await runTaskInline('pcd-load-case-support-loads',{
+    model,options:{method:'LOAD_CASES_PCD',verticalAxis:'Z',cases:{
+      ...COLD,tangentialStiffnessNPerMm:300,frictionMultipliers:{SUS:0,OPE:1}
+    }},
+  });
+  const cases=r.loadCases.cases;
+  for(const c of cases){
+    const hit=c.contact.states.find(s=>s.nodeId==='C');
+    assert.ok(c.contact.converged&&hit?.bilateral);
+    assert.ok(hit.normalReaction_N<0);
+    near(hit.normalMagnitude_N,-hit.normalReaction_N,'reported normal magnitude');
+    near(row(r,c.id,'C').move_mm.Z,0,'two-way vertical displacement');
+    assert.notEqual(row(r,c.id,'C').state,'lifted off');
+  }
+  near(cases[0].contact.states.find(s=>s.nodeId==='C').frictionLimit_N,0,'SUS friction-off');
+  assert.ok(cases[1].contact.states.find(s=>s.nodeId==='C').frictionLimit_N>0);
+});

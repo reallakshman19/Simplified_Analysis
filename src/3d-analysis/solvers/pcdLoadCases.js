@@ -39,7 +39,8 @@ const CONTACT_TYPES = new Set(['rest', 'support', 'guide']);
 export const CASE_LABELS = Object.freeze({ SUS: 'SUS: weight', OPE: 'OPE: weight + heat', OCC: 'OCC: weight + g-load' });
 
 const lower = (v) => String(v || '').toLowerCase();
-const isContact = (s, v) => CONTACT_TYPES.has(lower(s.type)) && s.restraint?.[v] === true && !(s.spring_N_per_mm > 0) && s.bilateralVerticalAxis!==v.toUpperCase();
+const normalAxisOf=(s,v)=>s.bilateralVerticalAxis?.toLowerCase()??v;
+const isContact = (s, v) => CONTACT_TYPES.has(lower(s.type)) && s.restraint?.[normalAxisOf(s,v)] === true && !(s.spring_N_per_mm > 0) && (!s.bilateralVerticalAxis || s.frictionFactor>0);
 
 /** Frame input with rests as contacts, and the PCD case list. Plain data. */
 export function loadCaseInput(model = {}, { verticalAxis = 'Z', params = {}, movements_in = {}, occasional = null, pressure_MPa = 0, code = null, elbows = 'ARCS', useMemberProcess = false, componentStiffnessChoices = {}, sourceMechanics = null, sourceMemberElastic = null, preserveVerifiedSubMillimetreSpans = false, twoWayRests = false, frictionMultipliers = null, tangentialStiffnessNPerMm = null, solverId = 'piping-load-cases' } = {}) {
@@ -52,11 +53,13 @@ export function loadCaseInput(model = {}, { verticalAxis = 'Z', params = {}, mov
     const id = find(s.nodeId);
     if (twoWayRests || !isContact(s, v) || anchored.has(id)) continue; // twoWayRests: Flexibility (PCD), which has no contact
     if (contactSupports.has(id)) { notes.push(`Supports ${contactSupports.get(id).id} and ${s.id} share one point; ${contactSupports.get(id).id}'s gap and friction are used.`); continue; }
+    const axis=normalAxisOf(s,v),bilateral=Boolean(s.bilateralVerticalAxis);
+    if(bilateral&&s.gap_mm>0)throw Error('Two-way friction restraint '+s.id+' requires zero normal gap.');
     contactSupports.set(id, s);
-    nodeOverrides[id] = { contact: { axis: v, sign: 1, gapMm: Math.max(0, Number(s.gap_mm) || 0), frictionCoefficient: Math.max(0, Number(s.frictionFactor) || 0) } };
+    nodeOverrides[id] = { contact: { axis, sign: 1, ...(bilateral?{bilateral:true}:{}), gapMm: Math.max(0, Number(s.gap_mm) || 0), frictionCoefficient: Math.max(0, Number(s.frictionFactor) || 0) } };
   }
   const nodes = input.geometry.nodes.map((n) => (contactSupports.has(n.id)
-    ? { ...n, meta: { ...n.meta, sketcherSupport: { restraint: { ...n.meta.sketcherSupport.restraint, [v]: false } } } }
+    ? { ...n, meta: { ...n.meta, sketcherSupport: { restraint: { ...n.meta.sketcherSupport.restraint, [nodeOverrides[n.id].contact.axis]: false } } } }
     : n));
   for (const [id, move] of Object.entries(movements_in)) {
     const movement = Object.fromEntries(['x', 'y', 'z'].filter((a) => Number(move?.[a])).map((a) => [a, Number(move[a]) * MM_PER_IN]));
@@ -213,7 +216,7 @@ export function solvePcdLoadCases(model = {}, options = {}) {
       converged:settled,iterations:frame.results.contact?.iterations??frame.results.contactIterations??null,
       iterationBudget:retry[c.id]??80,equilibriumResidualN:residualOf(frame.results),
       states:settled?states.map(s=>({nodeId:s.nodeId,mode:s.mode,normalReaction_N:s.normalReactionN,
-        frictionLimit_N:s.frictionLimitN,friction_N:s.frictionGlobalN,slip_mm:s.slipGlobalMm})):[],
+        frictionLimit_N:s.frictionLimitN,...(s.bilateral?{bilateral:true,normalMagnitude_N:Math.abs(s.normalReactionN)}:{}),friction_N:s.frictionGlobalN,slip_mm:s.slipGlobalMm})):[],
     }:null;
     if(!settled)out.notes.push(c.id+': contact did not converge; reactions, movements and dependent stresses were withheld.');
     else if(retry[c.id])out.notes.push(c.id+': unchanged contact laws and tolerances converged after extending the iteration budget to '+retry[c.id]+'.');

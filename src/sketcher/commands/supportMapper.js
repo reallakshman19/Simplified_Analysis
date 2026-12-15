@@ -180,7 +180,7 @@ function proposal(row,override){
     if(!direction||dot(direction,vertical)<1-1e-8||stiffness!==null||!['one-way','two-way'].includes(sense))
       throw Error('A rest must be aligned with +project up and have a declared sense without an explicit stiffness.');
     if(sense==='two-way'){
-      if(gap_mm>0||frictionFactor>0)throw Error('A two-way hold cannot apply a gap or friction in this solver. If the load case disables friction, explicitly set Friction to 0 in the override; the original source stays unchanged.');
+      if(gap_mm>0)throw Error('A two-way hold with clearance needs explicit opposed contact faces; this mapping only supports a zero gap.');
       bilateralVerticalAxis=row.upAxis;
     }
     supportType='support';restraint[row.upAxis.toLowerCase()]=true;

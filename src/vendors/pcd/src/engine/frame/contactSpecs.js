@@ -25,6 +25,8 @@ export function resolveContactSpecs(nodes,settings={}){
   const gap=c.gapMm??0,settlement=c.settlementMm??0,mu=c.frictionCoefficient??0,stiffness=c.normalStiffnessNPerMm??null, tangent=c.tangentialStiffnessNPerMm??settings.tangentialStiffnessNPerMm??null;
   if(![gap,settlement,mu].every(finite)||gap<0||mu<0||stiffness!==null&&(!finite(stiffness)||stiffness<=0))throw Error('Invalid contact properties '+id);
   if(tangent!==null&&(!finite(tangent)||tangent<=0||!finite(1/tangent)))throw Error('Invalid tangential friction stiffness '+id);
+  if(c.bilateral===true&&gap!==0)throw Error('Two-way contact requires zero gap '+id);
+  if(c.bilateral!==undefined&&typeof c.bilateral!=='boolean')throw Error('Invalid contact sense '+id);
   return {...c,id,axis,sign,tangentialStiffnessNPerMm:tangent,normal:normal.map(v=>v/Math.hypot(...normal)),gapMm:gap,settlementMm:settlement,frictionCoefficient:mu,normalStiffnessNPerMm:stiffness,referenceDisplacementMm:c.referenceDisplacementMm??[0,0,0]};
  });
 }
@@ -32,6 +34,6 @@ export function requiresGeneralSpecs(specs,settings={}){
  const nodes=new Set();
  return Boolean(settings.frozenContactStates||settings.incrementalContact||settings.modalAnalysis||settings.constraints?.length||settings.contactLoadStages||settings.contactLoadPath&&settings.contactLoadPath!=='SINGLE_INCREMENT'||specs.some(c=>{
   const repeated=nodes.has(c.nodeId);nodes.add(c.nodeId);
-  return repeated||(c.frictionCoefficient>0&&c.tangentialStiffnessNPerMm!=null)||c.axis==='CUSTOM'||c.normalVector!=null||c.normalStiffnessNPerMm!=null||c.settlementMm!==0||!axes.includes(c.axis)||c.normal.some((v,i)=>v!==(axes[i]===c.axis?c.sign:0));
+  return repeated||c.bilateral===true||(c.frictionCoefficient>0&&c.tangentialStiffnessNPerMm!=null)||c.axis==='CUSTOM'||c.normalVector!=null||c.normalStiffnessNPerMm!=null||c.settlementMm!==0||!axes.includes(c.axis)||c.normal.some((v,i)=>v!==(axes[i]===c.axis?c.sign:0));
  }));
 }

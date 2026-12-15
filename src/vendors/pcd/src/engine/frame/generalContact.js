@@ -18,8 +18,9 @@ export function solveGeneralContactStep({K,rhs,fixed,spring,nodes,settings,useSp
  const contacts=specs.map((c,i)=>{
   const j=idx.get(c.nodeId),n=c.normal,t=contactBasis(n),ref=c.referenceDisplacementMm;
   if(j==null||!vec(ref))throw Error('Invalid contact node or reference '+c.id);
+  const bilateral=c.bilateral===true;
   const row=v=>v.map((a,k)=>[6*j+k,a]).filter(([,a])=>a!==0);
-  return {id:'contact:'+i,sourceId:c.id,nodeId:c.nodeId,j,n,t,normalRow:row(n),tangentRows:t.map(row),ref:frozen?[0,0]:t.map(v=>dot(ref,v)),plane:frozen?0:c.settlementMm-c.gapMm,mu:c.frictionCoefficient,stiffness:c.normalStiffnessNPerMm,kt:c.frictionCoefficient>0?c.tangentialStiffnessNPerMm:null,active:frozen?frozen[c.id]!=='OPEN':counts.get(c.nodeId)===1,mode:frozen?(frozen[c.id]==='STICK'?'STICK':'NORMAL'):c.frictionCoefficient>0?'STICK':'NORMAL',slip:[0,0]};
+  return {id:'contact:'+i,sourceId:c.id,nodeId:c.nodeId,j,n,t,normalRow:row(n),tangentRows:t.map(row),ref:frozen?[0,0]:t.map(v=>dot(ref,v)),plane:frozen?0:c.settlementMm-c.gapMm,mu:c.frictionCoefficient,bilateral,stiffness:c.normalStiffnessNPerMm,kt:c.frictionCoefficient>0?c.tangentialStiffnessNPerMm:null,active:bilateral||(frozen?frozen[c.id]!=='OPEN':counts.get(c.nodeId)===1),mode:frozen?(frozen[c.id]==='STICK'?'STICK':'NORMAL'):c.frictionCoefficient>0?'STICK':'NORMAL',slip:[0,0]};
  });
  const tolN=settings.contactToleranceN??1e-6,tolU=settings.contactToleranceMm??1e-7,max=settings.contactMaxIterations??80,cacheSize=settings.factorCacheSize??16;
  if(!(tolN>0&&tolU>0&&Number.isInteger(max)&&max>0)||!Number.isInteger(cacheSize)||cacheSize<0||cacheSize>256)throw Error('Invalid contact or factor-cache controls.');
@@ -33,6 +34,7 @@ export function solveGeneralContactStep({K,rhs,fixed,spring,nodes,settings,useSp
    const normal={id:c.id+':n',row:c.normalRow,value:c.plane};
    if(c.stiffness==null)constraints.push(normal);else elasticRows.push({...normal,stiffness:c.stiffness});
    if(c.mode==='STICK')for(let k=0;k<2;k++){
+    if(c.bilateral&&c.tangentRows[k].length===1&&fixed.has(c.tangentRows[k][0][0]))continue;
     const row={id:c.id+':t'+k,row:c.tangentRows[k],value:c.ref[k]};
     if(c.kt==null)constraints.push(row);else elasticRows.push({...row,stiffness:c.kt});
    }
@@ -53,11 +55,12 @@ export function solveGeneralContactStep({K,rhs,fixed,spring,nodes,settings,useSp
   const reactions=s.reactions.map((v,i)=>v+load[i]-rhs[i]),records=contacts.map(c=>{
    const u=s.u.slice(6*c.j,6*c.j+3),normal=c.active?(c.stiffness==null?s.multipliers.get(c.id+':n'):s.elasticReactions.get(c.id+':n'))??0:0;
    const friction=c.active?(c.mode==='STICK'?[0,1].map(k=>(c.kt==null?s.multipliers:s.elasticReactions).get(c.id+':t'+k)??0):c.mode==='SLIP'?c.slip:[0,0]):[0,0];
-   return {id:c.sourceId,nodeId:c.nodeId,normal:c.n,referenceDisplacementMm:c.t[0].map((v,i)=>v*c.ref[0]+c.t[1][i]*c.ref[1]),mode:c.active?c.mode:'OPEN',active:c.active,normalReactionN:normal,clearanceMm:dot(u,c.n)-c.plane,frictionN:friction,slipGlobalMm:c.t[0].map((x,i)=>x*(dot(u,c.t[0])-c.ref[0])+c.t[1][i]*(dot(u,c.t[1])-c.ref[1])),frictionGlobalN:c.t[0].map((x,i)=>x*friction[0]+c.t[1][i]*friction[1]),frictionLimitN:c.mu*Math.max(0,normal),slipMm:c.t.map((t,k)=>dot(u,t)-c.ref[k]),normalStiffnessNPerMm:c.stiffness,...(c.kt==null?{}:{tangentialStiffnessNPerMm:c.kt}),normalSpringEnergyNmm:c.active&&c.stiffness!=null?.5*normal*normal/c.stiffness:0};
+   const tangentDisplacement=c.t.map((t,k)=>c.bilateral&&c.tangentRows[k].length===1&&fixed.has(c.tangentRows[k][0][0])?0:dot(u,t)-c.ref[k]);
+   return {id:c.sourceId,nodeId:c.nodeId,normal:c.n,referenceDisplacementMm:c.t[0].map((v,i)=>v*c.ref[0]+c.t[1][i]*c.ref[1]),mode:c.active?c.mode:'OPEN',active:c.active,normalReactionN:normal,...(c.bilateral?{bilateral:true}:{}),clearanceMm:dot(u,c.n)-c.plane,frictionN:friction,slipGlobalMm:c.t[0].map((x,i)=>x*tangentDisplacement[0]+c.t[1][i]*tangentDisplacement[1]),frictionGlobalN:c.t[0].map((x,i)=>x*friction[0]+c.t[1][i]*friction[1]),frictionLimitN:c.mu*(c.bilateral?Math.abs(normal):Math.max(0,normal)),slipMm:tangentDisplacement,normalStiffnessNPerMm:c.stiffness,...(c.kt==null?{}:{tangentialStiffnessNPerMm:c.kt}),normalSpringEnergyNmm:c.active&&c.stiffness!=null?.5*normal*normal/c.stiffness:0};
   });
   last={...s,reactions,fixed:new Map(fixed),records,elasticRows};
   if(frozen){converged=true;break;}
-  const tensile=contacts.map((c,i)=>({c,q:records[i]})).filter(x=>x.c.active&&x.q.normalReactionN< -tolN).sort((a,b)=>a.q.normalReactionN-b.q.normalReactionN);
+  const tensile=contacts.map((c,i)=>({c,q:records[i]})).filter(x=>x.c.active&&!x.c.bilateral&&x.q.normalReactionN< -tolN).sort((a,b)=>a.q.normalReactionN-b.q.normalReactionN);
   if(tensile.length){const c=tensile[0].c;c.active=false;c.slip=[0,0];continue;}
   const violated=contacts.map((c,i)=>({c,q:records[i]})).filter(x=>!x.c.active&&x.q.clearanceMm< -tolU).sort((a,b)=>a.q.clearanceMm-b.q.clearanceMm||a.c.sourceId.localeCompare(b.c.sourceId));
   if(violated.length){const c=violated[0].c;c.active=true;c.mode=c.mu?'STICK':'NORMAL';c.slip=[0,0];continue;}
@@ -70,10 +73,12 @@ export function solveGeneralContactStep({K,rhs,fixed,spring,nodes,settings,useSp
     if(c.kt==null&&mag<=tolU){c.mode='STICK';changed=true;continue;}
     const cap=c.kt==null?q.frictionLimitN:Math.min(q.frictionLimitN,c.kt*mag);
     const target=mag===0?[0,0]:mul(q.slipMm,-cap/mag);
-    if(c.kt!=null&&c.kt*mag<q.frictionLimitN-tolN){c.mode='STICK';changed=true;continue;}if(norm(sub(target,c.slip))<=tolN)continue;
+    if(c.kt!=null&&c.kt*mag<q.frictionLimitN-tolN){c.mode='STICK';changed=true;continue;}
+    if(norm(sub(target,c.slip))<=tolN)continue;
     // Measure local 2x2 tangent compliance by two solves on the unchanged active set.
     // This avoids oscillation of the old friction direction iteration on anisotropic pipes.
     const scale=Math.max(1,q.frictionLimitN),columns=c.tangentRows.map(row=>{
+      if(c.bilateral&&row.length===1&&fixed.has(row[0][0]))return [0,0];
       const perturb=[...load];for(const [d,v] of row)perturb[d]+=scale*v;
       const trial=linear(perturb);
       return c.tangentRows.map(t=>t.reduce((a,[d,v])=>a+v*(trial.u[d]-s.u[d]),0)/scale);

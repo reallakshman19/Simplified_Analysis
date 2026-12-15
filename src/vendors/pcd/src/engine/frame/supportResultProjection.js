@@ -13,9 +13,10 @@ export function projectContactResults(rows){
  for(const r of rows){
   const normal=r.normal,friction=r.frictionGlobalN,slip=r.slipGlobalMm;
   const force=add(mul(normal,r.normalReactionN),friction),mag=norm(friction),stiffness=r.normalStiffnessNPerMm;
-  const normalError=Math.max(0,-r.normalReactionN,r.active&&stiffness!=null?Math.abs(r.normalReactionN+stiffness*r.clearanceMm):0);
+  const normalError=Math.max(0,r.bilateral?0:-r.normalReactionN,r.active&&stiffness!=null?Math.abs(r.normalReactionN+stiffness*r.clearanceMm):0);
   const penetration=r.active&&stiffness!=null?0:r.active?Math.abs(r.clearanceMm):Math.max(0,-r.clearanceMm);
-  const slipError=r.mode==='SLIP'&&norm(slip)>0?norm(add(friction,mul(slip,r.frictionLimitN/norm(slip)))):0;
+  const plasticSlip=r.tangentialStiffnessNPerMm==null?slip:add(slip,mul(friction,1/r.tangentialStiffnessNPerMm));
+  const slipError=r.mode==='SLIP'&&norm(plasticSlip)>1e-12?norm(add(friction,mul(plasticSlip,r.frictionLimitN/norm(plasticSlip)))):0;
   if(r.resultBasis==='FROZEN_OPERATING_TANGENT'){residual.basis='BILATERAL_INCREMENTAL_TANGENT';residual.normalN=null;residual.coneN=null;residual.penetrationMm=null;residual.slipDirectionN=null;}else{
   residual.normalN=Math.max(residual.normalN,normalError);residual.coneN=Math.max(residual.coneN,0,mag-r.frictionLimitN);residual.penetrationMm=Math.max(residual.penetrationMm,penetration);residual.slipDirectionN=Math.max(residual.slipDirectionN,slipError);}
   springEnergyNmm+=r.normalSpringEnergyNmm??0;

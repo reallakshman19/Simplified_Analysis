@@ -23,8 +23,14 @@ test('two-way rest retains both reaction senses; a legacy rest still lifts off',
   const one=make(previewSupportDecision({...rest,sense:'one-way'}));
   assert.equal(one.geometry.nodes.find(n=>n.id==='B').meta.sketcherSupport.restraint.z,false);
   assert.equal(one.baseSettings.nodeOverrides.B.contact.sign,1);
-  assert.throws(()=>previewSupportDecision({...rest,values:{friction:.3}}),/explicitly set Friction to 0/);
-  assert.throws(()=>previewSupportDecision({...rest,values:{gap:1}}),/cannot apply a gap/);
+  const friction=previewSupportDecision({...rest,values:{friction:.3}});
+  assert.equal(friction.frictionFactor,.3);
+  const twoFriction=make(friction);
+  assert.equal(twoFriction.baseSettings.nodeOverrides.B.contact.bilateral,true);
+  assert.equal(twoFriction.geometry.nodes.find(n=>n.id==='B').meta.sketcherSupport.restraint.z,false);
+  const changedUp=loadCaseInput({nodes,segments,supports:[{...friction,type:'support',nodeId:'B',id:'S'}]},{elbows:'CHORDS',verticalAxis:'Y'});
+  assert.equal(changedUp.baseSettings.nodeOverrides.B.contact.axis,'z','changing gravity does not rotate an already assigned source hold');
+  assert.throws(()=>previewSupportDecision({...rest,values:{gap:1}}),/zero gap/);
   assert.equal(previewSupportDecision({...rest,values:{friction:.3}},{kind:'REST',sense:'two-way',axis:'Z',friction:0}).bilateralVerticalAxis,'Z');
 });
 test('only the supported ANC evidence label is accepted, not a coupled anchor',()=>{

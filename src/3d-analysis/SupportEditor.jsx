@@ -37,6 +37,7 @@ export default function SupportEditor({ nodeId, node, isSI }) {
   const context = { verticalAxis, pipeAxes: pipeAxesAt(nodeId, segments, (id) => nodes[id]?.pos) };
   const given = explicitFlags(node.restraint);
   const held = resolveRestraint(kind, node.restraint, context);
+  const bilateral=node.bilateralVerticalAxis;
   const extra = extraHeld(kind, held, context);
   const edit = (patch) => setNodeSupport(nodeId, patch);
   const toUnit = (v, factor) => (v == null ? null : Number((v / factor).toPrecision(6)));
@@ -52,7 +53,7 @@ export default function SupportEditor({ nodeId, node, isSI }) {
       {kind && (
         <>
           <p className="m-0 text-[11px] text-slate-400 leading-snug">
-            A {kind} holds {HELD[kind]}; vertical is {verticalAxis}. A box you change wins over the type.
+            {bilateral&&kind!=='anchor'&&kind!=='spring'?('Source: two-way hold on '+bilateral+'. It can react in either direction and needs zero gap. Tangential friction uses the reaction magnitude in Load cases (PCD).'):(<>A {kind} holds {HELD[kind]}; vertical is {verticalAxis}. A box you change wins over the type.</>)}
           </p>
           <div className="grid grid-cols-6 gap-1">
             {DOF_KEYS.map((k) => (
@@ -79,8 +80,8 @@ export default function SupportEditor({ nodeId, node, isSI }) {
           )}
           {kind !== 'anchor' && (
             <div className="grid grid-cols-2 gap-1.5">
-              <NumberField id="gap" label="Gap" unit={isSI ? 'mm' : 'in'} value={toUnit(node.gap_mm, isSI ? 1 : 25.4)}
-                onChange={(v) => edit({ gap_mm: v == null ? null : v * (isSI ? 1 : 25.4) })} note="Rest or guide: clearance under the pipe. Used by Load cases (PCD)." />
+              {!bilateral&&<NumberField id="gap" label="Gap" unit={isSI ? 'mm' : 'in'} value={toUnit(node.gap_mm, isSI ? 1 : 25.4)}
+                onChange={(v) => edit({ gap_mm: v == null ? null : v * (isSI ? 1 : 25.4) })} note="Rest or guide: clearance under the pipe. Used by Load cases (PCD)." />}
               <NumberField id="friction" label="Friction μ" unit="-" value={node.frictionFactor ?? null}
                 onChange={(v) => edit({ frictionFactor: v })} note="Rest or guide: sliding force up to μ × N. Used by Load cases (PCD)." />
             </div>

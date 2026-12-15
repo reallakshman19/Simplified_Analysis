@@ -17,6 +17,14 @@
         "src/engine/frame/contactHistory.js",
         "src/engine/frame/contactLoadPath.js"
       ]
+    },
+    {
+      "reason": "Bilateral normal equality with signed reaction and Coulomb cap based on absolute normal force",
+      "files": [
+        "src/engine/frame/contactSpecs.js",
+        "src/engine/frame/generalContact.js",
+        "src/engine/frame/supportResultProjection.js"
+      ]
     }
   ],
   "upstreamRepo": "reallakshman19/PipeComponentData",
@@ -98,14 +106,14 @@
     "src/engine/frame/constraintElimination.js": "6a94d3febb3468f8b99664946e3866eb5267e73e7b0b4c84607ae1f271d5ef04",
     "src/engine/frame/contactHistory.js": "3a80264e419c495aa65ed8da5e89c278411eb2db44636e1ae66073d9a6371bad",
     "src/engine/frame/contactLoadPath.js": "bc605bb0e7fc91f5ab79fa79cd7b851efbeaea85dcbc96a039f949c7233de4c0",
-    "src/engine/frame/contactSpecs.js": "b4176fea065e2ae481f61b6760efb3ff7ea8feef6bba0a9c051591995a5039a1",
+    "src/engine/frame/contactSpecs.js": "6874d337fec09e390a54629245ed7304975e2651d8e4574d006410ab37ab6c88",
     "src/engine/frame/coulombDisk.js": "6ce6d814d76025ca5ecde3795cc04cfbaf608aee9dc55fae86a154b2a85b65d8",
     "src/engine/frame/degreeQueue.js": "a6cc2139b883eae9f444031c33682b54c47a8376ad3f227ce5ddbdab34f228a7",
     "src/engine/frame/distributedLoads.js": "6cd5d15116804c1e8aaa8150cb0bdcf5fbcf86b6f2b0276b4de4e857c6c29fb3",
     "src/engine/frame/elasticResidual.js": "80cece70ac6c832103ce8fb010c53e0c32485e5058c9aa884db9b4a95189d4d2",
     "src/engine/frame/frameCaseInputs.js": "d201b81d0d2034c2b7163ea389cdaba264c4cffaf7956ea98db5acae9ab38142",
     "src/engine/frame/frameMemberResults.js": "d662934f6159fd47f85d219e2797e833723532c327de1bef3fa459d61ae7951a",
-    "src/engine/frame/generalContact.js": "418f89bb10633528b4b54c33c46665e909f1943af458d7de290f65fcf2218cca",
+    "src/engine/frame/generalContact.js": "11071382c11437e668b80e06fac823def26455a60a431d904d3f95afb03d5456",
     "src/engine/frame/junctionMechanics.js": "4ba48212a7dd72488c3c81b55bd87fe365c16bdd93b230c5ef3bfad6e1612aad",
     "src/engine/frame/loadCases.js": "d066f0e60cdb3e2aeefe8f9f2eb8a67a404b89e057c3a06cbfb782be03f6810d",
     "src/engine/frame/memberDistributedLoads.js": "c2a5faca4fc66f064b3343a37f108b3c09466b2cc76d20434487d8befa8974c1",
@@ -132,7 +140,7 @@
     "src/engine/frame/stressProject.js": "2d4f3e4e93226d0d7566c8aa9bf6bffda6e7cb02bac3f2ba8f02bff6f17d4143",
     "src/engine/frame/supportExtrema.js": "8b43cf0c9029bed9a96a16d108a29b01de64125ee897009070f9d53580f6023c",
     "src/engine/frame/supportPresets.js": "9fb2883627c67cbf5e4f5b119746e63713aeefcf15f960ff26f66bcd584c90af",
-    "src/engine/frame/supportResultProjection.js": "944f568f215feda9ba675c21d26e78daa0686bbace41173c35079907c3e1baf5",
+    "src/engine/frame/supportResultProjection.js": "62b03f34b6924e9483f1e3a74851e54beda7d6135cd0e1c36261a4e71a5bd049",
     "src/engine/frame/taperPressureScreen.js": "4b373b15574d4fa2050d20cd0153f4cd12487feae9748da6cd5d2b1a6d335344",
     "src/engine/frame/taperedMember.js": "81a95b852efd3a27d18b91feff3590c20bd9676e889c5d40317682029e79c7a9",
     "src/engine/frame/windLoads.js": "2177660789f3ff3c67b44b01ee198c2b439e2cfed6df59ef727477b0e68a987f",
@@ -232,5 +240,5 @@
     "src/validation/qualificationRouter.js": "24ed804695f64a1b2786b53d495faaad6354da66946743355f0b8b9b1007122f",
     "src/validation/ruleEngine.js": "309d57274fc06884219aed4bbdda0ee58f5b957596cb6f3f178fb871b4af1f76"
   },
-  "treeSha256": "87e79791094d5618e93837a10d1d97267dbb824c038a59349eae9e89e90f2dcd"
+  "treeSha256": "7067a1a4ab320724f2b8149dc22a141ee780df29db7416f7903cd4df15eb077c"
 }

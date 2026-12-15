@@ -39,4 +39,15 @@ In **3D Calc → Params → Load cases → Contact friction settings**, enter a 
 
 The finite law resolves tangential force in the plane of active contact. Elastic force opposes movement from the stress-free reference; sliding caps the resultant at μ multiplied by compressive normal reaction. For an accepted history step, only plastic slip advances the stress-free reference; lift-off removes tangential force. A recontact position inside a finite increment is approximate. History and single-increment project solves are distinct. Effective settings and report exports identify the applied stiffness and loaded contact count and do not present an unconverged solution as applied.
 
-BM4_L is not a parity claim for this feature. The original ACCDB exports distinguish L7 (operating W+T1+P1) and L13 (sustained W+P1), both with friction on. All 26 BM4_L source restraint rows with positive friction are bidirectional Y restraints. The production mapper does not currently admit friction on those restraints; converting them to one-way rests or clearing their coefficients would change the model. Do not score the cases until bilateral friction is implemented and the rest of the load and settings basis is reproduced.
+### Two-way restraint friction
+
+Explicit source rests with zero gap can be reviewed and accepted with the original coefficient. The normal axis stays bound to the source restraint and can react in either direction; the Coulomb limit is **μ × |signed normal reaction|**. A case multiplier of zero keeps the hold but removes friction. One-way rests can still lift off. Clearance between opposed faces is not modeled by this zero-gap law. Use Load cases (PCD) to evaluate friction; the prior Results layout is unchanged.
+
+**BM4_L diagnostic (not a parity score):** source ACCDB SHA-256 `64c05a50e9ed0452622ff5880335460486f24ac8e6adecc9a300b549c9aa82f8`. All 26 original positive-friction Y rows were accepted and sent to the PCD load-case model as two-way holds. The diagnostic used the original per-member T1/P1 data, 21 °C installation, translation and rotation Bourdon mode, 1,000,000 lbf/in (175126.835 N/mm), and case multiplier 1. SA's project material curves and current frame basis were used; vendor property/element parity was not assumed. No reference output was used to fit the solver.
+
+| CAESAR case | Load expression | SA contact iteration | Trial friction-cap excess | Raw free-DOF residual | CAESAR rows scored |
+| --- | --- | ---: | ---: | ---: | ---: |
+| L7 OPE | W+T1+P1 | 320, not converged | 5249.77 N | 4.63427 | 0 |
+| L13 SUS | W+P1 | 320, not converged | 122.15 N | 0.59189 | 0 |
+
+The raw residual is the solver's mixed force/moment-component maximum in native units; it is not a CAESAR discrepancy. The app's original threshold was not relaxed. The ACCDB contains 30 restraint and 112 displacement reference rows per case. The last iterates were not used for load/displacement, stress, nozzle, or 95% agreement claims. The next investigation should track normal-reaction and stick/slide changes at the failing contacts, then compare a coupled correction against single-contact hand cases and the unchanged BM4_L input.
