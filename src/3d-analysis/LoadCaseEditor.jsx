@@ -65,7 +65,7 @@ export default function LoadCaseEditor({ isSI }) {
       </div>
       <div className="p-3 space-y-2.5">
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-          <ValueWithUnit id="install" label="Install temperature" {...temp('install', install)} />
+          <ValueWithUnit id="install" label="Ambient / installation temperature" {...temp('install', install)} />
           <ValueWithUnit id="operating" label="Global operating temperature (OPE)" {...temp('operating', operating)} />
           <ValueWithUnit id="pressure" label="Global design pressure" value={pressure.value} unit={pressure.unit} units={PRESSURE_UNITS}
             onValue={(value) => edit({ pressure: { value } })}

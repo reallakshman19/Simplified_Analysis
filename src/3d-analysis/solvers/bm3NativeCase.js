@@ -16,14 +16,14 @@ const length=(a,b)=>Math.hypot(...a.map((x,i)=>x-b[i]));
 const pos=n=>[n.x,n.y,n.z];
 const cross=([x,y,z],[u,v,w])=>[y*w-z*v,z*u-x*w,x*v-y*u];
 function requireValue(v,label){if(!Number.isFinite(v))throw Error('BM3 input unavailable: '+label);return v;}
-function strain(p,member,slot){
+function strain(p,member,slot,installationK){
  if(!slot)return 0;
  const T=requireValue(member.temperaturesK[slot-1],member.id+' T'+slot),curve=p.thermalBasis?.meanCoefficientCurveByMaterial?.[member.materialNumber];
  if(!curve?.length)throw Error('No reviewed BM3 thermal curve for '+member.id+' / '+member.materialNumber);
  const i=curve.findIndex(pair=>pair[0]>=T),right=i<1?(i===0?1:curve.length-1):i;
  let alpha=curve[0][1];
  if(curve.length>1){const [[t0,a0],[t1,a1]]=[curve[right-1],curve[right]];alpha=a0+(T-t0)*(a1-a0)/(t1-t0);}
- return alpha*(T-requireValue(p.thermalBasis.installationTemperature,'installation temperature'));
+ return alpha*(T-installationK);
 }
 
 function bindSupports(graph,geometry,basis,withHangers){
@@ -92,7 +92,12 @@ export function prepareBm3NativeCase(graph,project,caseNumber,expectedDigest,elb
     ||length(xyz(a),m.startMm)>1e-6||length(xyz(b),m.endMm)>1e-6)
     throw Error('BM3 source witness differs: '+s.id);
  }
- const installF=(requireValue(project.thermalBasis?.installationTemperature,'installation temperature')-273.15)*9/5+32;
+ const overrideAmbient=replay?reviewOverrides?.ambientC:null;
+ if(overrideAmbient!=null&&(!Number.isFinite(overrideAmbient)||overrideAmbient<=-273.15))
+   throw Error('Ambient temperature must be above absolute zero.');
+ const installationK=overrideAmbient==null
+   ?requireValue(project.thermalBasis?.installationTemperature,'installation temperature'):overrideAmbient+273.15;
+ const installF=(installationK-273.15)*9/5+32;
  const built=loadCaseInput(model,{verticalAxis:'Z',params:{installTemp_F:installF},useMemberProcess:true,
    sourceMechanics:{pressure:'MEMBRANE_ONLY'},sourceMemberElastic:members,preserveVerifiedSubMillimetreSpans:true});
  if(built.missingSection.length||built.processMissing.length)throw Error('BM3 missing source section: '+built.missingSection.map(s=>s.id).join(', ')+'; missing process: '+built.processMissing.join(', '));
@@ -104,7 +109,7 @@ export function prepareBm3NativeCase(graph,project,caseNumber,expectedDigest,elb
    if(!member||arc&&!bend)throw Error('BM3 member authority missing at '+s.id);
    if(arc)seen.add(arc);
    const meta={...s.meta,modulusMPa:member.E_MPa,shearModulusMPa:member.G_MPa,poisson:member.poisson,
-    thermalStrain:strain(project,member,tempSlot),pressure:{internalMPa:requireValue(member.pressuresMPa[pressureSlot-1],member.id+' P'+pressureSlot),axialBasis}};
+    thermalStrain:strain(project,member,tempSlot,installationK),pressure:{internalMPa:requireValue(member.pressuresMPa[pressureSlot-1],member.id+' P'+pressureSlot),axialBasis}};
    if(bend){
     const selected=bm3ElbowStiffness({project,settings:elbowSettings,bend,member,meta});
     meta.sourceArcDiscretization=selected.bend;
@@ -113,7 +118,7 @@ export function prepareBm3NativeCase(graph,project,caseNumber,expectedDigest,elb
    }else if(s.type==='PIPE'&&!meta.stiffnessOnly&&!meta.sourceStiffness)meta.sourceStraightPipeShear=true;
    const tee=tees.get(s.id);
    if(tee){
-     const strains=tee.runIds.map(run=>strain(project,members.get(run),tempSlot));
+     const strains=tee.runIds.map(run=>strain(project,members.get(run),tempSlot,installationK));
      if(strains.length!==2||Math.abs(strains[0]-strains[1])>1e-12)throw Error('Tee run thermal basis disagrees at '+tee.nodeId);
      meta.sourceTeeEnd={...tee,runFreeThermalStrain:strains[0]};
      if(project.includeRigidTeeLoad){

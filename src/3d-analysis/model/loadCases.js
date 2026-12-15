@@ -32,7 +32,7 @@ export const ELBOW_MODELS = Object.freeze(['ARCS', 'CHORDS']);
 
 const temperature = (raw) => {
   const value = finite(raw?.value);
-  return value !== null && TEMPERATURE_UNITS.includes(raw?.unit) ? { value, unit: raw.unit } : null;
+  return value !== null && TEMPERATURE_UNITS.includes(raw?.unit) && value > (raw.unit==='C'?-273.15:-459.67) ? { value, unit: raw.unit } : null;
 };
 
 /** A saved loadCases field, checked; anything unusable falls back to the default, with a note. */
@@ -105,5 +105,6 @@ export function applyLoadCaseEdit(params, loadCases, patch = {}, preferUnit = 'F
   const shown = caseTemperatures(params, loadCases, preferUnit);
   next.install = { ...shown.install, ...patch.install };
   next.operating = { ...shown.operating, ...patch.operating };
+  if(!temperature(next.install)||!temperature(next.operating)) return {loadCases:loadCases??DEFAULT_LOAD_CASES,params:null};
   return { loadCases: next, params: temperatureParams(next.install, next.operating) };
 }

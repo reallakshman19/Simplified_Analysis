@@ -21,6 +21,7 @@ function BendNode({node,onLocate}){
 }
 export function Bm3BendParams({job,onLocate,elbowConfig,onElbowConfig,reviewOverrides,onReviewOverrides,caseReceipt}){
  const project=job.project,review=project.sustainedReplay;
+ const changeOverride=(key,value)=>{const next={...reviewOverrides};if(value==null)delete next[key];else next[key]=value;onReviewOverrides(Object.keys(next).length?next:null);};
  const pressures=[...new Set(project.mechanicalInputs?.members?.map(m=>m.pressuresMPa?.[0]).filter(Number.isFinite)??[])];
  return <>{review&&<details open className="mt-3 space-y-2 text-sm" data-testid="sa-reviewed-case-params">
   <summary>Source mechanics: reviewed case</summary>
@@ -28,11 +29,27 @@ export function Bm3BendParams({job,onLocate,elbowConfig,onElbowConfig,reviewOver
   <p>{editionLabels[project.edition]} · L{review.caseNumber} (SUS) {review.expression} · Ambient {format(review.ambientC)} °C</p>
   <p>Applied P1: {pressures.length===1?format(pressures[0])+' MPa':pressures.length?'Varies by member':'Unavailable'}. Source Bourdon: {project.bourdon==='TRANSLATION'?'Translation only':'Off'}.</p>
   <label>Bourdon override <select data-testid="sa-reviewed-bourdon" value={reviewOverrides?.bourdon??''}
-    onChange={e=>onReviewOverrides(e.target.value?{bourdon:e.target.value}:null)}>
+    onChange={e=>changeOverride('bourdon',e.target.value||null)}>
     <option value="">Use source setting</option><option value="NONE">Off (what-if)</option><option value="TRANSLATION">Translation only (what-if)</option>
   </select></label>
+  <AmbientOverride key={job.importToken+':'+(reviewOverrides?.ambientC??'source')} value={reviewOverrides?.ambientC}
+   onApply={value=>changeOverride('ambientC',value)} />
   <p>Overrides do not change the source. A what-if run is not compared to the CAESAR result.</p>
   </details>}<EffectiveSettings {...{job,reviewOverrides,elbowConfig,caseReceipt}}/><Bm3BendSourceParams {...{job,onLocate,elbowConfig,onElbowConfig}}/></>;
+}
+function AmbientOverride({value,onApply}){
+ const [draft,setDraft]=useState(value??'');
+ const number=Number(draft);
+ const valid=draft!==''&&Number.isFinite(number)&&number>-273.15;
+ return <div className="space-y-1">
+  <label className="block">Ambient override (°C) <input data-testid="sa-reviewed-ambient" type="number" step="any" className="ws-input w-24"
+   value={draft} onChange={e=>setDraft(e.target.value)} /></label>
+  <div className="flex flex-wrap gap-2">
+   <button type="button" className="ws-btn ws-btn-sm" disabled={!valid||number===value} onClick={()=>onApply(number)}>Apply ambient override</button>
+   {value!=null&&<button type="button" className="ws-btn ws-btn-sm" onClick={()=>onApply(null)}>Restore source ambient</button>}
+  </div>
+  {draft!==''&&!valid&&<p role="alert">Enter a temperature above −273.15 °C.</p>}
+ </div>;
 }
 function EffectiveSettings({job,reviewOverrides,elbowConfig,caseReceipt}){
  const {project}=job;
@@ -46,7 +63,7 @@ function EffectiveSettings({job,reviewOverrides,elbowConfig,caseReceipt}){
  const bourdon=v=>v==='TRANSLATION'?'Translation only':v==='NONE'?'Off':'Not available';
  const pending=current?'Not reported':'Run a case';
  const rows=[
-  ['Ambient / installation temperature',temp(sourceAmbient),'No override',a?temp(a.ambientC):pending],
+  ['Ambient / installation temperature',temp(sourceAmbient),reviewOverrides?.ambientC!=null?temp(reviewOverrides.ambientC):'No override',a?temp(a.ambientC):pending],
   ['Bourdon',bourdon(project.bourdon),reviewOverrides?.bourdon?bourdon(reviewOverrides.bourdon):'No override',a?bourdon(a.bourdon):pending],
   ['Tangential friction stiffness','Not imported','No override','Not used by this solver path'],
   ['Case friction multiplier','Not imported','No override','No case multiplier; uses contact coefficients directly'],
@@ -131,7 +148,7 @@ function ReviewedComparison({rows,reference,reviewOverrides,onLocate}){
  const [show,setShow]=useState(true);
  const byId=new Map(rows.map(r=>[r.id,r]));
  if(!reference?.length)return <p>No compatible CAESAR component stress rows were found in this ACCDB.</p>;
- if(reviewOverrides?.bourdon!=null)return <p>CAESAR comparison hidden for this what-if run.</p>;
+ if(reviewOverrides?.bourdon!=null||reviewOverrides?.ambientC!=null)return <p>CAESAR comparison hidden for this what-if run.</p>;
  return <details open data-testid="sa-reviewed-comparison" className="space-y-2">
   <summary>Reviewed bend comparison</summary>
   <label><input type="checkbox" checked={show} onChange={e=>setShow(e.target.checked)}/> Show CAESAR values and difference</label>

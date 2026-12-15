@@ -90,3 +90,20 @@ test('Save and Open keep the cases; a file without cases opens with the same tem
   normalizeLoadCases({ install: { value: 'hot', unit: 'C' }, operating: { value: 100, unit: 'K' }, pressure: { value: 1, unit: 'kPa' } }, notes);
   assert.equal(notes.length, 2, 'bad temperatures and pressure each get a plain note');
 });
+
+test('28 C ambient survives a project reopen and changes the calculated thermal result', () => {
+  loadMockModel(store(), 'l-bend');
+  store().setLoadCases({ install: { value: 21, unit: 'C' }, operating: { value: 120, unit: 'C' } });
+  const before=JSON.stringify(useAppStore.getState().activeReportContext.result.results);
+  store().setLoadCases({install:{value:28,unit:'C'}});
+  near(store().params.installTemp_F,82.4,1e-9,'ambient in solver units');
+  near(store().params.deltaT_F,92*1.8,1e-9,'thermal delta');
+  assert.notEqual(JSON.stringify(useAppStore.getState().activeReportContext.result.results),before);
+  const parsed=parseCalc3DProject(JSON.stringify(buildCalc3DProject(store())));
+  store().setLoadCases({install:{value:21,unit:'C'}});
+  store().loadCalc3DProject(parsed);
+  assert.deepEqual(store().loadCases.install,{value:28,unit:'C'});
+  near(store().params.installTemp_F,82.4,1e-9,'reopened solver ambient');
+  store().setLoadCases({install:{value:-273.15,unit:'C'}});
+  assert.deepEqual(store().loadCases.install,{value:28,unit:'C'});
+});
