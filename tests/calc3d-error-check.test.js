@@ -124,3 +124,26 @@ test('import evidence survives Run deduplication and a worker diagnostic retains
   assert.equal(published[0].stage, 'Run');
   assert.deepEqual(published[0].findings[0].location, { kind: 'segment', id: 'AB' });
 });
+
+test('WT-01 S-14: a spring with no rate is an error for the frame methods and a warning for the screen', () => {
+  const state = model();
+  state.nodes.B = { pos: [2540, 0, 0], type: 'spring', supportType: 'spring', supportTag: 'S-06', spring_N_per_mm: null };
+  const screen = buildErrorCheck(state);
+  assert.equal(groupsFor(screen, 'SPRING_RATE_MISSING')[0].level, 'warning');
+  const frame = buildErrorCheck({ ...state, supportLoadMethod: 'LOAD_CASES_PCD' });
+  const [group] = groupsFor(frame, 'SPRING_RATE_MISSING');
+  assert.equal(group.level, 'error'); assert.match(group.findings[0].message, /S-06.*no rate.*rigid/);
+  state.nodes.B.spring_N_per_mm = 50;
+  assert.equal(groupsFor(buildErrorCheck({ ...state, supportLoadMethod: 'LOAD_CASES_PCD' }), 'SPRING_RATE_MISSING').length, 0);
+});
+
+test('WT-01 S-13: PCD load cases at 0 pressure while members declare one is a warning', () => {
+  const state = model();
+  state.segments = state.segments.map(s => ({ ...s, designPressure_barg: 15 }));
+  const pcd = { ...state, supportLoadMethod: 'LOAD_CASES_PCD' };
+  const [group] = groupsFor(buildErrorCheck(pcd), 'LOAD_CASE_PRESSURE_ZERO');
+  assert.equal(group.level, 'warning'); assert.match(group.findings[0].message, /0 pressure.*2 member\(s\).*15 barg/);
+  assert.equal(groupsFor(buildErrorCheck({ ...pcd, loadCases: { pressure: { value: 15, unit: 'barg' } } }), 'LOAD_CASE_PRESSURE_ZERO').length, 0);
+  assert.equal(groupsFor(buildErrorCheck({ ...pcd, loadCases: { pressure: { value: 0, unit: 'psig' }, useMemberProcess: true } }), 'LOAD_CASE_PRESSURE_ZERO').length, 0);
+  assert.equal(groupsFor(buildErrorCheck(state), 'LOAD_CASE_PRESSURE_ZERO').length, 0, 'the per-leg screen with no flange does not use the case pressure');
+});

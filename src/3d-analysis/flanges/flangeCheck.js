@@ -28,6 +28,7 @@ function caseResult(screen, { caseId, forces, G_mm, P_D, P_R, F_M }) {
  * @param {object} o sections {caseId: {segmentId: {axial_N, bending_Nmm, torsion_Nmm}}}; pressure_psi;
  *   temperature_F; settings (model/flangeCheck.js); defaultClass; catalog; screen; resolveRating
  */
+const PSI_PER_BAR = 14.503773773020923;
 export function checkFlanges(model, { sections = {}, pressure_psi = 0, temperature_F = null, settings = {}, defaultClass = 150, catalog, screen, resolveRating }) {
   const F_M = settings.F_M > 0 ? settings.F_M : 1;
   const rows = [];
@@ -37,21 +38,25 @@ export function checkFlanges(model, { sections = {}, pressure_psi = 0, temperatu
     const ratingClass = lineClass > 0 ? lineClass : defaultClass;
     const gasket = per.gasket || settings.gasket || DEFAULT_GASKET;
     const g = per.G_mm > 0 ? { G_mm: per.G_mm, source: 'typed for this flange' } : catalogGasketG(catalog, { nps, ratingClass, type: gasket });
-    const rating = flangeRating(resolveRating, { ratingClass, material: seg.pipe?.material, temperature_F, typed_psi: per.rating_psi });
+    // WT-01 S-13: a flange is rated at its own line's design pressure and temperature when the
+    // segment carries them; the run-wide case values are the fallback.
+    const op = seg.operating || {}, ownP = Number.isFinite(op.designPressure_barg) && op.designPressure_barg >= 0, ownT = Number.isFinite(op.designTemperature_C);
+    const P_D = ownP ? op.designPressure_barg * PSI_PER_BAR : pressure_psi, T_F = ownT ? (op.designTemperature_C * 9) / 5 + 32 : temperature_F;
+    const rating = flangeRating(resolveRating, { ratingClass, material: seg.pipe?.material, temperature_F: T_F, typed_psi: per.rating_psi });
     const cases = Object.entries(sections).filter(([, s]) => s?.[seg.id])
-      .map(([caseId, s]) => caseResult(screen, { caseId, forces: s[seg.id], G_mm: g.G_mm, P_D: pressure_psi, P_R: rating.ratingPsi, F_M }));
+      .map(([caseId, s]) => caseResult(screen, { caseId, forces: s[seg.id], G_mm: g.G_mm, P_D, P_R: rating.ratingPsi, F_M }));
     const missing = [];
     if (!(g.G_mm > 0)) missing.push(`G: ${g.missing}`);
     if (!(rating.ratingPsi > 0)) missing.push(`rating: ${rating.note}`);
     if (!cases.length) missing.push('forces: no solved case');
     const governing = cases.reduce((a, c) => (Number.isFinite(c.ratio) && (!a || c.ratio > a.ratio) ? c : a), null);
-    const ptRatio = rating.ratingPsi > 0 ? pressure_psi / rating.ratingPsi : null;
+    const ptRatio = rating.ratingPsi > 0 ? P_D / rating.ratingPsi : null;
     const exceeds = (governing?.ratio ?? 0) > 1 || (ptRatio ?? 0) > 1;
     rows.push({
       segmentId: seg.id, nps, ratingClass, classAssumed: !(lineClass > 0), gasket, gasketLabel: GASKET_LABELS[gasket],
       G_mm: g.G_mm ?? null, G_typed: per.G_mm > 0, gasketSource: g.source ?? null, gasketRule: g.rule ?? null,
       rating_psi: rating.ratingPsi, rating_typed: per.rating_psi > 0, ratingSource: rating.source ?? rating.ratingSource,
-      pressure_psi, ptRatio, cases, governing, missing, status: exceeds ? 'EXCEEDS' : missing.length ? 'NEEDS_INPUT' : 'WITHIN',
+      pressure_psi: P_D, pressureSource: ownP ? 'segment design pressure' : 'load-case pressure', temperature_F: T_F, temperatureSource: ownT ? 'segment design temperature' : 'load-case operating temperature', ptRatio, cases, governing, missing, status: exceeds ? 'EXCEEDS' : missing.length ? 'NEEDS_INPUT' : 'WITHIN',
     });
   }
   const worst = rows.reduce((a, r) => (Number.isFinite(r.governing?.ratio) && (!a || r.governing.ratio > a.governing.ratio) ? r : a), null);
