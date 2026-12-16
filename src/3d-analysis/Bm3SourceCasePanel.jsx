@@ -13,7 +13,7 @@ import {reviewedCaseExport} from './reviewedCaseExport.js';
 
 const labels={
  '1001-P':[[6,'L6 · SUS · W + P1 + H'],[4,'L4 · OPE · W + T1 + P1 + H'],[5,'L5 · OPE · W + T1 + P2 + H']],
- 'RELIEF-FLANGED':[[4,'L4 · SUS label · W + T2 + P1 + H'],[3,'L3 · OPE · W + T1 + P1 + H'],[6,'L6 · OPE · W + T2 + P1 + H'],[7,'L7 · nonthermal · W + P1']],
+ 'RELIEF-FLANGED':[[4,'L4 · SUS label · W + T2 + P1 + H'],[3,'L3 · OPE · W + T1 + P1 + H'],[6,'L6 · OPE · W + T2 + P1 + H'],[7,'L7 · OPE control · W + P1']],
  'INLET-SEPARATOR-SKID-C2':[[2,'L2 · SUS · W + P1'],[4,'L4 · SUS replay · W + P1'],[1,'L1 · OPE · W + T1 + P1'],[3,'L3 · OPE replay · W + T1 + P1']],
 };
 
@@ -256,23 +256,25 @@ function ReviewedComparison({rows,reference,whatIf,onLocate}){
   </details>}
  </details>;
 }
-function SustainedStressPanel({rows,onLocate}){
- if(!rows?.length)return null;
- const available=rows.filter(r=>!r.reason).length, fmt=v=>format(v,4);
- return <details data-testid="sa-bm3-sustained-stress" className="space-y-2">
-  <summary>Sustained Stress ({available} of {rows.length} sections calculated)</summary>
-  <p>Read-only recovery from solved loads and source geometry. Not a code compliance check.</p>
-  <div className="overflow-x-auto"><table><thead><tr><th>Source node</th><th>Physical section</th><th>Stress (MPa)</th><th>Calculation details</th></tr></thead>
-  <tbody>{rows.map(r=><tr key={r.id} data-testid="sa-bm3-sustained-row">
+function SectionStressPanel({rows,onLocate,operating}){
+ const type=operating?'operating':'sustained';
+ if(!rows?.length&&!operating)return null;
+ const available=rows?.filter(r=>!r.reason).length??0, fmt=v=>format(v,4);
+ return <details open={operating?true:undefined} data-testid={'sa-bm3-'+type+'-stress'} className="space-y-2">
+  <summary>{operating?'Operating Stress':'Sustained Stress'} ({available} of {rows?.length??0} sections calculated)</summary>
+  <p>{operating?operating.basis:'Read-only recovery from solved loads and source geometry. Not a code compliance check.'}</p>
+  {operating&&<p>{operating.reason??'Bend outlet tangents only. Other sections are not verified. No allowable or pass/fail is assigned.'}</p>}
+  {!!rows?.length&&<div className="overflow-x-auto"><table><thead><tr><th>Source node</th><th>Physical section</th><th>Stress (MPa)</th><th>Calculation details</th></tr></thead>
+  <tbody>{rows.map(r=><tr key={r.id} data-testid={'sa-bm3-'+type+'-row'}>
    <td><BendNode node={r.node} onLocate={onLocate}/></td><td>{r.station}</td><td>{r.reason?'Not scored':fmt(r.stressMPa)}</td>
    <td>{r.reason??<details><summary>Section, indices and loads</summary>
-    <p>Source corrosion allowance {fmt(r.corrosion)} mm · OD {fmt(r.section.od)} mm · nominal wall {fmt(r.section.nominalWall)} mm · remaining wall {fmt(r.section.effectiveWall)} mm</p>
+    <p>{operating?<>Source nominal wall used; corrosion allowance not deducted. Source allowance: {Number.isFinite(r.sourceCorrosionMm)?fmt(r.sourceCorrosionMm)+' mm':'not recorded'}</>:<>Source corrosion allowance {fmt(r.corrosion)} mm</>} · OD {fmt(r.section.od)} mm · nominal wall {fmt(r.section.nominalWall)} mm · remaining wall {fmt(r.section.effectiveWall)} mm</p>
     <p>Area {fmt(r.section.area)} mm² · section modulus {fmt(r.section.sectionModulus)} mm³</p>
     <p>Indices (in / out / torsion / axial): {r.indices.map(fmt).join(' / ')} · {r.factorBasis}</p>
     <p>Applied pressure {fmt(r.appliedPressureMPa)} MPa · pressure / axial / bending / torsion stress (MPa): {[r.pressureMPa,r.axialMPa,r.bendingMPa,r.torsionMPa].map(fmt).join(' / ')}</p>
     <p>Axial {fmt(r.axialN)} N · moments in / out / torsion (N·m): {[r.inPlaneNmm,r.outOfPlaneNmm,r.torsionNmm].map(v=>fmt(v/1000)).join(' / ')}</p>
     <p>Physical tangent (X/Y/Z): {r.tangent.map(fmt).join(' / ')}</p>
-   </details>}</td></tr>)}</tbody></table></div>
+   </details>}</td></tr>)}</tbody></table></div>}
  </details>;
 }
 
@@ -342,7 +344,8 @@ export function Bm3SourceCasePanel({job,onLocate,elbowConfig,reviewOverrides,emb
     </details>}
     <WeldoletSifPanel surfaces={display.weldoletSurfaces??[]} evidence={job.project.mechanicalInputs?.weldoletSifEvidence} compare={compare} setCompare={setCompare}/>
     {review&&<ReviewedComparison rows={display.sustainedStress?.declared??[]} reference={job.reference} whatIf={!!job.project.projectionOverride||bm3WhatIf(settings,reviewOverrides,selection)} onLocate={onLocate}/>}
-    <SustainedStressPanel rows={(compare?display.sustainedStress?.comparison:null)??display.sustainedStress?.declared} onLocate={onLocate}/>
+    <SectionStressPanel rows={(compare?display.sustainedStress?.comparison:null)??display.sustainedStress?.declared} onLocate={onLocate}/>
+    {display.operatingStress&&<SectionStressPanel operating={display.operatingStress} rows={display.operatingStress.rows} onLocate={onLocate}/>}
     </div>
     <div hidden={embedded&&view!=='factors'}>
     <details open={embedded||undefined} data-testid="sa-bm3-bend-factors">
