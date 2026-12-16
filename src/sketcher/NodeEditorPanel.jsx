@@ -3,6 +3,7 @@ import {SupportPortAttachment} from './SupportPortAttachment.jsx';
 import React from 'react';
 import {NodeCoordinateEditor} from './NodeCoordinateEditor.jsx';
 import {uxmlSourceKinds} from '../core/geometry/adapters/uxmlSupportEvidence.js';
+import {supportRows,supportRowsLabel,supportRowsUpdate} from './commands/supportRows.js';
 import {stagedSupportName} from './adapters/stagedSupportRecognition.js';
 import {SourceSupportAttachmentPanel} from './SourceSupportAttachmentPanel.jsx';
 import {connectionIndex} from './commands/connectionIndex.js';
@@ -168,6 +169,21 @@ export const NodeEditorPanel = () => {
                 ))}
               </select>
             </div>
+
+            {supportRows(node, projectUp) && (
+              <div className="space-y-1" data-testid="sketcher-support-rows">
+                <div className="text-[11px] text-slate-300" data-testid="sketcher-support-rows-label">{supportRowsLabel(supportRows(node, projectUp))}</div>
+                <div className="flex gap-3">
+                  {supportRows(node, projectUp).map((row) => (
+                    <label key={row.kind} className="flex items-center gap-1 text-[11px]" title={row.fromFile ? 'In the source file' : 'Not in the source file'}>
+                      <input type="checkbox" data-testid={'sketcher-support-row-' + row.kind.toLowerCase()} checked={row.on}
+                        onChange={(e) => { const next = supportRowsUpdate(node, row.kind, e.target.checked, projectUp); if (next) updateSupportField(next); }} />
+                      {row.label} ({row.direction}{row.gap_mm != null ? ', gap ' + row.gap_mm + ' mm' : ''})
+                    </label>
+                  ))}
+                </div>
+              </div>
+            )}
 
             <div className="grid grid-cols-[64px_1fr] items-center gap-2">
               <label className="ws-label">Friction</label>
