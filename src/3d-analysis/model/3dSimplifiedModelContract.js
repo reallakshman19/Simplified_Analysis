@@ -308,7 +308,14 @@ export function validate3DSimplifiedModelContract(model = {}) {
       });
     }
 
-    if (!(segment.pipe?.materialDensity_kg_m3 > 0)) {
+    if (String(segment.type || '').toUpperCase() === 'GASKET' && !(segment.pipe?.materialDensity_kg_m3 > 0)) {
+      diagnostics.push({
+        severity: 'info',
+        code: 'GASKET_MASS_NOT_COUNTED',
+        message: `Gasket ${segment.id} has no material density; its metal mass is not counted (a gasket is a few mm thick). Enter a density to include it.`,
+        data: { segmentId: segment.id },
+      });
+    } else if (!(segment.pipe?.materialDensity_kg_m3 > 0)) {
       diagnostics.push({
         severity: 'warn',
         code: 'MODEL_SEGMENT_MATERIAL_DENSITY_MISSING',

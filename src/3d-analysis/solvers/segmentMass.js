@@ -49,6 +49,8 @@ function componentMassKg(segment) {
 }
 
 /** Mass terms, the known part, and which terms are missing, for one segment. */
+export const gasketWithoutDensity = (segment) => String(segment?.type || '').toUpperCase() === 'GASKET' && !(segment?.pipe?.materialDensity_kg_m3 > 0);
+
 export function segmentMass(segment) {
   const source=segment.sourceProcess, named=source?.caesarRigidWeight;
   const verifiedNamed=['VALVE','FLANGE'].includes(segment.type)&&source?.format==='UXML'&&
@@ -61,7 +63,9 @@ export function segmentMass(segment) {
   // original bore for fluid, and entered OD with a 1.75 insulation multiplier.
   // A declared zero-weight generic rigid carries no gravity load.
   const masses = {
-    metalMass_kg: pipeMetalMassKg(segment),
+    // WT-01 R02: a gasket (a few mm thick) with no metal density is counted as weightless,
+    // never given a guessed density; the model check reports it as GASKET_MASS_NOT_COUNTED.
+    metalMass_kg: gasketWithoutDensity(segment)?0:pipeMetalMassKg(segment),
     fluidMass_kg: rigid&&body===0?0:fluidMassKg(segment),
     insulationMass_kg: rigid&&body===0?0:rigid&&Number.isFinite(insulation)?1.75*insulation:insulation,
     componentMass_kg: body,
