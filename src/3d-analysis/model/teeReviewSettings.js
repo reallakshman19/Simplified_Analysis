@@ -69,6 +69,15 @@ export function resolveTeeReview(rawSource,rawOverride){
 
 
 export const isReviewedWeldingTee=tee=>/^TABLE_(?:D300|1_1_SKETCH_2_1)_WELDING_TEE(?: |$)/u.test(tee?.source??'');
+// The projection's TABLE_D300 witness is a generated run-radius arm,
+// not an INPUT_OFFSETS record. Keep the recorded vector for provenance
+// and the reviewed offset editor, but do not use it as Appendix D geometry.
+export function bm3TeeForSelectedCode(tee,edition){
+ if(edition!=='B31_3_2018_APPENDIX_D'||!/^TABLE_D300_WELDING_TEE(?: |$)/u.test(tee?.source??''))return tee;
+ return {...tee,offsetMm:[0,0,0],reviewedCenterline:true,
+  spring_NmmPerRad:null,rotationalSprings_NmmPerRad:{},geometryBasis:'APPENDIX_D_NO_GENERATED_ARM'};
+}
+
 export function applyReviewedTee(tee,digest,raw){
  const edit=normalizeTeeReviewOverride(raw);
  if(!edit)return tee;

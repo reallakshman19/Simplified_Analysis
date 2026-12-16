@@ -1,7 +1,7 @@
 import test from 'node:test';
 import A from 'node:assert/strict';
 import {normalizeBm3ReviewProfile,bm3WhatIf} from '../src/3d-analysis/model/bm3ReviewSettings.js';
-import {applyReviewedTee} from '../src/3d-analysis/model/teeReviewSettings.js';
+import {applyReviewedTee,bm3TeeForSelectedCode} from '../src/3d-analysis/model/teeReviewSettings.js';
 import {branchEndGeometry,compileBranchEnd} from '../src/vendors/pcd/src/engine/frame/branchEndCondition.js';
 import {localStiffness3d} from '../src/vendors/pcd/src/engine/frame/stiffness3d.js';
 const digest='a'.repeat(64), tee={source:'TABLE_D300_WELDING_TEE / approved replay',nodeId:'N:120',branchId:'E18',end:'START',runIds:['E11','E12'],offsetMm:[100,0,0],referenceY:[0,1,0],spring_NmmPerRad:null,rotationalSprings_NmmPerRad:{RZ:8e8}};
@@ -16,3 +16,22 @@ test('zero offset needs explicit review, and preserves the spring for either bra
  A.throws(()=>applyReviewedTee(t,'b'.repeat(64),o),/does not match/);
 }});
 test('axis-specific RIGID edit leaves the original stiffness and offset untouched',()=>{const c=applyReviewedTee(tee,digest,{...edit,geometry:undefined,rotationByAxis:{RZ:{mode:'RIGID'}}});A.deepEqual(c.offsetMm,tee.offsetMm);A.deepEqual(c.rotationalSprings_NmmPerRad,{});A.equal(tee.rotationalSprings_NmmPerRad.RZ,8e8);});
+
+test('Appendix D suppresses only the generated arm; source evidence and review remain independent',()=>{
+ const edition='B31_3_2018_APPENDIX_D';
+ const assumed=bm3TeeForSelectedCode(tee,edition);
+ A.deepEqual(assumed.offsetMm,[0,0,0]);
+ A.deepEqual(assumed.rotationalSprings_NmmPerRad,{});
+ A.deepEqual(tee.offsetMm,[100,0,0]);
+ A.equal(g(assumed).length,1000);
+ const b31j={...tee,source:'TABLE_1_1_SKETCH_2_1_WELDING_TEE / projected'};
+ A.equal(bm3TeeForSelectedCode(b31j,'B31_3_2022_B31J_2017'),b31j);
+ const explicit={...tee,source:'Explicit source geometry'};
+ A.equal(bm3TeeForSelectedCode(explicit,edition),explicit);
+ const manual=applyReviewedTee(assumed,digest,{...edit,geometry:{mode:'OFFSET',vectorMm:[57.15,0,0]}});
+ A.equal(g(manual).offset,57.15);
+ A.deepEqual(manual.rotationalSprings_NmmPerRad,{});
+ const spring=applyReviewedTee(assumed,digest,{...edit,geometry:undefined,rotationByAxis:{RZ:{mode:'SPRING',stiffnessNmmPerRad:8e8}}});
+ A.equal(g(spring).offset,0);
+ A.equal(spring.rotationalSprings_NmmPerRad.RZ,8e8);
+});
