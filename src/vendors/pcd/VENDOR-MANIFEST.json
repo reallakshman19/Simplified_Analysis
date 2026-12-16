@@ -45,6 +45,12 @@
         "src/engine/props/bendFactors.js",
         "src/engine/frame/codeStress.js"
       ]
+    },
+    {
+      "reason": "Explicit reviewed centerline arm retains independent end rotational springs",
+      "files": [
+        "src/engine/frame/branchEndCondition.js"
+      ]
     }
   ],
   "upstreamRepo": "reallakshman19/PipeComponentData",
@@ -117,7 +123,7 @@
     "src/engine/frame/appliedMassProperties.js": "cc372b6abade09343f799878a9fc4d0a0456dd1f55c390e4c9d3eebb6884d9b8",
     "src/engine/frame/bourdonBendOpening.js": "76d7b1a2a05b0997c9e9db3b4253a8632d607ec74a5a34d797d58fe6cf1e9ce3",
     "src/engine/frame/bourdonPressureFreeState.js": "de291103acbb1fca8b3882257982c3571de518eb6d62d3b7e91e91065a001faa",
-    "src/engine/frame/branchEndCondition.js": "0729948ac177d62bfe2e85d30fe97900e72beb40b86e64a59acff928b09a71df",
+    "src/engine/frame/branchEndCondition.js": "f773ab2a95a00f83f37bb40293ab36366733ac36dea4c6f13b50190f0039311e",
     "src/engine/frame/caseExecution.js": "b6622892db0a42074176ecdbc0112580bd0b0ee343dbf26191bbf3a84bd35ddf",
     "src/engine/frame/circularCenterline.js": "de80ebd00d4636fec524646548f09c318321f5e3591a97c3a3e0c30e8064b0b6",
     "src/engine/frame/codeStress.js": "ad971ae5672b2d61b09ddf5350767c58ecbc2233aeb8294be64e875d0c9b6677",
@@ -261,5 +267,5 @@
     "src/validation/qualificationRouter.js": "24ed804695f64a1b2786b53d495faaad6354da66946743355f0b8b9b1007122f",
     "src/validation/ruleEngine.js": "309d57274fc06884219aed4bbdda0ee58f5b957596cb6f3f178fb871b4af1f76"
   },
-  "treeSha256": "dc7cccbf0072b658ed200136b1cec61b893aabb7bf192cde5e0389da628b6c19"
+  "treeSha256": "c7c2897aff4bdec7a4706e77de9dc3c3c265b52b78d5d2db4f40b4ba67d85bc6"
 }

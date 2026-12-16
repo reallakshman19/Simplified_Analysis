@@ -10,7 +10,7 @@ export function branchEndGeometry(member,delta){
  if(member.type!=='PIPE'||!['START','END'].includes(d.end)||!vec(d.offsetMm)||!vec(d.referenceY)||
    (d.spring_NmmPerRad!==null&&(!Number.isFinite(d.spring_NmmPerRad)||d.spring_NmmPerRad<=0)))throw Error(member.id+': invalid source tee end condition.');
  const axis=unit(delta),sign=d.end==='START'?1:-1,offset=sign*dot(d.offsetMm,axis);
- if(!(offset>0&&offset<Math.hypot(...delta)-1e-5)||Math.hypot(...cross(axis,d.offsetMm))>1e-6||
+ if(!((offset>0||d.reviewedCenterline===true&&offset===0)&&offset<Math.hypot(...delta)-1e-5)||Math.hypot(...cross(axis,d.offsetMm))>1e-6||
    Math.hypot(...cross(axis,d.referenceY))<1e-9)throw Error(member.id+': source tee offset or local spring axis does not fit the branch span.');
  return {d,base:d.end==='START'?0:6,offset:sign*offset,length:Math.hypot(...delta)-offset,planeNormal:cross(axis,d.referenceY)};
 }
