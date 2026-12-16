@@ -94,6 +94,14 @@ test('Reviewed result export separates what-if results and straight references f
  assert.equal(reviewedCaseExport(job,{...result,caseId:'BM3-L9'}),null);
 });
 
+test('Thermal sustained review only admits the qualified Appendix D scope',()=>{
+ const options={input:{role:'THERMAL_SUS_LABEL',geometry:{segments:[]}},frame:{results:{elementResults:{}}},
+  project:{edition:'B31_3_2018_APPENDIX_D',mechanicalInputs:{members:[]}},
+  bendFactors:[{owner:'BEND-1',node:'10'}]};
+ assert.equal(bm3SustainedReview(options)[0].id,'BEND-1');
+ assert.deepEqual(bm3SustainedReview({...options,input:{...options.input,role:'OPE'}}),[]);
+ assert.deepEqual(bm3SustainedReview({...options,project:{...options.project,edition:'B31_3_2022_B31J_2017'}}),[]);
+});
 test('Sustained override changes only the requested bend stress index on the same recovered actions',()=>{
  const b={owner:'BEND-4',caseSif:{category:'Sustained',inPlane:2,outOfPlane:1.5,slot:1}};
  const bend={id:'arc',startNodeId:'a',endNodeId:'b',meta:{elbow:{sourceElbowId:b.owner},pipe:{od_mm:100,wall_mm:5},sourceCorrosionMm:0,

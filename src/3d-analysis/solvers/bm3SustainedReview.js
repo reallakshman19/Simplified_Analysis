@@ -52,7 +52,8 @@ export function bm3SustainedBendBasis(edition,b,appliedPressure){
   sourceStationScope:true};
 }
 export function bm3SustainedReview({input,frame,project,bendFactors,comparison=false}){
- if(input.role!=='SUS'||frame.results.contactConverged===false)return [];
+ const thermalSustained=input.role==='THERMAL_SUS_LABEL'&&project.edition==='B31_3_2018_APPENDIX_D';
+ if((input.role!=='SUS'&&!thermalSustained)||frame.results.contactConverged===false)return [];
  const basis=project.mechanicalInputs, members=new Map(basis.members.map(m=>[m.id,m]));
  const segments=new Map(input.geometry.segments.map(s=>[s.id,s]));
  const byOwner=new Map();
@@ -89,6 +90,11 @@ export function bm3SustainedReview({input,frame,project,bendFactors,comparison=f
   const label=factor.label+(manual?' · explicit sustained index override':'');
   const insert=(key,station,tangent,element,end)=>rows.push(add({id:b.owner+'-'+key,node:b.node,station,
    factorBasis:label},elbow,{indices,tangent,plane:normal,element,end}));
+  // This reviewed thermal sustained basis is verified only at the bend outlet.
+  if(thermalSustained){
+   insert('end','Outlet tangent (thermal sustained case)',z,chain.at(-1),'END');
+   continue;
+  }
   const hasInlet=!factor.sourceStationScope||b.hasSourceInletStation;
   if(hasInlet)insert('start','Inlet tangent',a,chain[0],'START');
   else rows.push({id:b.owner+'-start',node:b.node,station:'Inlet tangent',reason:'Source does not identify the inlet tangent as a reporting station.'});
@@ -99,6 +105,7 @@ export function bm3SustainedReview({input,frame,project,bendFactors,comparison=f
   }else rows.push({id:b.owner+'-mid',node:b.node,station:'Arc midpoint',reason:'No solved end at a verified arc midpoint.'});
   insert('end','Outlet tangent',z,chain.at(-1),'END');
  }
+ if(thermalSustained)return rows;
  for(const w of basis.weldoletSifEvidence??[]){
   const review=weldoletSifReview(w,comparison), branch=routeAxis(members.get(w.branchId)), run=routeAxis(members.get(w.runIds[0]));
   const plane=run&&branch?unit(cross(run,branch)):null;
