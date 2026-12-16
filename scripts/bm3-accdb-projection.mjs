@@ -149,14 +149,18 @@ export async function convertBm3Accdb(bytes,lfeaCheckout,profileJson,reportBytes
    if(!job||!jobNames.some(name=>name.toUpperCase()===job.toUpperCase()))
      throw Error('The report job does not match the ACCDB control record.');
   }
-  const {model,override}=bm3ProjectionChoice(sourceModel,bm3BendEndEvidence(original),requested);
   const rawProfile=JSON.parse(profileJson);
-  const rawOnly=model.sourceReplay&&!rawProfile.thermal&&!rawProfile.includeRigidTeeLoad&&
+  const rawOnly=sourceModel.sourceReplay&&!rawProfile.thermal&&!rawProfile.includeRigidTeeLoad&&
     ['reducers','selectedHangers','prescribedZeroD1'].every(key=>rawProfile[key]===undefined);
+  // A reviewed reducer may be needed to build the source geometry; inspect
+  // bend ends only after the existing source-bound profile has been applied.
   const {source:src,thermalBasis,label}=rawOnly?{source:original,
-    thermalBasis:{installationTemperature:model.ambientC+273.15,meanCoefficientCurveByMaterial:{}},
+    thermalBasis:{installationTemperature:sourceModel.ambientC+273.15,meanCoefficientCurveByMaterial:{}},
     label:rawProfile.evidence}:readLfeaAccdbJobProfile(profileJson,original);
-  assert.equal(src.sha256,model.sha);
+  assert.equal(src.sha256,sourceModel.sha);
+  if(!src.sourceBundle)throw Error('BM3 source geometry is unavailable: '+(src.geometryError?.message??src.geometryError??'no usable geometry'));
+  const bendEvidence=bm3BendEndEvidence(src);
+  const {model,override}=bm3ProjectionChoice(sourceModel,bendEvidence,requested);
   assert.ok(Object.keys(src.tables).every(k=>k.startsWith('INPUT_')),'Result tables must never enter SA import.');
   const intake=createLfeaAccdbIntake(src,{requestedCaseIds:['IXP-W']});
   const authority={editionProfileId:model.edition,sourceId:override?.edition?'SA_BM3_EXPLICIT_WHAT_IF_EDITION':'SA_BM3_CAESAR_OUT_JOB_EDITION',sourceRevision:model.sha};
@@ -190,7 +194,6 @@ export async function convertBm3Accdb(bytes,lfeaCheckout,profileJson,reportBytes
   mechanicalInputs.tees.push(...weldolets.tees);
   mechanicalInputs.unmodeledWeldolets=weldolets.unmodeled;
   mechanicalInputs.weldoletSifEvidence=weldolets.sifEvidence;
-  const bendEvidence=bm3BendEndEvidence(src);
   assert.equal(bendEvidence.size,mechanicalInputs.bends.length,'BM3 bend declaration coverage changed.');
   const elementByBend=new Map(src.sourceBundle.elementRecords.map(el=>['BEND-'+el.accdbElementId,el]));
   const unitsRow=src.tables.INPUT_UNITS.rows[0];
