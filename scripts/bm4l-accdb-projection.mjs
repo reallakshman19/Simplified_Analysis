@@ -52,7 +52,10 @@ export function projectAccdbSource({src,sp,accdbRestraintTypeCorrespondence,job=
    }
    entries.push({id,type,bore:null,rawAttributes,derived,anchorIds});
   };
-  const modifiers=[], attached=[];
+  const modifiers=[], attached=[], reducerDetails=[];
+  const originalReducers=new Map((job?.originalReducerRows??[]).map(r=>[r.RED_PTR,r]));
+  const sourceLengthMm=src.sourceBundle.unitSystem.rawToSi.length*1000;
+  const sourceMm=v=>Number.isFinite(v)&&v>0?v*sourceLengthMm:null;
   for(const seg of geom.segments){
    const acc=originals.get(seg.meta.sourceElementId),a=seg.meta.analysis;
    assert.ok(acc,seg.id);
@@ -69,6 +72,17 @@ export function projectAccdbSource({src,sp,accdbRestraintTypeCorrespondence,job=
     Object.assign(physical,{directedReducer:{version:1,source:'CAESAR_ACCDB',from:seg.startNodeId,to:seg.endNodeId,
       outletOdMm:outlet.toOuterDiameter*1e3,outletWallMm:outlet.toWallThickness*1e3,sourceOutletWallMm:r.THICKNESS2,
       wallBasis:r.THICKNESS2>0?'DECLARED':'UNIQUE_MATCHING_DOWNSTREAM'}});
+   }
+   if(red&&job){
+    const inlet=sourceRows.get(String(acc.accdbElementId)), raw=originalReducers.get(inlet?.REDUCER_PTR);
+    const original={inletOdMm:sourceMm(inlet?.DIAMETER),inletWallMm:sourceMm(inlet?.WALL_THICK),
+      outletOdMm:sourceMm(raw?.DIAMETER2),outletWallMm:sourceMm(raw?.THICKNESS2)};
+    const recorded={inletOdMm:physical.odMm,inletWallMm:physical.wallThicknessMm,
+      outletOdMm:physical.directedReducer.outletOdMm,outletWallMm:physical.directedReducer.outletWallMm};
+    const basis={inletOdMm:original.inletOdMm===null?'UNRESOLVED':'ACCDB',inletWallMm:original.inletWallMm===null?'UNRESOLVED':'ACCDB',
+      outletOdMm:original.outletOdMm!==null?'ACCDB':sourceMm(red.rawAttributes.DIAMETER2)!==null?'PROFILE':'UNRESOLVED',
+      outletWallMm:original.outletWallMm!==null?'ACCDB':sourceMm(red.rawAttributes.THICKNESS2)!==null?'PROFILE':'DOWNSTREAM'};
+    reducerDetails.push({id:'E'+acc.accdbElementId,from:'N:'+seg.startNodeId,to:'N:'+seg.endNodeId,original,recorded,basis});
    }
    if(type==='FLANGE'&&!a.rigid)type='PIPE';
    const data={'ACCDB-SOURCE-RECORD':JSON.stringify(acc),'ACCDB-NODE-I':seg.startNodeId,'ACCDB-NODE-J':seg.endNodeId,
@@ -169,7 +183,7 @@ export function projectAccdbSource({src,sp,accdbRestraintTypeCorrespondence,job=
   assert.equal(supportRetained,src.tables.INPUT_RESTRAINTS.rows.length+(job?.supports.length??0));
   const digest=x=>createHash('sha256').update(x).digest('hex');
   const tables=Object.fromEntries(Object.entries(src.tables).map(([k,v])=>[k,v.rows.length]));
-  const summary={schema:job?'bm3-accdb-uxml-audit/v1':'bm4l-accdb-uxml-audit/v1',...(job?{project:job.summary}:{}),accdbSha256:src.sha256,uxmlSha256:digest(uxml),frame:'(X,-Z,Y) mm; positive Z up',tables,
+  const summary={schema:job?'bm3-accdb-uxml-audit/v1':'bm4l-accdb-uxml-audit/v1',...(job?{project:{...job.summary,reducers:reducerDetails}}:{}),accdbSha256:src.sha256,uxmlSha256:digest(uxml),frame:'(X,-Z,Y) mm; positive Z up',tables,
    sourceNodes:geom.nodes.length,routeSourceNodes:activeNodes.size,detachedSupportStations:sketch.sourceModel.records.filter(r=>r.type==='SUPPORT'&&!r.entityIds.length).map(r=>r.id),sourceElements:geom.segments.length,sourceReducers:attached.filter(a=>a.type==='REDUCER-CONCENTRIC').length,
    sourceBendRows:src.tables.INPUT_BENDS.rows.length,projectedBends:modifiers.length,restraintStations:restraintRows.size,restraintRows:supportRetained,
    uxmlComponents:entries.length,uxmlAnchors:anchors.length,sketchSegments:sketch.segments.length,sketchNodes:Object.keys(sketch.nodes).length,omissions,splits,
