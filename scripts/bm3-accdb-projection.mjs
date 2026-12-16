@@ -242,5 +242,5 @@ export async function convertBm3Accdb(bytes,lfeaCheckout,profileJson,reportBytes
     ...(override?{projectionOverride:override,sourceEdition:sourceModel.edition}:{}),
     mechanicalInputs};
   return projectAccdbSource({src,sp:pre.preparation.sourcePreparation,accdbRestraintTypeCorrespondence,
-    job:{summary,supports,mapRestraint:(label,raw)=>bm3RestraintEvidence(label,raw,units,isCaesarUnsetSentinel)}});
+    job:{summary,supports,originalReducerRows:original.tables.INPUT_REDUCERS?.rows??[],mapRestraint:(label,raw)=>bm3RestraintEvidence(label,raw,units,isCaesarUnsetSentinel)}});
 }

@@ -1,4 +1,5 @@
 import {build3DSimplifiedModelContract} from '../model/3dSimplifiedModelContract.js';
+import {applyBm3ReducerOverrides} from '../model/bm3ReducerReview.js';
 import {loadCaseInput} from './pcdLoadCases.js';
 import {preparePcdComponentMesh,runPcdSolver} from '../../core/pcd/pcdApi.js';
 
@@ -127,7 +128,8 @@ export function prepareBm3NativeCase(graph,project,caseNumber,expectedDigest,elb
  for(const id of teeEdits.keys())if(!tees.has(id))throw Error('Reviewed tee is not present in the source: '+id);
  const reviewedTeeReceipt=[];
  const nodeLoadTerms=[];
- const geometry={...built.geometry,segments:built.geometry.segments.map(s=>{
+ const reducerReview=applyBm3ReducerOverrides(built.geometry,project.reducers??[],overrides.reducerOverrides??[],expectedDigest,project.jobProfileSha256);
+ const geometry={...reducerReview.geometry,segments:reducerReview.geometry.segments.map(s=>{
    const arc=s.meta.elbow?.sourceElbowId, bend=arc?bends.get(arc):null;
    const member=members.get(arc?'E'+arc.replace(/^BEND-/u,''):s.id);
    if(!member||arc&&!bend)throw Error('BM3 member authority missing at '+s.id);
@@ -163,7 +165,7 @@ export function prepareBm3NativeCase(graph,project,caseNumber,expectedDigest,elb
  const mesh=preparePcdComponentMesh(geometry,built.baseSettings);
  const support=bindSupports(graph,mesh.geometry,basis,withHangers);
  if(reviewedTeeReceipt.length!==teeEdits.size)throw Error('Reviewed tee did not reach the solver model.');
- return {model,geometry,support,built,role,installF,reviewedTeeReceipt,appliedFrictionMultiplier:overrides.frictionMultipliers?.[caseNumber]??null,caseId:'BM3-L'+caseNumber,baseSettings:{...built.baseSettings,
+ return {model,geometry,support,built,reducerReceipt:reducerReview.applied,role,installF,reviewedTeeReceipt,appliedFrictionMultiplier:overrides.frictionMultipliers?.[caseNumber]??null,caseId:'BM3-L'+caseNumber,baseSettings:{...built.baseSettings,
     ...(bourdon!=='NONE'?{bourdonMode:bourdon}:{}),nodeOverrides:support.nodeOverrides,...bm3ContactSettings(support.contacts,caseNumber,overrides),nodeLoadTerms,thermalEnabled:tempSlot>0,elasticResidualTolerance:1e-5}};
 }
 export function solveBm3NativeCase(input){
@@ -244,6 +246,7 @@ export async function runBm3SourceCaseReport({payload,project,caseNumber,expecte
   s.active&&s.frictionLimitN>0&&s.tangentialStiffnessNPerMm===kt).length;
  const effectiveSettings={
   ...(input.reviewedTeeReceipt.length?{reviewedTees:input.reviewedTeeReceipt}:{}),
+  ...(input.reducerReceipt.length?{reducers:input.reducerReceipt}:{}),
   ambientC:(input.installF-32)*5/9,
   bourdon:input.baseSettings.bourdonMode??'NONE',
   contacts:input.baseSettings.contacts.length,
