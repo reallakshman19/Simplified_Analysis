@@ -309,6 +309,26 @@ export function uxmlToCanonical(text, { verticalAxis = 'Z', graph: parsedGraph }
     }
   }
   inheritInlineSections(segments, byId, notes);
+  // WT-01 R02: a tee's branch stub and an olet carry their branch length (BRLEN) from the
+  // file, and the stub takes the branch size; before, the stub had the run size and no BRLEN,
+  // so the branch screen reported BRLEN_REQUIRED (or matched a wrong same-size tee).
+  for (const s of segments) {
+    const comp = byId.get(s.sourceComponentId); if (!comp) continue;
+    const ctype = String(comp.type || '').toUpperCase(), g = comp.derived?.engineeringGeometry || {}, raw = comp.rawAttributes || {};
+    const a = nodes.find((n) => n.id === s.startNodeId)?.p, b = nodes.find((n) => n.id === s.endNodeId)?.p;
+    if (ctype === 'TEE') {
+      const bp = points.get(comp.id)?.BP;
+      if (!bp || !a || !b || (dist(a, bp) > TOL_MM && dist(b, bp) > TOL_MM)) continue;
+      const brlen = Number(raw.BRANCH_LENGTH);
+      if (brlen > 0) s.meta.brlen_mm = brlen;
+      if (Number(g.branchOdMm) > 0) { s.meta.od_mm = Number(g.branchOdMm); s.meta.branchStub = true; }
+      if (Number(g.branchWallThicknessMm) > 0) { s.meta.wall_mm = Number(g.branchWallThicknessMm); s.thickness = s.meta.wall_mm; }
+    } else if (OLETS.has(ctype)) {
+      const face = Number(g.equipmentJoint?.faceDistanceMm);
+      const brlen = face > 0 ? face : a && b ? dist(a, b) : 0;
+      if (brlen > 0) s.meta.brlen_mm = Math.round(brlen * 100) / 100;
+    }
+  }
   const pieceCounts=new Map();
   for(const s of segments)pieceCounts.set(s.sourceComponentId,(pieceCounts.get(s.sourceComponentId)??0)+1);
   const sourceNodes=new Map(nodes.map(n=>[n.id,n.p]));
