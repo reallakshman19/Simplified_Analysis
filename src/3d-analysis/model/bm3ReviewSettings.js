@@ -1,3 +1,4 @@
+import {normalizeReducerOverrides} from './bm3ReducerReview.js';
 import {normalizeTangentialStiffness} from './loadCases.js';
 import {normalizeTeeReviewOverride} from './teeReviewSettings.js';
 import {BOURDON_MODES} from './sourceMechanics.js';
@@ -12,6 +13,10 @@ export const BM3_BEND_FIELDS=Object.freeze(['k','sustainedInPlane','sustainedOut
 export function normalizeBm3Overrides(raw,notes=[]){
  const out={};
  if(!record(raw))return out;
+ if(raw.reducerOverrides!=null){
+  try{const reducers=normalizeReducerOverrides(raw.reducerOverrides);if(reducers.length)out.reducerOverrides=reducers;}
+  catch(error){notes.push(error.message);}
+ }
  if(raw.ambientC!=null){
   if(Number.isFinite(raw.ambientC)&&raw.ambientC>-273.15)out.ambientC=raw.ambientC;
   else notes.push('Invalid reviewed-case ambient temperature; source temperature kept.');
@@ -89,5 +94,5 @@ export function normalizeBm3ReviewProfile(raw,notes=[]){
 
 export function bm3WhatIf(elbow,mechanics,caseNumber){
  return (elbow?.pressure!=null&&elbow.pressure!=='RECORDED')||mechanics?.ambientC!=null||mechanics?.bourdon!=null
-  ||mechanics?.tangentialStiffnessNPerMm!=null||mechanics?.frictionMultipliers?.[caseNumber]!=null||(mechanics?.teeOverrides?.length??0)>0||Object.keys(mechanics?.bendFactors?.[caseNumber]??{}).length>0;
+  ||mechanics?.tangentialStiffnessNPerMm!=null||mechanics?.frictionMultipliers?.[caseNumber]!=null||(mechanics?.teeOverrides?.length??0)>0||(mechanics?.reducerOverrides?.length??0)>0||Object.keys(mechanics?.bendFactors?.[caseNumber]??{}).length>0;
 }

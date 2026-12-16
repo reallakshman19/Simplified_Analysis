@@ -1,3 +1,4 @@
+import {Bm3ReducerParams} from './Bm3ReducerParams.jsx';
 import {bm3WhatIf,validBm3Multiplier,validBm3BendFactor} from './model/bm3ReviewSettings.js';
 import {bm3CaseSif,bm3CaseRole} from './solvers/bm3NativeCase.js';
 import {bm3SustainedBendBasis} from './solvers/bm3SustainedReview.js';
@@ -77,7 +78,7 @@ export function Bm3BendParams({job,onLocate,elbowConfig,onElbowConfig,reviewOver
     valid={validBm3Multiplier} onApply={v=>changeFriction(id,v)}/>;
   })}
   <p>Overrides leave the source intact. Save the 3D Calc project to keep them; reopen and reimport the matching original ACCDB to reuse them. A what-if run is not compared to CAESAR.</p>
-  </details><EffectiveSettings {...{job,reviewOverrides,elbowConfig,caseReceipt}}/><Bm3BendSourceParams {...{job,onLocate,elbowConfig,onElbowConfig}}/><ExplicitBendParams {...{job,onLocate,reviewOverrides,changeFactor}}/><Bm3TeeParams {...{job,reviewOverrides,onReviewOverrides}}/></>;
+  </details><EffectiveSettings {...{job,reviewOverrides,elbowConfig,caseReceipt}}/><Bm3ReducerParams {...{job,reviewOverrides,changeOverride}} caseReceipt={caseReceipt?.importToken===job.importToken&&caseReceipt?.settingsKey===JSON.stringify([elbowConfig?.mode==='CUSTOM'?elbowConfig.overrides?.[caseReceipt?.caseNumber]??null:null,reviewOverrides??null,project.projectionOverride??null])?caseReceipt:null}/><Bm3BendSourceParams {...{job,onLocate,elbowConfig,onElbowConfig}}/><ExplicitBendParams {...{job,onLocate,reviewOverrides,changeFactor}}/><Bm3TeeParams {...{job,reviewOverrides,onReviewOverrides}}/></>;
 }
 function ExplicitBendParams({job,onLocate,reviewOverrides,changeFactor}){
  const project=job.project,cases=casesFor(project);
