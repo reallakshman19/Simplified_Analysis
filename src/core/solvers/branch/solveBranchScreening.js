@@ -68,7 +68,8 @@ function resolveBranchComponentData(branchDetail, payload) {
   const headerSegment = segments.find((s) => s.id === headerSegmentId);
   const branchSegment = segments.find((s) => s.id === branchSegmentId);
 
-  const branchSegBrlen = readDirectBRLEN(branchSegment) ?? readDirectBRLEN(branchSegment?.properties);
+  // 3D Calc keeps the Sketcher's segment properties (WT-01 R02: UXML tee stubs and olets carry brlen_mm) in rawProperties.
+  const branchSegBrlen = readDirectBRLEN(branchSegment) ?? readDirectBRLEN(branchSegment?.properties) ?? readDirectBRLEN(branchSegment?.rawProperties);
   if (branchSegBrlen !== null) {
     return { source: branchSegment?.propertySource || 'segment-properties', brlen_in: branchSegBrlen, status: 'USER_DEFINED', componentData: null };
   }
