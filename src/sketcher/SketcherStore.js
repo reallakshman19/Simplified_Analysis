@@ -3,6 +3,7 @@ import {createNativeFileActions} from './adapters/createNativeFileActions.js';
 import {createMasterDbActions} from './commands/createMasterDbActions.js';
 import {recordNodeChanges} from './commands/nodeChanges.js';
 import {updateSegmentTransaction} from './commands/segmentTransactions.js';
+import {bulkSegmentEditTransaction} from './commands/bulkSegmentEdit.js';
 import {fillProcessFromFileTransaction} from './commands/fileProcessFill.js';
 import {createHistoryActions} from './commands/createHistoryActions.js';
 import {appendHistory,normalizeHistoryLimit} from './commands/historyRetention.js';
@@ -159,6 +160,12 @@ export const useSketchStore = create((set, get) => ({
       const next=updateSegmentTransaction(get(),id,updates);
       if(!next)return false;
       set(next);return true;
+  },
+  /** WT-01 SP-07: set one field on several segments (Temp, Press, material, schedule, insulation); one undo step. */
+  updateSegmentsBulk: (ids, field, value) => {
+      const result=bulkSegmentEditTransaction(get(),ids,field,value);
+      if(!result)return 0;
+      set(result.patch);return result.count;
   },
   fillProcessFromFile: (options = {}) => {
       const result=fillProcessFromFileTransaction(get(),options);

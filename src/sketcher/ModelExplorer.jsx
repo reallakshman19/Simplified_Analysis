@@ -12,7 +12,7 @@ export function ModelExplorer({scope,onSelect,onIsolate,onShowAll}){
   const pageSize=20, pageCount=Math.max(1,Math.ceil(filtered.length/pageSize)),current=Math.min(page,pageCount-1);
   return <section className="h-full flex flex-col min-h-0 gap-2 p-2 text-xs text-slate-200" aria-label="Model explorer">
     <div className="font-semibold text-sm">Model explorer</div>
-    <div data-testid="sketcher-branch-count">{index.size} source branches · {segments.length} segments</div>
+    <div data-testid="sketcher-branch-count">{index.size} {[...index.keys()].every(k=>k.startsWith("line:"))&&index.size?"lines":"source branches"} · {segments.length} segments</div>
     <SourceSupportReview/>
     <SourceReferenceReview/>
     <input aria-label="Search branches" className="ws-input w-full" placeholder="Branch ID or name" value={query} onChange={e=>{setQuery(e.target.value);setPage(0);}}/>

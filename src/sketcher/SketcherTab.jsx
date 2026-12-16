@@ -15,6 +15,7 @@ import { ErrorBoundary } from '../components/ErrorBoundary';
 import { Box, ChevronDown, ChevronUp, Sliders } from 'lucide-react';
 import NodeEditorPanel from './NodeEditorPanel';
 import SegmentEditorPanel from './SegmentEditorPanel';
+import BulkSegmentEditor from './BulkSegmentEditor.jsx';
 import TopologyDiagnosticsPanel from './TopologyDiagnosticsPanel';
 import { SketcherToolbar } from './SketcherToolbar';
 import { SketchViewportCamera } from './viewport/SketchViewportCamera';
@@ -272,6 +273,7 @@ export const SketcherTab = () => {
                 <div className="flex-1 min-h-0 overflow-y-auto p-3 space-y-3 custom-scrollbar">
                     {hasSelection&&<div className="ws-card p-2 space-y-1 text-xs"><div className="font-semibold text-slate-200">Selection editing</div><GroupTranslationPanel/></div>}
                     <NodeEditorPanel />
+                    <BulkSegmentEditor />
                     <SegmentEditorPanel />
                     <CataloguePanel/>
                     {!hasSelection && (

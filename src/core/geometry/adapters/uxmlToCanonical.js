@@ -302,7 +302,9 @@ export function uxmlToCanonical(text, { verticalAxis = 'Z', graph: parsedGraph }
       segments.push({
         id: count ? `${comp.id}.${count + 1}` : comp.id, type, startNodeId: n1.id, endNodeId: n2.id,
         diameter: s.dn_mm, thickness: s.wall_mm, material: s.material || undefined, sourceComponentId: comp.id,
-        meta: { nps: s.nps, schedule: s.schedule, od_mm: s.od_mm, wall_mm: s.wall_mm, dn_mm: s.dn_mm, source: 'uxml', weight_kg: Number(comp.rawAttributes?.WEIGHT) || null },
+        meta: { nps: s.nps, schedule: s.schedule, od_mm: s.od_mm, wall_mm: s.wall_mm, dn_mm: s.dn_mm, source: 'uxml', weight_kg: Number(comp.rawAttributes?.WEIGHT) || null,
+          // WT-01 SP-07: the line each piece belongs to; the Sketcher groups pieces by it.
+          ...((comp.pipelineRef ?? pc.comp.pipelineRef) ? { pipelineRef: String(comp.pipelineRef ?? pc.comp.pipelineRef) } : {}) },
       });
     }
   }
