@@ -33,6 +33,7 @@ const RULES = {
   FRAME_PIPE_SECTION_INVALID: [SECTION, 'Invalid frame section', 'Verify the outside diameter and wall used by the frame. Review the member dimensions and any enabled Weight Defaults.'],
   MODEL_SEGMENT_WALL_THICKNESS_MISSING: [SECTION, 'Missing wall thickness', 'Confirm the wall thickness against the line specification.'],
   MODEL_SEGMENT_MATERIAL_UNSPECIFIED: [SECTION, 'Material unspecified', 'Assign the documented material grade for the member.'],
+  GASKET_MASS_NOT_COUNTED: [SECTION, 'Gasket weight not counted', 'A gasket with no material density is treated as weightless. Enter its density to include it.'],
   MODEL_SEGMENT_MATERIAL_DENSITY_MISSING: [SECTION, 'Material density unspecified', 'Enter the material density, or verify the density supplied by Weight Defaults for support loads.'],
   MODEL_SEGMENT_FLUID_DENSITY_MISSING: [LOADS, 'Fluid density unspecified', 'Enter the case fluid density, including an explicit zero for an empty line, or verify the configured weight default.'],
   NO_ANALYSIS_RESTRAINTS: [SUPPORT, 'No analysis restraints', 'Assign restraints using the actual support functions and directions for the system.'],
