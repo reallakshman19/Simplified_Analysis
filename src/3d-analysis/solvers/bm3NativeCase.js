@@ -253,7 +253,12 @@ export async function runBm3SourceCaseReport({payload,project,caseNumber,expecte
   activeFrictionStiffnessContacts,
   frictionalContacts:input.baseSettings.contacts.filter(c=>c.frictionCoefficient>0).length,
  };
- return {caseId:input.caseId,effectiveSettings,residual,weldoletSurfaces,unmodeledWeldolets:project.mechanicalInputs.unmodeledWeldolets??[],bendFactors,sustainedStress,rows:Object.entries(input.support.native).map(([station,id])=>{
+ const translations=Object.keys(graph.nodes).flatMap(node=>{
+  if(!/^N:[1-9]\d*$/u.test(node))return [];
+  const value=frame.results.nodeResults[input.support.native[node.slice(2)]??node]?.displacement?.slice(0,3);
+  return value?.length===3&&value.every(Number.isFinite)?[{id:node.slice(2),value}]:[];
+ });
+ return {caseId:input.caseId,effectiveSettings,residual,translations,weldoletSurfaces,unmodeledWeldolets:project.mechanicalInputs.unmodeledWeldolets??[],bendFactors,sustainedStress,rows:Object.entries(input.support.native).map(([station,id])=>{
   const r=frame.results.nodeResults[id]?.reaction;
   if(r?.length!==6||r.some(n=>!Number.isFinite(n)))throw Error('No valid reaction at '+station);
   const p=input.support.preload[station];

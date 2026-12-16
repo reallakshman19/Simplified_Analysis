@@ -239,7 +239,7 @@ export const AnalysisTab = () => {
     reprojectionTicket.current++;
     setBm3Variant(null);setReprojectionBusy(false);setReprojectionError(null);
     setBm3Upload(conversion?.schema==='bm3-accdb-uxml-audit/v1'&&initial.verticalAxis==='Z'
-      ?{snapshot:useAnalysisStore.getState().sourceImportSnapshot,job:{payload,project:conversion.project,expectedDigest:conversion.accdbSha256,importToken:token,sourceFiles:conversion.sourceFiles,reference:conversion.reference,uxmlSha256:conversion.uxmlSha256}}:null);
+      ?{snapshot:useAnalysisStore.getState().sourceImportSnapshot,job:{payload,project:conversion.project,expectedDigest:conversion.accdbSha256,importToken:token,sourceFiles:conversion.sourceFiles,reference:conversion.reference,referenceOutputs:conversion.referenceOutputs,uxmlSha256:conversion.uxmlSha256}}:null);
     const matchingProfile=conversion?.schema==='bm3-accdb-uxml-audit/v1'&&savedBm3Profile?.digest===conversion.accdbSha256?savedBm3Profile:null;
     setReviewOverrides(matchingProfile?.mechanics??null);
     if(matchingProfile)setBm3ElbowConfig(matchingProfile.elbows);

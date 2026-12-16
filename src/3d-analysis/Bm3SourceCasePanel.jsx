@@ -1,3 +1,5 @@
+import {ReviewedCaseCoverage} from './ReviewedCaseCoverage.jsx';
+import {reviewedCaseCoverage} from './reviewedCaseCoverage.js';
 import {bm3WhatIf,validBm3Multiplier,validBm3BendFactor} from './model/bm3ReviewSettings.js';
 import {bm3CaseSif,bm3CaseRole} from './solvers/bm3NativeCase.js';
 import {bm3SustainedBendBasis} from './solvers/bm3SustainedReview.js';
@@ -237,8 +239,8 @@ function WeldoletSifPanel({surfaces,evidence,compare,setCompare}){
 function ReviewedComparison({rows,reference,whatIf,onLocate}){
  const [show,setShow]=useState(true);
  const byId=new Map(rows.map(r=>[r.id,r]));
- if(!reference?.length)return <p>No compatible CAESAR component stress rows were found in this ACCDB.</p>;
  if(whatIf)return <p>CAESAR comparison hidden for this what-if run.</p>;
+ if(!reference?.length)return <p>No compatible CAESAR component stress rows were found in this ACCDB.</p>;
  return <details open data-testid="sa-reviewed-comparison" className="space-y-2">
   <summary>Reviewed bend comparison</summary>
   <label><input type="checkbox" checked={show} onChange={e=>setShow(e.target.checked)}/> Show CAESAR values and difference</label>
@@ -287,7 +289,8 @@ export function Bm3SourceCasePanel({job,onLocate,elbowConfig,reviewOverrides,emb
  const run=async()=>{
   setDisplay(null);onCaseReceipt?.(null);setBusy(true);
   try {
-   const data=await runner.start('bm3-accdb-source-case',{...job,caseNumber:selection,elbowSettings:settings,reviewOverrides});
+   const {payload,project,expectedDigest}=job;
+   const data=await runner.start('bm3-accdb-source-case',{payload,project,expectedDigest,caseNumber:selection,elbowSettings:settings,reviewOverrides});
    setDisplay({...data,settingsKey});
    if(data.effectiveSettings)onCaseReceipt?.({effectiveSettings:data.effectiveSettings,caseId:data.caseId,caseNumber:selection,importToken:job.importToken,settingsKey});
   }
@@ -317,10 +320,11 @@ export function Bm3SourceCasePanel({job,onLocate,elbowConfig,reviewOverrides,emb
     <p>{display.caseId} · {display.rows.length} support stations · equilibrium residual {display.residual.toExponential(3)} N</p>
     {embedded&&review&&<button type="button" className="ws-btn ws-btn-sm" onClick={exportResults}>Download reviewed results (JSON)</button>}
     {embedded&&<div className="flex flex-wrap gap-1 py-2" role="group" aria-label="Reviewed case views">
-     {[['supports','Support loads'],['stress','Stress & comparison'],['factors','K & SIF']].map(([id,label])=>
+     {[['supports','Support loads'],['stress','Stress & comparison'],['factors','K & SIF'],...(review?[['coverage','Coverage']]:[])].map(([id,label])=>
       <button type="button" key={id} aria-pressed={view===id}
        className={'ws-btn ws-btn-sm '+(view===id?'ws-btn-primary':'')} onClick={()=>setView(id)}>{label}</button>)}
     </div>}
+    {embedded&&review&&view==='coverage'&&<ReviewedCaseCoverage coverage={reviewedCaseCoverage(job,display,reviewOverrides,settings)}/>}
     <div hidden={embedded&&view!=='supports'} className="overflow-x-auto">
     <table><thead><tr><th>Source node</th><th>Force X/Y/Z (N)</th><th>Moment X/Y/Z (N·m)</th></tr></thead><tbody>
     {display.rows.map(r=><tr key={r.station}><td>{r.station}</td><td>{cell(r.force)}</td><td>{cell(r.moment)}</td></tr>)}
