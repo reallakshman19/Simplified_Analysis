@@ -59,6 +59,7 @@ export function Bm3BendParams({job,onLocate,elbowConfig,onElbowConfig,reviewOver
  };
  const pressures=[...new Set(project.mechanicalInputs?.members?.map(m=>m.pressuresMPa?.[0]).filter(Number.isFinite)??[])];
  const kt=reviewOverrides?.tangentialStiffnessNPerMm;
+ const matchingReceipt=caseReceipt?.importToken===job.importToken&&caseReceipt?.settingsKey===JSON.stringify([elbowConfig?.mode==='CUSTOM'?elbowConfig.overrides?.[caseReceipt?.caseNumber]??null:null,reviewOverrides??null,project.projectionOverride??null])?caseReceipt:null;
  return <><details open={review?true:undefined} className="mt-3 space-y-2 text-sm" data-testid="sa-reviewed-case-params">
   <summary>{review?'Source mechanics: reviewed case':'Source mechanics: BM3 cases'}</summary>
   {review&&<><p>{job.sourceFiles?.model??project.name} · {job.sourceFiles?.report??'Verified CAESAR report'}</p>
@@ -80,7 +81,7 @@ export function Bm3BendParams({job,onLocate,elbowConfig,onElbowConfig,reviewOver
     valid={validBm3Multiplier} onApply={v=>changeFriction(id,v)}/>;
   })}
   <p>Overrides leave the source intact. Save the 3D Calc project to keep them; reopen and reimport the matching original ACCDB to reuse them. A what-if run is not compared to CAESAR.</p>
-  </details><EffectiveSettings {...{job,reviewOverrides,elbowConfig,caseReceipt}}/><Bm3ReducerParams {...{job,reviewOverrides,changeOverride}} caseReceipt={caseReceipt?.importToken===job.importToken&&caseReceipt?.settingsKey===JSON.stringify([elbowConfig?.mode==='CUSTOM'?elbowConfig.overrides?.[caseReceipt?.caseNumber]??null:null,reviewOverrides??null,project.projectionOverride??null])?caseReceipt:null}/><Bm3BendSourceParams {...{job,onLocate,elbowConfig,onElbowConfig}}/><ExplicitBendParams {...{job,onLocate,reviewOverrides,changeFactor}}/><Bm3TeeParams {...{job,reviewOverrides,onReviewOverrides}}/></>;
+  </details><EffectiveSettings {...{job,reviewOverrides,elbowConfig,caseReceipt}}/><Bm3ReducerParams {...{job,reviewOverrides,changeOverride}} caseReceipt={matchingReceipt}/><Bm3BendSourceParams {...{job,onLocate,elbowConfig,onElbowConfig}}/><ExplicitBendParams {...{job,onLocate,reviewOverrides,changeFactor}}/><Bm3TeeParams {...{job,reviewOverrides,onReviewOverrides}} caseReceipt={matchingReceipt}/></>;
 }
 function ExplicitBendParams({job,onLocate,reviewOverrides,changeFactor}){
  const project=job.project,cases=casesFor(project);

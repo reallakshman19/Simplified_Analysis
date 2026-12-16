@@ -3,7 +3,7 @@ import {applyBm3ReducerOverrides} from '../model/bm3ReducerReview.js';
 import {loadCaseInput} from './pcdLoadCases.js';
 import {preparePcdComponentMesh,runPcdSolver} from '../../core/pcd/pcdApi.js';
 
-import {applyReviewedTee,bm3TeeForSelectedCode} from '../model/teeReviewSettings.js';
+import {applyReviewedTee,bm3TeeForSelectedCode,isReviewedWeldingTee} from '../model/teeReviewSettings.js';
 import {normalizeBm3Overrides} from '../model/bm3ReviewSettings.js';
 import {bm3ElbowStiffness,bm3ExplicitBendK} from './bm3ElbowStiffness.js';
 import {bm3OperatingReview,bm3SustainedReview} from './bm3SustainedReview.js';
@@ -147,9 +147,9 @@ export function prepareBm3NativeCase(graph,project,caseNumber,expectedDigest,elb
    }else if(s.type==='PIPE'&&!meta.stiffnessOnly&&!meta.sourceStiffness)meta.sourceStraightPipeShear=true;
    const recordedTee=tees.get(s.id), codeTee=bm3TeeForSelectedCode(recordedTee,project.edition);
    const edit=teeEdits.get(s.id), tee=edit?applyReviewedTee(codeTee,expectedDigest,edit):codeTee;
-   if(codeTee!==recordedTee)codeTeeReceipt.push({nodeId:tee.nodeId,branchId:s.id,
+   if(isReviewedWeldingTee(tee))codeTeeReceipt.push({nodeId:tee.nodeId,branchId:s.id,
      recordedOffsetMm:recordedTee.offsetMm,appliedOffsetMm:tee.offsetMm,
-     geometryBasis:edit?.geometry?'REVIEWED_OVERRIDE':codeTee.geometryBasis});
+     geometryBasis:edit?.geometry?'REVIEWED_OVERRIDE':codeTee.geometryBasis??'SELECTED_CODE_GEOMETRY'});
 
    if(edit)reviewedTeeReceipt.push({nodeId:tee.nodeId,branchId:s.id,offsetMm:tee.offsetMm,rotationByAxis:tee.rotationalSprings_NmmPerRad,reason:edit.reason});
    if(tee&&(Math.hypot(...tee.offsetMm)>0||tee.spring_NmmPerRad!=null||Object.keys(tee.rotationalSprings_NmmPerRad??{}).length)){
