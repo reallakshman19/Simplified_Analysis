@@ -6,12 +6,12 @@ import {preparePcdComponentMesh,runPcdSolver} from '../../core/pcd/pcdApi.js';
 import {applyReviewedTee} from '../model/teeReviewSettings.js';
 import {normalizeBm3Overrides} from '../model/bm3ReviewSettings.js';
 import {bm3ElbowStiffness,bm3ExplicitBendK} from './bm3ElbowStiffness.js';
-import {bm3SustainedReview} from './bm3SustainedReview.js';
+import {bm3OperatingReview,bm3SustainedReview} from './bm3SustainedReview.js';
 
 const AXES=['x','y','z'], DOFS=[...AXES,'rx','ry','rz'];
 const CASES=Object.freeze({
  '1001-P':[[6,'SUS',1,0,true],[4,'OPE',1,1,true],[5,'OPE',2,1,true]],
- 'RELIEF-FLANGED':[[4,'THERMAL_SUS_LABEL',1,2,true],[3,'OPE',1,1,true],[6,'OPE',1,2,true],[7,'CONTROL',1,0,false]],
+ 'RELIEF-FLANGED':[[4,'THERMAL_SUS_LABEL',1,2,true],[3,'OPE',1,1,true],[6,'OPE',1,2,true],[7,'CONTROL',1,0,false,'OPE']],
  'INLET-SEPARATOR-SKID-C2':[[2,'SUS',1,0,false],[4,'SUS',1,0,false],[1,'OPE',1,1,false],[3,'OPE',1,1,false]],
 });
 const bm3CaseDefinition=(project,caseNumber)=>project?.sustainedReplay
@@ -93,7 +93,7 @@ export function prepareBm3NativeCase(graph,project,caseNumber,expectedDigest,elb
  const def=bm3CaseDefinition(project,caseNumber);
  const basis=project?.mechanicalInputs;
  if(!def||basis?.schema!=='sa-bm3-mechanical-inputs/v1'||!(project.bourdon==='NONE'||replay&&project.bourdon==='TRANSLATION'))throw Error('Unknown BM3 job or case expression.');
- const [,role,pressureSlot,tempSlot,withHangers]=def;
+ const [,role,pressureSlot,tempSlot,withHangers,stressRole=role]=def;
  const notes=[], overrides=normalizeBm3Overrides(reviewOverrides,notes);
  if(notes.length)throw Error(notes.join(' '));
  const bourdon=overrides.bourdon??project.bourdon;
@@ -165,7 +165,7 @@ export function prepareBm3NativeCase(graph,project,caseNumber,expectedDigest,elb
  const mesh=preparePcdComponentMesh(geometry,built.baseSettings);
  const support=bindSupports(graph,mesh.geometry,basis,withHangers);
  if(reviewedTeeReceipt.length!==teeEdits.size)throw Error('Reviewed tee did not reach the solver model.');
- return {model,geometry,support,built,reducerReceipt:reducerReview.applied,role,installF,reviewedTeeReceipt,appliedFrictionMultiplier:overrides.frictionMultipliers?.[caseNumber]??null,caseId:'BM3-L'+caseNumber,baseSettings:{...built.baseSettings,
+ return {model,geometry,support,built,reducerReceipt:reducerReview.applied,role,stressRole,installF,reviewedTeeReceipt,appliedFrictionMultiplier:overrides.frictionMultipliers?.[caseNumber]??null,caseId:'BM3-L'+caseNumber,baseSettings:{...built.baseSettings,
     ...(bourdon!=='NONE'?{bourdonMode:bourdon}:{}),nodeOverrides:support.nodeOverrides,...bm3ContactSettings(support.contacts,caseNumber,overrides),nodeLoadTerms,thermalEnabled:tempSlot>0,elasticResidualTolerance:1e-5}};
 }
 export function solveBm3NativeCase(input){
@@ -239,6 +239,7 @@ export async function runBm3SourceCaseReport({payload,project,caseNumber,expecte
  });
  const bendFactors=bm3SolvedBendFactors(input.geometry,frame,project.edition,input.role);
  const reviewInput={input,frame,project,bendFactors};
+ const operatingStress=bm3OperatingReview(reviewInput);
  const sustainedStress={declared:bm3SustainedReview(reviewInput),comparison:project.mechanicalInputs.weldoletSifEvidence?.length?bm3SustainedReview({...reviewInput,comparison:true}):null};
  const contactStates=frame.results.contact?.records??Object.values(frame.results.contactResults??{});
  const kt=input.baseSettings.tangentialStiffnessNPerMm;
@@ -261,7 +262,7 @@ export async function runBm3SourceCaseReport({payload,project,caseNumber,expecte
   const value=frame.results.nodeResults[input.support.native[node.slice(2)]??node]?.displacement?.slice(0,3);
   return value?.length===3&&value.every(Number.isFinite)?[{id:node.slice(2),value}]:[];
  });
- return {caseId:input.caseId,effectiveSettings,residual,translations,weldoletSurfaces,unmodeledWeldolets:project.mechanicalInputs.unmodeledWeldolets??[],bendFactors,sustainedStress,rows:Object.entries(input.support.native).map(([station,id])=>{
+ return {caseId:input.caseId,effectiveSettings,residual,translations,weldoletSurfaces,unmodeledWeldolets:project.mechanicalInputs.unmodeledWeldolets??[],bendFactors,sustainedStress,...(operatingStress?{operatingStress}:{}),rows:Object.entries(input.support.native).map(([station,id])=>{
   const r=frame.results.nodeResults[id]?.reaction;
   if(r?.length!==6||r.some(n=>!Number.isFinite(n)))throw Error('No valid reaction at '+station);
   const p=input.support.preload[station];
