@@ -2,6 +2,7 @@ import {build3DSimplifiedModelContract} from '../model/3dSimplifiedModelContract
 import {loadCaseInput} from './pcdLoadCases.js';
 import {preparePcdComponentMesh,runPcdSolver} from '../../core/pcd/pcdApi.js';
 
+import {applyReviewedTee} from '../model/teeReviewSettings.js';
 import {normalizeBm3Overrides} from '../model/bm3ReviewSettings.js';
 import {bm3ElbowStiffness,bm3ExplicitBendK} from './bm3ElbowStiffness.js';
 import {bm3SustainedReview} from './bm3SustainedReview.js';
@@ -122,6 +123,9 @@ export function prepareBm3NativeCase(graph,project,caseNumber,expectedDigest,elb
  for(const owner of Object.keys(manualByBend??{})){
   if(!bends.has(owner))throw Error('Explicit bend override has no matching source bend: '+owner);
  }
+ const teeEdits=new Map((overrides.teeOverrides??[]).map(t=>[t.identity.branchId,t]));
+ for(const id of teeEdits.keys())if(!tees.has(id))throw Error('Reviewed tee is not present in the source: '+id);
+ const reviewedTeeReceipt=[];
  const nodeLoadTerms=[];
  const geometry={...built.geometry,segments:built.geometry.segments.map(s=>{
    const arc=s.meta.elbow?.sourceElbowId, bend=arc?bends.get(arc):null;
@@ -139,14 +143,15 @@ export function prepareBm3NativeCase(graph,project,caseNumber,expectedDigest,elb
     if(selected.receipt)meta.bm3ElbowStiffness=selected.receipt;
     meta.bendFactors={...meta.bendFactors,flexibilityInPlane:selected.bend.k,flexibilityOutOfPlane:selected.bend.k};
    }else if(s.type==='PIPE'&&!meta.stiffnessOnly&&!meta.sourceStiffness)meta.sourceStraightPipeShear=true;
-   const tee=tees.get(s.id);
+   const edit=teeEdits.get(s.id), tee=edit?applyReviewedTee(tees.get(s.id),expectedDigest,edit):tees.get(s.id);
+   if(edit)reviewedTeeReceipt.push({nodeId:tee.nodeId,branchId:s.id,offsetMm:tee.offsetMm,rotationByAxis:tee.rotationalSprings_NmmPerRad,reason:edit.reason});
    if(tee){
      const strains=tee.runIds.map(run=>strain(project,members.get(run),tempSlot,installationK));
      if(strains.length!==2||Math.abs(strains[0]-strains[1])>1e-12)throw Error('Tee run thermal basis disagrees at '+tee.nodeId);
      meta.sourceTeeEnd={...tee,runFreeThermalStrain:strains[0]};
      if(project.includeRigidTeeLoad){
        const full=length(member.startMm,member.endMm),arm=Math.hypot(...tee.offsetMm);
-       if(!(full>arm&&meta.massKg>=0))throw Error('Tee branch geometry/weight mismatch at '+tee.nodeId);
+       if(!(full>arm&&arm>=0&&meta.massKg>=0))throw Error('Tee branch geometry/weight mismatch at '+tee.nodeId);
        const rigidMass=meta.massKg*(arm/full);meta.massKg-=rigidMass;
        const F=built.acceleration.map(a=>a*rigidMass/1000),M=cross(tee.offsetMm.map(x=>x/2),F);
        [...F,...M].forEach((value,i)=>nodeLoadTerms.push({nodeId:tee.nodeId,dof:DOFS[i],mode:'ADD',value}));
@@ -157,7 +162,8 @@ export function prepareBm3NativeCase(graph,project,caseNumber,expectedDigest,elb
  if(seen.size!==bends.size)throw Error('Not all declared BM3 elbows reached SA frame geometry: '+[...bends.keys()].filter(k=>!seen.has(k)).join(', ')+'; '+built.notes.filter(n=>n.includes('sharp corner')).join(' '));
  const mesh=preparePcdComponentMesh(geometry,built.baseSettings);
  const support=bindSupports(graph,mesh.geometry,basis,withHangers);
- return {model,geometry,support,built,role,installF,appliedFrictionMultiplier:overrides.frictionMultipliers?.[caseNumber]??null,caseId:'BM3-L'+caseNumber,baseSettings:{...built.baseSettings,
+ if(reviewedTeeReceipt.length!==teeEdits.size)throw Error('Reviewed tee did not reach the solver model.');
+ return {model,geometry,support,built,role,installF,reviewedTeeReceipt,appliedFrictionMultiplier:overrides.frictionMultipliers?.[caseNumber]??null,caseId:'BM3-L'+caseNumber,baseSettings:{...built.baseSettings,
     ...(bourdon!=='NONE'?{bourdonMode:bourdon}:{}),nodeOverrides:support.nodeOverrides,...bm3ContactSettings(support.contacts,caseNumber,overrides),nodeLoadTerms,thermalEnabled:tempSlot>0,elasticResidualTolerance:1e-5}};
 }
 export function solveBm3NativeCase(input){
@@ -237,6 +243,7 @@ export async function runBm3SourceCaseReport({payload,project,caseNumber,expecte
  const activeFrictionStiffnessContacts=kt==null?0:contactStates.filter(s=>
   s.active&&s.frictionLimitN>0&&s.tangentialStiffnessNPerMm===kt).length;
  const effectiveSettings={
+  ...(input.reviewedTeeReceipt.length?{reviewedTees:input.reviewedTeeReceipt}:{}),
   ambientC:(input.installF-32)*5/9,
   bourdon:input.baseSettings.bourdonMode??'NONE',
   contacts:input.baseSettings.contacts.length,

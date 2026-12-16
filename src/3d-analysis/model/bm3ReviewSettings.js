@@ -1,4 +1,5 @@
 import {normalizeTangentialStiffness} from './loadCases.js';
+import {normalizeTeeReviewOverride} from './teeReviewSettings.js';
 import {BOURDON_MODES} from './sourceMechanics.js';
 
 export const BM3_BOURDON_MODES=Object.freeze(['NONE',...BOURDON_MODES]);
@@ -39,6 +40,20 @@ export function normalizeBm3Overrides(raw,notes=[]){
   });
   if(cases.length)out.bendFactors=Object.fromEntries(cases);
  }
+ if(raw.teeOverrides!=null){
+  if(!Array.isArray(raw.teeOverrides))notes.push('Invalid reviewed tee settings ignored.');
+  else {
+   const accepted=[], seen=new Set();
+   for(const tee of raw.teeOverrides){
+    try{
+     const k=normalizeTeeReviewOverride(tee);
+     if(!k||seen.has(k.identity.branchId))throw Error('Empty or duplicate tee override.');
+     seen.add(k.identity.branchId);accepted.push(k);
+    }catch(e){notes.push('Invalid reviewed tee setting: '+e.message);}
+   }
+   if(accepted.length)out.teeOverrides=accepted;
+  }
+ }
  return out;
 }
 
@@ -74,5 +89,5 @@ export function normalizeBm3ReviewProfile(raw,notes=[]){
 
 export function bm3WhatIf(elbow,mechanics,caseNumber){
  return (elbow?.pressure!=null&&elbow.pressure!=='RECORDED')||mechanics?.ambientC!=null||mechanics?.bourdon!=null
-  ||mechanics?.tangentialStiffnessNPerMm!=null||mechanics?.frictionMultipliers?.[caseNumber]!=null||Object.keys(mechanics?.bendFactors?.[caseNumber]??{}).length>0;
+  ||mechanics?.tangentialStiffnessNPerMm!=null||mechanics?.frictionMultipliers?.[caseNumber]!=null||(mechanics?.teeOverrides?.length??0)>0||Object.keys(mechanics?.bendFactors?.[caseNumber]??{}).length>0;
 }
