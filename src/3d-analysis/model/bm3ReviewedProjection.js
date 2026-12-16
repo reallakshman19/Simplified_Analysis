@@ -24,5 +24,5 @@ export function acceptBm3Reprojection(source,{payload,conversion},request){
   if(b?.flangedEnds?.count!==0||b.flangedEnds.pointer!==request.unflanged.pointer||b.flangedEnds.sourceCount!==1)
    throw Error('The selected flange correction was not removed from the requested bend.');
  }
- return {...source,project:candidate,reference:[]};
+ return {...source,project:candidate,reference:[],referenceOutputs:undefined};
 }

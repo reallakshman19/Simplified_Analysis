@@ -1,5 +1,6 @@
 import {readFile,stat} from 'node:fs/promises';
 import {join} from 'node:path';
+import {reviewedCaseOutputReference} from './reviewed-case-output-reference.mjs';
 import {reviewedSustainedReference} from './reviewed-sustained-reference.mjs';
 import { BM3_INPUTS,convertBm3Accdb,identifyBm3 } from './bm3-accdb-projection.mjs';
 import { BM4L_ACCDB_BYTES,convertBm4lAccdb } from './bm4l-accdb-projection.mjs';
@@ -46,7 +47,10 @@ export function localAccdbConverter(lfeaCheckout, bm3 = {}) {
           let reference=[];
           try{if(!summary.project.projectionOverride)reference=reviewedSustainedReference(bytes,bm3.checkout,summary.project,inputArchive.tables);}
           catch(error){server.config.logger.warn('Optional CAESAR comparison unavailable: '+error.message);}
-          return finish(200,{uxml,summary:{...summary,reference,sourceFiles:{model:source.name,report:out.name}}});
+          let referenceOutputs;
+          try{if(!summary.project.projectionOverride)referenceOutputs=reviewedCaseOutputReference(bytes,bm3.checkout,summary.project.sustainedReplay);}
+          catch(error){server.config.logger.warn('Optional reference coverage unavailable: '+error.message);}
+          return finish(200,{uxml,summary:{...summary,reference,referenceOutputs,sourceFiles:{model:source.name,report:out.name}}});
         }catch(error){return finish(422,{error:error.message});}
       }
       const isBm4=length===BM4L_ACCDB_BYTES;

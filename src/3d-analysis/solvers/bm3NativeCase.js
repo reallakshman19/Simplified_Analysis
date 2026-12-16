@@ -3,15 +3,15 @@ import {applyBm3ReducerOverrides} from '../model/bm3ReducerReview.js';
 import {loadCaseInput} from './pcdLoadCases.js';
 import {preparePcdComponentMesh,runPcdSolver} from '../../core/pcd/pcdApi.js';
 
-import {applyReviewedTee} from '../model/teeReviewSettings.js';
+import {applyReviewedTee,bm3TeeForSelectedCode,isReviewedWeldingTee} from '../model/teeReviewSettings.js';
 import {normalizeBm3Overrides} from '../model/bm3ReviewSettings.js';
 import {bm3ElbowStiffness,bm3ExplicitBendK} from './bm3ElbowStiffness.js';
-import {bm3SustainedReview} from './bm3SustainedReview.js';
+import {bm3OperatingReview,bm3SustainedReview} from './bm3SustainedReview.js';
 
 const AXES=['x','y','z'], DOFS=[...AXES,'rx','ry','rz'];
 const CASES=Object.freeze({
  '1001-P':[[6,'SUS',1,0,true],[4,'OPE',1,1,true],[5,'OPE',2,1,true]],
- 'RELIEF-FLANGED':[[4,'THERMAL_SUS_LABEL',1,2,true],[3,'OPE',1,1,true],[6,'OPE',1,2,true],[7,'CONTROL',1,0,false]],
+ 'RELIEF-FLANGED':[[4,'THERMAL_SUS_LABEL',1,2,true],[3,'OPE',1,1,true],[6,'OPE',1,2,true],[7,'CONTROL',1,0,false,'OPE']],
  'INLET-SEPARATOR-SKID-C2':[[2,'SUS',1,0,false],[4,'SUS',1,0,false],[1,'OPE',1,1,false],[3,'OPE',1,1,false]],
 });
 const bm3CaseDefinition=(project,caseNumber)=>project?.sustainedReplay
@@ -93,7 +93,7 @@ export function prepareBm3NativeCase(graph,project,caseNumber,expectedDigest,elb
  const def=bm3CaseDefinition(project,caseNumber);
  const basis=project?.mechanicalInputs;
  if(!def||basis?.schema!=='sa-bm3-mechanical-inputs/v1'||!(project.bourdon==='NONE'||replay&&project.bourdon==='TRANSLATION'))throw Error('Unknown BM3 job or case expression.');
- const [,role,pressureSlot,tempSlot,withHangers]=def;
+ const [,role,pressureSlot,tempSlot,withHangers,stressRole=role]=def;
  const notes=[], overrides=normalizeBm3Overrides(reviewOverrides,notes);
  if(notes.length)throw Error(notes.join(' '));
  const bourdon=overrides.bourdon??project.bourdon;
@@ -126,7 +126,7 @@ export function prepareBm3NativeCase(graph,project,caseNumber,expectedDigest,elb
  }
  const teeEdits=new Map((overrides.teeOverrides??[]).map(t=>[t.identity.branchId,t]));
  for(const id of teeEdits.keys())if(!tees.has(id))throw Error('Reviewed tee is not present in the source: '+id);
- const reviewedTeeReceipt=[];
+ const reviewedTeeReceipt=[], codeTeeReceipt=[];
  const nodeLoadTerms=[];
  const reducerReview=applyBm3ReducerOverrides(built.geometry,project.reducers??[],overrides.reducerOverrides??[],expectedDigest,project.jobProfileSha256);
  const geometry={...reducerReview.geometry,segments:reducerReview.geometry.segments.map(s=>{
@@ -145,9 +145,14 @@ export function prepareBm3NativeCase(graph,project,caseNumber,expectedDigest,elb
     if(selected.receipt)meta.bm3ElbowStiffness=selected.receipt;
     meta.bendFactors={...meta.bendFactors,flexibilityInPlane:selected.bend.k,flexibilityOutOfPlane:selected.bend.k};
    }else if(s.type==='PIPE'&&!meta.stiffnessOnly&&!meta.sourceStiffness)meta.sourceStraightPipeShear=true;
-   const edit=teeEdits.get(s.id), tee=edit?applyReviewedTee(tees.get(s.id),expectedDigest,edit):tees.get(s.id);
+   const recordedTee=tees.get(s.id), codeTee=bm3TeeForSelectedCode(recordedTee,project.edition);
+   const edit=teeEdits.get(s.id), tee=edit?applyReviewedTee(codeTee,expectedDigest,edit):codeTee;
+   if(isReviewedWeldingTee(tee))codeTeeReceipt.push({nodeId:tee.nodeId,branchId:s.id,
+     recordedOffsetMm:recordedTee.offsetMm,appliedOffsetMm:tee.offsetMm,
+     geometryBasis:edit?.geometry?'REVIEWED_OVERRIDE':codeTee.geometryBasis??'SELECTED_CODE_GEOMETRY'});
+
    if(edit)reviewedTeeReceipt.push({nodeId:tee.nodeId,branchId:s.id,offsetMm:tee.offsetMm,rotationByAxis:tee.rotationalSprings_NmmPerRad,reason:edit.reason});
-   if(tee){
+   if(tee&&(Math.hypot(...tee.offsetMm)>0||tee.spring_NmmPerRad!=null||Object.keys(tee.rotationalSprings_NmmPerRad??{}).length)){
      const strains=tee.runIds.map(run=>strain(project,members.get(run),tempSlot,installationK));
      if(strains.length!==2||Math.abs(strains[0]-strains[1])>1e-12)throw Error('Tee run thermal basis disagrees at '+tee.nodeId);
      meta.sourceTeeEnd={...tee,runFreeThermalStrain:strains[0]};
@@ -165,7 +170,7 @@ export function prepareBm3NativeCase(graph,project,caseNumber,expectedDigest,elb
  const mesh=preparePcdComponentMesh(geometry,built.baseSettings);
  const support=bindSupports(graph,mesh.geometry,basis,withHangers);
  if(reviewedTeeReceipt.length!==teeEdits.size)throw Error('Reviewed tee did not reach the solver model.');
- return {model,geometry,support,built,reducerReceipt:reducerReview.applied,role,installF,reviewedTeeReceipt,appliedFrictionMultiplier:overrides.frictionMultipliers?.[caseNumber]??null,caseId:'BM3-L'+caseNumber,baseSettings:{...built.baseSettings,
+ return {model,geometry,support,built,reducerReceipt:reducerReview.applied,role,stressRole,installF,reviewedTeeReceipt,codeTeeReceipt,appliedFrictionMultiplier:overrides.frictionMultipliers?.[caseNumber]??null,caseId:'BM3-L'+caseNumber,baseSettings:{...built.baseSettings,
     ...(bourdon!=='NONE'?{bourdonMode:bourdon}:{}),nodeOverrides:support.nodeOverrides,...bm3ContactSettings(support.contacts,caseNumber,overrides),nodeLoadTerms,thermalEnabled:tempSlot>0,elasticResidualTolerance:1e-5}};
 }
 export function solveBm3NativeCase(input){
@@ -239,6 +244,7 @@ export async function runBm3SourceCaseReport({payload,project,caseNumber,expecte
  });
  const bendFactors=bm3SolvedBendFactors(input.geometry,frame,project.edition,input.role);
  const reviewInput={input,frame,project,bendFactors};
+ const operatingStress=bm3OperatingReview(reviewInput);
  const sustainedStress={declared:bm3SustainedReview(reviewInput),comparison:project.mechanicalInputs.weldoletSifEvidence?.length?bm3SustainedReview({...reviewInput,comparison:true}):null};
  const contactStates=frame.results.contact?.records??Object.values(frame.results.contactResults??{});
  const kt=input.baseSettings.tangentialStiffnessNPerMm;
@@ -246,6 +252,7 @@ export async function runBm3SourceCaseReport({payload,project,caseNumber,expecte
   s.active&&s.frictionLimitN>0&&s.tangentialStiffnessNPerMm===kt).length;
  const effectiveSettings={
   ...(input.reviewedTeeReceipt.length?{reviewedTees:input.reviewedTeeReceipt}:{}),
+   ...(input.codeTeeReceipt.length?{codeTeeGeometry:input.codeTeeReceipt}:{}),
   ...(input.reducerReceipt.length?{reducers:input.reducerReceipt}:{}),
   ambientC:(input.installF-32)*5/9,
   bourdon:input.baseSettings.bourdonMode??'NONE',
@@ -256,7 +263,12 @@ export async function runBm3SourceCaseReport({payload,project,caseNumber,expecte
   activeFrictionStiffnessContacts,
   frictionalContacts:input.baseSettings.contacts.filter(c=>c.frictionCoefficient>0).length,
  };
- return {caseId:input.caseId,effectiveSettings,residual,weldoletSurfaces,unmodeledWeldolets:project.mechanicalInputs.unmodeledWeldolets??[],bendFactors,sustainedStress,rows:Object.entries(input.support.native).map(([station,id])=>{
+ const translations=Object.keys(graph.nodes).flatMap(node=>{
+  if(!/^N:[1-9]\d*$/u.test(node))return [];
+  const value=frame.results.nodeResults[input.support.native[node.slice(2)]??node]?.displacement?.slice(0,3);
+  return value?.length===3&&value.every(Number.isFinite)?[{id:node.slice(2),value}]:[];
+ });
+ return {caseId:input.caseId,effectiveSettings,residual,translations,weldoletSurfaces,unmodeledWeldolets:project.mechanicalInputs.unmodeledWeldolets??[],bendFactors,sustainedStress,...(operatingStress?{operatingStress}:{}),rows:Object.entries(input.support.native).map(([station,id])=>{
   const r=frame.results.nodeResults[id]?.reaction;
   if(r?.length!==6||r.some(n=>!Number.isFinite(n)))throw Error('No valid reaction at '+station);
   const p=input.support.preload[station];

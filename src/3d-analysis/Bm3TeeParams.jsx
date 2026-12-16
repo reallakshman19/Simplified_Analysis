@@ -1,15 +1,17 @@
 import {useState} from 'react';
-import {isReviewedWeldingTee,normalizeTeeReviewOverride} from './model/teeReviewSettings.js';
+import {bm3TeeForSelectedCode,isReviewedWeldingTee,normalizeTeeReviewOverride} from './model/teeReviewSettings.js';
 const axes=['RX','RY','RZ'];
 const label=(t,a)=>t.rotationalSprings_NmmPerRad?.[a]??(a==='RY'?t.spring_NmmPerRad:null);
-export function Bm3TeeParams({job,reviewOverrides,onReviewOverrides}){
+const mm=v=>Number.isFinite(Math.hypot(...(v??[NaN])))?Number(Math.hypot(...v).toFixed(3))+' mm':'Unavailable';
+export function Bm3TeeParams({job,reviewOverrides,onReviewOverrides,caseReceipt}){
  const tees=(job.project.mechanicalInputs?.tees??[]).filter(isReviewedWeldingTee);
  if(!tees.length)return null;
- return <details><summary>Welding tee settings · {tees.length}</summary>
- <p>Recorded replay values are not necessarily explicit input values. Edits apply to all reviewed cases of this source.</p>
- {tees.map(t=><TeeEditor key={job.expectedDigest+':'+job.importToken+':'+t.branchId} job={job} tee={t} reviewOverrides={reviewOverrides} onReviewOverrides={onReviewOverrides}/>)}</details>;
+ return <details data-testid="sa-bm3-tee-params" className="mt-3 space-y-2 text-sm"><summary>Welding tee settings · {tees.length}</summary>
+ <p>Edits apply to all reviewed cases of this source. A saved override does not change an existing result; run a case to apply it.</p>
+ {tees.map(t=><TeeEditor key={job.expectedDigest+':'+job.importToken+':'+t.branchId} job={job} tee={t} caseReceipt={caseReceipt} reviewOverrides={reviewOverrides} onReviewOverrides={onReviewOverrides}/>)}</details>;
 }
-function TeeEditor({job,tee,reviewOverrides,onReviewOverrides}){
+function TeeEditor({job,tee,reviewOverrides,onReviewOverrides,caseReceipt}){
+ const codeTee=bm3TeeForSelectedCode(tee,job.project.edition);
  const all=reviewOverrides?.teeOverrides??[];
  const prior=all.find(t=>t.identity.branchId===tee.branchId);
  const [error,setError]=useState('');
@@ -32,14 +34,35 @@ function TeeEditor({job,tee,reviewOverrides,onReviewOverrides}){
   setError('');onReviewOverrides(Object.keys(next).length?next:null);
  };
  return <fieldset><legend>{tee.nodeId} · {tee.branchId} {tee.end}</legend>
- <p>Recorded replay: {Math.hypot(...tee.offsetMm).toFixed(3)} mm; {axes.map(a=>a+': '+(label(tee,a)==null?'no finite spring recorded':label(tee,a)+' N·mm/rad')).join(' · ')}.</p>
- {prior&&<p>Active review: {prior.geometry?.mode??'recorded geometry'}{prior.geometry?.vectorMm?' '+Math.hypot(...prior.geometry.vectorMm)+' mm':''}; {axes.map(a=>a+': '+(prior.rotationByAxis[a]?.mode??'recorded')+(prior.rotationByAxis[a]?.stiffnessNmmPerRad!=null?' '+prior.rotationByAxis[a].stiffnessNmmPerRad+' N·mm/rad':'')).join(' · ')}. Re-run to apply.</p>}
+ <TeeGeometryReadout {...{tee,codeTee,prior,caseReceipt}}/>
  <form key={JSON.stringify(prior??null)} onSubmit={apply}>
- <label>Geometry <select name="geometry" defaultValue={prior?.geometry?.mode??'RECORDED'}><option value="RECORDED">Recorded</option><option value="CENTERLINE">Explicit centerline (0 mm)</option><option value="OFFSET">Reviewed offset</option></select></label>
+ <label>Geometry <select name="geometry" defaultValue={prior?.geometry?.mode??'RECORDED'}><option value="RECORDED">Follow selected code</option><option value="CENTERLINE">Explicit centerline (0 mm)</option><option value="OFFSET">Explicit offset (mm)</option></select></label>
  <label>Offset (mm, recorded direction) <input name="distance" type="number" min="0" step="any" defaultValue={prior?.geometry?.vectorMm?Math.hypot(...prior.geometry.vectorMm):''}/></label>
- {axes.map(a=><div key={a}><label>{a} <select name={a} defaultValue={prior?.rotationByAxis?.[a]?.mode??'RECORDED'}><option value="RECORDED">Recorded</option><option value="RIGID">Rigid</option><option value="SPRING">Finite spring</option></select></label>
+ <details><summary>Advanced: rotational stiffness</summary>
+ <p>Code baseline: {axes.map(a=>a+': '+(label(codeTee,a)==null?'no finite junction spring':label(codeTee,a)+' N mm/rad')).join(' / ')}.</p>
+ {axes.map(a=><div key={a}><label>{a} <select name={a} defaultValue={prior?.rotationByAxis?.[a]?.mode??'RECORDED'}><option value="RECORDED">Follow selected code</option><option value="RIGID">Rigid</option><option value="SPRING">Finite spring</option></select></label>
  <label>{a} spring (N·mm/rad) <input name={a+'-rate'} type="number" min="0" step="any" defaultValue={prior?.rotationByAxis?.[a]?.stiffnessNmmPerRad??''}/></label></div>)}
+ </details>
  <label>Reason <input name="reason" maxLength={500} defaultValue={prior?.reason??''}/></label>
- <button type="submit">Apply tee settings</button> <button type="button" onClick={()=>write(null)}>Restore recorded tee</button>
+ <button type="submit">Apply tee settings</button> <button type="button" onClick={()=>write(null)}>Restore code baseline</button>
  {error&&<p role="alert">{error}</p>}</form></fieldset>;
+}
+
+// Only a receipt for the current import and settings is supplied by the parent.
+function TeeGeometryReadout({tee,codeTee,prior,caseReceipt}){
+ const review=caseReceipt?.effectiveSettings?.reviewedTees?.find(t=>t.branchId===tee.branchId);
+ const code=caseReceipt?.effectiveSettings?.codeTeeGeometry?.find(t=>t.branchId===tee.branchId);
+ const noArm=codeTee!==tee, geometry=prior?.geometry;
+ const pending=geometry?.mode==='CENTERLINE'?[0,0,0]:geometry?.vectorMm??codeTee.offsetMm;
+ const receiptOffset=review?.offsetMm??code?.appliedOffsetMm;
+ const basis=geometry?'explicit override':noArm?'Appendix D baseline':'selected-code geometry';
+ const override=geometry?.mode==='CENTERLINE'?'Explicit centerline (0 mm)':geometry?.mode==='OFFSET'?mm(geometry.vectorMm)+' explicit offset':'Follow selected code';
+ return <div data-testid="sa-bm3-tee-geometry" className="grid gap-2 sm:grid-cols-3">
+  <div><strong>Source</strong><p>No explicit offset recorded.</p>
+   <p>{noArm?'Recorded replay radius: ':'Code-generated arm: '}{mm(tee.offsetMm)}.</p>
+   {noArm&&<p>CAESAR internal offset: unverified.</p>}</div>
+  <div><strong>Override</strong><p>{override}</p>{prior&&<p>Reason: {prior.reason}</p>}</div>
+  <div><strong>Applied</strong><p>{receiptOffset?mm(receiptOffset)+' in L'+caseReceipt.caseNumber:'Run case to verify'}.</p>
+   <p>{receiptOffset?'Basis: ':'Next run: '+mm(pending)+', '}{basis}.</p></div>
+ </div>;
 }

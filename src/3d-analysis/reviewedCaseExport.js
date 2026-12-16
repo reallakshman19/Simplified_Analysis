@@ -1,3 +1,4 @@
+import {reviewedCaseCoverage} from './reviewedCaseCoverage.js';
 import {bm3WhatIf} from './model/bm3ReviewSettings.js';
 
 // Report only values already shown by the reviewed-case workflow. Never include
@@ -29,7 +30,7 @@ export function reviewedCaseExport(job, result, overrides=null,elbow=null) {
    appliedBourdon:overrides?.bourdon??project.bourdon},
   units:{force:'N',moment:'N·m',stress:'MPa',pressure:'MPa',ambient:'°C',axisBasis:'SA project XYZ (Z up)'},
   ...(result.effectiveSettings?{appliedSettings:result.effectiveSettings}:{}),
-  equilibriumResidualN:result.residual,supportLoads:result.rows,bendFactors:result.bendFactors,
+  coverage:reviewedCaseCoverage(job,result,overrides,elbow),equilibriumResidualN:result.residual,supportLoads:result.rows,bendFactors:result.bendFactors,
   sustainedSections:sections,caesar:{status:mode==='what-if'?'excluded-for-what-if':ref.length?'included':'unavailable',
    bendComparison,straightReferenceOnly},scope:'Engineering diagnostic; not a code compliance check.'};
 }

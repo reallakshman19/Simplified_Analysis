@@ -142,7 +142,7 @@ export const AnalysisTab = () => {
     savedBm3Profile?.projection?.profileSha256===bm3SourceJob?.project.jobProfileSha256&&
     savedBm3Profile?.projection?.reportSha256===bm3SourceJob?.project.sustainedReplay?.reportSha256?savedBm3Profile?.projection:null;
   const [resultsJump, setResultsJump] = useState(null);
-  const reviewedKey=bm3Job?.project.sustainedReplay?bm3Job.expectedDigest+':'+bm3Job.importToken:null;
+  const reviewedKey=bm3Job?bm3Job.expectedDigest+':'+bm3Job.importToken:null;
   const reviewedOpen=reviewedKey!==null&&openReviewedKey===reviewedKey;
   const reviewedResultsTrigger=useRef(null);
   const openReviewedResults=()=>{
@@ -239,7 +239,7 @@ export const AnalysisTab = () => {
     reprojectionTicket.current++;
     setBm3Variant(null);setReprojectionBusy(false);setReprojectionError(null);
     setBm3Upload(conversion?.schema==='bm3-accdb-uxml-audit/v1'&&initial.verticalAxis==='Z'
-      ?{snapshot:useAnalysisStore.getState().sourceImportSnapshot,job:{payload,project:conversion.project,expectedDigest:conversion.accdbSha256,importToken:token,sourceFiles:conversion.sourceFiles,reference:conversion.reference,uxmlSha256:conversion.uxmlSha256}}:null);
+      ?{snapshot:useAnalysisStore.getState().sourceImportSnapshot,job:{payload,project:conversion.project,expectedDigest:conversion.accdbSha256,importToken:token,sourceFiles:conversion.sourceFiles,reference:conversion.reference,referenceOutputs:conversion.referenceOutputs,uxmlSha256:conversion.uxmlSha256}}:null);
     const matchingProfile=conversion?.schema==='bm3-accdb-uxml-audit/v1'&&savedBm3Profile?.digest===conversion.accdbSha256?savedBm3Profile:null;
     setReviewOverrides(matchingProfile?.mechanics??null);
     if(matchingProfile)setBm3ElbowConfig(matchingProfile.elbows);
@@ -661,7 +661,6 @@ export const AnalysisTab = () => {
         ))}
       </div>
 
-      {bm3Job&&!reviewedKey&&<Bm3SourceCasePanel onCaseReceipt={setBm3CaseReceipt} key={bm3Job.expectedDigest+':'+bm3Job.importToken} job={bm3Job} reviewOverrides={reviewOverrides} elbowConfig={bm3ElbowConfig?.digest===bm3Job.expectedDigest?bm3ElbowConfig:null} onLocate={locateBm3Bend}/>}
     {projectMessage && (
         <div
           data-testid="3d-simplified-project-message"

@@ -51,17 +51,37 @@ export function bm3SustainedBendBasis(edition,b,appliedPressure){
  return {indices:[f.inPlane,f.outOfPlane,f.torsional,1],label:'B31J-2017 '+(oneFlanged?'one flanged end':'unflanged')+' sustained indices; P1',
   sourceStationScope:true};
 }
-export function bm3SustainedReview({input,frame,project,bendFactors,comparison=false}){
+export function bm3OperatingReview(options){
+ if(options.input.stressRole!=='OPE')return null;
+ const basis='CAESAR-style operating stress; not a code compliance check.';
+ if(options.project.edition!=='B31_3_2018_APPENDIX_D')
+  return {basis,rows:[],reason:'Operating stress recovery is not verified for this code edition.'};
+ return {basis,rows:bm3SectionReview(options,true)};
+}
+export function bm3SustainedReview(options){
+ return bm3SectionReview(options,false);
+}
+function bm3SectionReview({input,frame,project,bendFactors,comparison=false},operating){
  const thermalSustained=input.role==='THERMAL_SUS_LABEL'&&project.edition==='B31_3_2018_APPENDIX_D';
- if((input.role!=='SUS'&&!thermalSustained)||frame.results.contactConverged===false)return [];
+ if((!operating&&input.role!=='SUS'&&!thermalSustained)||frame.results.contactConverged===false)return [];
  const basis=project.mechanicalInputs, members=new Map(basis.members.map(m=>[m.id,m]));
  const segments=new Map(input.geometry.segments.map(s=>[s.id,s]));
  const byOwner=new Map();
  for(const e of Object.values(frame.results.elementResults)){
   const list=byOwner.get(e.sourceMemberId)??[];list.push(e);byOwner.set(e.sourceMemberId,list);
  }
- const add=(row,s,args)=>({...row,...recoverBm3SustainedSection({pipe:s?.meta?.pipe,corrosion:s?.meta?.sourceCorrosionMm,
-  pressure:s?.meta?.pressure?.internalMPa,pressureBasis:s?.meta?.pressure?.axialBasis,...args})});
+ const add=(row,s,args)=>{
+  const sourceCorrosion=s?.meta?.sourceCorrosionMm;
+  const recovered=recoverBm3SustainedSection({pipe:s?.meta?.pipe,corrosion:operating?0:sourceCorrosion,
+   pressure:s?.meta?.pressure?.internalMPa,pressureBasis:s?.meta?.pressure?.axialBasis,...args});
+  if(operating&&!recovered.reason){
+   const {pressureMPa,axialMPa,bendingMPa,torsionMPa}=recovered;
+   recovered.stressMPa=Math.abs(pressureMPa+axialMPa)+Math.hypot(bendingMPa,2*torsionMPa);
+   recovered.sectionBasis='Source nominal wall';
+   recovered.sourceCorrosionMm=finite(sourceCorrosion)?sourceCorrosion:null;
+  }
+  return {...row,...recovered};
+ };
  const rows=[];
  for(const b of bendFactors){
   const elbow=input.geometry.segments.find(s=>s.meta?.elbow?.sourceElbowId===b.owner);
@@ -71,9 +91,13 @@ export function bm3SustainedReview({input,frame,project,bendFactors,comparison=f
   const normal=a&&z?unit(cross(a,z)):null;
   const mid=a&&z?unit(a.map((v,i)=>v+z[i])):null;
   const unscored=reason=>rows.push({id:b.owner,node:b.node,station:'Bend stations',reason});
-  const factor=bm3SustainedBendBasis(project.edition,b,elbow?.meta?.pressure?.internalMPa);
+  const f=b.caseSif;
+  const operatingFactors=f?.category==='Operating'&&f.multiplier===1&&f.torsional===1&&b.flangedEnds?.count===0&&
+   [f.inPlane,f.outOfPlane].every(x=>finite(x)&&x>=1)
+   ?{indices:[f.inPlane,f.outOfPlane,f.torsional,1],label:'Appendix D operating SIFs; '+f.pressureBasis+' pressure (P'+f.slot+')'}:null;
+  const factor=operating?operatingFactors:bm3SustainedBendBasis(project.edition,b,elbow?.meta?.pressure?.internalMPa);
   if(!factor){
-   unscored('Sustained indices for this bend edition have not been verified.');continue;
+   unscored((operating?'Operating SIFs':'Sustained indices')+' for this bend have not been verified.');continue;
   }
   const children=byOwner.get(elbow?.id)??[], chain=[];
   let next=elbow?.startNodeId;
@@ -85,14 +109,14 @@ export function bm3SustainedReview({input,frame,project,bendFactors,comparison=f
   if(!normal||!chain.length||chain.length!==children.length||next!==elbow.endNodeId){
    unscored('No unique path and tangent for this source bend.');continue;
   }
-  const manual=b.requestedSustainedIndices;
+  const manual=operating?null:b.requestedSustainedIndices;
   const indices=manual?[manual.inPlane??factor.indices[0],manual.outOfPlane??factor.indices[1],...factor.indices.slice(2)]:factor.indices;
   const label=factor.label+(manual?' · explicit sustained index override':'');
   const insert=(key,station,tangent,element,end)=>rows.push(add({id:b.owner+'-'+key,node:b.node,station,
    factorBasis:label},elbow,{indices,tangent,plane:normal,element,end}));
   // This reviewed thermal sustained basis is verified only at the bend outlet.
-  if(thermalSustained){
-   insert('end','Outlet tangent (thermal sustained case)',z,chain.at(-1),'END');
+  if(operating||thermalSustained){
+   insert('end',operating?'Outlet tangent':'Outlet tangent (thermal sustained case)',z,chain.at(-1),'END');
    continue;
   }
   const hasInlet=!factor.sourceStationScope||b.hasSourceInletStation;
@@ -105,7 +129,7 @@ export function bm3SustainedReview({input,frame,project,bendFactors,comparison=f
   }else rows.push({id:b.owner+'-mid',node:b.node,station:'Arc midpoint',reason:'No solved end at a verified arc midpoint.'});
   insert('end','Outlet tangent',z,chain.at(-1),'END');
  }
- if(thermalSustained)return rows;
+ if(operating||thermalSustained)return rows;
  for(const w of basis.weldoletSifEvidence??[]){
   const review=weldoletSifReview(w,comparison), branch=routeAxis(members.get(w.branchId)), run=routeAxis(members.get(w.runIds[0]));
   const plane=run&&branch?unit(cross(run,branch)):null;
