@@ -33,11 +33,13 @@ export function explicitFlags(raw) {
   return out;
 }
 
+// Immutable segment array index shared across all support derivations.
+const incidentCache=new WeakMap();
+export function incidentSupportSpans(segments,nodeId){let index=incidentCache.get(segments);if(!index){index=new Map();for(const s of segments)for(const id of new Set([s.startNode,s.endNode])){if(!index.has(id))index.set(id,[]);index.get(id).push(s);}incidentCache.set(segments,index);}return index.get(nodeId)||[];}
 /** Main global axis of each pipe that meets the node. pointOf(id) gives [x, y, z]. */
 export function pipeAxesAt(nodeId, segments = [], pointOf = () => null) {
   const axes = new Set();
-  for (const s of segments) {
-    if (s.startNode !== nodeId && s.endNode !== nodeId) continue;
+  for (const s of incidentSupportSpans(segments,nodeId)) {
     const a = pointOf(s.startNode), b = pointOf(s.endNode);
     if (!a || !b) continue;
     const d = AXES.map((_, i) => Math.abs((b[i] ?? 0) - (a[i] ?? 0)));

@@ -28,7 +28,6 @@ function toPoint3(node = {}) {
 }
 
 function normalizeNode(id, node = {}) {
-  const preload = finite(node.springPreload_N);
   return {
     id,
     type: text(node.type, 'free'),
@@ -43,8 +42,9 @@ function normalizeNode(id, node = {}) {
     restraint: explicitFlags(node.restraint),
     frictionFactor: finite(node.frictionFactor, null),
     spring_N_per_mm: finite(node.spring_N_per_mm, null),
-    ...(preload != null ? { springPreload_N: preload } : {}),
+    spring_preload_N: finite(node.spring_preload_N ?? node.springPreload_N, null),
     gap_mm: finite(node.gap_mm, null),
+    ...(['X','Y','Z'].includes(node.bilateralVerticalAxis)?{bilateralVerticalAxis:node.bilateralVerticalAxis}:{}),
 
     raw: clone(node),
   };
@@ -90,6 +90,8 @@ function normalizeSegment(segment = {}, index = 0) {
     startNode: text(segment.startNode),
     endNode: text(segment.endNode),
     length_mm,
+    materialLength_mm: segment.physicalMemberLength?.basis==='LIVE_SOURCE_BEND_ARC'?finite(segment.physicalMemberLength.materialLengthMm,length_mm):length_mm,
+    materialLengthBasis: segment.physicalMemberLength?.basis==='LIVE_SOURCE_BEND_ARC'?'LIVE_SOURCE_BEND_ARC':'LIVE_PORT_CHORD',
     axis: text(segment.axis, 'UNSPECIFIED'),
     ...(segment.rigid === true ? { rigid: true } : {}),
     ...(hasOutlet ? { reducerOutlet: { od_mm: outletOD, wall_mm: outletWall } } : {}),
@@ -129,6 +131,9 @@ function normalizeSegment(segment = {}, index = 0) {
       flangeType: text(segment.lineClass?.flangeType || segment.properties?.lineClass?.flangeType || segment.flangeType, ''),
     },
 
+    ...(segment.rawProperties?.sourceProcess?.format==='UXML'?{sourceProcess:clone(segment.rawProperties.sourceProcess)}:{}),
+    ...(segment.rawProperties?.sourceStiffness?.format==='UXML'?{sourceStiffness:clone(segment.rawProperties.sourceStiffness)}:{}),
+    ...(segment.rawProperties?.sourceReducer?.source==='CAESAR_ACCDB'?{sourceReducer:clone(segment.rawProperties.sourceReducer)}:{}),
     operating: {
       designTemperature_C: finite(segment.operating?.designTemperature_C ?? segment.properties?.operating?.designTemperature_C ?? segment.designTemperature_C, null),
       designPressure_barg: finite(segment.operating?.designPressure_barg ?? segment.properties?.operating?.designPressure_barg ?? segment.designPressure_barg, null),
@@ -147,6 +152,7 @@ function normalizeSegment(segment = {}, index = 0) {
     },
 
     component: {
+      weightIncludesBody: (segment.component?.weightIncludesBody ?? segment.properties?.component?.weightIncludesBody) === true,
       componentWeight_kg: finite(segment.component?.componentWeight_kg ?? segment.properties?.component?.componentWeight_kg ?? segment.componentWeight_kg, null),
       ...(segment.component?.weightIncludesBody === true ? { weightIncludesBody: true } : {}),
       componentLength_mm: finite(segment.component?.componentLength_mm ?? segment.properties?.component?.componentLength_mm ?? segment.componentLength_mm, null),
@@ -172,7 +178,6 @@ function supportEntry({ id, nodeId, type, raw, given, segments, nodes, verticalA
   const anchorSpringRates = supportKind(type) === 'anchor' ? Object.fromEntries(DOF_KEYS
     .map(axis => [axis, finite((given.anchorSpringRates ?? given.raw?.anchorSpringRates)?.[axis])])
     .filter(([, rate]) => rate > 0)) : {};
-  const preload = spring ? finite(given.springPreload_N) : null;
   const pointOf = (n) => { const p = nodes[n]?.point; return p ? [p.x_mm, p.y_mm, p.z_mm] : null; };
   const context = { verticalAxis, pipeAxes: pipeAxesAt(nodeId, segments, pointOf) };
   const restraint = resolveRestraint(type, given.restraint, context);
@@ -180,9 +185,10 @@ function supportEntry({ id, nodeId, type, raw, given, segments, nodes, verticalA
     id, nodeId, type, restraint,
     ...(Object.keys(anchorSpringRates).length ? { anchorSpringRates } : {}),
     frictionFactor: finite(given.frictionFactor, null),
-    spring_N_per_mm: spring ? finite(given.spring_N_per_mm, null) : null,
-    ...(preload != null ? { springPreload_N: preload } : {}),
+    spring_N_per_mm: supportKind(type) === 'spring' ? finite(given.spring_N_per_mm, null) : null,
+    spring_preload_N: supportKind(type) === 'spring' ? finite(given.spring_preload_N ?? given.springPreload_N, null) : null,
     gap_mm: finite(given.gap_mm, null),
+    ...(['X','Y','Z'].includes(given.bilateralVerticalAxis)?{bilateralVerticalAxis:given.bilateralVerticalAxis}:{}),
     extraHeld: extraHeld(type, restraint, context),
     raw: clone(raw),
   };
@@ -328,7 +334,14 @@ export function validate3DSimplifiedModelContract(model = {}) {
       });
     }
 
-    if (!(segment.pipe?.materialDensity_kg_m3 > 0)) {
+    if (String(segment.type || '').toUpperCase() === 'GASKET' && !(segment.pipe?.materialDensity_kg_m3 > 0)) {
+      diagnostics.push({
+        severity: 'info',
+        code: 'GASKET_MASS_NOT_COUNTED',
+        message: `Gasket ${segment.id} has no material density; its metal mass is not counted (a gasket is a few mm thick). Enter a density to include it.`,
+        data: { segmentId: segment.id },
+      });
+    } else if (!(segment.pipe?.materialDensity_kg_m3 > 0)) {
       diagnostics.push({
         severity: 'warn',
         code: 'MODEL_SEGMENT_MATERIAL_DENSITY_MISSING',

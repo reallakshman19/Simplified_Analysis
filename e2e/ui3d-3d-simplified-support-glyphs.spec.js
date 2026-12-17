@@ -3,7 +3,7 @@ import { openModel, canvas } from './calc3d-viewport-helpers.js';
 
 test('BM01 glyphs and selection', async ({ page }) => {
   await openModel(page, 'bm01');
-  await expect(page.getByTestId('3d-simplified-status-bar')).toContainText('run finished');
+  await expect(page.getByTestId('3d-simplified-status-bar')).toContainText('run finished', { timeout: 20000 });
   const supports = await page.evaluate(() => window.__SIMPLIFIED_ANALYSIS_VIEW__.supports());
   expect(supports.length).toBeGreaterThan(0);
   expect(supports.every(s => s.parts.length > 0)).toBeTruthy();

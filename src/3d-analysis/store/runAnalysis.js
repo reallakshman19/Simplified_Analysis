@@ -6,6 +6,9 @@
  * pauses runs with withRunsPaused and runs once at the end.
  */
 import { useAppStore } from '../../store/appStore.js';
+import { segmentThermalStrains } from '../model/lineTemperatures.js';
+import {captureAnalysisInput,changedAnalysisFields,reviewFrameMismatch,reviewFrameMessage} from './analysisInputSnapshot.js';
+import {cancelModesRun} from './runModes.js';
 import { publishActiveReportContext } from '../../reporting/publishActiveReportContext.js';
 import { build3DSimplifiedModelContract, validate3DSimplifiedModelContract, build3DSimplifiedModelSummary, build3DSimplifiedPropertySummary } from '../model/3dSimplifiedModelContract.js';
 import { solveSupportLoadsCached } from '../solvers/supportLoadCache.js';
@@ -33,38 +36,127 @@ export function withRunsPaused(fn) {
   try { return fn(); } finally { paused -= 1; }
 }
 
+function cancelWorkers() {
+  cancelBackgroundSupportLoads();
+  cancelNozzleRun();
+  cancelFlangeRun();
+  cancelCodeStressRun();
+  cancelModesRun();
+}
+
+function emptyResults() {
+  return {
+    overallResult: null, legResults: [], nodeResults: [], criticalNode: null, lumpedResult: null, solverDiagnostics: [],
+    nozzleChecks: null, codeStress: null, flangeChecks: null, modesResult: null, supportLoads: null, viewSupportLoads: null, equipmentLoads: null,
+  };
+}
+
+function markReportStale(){
+  const app=useAppStore.getState();
+  if(!app.activeReportContext||app.activeReportContext.moduleId==='3d-guided-cantilever')app.markResultsStale();
+}
+
+export function createInvalidateAnalysis(set,get){
+  return (reason,{upstream=false}={})=>{
+    if(paused>0)return;
+    const current=get();
+    if(upstream&&current.sketcherOutOfDate)return;
+    cancelWorkers();
+    set({...emptyResults(),analysisRevision:(current.analysisRevision||0)+1,viewRun:null,
+      runActivity:null,backgroundRun:null,importPreview:true,sketcherOutOfDate:upstream||current.sketcherOutOfDate,
+      inputReceipt:current.inputReceipt?{...current.inputReceipt,status:'stale'}:null,
+      inputInvalidation:reason});
+    markReportStale();
+  };
+}
+
 export function createRunAnalysis(set, get) {
-  return function runAnalysis() {
-    if (paused > 0) return;
-    cancelBackgroundSupportLoads();
-    cancelNozzleRun();
-    cancelFlangeRun();
-    cancelCodeStressRun();
-    const state = get();
-    const revision = (state.analysisRevision || 0) + 1;
-    if (state.compatibility?.mode === 'preview') {
-      set({
-        analysisRevision: revision, viewRun: null, overallResult: null, solverDiagnostics: [], legResults: [], nodeResults: [], criticalNode: null, lumpedResult: null,
-        backgroundRun: null, viewSupportLoads: null, codeStress: null, equipmentLoads: null, flangeChecks: null, nozzleChecks: null, modesResult: null,
-      });
-      useAppStore.getState().markResultsStale();
+  return function runAnalysis({ previewOnly = false, manual = false } = {}) {
+    if (paused > 0 || get().sketcherOutOfDate) return;
+    if(reviewFrameMismatch(get())){
+      if(get().inputInvalidation!==reviewFrameMessage)
+        createInvalidateAnalysis(set,get)(reviewFrameMessage,{upstream:Boolean(get().sketcherInput)});
       return;
     }
-    const viewRun = beginViewRun({ ...state, analysisRevision: revision }, viewNow());
-    const current = () => isCurrentViewRun(viewRun, get());
-    set({ analysisRevision: revision, backgroundRun: null, viewSupportLoads: null, codeStress: null, nozzleChecks: null, flangeChecks: null, equipmentLoads: null, viewRun });
-    if (!current()) return;
+    cancelWorkers();
+    const revision = (get().analysisRevision || 0) + 1;
     get().clearLog();
-    const { nodes, segments, params, includeSIF, fittingData, importDiagnostics, expansionRule, calcMethod, forceConvention, ignoreShortDrops, frictionFactor, verticalAxis } = state;
-    const resolvedSettings = useAppStore.getState().getResolvedEngineeringSettings();
+    // previewOnly (WT-01 import preview) and the #51 compatibility preview both show the model without results.
+    if(previewOnly||get().compatibility?.mode==='preview'){
+      // A preview has no run: no receipt, so the input watcher has nothing to invalidate.
+      set({...emptyResults(),analysisRevision:revision,viewRun:null,backgroundRun:null,
+        runActivity:null,inputReceipt:null,inputInvalidation:null,...(previewOnly?{importPreview:true}:{})});
+      markReportStale();
+      return;
+    }
+    const snapshot=captureAnalysisInput(get(),useAppStore.getState().getResolvedEngineeringSettings(),revision);
+    const receipt={...snapshot.receipt,status:'running'};
+    const viewRun = beginViewRun({ ...get(), analysisRevision: revision }, viewNow());
+    set({...emptyResults(),analysisRevision:revision,backgroundRun:null,viewRun,
+      importPreview:manual&&get().importPreview,inputReceipt:receipt,inputInvalidation:null,
+      runActivity:{revision,status:'running'}});
+    markReportStale();
+    let checked=null;
+    const current=()=>{
+      const live=get(),app=useAppStore.getState();
+      if(live.analysisRevision!==revision||live.sketcherOutOfDate||!isCurrentViewRun(viewRun, live))return false;
+      // A worker publication may update several panes in the same turn.
+      // Compare exact bytes once, then reuse that check for unchanged inputs
+      // until the next microtask. Different inputs always recheck.
+      if(checked&&checked.defaults===app.engineeringDefaults&&!changedAnalysisFields(checked.state,live))return true;
+      if(snapshot.matches(live,app.getResolvedEngineeringSettings())){
+        const check={state:live,defaults:app.engineeringDefaults};
+        checked=check;
+        queueMicrotask(()=>{if(checked===check)checked=null;});
+        return true;
+      }
+      createInvalidateAnalysis(set,get)('Engineering inputs changed after this run was started. Run again.');
+      return false;
+    };
+    const finish = () => {
+      if (!current()) return;
+      try {
+        set({ importPreview: false });
+        executeAnalysis(revision,snapshot,current);
+        if(current())set({inputReceipt:{...snapshot.receipt,status:'current'},runActivity:{revision,status:'done'}});
+      } catch (error) {
+        if (!current()) return;
+        cancelWorkers();
+        set({
+          ...emptyResults(),
+          overallResult: 'ERROR',
+          inputReceipt:{...snapshot.receipt,status:'failed'},
+          backgroundRun: null,
+          runActivity: { revision, status: 'failed', message: error?.message || String(error) },
+        });
+        markReportStale();
+      }
+    };
+    // Give the toolbar and Results time to paint before running the synchronous calculations.
+    // Edits continue to run synchronously, and a newer revision supersedes a queued manual run.
+    if (manual && typeof requestAnimationFrame === 'function') {
+      requestAnimationFrame(() => requestAnimationFrame(finish));
+    } else {
+      finish();
+    }
+  };
+
+  function executeAnalysis(revision,snapshot,current) {
+    const run=snapshot.input;
+    // The snapshot fixes the engineering inputs; the rest (equipment, compatibility) is read live.
+    const state = { ...get(), ...run };
+    const { nodes, segments, params, includeSIF, fittingData, importDiagnostics, expansionRule, calcMethod, forceConvention, ignoreShortDrops, frictionFactor, verticalAxis, temperatureBasis } = state;
+    const resolvedSettings = run.settings;
     const lumped = isLumpedMethod(calcMethod);
     // Per-leg short-drop option: only sent when on, so default payloads stay as before.
     const shortDropParams = !lumped && ignoreShortDrops ? { ignoreShortDrops: true, verticalAxis } : {};
+    // WT-01 S-09 option C: each line's own temperature for per leg and branch screening.
+    const perLine = !lumped && temperatureBasis === 'PER_LINE' ? segmentThermalStrains(segments, params) : null;
 
     const payload = JSON.parse(JSON.stringify({
         nodes,
         segments,
-        params: { ...params, expansionRule, ...shortDropParams },
+        params: { ...params, expansionRule, ...shortDropParams, ...(perLine ? { segmentThermalStrain: perLine.strains } : {}) },
         fittingData,
         includeSIF,
         shortDropLimit_ft: resolvedSettings.shortDropLimit_ft,
@@ -117,7 +209,7 @@ export function createRunAnalysis(set, get) {
     let shown = null;
     let supportLoads = null;
     const settle = (nozzle) => {
-      const diagnostics = [...importDiagnostics, ...(result.diagnostics || []), ...nozzle.diagnostics];
+      const diagnostics = [...(importDiagnostics ?? []), ...(result.diagnostics || []), ...nozzle.diagnostics];
       // A nozzle that exceeds fails the calculation, as in the former 3D Solver.
       const status = nozzle.status === 'FAIL' ? 'FAILED' : modelBlocksResult ? 'NOT_QUALIFIED' : result.status;
       shown = { nozzle, status, diagnostics };
@@ -126,6 +218,7 @@ export function createRunAnalysis(set, get) {
     const publish = (results = {}) => {
       if (!current()) return;
       const equipmentLoads = results.equipmentLoads ?? get().equipmentLoads;
+      if (!shown || !supportLoads) return;
       const { nozzle } = shown;
       let { status, diagnostics } = shown;
       if (equipmentLoads?.status === 'FAILED') {
@@ -137,7 +230,7 @@ export function createRunAnalysis(set, get) {
       if (!current()) return;
       const nozzleResult = nozzle.checks.length ? { nozzleChecks: nozzle.checks, nozzleStatus: nozzle.status } : {};
       const report = create3DSimplifiedReport({
-        model, supportLoads, validation, gc3dStatus: status, gc3dDiagnostics: diagnostics,
+        model, supportLoads, validation, inputReceipt: snapshot.receipt, gc3dStatus: status, gc3dDiagnostics: diagnostics,
         calcMethod: { id: calcMethod, label: CALC_METHODS.find((m) => m.id === calcMethod)?.label, short: CALC_METHODS.find((m) => m.id === calcMethod)?.short, forceConvention },
         nozzleChecks: nozzle.checks,
         equipmentLoads,
@@ -146,7 +239,8 @@ export function createRunAnalysis(set, get) {
       });
       publishActiveReportContext({
         title: '3D Simplified Calculation', moduleId: '3d-guided-cantilever',
-        input: { ...payload, model, ...(state.loadCases?.includeFriction === false ? { includeFriction: false } : {}), ...(hasEquipment ? { equipmentConfig: state.equipmentConfig } : {}) },
+        input: { ...payload, model, inputReceipt: snapshot.receipt, reviewedSupports: run.supportReviewReceipt, ...(state.loadCases?.includeFriction === false ? { includeFriction: false } : {}), ...(hasEquipment ? { equipmentConfig: state.equipmentConfig } : {}) },
+        settings: resolvedSettings,
         result: {
           ...result, ...nozzleResult, ...(equipmentLoads ? { equipmentLoads } : {}), status, results: { ...res, overallResult: status },
           engineeringDataSource: {
@@ -177,7 +271,7 @@ export function createRunAnalysis(set, get) {
     });
     if (!current()) return;
     if (!model) {
-      useAppStore.getState().markResultsStale();
+      markReportStale();
       return;
     }
     startFlangeChecks({ state, set, current, model, shared: sharesFlange });
@@ -185,8 +279,10 @@ export function createRunAnalysis(set, get) {
     if (!sharesStress) startCodeStress({ state, set, current, model, onDone: () => publish() });
     if (!current()) return;
     const publishLoads = (loads, run) => {
+      if (!current()) return;
       supportLoads = loads;
-      const patch = { ...run, viewSupportLoads: loads };
+      // supportLoads (WT-01 panels, error check) and viewSupportLoads (#51 views) carry the same result.
+      const patch = { ...run, viewSupportLoads: loads, supportLoads: loads };
       if (sharesStress) patch.codeStress = codeStressOf(loads, segments);
       if (!loads.pending && hasEquipment) {
         patch.equipmentLoads = { ...(loads.equipmentLoads ?? {
@@ -211,5 +307,5 @@ export function createRunAnalysis(set, get) {
     };
     publishLoads(solveSupportLoadsCached(model, supportLoadOptions));
     if (current()) startBackgroundSupportLoads({ current, set, revision, model, options: supportLoadOptions, shown: supportLoads, publish: publishLoads });
-  };
+  }
 }

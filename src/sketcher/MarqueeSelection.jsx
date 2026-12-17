@@ -1,137 +1,51 @@
-import React, { useState, useEffect } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useThree } from '@react-three/fiber';
-import { useSketchStore } from './SketcherStore';
-import * as THREE from 'three';
 import { Html } from '@react-three/drei';
+import * as THREE from 'three';
+import { useSketchStore } from './SketcherStore';
+import { segmentHitsRect,clipDepth } from './viewport/viewportMath.js';
+import {scopedGraph} from './modelBranchIndex.js';
 
-export const MarqueeSelection = () => {
-    const { gl, camera } = useThree();
-    const { activeTool, nodes, segments, setSelectedItems } = useSketchStore();
-    const [isSelecting, setIsSelecting] = useState(false);
-    const [startPoint, setStartPoint] = useState({ x: 0, y: 0 });
-    const [endPoint, setEndPoint] = useState({ x: 0, y: 0 });
-
-    useEffect(() => {
-        if (activeTool !== 'select') return;
-
-        const canvas = gl?.domElement;
-        if (!canvas) return;
-
-        const onPointerDown = (e) => {
-            if (e.button !== 0) return; // Only left click
-            // Prevent marquee if we click a node directly (handled in InteractivePlane/GraphRenderer)
-            if (e.target.tagName !== 'CANVAS') return;
-
-            const rect = canvas.getBoundingClientRect();
-            setStartPoint({ x: e.clientX - rect.left, y: e.clientY - rect.top });
-            setEndPoint({ x: e.clientX - rect.left, y: e.clientY - rect.top });
-            setIsSelecting(true);
-        };
-
-        const onPointerMove = (e) => {
-            if (!isSelecting) return;
-            const rect = canvas.getBoundingClientRect();
-            setEndPoint({ x: e.clientX - rect.left, y: e.clientY - rect.top });
-        };
-
-        const onPointerUp = () => {
-            if (!isSelecting) return;
-            setIsSelecting(false);
-
-            // Compute Selection
-            const minX = Math.min(startPoint.x, endPoint.x);
-            const maxX = Math.max(startPoint.x, endPoint.x);
-            const minY = Math.min(startPoint.y, endPoint.y);
-            const maxY = Math.max(startPoint.y, endPoint.y);
-
-            // Basic skip if box is too small
-            if (Math.abs(maxX - minX) < 5 && Math.abs(maxY - minY) < 5) {
-                return;
-            }
-
-            const selectedNodes = [];
-            const selectedSegments = [];
-
-            // Helper to project 3D point to 2D screen space
-            const toScreenPosition = (objVec3) => {
-                const vector = objVec3.clone().project(camera);
-                const widthHalf = canvas.clientWidth / 2;
-                const heightHalf = canvas.clientHeight / 2;
-                return {
-                    x: (vector.x * widthHalf) + widthHalf,
-                    y: -(vector.y * heightHalf) + heightHalf
-                };
-            };
-
-            // Check Nodes
-            Object.entries(nodes).forEach(([id, node]) => {
-                const sp = toScreenPosition(new THREE.Vector3(...node.pos));
-                if (sp.x >= minX && sp.x <= maxX && sp.y >= minY && sp.y <= maxY) {
-                    selectedNodes.push(id);
-                }
-            });
-
-            // Check Segments
-            segments.forEach(seg => {
-                const n1 = nodes[seg.startNode];
-                const n2 = nodes[seg.endNode];
-                if (!n1 || !n2) return;
-
-                const startVec = new THREE.Vector3(...n1.pos);
-                const endVec = new THREE.Vector3(...n2.pos);
-                const midVec = startVec.clone().add(endVec.clone().sub(startVec).multiplyScalar(0.5));
-
-                const sp1 = toScreenPosition(startVec);
-                const sp2 = toScreenPosition(endVec);
-                const spMid = toScreenPosition(midVec);
-
-                // Crossing logic
-                const inBox = (p) => p.x >= minX && p.x <= maxX && p.y >= minY && p.y <= maxY;
-
-                if (inBox(sp1) || inBox(sp2) || inBox(spMid)) {
-                    selectedSegments.push(seg.id);
-                }
-            });
-
-            setSelectedItems({ nodes: selectedNodes, segments: selectedSegments });
-        };
-
-        canvas.addEventListener('pointerdown', onPointerDown);
-        window.addEventListener('pointermove', onPointerMove);
-        window.addEventListener('pointerup', onPointerUp);
-
-        return () => {
-            canvas.removeEventListener('pointerdown', onPointerDown);
-            window.removeEventListener('pointermove', onPointerMove);
-            window.removeEventListener('pointerup', onPointerUp);
-        };
-    }, [activeTool, isSelecting, startPoint, endPoint, gl, camera, nodes, segments, setSelectedItems]);
-
-    if (!isSelecting) return null;
-
-    const left = Math.min(startPoint.x, endPoint.x);
-    const top = Math.min(startPoint.y, endPoint.y);
-    const width = Math.abs(startPoint.x - endPoint.x);
-    const height = Math.abs(startPoint.y - endPoint.y);
-
-    return (
-        <Html
-            position={[0, 0, 0]}
-            zIndexRange={[100, 0]}
-            style={{
-                position: 'fixed',
-                left: `${left}px`,
-                top: `${top}px`,
-                width: `${width}px`,
-                height: `${height}px`,
-                border: '1px solid rgba(59, 130, 246, 0.8)',
-                backgroundColor: 'rgba(59, 130, 246, 0.2)',
-                pointerEvents: 'none',
-                transform: 'none',
-                transformOrigin: 'top left',
-            }}
-        />
-    );
+export const MarqueeSelection=({enabled=false,onComplete,branchId=null})=>{
+  const {gl,camera}=useThree();
+  const drag=useRef(null);
+  const [box,setBox]=useState(null);
+  useEffect(()=>{
+    if(!enabled)return;
+    const canvas=gl.domElement;
+    const point=e=>{const r=canvas.getBoundingClientRect();return [e.clientX-r.left,e.clientY-r.top];};
+    const cancel=()=>{drag.current=null;setBox(null);};
+    const down=e=>{if(e.button!==0)return;e.stopImmediatePropagation();e.preventDefault();const p=point(e);drag.current=p;setBox({a:p,b:p});canvas.setPointerCapture(e.pointerId);};
+    const move=e=>{if(!drag.current)return;e.stopImmediatePropagation();setBox({a:drag.current,b:point(e)});};
+    const up=e=>{
+      if(!drag.current)return;e.stopImmediatePropagation();
+      const a=drag.current,b=point(e);cancel();
+      if(canvas.hasPointerCapture(e.pointerId))canvas.releasePointerCapture(e.pointerId);
+      if(Math.hypot(a[0]-b[0],a[1]-b[1])<4)return;
+      const rect={left:Math.min(a[0],b[0]),right:Math.max(a[0],b[0]),top:Math.min(a[1],b[1]),bottom:Math.max(a[1],b[1])};
+      const contained=b[0]>=a[0];
+      const state=useSketchStore.getState();
+      const {setSelectedItems,setSelectedNodeId}=state;
+      const {nodes,segments}=scopedGraph(state.nodes,state.segments,state.sourceModel,branchId);
+      camera.updateMatrixWorld();
+      const matrix=new THREE.Matrix4().multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse);
+      const projected=new Map(),homogeneous=new Map();
+      const screen=p=>[(p[0]/p[3]+1)*canvas.clientWidth/2,(1-p[1]/p[3])*canvas.clientHeight/2];
+      for(const [id,n] of Object.entries(nodes)){const v=new THREE.Vector4(...n.pos,1).applyMatrix4(matrix).toArray();homogeneous.set(id,v);if(v[3]>0&&Math.abs(v[2])<=v[3])projected.set(id,screen(v));}
+      const pickedNodes=[...projected].filter(([,p])=>segmentHitsRect(p,p,rect,true)).map(([id])=>id);
+      const pickedSegments=segments.filter(s=>{
+        if(contained){const p=projected.get(s.startNode),q=projected.get(s.endNode);return p&&q&&segmentHitsRect(p,q,rect,true);}
+        const p=homogeneous.get(s.startNode),q=homogeneous.get(s.endNode),clipped=p&&q&&clipDepth(p,q);
+        return clipped&&segmentHitsRect(screen(clipped[0]),screen(clipped[1]),rect,false);
+      }).map(s=>s.id);
+      setSelectedNodeId(null);setSelectedItems({nodes:pickedNodes,segments:pickedSegments});onComplete?.();
+    };
+    const key=e=>{if(e.key==='Escape'){cancel();onComplete?.();}};
+    canvas.addEventListener('pointerdown',down,true);canvas.addEventListener('pointermove',move,true);canvas.addEventListener('pointerup',up,true);canvas.addEventListener('pointercancel',cancel,true);window.addEventListener('keydown',key);
+    return()=>{canvas.removeEventListener('pointerdown',down,true);canvas.removeEventListener('pointermove',move,true);canvas.removeEventListener('pointerup',up,true);canvas.removeEventListener('pointercancel',cancel,true);window.removeEventListener('keydown',key);};
+  },[enabled,gl,camera,onComplete,branchId]);
+  if(!enabled||!box)return null;
+  const left=Math.min(box.a[0],box.b[0]),top=Math.min(box.a[1],box.b[1]);
+  return <Html fullscreen style={{pointerEvents:'none'}}><div style={{position:'absolute',left,top,width:Math.abs(box.a[0]-box.b[0]),height:Math.abs(box.a[1]-box.b[1]),border:'1px solid #60a5fa',background:'rgba(59,130,246,.18)',pointerEvents:'none'}}/></Html>;
 };
-
 export default MarqueeSelection;

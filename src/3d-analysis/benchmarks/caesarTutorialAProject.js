@@ -22,7 +22,7 @@ export function buildCaesarTutorialProject({ geometry, baseSettings }, tutorial)
       ...(contact ? { gap_mm: contact.gapMm, frictionFactor: contact.frictionCoefficient } : {}),
       ...(movement && springs ? { anchorSpringRates: springs, supportTag: 'VESSEL-40' } : {}),
       ...(!movement && springs ? { supportTag: 'SH-28', springMount: 'hanger', benchmarkReference: `${reference}-hanger`,
-        spring_N_per_mm: springs.y, springPreload_N: loads.y } : {}),
+        spring_N_per_mm: springs.y, spring_preload_N: loads.y } : {}),
     }];
   }));
   const segments = geometry.segments.map(({ id, startNodeId: startNode, endNodeId: endNode, type, meta }) => {

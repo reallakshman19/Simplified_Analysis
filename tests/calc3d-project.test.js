@@ -321,3 +321,30 @@ test('vessel data becomes a nozzle at anchor 1; vendor nozzle loads are its type
   assert.equal(nozzle.flange.loads, 'METHOD');
   assert.ok(converted.notes.some((n) => /Flange data/.test(n)));
 });
+
+test('source sketch and calculation remain distinct across save, reopen, and re-save', async ()=>{
+  const { readFileSync }=await import('node:fs');
+  const {prepareSourceImport}=await import('../src/core/geometry/adapters/prepareSourceImport.js');
+  const {makeNativeSketch}=await import('../src/sketcher/adapters/nativeSketchFile.js');
+  const {normalizeProjectFrame}=await import('../src/core/geometry/projectFrame.js');
+  const {sourceOrientation}=await import('../src/core/geometry/projectFrame.js');
+  const path=new URL('fixtures/uxml/lfea-bm1-drawing.uxml',import.meta.url);
+  const raw=readFileSync(path,'utf8');
+  const frame=normalizeProjectFrame({upAxis:'Y'});
+  const source=prepareSourceImport('uxml',raw,{verticalAxis:'Y',orientation:sourceOrientation('Z','Y')});
+  const document=makeNativeSketch(source,frame);
+  const file=buildCalc3DProject({...state,archivedSourceSketch:{scope:'CONNECTED_SELECTION',document},sketcherOutOfDate:true});
+  const read=parseCalc3DProject(JSON.stringify(file));
+  assert.deepEqual(read.model.nodes,state.nodes);
+  assert.equal(read.archivedSourceSketch.scope,'CONNECTED_SELECTION');
+  assert.equal(read.archivedSourceSketch.document.sourceModel.rawText,raw);
+  assert.equal(read.archivedSourceSketch.document.segments.length,15);
+  assert.equal(read.archivedSourceSketch.document.sourceModel.records.flatMap(r=>r.restraintEvidence?.rows??[]).length,12);
+  assert.equal(read.archivedSourceSketch.document.projectFrame.upAxis,'Y');
+  assert.equal(read.sourceResendRequired,true);
+  assert.match(read.notes.join(' '),/complete source sketch.*out of date/);
+  assert.deepEqual(buildCalc3DProject({...read.model,archivedSourceSketch:read.archivedSourceSketch}).editableSource,file.editableSource);
+  file.editableSource.document.segments[0].endNode='missing';
+  assert.throws(()=>parseCalc3DProject(file),/Missing native segment endpoint/);
+  assert.equal(parseCalc3DProject(buildCalc3DProject(state)).archivedSourceSketch,null);
+});

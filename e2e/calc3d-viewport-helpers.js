@@ -42,3 +42,12 @@ export function checkFit({points,size}){const p=Object.values(points);for(const 
 export async function drag(page,button,dx,dy){const b=await canvas(page).boundingBox();await page.mouse.move(b.x+b.width*.48,b.y+b.height*.55);await page.mouse.down({button});await page.mouse.move(b.x+b.width*.48+dx,b.y+b.height*.55+dy,{steps:10});await page.mouse.up({button});}
 export async function box(page,from,to){const b=await canvas(page).boundingBox();await page.mouse.move(b.x+from[0],b.y+from[1]);await page.mouse.down();await page.mouse.move(b.x+to[0],b.y+to[1],{steps:10});await page.mouse.up();}
 export const distance=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
+// Main's WT-01 design: the up axis sits in Project settings and needs Apply.
+export async function setUpAxis(page, axis) {
+  const panel = page.getByTestId('project-frame');
+  if (!await panel.evaluate(d => d.open)) await panel.locator('summary').click();
+  await page.getByTestId('3d-simplified-support-load-vertical-axis').selectOption(axis);
+  const apply = page.getByRole('button', { name: 'Apply project up-axis' });
+  if (await apply.count()) await apply.click();
+  if (await panel.evaluate(d => d.open)) await panel.locator('summary').click();
+}

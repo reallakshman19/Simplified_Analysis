@@ -50,6 +50,8 @@ export function resolvePipeSectionFromPackage({ nps, schedule } = {}) {
     isQualified: true,
     source: `${PIPE_DATA_SOURCE_ID}: ${hit.provenance?.source || hit.row.source}`,
     value: {
+      rawCatalogueRow: structuredClone(hit.row),
+      matchKey: hit.matchKey,
       nps: Number(nps),
       schedule: String(schedule),
       od_in,

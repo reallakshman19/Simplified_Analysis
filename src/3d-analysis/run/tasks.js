@@ -35,6 +35,10 @@ export const TASKS = Object.freeze({
     ]);
     return () => ({ ...runS302Benchmark(), pcdCommit: PCD_UPSTREAM.commit });
   },
+  'bm3-accdb-source-case': async () => {
+    const {runBm3SourceCaseReport}=await import('../solvers/bm3NativeCase.js');
+    return runBm3SourceCaseReport;
+  },
   'support-loads': async () => {
     const { solveSupportLoads } = await import('../solvers/supportLoadMethods.js');
     return ({ model, options }) => solveSupportLoads(model, options);

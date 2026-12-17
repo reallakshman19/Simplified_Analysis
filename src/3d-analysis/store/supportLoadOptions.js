@@ -21,7 +21,17 @@ export function supportLoadOptionsOf({ supportLoadMethod, verticalAxis, weightDe
   return {
     ...options,
     cases: {
-      params: { E_psi, alpha_in_in_F, deltaT_F, installTemp_F }, movements_in: movementsOf(nodes), occasional: loadCases?.occasional ?? null,
+      // installTemp_F: WT-01 imported member process, and #51's per-member operating inputs.
+      params: { E_psi, alpha_in_in_F, deltaT_F, installTemp_F },
+      ...(loadCases?.useMemberProcess===true&&supportLoadMethod==='LOAD_CASES_PCD'?{useMemberProcess:true}:{}), movements_in: movementsOf(nodes), occasional: loadCases?.occasional ?? null,
+      ...(loadCases?.useMemberProcess&&supportLoadMethod==='LOAD_CASES_PCD'&&Object.keys(loadCases.componentStiffnessChoices??{}).length
+        ?{componentStiffnessChoices:loadCases.componentStiffnessChoices}:{}),
+      ...(loadCases?.useMemberProcess===true&&supportLoadMethod==='LOAD_CASES_PCD'&&Object.keys(loadCases.sourceMechanics??{}).length
+        ?{sourceMechanics:loadCases.sourceMechanics}:{}),
+      ...(supportLoadMethod==='LOAD_CASES_PCD'&&loadCases?.tangentialStiffnessNPerMm!=null
+        ?{tangentialStiffnessNPerMm:loadCases.tangentialStiffnessNPerMm}:{}),
+      ...(supportLoadMethod==='LOAD_CASES_PCD'&&Object.keys(loadCases?.frictionMultipliers??{}).length
+        ?{frictionMultipliers:loadCases.frictionMultipliers}:{}),
       pressure_MPa: pressureMPaOf(loadCases), pressureAxialBasis: loadCases?.pressure?.axialBasis,
       poisson: loadCases?.poisson, code: codeAllowables(params, codeBasis), elbows: loadCases?.elbows ?? 'ARCS',
       includeFriction: loadCases?.includeFriction,

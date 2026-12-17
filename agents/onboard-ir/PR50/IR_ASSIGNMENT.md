@@ -1,0 +1,2 @@
+# IR assignment
+Existing task: PR #50, Sketcher V2 WBS SK01–SK05. Recipient: independent reviewer appointed by Owner. Read-only repository and permitted benchmark access; no authority to merge. Stage 1 baseline commit 301dc274fd44a316eb3d3ca05b95cf0b70e064aa. Return on existing PR #50 review task; record exposure and native return locator. Stage 2 and concept note withheld until return. Owner reconciliation separate.

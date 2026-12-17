@@ -83,3 +83,52 @@ test('only the src/core/pcd gate files import from the vendored PCD folder', () 
   assert.deepEqual(offenders, []);
   assert.deepEqual(dataUsers, [], 'only pcdApi.js may load pcdFlangeData.js');
 });
+
+test('declared 90 degree elbow free state matches independent endpoint movement at two mesh sizes',()=>{
+  const radius=250,pressure=4,nu=.3,ri=ID/2;
+  const ratio=Math.PI*pressure*ri**4*((1-nu)+.75*(2-nu)*(ri/radius)**2)/(E*I);
+  // Initial LFEA a=+Y and c=-X, so b=c cross a=-Z (opposite the sweep normal).
+  const expected=[ratio*radius*(Math.PI/2-1),ratio*radius,0,0,0,-ratio*Math.PI/2];
+  const make=(mode,angle,source=true,p=pressure)=>{
+    const geometry={unit:'mm',nodes:[{...node('A',radius,'ANCHOR')},{id:'B',x:0,y:radius,z:0}],
+      segments:[{...seg('BEND','A','B'),type:'ELBOW',meta:{massKg:0,
+        arc:{centerMm:[0,0,0],normal:[0,0,1],sweepRad:Math.PI/2},
+        ...(source?{elbow:{sourceElbowId:'declared'}}:{}),
+        pressure:{internalMPa:p,axialBasis:'CLOSED_END_EXTENSION'}}}]};
+    return runPcdSolver('spatial-frame-3d',{geometry,settings:{...BASE,poisson:nu,bourdonMode:mode,arcMaxAngleDeg:angle,elasticResidualTolerance:1e-8}});
+  };
+  for(const angle of [5,15]){
+    const r=make('TRANSLATION_AND_ROTATION',angle);
+    assert.ok(r.results?.nodeResults?.B,JSON.stringify(r.warnings));
+    r.results.nodeResults.B.displacement.forEach((x,i)=>near(x,expected[i],'free elbow DOF '+i,1e-8));
+    for(const e of Object.values(r.results.elementResults)){
+      assert.equal(e.bourdonOpeningApplied,true);
+      assert.ok(e.localEndForces.every(x=>Math.abs(x)<1e-5));
+      assert.equal(e.pressureStrain,0);
+      assert.equal(e.pressure.extensionStrain,0);
+    }
+  }
+  const legacy=make(undefined,15,false),nonDeclared=make('TRANSLATION_AND_ROTATION',15,false);
+  assert.deepEqual(legacy.results.nodeResults,nonDeclared.results.nodeResults);
+  const noPressure=make('TRANSLATION_AND_ROTATION',15,true,0);
+  assert.ok(Object.values(noPressure.results.elementResults).every(e=>!e.bourdonOpeningApplied));
+});
+
+test('source tee offset and directional spring recover independent deflection and endpoint moments',()=>{
+  const L=1000,a=120,P=1200,k=2.1e8,ell=L-a;
+  const geometry={unit:'mm',nodes:[node('A',0,'ANCHOR'),node('B',L)],
+    segments:[{...seg('BR','A','B'),meta:{massKg:0,sourceTeeEnd:{nodeId:'A',branchId:'BR',end:'START',
+      offsetMm:[a,0,0],referenceY:[0,1,0],spring_NmmPerRad:k,source:'Analytical'}}}]};
+  const settings={...BASE,elasticResidualTolerance:1e-8};
+  const r=runPcdSolver('spatial-frame-3d',{geometry,settings:{...settings,nodeOverrides:{B:{loads:{z:-P}}}}});
+  assert.ok(r.results?.elementResults?.BR,JSON.stringify(r.warnings));
+  const e=r.results.elementResults.BR;
+  near(r.results.nodeResults.B.displacement[2],-(P*ell**3/(3*E*I)+P*ell**2/k),'tip deflection',1e-8);
+  near(Math.abs(r.results.nodeResults.A.reaction[4]),P*L,'joint reaction moment');
+  near(Math.abs(e.localEndForces[4]),P*L,'centreline reaction moment');
+  near(Math.abs(e.elasticEndForces[4]),P*ell,'surface moment');
+  near(e.elasticLengthMm,ell,'elastic length');
+  const hot=runPcdSolver('spatial-frame-3d',{geometry,settings:{...settings,thermalEnabled:true,thermalStrain:.0012}});
+  near(hot.results.nodeResults.B.displacement[0],L*.0012,'unrestrained branch and tee thermal growth');
+  near(hot.results.nodeResults.A.reaction[0],0,'free thermal reaction',1e-6);
+});

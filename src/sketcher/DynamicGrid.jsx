@@ -4,9 +4,11 @@ import { Grid } from '@react-three/drei';
 
 import { useFrame } from '@react-three/fiber';
 import { useState } from 'react';
+import { useWorkingPlaneExtent } from './viewport/useWorkingPlaneExtent';
 
 export const DynamicGrid = ({ workingPlane }) => {
     const { camera } = useThree();
+    const {center,span}=useWorkingPlaneExtent(workingPlane);
     const [zoom, setZoom] = useState(camera.zoom || 0.2);
 
     // Auto-scale grid based on orthographic zoom.
@@ -24,8 +26,8 @@ export const DynamicGrid = ({ workingPlane }) => {
 
     return (
         <Grid
-            position={[0, 0, 0]}
-            args={[500000, 500000]}
+            position={center}
+            args={[span, span]}
             sectionSize={baseSize * scale}
             cellSize={baseSize * scale / 10}
             cellColor="#1e293b"

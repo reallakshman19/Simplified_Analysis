@@ -14,4 +14,6 @@ export const useViewOptions = create((set) => ({
   ortho:false,toggleOrtho:()=>set(s=>({ortho:!s.ortho})),
   symbolScale:1,setSymbolScale:symbolScale=>set({symbolScale}),
   showSupportTags:true,toggleSupportTags:()=>set(s=>({showSupportTags:!s.showSupportTags})),
+  marqueeRect: null,
+  setMarqueeRect: (marqueeRect) => set({ marqueeRect }),
 }));

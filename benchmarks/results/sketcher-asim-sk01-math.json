@@ -1,0 +1,119 @@
+{
+  "fixtureBlob": "13442af26a1415b70849f5daaca1766a38ac355c",
+  "sourcePoints": 12842,
+  "fitCases": [
+    {
+      "view": "XY",
+      "viewport": [
+        860,
+        660
+      ],
+      "pass": true,
+      "maxX": 0.8333333333333334,
+      "maxY": 0.43607798211758486,
+      "mathMs": 49
+    },
+    {
+      "view": "XZ",
+      "viewport": [
+        860,
+        660
+      ],
+      "pass": true,
+      "maxX": 0.8333333333333334,
+      "maxY": 0.08933120828925538,
+      "mathMs": 39
+    },
+    {
+      "view": "YZ",
+      "viewport": [
+        860,
+        660
+      ],
+      "pass": true,
+      "maxX": 0.8333333333333334,
+      "maxY": 0.222439709143247,
+      "mathMs": 35
+    },
+    {
+      "view": "ISO",
+      "viewport": [
+        860,
+        660
+      ],
+      "pass": true,
+      "maxX": 0.8319574589653965,
+      "maxY": 0.8333333333333334,
+      "mathMs": 36
+    },
+    {
+      "view": "Perspective",
+      "viewport": [
+        860,
+        660
+      ],
+      "pass": true,
+      "maxX": 0.437687259601338,
+      "maxY": 0.45644448528624926,
+      "mathMs": 42
+    },
+    {
+      "view": "XY",
+      "viewport": [
+        1350,
+        850
+      ],
+      "pass": true,
+      "maxX": 0.8333333333333335,
+      "maxY": 0.5315259672596008,
+      "mathMs": 33
+    },
+    {
+      "view": "XZ",
+      "viewport": [
+        1350,
+        850
+      ],
+      "pass": true,
+      "maxX": 0.8333333333333335,
+      "maxY": 0.10888386673834,
+      "mathMs": 35
+    },
+    {
+      "view": "YZ",
+      "viewport": [
+        1350,
+        850
+      ],
+      "pass": true,
+      "maxX": 0.8333333333333335,
+      "maxY": 0.27112692318280857,
+      "mathMs": 37
+    },
+    {
+      "view": "ISO",
+      "viewport": [
+        1350,
+        850
+      ],
+      "pass": true,
+      "maxX": 0.6825599354699269,
+      "maxY": 0.8333333333333334,
+      "mathMs": 35
+    },
+    {
+      "view": "Perspective",
+      "viewport": [
+        1350,
+        850
+      ],
+      "pass": true,
+      "maxX": 0.359090220840155,
+      "maxY": 0.45644448528624926,
+      "mathMs": 36
+    }
+  ],
+  "selectionMathPassed": 7,
+  "selectionMathTotal": 7,
+  "limitations": "Math only; no rendered browser frame, import, editing or solver timing measured."
+}

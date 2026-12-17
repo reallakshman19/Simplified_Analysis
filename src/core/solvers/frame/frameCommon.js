@@ -58,10 +58,12 @@ export function massFor(s,L,settings){
  const density=p.densityKgM3??settings.densityKgM3??7850,fluid=p.fluidDensityKgM3??settings.fluidDensityKgM3??0;
  const ins=p.insulationMm??settings.insulationMm??0,insDensity=p.insulationDensityKgM3??settings.insulationDensityKgM3??0;
  const explicit=p.massKg;
+ const physical=p.physicalMemberLength;
+ const materialL=physical?.basis==='LIVE_SOURCE_BEND_ARC'&&finite(physical.materialLengthMm)&&physical.materialLengthMm>=L&&Math.abs(physical.chordMm-L)<=1e-6*Math.max(1,L)?physical.materialLengthMm:L;
  if(![density,fluid,ins,insDensity].every(v=>finite(v)&&v>=0)||(explicit!==undefined&&(!finite(explicit)||explicit<0)))throw Error('Invalid mass input '+s.id);
- const metal=explicit??area*L*density/1e9;
- const fluidKg=bore*L*fluid/1e9;
- const insulationKg=(p.insulated===false?0:Math.PI/4*((od+2*ins)**2-od**2)*L*insDensity/1e9);
+ const metal=explicit??area*materialL*density/1e9;
+ const fluidKg=bore*materialL*fluid/1e9;
+ const insulationKg=(p.insulated===false?0:Math.PI/4*((od+2*ins)**2-od**2)*materialL*insDensity/1e9);
  return {metalKg:metal,fluidKg,insulationKg,totalKg:metal+fluidKg+insulationKg};
 }
 

@@ -9,6 +9,7 @@ import {
   create3DSimplifiedReportMarkdown,
 } from './reporting/create3DSimplifiedReport.js';
 import { CALC_METHODS, isCodeStressMethod } from '../core/solvers/gc3d/calcMethods.js';
+import { isLargeModel } from './view/modelAppearance.js';
 import {
   download3DSimplifiedReportText,
   make3DSimplifiedReportFilename,
@@ -30,6 +31,9 @@ export function ModelContractPanel({ contract, reportRef }) {
   const nozzleChecks = useAnalysisStore((state) => state.nozzleChecks);
   const [previewsExpanded, setPreviewsExpanded] = useState(false);
   const [previewModalOpen, setPreviewModalOpen] = useState(false);
+  const inputReceipt = useAnalysisStore((s) => s.inputReceipt?.status === 'current' ? s.inputReceipt : null);
+  // Large imports: build the report text only when it is shown or downloaded.
+  const renderReportPreview = previewsExpanded || previewModalOpen || !isLargeModel(summary.nodes, summary.segments);
 
   const supportSummary = supportLoads?.summary;
 
@@ -40,8 +44,8 @@ export function ModelContractPanel({ contract, reportRef }) {
         validation,
         summary,
         propertySummary,
-        supportLoads,
-        gc3dStatus,
+        supportLoads: supportLoads ?? undefined,
+        gc3dStatus,inputReceipt,
         gc3dDiagnostics,
         calcMethod: { id: calcMethodId, label: CALC_METHODS.find((m) => m.id === calcMethodId)?.label, short: CALC_METHODS.find((m) => m.id === calcMethodId)?.short, forceConvention },
         nozzleChecks: nozzleChecks || [],
@@ -50,18 +54,18 @@ export function ModelContractPanel({ contract, reportRef }) {
         modes: modesResult,
         codeStress: isCodeStressMethod(calcMethodId) ? codeStress : null,
       }),
-    [model, validation, summary, propertySummary, supportLoads, gc3dStatus, gc3dDiagnostics, calcMethodId, forceConvention, nozzleChecks, modesResult, codeStress, currentPicture, equipmentLoads],
+    [model, validation, summary, propertySummary, supportLoads, gc3dStatus, gc3dDiagnostics, calcMethodId, forceConvention, nozzleChecks, modesResult, codeStress, currentPicture, equipmentLoads, inputReceipt],
   );
 
   const reportMarkdown = useMemo(
-    () => create3DSimplifiedReportMarkdown(report),
-    [report],
+    () => renderReportPreview ? create3DSimplifiedReportMarkdown(report) : '',
+    [report, renderReportPreview],
   );
 
   const handleDownloadMarkdown = () => {
     download3DSimplifiedReportText({
       filename: make3DSimplifiedReportFilename({ report, extension: 'md' }),
-      content: reportMarkdown,
+      content: reportMarkdown || create3DSimplifiedReportMarkdown(report),
       mimeType: 'text/markdown;charset=utf-8',
     });
   };
@@ -77,12 +81,13 @@ export function ModelContractPanel({ contract, reportRef }) {
   const isEmpty = summary.segments === 0;
   const reportJsonString = useMemo(
     () =>
-      JSON.stringify(
+      renderReportPreview ? JSON.stringify(
         {
           schemaVersion: report.schemaVersion,
           reportId: report.reportId,
           status: report.status,
           gc3dStatus: report.gc3dStatus,
+          inputReceipt:report.inputReceipt,
           methodIds: report.methodIds,
           formulaIds: report.formulaIds,
           supportLoadSummary: report.supportLoadSummary,
@@ -94,13 +99,13 @@ export function ModelContractPanel({ contract, reportRef }) {
         },
         null,
         2,
-      ),
-    [report],
+      ) : '',
+    [report, renderReportPreview],
   );
 
   const contractJsonString = useMemo(
     () =>
-      JSON.stringify(
+      renderReportPreview ? JSON.stringify(
         {
           schemaVersion: model.schemaVersion,
           summary,
@@ -127,8 +132,8 @@ export function ModelContractPanel({ contract, reportRef }) {
         },
         null,
         2,
-      ),
-    [model, summary, propertySummary, supportSummary, report, validation.status],
+      ) : '',
+    [model, summary, propertySummary, supportSummary, report, validation.status, renderReportPreview],
   );
 
   if (isEmpty) {

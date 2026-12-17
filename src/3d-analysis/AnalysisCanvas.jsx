@@ -38,6 +38,10 @@ import { useViewOptions } from './view/viewOptions.js';
 import { sharedElbowPlan as planElbows,trimmedEnds } from './view/elbowGeometry.js';
 import { ElbowMesh } from './ElbowMesh.jsx';
 import { DeflectedShape, DeflectedShapeToggle } from './DeflectedShape.jsx';
+import { SourceRestraintGlyph } from '../components/SourceRestraintGlyph.jsx';
+import { LargeModelMeshes } from './view/LargeModelMeshes.jsx';
+import { isLargeModel } from './view/modelAppearance.js';
+import { supportKind } from './model/supportPresets.js';
 
 const toolGroups = [
   { id: 'camera', label: 'Camera', icon: <Compass size={14} aria-hidden="true" /> },
@@ -81,6 +85,10 @@ export const AnalysisCanvas = ({ onProperties, onEquipment, onLoadResult, onRigi
   const instanceEnabled=useAdvancedView(s=>s.instancedPipes),selectedForBatch=useAnalysisStore(s=>s.selectedSegmentIds),batchColorMode=useAnalysisStore(s=>s.colorMode);
   const batch=useMemo(()=>batchStraightPipes({segments:visible.segments,nodes,trims:plan.trims,selected:selectedForBatch,enabled:instanceEnabled&&!comparison,colorMode:batchColorMode,tool:activeTool,elbowLegs:displayElbowLegs}),[visible.segments,nodes,plan,selectedForBatch,instanceEnabled,comparison,batchColorMode,activeTool,displayElbowLegs]);
   const isEmpty = segments.length === 0 || nodeCount === 0;
+  // Large imports (main #53): one batched mesh set instead of a component per node and piece.
+  const large = isLargeModel(nodeCount, segments.length);
+  const nodeEntries = useMemo(() => Object.entries(nodes), [nodes]);
+  const selectedSourceNode = useAnalysisStore(s => s.selectedNodeId);
 
   return (
     <div ref={labelContainer} data-testid="3d-simplified-viewport" tabIndex={0} aria-label="3D viewport; keyboard shortcuts active when focused" className="flex-1 relative isolate min-w-0 min-h-0 bg-[#020617] overflow-hidden" onPointerDownCapture={e=>{if(e.target?.tagName==='CANVAS')e.currentTarget.focus({preventScroll:true});if(e.button===2)useViewOptions.getState().setRightStart([e.clientX,e.clientY]);}} onPointerMoveCapture={e=>{const v=useViewOptions.getState();if((e.buttons&2)&&v.rightStart&&Math.hypot(e.clientX-v.rightStart[0],e.clientY-v.rightStart[1])>4)v.setRightStart(null);}} onPointerLeave={()=>useViewOptions.getState().setHoverTip(null)} onContextMenu={e=>e.preventDefault()}>
@@ -241,7 +249,8 @@ export const AnalysisCanvas = ({ onProperties, onEquipment, onLoadResult, onRigi
       )}
 
       <style>{`[data-calc3d-label][data-label-overlap]{visibility:hidden}`}</style>
-      <Canvas className="isolate" frameloop={demand?'demand':'always'}
+      <div data-testid="3d-calc-viewport" data-batched={String(large)} style={{display:'contents'}}>
+      <Canvas className="isolate" frameloop={demand||large?'demand':'always'} dpr={large ? 1 : [1, 2]}
         onPointerMissed={() => {
           if (activeTool === 'select') clearSelection();
         }}
@@ -270,11 +279,11 @@ export const AnalysisCanvas = ({ onProperties, onEquipment, onLoadResult, onRigi
 
         <Suspense fallback={null}>
           <group>
+            {large ? <LargeModelMeshes nodes={nodes} nodeEntries={nodeEntries} segments={segments} /> : <>
             {plan.arcs.filter(arc=>arc.legs.every(id=>visible.ids.has(id))).map(arc=><ElbowMesh key={arc.corner} arc={arc} view={resultView} comparisonColor={comparison?comparison.colors[`elbow ${arc.corner}`]??'#475569':null}/>)}
             {Object.entries(visible.nodes).filter(([,n])=>insideSection(n.pos,section)).map(([id, n]) => (
               <NodeMesh key={id} id={id} pos={n.pos} type={n.type} label={n.label} nodeCount={nodeCount} autoLabel={labelsAllowed.has(id)} />
             ))}
-            {Object.entries(visible.nodes).filter(([,n])=>insideSection(n.pos,section)).map(([id, n]) => <SupportGlyph key={`g-${id}`} id={id} node={n} onProperties={onProperties} />)}
             <InstancedStraightPipes rows={batch.rows} />
             {batch.individual.map((s) => {
               const startNode = nodes[s.startNode];
@@ -292,6 +301,9 @@ export const AnalysisCanvas = ({ onProperties, onEquipment, onLoadResult, onRigi
                 />
               );
             })}
+            </>}
+            {Object.entries(visible.nodes).filter(([,n])=>supportKind(n.supportType||n.type)&&insideSection(n.pos,section)).map(([id, n]) => <SupportGlyph key={`g-${id}`} id={id} node={n} onProperties={onProperties} />)}
+            {selectedSourceNode && <SourceRestraintGlyph id={selectedSourceNode} nodes={nodes} segments={segments} verticalAxis={verticalAxis}/>}
             <DeflectedShape />
             <ThermalGrowth />
             <MeasurementLine />
@@ -303,6 +315,7 @@ export const AnalysisCanvas = ({ onProperties, onEquipment, onLoadResult, onRigi
           </group>
         </Suspense>
       </Canvas>
+      </div>
       <BoxOverlay />
       {comparison?<div className="absolute bottom-2 left-2 z-10 bg-slate-900 text-xs p-2">Ratio change B−A · {comparison.category}<br/><span className="text-red-300">Increase</span> · <span className="text-blue-300">Decrease</span> · Grey: unchanged/missing (see table)</div>:<Legend displaySegments={[...segments.map(s=>({...s,compType:s.compType==='ELBOW'&&displayElbowLegs.has(s.id)?'PIPE':s.compType})),...plan.arcs.map(()=>({compType:'ELBOW'}))]} />}
       <HoverTip />

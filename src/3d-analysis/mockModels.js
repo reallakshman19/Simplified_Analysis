@@ -95,6 +95,8 @@ export const MOCK_MODELS = Object.freeze([
 export function loadMockModel(store, id) {
   const mock = MOCK_MODELS.find((m) => m.id === id);
   if (!mock) return false;
+  // Samples other than saved projects are drawn Z-up. The project frame outlives a model, so reset it first.
+  if (!mock.project) store.setVerticalAxis?.('Z');
   if (mock.canonical) return store.importFromCanonicalGeometry(mock.canonical());
   if (mock.project) return store.loadCalc3DProject(parseCalc3DProject(mock.project()));
   if (mock.legacy) return store.loadCalc3DProject(mock.legacy());

@@ -82,13 +82,13 @@ test('the serialized canvas sample reproduces the benchmark frame, including spr
 });
 
 test('the variable spring hanger preset retains spring mechanics and has its own display mounting', () => {
-  const spring = { type: 'spring', spring_N_per_mm: 50, springPreload_N: 5000 };
+  const spring = { type: 'spring', spring_N_per_mm: 50, spring_preload_N: 5000 };
   const hanger = applySupportEdit(spring, { type: 'spring-hanger', supportTag: ' SH-1 ' });
   assert.equal(hanger.type, 'spring');
   assert.equal(hanger.springMount, 'hanger');
   assert.equal(hanger.supportTag, 'SH-1');
   assert.equal(hanger.spring_N_per_mm, 50);
-  assert.equal(hanger.springPreload_N, 5000);
+  assert.equal(hanger.spring_preload_N, 5000);
   assert.equal(applySupportEdit(hanger, { type: 'spring' }).springMount, undefined);
 });
 

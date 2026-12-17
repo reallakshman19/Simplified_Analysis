@@ -45,7 +45,7 @@ export function HangerResults({ state, current, onLocate }) {
         return <tr key={id} className={active?.id === id ? 'bg-sky-900/40' : ''}>
           <th scope="row" className="ws-td"><button type="button" className="ws-btn ws-btn-sm" aria-label={`Edit hanger ${name}`}
             onClick={() => onLocate(id)}><LocateFixed size={12} aria-hidden="true" />{name}</button></th>
-          {[displayForce(node.springPreload_N), displayForce(solved?.cold_N), displayForce(solved?.hot_N),
+          {[displayForce(node.spring_preload_N), displayForce(solved?.cold_N), displayForce(solved?.hot_N),
             displayTravel(solved?.travel_mm), format(solved?.variationPct)].map((value, index) => <td key={index} className="ws-td font-mono">{value}</td>)}
         </tr>;
       })}</tbody>

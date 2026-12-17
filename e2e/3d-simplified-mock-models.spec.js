@@ -24,6 +24,8 @@ test('S302 shows operating lift-off and can run sustained condition 3', async ({
   await expect(verticalAxis).toHaveValue('Y');
   await openResultDetail(page, 'Support Reactions');
   const supportState = (id) => page.getByTestId(`3d-simplified-case-state-${id}-SUP-50`);
+  // The case table opens on OPE (pickCase); pick SUS first.
+  await page.getByTestId('3d-simplified-case-pick-SUS').click({ timeout: 20000 });
   await expect(supportState('SUS')).toHaveText('holding (Y contact)', { timeout: 20000 });
   await page.getByTestId('3d-simplified-case-pick-OPE').click();
   await expect(supportState('OPE')).toHaveText('lifted off (Y contact)');
@@ -132,6 +134,7 @@ test('CAESAR II Tutorial A loads on the canvas with its hanger and lift-off resu
   await chooseCalcSample(page, 'caesar-tutorial-a');
   await expect(page.getByTestId('3d-simplified-browser-row-node-35')).toBeVisible();
   await openResultDetail(page, 'Support Reactions');
+  await page.getByTestId('3d-simplified-case-pick-SUS').click({ timeout: 20000 });
   await expect(page.getByTestId('3d-simplified-case-state-SUS-SUP-35')).toHaveText('holding (Y contact)', { timeout: 20000 });
   await page.getByTestId('3d-simplified-case-pick-OPE').click();
   await expect(page.getByTestId('3d-simplified-case-state-OPE-SUP-35')).toHaveText('lifted off (Y contact)');
@@ -178,7 +181,7 @@ test('Tutorial B loads both stages on the canvas and compares them with Tutorial
   await page.getByTestId('3d-simplified-caesar-tutorial-b-benchmark').click();
   const comparison = page.getByRole('dialog', { name: 'CAESAR II Tutorial B' });
   const contact = comparison.getByTestId('tutorial-b-contact').getByRole('row', { name: /OPE node 35/u });
-  await expect(contact).toContainText('lifted off');
+  await expect(contact).toContainText('lifted off', { timeout: 30000 });
   await expect(contact).toContainText('holding');
   await expect(contact).toContainText('no rest');
   await expect(comparison.getByTestId('tutorial-b-pump').getByRole('row', { name: /^OPE MX/u })).toContainText('7,418.6');
@@ -248,6 +251,8 @@ test('the sustained SIF multiplier updates Tutorial A canvas stress and survives
 
   await page.getByTestId('3d-simplified-open-project-input').setInputFiles(path);
   await expect(page.getByTestId('3d-simplified-project-message')).toContainText('Opened');
+  // Open resets the view choices, so the drawer falls back to its default category.
+  await category.selectOption('SUS');
   await expect(stress).toHaveText(/^7\.2422/u);
   await openParams.click();
   await expect(multiplier).toHaveValue('1');

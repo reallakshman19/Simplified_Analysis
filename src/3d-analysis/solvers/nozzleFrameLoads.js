@@ -54,7 +54,7 @@ export function solveNozzleFrameLoads(model = {}, { verticalAxis = 'Z', params =
     const movement = Object.fromEntries(['x', 'y', 'z'].filter((a) => Number(move?.[a])).map((a) => [a, Number(move[a]) * MM_PER_IN]));
     if (Object.keys(movement).length) nodeOverrides[find(id)] = { movement };
   }
-  const base = { modulusMPa: E_MPa, thermalStrain, thermalEnabled: true, fluidDensityKgM3: 0, insulationMm: 0, linearSolver: 'dense', nodeOverrides };
+  const base = { modulusMPa: E_MPa, thermalStrain, thermalEnabled: true, fluidDensityKgM3: 0, insulationMm: 0, linearSolver: 'auto', nodeOverrides };
   const operating = solveCase(geometry, { ...base, accelerationMmS2: acceleration });
   const heat = solveCase(geometry, { ...base, accelerationMmS2: [0, 0, 0] });
   if (!operating.solved || !heat.solved) return { ...out, message: `The frame could not be solved: ${[...operating.warnings, ...heat.warnings].at(-1) ?? 'no result'}` };

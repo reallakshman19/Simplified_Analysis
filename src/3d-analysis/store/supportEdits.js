@@ -6,8 +6,8 @@ const number = (v) => (v === null || v === '' || v === undefined ? null : Number
 /**
  * One edit from the support editor (step S4a), applied to a store node; returns the new node.
  * patch: type ('' for none, anchor, rest, guide, spring); restraint ({x: true, ...} sets those
- * flags, null goes back to the preset); spring-hanger uses spring mechanics and an overhead symbol.
- * Rate, preload, gap and friction accept null to clear the entered value.
+ * flags, null goes back to the preset); spring_N_per_mm, spring_preload_N (installed load, N),
+ * gap_mm, frictionFactor (null clears).
  * Changing the type goes back to the new type's preset. Elbows and tees keep their own type.
  */
 export function applySupportEdit(node, patch = {}) {
@@ -37,7 +37,7 @@ export function applySupportEdit(node, patch = {}) {
     }
     next.anchorSpringRates = rates;
   }
-  for (const key of ['spring_N_per_mm', 'springPreload_N', 'gap_mm', 'frictionFactor']) {
+  for (const key of ['spring_N_per_mm', 'spring_preload_N', 'gap_mm', 'frictionFactor']) {
     if (!(key in patch)) continue;
     const value = number(patch[key]);
     if (value === undefined || (value !== null && value < 0)) continue;

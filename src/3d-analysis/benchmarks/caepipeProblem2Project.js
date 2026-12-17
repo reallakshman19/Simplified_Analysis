@@ -88,8 +88,8 @@ export function buildCaepipeProblem2Project() {
   Object.assign(nodes['50'], { type: 'anchor', supportTag: 'PUMP-50' });
   Object.assign(nodes['125'], { type: 'anchor' });
   nodes['35'].type = 'tee';
-  for (const [id, spring_N_per_mm, springPreload_N] of [['20B', 105, 13547], ['115B', 45.533, 6125]]) {
-    Object.assign(nodes[id], { type: 'spring', supportTag: `SH-${id}`, springMount: 'hanger', spring_N_per_mm, springPreload_N });
+  for (const [id, spring_N_per_mm, spring_preload_N] of [['20B', 105, 13547], ['115B', 45.533, 6125]]) {
+    Object.assign(nodes[id], { type: 'spring', supportTag: `SH-${id}`, springMount: 'hanger', spring_N_per_mm, spring_preload_N });
   }
 
   function segment(startNode, endNode, size, options = {}) {

@@ -1,4 +1,12 @@
+import {useAppStore} from '../store/appStore.js';
+import {SupportPortAttachment} from './SupportPortAttachment.jsx';
 import React from 'react';
+import {NodeCoordinateEditor} from './NodeCoordinateEditor.jsx';
+import {uxmlSourceKinds} from '../core/geometry/adapters/uxmlSupportEvidence.js';
+import {supportRows,supportRowsLabel,supportRowsUpdate} from './commands/supportRows.js';
+import {stagedSupportName} from './adapters/stagedSupportRecognition.js';
+import {SourceSupportAttachmentPanel} from './SourceSupportAttachmentPanel.jsx';
+import {connectionIndex} from './commands/connectionIndex.js';
 import { AlertTriangle, CheckCircle2, MapPin, X } from 'lucide-react';
 import { useSketchStore } from './SketcherStore';
 import { pipeAxesAt, resolveRestraint } from '../3d-analysis/model/supportPresets.js';
@@ -16,6 +24,7 @@ function boolFromCheckbox(event) {
 const SUPPORT_TYPES = ['anchor', 'rest', 'guide', 'support', 'free'];
 
 export const NodeEditorPanel = () => {
+  const projectUp=useAppStore(s=>s.projectFrame.upAxis);
   const selectedNodeId = useSketchStore((s) => s.selectedNodeId);
   const nodes = useSketchStore((s) => s.nodes);
   const segments = useSketchStore((s) => s.segments);
@@ -26,21 +35,7 @@ export const NodeEditorPanel = () => {
 
   const node = nodes[selectedNodeId];
 
-  const connCount = segments.filter(
-    (s) => s.startNode === selectedNodeId || s.endNode === selectedNodeId,
-  ).length;
-
-  const handleCoordChange = (axis, value) => {
-    const numVal = Number(value);
-    if (Number.isNaN(numVal)) return;
-
-    const newPos = [...node.pos];
-    if (axis === 'x') newPos[0] = numVal;
-    if (axis === 'y') newPos[1] = numVal;
-    if (axis === 'z') newPos[2] = numVal;
-
-    updateNode(selectedNodeId, { pos: newPos });
-  };
+  const connCount = connectionIndex(segments).byNode.get(selectedNodeId)?.length??0;
 
   const handleTypeChange = (e) => {
     updateNode(selectedNodeId, { type: e.target.value });
@@ -50,7 +45,7 @@ export const NodeEditorPanel = () => {
   // Boxes not ticked by hand show the type's preset (3D Calc supportPresets.js, Z up); only
   // boxes changed here are stored, so 3D Calc applies the preset on its own vertical axis.
   const restraint = resolveRestraint(supportType, node.restraint, {
-    verticalAxis: 'Z',
+    verticalAxis: projectUp,
     pipeAxes: pipeAxesAt(selectedNodeId, segments, (id) => nodes[id]?.pos),
   });
 
@@ -85,23 +80,7 @@ export const NodeEditorPanel = () => {
       </div>
 
       <div className="p-3 space-y-2.5">
-        <div className="grid grid-cols-3 gap-1.5">
-          {[
-            ['X', 0, 'x'],
-            ['Y', 1, 'y'],
-            ['Z', 2, 'z'],
-          ].map(([label, idx, axis]) => (
-            <label key={axis} className="grid gap-1">
-              <span className="ws-label">{label} (mm)</span>
-              <input
-                type="number"
-                value={node.pos[idx]}
-                onChange={(e) => handleCoordChange(axis, e.target.value)}
-                className="ws-input w-full font-mono py-1 px-1.5"
-              />
-            </label>
-          ))}
-        </div>
+        <NodeCoordinateEditor key={selectedNodeId} nodeId={selectedNodeId} position={node.pos}/>
 
         <label className="grid gap-1">
           <span className="ws-label">Node Type</span>
@@ -113,7 +92,7 @@ export const NodeEditorPanel = () => {
           >
             <option value="free">Free Node</option>
             <option value="anchor">Anchor Node</option>
-            <option value="support">Resting Support (+Y)</option>
+            <option value="support">Resting Support (+Z)</option>
             <option value="guide">Directional Guide</option>
             <option value="fitting">Fitting (legacy)</option>
             <option value="elbow">Elbow (needs 2 pipes)</option>
@@ -143,6 +122,9 @@ export const NodeEditorPanel = () => {
           </div>
         )}
 
+        {!!node.meta?.uxmlSupportRecords?.length&&<details className="border border-slate-700 rounded p-2"><summary>UXML source restraints: {uxmlSourceKinds(node.meta.uxmlSupportRecords).join(' / ')||'Unclassified'}</summary>{node.meta.uxmlSupportRecords.map(record=><div key={record.componentId}><div>{record.name}</div><pre className="whitespace-pre-wrap text-xs">{JSON.stringify(record.invalid?record.attributes['ENGINEERING-RESTRAINTS']:record.rows,null,2)}</pre></div>)}</details>}
+        {!!node.meta?.sourceSupportEvidence?.length&&<details className="border border-slate-700 rounded p-2"><summary className="cursor-pointer font-semibold">Source support orientation ({node.meta.sourceSupportEvidence.length})</summary>{node.meta.sourceSupportAttachment&&<div className="text-sky-300">Attachment: {node.meta.sourceSupportAttachment.status}{node.meta.sourceSupportAttachment.sourceSegmentId?' · '+node.meta.sourceSupportAttachment.sourceSegmentId:''}</div>}{node.meta.sourceSupportAttachment?.nearestSameBranchPipe&&<div className="text-amber-200">Nearest same-branch pipe (diagnostic only): {node.meta.sourceSupportAttachment.nearestSameBranchPipe.segmentId} · {node.meta.sourceSupportAttachment.nearestSameBranchPipe.distanceMm.toFixed(3)} mm. Not connected.</div>}<p className="text-amber-200">Source axes are not assigned restraints. Review the actual support function before defining solver constraints.</p>{node.meta.sourceSupportEvidence.map(e=><div key={e.recordId} className="mt-1 border-t border-slate-700 pt-1"><div>{e.recordId} · {e.classification?stagedSupportName(e.classification.kind):e.kind??'Unclassified'}</div><div>{e.orientation??'No orientation'}</div>{e.classification&&<div>Recognition: {e.classification.basis==='CONFLICT'?'conflicting source evidence':e.classification.evidence.map(({field,value})=>field+': '+value).join(' · ')||'no supported source evidence'}</div>}{e.tag&&<div>Tag: {e.tag}</div>}{e.sourceType&&<div>Source type: {e.sourceType}</div>}{e.mapperKind&&<div>Mapper kind: {e.mapperKind}</div>}{e.sourceFunction&&<div>Source function: {e.sourceFunction}</div>}{e.sourceSpecification&&<div>Source specification: {e.sourceSpecification}</div>}{e.frame?['x','y','z'].map(k=><div key={k}>{k.toUpperCase()}: {e.frame[k].map(v=>v.toFixed(5)).join(', ')}</div>):<div>Orientation not resolved</div>}{e.nodeType!=null&&<div>Raw node type {e.nodeType}; gap {e.gap}; stiffness {e.stiffness}; friction {e.friction}</div>}</div>)}</details>}
+        {!!node.meta?.sourceSupportRecords?.length&&!connCount&&<><SourceSupportAttachmentPanel key={selectedNodeId} nodeId={selectedNodeId} nodes={nodes} segments={segments}/><SupportPortAttachment key={'port-'+selectedNodeId} nodeId={selectedNodeId} nodes={nodes} segments={segments}/></>}
         {['support', 'anchor', 'rest', 'guide', 'free'].includes(String(node.type || '').toLowerCase()) && (
           <div
             data-testid="sketcher-support-editor"
@@ -188,6 +170,21 @@ export const NodeEditorPanel = () => {
               </select>
             </div>
 
+            {supportRows(node, projectUp) && (
+              <div className="space-y-1" data-testid="sketcher-support-rows">
+                <div className="text-[11px] text-slate-300" data-testid="sketcher-support-rows-label">{supportRowsLabel(supportRows(node, projectUp))}</div>
+                <div className="flex gap-3">
+                  {supportRows(node, projectUp).map((row) => (
+                    <label key={row.kind} className="flex items-center gap-1 text-[11px]" title={row.fromFile ? 'In the source file' : 'Not in the source file'}>
+                      <input type="checkbox" data-testid={'sketcher-support-row-' + row.kind.toLowerCase()} checked={row.on}
+                        onChange={(e) => { const next = supportRowsUpdate(node, row.kind, e.target.checked, projectUp); if (next) updateSupportField(next); }} />
+                      {row.label} ({row.direction}{row.gap_mm != null ? ', gap ' + row.gap_mm + ' mm' : ''})
+                    </label>
+                  ))}
+                </div>
+              </div>
+            )}
+
             <div className="grid grid-cols-[64px_1fr] items-center gap-2">
               <label className="ws-label">Friction</label>
               <input
@@ -203,6 +200,10 @@ export const NodeEditorPanel = () => {
               />
             </div>
 
+            <div className="grid grid-cols-2 gap-1.5">
+              <label>Gap (mm)<input aria-label="Support gap mm" type="number" min="0" step="any" className="ws-input w-full" value={node.gap_mm??node.properties?.gap_mm??''} onChange={e=>updateSupportField({gap_mm:numberOrUndefined(e.target.value),properties:{...node.properties,gap_mm:numberOrUndefined(e.target.value)}})}/></label>
+              <label>Spring (N/mm)<input aria-label="Support spring N per mm" type="number" min="0" step="any" className="ws-input w-full" value={node.spring_N_per_mm??node.properties?.spring_N_per_mm??''} onChange={e=>updateSupportField({spring_N_per_mm:numberOrUndefined(e.target.value),properties:{...node.properties,spring_N_per_mm:numberOrUndefined(e.target.value)}})}/></label>
+            </div>
             <div
               data-testid="sketcher-node-restraint-editor"
               className="grid grid-cols-3 gap-1.5 pt-1 text-[11px]"

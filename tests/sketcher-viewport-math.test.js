@@ -1,0 +1,13 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { fitSketchBounds, segmentHitsRect } from '../src/sketcher/viewport/viewportMath.js';
+const fixture=JSON.parse(readFileSync(new URL('../benchmarks/ATTRIBUTE-AML_ASIM-1835_managed_stage_enriched_stage.json',import.meta.url),'utf8'));
+const points=fixture.objects.flatMap(b=>b.children.flatMap(c=>['APOS','LPOS','BPOS','POS'].map(k=>c.attributes[k]).filter(p=>p&&[p.x,p.y,p.z].every(Number.isFinite)).map(p=>[p.x,p.y,p.z])));
+const dot=(a,b)=>a.reduce((s,v,i)=>s+v*b[i],0);
+for(const [w,h] of [[860,660],[1350,850]])for(const [name,d,u] of [['XY',[0,0,1],[0,1,0]],['XZ',[0,-1,0],[0,0,1]],['YZ',[1,0,0],[0,0,1]],['ISO',[1,-1,1],[0,0,1]],['Perspective',[1,-1,1],[0,0,1]]])test('ASIM fit '+name+' '+w+'x'+h,()=>{assert.equal(points.length,12842);const f=fitSketchBounds(points,w,h,d,u,100,1.2);for(const p of points){const v=p.map((x,i)=>x-f.center[i]);if(name==='Perspective'){const z=f.distance-dot(v,f.direction),tan=Math.tan(50*Math.PI/360);assert.ok(z>0&&Math.abs(dot(v,f.right))<=z*tan*w/h&&Math.abs(dot(v,f.up))<=z*tan);}else{assert.ok(Math.abs(dot(v,f.right))*f.zoom<=w/2&&Math.abs(dot(v,f.up))*f.zoom<=h/2);}}});
+const r={left:0,right:10,top:0,bottom:10};
+test('crossing intersects between endpoints and away from midpoint',()=>assert.equal(segmentHitsRect([-100,5],[20,5],r),true));
+test('window requires both endpoints',()=>assert.equal(segmentHitsRect([-100,5],[20,5],r,true),false));
+test('outside parallel segment rejected',()=>assert.equal(segmentHitsRect([11,0],[11,10],r),false));
+test('coincident points and boundary selected',()=>assert.equal(segmentHitsRect([0,0],[0,0],r,true),true));

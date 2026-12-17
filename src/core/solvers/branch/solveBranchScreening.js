@@ -13,7 +13,7 @@ import {
 } from '../gc3d/GC3DCalcEngine.js';
 import { getSIFData, unreinforcedTeeSIF } from '../gc3d/GC3DSIFEngine.js';
 import { groupStraightLegs } from '../gc3d/straightLegs.js';
-import { DEFAULT_EXPANSION_RULE, legDisplacements } from '../gc3d/expansionRules.js';
+import { DEFAULT_EXPANSION_RULE, legDisplacements, segmentStrainOf, axisGrowth } from '../gc3d/expansionRules.js';
 
 export const BRANCH_SCREENING_SCHEMA_VERSION = 'branch-screening-v1';
 
@@ -68,7 +68,8 @@ function resolveBranchComponentData(branchDetail, payload) {
   const headerSegment = segments.find((s) => s.id === headerSegmentId);
   const branchSegment = segments.find((s) => s.id === branchSegmentId);
 
-  const branchSegBrlen = readDirectBRLEN(branchSegment) ?? readDirectBRLEN(branchSegment?.properties);
+  // 3D Calc keeps the Sketcher's segment properties (WT-01 R02: UXML tee stubs and olets carry brlen_mm) in rawProperties.
+  const branchSegBrlen = readDirectBRLEN(branchSegment) ?? readDirectBRLEN(branchSegment?.properties) ?? readDirectBRLEN(branchSegment?.rawProperties);
   if (branchSegBrlen !== null) {
     return { source: branchSegment?.propertySource || 'segment-properties', brlen_in: branchSegBrlen, status: 'USER_DEFINED', componentData: null };
   }
@@ -394,17 +395,20 @@ export function solveBranchScreening(payload = {}) {
   segments.forEach((seg, index) => {
     totalRuns[seg.axis] += pipeSections[index].lengthIn;
   });
+  // WT-01 S-09 option C: each line's own thermal strain, when the store sends it.
+  const strainOf = segmentStrainOf(params, segments, alpha, deltaT);
+  const ownGrowth = strainOf ? axisGrowth(segments, (_s, i) => pipeSections[i].lengthIn, strainOf) : null;
   const deltas = {
-    X: thermalDisplacement(alpha, totalRuns.X, deltaT),
-    Y: thermalDisplacement(alpha, totalRuns.Y, deltaT),
-    Z: thermalDisplacement(alpha, totalRuns.Z, deltaT),
+    X: (ownGrowth ? ownGrowth.X : thermalDisplacement(alpha, totalRuns.X, deltaT)),
+    Y: (ownGrowth ? ownGrowth.Y : thermalDisplacement(alpha, totalRuns.Y, deltaT)),
+    Z: (ownGrowth ? ownGrowth.Z : thermalDisplacement(alpha, totalRuns.Z, deltaT)),
   };
 
   formulaTrace.push({
     id: 'THERMAL_EXPANSION_ALPHA_L_DT',
     name: 'Branch system thermal expansion by run axis',
     expression: 'delta_axis = alpha × L_total_axis × deltaT',
-    values: { alpha, deltaT, totalRuns, deltas },
+    values: { alpha, deltaT, totalRuns, deltas, ...(ownGrowth ? { temperatureBasis: 'PER_LINE', perLineGrowth_in: ownGrowth } : {}) },
   });
   const nonBlockingDiagnostics = [];
 
@@ -417,7 +421,7 @@ export function solveBranchScreening(payload = {}) {
     return pipeSections[longest].I;
   };
   const netRule = expansionRule === 'TOTAL_RUN' ? null : legDisplacements({
-    nodes, segments, legs: straightLegs, rule: expansionRule, alpha, deltaT,
+    nodes, segments, legs: straightLegs, rule: expansionRule, alpha, deltaT, strainOf,
     lengthOf: (_seg, index) => pipeSections[index].lengthIn,
     bendingLengthOf: (legId) => branchInfoBySegId.get(legId)?.L_eff_in ?? legIdsSeen.get(legId).legLength_in,
     inertiaOf: legInertia,

@@ -137,3 +137,20 @@ test('the default static worker fills BM-01 flange checks, and a model without f
   loadMockModel(useAnalysisStore.getState(), 'l-bend');
   assert.equal(useAnalysisStore.getState().flangeChecks, null);
 });
+
+test('WT-01 S-13: each flange is rated at its own segment design pressure and temperature', async () => {
+  const withDesign = { ...cantilever, segments: cantilever.segments.map((s) => (s.id === 'F1' ? { ...s, operating: { designPressure_barg: 15, designTemperature_C: 250 } } : s)) };
+  const settings = applyFlangeEdit(DEFAULT_FLANGE_CHECK, { segmentId: 'F1', G_mm: 5 * IN });
+  const r = await solveFlangeChecks(withDesign, { settings, temperature_F: 70, pressure_MPa: 0, params: COLD });
+  const row = r.rows[0];
+  near(row.pressure_psi, 15 * 14.503773773020923, 'segment design pressure in psi');
+  near(row.temperature_F, 482, 'segment design temperature in °F');
+  assert.equal(row.pressureSource, 'segment design pressure'); assert.equal(row.temperatureSource, 'segment design temperature');
+  const atAmbient = flangeRating(resolveFlangePressureBasis, { ratingClass: 150, material: pipe.material, temperature_F: 70 }).ratingPsi;
+  assert.ok(row.rating_psi < atAmbient, `rating at 482 °F (${row.rating_psi}) is below the ambient rating (${atAmbient})`);
+  near(row.ptRatio, row.pressure_psi / row.rating_psi, 'P/T ratio uses the design pressure');
+  assert.equal(row.status, 'EXCEEDS', '15 barg at 250 °C is over Class 150 Group 1.1');
+  // Without segment design values the case values are used, as before.
+  const plain = (await solveFlangeChecks(cantilever, { settings, temperature_F: 70, pressure_MPa: 0, params: COLD })).rows[0];
+  assert.equal(plain.pressure_psi, 0); assert.equal(plain.pressureSource, 'load-case pressure'); assert.equal(plain.temperature_F, 70);
+});

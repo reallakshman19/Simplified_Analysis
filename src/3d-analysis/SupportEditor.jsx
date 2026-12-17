@@ -32,6 +32,8 @@ function NumberField({ id, label, unit, value, onChange, note }) {
 /** Support type, the six directions it holds, spring rate, gap and friction (step S4a). */
 export default function SupportEditor({ nodeId, node, isSI }) {
   const setNodeSupport = useAnalysisStore((s) => s.setNodeSupport);
+  const setSpringPreloadFromWeight = useAnalysisStore((s) => s.setSpringPreloadFromWeight);
+  const [presetNote, setPresetNote] = React.useState('');
   const segments = useAnalysisStore((s) => s.segments);
   const nodes = useAnalysisStore((s) => s.nodes);
   const verticalAxis = useAnalysisStore((s) => s.verticalAxis);
@@ -42,6 +44,7 @@ export default function SupportEditor({ nodeId, node, isSI }) {
   const context = { verticalAxis, pipeAxes: pipeAxesAt(nodeId, segments, (id) => nodes[id]?.pos) };
   const given = explicitFlags(node.restraint);
   const held = resolveRestraint(kind, node.restraint, context);
+  const bilateral=node.bilateralVerticalAxis;
   const extra = extraHeld(kind, held, context);
   const hasVerticalContact = supportLoadMethod === 'LOAD_CASES_PCD' && (kind === 'rest' || kind === 'guide') && held[verticalAxis.toLowerCase()];
   const edit = (patch) => setNodeSupport(nodeId, patch);
@@ -60,7 +63,7 @@ export default function SupportEditor({ nodeId, node, isSI }) {
           <p className="m-0 text-[11px] text-slate-400 leading-snug">
             {anchorSpringRates
               ? 'Enter an anchor spring rate in each flexible direction. Clearing a rate makes that direction rigid.'
-              : `The ${kind} preset holds ${HELD[kind]}. Vertical is ${verticalAxis}. Use the checkboxes to override individual directions.`}
+              : bilateral&&kind!=='spring'?('Source: two-way hold on '+bilateral+'. It can react in either direction and needs zero gap. Tangential friction uses the reaction magnitude in Load cases (PCD).'):(<>A {kind} holds {HELD[kind]}; vertical is {verticalAxis}. A box you change wins over the type.</>)}
           </p>
           {anchorSpringRates ? <div className="grid grid-cols-2 gap-1.5" data-testid="3d-simplified-anchor-spring-rates">
             {DOF_KEYS.filter(axis => axis in anchorSpringRates).map(axis => {
@@ -103,15 +106,25 @@ export default function SupportEditor({ nodeId, node, isSI }) {
               <NumberField id="spring" label="Spring rate" unit={isSI ? 'N/mm' : 'lb/in'}
                 value={toUnit(node.spring_N_per_mm, isSI ? 1 : N_PER_MM_PER_LB_PER_IN)}
                 onChange={(v) => edit({ spring_N_per_mm: v == null ? null : v * (isSI ? 1 : N_PER_MM_PER_LB_PER_IN) })} />
-              {(hanger || supportLoadMethod === 'LOAD_CASES_PCD') && <NumberField id="spring-preload" label="Upward preload at zero travel" unit={isSI ? 'N' : 'lbf'}
-                value={toUnit(node.springPreload_N, isSI ? 1 : N_PER_LBF)}
-                onChange={(v) => edit({ springPreload_N: v == null ? null : v * (isSI ? 1 : N_PER_LBF) })} />}
             </div>
+          )}
+          {kind === 'spring' && (
+            <>
+              <NumberField id="spring-preload" label="Installed load" unit={isSI ? 'N' : 'lb'}
+                value={toUnit(node.spring_preload_N, isSI ? 1 : N_PER_LBF)}
+                onChange={(v) => { setPresetNote(''); edit({ spring_preload_N: v == null ? null : v * (isSI ? 1 : N_PER_LBF) }); }}
+                note="Variable spring cold load: an upward force in every case with weight; the rate adds k × movement. Empty: no preset." />
+              <button type="button" data-testid="3d-simplified-support-spring-preset" className="ws-btn ws-btn-sm ws-btn-ghost"
+                onClick={() => setPresetNote(setSpringPreloadFromWeight(nodeId)?.message || '')}>
+                Set to carry the weight
+              </button>
+              {presetNote && <p className="m-0 text-[11px] text-slate-400 leading-snug" data-testid="3d-simplified-support-spring-preset-note">{presetNote}</p>}
+            </>
           )}
           {kind !== 'anchor' && !hanger && (
             <div className="grid grid-cols-2 gap-1.5">
-              <NumberField id="gap" label="Gap" unit={isSI ? 'mm' : 'in'} value={toUnit(node.gap_mm, isSI ? 1 : 25.4)}
-                onChange={(v) => edit({ gap_mm: v == null ? null : v * (isSI ? 1 : 25.4) })} note="Rest or guide: clearance under the pipe. Used by Load cases (PCD)." />
+              {!bilateral&&<NumberField id="gap" label="Gap" unit={isSI ? 'mm' : 'in'} value={toUnit(node.gap_mm, isSI ? 1 : 25.4)}
+                onChange={(v) => edit({ gap_mm: v == null ? null : v * (isSI ? 1 : 25.4) })} note="Rest or guide: clearance under the pipe. Used by Load cases (PCD)." />}
               <NumberField id="friction" label="Friction μ" unit="-" value={node.frictionFactor ?? null}
                 onChange={(v) => edit({ frictionFactor: v })} note="Rest or guide: sliding force up to μ × N. Used by Load cases (PCD)." />
             </div>

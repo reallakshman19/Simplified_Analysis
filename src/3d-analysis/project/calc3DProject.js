@@ -1,3 +1,6 @@
+import {validateArchivedSourceSketch} from '../../sketcher/adapters/nativeSketchFile.js';
+import {normalizeBm3ReviewProfile} from '../model/bm3ReviewSettings.js';
+import {normalizeProjectFrame,checkProjectFrame,sourceOrientation,PROJECT_AXES} from '../../core/geometry/projectFrame.js';
 /**
  * 3D Calc project files (step 5 of docs/PLAN_MERGE_3D_SOLVER_INTO_3D_CALC.md).
  *
@@ -40,9 +43,19 @@ const clone = (v) => (v === undefined ? undefined : JSON.parse(JSON.stringify(v)
 /** Project file from the 3D Calc store state. */
 export function buildCalc3DProject(state) {
   const settings = Object.fromEntries(CALC3D_SETTING_FIELDS.filter((k) => state[k] !== undefined).map((k) => [k, state[k]]));
+  const upstream = state.sketcherInput ?? state.savedSketcherInput;
   return clone({
     schemaVersion: CALC3D_PROJECT_SCHEMA_VERSION,
+    ...(state.projectFrame?{projectFrame:normalizeProjectFrame(state.projectFrame)}:{}),
     savedFrom: '3d-calc',
+    ...(state.bm3ReviewProfile?{bm3ReviewProfile:normalizeBm3ReviewProfile(state.bm3ReviewProfile)}:{}),
+    ...(state.importPreview===true||state.sketcherOutOfDate?{awaitingReview:true}:{}),
+    ...(state.archivedSourceSketch?{editableSource:state.archivedSourceSketch}:{}),
+    ...(upstream?{sourceAnalysisScope:upstream}:{}),
+    ...(state.importDiagnostics?.length?{importDiagnostics:state.importDiagnostics}:{}),
+    ...(state.archivedSourceSketch&&state.sketcherOutOfDate?{sourceResendRequired:true}:{}),
+    ...(state.supportReviewReceipt?{supportReviewReceipt:state.supportReviewReceipt}:{}),
+    ...(state.sourceOrientationReceipt?{sourceOrientationReceipt:state.sourceOrientationReceipt}:{}),
     model: { nodes: state.nodes || {}, segments: state.segments || [], fittingData: state.fittingData || {} },
     params: state.params || {},
     settings,
@@ -120,8 +133,28 @@ export function parseCalc3DProject(rawInput) {
     }
     const notes = [];
     const settings = checkSettings(raw.settings, notes);
+    const archive=raw.editableSource;
+    let archivedSourceSketch=null;
+    if(archive!==undefined){
+      if(!['FULL_MODEL','CONNECTED_SELECTION'].includes(archive?.scope))
+        throw Error('Invalid editable source scope in this 3D Calc project.');
+      archivedSourceSketch={scope:archive.scope,document:clone(validateArchivedSourceSketch(archive.document))};
+      notes.push(archive.scope==='CONNECTED_SELECTION'
+        ? 'Calc contains the selected system; the complete source sketch is saved separately.'
+        : 'The editable source sketch is available separately from the calculation model.');
+      if(raw.sourceResendRequired===true)notes.push('The saved calculation is out of date. Reopen the source sketch and send it to 3D Calc again.');
+    }
     return {
       kind: 'calc3d',
+      awaitingReview: raw.awaitingReview===true,
+      archivedSourceSketch,
+      bm3ReviewProfile:normalizeBm3ReviewProfile(raw.bm3ReviewProfile,notes),
+      sourceResendRequired:Boolean(archivedSourceSketch&&raw.sourceResendRequired===true),
+      savedSketcherInput:readAnalysisScope(raw.sourceAnalysisScope),
+      importDiagnostics:readImportDiagnostics(raw.importDiagnostics),
+      projectFrame: raw.projectFrame===undefined?null:checkProjectFrame(raw.projectFrame),
+      supportReviewReceipt:isObject(raw.supportReviewReceipt)?clone(raw.supportReviewReceipt):null,
+      sourceOrientationReceipt:readSourceOrientationReceipt(raw.sourceOrientationReceipt),
       model: { nodes: clone(raw.model.nodes), segments: clone(raw.model.segments), fittingData: clone(raw.model.fittingData || {}) },
       params: isObject(raw.params) ? clone(raw.params) : {},
       settings,
@@ -141,4 +174,34 @@ export function parseCalc3DProject(rawInput) {
     throw new Error(`This Pipe Solver project uses the "${raw.projectVariant}" workspace. Open it in its corresponding Pipe Solver workspace.`);
   }
   throw new Error(`Unknown project file (schema "${raw.schemaVersion ?? 'none'}"). 3D Calc opens ${CALC3D_PROJECT_SCHEMA_VERSION} files and supported Pipe Solver projects.`);
+}
+
+function readSourceOrientationReceipt(value){
+  if(!value)return null;
+  if(!isObject(value))throw Error('Invalid saved source orientation.');
+  const applied=value.appliedOrientation;
+  let orientation=null;
+  if(applied){
+    orientation=sourceOrientation(applied.sourceUpAxis,applied.projectUpAxis);
+    if(JSON.stringify(applied.columns)!==JSON.stringify(orientation.columns))throw Error('Invalid saved source axis mapping.');
+  }
+  const frame=value.sourceFrame??{};
+  return {sourceFrame:{
+    coordinates:typeof frame.coordinates==='string'?frame.coordinates:null,
+    verticalAxis:PROJECT_AXES.includes(frame.verticalAxis)?frame.verticalAxis:null,
+    ...(frame.orientationBasis==='USER_DECLARED'?{orientationBasis:'USER_DECLARED'}:{}),
+  },appliedOrientation:orientation};
+}
+function readAnalysisScope(scope){
+  if(scope===undefined)return null;
+  if(!isObject(scope)||!Number.isSafeInteger(scope.revision)||scope.revision<0||
+    !['FULL_MODEL','CONNECTED_SELECTION'].includes(scope.scope))throw Error('Invalid saved analysis source scope.');
+  return {revision:scope.revision,scope:scope.scope};
+}
+
+function readImportDiagnostics(rows){
+  if(rows===undefined)return [];
+  if(!Array.isArray(rows)||rows.some(row=>!isObject(row)||typeof row.message!=='string'))
+    throw Error('Invalid saved analysis import diagnostics.');
+  return clone(rows);
 }

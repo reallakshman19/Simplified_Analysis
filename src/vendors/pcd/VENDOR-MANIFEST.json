@@ -1,10 +1,61 @@
 {
   "package": "pipe-component-data",
   "scope": "Everything src/index.js, src/engine/index.js and src/validation/index.js import, at the upstream commit, plus three catalog files for the flange check (S8a): data/normalized/gaskets-expanded.json, flanges.json and flanges-rtj-expanded.json, unchanged. The host supplies pipe and component rows.",
-  "localPatches": [],
+  "localPatches": [
+    {
+      "reason": "SA BM3 native source receiver: explicit rigid tee arm and independent run thermal strain",
+      "files": [
+        "src/engine/frame/branchEndCondition.js",
+        "src/engine/frame/solveSpatialFrame.js"
+      ]
+    },
+    {
+      "reason": "Optional finite tangential friction stiffness; preserve upstream hard-stick when unset, and carry plastic reference across accepted steps",
+      "files": [
+        "src/engine/frame/contactSpecs.js",
+        "src/engine/frame/generalContact.js",
+        "src/engine/frame/contactHistory.js",
+        "src/engine/frame/contactLoadPath.js"
+      ]
+    },
+    {
+      "reason": "Bilateral normal equality with signed reaction and Coulomb cap based on absolute normal force",
+      "files": [
+        "src/engine/frame/contactSpecs.js",
+        "src/engine/frame/generalContact.js",
+        "src/engine/frame/supportResultProjection.js"
+      ]
+    },
+    {
+      "reason": "Coupled finite bilateral friction update using the existing constrained frame and current signed normal reactions",
+      "files": [
+        "src/engine/frame/generalContact.js",
+        "src/engine/frame/coupledBilateralFriction.js"
+      ]
+    },
+    {
+      "reason": "Reuse prescribed-normal member equilibrium refinement with zero tangential friction",
+      "files": [
+        "src/engine/frame/generalContact.js"
+      ]
+    },
+    {
+      "reason": "Share bend pressure factor divisor and report category-specific stress-factor provenance",
+      "files": [
+        "src/engine/props/bendFactors.js",
+        "src/engine/frame/codeStress.js"
+      ]
+    },
+    {
+      "reason": "Explicit reviewed centerline arm retains independent end rotational springs",
+      "files": [
+        "src/engine/frame/branchEndCondition.js"
+      ]
+    }
+  ],
   "upstreamRepo": "reallakshman19/PipeComponentData",
-  "upstreamCommit": "8b12499de87a6b62fbf41d1839d633586e373e74",
-  "fileCount": 204,
+  "upstreamCommit": "1cd0a91ee33e0b48cade8ce398b3bac1bc701e19",
+  "fileCount": 209,
   "fileHashes": {
     "data/normalized/flanges-rtj-expanded.json": "b43f8b5ee5ab1976654947ccd5ed931c309a44ec45c4701afb7dd1be6fd9e563",
     "data/normalized/flanges.json": "ac3e314702fd3dafb40d18091a8ca0efeb2ffa6d64bcf7a22bbdc5dbba81a7f6",
@@ -68,23 +119,28 @@
     "src/engine/flexibility/sparseReleasedEquilibrium.js": "a6079c9d9304e8eeccf269355346e6f54ccbbec32bfd8951d6378550e0398322",
     "src/engine/flexibility/staticDispatch.js": "4974dad25795c67d151ddaeb3af870588aa2d54293d0c2df17bca859d4c6f7be",
     "src/engine/flexibility/vector.js": "862f35b578898bb3e31eede1cbb3bc430f5bd4c708ecd99035215f61b04a4509",
-    "src/engine/frame/achievedLoadStage.js": "f6ff730ff740eec89502bbba57733d9fab6e74f075e48e58957b90aa62a944f7",
+    "src/engine/frame/achievedLoadStage.js": "566b5d8162087a8206d834e8f7a88852c79669f19e08abd3d2e5c9df389257f8",
     "src/engine/frame/appliedMassProperties.js": "cc372b6abade09343f799878a9fc4d0a0456dd1f55c390e4c9d3eebb6884d9b8",
+    "src/engine/frame/bourdonBendOpening.js": "76d7b1a2a05b0997c9e9db3b4253a8632d607ec74a5a34d797d58fe6cf1e9ce3",
+    "src/engine/frame/bourdonPressureFreeState.js": "de291103acbb1fca8b3882257982c3571de518eb6d62d3b7e91e91065a001faa",
+    "src/engine/frame/branchEndCondition.js": "f773ab2a95a00f83f37bb40293ab36366733ac36dea4c6f13b50190f0039311e",
     "src/engine/frame/caseExecution.js": "b6622892db0a42074176ecdbc0112580bd0b0ee343dbf26191bbf3a84bd35ddf",
     "src/engine/frame/circularCenterline.js": "de80ebd00d4636fec524646548f09c318321f5e3591a97c3a3e0c30e8064b0b6",
-    "src/engine/frame/codeStress.js": "ce05abd1f24c3e837626fe3ad90fc0bb51afb99a6d13f694318c7d6fdf669af0",
+    "src/engine/frame/codeStress.js": "ad971ae5672b2d61b09ddf5350767c58ecbc2233aeb8294be64e875d0c9b6677",
     "src/engine/frame/componentMassOwnership.js": "5b7c51bf340efee78c981ae91d8d064d102ce4ef1b2afd0c4ea8a35e6d7af5d5",
-    "src/engine/frame/componentMesh.js": "fa4cf46b2da173887cf4fd0459fa628bedbfad91ecefa41bb920e1a14ff42f6f",
+    "src/engine/frame/componentMesh.js": "4341792da83b853f634f3c037f8cfaeba95cd731d4d5f54f6872df8dafad9d6c",
     "src/engine/frame/constraintElimination.js": "6a94d3febb3468f8b99664946e3866eb5267e73e7b0b4c84607ae1f271d5ef04",
-    "src/engine/frame/contactHistory.js": "d941d273ed225cf1d71614c8b73664b547aef7c494eb2c0e66d78d765f48c0f7",
-    "src/engine/frame/contactLoadPath.js": "2ff0a93ef3f4f5b6789142d5eb0d05220d741017601889881e6342a9f55cc918",
-    "src/engine/frame/contactSpecs.js": "9a3fa981408a0f31ca7a5e6b0573f3017130958e1c0dd4479695955d0bfa966f",
+    "src/engine/frame/contactHistory.js": "3a80264e419c495aa65ed8da5e89c278411eb2db44636e1ae66073d9a6371bad",
+    "src/engine/frame/contactLoadPath.js": "bc605bb0e7fc91f5ab79fa79cd7b851efbeaea85dcbc96a039f949c7233de4c0",
+    "src/engine/frame/contactSpecs.js": "6874d337fec09e390a54629245ed7304975e2651d8e4574d006410ab37ab6c88",
     "src/engine/frame/coulombDisk.js": "6ce6d814d76025ca5ecde3795cc04cfbaf608aee9dc55fae86a154b2a85b65d8",
+    "src/engine/frame/coupledBilateralFriction.js": "ba88288ca93942d7a27a301a2d0f4c09db484bf4495977450a8564ec7adc7548",
     "src/engine/frame/degreeQueue.js": "a6cc2139b883eae9f444031c33682b54c47a8376ad3f227ce5ddbdab34f228a7",
     "src/engine/frame/distributedLoads.js": "6cd5d15116804c1e8aaa8150cb0bdcf5fbcf86b6f2b0276b4de4e857c6c29fb3",
+    "src/engine/frame/elasticResidual.js": "80cece70ac6c832103ce8fb010c53e0c32485e5058c9aa884db9b4a95189d4d2",
     "src/engine/frame/frameCaseInputs.js": "d201b81d0d2034c2b7163ea389cdaba264c4cffaf7956ea98db5acae9ab38142",
-    "src/engine/frame/frameMemberResults.js": "df3ffcf8a238b8f431342053dddbe5024fde03d06990c77668cd55579df86cd5",
-    "src/engine/frame/generalContact.js": "5513fb53b0c391fd595f43425967c9249b1482376e365a387e41ddc1e497a1da",
+    "src/engine/frame/frameMemberResults.js": "d662934f6159fd47f85d219e2797e833723532c327de1bef3fa459d61ae7951a",
+    "src/engine/frame/generalContact.js": "8397a293f579bc598d28e410b16434a524ec63c32d1ed215c1cc8ee7ba59a8ee",
     "src/engine/frame/junctionMechanics.js": "4ba48212a7dd72488c3c81b55bd87fe365c16bdd93b230c5ef3bfad6e1612aad",
     "src/engine/frame/loadCases.js": "d066f0e60cdb3e2aeefe8f9f2eb8a67a404b89e057c3a06cbfb782be03f6810d",
     "src/engine/frame/memberDistributedLoads.js": "c2a5faca4fc66f064b3343a37f108b3c09466b2cc76d20434487d8befa8974c1",
@@ -102,16 +158,16 @@
     "src/engine/frame/responseSpectrum.js": "4858b18a2acf7dbeefabee28000623ddb6d28137b48a4d608b56f316cbedefe2",
     "src/engine/frame/resultMeaning.js": "d571a71915e2b9fce2558e49602409ea144c079b295a0ca4e16d87b3c9968b99",
     "src/engine/frame/reusableFactor.js": "b91df54afdd5756dce8467c9029f02d503d19d0aa560d9a728e9fbe28cd168d0",
-    "src/engine/frame/rigidLinks.js": "57a082bef35d6c4a32b3651acb21d4afe4483fffc988e732adc455d0bfd2e8a8",
-    "src/engine/frame/solveSpatialFrame.js": "e2587954d31e7e11dca1e16a4fd44631280566cf6cd2b964ce3899fd2e2ee775",
+    "src/engine/frame/rigidLinks.js": "923c5792b835c0e1164c648aa1a5d08d1c0e1b3385464700f3234b0a89e2294e",
+    "src/engine/frame/solveSpatialFrame.js": "7856e5b450605801a9a97826c22d20db4259e909ce1d2af2d55d4b4fba22833f",
     "src/engine/frame/sparseLdl.js": "c3c8bf40282b0971ad37b40bdb08d23db60dfb1f642da1b040eca0262cbd2261",
-    "src/engine/frame/spatialContact.js": "ffc7f2bac5a9f99cc1914616c829c05cbfaa28ef37acc0fcd91e546a1d64e661",
+    "src/engine/frame/spatialContact.js": "dc6f180ffe8dbb2a768f795937d77947aa6c4803c9c2fc49eb22a3c78db75943",
     "src/engine/frame/staticResults.js": "1158032c88d16a14e65d7bf7e63f4247cca3f51c5439b71ac4104b4e3b5f7ed2",
-    "src/engine/frame/stiffness3d.js": "d2ca07d21eb34e32db5cd06acc1dbe493a141d25223a182468cfb1d545793abe",
+    "src/engine/frame/stiffness3d.js": "b5f229b6ed710083bc449ec2ef624b376429712a0e00e3c222d196d27aaaac66",
     "src/engine/frame/stressProject.js": "2d4f3e4e93226d0d7566c8aa9bf6bffda6e7cb02bac3f2ba8f02bff6f17d4143",
     "src/engine/frame/supportExtrema.js": "8b43cf0c9029bed9a96a16d108a29b01de64125ee897009070f9d53580f6023c",
     "src/engine/frame/supportPresets.js": "9fb2883627c67cbf5e4f5b119746e63713aeefcf15f960ff26f66bcd584c90af",
-    "src/engine/frame/supportResultProjection.js": "944f568f215feda9ba675c21d26e78daa0686bbace41173c35079907c3e1baf5",
+    "src/engine/frame/supportResultProjection.js": "62b03f34b6924e9483f1e3a74851e54beda7d6135cd0e1c36261a4e71a5bd049",
     "src/engine/frame/taperPressureScreen.js": "4b373b15574d4fa2050d20cd0153f4cd12487feae9748da6cd5d2b1a6d335344",
     "src/engine/frame/taperedMember.js": "81a95b852efd3a27d18b91feff3590c20bd9676e889c5d40317682029e79c7a9",
     "src/engine/frame/windLoads.js": "2177660789f3ff3c67b44b01ee198c2b439e2cfed6df59ef727477b0e68a987f",
@@ -129,7 +185,7 @@
     "src/engine/project/resolvedFittingProperties.js": "7a95cbad0bcb80a4e70015f47c97561cbf27f965a12699fe6276c46ee67190d1",
     "src/engine/project/resolvedMemberProperties.js": "9828ffeca6c647ebcc98317ecb3e0c3f6133daaed840fcf5a9d4b20de87ca8e8",
     "src/engine/project/resolvedSourceMember.js": "5e5bf582eb9c5569d5189728085994620a6d2deafdc76f26cb2e576011711381",
-    "src/engine/props/bendFactors.js": "59124dcaac495d8f4bb6f82ebe14109fd9274f3e16e27a3b1e830c4ee2f708c2",
+    "src/engine/props/bendFactors.js": "0764023506e7dc12dbd09dd7ea37887eb9217e52e9a00b7b53d832344253687d",
     "src/engine/props/catalogBridge.js": "a64c9adc35976cde8a20ba2d947b744501e8942014477212f7039018886ca1eb",
     "src/engine/props/catalogSection.js": "d6204cfbdb0143443adefc8ed4d5bb32c07623a9132798b42632950e0af17c60",
     "src/engine/props/componentMass.js": "b35318f095e18cc0da4a82e329ee97ff377b41b7ad7a8ff21fd2d7eaec2a35df",
@@ -211,5 +267,5 @@
     "src/validation/qualificationRouter.js": "24ed804695f64a1b2786b53d495faaad6354da66946743355f0b8b9b1007122f",
     "src/validation/ruleEngine.js": "309d57274fc06884219aed4bbdda0ee58f5b957596cb6f3f178fb871b4af1f76"
   },
-  "treeSha256": "0861db4aa35d44f58db9043978f35044462fb2e545495a6c2d12ef7b88840d47"
+  "treeSha256": "c7c2897aff4bdec7a4706e77de9dc3c3c265b52b78d5d2db4f40b4ba67d85bc6"
 }
