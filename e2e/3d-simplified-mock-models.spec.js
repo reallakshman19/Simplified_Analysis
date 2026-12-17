@@ -251,8 +251,8 @@ test('the sustained SIF multiplier updates Tutorial A canvas stress and survives
 
   await page.getByTestId('3d-simplified-open-project-input').setInputFiles(path);
   await expect(page.getByTestId('3d-simplified-project-message')).toContainText('Opened');
-  // Open resets the view choices, so the drawer falls back to its default category.
-  await category.selectOption('SUS');
+  // The saved project brings back the SUS category (resultView).
+  await expect(category).toHaveValue('SUS');
   await expect(stress).toHaveText(/^7\.2422/u);
   await openParams.click();
   await expect(multiplier).toHaveValue('1');

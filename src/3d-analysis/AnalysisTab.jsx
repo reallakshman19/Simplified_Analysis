@@ -223,7 +223,7 @@ export const AnalysisTab = () => {
       projection:bm3Job.project.projectionOverride?{request:bm3Job.project.projectionOverride,
         reportSha256:bm3Job.project.sustainedReplay.reportSha256,profileSha256:bm3Job.project.jobProfileSha256}:
         bm3Variant?.token===bm3Job.importToken?null:storedProjection}:savedBm3Profile;
-    downloadTextFile('3d-calc-project.json', `${JSON.stringify(buildCalc3DProject({...state,bm3ReviewProfile,projectFrame:useAppStore.getState().projectFrame}), null, 2)}
+    downloadTextFile('3d-calc-project.json', `${JSON.stringify(buildCalc3DProject({...state,bm3ReviewProfile,projectFrame:useAppStore.getState().projectFrame,resultView:{resultCase:useViewOptions.getState().resultCase,stressCategory:useViewOptions.getState().stressCategory}}), null, 2)}
 `, 'application/json');
     const scope=state.archivedSourceSketch?.scope;
     setProjectMessage({error:false,text:'Saved 3d-calc-project.json.'+(scope

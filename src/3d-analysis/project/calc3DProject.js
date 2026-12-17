@@ -37,6 +37,14 @@ export const CALC3D_SETTING_FIELDS = Object.freeze([
 ]);
 
 const isObject = (v) => Boolean(v) && typeof v === 'object' && !Array.isArray(v);
+// The results drawer's load case and code category (owner, 2026-12-17: they survive Save/Open).
+const VIEW_ID = /^[A-Za-z0-9_+-]{1,32}$/;
+export function readResultView(view) {
+  if (!isObject(view)) return null;
+  const pick = (v) => (typeof v === 'string' && VIEW_ID.test(v) ? v : null);
+  const out = { resultCase: pick(view.resultCase), stressCategory: pick(view.stressCategory) };
+  return out.resultCase || out.stressCategory ? out : null;
+}
 const finite = (v) => typeof v === 'number' && Number.isFinite(v);
 const clone = (v) => (v === undefined ? undefined : JSON.parse(JSON.stringify(v)));
 
@@ -66,6 +74,7 @@ export function buildCalc3DProject(state) {
     modes: state.modes || null, // S10: added field; Modes (PCD) count and low-frequency limit
     equipmentConfig: normalizeEquipmentConfig(state.equipmentConfig),
     ...(state.compatibility ? { compatibility: state.compatibility } : {}),
+    ...(readResultView(state.resultView) ? { resultView: readResultView(state.resultView) } : {}),
   });
 }
 
@@ -165,6 +174,7 @@ export function parseCalc3DProject(rawInput) {
       modes: normalizeModes(raw.modes),
       equipmentConfig: normalizeEquipmentConfig(raw.equipmentConfig, notes),
       ...(compatibility ? { compatibility } : {}),
+      resultView: readResultView(raw.resultView),
       notes,
     };
   }

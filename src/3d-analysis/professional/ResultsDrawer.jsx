@@ -124,6 +124,9 @@ export function ResultsDrawer({ nav, open, setOpen, height, setHeight, model, on
               onChange={event => setCategory(event.target.value)}>{code.map(c => <option key={c.id}>{c.id}</option>)}</select></label>
           )}
           {tab === 'stress' && picked?.id === 'EXP' && <span>OPE − SUS</span>}
+          {tab === 'stress' && category && picked && picked.id !== category && (
+            <span role="status" data-testid="3d-simplified-category-fallback" className="text-amber-300">Requested {category} unavailable; showing {picked.id}.</span>
+          )}
           {!specialist && tab !== 'stress' && <span>{reported ? 'Weight-only support loads' : `${caseLabel} (toolbar)`}</span>}
           {!specialist && tab !== 'movements' && (
             <label>Filter <select aria-label="Result filter" className="ws-select" value={filter} onChange={event => setFilter(event.target.value)}>
