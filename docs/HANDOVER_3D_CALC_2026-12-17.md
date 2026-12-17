@@ -12,7 +12,10 @@ For the owner and the next agent. This replaces `HANDOVER_3D_CALC_2026-12-11.md`
 | #51 HR13 UI (PCD beam-element FEA workflow, new 3D Calc shell) | Shows "merged" on GitHub, but it went into `calc3d/stress-code-pcd`, not `main`. Re-landed by #76. |
 | #53 WT-01 (input receipt, project frame, Support Mapper, member temperatures, friction multipliers), BM3 | Merged |
 | **#76 Re-land #51 on main** | **Merged 2026-12-17**, merge commit 705d4c1. certify SUCCESS on head 726004d. `main` now has #49 + #51 + #53. |
-| Spec `SPEC_3D_CALC_PROTOTYPE_2026-12-11.md` + these handovers | Local branch `docs/3d-calc-prototype-spec` (worktree `wt-spec`). Not pushed. |
+| **#77 Results drawer keeps its case and code category across Save/Open** (task 1) | **Merged 2026-12-17**, ac39af0 |
+| **#78 Start download 61% smaller** (task 2): sample panel and 3D Calc load on first use | **Merged 2026-12-17**, 86ac342. First load 3,581 → 1,404 kB (gzip 851 → 400 kB). `tests/start-chunk.test.js` guards it. |
+| **#79 Delete unused `ResultsPanel.jsx` and `SupportResults.jsx`** (task 3) | **Merged 2026-12-17**, d6a5241. The drawer is the only results view. |
+| Spec `SPEC_3D_CALC_PROTOTYPE_2026-12-11.md` + these handovers | Branch `docs/3d-calc-prototype-spec` (worktree `wt-spec`), docs PR. |
 | LOADCALC | Not touched. Never commit its `.claude/launch.json`. |
 
 ### What #76 did
@@ -21,7 +24,7 @@ For the owner and the next agent. This replaces `HANDOVER_3D_CALC_2026-12-11.md`
   - Error Check, RunFeedback, temperature basis;
   - BM3/ACCDB panels, Support Mapper;
   - large-model meshes, source restraint glyphs.
-- **Results:** the results drawer is the only results area (owner, 2026-12-17). Main's `ResultsPanel.jsx` stays in the repo but nothing renders it.
+- **Results:** the results drawer is the only results area (owner, 2026-12-17). Main's old `ResultsPanel.jsx` was deleted later by #79.
 - **Run loop:** #51's view-run inside main's run loop (receipt, invalidation, previewOnly, manual Run). The run fills both `supportLoads` and `viewSupportLoads`.
 - **Spring preload:** main's `spring_preload_N`; the old `springPreload_N` is still read. The preload is added once.
 - **Two app fixes:**
@@ -52,10 +55,12 @@ Use the spec as history, not as a to-do list.
 ### Worktrees of `D:\Simplified_Analysis`
 | Worktree | Branch / commit | Keep? |
 |---|---|---|
-| `wt-spec` | `docs/3d-calc-prototype-spec`, local only | Until the docs are pushed or dropped |
+| `wt-spec` | `docs/3d-calc-prototype-spec` | Until the docs PR merges |
 | `wt-preview` | detached at 3bfb959 (old) | Serves the 5183 preview. Move it to `main` to see today's app: `git -C D:/CodeE/_cache/tmp/wt-preview checkout --detach origin/main` |
 | `wt-wt01` | detached | WT-01 walkthrough work; see `D:\CodeE\_cache\tmp\wt01\CHECKPOINT.md` |
-| `wt-reland51`, `wt-stress`, `wt-ui`, `wt-uxml`, `wt-modal` | merged branches | Can be removed (`git worktree remove <path>`) on the owner's yes |
+| `wt-stress`, `wt-ui`, `wt-uxml`, `wt-modal` | older branches | Check for work not on `main`, then remove on the owner's yes |
+
+`wt-reland51`, `wt-keepview`, `wt-chunk` and `wt-rpanel` were removed on 2026-12-17 after their PRs merged. New worktrees: link `node_modules` as a junction to `D:\Simplified_Analysis\node_modules`, and unlink the junction before removing the worktree.
 
 ### Commands
 - **Env:** `export npm_config_cache=D:/CodeE/_cache/npm TMP=D:/CodeE/_cache/tmp TEMP=D:/CodeE/_cache/tmp`.
@@ -76,12 +81,19 @@ Use the spec as history, not as a to-do list.
 ---
 
 ## 3. Open items (already asked; do not ask again unprompted)
-1. **Push the spec branch as a docs PR:** asked once, not answered.
-2. **GLB-PCF-2.5-Editor PR #76 (E-53):** its Phase 0 gate fails at `tests/engineering-wt01-e53-uxml-exchange.test.mjs:14` (`delete c.layerId` on a clone). Asked whether to fix, push and merge; not answered.
+1. **GLB-PCF-2.5-Editor PR #76 (E-53):** its Phase 0 gate fails at `tests/engineering-wt01-e53-uxml-exchange.test.mjs:14` (`delete c.layerId` on a clone). Asked whether to fix, push and merge; not answered.
 
 ---
 
-## 4. Three suggested next tasks
+## 4. The three tasks from this handover: all done (2026-12-17)
+
+| Task | PR | Result |
+|---|---|---|
+| 1. Keep the results choices after Open | #77 | Save/Open keeps the case and code category; a missing category falls back with a note |
+| 2. Win back the start download | #78 | First load 3,581 → 1,404 kB; the real cause was the Sample button and the Home tab pulling in samples and all of 3D Calc |
+| 3. Unused results panel | #79 | Deleted; every section it showed is in the drawer |
+
+The original task notes follow, for history.
 
 ### Task 1 (suggested): keep the results choices after Open
 - **What:** opening a project resets the results drawer's code category (for example SUS falls back to EXP). Keep the case and category across Save/Open when they still exist in the new results.
