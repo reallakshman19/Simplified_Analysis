@@ -12,7 +12,6 @@ import {
   Table,
   Trash2,
 } from 'lucide-react';
-import { useAnalysisStore } from '../3d-analysis';
 import { useAppStore } from '../store/appStore';
 import { PcfViewer3D, setClippingBounds } from '../utils/viewer3d';
 import { parsePcfWithDiagnostics } from '../pcf/pcfParser';
@@ -315,9 +314,11 @@ export const Viewer3DTab = () => {
 
               <button
                 type="button"
-                onClick={() => {
+                onClick={async () => {
                   const canonical = getViewerHandoffGeometry();
                   if (!canonical) return;
+                  // 3D Calc's store loads on first use, so the Home tab starts without the whole 3D Calc code.
+                  const { useAnalysisStore } = await import('../3d-analysis/AnalysisStore');
                   const analysis = useAnalysisStore.getState();
                   if (canonical.source === 'sketcher') {
                     const sketch = canonicalGeometryToSketcher(canonical);

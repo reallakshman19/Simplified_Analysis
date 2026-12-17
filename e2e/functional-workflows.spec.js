@@ -160,6 +160,8 @@ test('GC3D blocks a nominal-bore-only PCF until actual dimensions are entered [S
   await page.getByRole('button', { name: /Generate 3D/ }).click();
   await page.getByRole('button', { name: 'Send to GC 3D' }).click();
   const context = () => page.evaluate(() => window.useAppStore.getState().activeReportContext);
+  // 3D Calc loads on first use, so the handoff finishes a moment after the click.
+  await expect.poll(async () => (await context())?.input?.segments?.length ?? 0).toBeGreaterThan(0);
   const before = await context();
   expect(before.input.segments[0]).toMatchObject({ dn_mm: 100, od_in: null, wt_in: null });
   expect(before.result.results.legResults).toEqual([]);
