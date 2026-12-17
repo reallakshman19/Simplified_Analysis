@@ -253,7 +253,8 @@ export const useAnalysisStore = create((set, get) => ({
    * project converted to a 3D Calc model (step 5 of the 3D merge plan).
    */
   loadCalc3DProject: (project) => {
-    useAdvancedView.setState({runs:[null,null],comparePaint:false,modeId:null});useViewOptions.setState({resultCase:null,stressCategory:null,context:null,hoverTip:null,picture:null,pictureMessage:'',animateThermal:false});
+    // A saved project brings back its results view; anything else starts on the defaults.
+    useAdvancedView.setState({runs:[null,null],comparePaint:false,modeId:null});useViewOptions.setState({resultCase:project?.resultView?.resultCase??null,stressCategory:project?.resultView?.stressCategory??null,context:null,hoverTip:null,picture:null,pictureMessage:'',animateThermal:false});
     useAdvancedView.getState().resetVisibility();useAdvancedView.getState().setPoint(0,null);useAdvancedView.getState().setPoint(1,null);
     const clearSelection = { selectedSegmentIds: new Set(), selectedNodeId: null, snapNodeId: null, propertyEditWarnings: [] };
     if (project?.kind === 'legacy-pipe-solver-preview') {
