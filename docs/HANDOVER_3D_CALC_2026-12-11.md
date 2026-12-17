@@ -1,5 +1,7 @@
 # Handover: 3D Calc in Simplified, 2026-12-11
 
+> **Superseded by `HANDOVER_3D_CALC_2026-12-17.md`.** #49, #51 (via #76) and #53 are now on main, and the three tasks below were delivered by #51.
+
 For the owner and the next agent. Read with `docs/SPEC_3D_CALC_PROTOTYPE_2026-12-11.md`, which is the work plan, and `docs/PLAN_3D_ONE_TAB_2026-12-10.md`, the solver plan this work followed.
 
 ---
