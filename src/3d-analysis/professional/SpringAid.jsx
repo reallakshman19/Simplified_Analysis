@@ -1,0 +1,9 @@
+import React,{useState} from 'react';
+import {useProfessionalView} from './useProfessionalView.js';
+import {supportKind} from '../model/supportPresets.js';
+import {springAid,springCaseInputs} from './springAid.js';
+const fmt=v=>Number.isFinite(v)?v.toFixed(2):'—';
+export function SpringAid(){const {state,view,run}=useProfessionalView(),[rates,setRates]=useState({}),[limit,setLimit]=useState('25');
+const springs=Object.entries(state.nodes).filter(([,n])=>supportKind(n.supportType||n.type)==='spring');if(!springs.length)return null;
+return <section className="ws-card p-2 space-y-2" data-testid="3d-simplified-spring-aid"><h4>Spring design aid</h4><label>Variation limit (%) <input className="ws-input w-20" type="number" min="1" max="100" value={limit} onChange={e=>setLimit(e.target.value)}/></label><p>Screening from current SUS/OPE support results. Check vendor travel, load range and cold setting separately. Trial rates do not edit the model.</p>{springs.map(([id,n])=>{const input=run.current?springCaseInputs(view.supportLoads,id,state.verticalAxis):null;const rate=rates[id]??(n.spring_N_per_mm??'');const r=input?springAid({...input,rate_N_mm:rate===''?null:Number(rate),limitPct:Number(limit)}):null;return <div key={id} className="border-t border-slate-700 pt-2"><b>{n.supportTag||id}</b> <label>Trial rate (N/mm) <input className="ws-input w-24" type="number" min="0" value={rate} onChange={e=>setRates(old=>({...old,[id]:e.target.value}))}/></label>{r?<p>Hot {fmt(r.hot_N)} N · Travel up {fmt(r.travel_mm)} mm · Cold {fmt(r.cold_N)} N · Variation {fmt(r.variationPct)}% · Max rate {r.maxRate===null?'no travel-based limit':fmt(r.maxRate)+' N/mm'} · {r.within===null?'Enter rate':r.within?'Within trial limit':'Outside trial limit / nonpositive cold load'}</p>:<p>Current positive OPE vertical load and SUS/OPE movements required.</p>}</div>})}</section>;
+}

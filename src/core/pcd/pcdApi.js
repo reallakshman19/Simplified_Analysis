@@ -17,6 +17,7 @@ import {
   createPipeDataDb, fromCsv, enrichWithPipeData, resolveConnectivity, toCanonicalGeometry, fromUxmlXml, toUxmlXml,
 } from '../../vendors/pcd/src/index.js';
 import { createDefaultEngine } from '../../vendors/pcd/src/engine/index.js';
+import { solveEquipmentProjectKernel } from '../../vendors/pcd/src/engine/equipment/equipmentProject.js';
 // Flange check (S8a) and nozzle loads (S8 shim): PCD's screens, wrench algebra and pressure-rating basis.
 export { flangeScreen, mistShell, vendorInteraction } from '../../vendors/pcd/src/engine/equipment/nozzleEval.js';
 export {
@@ -29,6 +30,7 @@ export {localStiffness3d as pcdLocalStiffness3d} from '../../vendors/pcd/src/eng
 export { bendSifPressureDivisor, weldingElbowFactors as resolvePcdWeldingElbowFactors } from '../../vendors/pcd/src/engine/props/bendFactors.js';
 export { circularSection as pcdCircularSection } from '../../vendors/pcd/src/engine/props/sectionProps.js';
 export { resolveFlangePressureBasis } from '../../vendors/pcd/src/engine/props/catalogBridge.js';
+export { fromFrameMemberEnd } from '../../vendors/pcd/src/engine/equipment/memberEndWrench.js';
 
 export { createPipeDataDb, fromCsv, enrichWithPipeData, resolveConnectivity, toCanonicalGeometry, fromUxmlXml, toUxmlXml };
 
@@ -40,6 +42,11 @@ const pcdEngine = () => (engine ??= createDefaultEngine());
 /** Run a PCD solver. `options.assets` carries catalog rows (pipeRows, componentRows). */
 export function runPcdSolver(solverId, input, options = {}) {
   return pcdEngine().runSolver(solverId, input, options);
+}
+
+/** Evaluate connections from supplied native frames without enabling the kernel's frame-case solver. */
+export function evaluatePcdEquipment({ geometry, connections, solvedFrames }) {
+  return solveEquipmentProjectKernel({ geometry, project: { connections }, solvedFrames });
 }
 
 let flangeCatalog = null;

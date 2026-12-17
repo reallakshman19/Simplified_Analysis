@@ -16,7 +16,7 @@ const MPA_PER_PSI = 0.006894757293168;
  * @param {object} options settings (model/flangeCheck.js); defaultClass; temperature_F; pressure_MPa;
  *   and the solver options: verticalAxis, params, movements_in, occasional, elbows
  */
-export async function solveFlangeChecks(model = {}, { settings = {}, defaultClass = 150, temperature_F = null, pressure_MPa = 0, ...solve } = {}) {
+export async function solveFlangeChecks(model = {}, { settings = {}, defaultClass = 150, temperature_F = null, pressure_MPa = 0, loadCaseRun, ...solve } = {}) {
   const flangeIds = (model.segments || []).filter(isFlange).map((s) => s.id);
   if (!flangeIds.length) return { status: 'NONE', rows: [] };
   const basis = settings.basis || 'LOAD_CASES_PCD';
@@ -26,8 +26,8 @@ export async function solveFlangeChecks(model = {}, { settings = {}, defaultClas
     sections = run.sections;
   } else {
     const options = { ...solve, pressure_MPa, code: null, flangeIds };
-    run = basis === 'FLEX_PCD' ? solvePcdFlexibility(model, { ...options, compare: false }) : solvePcdLoadCases(model, options);
-    sections = Object.fromEntries((run.cases || []).map((c) => [c.id, c.sections]));
+    run = basis === 'FLEX_PCD' ? solvePcdFlexibility(model, { ...options, compare: false }) : loadCaseRun ?? solvePcdLoadCases(model, options);
+    sections = Object.fromEntries(run.cases.map((c) => [c.id, c.contactConverged === false ? null : c.sections]));
   }
   if (run.status === 'UNDEFINED') return { status: 'UNDEFINED', basis, rows: [], message: run.message };
   const catalog = await loadPcdFlangeCatalog();

@@ -1,4 +1,21 @@
 import {test,expect} from '@playwright/test';
+
+test('Pipe Solver opens the 3D Calc workspaces and keeps both legacy calculations accessible', async ({ page }) => {
+  await page.goto('/Simplified_Analysis/');
+  const pipeSolver = page.getByTestId('nav-tab-simpAnalysis');
+  await pipeSolver.click();
+  const legacy = page.getByRole('group', { name: 'Legacy calculations' });
+  await expect(legacy.getByTestId('pipe-solver-subtab-spatial-frame')).toBeVisible();
+  await expect(legacy.getByTestId('pipe-solver-subtab-equipment')).toBeVisible();
+
+  await page.getByTestId('pipe-solver-open-3d-calc').click();
+  await expect(page.getByTestId('3d-simplified-status-bar')).toBeVisible();
+  await pipeSolver.click();
+  await page.getByTestId('pipe-solver-open-equipment-in-3d-calc').click();
+  await expect(page.getByTestId('3d-simplified-results-tab-equipment')).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByTestId('3d-simplified-equipment-loads')).toBeVisible();
+});
+
 test('BM12 registry, actual worker calculation and native frame editor',async({page})=>{
  await page.setViewportSize({width:1280,height:720});
  await page.goto('/Simplified_Analysis/');page.on('dialog',d=>d.accept());

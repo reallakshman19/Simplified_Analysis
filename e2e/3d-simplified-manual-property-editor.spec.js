@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { closeScreening, openResultDetail, openScreening } from './calc3d-viewport-helpers.js';
 import fixture from './fixtures/3d-simplified/manual-property-editor-run.json' with { type: 'json' };
 
 async function fillNumber(page, testId, value) {
@@ -70,12 +71,14 @@ test.describe('Slice K — Sketcher manual engineering property editor', () => {
     await page.getByTestId('sketcher-push-to-3d-simplified').click();
 
     await expect(page.getByTestId('3d-simplified-analysis-tab')).toBeVisible();
+    await page.getByTestId('3d-simplified-support-load-method').selectOption('THREE_MOMENT');
     await expect(page.getByRole('heading', { name: '3D Simplified Calculation' })).toBeVisible();
 
     await expect(page.getByTestId('3d-simplified-model-validation-status')).toContainText(
       fixture.expected.validationStatus
     );
 
+    await openScreening(page);
     const propertySummary = page.getByTestId('3d-simplified-property-contract-summary');
 
     await expect(propertySummary).toContainText(`Materials: ${fixture.expected.material}`);
@@ -85,6 +88,8 @@ test.describe('Slice K — Sketcher manual engineering property editor', () => {
       `Component weights assigned: ${fixture.expected.componentWeightsAssigned}`
     );
 
+    await closeScreening(page);
+    await openResultDetail(page, 'Support Reactions');
     const supportSummary = page.getByTestId('3d-simplified-support-load-summary');
 
     await expect(supportSummary.locator(`[title="${fixture.expected.supportLoadMethodId}"]`)).toHaveCount(1); // method ID is the note title

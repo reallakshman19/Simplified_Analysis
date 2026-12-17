@@ -9,11 +9,12 @@ import { solveFlangeChecks } from '../src/3d-analysis/flanges/solveFlangeChecks.
 import { DEFAULT_FLANGE_CHECK, applyFlangeEdit, normalizeFlangeCheck } from '../src/3d-analysis/model/flangeCheck.js';
 import { loadPcdFlangeCatalog, resolveFlangePressureBasis } from '../src/core/pcd/pcdApi.js';
 import { segmentMass } from '../src/3d-analysis/solvers/segmentMass.js';
+import { memberSections } from '../src/3d-analysis/solvers/pcdLoadCaseRows.js';
 import { applyWeightDefaults } from '../src/3d-analysis/solvers/weightDefaults.js';
 import { TASKS } from '../src/3d-analysis/run/tasks.js';
 import { buildCalc3DProject, parseCalc3DProject } from '../src/3d-analysis/project/calc3DProject.js';
 import { useAnalysisStore } from '../src/3d-analysis/AnalysisStore.js';
-import { lastFlangeRun } from '../src/3d-analysis/store/runAnalysis.js';
+import { lastBackgroundRun } from '../src/3d-analysis/store/runAnalysis.js';
 import { useAppStore } from '../src/store/appStore.js';
 import { loadMockModel } from '../src/3d-analysis/mockModels.js';
 import { lookupGasketG } from '../src/calc-extended/db/gasketTable.js';
@@ -68,6 +69,23 @@ const cantilever = {
 };
 const COLD = { E_psi: 29.5e6, alpha_in_in_F: 6.5e-6, deltaT_F: 0 };
 
+test('a subdivided flange requires recovery from every piece of each case', async () => {
+  const groups = new Map([['F1', ['F1~0', 'F1~1']]]);
+  const recovery = (bendingResultantNmm) => ({ sectionRecovery: { sections: [{ axialN: 0, bendingResultantNmm, torsionNmm: 0 }] } });
+  const elementResults = { 'F1~0': recovery(100) };
+  const incomplete = memberSections({ elementResults }, ['F1'], groups);
+  assert.deepEqual(incomplete, {});
+  elementResults['F1~1'] = recovery(500);
+  const complete = memberSections({ elementResults }, ['F1'], groups);
+  assert.equal(complete.F1.bending_Nmm, 500);
+
+  const settings = applyFlangeEdit(DEFAULT_FLANGE_CHECK, { segmentId: 'F1', G_mm: 5 * IN, rating_psi: 200 });
+  const loadCaseRun = { status: 'CALCULATED', cases: [{ id: 'SUS', sections: complete }, { id: 'OPE', sections: incomplete }] };
+  const result = await solveFlangeChecks(cantilever, { settings, loadCaseRun, temperature_F: 70 });
+  assert.equal(result.status, 'PARTIAL');
+  assert.deepEqual(result.rows[0].missing, ['forces unavailable in OPE']);
+});
+
 test('flange forces by statics on a cantilever, and the Koves ratio by hand with typed G and rating, every basis', async () => {
   const W2 = segmentMass(cantilever.segments[2]).knownWeight_N, WF = segmentMass(cantilever.segments[1]).knownWeight_N;
   const M = W2 * (100 + 500) + WF * 50; // N·mm at B, the flange end nearer the anchor
@@ -109,11 +127,11 @@ test('settings: defaults, edits, save and open', () => {
   assert.deepEqual(parseCalc3DProject(saved).flangeCheck, s);
 });
 
-test('wiring: a worker task; BM-01 fills flangeChecks in the background, a model without flanges clears it', async () => {
+test('the default static worker fills BM-01 flange checks, and a model without flanges clears them', async () => {
   assert.equal(typeof TASKS['pcd-flange-check'], 'function');
   loadMockModel(useAnalysisStore.getState(), 'bm01');
   assert.equal(useAnalysisStore.getState().flangeChecks.pending, true);
-  await lastFlangeRun();
+  await lastBackgroundRun();
   const done = useAnalysisStore.getState().flangeChecks;
   assert.equal(done.rows.length, 4); assert.ok(Number.isFinite(done.maxRatio));
   loadMockModel(useAnalysisStore.getState(), 'l-bend');

@@ -2,6 +2,9 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { analysisToSketcher } from '../src/3d-analysis/project/analysisToSketcher.js';
 import { sketcherToCanonicalGeometry, canonicalGeometryToSketcher } from '../src/core/geometry/adapters/sketcherToCanonicalGeometry.js';
+import { canonicalToGC3D } from '../src/core/geometry/adapters/canonicalToGC3D.js';
+import { exportSketchGraphToPCFX, importPCFXToSketchGraph } from '../src/core/pcfx/pcfxRoundtripAdapter.js';
+import { exportEngineeringPcf, importEngineeringPcf } from '../src/core/pcfx/engineeringPcf.js';
 
 const nodes = {
   A: { pos: [0, 0, 0], type: 'anchor', label: 'A', supportType: 'anchor', restraint: {} },
@@ -34,4 +37,15 @@ test('3D Calc model survives the trip through canonical geometry into the Sketch
 test('an edited section (od_in) wins over a stale catalog od_mm', () => {
   const sketch = analysisToSketcher(nodes, [{ ...segments[0], od_mm: 100, od_in: 4 }]);
   assert.equal(sketch.segments[0].properties.od_mm, 4 * 25.4);
+});
+
+test('geometry exchange retains explicit 3D Calc rigids without reinterpreting legacy catalog flags', () => {
+  const graph = analysisToSketcher(nodes, segments.map((segment, i) => ({ ...segment, dn_mm: 150, ...(i === 0 ? { rigid: true } : {}) })));
+  const pcfx = importPCFXToSketchGraph(exportSketchGraphToPCFX(graph));
+  assert.equal(pcfx.segments.find(segment => segment.id === 'S1').properties.calc3dRigid, true);
+  const geometry = sketcherToCanonicalGeometry(graph.nodes, graph.segments);
+  geometry.segments.find(segment => segment.id === 'S2').meta.rigid = true;
+  const restored = canonicalToGC3D(importEngineeringPcf(exportEngineeringPcf(geometry)).geometry);
+  assert.equal(restored.segments.find(segment => segment.id === 'S1').rigid, true);
+  assert.equal(restored.segments.find(segment => segment.id === 'S2').rigid, undefined);
 });

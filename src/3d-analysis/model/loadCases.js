@@ -60,6 +60,8 @@ export function normalizeLoadCases(raw, notes = []) {
   if ((raw.install && !install) || (raw.operating && !operating)) notes.push('A load-case temperature in the file has no number or an unknown unit; the project temperature change is used.');
   const pv = finite(raw.pressure?.value);
   const pressure = pv !== null && PRESSURE_UNITS.includes(raw.pressure?.unit) ? { value: pv, unit: raw.pressure.unit } : { ...DEFAULT_LOAD_CASES.pressure };
+  if (raw.pressure?.axialBasis === 'MEMBRANE_ONLY') pressure.axialBasis = 'MEMBRANE_ONLY';
+  const poisson = finite(raw.poisson);
   if (raw.pressure && pressure.value !== pv) notes.push('The design pressure in the file could not be read; 0 psig is used.');
   const o = raw.occasional || {};
   const occasional = { enabled: o.enabled === true, gx: finite(o.gx) ?? 0, gy: finite(o.gy) ?? 0, gz: finite(o.gz) ?? 0 };
@@ -68,6 +70,8 @@ export function normalizeLoadCases(raw, notes = []) {
   const tangentialStiffness=normalizeTangentialStiffness(raw.tangentialStiffnessNPerMm,notes);
   return { ...(tangentialStiffness==null?{}:{tangentialStiffnessNPerMm:tangentialStiffness}), ...(Object.keys(frictionMultipliers).length?{frictionMultipliers}:{}), install: install && operating ? install : null, operating: install && operating ? operating : null, pressure, occasional, elbows,
     ...(raw.useMemberProcess===true?{useMemberProcess:true}:{}),
+    ...(raw.includeFriction === false ? { includeFriction: false } : {}),
+    ...(poisson !== null && poisson > -1 && poisson < 0.5 ? { poisson } : {}),
     ...(raw.componentStiffnessChoices?{componentStiffnessChoices:normalizeStiffnessChoices(raw.componentStiffnessChoices,notes)}:{}),
     ...(raw.sourceMechanics?{sourceMechanics:normalizeSourceMechanics(raw.sourceMechanics,notes)}:{}),
   };
@@ -107,7 +111,7 @@ export function caseList(params = {}, loadCases = DEFAULT_LOAD_CASES) {
 }
 
 /**
- * One edit from the case editor: { install, operating, pressure, occasional, elbows }. Returns the new
+ * One edit to the case settings. Returns the new
  * loadCases and, when a temperature changed, the params the methods read (else null).
  */
 export function applyLoadCaseEdit(params, loadCases, patch = {}, preferUnit = 'F') {
@@ -124,6 +128,8 @@ export function applyLoadCaseEdit(params, loadCases, patch = {}, preferUnit = 'F
   if (patch.pressure) next.pressure = { ...next.pressure, ...patch.pressure };
   if (patch.occasional) next.occasional = { ...next.occasional, ...patch.occasional };
   if (ELBOW_MODELS.includes(patch.elbows)) next.elbows = patch.elbows;
+  if (patch.includeFriction === false) next.includeFriction = false;
+  if (patch.includeFriction === true) delete next.includeFriction;
   if (!patch.install && !patch.operating) return { loadCases: next, params: null };
   const shown = caseTemperatures(params, loadCases, preferUnit);
   next.install = { ...shown.install, ...patch.install };

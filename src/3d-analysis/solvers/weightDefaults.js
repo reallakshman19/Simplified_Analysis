@@ -45,6 +45,21 @@ export function lookupComponentWeight(typeDesc, dn, ratingClass) {
   return row ? { weight_kg: row['RF/RTJ KG'], faceToFace_mm: row['RF-F/F'] || null, row } : null;
 }
 
+/** Through-body catalog dimensions and dry mass for inline placement. */
+export function inlineCatalogRows(dn, face) {
+  const seen = new Set();
+  const lengthKey = face === 'RTJ' ? 'RTJ F/F' : 'RF-F/F';
+  return weightRows.flatMap(row => {
+    if (row.DN !== dn || !(row.Rating > 0 && row[lengthKey] > 0 && row['RF/RTJ KG'] > 0)) return [];
+    const type = /\bvalve\b/i.test(row.TypeDesc) ? 'VALVE' : /^Weldneck Flange/i.test(row.TypeDesc) ? 'FLANGE' : null;
+    if (!type) return [];
+    const id = `${row.Type}-${row.DN}-${row.Rating}-${face}`;
+    if (seen.has(id)) return [];
+    seen.add(id);
+    return [{ id, type, face, name: row.TypeDesc, rating: row.Rating, length_mm: row[lengthKey], weight_kg: row['RF/RTJ KG'] }];
+  });
+}
+
 function fill(target, key, value, record) {
   if (target[key] !== null && target[key] !== undefined) return false;
   target[key] = value;

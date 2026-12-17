@@ -1,0 +1,11 @@
+import React,{useMemo,useState} from 'react';
+import {useAnalysisStore} from '../AnalysisStore';
+import {useAdvancedView} from './viewStore.js';
+import {boundsOf,validBounds,segmentSelection} from './section.js';
+export function SectionControls(){
+ const nodes=useAnalysisStore(s=>s.nodes),v=useAdvancedView(),[open,setOpen]=useState(false),[draft,setDraft]=useState(null);
+ const bounds=useMemo(()=>boundsOf(nodes),[nodes]);const start=()=>{setDraft(v.section??bounds);setOpen(x=>!x);};
+ const update=(side,i,raw)=>setDraft(b=>({...b,[side]:b[side].map((x,j)=>i===j?(raw===''?null:Number(raw)):x)}));
+ const select=()=>segmentSelection(useAnalysisStore.getState());
+ return <div className="flex gap-1 text-xs items-center flex-wrap"><button type="button" data-testid="3d-simplified-hide-selected" className="ws-btn ws-btn-sm" onClick={()=>v.hide(select())}>Hide selected</button><button type="button" data-testid="3d-simplified-isolate" className="ws-btn ws-btn-sm" onClick={()=>{const ids=select();if(ids.size)v.isolate(ids);}}>Isolate</button><button type="button" data-testid="3d-simplified-show-all" className="ws-btn ws-btn-sm" onClick={v.resetVisibility}>Show all</button><button type="button" className="ws-btn ws-btn-sm" data-testid="3d-simplified-section" onClick={start}>Section {v.section?'on':''}</button>{open&&draft&&<div className="bg-slate-900 p-2 rounded grid grid-cols-3 gap-1">{['min','max'].map(side=>['X','Y','Z'].map((a,i)=><label key={side+a}>{a} {side} mm<input aria-label={`${a} ${side} mm`} className="ws-input w-20" type="number" value={draft[side][i]??''} onChange={e=>update(side,i,e.target.value)}/></label>))}<button className="ws-btn ws-btn-sm" type="button" disabled={!validBounds(draft)} onClick={()=>{v.setSection(draft);setOpen(false);}}>Apply view</button><button type="button" className="ws-btn ws-btn-sm" onClick={()=>{v.setSection(null);setOpen(false);}}>Clear section</button></div>}<label><input type="checkbox" checked={v.demand} onChange={e=>v.setDemand(e.target.checked)}/> Render on demand</label><label><input data-testid="3d-simplified-instance-pipes" type="checkbox" checked={v.instancedPipes} onChange={e=>v.setInstancedPipes(e.target.checked)}/> Batch straight pipes (type view)</label></div>;
+}

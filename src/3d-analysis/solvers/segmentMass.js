@@ -15,6 +15,9 @@ const mmToM = (value) => {
   return mm === null ? null : mm / 1000;
 };
 
+// Mean squared diameter of a circular section whose diameter varies linearly.
+const meanSquare = (a, b) => (a ** 2 + a * b + b ** 2) / 3;
+
 function pipeMetalMassKg(segment) {
   // A whole-body valve or flange weight already includes its metal.
   if (segment.component?.weightIncludesBody) return 0;
@@ -22,7 +25,9 @@ function pipeMetalMassKg(segment) {
   const density = readFiniteNumber(segment.pipe?.materialDensity_kg_m3);
   if (!(wall > 0 && od > 2 * wall && length > 0 && density > 0)) return null;
   const id = od - 2 * wall;
-  return (Math.PI / 4) * ((od ** 2) - (id ** 2)) * length * density;
+  if (!segment.reducerOutlet) return (Math.PI / 4) * ((od ** 2) - (id ** 2)) * length * density;
+  const outlet = segment.reducerOutlet.od_mm / 1000, bore = outlet - 2 * segment.reducerOutlet.wall_mm / 1000;
+  return (Math.PI / 4) * (meanSquare(od, outlet) - meanSquare(id, bore)) * length * density;
 }
 
 function fluidMassKg(segment) {
@@ -30,7 +35,11 @@ function fluidMassKg(segment) {
   const density = readFiniteNumber(segment.contents?.fluidDensity_kg_m3);
   if (density === 0) return 0;
   if (!(wall > 0 && od > 2 * wall && length > 0 && density > 0)) return null;
-  return (Math.PI / 4) * ((od - 2 * wall) ** 2) * length * density;
+  const bore = od - 2 * wall;
+  const outlet = segment.reducerOutlet;
+  if (!outlet) return (Math.PI / 4) * (bore ** 2) * length * density;
+  const endBore = (outlet.od_mm - 2 * outlet.wall_mm) / 1000;
+  return (Math.PI / 4) * meanSquare(bore, endBore) * length * density;
 }
 
 function insulationMassKg(segment) {
@@ -38,7 +47,9 @@ function insulationMassKg(segment) {
   const density = readFiniteNumber(segment.insulation?.density_kg_m3);
   if (thickness === 0) return 0;
   if (!(od > 0 && thickness > 0 && length > 0 && density > 0)) return null;
-  return (Math.PI / 4) * (((od + 2 * thickness) ** 2) - (od ** 2)) * length * density;
+  if (!segment.reducerOutlet) return (Math.PI / 4) * (((od + 2 * thickness) ** 2) - (od ** 2)) * length * density;
+  const end = segment.reducerOutlet.od_mm / 1000;
+  return (Math.PI / 4) * (meanSquare(od + 2 * thickness, end + 2 * thickness) - meanSquare(od, end)) * length * density;
 }
 
 function componentMassKg(segment) {

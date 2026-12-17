@@ -1,3 +1,4 @@
+import { ModeNotice } from './advanced/ModeNotice.jsx';
 import React from 'react';
 import { ChevronDown } from 'lucide-react';
 import { useAnalysisStore } from './AnalysisStore';
@@ -40,6 +41,7 @@ export default function ModesPanel() {
         <ChevronDown size={13} className="text-slate-400" />
       </summary>
       <div className="p-3 space-y-2 text-[11px]">
+        <ModeNotice />
         <div className="flex flex-wrap items-center gap-2">
           <Setting testId="3d-simplified-modes-count" label="Modes" title="How many modes to find (1 to 50)" value={settings.count} onCommit={(v) => setModes({ count: v })} />
           <Setting testId="3d-simplified-modes-limit" label="Flag below (Hz)" title="A mode below this frequency is flagged; 4 Hz unless your project sets another" value={settings.lowFrequencyHz} onCommit={(v) => setModes({ lowFrequencyHz: v })} />

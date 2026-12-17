@@ -1,6 +1,6 @@
 import React from 'react';
 import { useAnalysisStore } from './AnalysisStore';
-import { codeAllowables } from './model/codeAllowables.js';
+import { codeAllowables, DEFAULT_SUSTAINED_SIF_MULTIPLIER } from './model/codeAllowables.js';
 
 const PSI_PER_MPA = 1 / 0.006894757293168;
 
@@ -33,6 +33,19 @@ export default function CodeAllowablesCard({ isSI }) {
             ))}
           </tbody>
         </table>
+        <label className="grid gap-1">
+          <span className="ws-label">Sustained SIF multiplier</span>
+          <select
+            data-testid="3d-simplified-sustained-sif-multiplier"
+            value={a.sustainedSifMultiplier}
+            onChange={(e) => setCodeBasis({ sustainedSifMultiplier: Number(e.target.value) })}
+            className="ws-select w-full"
+          >
+            <option value={DEFAULT_SUSTAINED_SIF_MULTIPLIER}>0.75 (default)</option>
+            <option value={1}>1.0 (full SIF)</option>
+          </select>
+          <span className="text-slate-400">Scales the SUS and OCC bending indices in PCD code stress. The minimum index is 1.</span>
+        </label>
         <label className="grid gap-1">
           <span className="ws-label">Source of Sc, Sh and f</span>
           <input

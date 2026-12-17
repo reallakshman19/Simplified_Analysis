@@ -1,3 +1,5 @@
+import {useAnalysisStore} from './AnalysisStore';
+import {rowClick} from './view/meshInteraction.js';
 import React from 'react';
 import { StatusBadge } from '../ui';
 import { NOZZLE_ALLOWABLE_KEYS, INTERACTION_LABELS } from '../core/solvers/gc3d/nozzleCheck.js';
@@ -8,13 +10,14 @@ const BASIS_TEXT = {
   PER_LEG: 'Loads from the per-leg result (heat only), as magnitudes. Screening only: signs are not tracked; torsion from adjacent legs is not included.',
   LUMPED_ROUTE: 'Loads from the lumped route result (heat only), as magnitudes. Screening only: signs are not tracked; torsion from adjacent legs is not included.',
   FRAME_PCD_OPERATING: 'Loads from the PCD frame, weight + heat + anchor movement: the load the pipe puts on the nozzle. The check uses their sizes; the signs are below.',
-  LOAD_CASES_PCD_OPE: 'Loads from the OPE case of Load cases (PCD): weight + heat + anchor movement, rests push up only, with friction. The check uses their sizes; the signs are below.',
+  LOAD_CASES_PCD_OPE: 'Loads from the OPE case of Load cases (PCD): weight + heat + anchor movement. Rests push up only and friction follows the toolbar setting. The signs are shown below.',
   TYPED: 'Typed loads at this nozzle, in its local axes, as the 3D Solver took its vendor nozzle loads. Parts left empty count as zero.',
   FLEXIBILITY_PCD_OPE: 'Loads from the OPE case of Flexibility (PCD): weight + heat + anchor movement by the force method; rests hold both ways (no lift-off, no friction). The check uses their sizes; the signs are below.',
 };
 
 /** The nozzle check result of one anchor (split out of NozzlePanel.jsx in step S3b). */
 export default function NozzleResult({ check, isSI }) {
+  const nodeId=useAnalysisStore(s=>s.selectedNodeId);
   const unit = (kind) => UNITS[kind][isSI ? 'si' : 'us'];
   const fmt = (v, kind, digits = 0) => (Number.isFinite(v) ? (isSI ? v * UNITS[kind].k : v).toFixed(digits) : '-');
   const { signed, heatOnly } = check.loads;
@@ -30,7 +33,7 @@ export default function NozzleResult({ check, isSI }) {
         </thead>
         <tbody>
           {NOZZLE_ALLOWABLE_KEYS.map((key) => (
-            <tr key={key} title={LOAD_NOTE[key]}>
+            <tr key={key} title={LOAD_NOTE[key]} data-node-id={nodeId} onClick={e=>rowClick(e,nodeId,'node')}>
               <td>{key} ({unit(LOAD_KIND[key])})</td>
               <td className="text-right">{fmt(check.local[key], LOAD_KIND[key])}</td>
               <td className="text-right">{Number.isFinite(check.vendor.ratios[key]) ? check.vendor.ratios[key].toFixed(2) : '-'}</td>

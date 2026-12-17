@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { closeScreening, openResultDetail, openScreening } from './calc3d-viewport-helpers.js';
 import fixture from './fixtures/3d-simplified/support-node-editor-run.json' with { type: 'json' };
 
 async function setSupportNode(page, nodeId, supportData) {
@@ -68,15 +69,19 @@ test.describe('Slice L — Sketcher support node property editor', () => {
     await page.getByTestId('sketcher-push-to-3d-simplified').click();
 
     await expect(page.getByTestId('3d-simplified-analysis-tab')).toBeVisible();
+    await page.getByTestId('3d-simplified-support-load-method').selectOption('THREE_MOMENT');
     await expect(page.getByRole('heading', { name: '3D Simplified Calculation' })).toBeVisible();
 
     await expect(page.getByTestId('3d-simplified-model-validation-status')).toContainText(
       fixture.expected.validationStatus
     );
 
+    await openScreening(page);
     const modelSummary = page.getByTestId('3d-simplified-imported-model-summary');
     await expect(modelSummary).toContainText(`Supports: ${fixture.expected.supports}`);
 
+    await closeScreening(page);
+    await openResultDetail(page, 'Support Reactions');
     const supportTable = page.getByTestId('3d-simplified-support-load-table');
 
     await expect(supportTable).toContainText(fixture.expected.supportA);

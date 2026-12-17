@@ -17,11 +17,12 @@ export const movementsOf = (nodes = {}) => Object.fromEntries(Object.entries(nod
 export function supportLoadOptionsOf({ supportLoadMethod, verticalAxis, weightDefaults, params = {}, nodes = {}, loadCases = null, codeBasis = null }) {
   const options = { method: supportLoadMethod, verticalAxis, weightDefaults };
   if (!LOAD_CASE_METHODS.has(supportLoadMethod)) return options;
-  const { E_psi, alpha_in_in_F, deltaT_F } = params;
+  const { E_psi, alpha_in_in_F, deltaT_F, installTemp_F } = params;
   return {
     ...options,
     cases: {
-      params: { E_psi, alpha_in_in_F, deltaT_F, ...(loadCases?.useMemberProcess===true&&supportLoadMethod==='LOAD_CASES_PCD'?{installTemp_F:params.installTemp_F}:{}) },
+      // installTemp_F: WT-01 imported member process, and #51's per-member operating inputs.
+      params: { E_psi, alpha_in_in_F, deltaT_F, installTemp_F },
       ...(loadCases?.useMemberProcess===true&&supportLoadMethod==='LOAD_CASES_PCD'?{useMemberProcess:true}:{}), movements_in: movementsOf(nodes), occasional: loadCases?.occasional ?? null,
       ...(loadCases?.useMemberProcess&&supportLoadMethod==='LOAD_CASES_PCD'&&Object.keys(loadCases.componentStiffnessChoices??{}).length
         ?{componentStiffnessChoices:loadCases.componentStiffnessChoices}:{}),
@@ -31,7 +32,9 @@ export function supportLoadOptionsOf({ supportLoadMethod, verticalAxis, weightDe
         ?{tangentialStiffnessNPerMm:loadCases.tangentialStiffnessNPerMm}:{}),
       ...(supportLoadMethod==='LOAD_CASES_PCD'&&Object.keys(loadCases?.frictionMultipliers??{}).length
         ?{frictionMultipliers:loadCases.frictionMultipliers}:{}),
-      pressure_MPa: pressureMPaOf(loadCases), code: codeAllowables(params, codeBasis), elbows: loadCases?.elbows ?? 'ARCS',
+      pressure_MPa: pressureMPaOf(loadCases), pressureAxialBasis: loadCases?.pressure?.axialBasis,
+      poisson: loadCases?.poisson, code: codeAllowables(params, codeBasis), elbows: loadCases?.elbows ?? 'ARCS',
+      includeFriction: loadCases?.includeFriction,
     },
   };
 }

@@ -67,6 +67,14 @@ export default function SegmentInspector() {
               </div>
             </div>
             <Field label="Length" value={firstSeg.length_in?.toFixed(1)} unit="in" />
+            {Number.isFinite(firstSeg.operating?.temperature_C) &&
+              <Field label="Operating temperature override" value={firstSeg.operating.temperature_C} unit="°C" />}
+            {Number.isFinite(firstSeg.operating?.pressure_barg) &&
+              <Field label="Operating pressure override" value={firstSeg.operating.pressure_barg} unit="bar(g)" />}
+            {firstSeg.reducerOutlet && <div className="grid grid-cols-2 gap-1.5">
+              <Field label="Outlet OD" value={firstSeg.reducerOutlet.od_mm} unit="mm" />
+              <Field label="Outlet wall" value={firstSeg.reducerOutlet.wall_mm} unit="mm" />
+            </div>}
 
             <SegmentEndOffset segment={firstSeg} />
           </>

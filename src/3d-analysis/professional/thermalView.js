@@ -1,0 +1,5 @@
+import {convertDisplay} from '../advanced/units.js';
+import {validMove} from '../view/resultView.js';
+export function thermalFactor(elapsed,period,scale){if(![elapsed,period,scale].every(Number.isFinite)||period<=0||scale<=0)return 0;const p=((elapsed%period)+period)%period/period;return scale*(1-Math.abs(2*p-1));}
+export function thermalLabels(nodes,segments,ds,unitSystem='si'){const f=v=>convertDisplay(v,'length',unitSystem).value.toFixed(1);const counts=new Map();for(const s of segments)for(const id of [s.startNode,s.endNode])counts.set(id,(counts.get(id)??0)+1);return Object.entries(nodes).filter(([id,n])=>validMove(ds?.[id])&&((counts.get(id)===1)||['anchor','rest','support','guide','spring'].includes(n.supportType||n.type))).map(([id,n])=>({id,pos:n.pos,move:ds[id],label:`${n.label||id}: dx ${f(ds[id].dx_mm)}, dy ${f(ds[id].dy_mm)}, dz ${f(ds[id].dz_mm)} ${convertDisplay(0,'length',unitSystem).unit}`}));}
+export const operatingCase=cases=>cases?.find(c=>c.id==='OPE'&&Object.values(c.nodeDisplacements??{}).some(validMove))??null;

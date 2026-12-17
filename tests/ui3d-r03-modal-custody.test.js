@@ -1,0 +1,12 @@
+import test from 'node:test';import assert from 'node:assert/strict';
+import {nativeModeMesh,currentModes,usableModeTiming} from '../src/3d-analysis/advanced/modalResultProjection.js';
+import {modeMesh} from '../src/3d-analysis/advanced/modeShape.js';
+const r={modal:{modes:[{mode:1}]},nodeResults:{A:{pointMm:[0,0,0]},B:{pointMm:[10,0,0]},C:{pointMm:[20,0,0]}},elementResults:{S:{id:'S',startNodeId:'A',endNodeId:'B'}},rigidResults:{R:{startNodeId:'B',endNodeId:'C'}},componentMesh:{member:{children:['S','R']}}};
+test('actual rigid endpoint ownership retained alongside frame element',()=>assert.deepEqual(nativeModeMesh(r).members,[{id:'S',startNodeId:'A',endNodeId:'B'},{id:'R',startNodeId:'B',endNodeId:'C',kind:'rigid'}]));
+test('missing actual component child cannot appear complete',()=>assert.equal(nativeModeMesh({...r,componentMesh:{member:{children:['S','R','X']}}}),null));
+test('invalid rigid node cannot be omitted silently',()=>assert.equal(nativeModeMesh({...r,rigidResults:{R:{startNodeId:'B',endNodeId:'Z'}}}),null));
+test('omitted original geometry warns unavailable rather than fake complete mesh',()=>assert.equal(nativeModeMesh({...r,omittedGeometry:{memberIds:['lost'],nodeIds:[]}}),null));
+test('duplicate frame and rigid ID cannot alias shape rows',()=>assert.equal(nativeModeMesh({...r,rigidResults:{S:{startNodeId:'B',endNodeId:'C'}}}),null));
+test('pending, stale, undefined modes remain safe',()=>{assert.deepEqual(currentModes({revision:2},2),[]);assert.deepEqual(currentModes({pending:true,revision:2,modes:[1]},2),[]);assert.deepEqual(currentModes({revision:1,modes:[1]},2),[]);assert.deepEqual(currentModes({revision:2,modes:[1]},2),[1]);});
+test('amplitude and period must be actual finite positive display settings',()=>{assert.ok(usableModeTiming(30,.5));for(const [a,b] of [[Infinity,1],[1,Infinity],[0,1],[1,0],[null,1],['10',1]])assert.equal(usableModeTiming(a,b),false);});
+test('missing rotational DOF and sparse coordinates rejected',()=>{const mesh=nativeModeMesh(r);const m={frequencyHz:10,shape:{A:[0,0,0,0,0,0],B:[0,.5,0,,0,0],C:[0,1,0,0,0,0]}};assert.equal(modeMesh(m,{modeMesh:mesh}),null);assert.equal(nativeModeMesh({...r,nodeResults:{...r.nodeResults,C:{pointMm:[20,,0]}}}),null);});

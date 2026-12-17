@@ -1,0 +1,10 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {visibleSectionPoint,boundsOf} from '../src/3d-analysis/advanced/section.js';
+const b={min:[0,0,0],max:[10,20,30]};
+test('clip excludes negative axis intersection',()=>assert.equal(visibleSectionPoint([-1,1,1],b),false));
+test('clip excludes above max intersection',()=>assert.equal(visibleSectionPoint([1,21,1],b),false));
+test('invalid point never consumes clipped hit',()=>assert.equal(visibleSectionPoint([1,Infinity,1],b),false));
+test('missing point not treated as visible under clip',()=>assert.equal(visibleSectionPoint(undefined,b),false));
+test('sparse coordinate not treated as hit',()=>assert.equal(visibleSectionPoint([1,,1],b),false));
+test('on boundary remains selectable',()=>assert.equal(visibleSectionPoint([10,20,30],b),true));
+test('disabled section preserves normal events',()=>assert.equal(visibleSectionPoint(undefined,null),true));
+test('malformed node not included in view bounds',()=>assert.deepEqual(boundsOf({A:null,B:{pos:[1,2,3]}}),{min:[1,2,3],max:[1,2,3]}));

@@ -85,7 +85,8 @@ test('MC03: actual ASIM import edit analysis save reopen',async({page},testInfo)
  const modelBrowser=page.getByTestId('3d-simplified-model-browser');
  await expect(modelBrowser.getByRole('button',{name:'Nodes (3955)',exact:true})).toBeVisible();
  await expect(modelBrowser.getByRole('button',{name:'Pieces (3670)',exact:true})).toBeVisible();
- const results=page.getByRole('region',{name:'3D Calc Results'});
+ // Results live in the 3D Calc results drawer (#51; owner 2026-12-17: drawer only).
+ const results=page.getByTestId('3d-simplified-results-drawer');
  await expect(results).toBeVisible();
  const checker=page.getByTestId('3d-calc-error-check-panel');
  const openChecker=page.getByRole('button',{name:'Error Check',exact:true});
@@ -180,8 +181,10 @@ test('MC03: actual ASIM import edit analysis save reopen',async({page},testInfo)
  await feedback.getByRole('button',{name:'Review diagnostics'}).click();
  await expect(checker.getByRole('button',{name:/Disconnected piping systems/i})).toBeVisible();
  await checker.getByRole('button',{name:'Close Error Check'}).click();
- await results.getByRole('button',{name:'Support loads',exact:true}).click();
- await expect(results.getByText('No support reactions calculated.')).toBeVisible();
+ const drawerToggle=results.getByTestId('3d-simplified-results-drawer-toggle');
+ if(await drawerToggle.getAttribute('aria-expanded')!=='true')await drawerToggle.click();
+ await results.getByTestId('3d-simplified-results-tab-supports').click();
+ await expect(results.getByText('No matching results. Missing values are not zero.')).toBeVisible();
  await expect.poll(()=>page.evaluate(()=>window.useAppStore.getState().activeReportContext?.input?.model?.segments?.length),{timeout:120000}).toBe(edited.segments.length);
  const analysis=await page.evaluate(()=>{const c=window.useAppStore.getState().activeReportContext;return {model:c.input.model,status:c.result.status,diagnostics:c.result.diagnostics};});
  expect(Object.keys(analysis.model.nodes)).toHaveLength(Object.keys(edited.nodes).length);

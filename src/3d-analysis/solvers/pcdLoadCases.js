@@ -27,7 +27,9 @@ import {applySourceMechanics} from './pcdSourceMechanics.js';
 import {bindSourceStiffness,sourceStiffnessCases} from './pcdSourceStiffness.js';
 import { elbowArcs } from './pcdArcs.js';
 import {bindDirectedReducer} from './pcdDirectedReducer.js';
-import { caseRows, displacements, memberSections } from './pcdLoadCaseRows.js';
+import { caseRows, displacements, flangeMemberGroups, memberSections } from './pcdLoadCaseRows.js';
+import { solveEquipmentFromCases } from './equipmentFromCases.js';
+import { DOF_KEYS } from '../model/supportPresets.js';
 
 export const LOAD_CASES_METHOD_ID = 'SL-F-PCD-PIPING-LOAD-CASES';
 const PSI_TO_MPA = 0.006894757293168;
@@ -42,11 +44,32 @@ const lower = (v) => String(v || '').toLowerCase();
 const normalAxisOf=(s,v)=>s.bilateralVerticalAxis?.toLowerCase()??v;
 const isContact = (s, v) => CONTACT_TYPES.has(lower(s.type)) && s.restraint?.[normalAxisOf(s,v)] === true && !(s.spring_N_per_mm > 0) && (!s.bilateralVerticalAxis || s.frictionFactor>0);
 
+// #51: per-member operating temperature and pressure carried on the model's own segments
+// (`segment.meta.operating`). Used only when WT-01's imported member process is off, so a member
+// never gets both.
+function caseMemberInputs(geometry, params, axialBasis) {
+  const install = (Number(params.installTemp_F ?? 70) - 32) * 5 / 9;
+  const overrides = {};
+  const pressureOverrides = {};
+  for (const segment of geometry.segments) {
+    if (segment.type === 'RIGID') continue;
+    const load = segment.meta.operating;
+    if (Number.isFinite(load?.temperature_C)) {
+      const alpha = load.meanExpansion_per_C ?? Number(params.alpha_in_in_F) * 9 / 5;
+      overrides[segment.id] = { thermalStrain: alpha * (load.temperature_C - install) };
+    }
+    if (Number.isFinite(load?.pressure_barg)) {
+      pressureOverrides[segment.id] = { internalMPa: load.pressure_barg / 10, axialBasis };
+    }
+  }
+  return { overrides, pressureOverrides };
+}
+
 /** Frame input with rests as contacts, and the PCD case list. Plain data. */
-export function loadCaseInput(model = {}, { verticalAxis = 'Z', params = {}, movements_in = {}, occasional = null, pressure_MPa = 0, code = null, elbows = 'ARCS', useMemberProcess = false, componentStiffnessChoices = {}, sourceMechanics = null, sourceMemberElastic = null, preserveVerifiedSubMillimetreSpans = false, twoWayRests = false, frictionMultipliers = null, tangentialStiffnessNPerMm = null, solverId = 'piping-load-cases' } = {}) {
+export function loadCaseInput(model = {}, { verticalAxis = 'Z', params = {}, movements_in = {}, occasional = null, pressure_MPa = 0, pressureAxialBasis = 'CLOSED_END_EXTENSION', poisson, code = null, elbows = 'ARCS', includeFriction = true, useMemberProcess = false, componentStiffnessChoices = {}, sourceMechanics = null, sourceMemberElastic = null, preserveVerifiedSubMillimetreSpans = false, twoWayRests = false, frictionMultipliers = null, tangentialStiffnessNPerMm = null, solverId = 'piping-load-cases' } = {}) {
   const v = verticalAxis.toLowerCase();
   const input = frameInput(model, verticalAxis);
-  const { find, acceleration } = input;
+  const { find, acceleration, anchorSprings } = input;
   const anchored = new Set((model.supports || []).filter((s) => lower(s.type) === 'anchor').map((s) => find(s.nodeId)));
   const nodeOverrides = {}, contactSupports = new Map(), notes = [];
   for (const s of model.supports || []) {
@@ -56,18 +79,30 @@ export function loadCaseInput(model = {}, { verticalAxis = 'Z', params = {}, mov
     const axis=normalAxisOf(s,v),bilateral=Boolean(s.bilateralVerticalAxis);
     if(bilateral&&s.gap_mm>0)throw Error('Two-way friction restraint '+s.id+' requires zero normal gap.');
     contactSupports.set(id, s);
-    nodeOverrides[id] = { contact: { axis, sign: 1, ...(bilateral?{bilateral:true}:{}), gapMm: Math.max(0, Number(s.gap_mm) || 0), frictionCoefficient: Math.max(0, Number(s.frictionFactor) || 0) } };
+    nodeOverrides[id] = { contact: { axis, sign: 1, ...(bilateral?{bilateral:true}:{}), gapMm: Math.max(0, Number(s.gap_mm) || 0), frictionCoefficient: includeFriction ? Math.max(0, Number(s.frictionFactor) || 0) : 0 } };
   }
   const nodes = input.geometry.nodes.map((n) => (contactSupports.has(n.id)
     ? { ...n, meta: { ...n.meta, sketcherSupport: { restraint: { ...n.meta.sketcherSupport.restraint, [nodeOverrides[n.id].contact.axis]: false } } } }
     : n));
+  const springBaseMoves = {};
   for (const [id, move] of Object.entries(movements_in)) {
-    const movement = Object.fromEntries(['x', 'y', 'z'].filter((a) => Number(move?.[a])).map((a) => [a, Number(move[a]) * MM_PER_IN]));
-    if (Object.keys(movement).length) nodeOverrides[find(id)] = { ...nodeOverrides[find(id)], movement };
+    const nodeId = find(id), rates = anchorSprings.get(nodeId);
+    const movement = {}, loads = {};
+    for (const axis of ['x', 'y', 'z']) {
+      const mm = Number(move?.[axis]) * MM_PER_IN;
+      if (!Number.isFinite(mm) || mm === 0) continue;
+      // For a spring to moving ground, k * ground travel is an OPE nodal load.
+      if (rates?.[axis]) loads[axis] = rates[axis] * mm;
+      else movement[axis] = mm;
+    }
+    if (Object.keys(movement).length) nodeOverrides[nodeId] = { ...nodeOverrides[nodeId], movement };
+    if (Object.keys(loads).length) springBaseMoves[nodeId] = { loads: { ...springBaseMoves[nodeId]?.loads, ...loads } };
   }
   const E_MPa = Number(params.E_psi) * PSI_TO_MPA;
   const thermalStrain = Number(params.alpha_in_in_F) * Number(params.deltaT_F);
-  const cases = [{ id: 'SUS', kind: 'SUSTAINED', category: 'SUSTAINED', settings: { thermalStrain: 0 } }, { id: 'OPE', kind: 'OPERATING', category: 'OPERATING' }];
+  const cases = [{ id: 'SUS', kind: 'SUSTAINED', category: 'SUSTAINED', settings: { thermalStrain: 0 } },
+    { id: 'OPE', kind: 'OPERATING', category: 'OPERATING',
+      ...(Object.keys(springBaseMoves).length ? { settings: { nodeOverrides: springBaseMoves } } : {}) }];
   if (occasional?.enabled) {
     const g = [occasional.gx, occasional.gy, occasional.gz].map((x) => Number(x) || 0);
     cases.push({ id: 'OCC', kind: 'OCCASIONAL', category: 'OCCASIONAL', occasionalIncludesSustained: true, settings: { thermalStrain: 0, accelerationMmS2: acceleration.map((a, i) => a + g[i] * G_MM_S2) } });
@@ -85,13 +120,14 @@ export function loadCaseInput(model = {}, { verticalAxis = 'Z', params = {}, mov
         if(!Number.isFinite(effective))throw Error(c.id+': friction multiplier produces a non-finite coefficient.');
         return [id,{contact:{...contact,frictionCoefficient:effective}}];
       }));
-      c.settings={...c.settings,nodeOverrides:changed};
+      c.settings={...c.settings,nodeOverrides:{...c.settings?.nodeOverrides,...changed}};
     }
   }
-  const pressure = { internalMPa: Math.max(0, Number(pressure_MPa) || 0), axialBasis: 'CLOSED_END_EXTENSION' };
+  const pressure = { internalMPa: Math.max(0, Number(pressure_MPa) || 0), axialBasis: pressureAxialBasis };
   const kt=solverId==='piping-load-cases'&&!twoWayRests?normalizeTangentialStiffness(tangentialStiffnessNPerMm,notes):null;
   const baseSettings = { ...(kt==null?{}:{tangentialStiffnessNPerMm:kt}), accelerationMmS2: acceleration, thermalEnabled: true, fluidDensityKgM3: 0, insulationMm: 0, linearSolver: 'auto', nodeOverrides,
     ...(!useMemberProcess?{modulusMPa:E_MPa,thermalStrain,pressure}:{}),
+    ...(poisson != null ? { poisson } : {}),
   };
   let geometry = { ...input.geometry, nodes }, corners = new Map();
   const reducerIds=new Set((model.segments??[]).filter(s=>s.sourceReducer).map(s=>s.id));
@@ -133,12 +169,19 @@ export function loadCaseInput(model = {}, { verticalAxis = 'Z', params = {}, mov
     const members=new Map((model.segments??[]).map(s=>[s.id,s]));
     geometry={...geometry,segments:geometry.segments.map(s=>bindDirectedReducer(s,members.get(s.id),notes))};
   }
-  const built = { ...input, solverId, geometry, corners, cases, ranges: [], baseSettings, contactSupports, E_MPa, thermalStrain, notes, useMemberProcess, processMissing };
+  const built = { ...input, solverId, geometry, corners, cases, ranges: [], baseSettings, contactSupports, springBaseMoves, verticalAxis, E_MPa, thermalStrain, notes, useMemberProcess, processMissing };
   const setup = codeSetup(model, built, code);
   const assembled=setup?{ ...built, geometry: setup.geometry, ranges: setup.ranges, baseSettings: { ...baseSettings, ...setup.settings }, setup }:{...built,setup};
-  return sourceStiffnessCases(useMemberProcess&&solverId==='piping-load-cases'&&!processMissing.length&&
+  const result = sourceStiffnessCases(useMemberProcess&&solverId==='piping-load-cases'&&!processMissing.length&&
     Number.isFinite(params.installTemp_F)&&params.installTemp_F>-459.67
     ?applySourceMechanics(assembled,sourceMechanics,params.installTemp_F):assembled);
+  if (!useMemberProcess) {
+    const { overrides, pressureOverrides } = caseMemberInputs(result.geometry, params, pressureAxialBasis);
+    const ope = result.cases.find((c) => c.id === 'OPE');
+    if (ope && Object.keys(overrides).length) ope.settings = { ...ope.settings, memberCaseOverrides: overrides };
+    if (Object.keys(pressureOverrides).length) result.baseSettings = { ...result.baseSettings, pressureOverrides };
+  }
+  return result;
 }
 
 const contactConverged=frame=>frame?.results?.contactConverged!==false;
@@ -147,7 +190,7 @@ const CONTACT_RETRY_BUDGETS=[160,320];
 function runCases(input, softAt = [], retry = {}) {
   const springs = { rx: SOFT_ROTATION_NMM_PER_RAD, ry: SOFT_ROTATION_NMM_PER_RAD, rz: SOFT_ROTATION_NMM_PER_RAD };
   const nodeOverrides = { ...input.baseSettings.nodeOverrides };
-  for (const id of softAt) nodeOverrides[id] = { ...nodeOverrides[id], springs };
+  for (const id of softAt) nodeOverrides[id] = { ...nodeOverrides[id], springs: { ...springs, ...input.anchorSprings?.get(id) } };
   const cases=input.cases.map(c=>retry[c.id]?{...c,settings:{...c.settings,contactMaxIterations:retry[c.id]}}:c);
   return runPcdSolver(input.solverId, { geometry: input.geometry, cases, ranges: input.ranges, baseSettings: { ...input.baseSettings, nodeOverrides } });
 }
@@ -155,6 +198,17 @@ function runCases(input, softAt = [], retry = {}) {
 // Load cases reports freeResidualMax; Flexibility (PCD) reports its equilibrium residual in diagnostics.
 const residualOf = (r) => r?.freeResidualMax ?? r?.diagnostics?.equilibriumResidualScaledN ?? Infinity;
 const solvedCase = (c, tolN) => c?.frame && c.status !== 'UNDEFINED' && Math.abs(residualOf(c.frame.results)) <= tolN;
+// #51: recover the whole moving-base reaction for support rows and equipment wrenches.
+function withSpringBaseReactions(run, input) {
+  const ope = run?.results?.cases?.OPE?.frame?.results?.nodeResults;
+  if (!ope) return run;
+  for (const [id, { loads }] of Object.entries(input.springBaseMoves || {})) {
+    const node = ope[id];
+    if (node) node.reaction = node.reaction.map((reaction, i) => reaction + (loads[DOF_KEYS[i]] ?? 0));
+  }
+  return run;
+}
+
 export function describeFailedPcdCase(failed,tolN){
   const frame=failed?.frame;
   const residual=Math.abs(residualOf(frame?.results));
@@ -172,9 +226,13 @@ export function describeFailedPcdCase(failed,tolN){
  */
 export function solvePcdLoadCases(model = {}, options = {}) {
   const out = { methodId: LOAD_CASES_METHOD_ID, status: 'UNDEFINED', cases: [], anchors: {}, notes: [], message: null };
+  if (options.includeFriction === false && !options.twoWayRests) out.includeFriction = false;
   const input = loadCaseInput(model, options);
   out.notes.push(...input.notes);
-  if (input.missingSection.length) return { ...out, message: `${input.missingSection.length} segment(s) have no pipe size, so the frame cannot be built.` };
+  const equipmentResults = (run, softRotationSprings = false, unavailability) => options.equipment ? {
+    equipmentLoads: solveEquipmentFromCases({ input, run, equipment: options.equipment, residualToleranceN: Math.max(0.01, 1e-6 * [...input.masses.values()].reduce((sum, m) => sum + m.knownWeight_N, 0)), softRotationSprings, unavailability }),
+  } : {};
+  if (input.missingSection.length) { const message = `${input.missingSection.length} segment(s) have no pipe size, so the frame cannot be built.`; return { ...out, message, ...equipmentResults(null, false, message) }; }
   if(input.useMemberProcess){
     if(!Number.isFinite(options.params?.installTemp_F)||options.params.installTemp_F<=-459.67)
       return {...out,message:'Enter the actual installation temperature to use imported member temperatures.'};
@@ -189,11 +247,14 @@ export function solvePcdLoadCases(model = {}, options = {}) {
   // This is the correction target, not a change to the whole-model acceptance limit.
   if(input.useMemberProcess&&input.solverId==='piping-load-cases')input.baseSettings.elasticResidualTolerance=tolN/1000;
   const allSolved = (run) => input.cases.every((c) => solvedCase(run.results?.cases?.[c.id], tolN));
-  let run = runCases(input), soft = false;
+  const primary = runCases(input);
+  let run = primary, soft = false;
   if (!allSolved(run)) { run = runCases(input, input.supportedIds); soft = allSolved(run); }
   if (!allSolved(run)) {
     const failed = input.cases.map((c) => run.results?.cases?.[c.id]).find((c) => !solvedCase(c, tolN));
-    return { ...out, message: `The ${failed?.id ?? 'load'} case could not be solved: ${describeFailedPcdCase(failed,tolN)}` };
+    const failedCaseId = input.cases.find((c) => !solvedCase(run.results?.cases?.[c.id], tolN))?.id;
+    const message = `The ${failedCaseId ?? 'load'} case could not be solved: ${describeFailedPcdCase(failed,tolN)}`;
+    return { ...out, failedCaseId, message, ...equipmentResults(withSpringBaseReactions(primary, input), false, message) };
   }
   let retry={};
   if(input.solverId==='piping-load-cases'&&[...input.contactSupports.values()].some(s=>s.frictionFactor>0)){
@@ -207,7 +268,9 @@ export function solvePcdLoadCases(model = {}, options = {}) {
       run=candidate;
     }
   }
+  withSpringBaseReactions(run, input);
   if (soft) out.notes.push('The supports alone let the pipe spin about its own axis, so a very soft rotation spring (1 N·m/rad) was added at each support.');
+  const flangeMembers = options.flangeIds && flangeMemberGroups(input.setup, options.flangeIds);
   for (const c of input.cases) {
     const frame = run.results.cases[c.id].frame;
     const settled=contactConverged(frame);
@@ -224,7 +287,7 @@ export function solvePcdLoadCases(model = {}, options = {}) {
     const kt=input.baseSettings.tangentialStiffnessNPerMm;
     const stiffness=kt==null?null:{requestedNPerMm:kt,appliedNPerMm:settled&&states.some(s=>s.active&&s.tangentialStiffnessNPerMm===kt&&s.frictionLimitN>0)?kt:null,
       activeContacts:settled?states.filter(s=>s.active&&s.tangentialStiffnessNPerMm===kt&&s.frictionLimitN>0).length:null,model:frame.results.contact?.model??null};
-    const sections = settled&&options.flangeIds ? { sections: memberSections(frame.results, options.flangeIds) } : {}; // S8a flange check
+    const sections = settled&&flangeMembers ? { sections: memberSections(frame.results, options.flangeIds, flangeMembers, input.geometry) } : {}; // S8a flange check
     if(input.useMemberProcess){
       (out.memberProcess??={installation_F:options.params.installTemp_F,caseInputs:{}}).caseInputs[c.id]=Object.entries(frame.results.elementResults??{}).map(([memberId,result])=>({
         memberId,operating_F:result.propertyTrace?.operatingF??null,pressure_MPa:result.pressure?.internalMPa??null,
@@ -232,6 +295,7 @@ export function solvePcdLoadCases(model = {}, options = {}) {
       }));
     }
     out.cases.push({id:c.id,label:CASE_LABELS[c.id],status:frame.status,
+      contactConverged:typeof frame.results.contactConverged==='boolean'?frame.results.contactConverged:null,freeResidual_N:residualOf(frame.results),
       ...(contact?{contact}:{}),
       ...(stiffness?{tangentialStiffness:stiffness}:{}),
       ...(c.friction?{friction:c.friction}:{}),
@@ -274,5 +338,12 @@ export function solvePcdLoadCases(model = {}, options = {}) {
   if(input.stiffnessInputs)out.sourceStiffness=input.stiffnessInputs;
   out.code = codeResults(run, input.setup);
   if(input.useMemberProcess&&input.setup)out.stationAudit=pcdStationAudit(run,input,options.code?.edition);
-  return { ...out, status: out.cases.every((c) => c.status === 'CALCULATED') ? 'CALCULATED' : 'PARTIAL', basis: 'LOAD_CASES_PCD_OPE', E_MPa: input.useMemberProcess?null:input.E_MPa, thermalStrain: input.useMemberProcess?null:input.thermalStrain, softRotationSprings: soft };
+  if (out.code?.some(category => category.rows.some(row => (row.warnings || []).some(message => /^Incomplete load basis/u.test(message))))) {
+    const membraneOnly = Object.values(run.results.cases).some(item =>
+      item.frame?.warnings?.some(message => /pressure membrane stress only/iu.test(message)));
+    out.ratioBasis = membraneOnly
+      ? 'PCD calculated stress using membrane-only pressure. Pressure extension and pressure-induced moments are omitted, so utilization ratios are unavailable.'
+      : 'PCD calculated stress from a partial load basis. Utilization ratios are unavailable.';
+  }
+  return { ...out, status: out.cases.every((c) => c.status === 'CALCULATED') ? 'CALCULATED' : 'PARTIAL', basis: 'LOAD_CASES_PCD_OPE', E_MPa: input.useMemberProcess?null:input.E_MPa, thermalStrain: input.useMemberProcess?null:input.thermalStrain, softRotationSprings: soft, ...equipmentResults(run, soft) };
 }

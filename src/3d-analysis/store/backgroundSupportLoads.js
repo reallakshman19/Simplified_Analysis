@@ -15,21 +15,18 @@ let last = Promise.resolve();
 export const lastBackgroundRun = () => last;
 export const cancelBackgroundSupportLoads = () => runner.cancel();
 
-export function startBackgroundSupportLoads({ get, set, revision, model, options, shown, publish }) {
+export function startBackgroundSupportLoads({ current, set, revision, model, options, shown, publish }) {
   if (!isBackgroundSupportLoadMethod(options.method) || !shown.pending) return;
-  const current = () => get().analysisRevision === revision;
-  const finish = (loads, run) => {
-    primeSupportLoadCache(model, options, loads);
-    publish(loads);
-    set({ backgroundRun: { revision, ...run } });
-  };
   set({ backgroundRun: { revision, status: 'running' } });
+  if (!current()) return;
   last = runner.start(backgroundTaskOf(options.method), { model, options }).then((loads) => {
-    if (current()) finish(loads, { status: 'done' });
+    if (!current()) return;
+    primeSupportLoadCache(model, options, loads);
+    publish(loads, { backgroundRun: { revision, status: 'done' } });
   }, (error) => {
     if (isCancelled(error) || !current()) return;
     const label = SUPPORT_LOAD_METHODS.find((m) => m.id === options.method)?.label ?? options.method;
     const failed = pendingSupportLoads(model, { methodId: shown.methodId, label, verticalAxis: options.verticalAxis, error: error.message });
-    finish(failed, { status: 'failed', message: error.message });
+    publish(failed, { backgroundRun: { revision, status: 'failed', message: error.message } });
   });
 }

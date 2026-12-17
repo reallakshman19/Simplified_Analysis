@@ -1,6 +1,3 @@
-import { segmentThermalStrains } from '../model/lineTemperatures.js';
-import {captureAnalysisInput,changedAnalysisFields,reviewFrameMismatch,reviewFrameMessage} from './analysisInputSnapshot.js';
-import {cancelModesRun} from './runModes.js';
 /**
  * The 3D Calc run (step S1 of docs/PLAN_3D_ONE_TAB_2026-12-10.md), moved out of AnalysisStore.js.
  *
@@ -9,16 +6,21 @@ import {cancelModesRun} from './runModes.js';
  * pauses runs with withRunsPaused and runs once at the end.
  */
 import { useAppStore } from '../../store/appStore.js';
+import { segmentThermalStrains } from '../model/lineTemperatures.js';
+import {captureAnalysisInput,changedAnalysisFields,reviewFrameMismatch,reviewFrameMessage} from './analysisInputSnapshot.js';
+import {cancelModesRun} from './runModes.js';
 import { publishActiveReportContext } from '../../reporting/publishActiveReportContext.js';
 import { build3DSimplifiedModelContract, validate3DSimplifiedModelContract, build3DSimplifiedModelSummary, build3DSimplifiedPropertySummary } from '../model/3dSimplifiedModelContract.js';
 import { solveSupportLoadsCached } from '../solvers/supportLoadCache.js';
 import { supportLoadOptionsOf, pressureMPaOf } from './supportLoadOptions.js';
 import { cancelBackgroundSupportLoads, startBackgroundSupportLoads } from './backgroundSupportLoads.js';
-import { cancelNozzleRun, startNozzleChecks } from './backgroundNozzleChecks.js';
-import { cancelFlangeRun, startFlangeChecks } from './backgroundFlangeChecks.js';
+import { cancelNozzleRun, checkNozzlesWithFrame, startNozzleChecks } from './backgroundNozzleChecks.js';
+import { cancelFlangeRun, flangeIdsOf, flangeScreenOptionsOf, startFlangeChecks } from './backgroundFlangeChecks.js';
 import { CALC_METHODS, isLumpedMethod, isCodeStressMethod, applyForceConventionToLegs, runLumpedMethodFor3DCalc } from '../../core/solvers/gc3d/calcMethods.js';
 import { startCodeStress, codeStressOf, cancelCodeStressRun } from './codeStressRun.js';
 import { solveByTopologyRouterSync } from '../../core/solvers/routing/solveByTopologyRouter.js';
+import { beginViewRun, completeViewRun, isCurrentViewRun } from '../professional/runStatus.js';
+import { viewNow } from '../view/viewClock.js';
 import { create3DSimplifiedReport } from '../reporting/create3DSimplifiedReport.js';
 
 export { lastBackgroundRun } from './backgroundSupportLoads.js';
@@ -45,7 +47,7 @@ function cancelWorkers() {
 function emptyResults() {
   return {
     overallResult: null, legResults: [], nodeResults: [], criticalNode: null, lumpedResult: null, solverDiagnostics: [],
-    nozzleChecks: null, codeStress: null, flangeChecks: null, modesResult: null, supportLoads: null,
+    nozzleChecks: null, codeStress: null, flangeChecks: null, modesResult: null, supportLoads: null, viewSupportLoads: null, equipmentLoads: null,
   };
 }
 
@@ -60,7 +62,7 @@ export function createInvalidateAnalysis(set,get){
     const current=get();
     if(upstream&&current.sketcherOutOfDate)return;
     cancelWorkers();
-    set({...emptyResults(),analysisRevision:(current.analysisRevision||0)+1,
+    set({...emptyResults(),analysisRevision:(current.analysisRevision||0)+1,viewRun:null,
       runActivity:null,backgroundRun:null,importPreview:true,sketcherOutOfDate:upstream||current.sketcherOutOfDate,
       inputReceipt:current.inputReceipt?{...current.inputReceipt,status:'stale'}:null,
       inputInvalidation:reason});
@@ -79,22 +81,25 @@ export function createRunAnalysis(set, get) {
     cancelWorkers();
     const revision = (get().analysisRevision || 0) + 1;
     get().clearLog();
-    if(previewOnly){
-      set({...emptyResults(),analysisRevision:revision,backgroundRun:null,importPreview:true,
-        runActivity:null,inputReceipt:null,inputInvalidation:null});
+    // previewOnly (WT-01 import preview) and the #51 compatibility preview both show the model without results.
+    if(previewOnly||get().compatibility?.mode==='preview'){
+      // A preview has no run: no receipt, so the input watcher has nothing to invalidate.
+      set({...emptyResults(),analysisRevision:revision,viewRun:null,backgroundRun:null,
+        runActivity:null,inputReceipt:null,inputInvalidation:null,...(previewOnly?{importPreview:true}:{})});
       markReportStale();
       return;
     }
     const snapshot=captureAnalysisInput(get(),useAppStore.getState().getResolvedEngineeringSettings(),revision);
     const receipt={...snapshot.receipt,status:'running'};
-    set({...emptyResults(),analysisRevision:revision,backgroundRun:null,
+    const viewRun = beginViewRun({ ...get(), analysisRevision: revision }, viewNow());
+    set({...emptyResults(),analysisRevision:revision,backgroundRun:null,viewRun,
       importPreview:manual&&get().importPreview,inputReceipt:receipt,inputInvalidation:null,
       runActivity:{revision,status:'running'}});
     markReportStale();
     let checked=null;
     const current=()=>{
       const live=get(),app=useAppStore.getState();
-      if(live.analysisRevision!==revision||live.sketcherOutOfDate)return false;
+      if(live.analysisRevision!==revision||live.sketcherOutOfDate||!isCurrentViewRun(viewRun, live))return false;
       // A worker publication may update several panes in the same turn.
       // Compare exact bytes once, then reuse that check for unchanged inputs
       // until the next microtask. Different inputs always recheck.
@@ -138,10 +143,10 @@ export function createRunAnalysis(set, get) {
 
   function executeAnalysis(revision,snapshot,current) {
     const run=snapshot.input;
-    const { nodes, segments, params, includeSIF, fittingData, importDiagnostics, expansionRule, calcMethod, forceConvention, ignoreShortDrops, frictionFactor, verticalAxis, temperatureBasis } = run;
-    const resolvedSettings=run.settings;
-    const readRun=()=>({...get(),...run});
-    const publishSet=patch=>{if(current())set(patch);};
+    // The snapshot fixes the engineering inputs; the rest (equipment, compatibility) is read live.
+    const state = { ...get(), ...run };
+    const { nodes, segments, params, includeSIF, fittingData, importDiagnostics, expansionRule, calcMethod, forceConvention, ignoreShortDrops, frictionFactor, verticalAxis, temperatureBasis } = state;
+    const resolvedSettings = run.settings;
     const lumped = isLumpedMethod(calcMethod);
     // Per-leg short-drop option: only sent when on, so default payloads stay as before.
     const shortDropParams = !lumped && ignoreShortDrops ? { ignoreShortDrops: true, verticalAxis } : {};
@@ -163,7 +168,7 @@ export function createRunAnalysis(set, get) {
     let lumpedResult = null;
     if (lumped) {
       lumpedResult = runLumpedMethodFor3DCalc({ nodes, segments }, {
-        params, methodId: calcMethod, forceConvention, frictionFactor, ignoreShortDrops,
+        params, methodId: calcMethod, forceConvention, frictionFactor: state.loadCases?.includeFriction === false ? 0 : frictionFactor, ignoreShortDrops,
         shortDropLimit_ft: resolvedSettings.shortDropLimit_ft,
       });
       result = {
@@ -185,36 +190,59 @@ export function createRunAnalysis(set, get) {
     const modelBlocksResult = (result.status === 'PASSED' && validation?.status !== 'READY') ||
         (['SCREENING_ONLY', 'BRANCH_SCREENING_ONLY'].includes(result.status) && validation?.status === 'BLOCKED');
     const res = result.results || {};
+    const supportLoadOptions = supportLoadOptionsOf(state);
+    const usesLoadCases = supportLoadOptions.method === 'LOAD_CASES_PCD';
+    const sharesStress = usesLoadCases && isCodeStressMethod(calcMethod);
+    const sharesNozzle = usesLoadCases && state.nozzleLoadBasis === 'LOAD_CASES_PCD';
+    const flangeIds = flangeIdsOf(model);
+    const sharesFlange = usesLoadCases && state.flangeCheck?.basis === 'LOAD_CASES_PCD' && flangeIds.length > 0;
+    if (sharesFlange) supportLoadOptions.flange = { ...flangeScreenOptionsOf(state), ids: flangeIds };
+    const hasEquipment = usesLoadCases && state.equipmentConfig?.connections.length > 0;
+    if (hasEquipment) supportLoadOptions.equipment = state.equipmentConfig;
+    const nozzleInputs = {
+      nodes, segments, params, legResults: res.legResults || [], lumped: lumpedResult,
+      pressure_MPa: pressureMPaOf(state.loadCases),
+    };
 
     // Vessel nozzle checks at anchors marked as nozzles (step 4). With the frame load basis
     // (S3b) they run in the background and land later through settle().
     let shown = null;
     let supportLoads = null;
     const settle = (nozzle) => {
-      if(!current())return;
-      const diagnostics = [...(importDiagnostics??[]), ...(result.diagnostics || []), ...nozzle.diagnostics];
+      const diagnostics = [...(importDiagnostics ?? []), ...(result.diagnostics || []), ...nozzle.diagnostics];
       // A nozzle that exceeds fails the calculation, as in the former 3D Solver.
       const status = nozzle.status === 'FAIL' ? 'FAILED' : modelBlocksResult ? 'NOT_QUALIFIED' : result.status;
       shown = { nozzle, status, diagnostics };
-      set({ nozzleChecks: nozzle.checks.length ? nozzle.checks : null, overallResult: hasGeometry ? status : null, solverDiagnostics: hasGeometry ? diagnostics : [] });
+      return { nozzleChecks: nozzle.checks.length ? nozzle.checks : null, overallResult: hasGeometry ? status : null, solverDiagnostics: hasGeometry ? diagnostics : [] };
     };
-    const publish = () => {
-      if(!current()||!shown||!supportLoads)return;
-      const { nozzle, status, diagnostics } = shown;
+    const publish = (results = {}) => {
+      if (!current()) return;
+      const equipmentLoads = results.equipmentLoads ?? get().equipmentLoads;
+      if (!shown || !supportLoads) return;
+      const { nozzle } = shown;
+      let { status, diagnostics } = shown;
+      if (equipmentLoads?.status === 'FAILED') {
+        status = 'FAILED';
+        diagnostics = [...diagnostics, { severity: 'ERROR', code: 'EQUIPMENT_LOAD_CHECK_EXCEEDED', message: 'An equipment connection exceeded a screening limit.', data: {} }];
+        results = { ...results, overallResult: status, solverDiagnostics: diagnostics };
+      }
+      set(s => ({ ...results, viewRun: completeViewRun(s.viewRun, { ...s, ...results }, viewNow()) }));
+      if (!current()) return;
       const nozzleResult = nozzle.checks.length ? { nozzleChecks: nozzle.checks, nozzleStatus: nozzle.status } : {};
       const report = create3DSimplifiedReport({
-        model, supportLoads, validation, inputReceipt:snapshot.receipt, gc3dStatus: status, gc3dDiagnostics: diagnostics,
+        model, supportLoads, validation, inputReceipt: snapshot.receipt, gc3dStatus: status, gc3dDiagnostics: diagnostics,
         calcMethod: { id: calcMethod, label: CALC_METHODS.find((m) => m.id === calcMethod)?.label, short: CALC_METHODS.find((m) => m.id === calcMethod)?.short, forceConvention },
         nozzleChecks: nozzle.checks,
+        equipmentLoads,
         codeStress: isCodeStressMethod(calcMethod) ? get().codeStress : null,
         summary: build3DSimplifiedModelSummary(model), propertySummary: build3DSimplifiedPropertySummary(model),
       });
       publishActiveReportContext({
         title: '3D Simplified Calculation', moduleId: '3d-guided-cantilever',
-        input: {...payload,model,inputReceipt:snapshot.receipt,reviewedSupports:run.supportReviewReceipt},
-        settings:resolvedSettings,
+        input: { ...payload, model, inputReceipt: snapshot.receipt, reviewedSupports: run.supportReviewReceipt, ...(state.loadCases?.includeFriction === false ? { includeFriction: false } : {}), ...(hasEquipment ? { equipmentConfig: state.equipmentConfig } : {}) },
+        settings: resolvedSettings,
         result: {
-          ...result, ...nozzleResult, status, results: { ...res, overallResult: status },
+          ...result, ...nozzleResult, ...(equipmentLoads ? { equipmentLoads } : {}), status, results: { ...res, overallResult: status },
           engineeringDataSource: {
             pipeDataSource: resolvedSettings.pipeDataSource,
             materialDataSource: resolvedSettings.materialDataSource,
@@ -225,14 +253,13 @@ export function createRunAnalysis(set, get) {
         },
       });
     };
-    settle(hasGeometry
-      ? startNozzleChecks({
-        nodes, segments, params, legResults: res.legResults || [], lumped: lumped ? lumpedResult : null,
-        basis: run.nozzleLoadBasis, model, verticalAxis, weightDefaults:run.weightDefaults, pressure_MPa:pressureMPaOf(run.loadCases), elbows:run.loadCases?.elbows ?? 'ARCS',
-        current,
-        onDone: (nozzle) => { settle(nozzle); if (supportLoads) publish(); },
-      })
-      : { checks: [], diagnostics: [], status: null });
+    const runNozzle = (shared) => startNozzleChecks({
+      ...nozzleInputs, basis: state.nozzleLoadBasis, model, verticalAxis, weightDefaults: state.weightDefaults, elbows: state.loadCases?.elbows ?? 'ARCS',
+      includeFriction: state.loadCases?.includeFriction,
+      current, shared, onDone: (nozzle) => publish(settle(nozzle)),
+    });
+    if (!current()) return;
+    set(settle(hasGeometry ? runNozzle(sharesNozzle) : { checks: [], diagnostics: [], status: null }));
 
     set({
         activeSolver: selectedSolver,
@@ -242,22 +269,43 @@ export function createRunAnalysis(set, get) {
         criticalNode: res.criticalNode || null,
         debugLog: [...get().debugLog, ...(res.debugLog || [])]
     });
-    startFlangeChecks({ get:readRun, set:publishSet, revision, model }); // S8a: in the worker; lands in flangeChecks
-    // Stress method "B31.3 code stress": the load-case solve, shared with Load cases (PCD) support loads.
-    const sharesLoads = startCodeStress({ get:readRun, set:publishSet, revision, model, onDone: () => { if (supportLoads) publish(); } });
+    if (!current()) return;
     if (!model) {
       markReportStale();
       return;
     }
-    const supportLoadOptions = supportLoadOptionsOf(run);
-    const publishLoads = (loads) => {
-      if(!current())return;
+    startFlangeChecks({ state, set, current, model, shared: sharesFlange });
+    if (!current()) return;
+    if (!sharesStress) startCodeStress({ state, set, current, model, onDone: () => publish() });
+    if (!current()) return;
+    const publishLoads = (loads, run) => {
+      if (!current()) return;
       supportLoads = loads;
-      if (sharesLoads) set({ codeStress: codeStressOf(loads, segments) });
-      publish();
-      set({ supportLoads: loads });
+      // supportLoads (WT-01 panels, error check) and viewSupportLoads (#51 views) carry the same result.
+      const patch = { ...run, viewSupportLoads: loads, supportLoads: loads };
+      if (sharesStress) patch.codeStress = codeStressOf(loads, segments);
+      if (!loads.pending && hasEquipment) {
+        patch.equipmentLoads = { ...(loads.equipmentLoads ?? {
+          status: 'UNDEFINED', basis: 'Beam-element FEA (PCD)', connections: {}, caseDiagnostics: [],
+          warnings: [run?.backgroundRun?.message ?? 'The solved frame did not supply equipment loads.'],
+        }), revision };
+      }
+      if (!loads.pending && sharesNozzle) {
+        const loadCases = loads.loadCases;
+        if (loadCases?.failedCaseId === 'OCC') {
+          // The nozzle basis requires only SUS and OPE and can still solve when OCC fails.
+          Object.assign(patch, settle(runNozzle(false)));
+        } else {
+          const failedContact = loadCases?.cases.find((c) => c.id !== 'OCC' && c.contactConverged === false);
+          const failure = failedContact ? `the ${failedContact.id} contact states did not settle.` : run?.backgroundRun?.message;
+          const frame = failure ? { status: 'UNDEFINED', anchors: {}, message: failure } : loadCases;
+          Object.assign(patch, settle(checkNozzlesWithFrame(nozzleInputs, frame)));
+        }
+      }
+      if (!loads.pending && sharesFlange) patch.flangeChecks = loads.flangeChecks ?? { status: 'UNDEFINED', basis: state.flangeCheck.basis, rows: [], message: run?.backgroundRun?.message };
+      publish(patch);
     };
     publishLoads(solveSupportLoadsCached(model, supportLoadOptions));
-    startBackgroundSupportLoads({ get:readRun, set:publishSet, revision, model, options: supportLoadOptions, shown: supportLoads, publish: publishLoads });
+    if (current()) startBackgroundSupportLoads({ current, set, revision, model, options: supportLoadOptions, shown: supportLoads, publish: publishLoads });
   }
 }

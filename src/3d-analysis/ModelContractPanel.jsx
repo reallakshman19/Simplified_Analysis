@@ -1,27 +1,9 @@
+import { useViewOptions } from './view/viewOptions.js';
+import { reportPicture } from './professional/reportPicture.js';
+import { isCurrentViewRun, runInputs } from './professional/runStatus.js';
 import React, { useMemo, useState } from 'react';
-import {
-  AlertTriangle,
-  ChevronDown,
-  ChevronUp,
-  ClipboardList,
-  Download,
-  Eye,
-  FileCode2,
-  FileText,
-  FolderOpen,
-  PenTool,
-  Table,
-  X,
-} from 'lucide-react';
-import { useAppStore } from '../store/appStore';
+import { ChevronDown, ChevronUp, Download, Eye, FileCode2, FileText, X } from 'lucide-react';
 import { useAnalysisStore } from './AnalysisStore';
-import {
-  build3DSimplifiedModelContract,
-  build3DSimplifiedModelSummary,
-  build3DSimplifiedPropertySummary,
-  validate3DSimplifiedModelContract,
-} from './model/3dSimplifiedModelContract.js';
-import GeometryTable from './GeometryTable.jsx';
 import {
   create3DSimplifiedReport,
   create3DSimplifiedReportMarkdown,
@@ -33,50 +15,27 @@ import {
   make3DSimplifiedReportFilename,
 } from './reporting/download3DSimplifiedReport.js';
 
-export function ModelContractPanel({
-  onJumpToProperties,
-  sectionRefs = {},
-  propertiesSection = null,
-}) {
-  const setActiveTab = useAppStore((state) => state.setActiveTab);
-  const nodes = useAnalysisStore((state) => state.nodes);
-  const segments = useAnalysisStore((state) => state.segments);
-  const fittingData = useAnalysisStore((state) => state.fittingData);
-  const params = useAnalysisStore((state) => state.params);
+export function ModelContractPanel({ contract, reportRef }) {
+  const { model, validation, summary, propertySummary } = contract;
   // S10: modes go into the export only when solved for the model as it is now.
   const modesResult = useAnalysisStore((state) => (state.modesResult?.revision === state.analysisRevision && !state.modesResult?.pending ? state.modesResult : null));
-  const verticalAxis = useAnalysisStore((state) => state.verticalAxis);
-  const inputReceipt=useAnalysisStore(s=>s.inputReceipt?.status==='current'?s.inputReceipt:null);
   const gc3dStatus = useAnalysisStore((state) => state.overallResult);
   const gc3dDiagnostics = useAnalysisStore((state) => state.solverDiagnostics);
   const calcMethodId = useAnalysisStore((state) => state.calcMethod);
-  const codeStress = useAnalysisStore((state) => state.codeStress);
+  const picture=useViewOptions(s=>s.picture),pictureState=useAnalysisStore();
+  const currentPicture=useMemo(()=>reportPicture(picture,pictureState.analysisRevision,[...runInputs(pictureState),pictureState.codeStress,pictureState.viewSupportLoads]),[picture,pictureState]);
+  const codeStress = useAnalysisStore((state) => isCurrentViewRun(state.viewRun, state) ? state.codeStress : null);
+  const supportLoads = useAnalysisStore((state) => isCurrentViewRun(state.viewRun, state) ? state.viewSupportLoads ?? undefined : undefined);
+  const equipmentLoads = useAnalysisStore((state) => isCurrentViewRun(state.viewRun, state) && state.equipmentLoads?.revision === state.analysisRevision ? state.equipmentLoads : null);
   const forceConvention = useAnalysisStore((state) => state.forceConvention);
   const nozzleChecks = useAnalysisStore((state) => state.nozzleChecks);
-  const toggleSegmentSelection = useAnalysisStore((state) => state.toggleSegmentSelection);
   const [previewsExpanded, setPreviewsExpanded] = useState(false);
   const [previewModalOpen, setPreviewModalOpen] = useState(false);
-  const renderReportPreview = previewsExpanded || previewModalOpen || !isLargeModel(Object.keys(nodes).length, segments.length);
+  const inputReceipt = useAnalysisStore((s) => s.inputReceipt?.status === 'current' ? s.inputReceipt : null);
+  // Large imports: build the report text only when it is shown or downloaded.
+  const renderReportPreview = previewsExpanded || previewModalOpen || !isLargeModel(summary.nodes, summary.segments);
 
-  const missingSection = gc3dDiagnostics.find(({ code }) => code === 'GC3D_PIPE_SECTION_MISSING');
-
-  const model = useMemo(
-    () =>
-      build3DSimplifiedModelContract({
-        nodes,
-        segments,
-        fittingData,
-        params,
-        verticalAxis,
-        source: '3d-analysis-store',
-      }),
-    [nodes, segments, fittingData, params, verticalAxis],
-  );
-
-  const validation = useMemo(() => validate3DSimplifiedModelContract(model), [model]);
-  const summary = useMemo(() => build3DSimplifiedModelSummary(model), [model]);
-  const propertySummary = useMemo(() => build3DSimplifiedPropertySummary(model), [model]);
-  const supportLoads = useAnalysisStore((state) => state.supportLoads);
+  const supportSummary = supportLoads?.summary;
 
   const report = useMemo(
     () =>
@@ -90,10 +49,12 @@ export function ModelContractPanel({
         gc3dDiagnostics,
         calcMethod: { id: calcMethodId, label: CALC_METHODS.find((m) => m.id === calcMethodId)?.label, short: CALC_METHODS.find((m) => m.id === calcMethodId)?.short, forceConvention },
         nozzleChecks: nozzleChecks || [],
+        equipmentLoads,
+        picture: currentPicture,
         modes: modesResult,
         codeStress: isCodeStressMethod(calcMethodId) ? codeStress : null,
       }),
-    [model, validation, summary, propertySummary, supportLoads, gc3dStatus, inputReceipt, gc3dDiagnostics, calcMethodId, forceConvention, nozzleChecks, modesResult, codeStress],
+    [model, validation, summary, propertySummary, supportLoads, gc3dStatus, gc3dDiagnostics, calcMethodId, forceConvention, nozzleChecks, modesResult, codeStress, currentPicture, equipmentLoads, inputReceipt],
   );
 
   const reportMarkdown = useMemo(
@@ -118,12 +79,6 @@ export function ModelContractPanel({
   };
 
   const isEmpty = summary.segments === 0;
-  const statusGuidance = isEmpty
-    ? 'Awaiting piping model — import from Home/Viewer, Sketcher, or PCF.'
-    : missingSection
-      ? 'Action required — enter outside diameter and wall thickness for highlighted segments.'
-      : 'Geometry and model contract loaded for screening.';
-
   const reportJsonString = useMemo(
     () =>
       renderReportPreview ? JSON.stringify(
@@ -140,6 +95,7 @@ export function ModelContractPanel({
           componentPlacementTable: report.componentPlacementTable,
           diagnostics: report.diagnostics,
           supportLoadTable: report.supportLoadTable,
+          equipmentTable: report.equipmentTable,
         },
         null,
         2,
@@ -154,7 +110,7 @@ export function ModelContractPanel({
           schemaVersion: model.schemaVersion,
           summary,
           propertySummary,
-          supportLoadSummary: supportLoads?.summary,
+          supportLoadSummary: supportSummary,
           reportSummary: {
             reportId: report.reportId,
             schemaVersion: report.schemaVersion,
@@ -177,184 +133,30 @@ export function ModelContractPanel({
         null,
         2,
       ) : '',
-    [model, summary, propertySummary, supportLoads?.summary, report, validation.status, renderReportPreview],
+    [model, summary, propertySummary, supportSummary, report, validation.status, renderReportPreview],
   );
 
   if (isEmpty) {
     return (
-      <div data-testid="3d-simplified-model-contract-panel" className="space-y-3 text-xs text-slate-200">
-        <section ref={sectionRefs.summaryRef} className="ws-card">
-          <div className="ws-card-header">
-            <span className="flex items-center gap-1.5">
-              <ClipboardList size={13} className="text-sky-400" aria-hidden="true" />
-              <span>Model Intake Guide</span>
-            </span>
-          </div>
-          <div className="p-3 space-y-3">
-            <p className="m-0 text-[11.5px] text-slate-300 leading-relaxed">
-              Import piping geometry from <strong className="text-slate-100">Home/Viewer</strong>, draw in{' '}
-              <strong className="text-slate-100">Sketcher</strong>, or load a <strong className="text-slate-100">PCF</strong> file to run 3D guided-cantilever screening and support reactions.
-            </p>
-            <div className="flex flex-wrap gap-1.5">
-              <button
-                type="button"
-                onClick={() => setActiveTab('home')}
-                className="ws-btn ws-btn-sm ws-btn-primary"
-              >
-                <FolderOpen size={12} aria-hidden="true" />
-                <span>Home / Viewer</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => setActiveTab('sketcher')}
-                className="ws-btn ws-btn-sm"
-              >
-                <PenTool size={12} aria-hidden="true" />
-                <span>Sketcher</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => setActiveTab('pcf')}
-                className="ws-btn ws-btn-sm"
-              >
-                <Table size={12} aria-hidden="true" />
-                <span>PCF Table</span>
-              </button>
-            </div>
-            <div
-              data-testid="3d-simplified-imported-model-summary"
-              className="grid grid-cols-2 gap-1.5 pt-2 border-t border-slate-800"
-            >
-              <div className="ws-kpi">
-                <span className="ws-kpi-value text-xs font-semibold text-slate-300">Nodes: 0</span>
-              </div>
-              <div className="ws-kpi">
-                <span className="ws-kpi-value text-xs font-semibold text-slate-300">Segments: 0</span>
-              </div>
-              <div className="ws-kpi">
-                <span className="ws-kpi-value text-xs font-semibold text-slate-300">Components: 0</span>
-              </div>
-              <div className="ws-kpi">
-                <span className="ws-kpi-value text-xs font-semibold text-slate-300">Supports: 0</span>
-              </div>
-            </div>
-          </div>
-        </section>
-
-        {propertiesSection}
-
-        {/* Quiet collapsed contract details when no model is loaded */}
-        <details className="ws-card">
-          <summary className="ws-card-header cursor-pointer select-none list-none">
-            <span className="text-slate-400">Schema &amp; Contract Placeholders (No Model)</span>
-            <ChevronDown size={13} className="text-slate-400" />
-          </summary>
-          <div className="p-3 space-y-2 text-[11px] text-slate-400">
-            <div className="flex items-center gap-1.5 flex-wrap">
-              <span hidden data-testid="3d-simplified-gc3d-status">{`${report.calcMethod?.short ?? 'GC3D'}: ${report.gc3dStatus}`}</span>
-              <span hidden data-testid="3d-simplified-model-validation-status">{validation.status}</span>
-            </div>
-            <div data-testid="3d-simplified-property-contract-summary" className="grid grid-cols-2 gap-1">
-              <span>Pipe segments: {propertySummary.pipeSegments}</span>
-              <span>Component segments: {propertySummary.componentSegments}</span>
-            </div>
-            <div data-testid="3d-simplified-support-load-summary" ref={sectionRefs.supportRef}>
-              <span>Support-load method: {supportLoads?.methodId ?? '—'}</span>
-            </div>
-            <div data-testid="3d-simplified-support-load-table" />
-            <div ref={sectionRefs.reportRef} data-testid="3d-simplified-report-panel">
-              <div data-testid="3d-simplified-report-summary">Report ID: {report.reportId}</div>
-              <pre data-testid="3d-simplified-report-markdown" className="hidden">{reportMarkdown}</pre>
-              <pre data-testid="3d-simplified-report-json" className="hidden">{reportJsonString}</pre>
-              <pre data-testid="3d-simplified-model-contract-json" className="hidden">{contractJsonString}</pre>
-            </div>
-          </div>
-        </details>
+      <div ref={reportRef} data-testid="3d-simplified-model-contract-panel" className="ws-card p-3 text-xs text-slate-400">
+      <span hidden data-testid="3d-simplified-gc3d-status">{`${report.calcMethod?.short ?? 'GC3D'}: ${report.gc3dStatus}`}</span>
+      <span hidden data-testid="3d-simplified-model-validation-status">{validation.status}</span>
+        <div data-testid="3d-simplified-report-panel">
+          <p>Open a model to generate a report.</p>
+          <div hidden data-testid="3d-simplified-report-summary">Report ID: {report.reportId}</div>
+          <pre hidden data-testid="3d-simplified-report-markdown">{reportMarkdown}</pre>
+          <pre hidden data-testid="3d-simplified-report-json">{reportJsonString}</pre>
+          <pre hidden data-testid="3d-simplified-model-contract-json">{contractJsonString}</pre>
+        </div>
       </div>
     );
   }
 
   return (
     <div data-testid="3d-simplified-model-contract-panel" className="space-y-3 text-xs text-slate-200">
-      {/* 1. Status & Model Summary Card */}
-      <section ref={sectionRefs.summaryRef} className="ws-card">
-        <div className="ws-card-header flex-wrap">
-          <span className="flex items-center gap-1.5 whitespace-nowrap">
-            <ClipboardList size={13} className="text-sky-400" aria-hidden="true" />
-            <span>Model &amp; Screening</span>
-          </span>
-          <div className="flex items-center gap-1.5 flex-wrap justify-end">
-            <span hidden data-testid="3d-simplified-gc3d-status">{`${report.calcMethod?.short ?? 'GC3D'}: ${report.gc3dStatus}`}</span>
-            <span hidden data-testid="3d-simplified-model-validation-status">{validation.status}</span>
-          </div>
-        </div>
-
-        <div className="p-3 space-y-2.5">
-          <p className="m-0 text-[11px] text-slate-300 leading-snug">{statusGuidance}</p>
-
-          {missingSection && (
-            <div className="rounded-md bg-amber-950/60 border border-amber-500/60 p-2.5 text-amber-100 space-y-2">
-              <div className="flex items-start gap-2">
-                <AlertTriangle size={14} className="text-amber-400 shrink-0 mt-0.5" aria-hidden="true" />
-                <p role="alert" className="m-0 text-[11px] leading-snug">
-                  Pipe dimensions are missing. Enter the project outside diameter and wall thickness in Segment Properties.
-                </p>
-              </div>
-              <button
-                type="button"
-                className="ws-btn ws-btn-sm ws-btn-primary"
-                onClick={() => {
-                  toggleSegmentSelection(missingSection.data.segmentId, false);
-                  onJumpToProperties?.();
-                }}
-              >
-                Edit dimensions for {missingSection.data.segmentId}
-              </button>
-            </div>
-          )}
-
-          {/* 4 KPI Tiles preserving exact text labels */}
-          <div
-            data-testid="3d-simplified-imported-model-summary"
-            className="grid grid-cols-2 gap-1.5"
-          >
-            <div className="ws-kpi">
-              <span className="ws-kpi-value text-xs font-semibold text-slate-100">Nodes: {summary.nodes}</span>
-            </div>
-            <div className="ws-kpi">
-              <span className="ws-kpi-value text-xs font-semibold text-slate-100">Segments: {summary.segments}</span>
-            </div>
-            <div className="ws-kpi">
-              <span className="ws-kpi-value text-xs font-semibold text-slate-100">Components: {summary.components}</span>
-            </div>
-            <div className="ws-kpi">
-              <span className="ws-kpi-value text-xs font-semibold text-slate-100">Supports: {summary.supports}</span>
-            </div>
-          </div>
-
-          {/* Property Contract Summary */}
-          <div
-            data-testid="3d-simplified-property-contract-summary"
-            className="pt-2 border-t border-slate-800 grid grid-cols-2 gap-x-3 gap-y-1 text-[11px] text-slate-300"
-          >
-            <span>Pipe segments: {propertySummary.pipeSegments}</span>
-            <span>Component segments: {propertySummary.componentSegments}</span>
-            <span>Materials: {propertySummary.materials.join(', ') || 'UNSPECIFIED'}</span>
-            <span>Schedules: {propertySummary.schedules.join(', ') || 'UNSPECIFIED'}</span>
-            <span>Ratings: {propertySummary.ratings.join(', ') || 'UNSPECIFIED'}</span>
-            <span>Fluid density assigned: {propertySummary.segmentsWithFluidDensity}</span>
-            <span>Insulation assigned: {propertySummary.segmentsWithInsulation}</span>
-            <span>Component weights assigned: {propertySummary.segmentsWithComponentWeight}</span>
-          </div>
-          <GeometryTable />
-        </div>
-      </section>
-
-      {/* 2. Selected model properties */}
-      {propertiesSection}
-
-      {/* 4. Report & Export Card */}
-      <section ref={sectionRefs.reportRef} data-testid="3d-simplified-report-panel" className="ws-card">
+      <span hidden data-testid="3d-simplified-gc3d-status">{`${report.calcMethod?.short ?? 'GC3D'}: ${report.gc3dStatus}`}</span>
+      <span hidden data-testid="3d-simplified-model-validation-status">{validation.status}</span>
+      <section ref={reportRef} data-testid="3d-simplified-report-panel" className="ws-card">
         <div className="ws-card-header flex-wrap">
           <span className="flex items-center gap-1.5">
             <FileText size={13} className="text-sky-400" aria-hidden="true" />

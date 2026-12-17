@@ -13,26 +13,29 @@ let last = Promise.resolve();
 export const lastFlangeRun = () => last;
 export const cancelFlangeRun = () => runner.cancel();
 
-const hasFlange = (model) => (model?.segments || []).some((s) => String(s?.type || '').toUpperCase() === 'FLANGE');
+export const flangeIdsOf = (model) => (model?.segments ?? []).filter((s) => String(s.type).toUpperCase() === 'FLANGE').map((s) => s.id);
+export const flangeScreenOptionsOf = ({ flangeCheck, weightDefaults, params = {} }) => ({
+  settings: flangeCheck, defaultClass: Number(weightDefaults?.ratingClass) || 150, temperature_F: params.designTemp_F,
+});
 
-export function startFlangeChecks({ get, set, revision, model }) {
-  if (!hasFlange(model)) {
+export function startFlangeChecks({ state, set, current, model, shared }) {
+  if (!flangeIdsOf(model).length) {
     set({ flangeChecks: null });
     return;
   }
-  const { flangeCheck, weightDefaults, verticalAxis, params = {}, nodes, loadCases } = get();
+  const { flangeCheck, weightDefaults, verticalAxis, params = {}, nodes, loadCases } = state;
+  set({ flangeChecks: { pending: true, status: null, basis: flangeCheck?.basis, rows: [] } });
+  if (shared || !current()) return;
   const member = loadCases?.useMemberProcess === true && (flangeCheck?.basis || 'LOAD_CASES_PCD') === 'LOAD_CASES_PCD';
   const options = {
-    settings: flangeCheck, weightDefaults, defaultClass: Number(weightDefaults?.ratingClass) || 150,
-    temperature_F: params.designTemp_F, pressure_MPa: pressureMPaOf(loadCases),
+    ...flangeScreenOptionsOf(state), weightDefaults, pressure_MPa: pressureMPaOf(loadCases),
     // WT-01 S-13: with imported member inputs on, the load-case flange forces use each member's
     // own temperature and pressure, the same as Load cases (PCD) support loads.
     ...(member ? { useMemberProcess: true } : {}),
     verticalAxis, params: { E_psi: params.E_psi, alpha_in_in_F: params.alpha_in_in_F, deltaT_F: params.deltaT_F, ...(member ? { installTemp_F: params.installTemp_F } : {}) },
     movements_in: movementsOf(nodes), occasional: loadCases?.occasional ?? null, elbows: loadCases?.elbows ?? 'ARCS',
+    includeFriction: loadCases?.includeFriction,
   };
-  const current = () => get().analysisRevision === revision;
-  set({ flangeChecks: { pending: true, status: null, basis: flangeCheck?.basis, rows: [] } });
   last = runner.start('pcd-flange-check', { model, options }).then((result) => {
     if (current()) set({ flangeChecks: result });
   }, (error) => {

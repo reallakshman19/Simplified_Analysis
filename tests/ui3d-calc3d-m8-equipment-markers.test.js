@@ -1,0 +1,9 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {equipmentMarkers,markerState} from '../src/3d-analysis/advanced/equipmentMarkers.js';
+const state={nodes:{A:{type:'anchor',nozzle:{},pos:[0,0,0]},B:{type:'free',pos:[1000,0,0]}},segments:[{id:'F',compType:'FLANGE',startNode:'A',endNode:'B',od_mm:168.3}],flangeChecks:{rows:[{segmentId:'F',status:'EXCEEDS',governing:{ratio:2}}]},nozzleChecks:[{nodeId:'A',status:'PASS'}],solverDiagnostics:[]};
+test('flange and nozzle use independent check status and physical identities',()=>assert.deepEqual(equipmentMarkers(state,true).map(r=>[r.kind,r.id,r.state,r.pos]),[['flange','F','exceeds',[500,0,0]],['nozzle','A','within',[0,0,0]]]));
+test('stale specialist rows never appear within',()=>assert.ok(equipmentMarkers(state,false).every(r=>r.state==='unavailable')));
+test('pending flange overrides old row',()=>assert.equal(equipmentMarkers({...state,flangeChecks:{...state.flangeChecks,pending:true}},true)[0].state,'pending'));
+test('pending nozzle diagnostics are keyed to actual node',()=>assert.equal(equipmentMarkers({...state,solverDiagnostics:[{code:'NOZZLE_LOADS_RUNNING',data:{nodeId:'A'}}]},true)[1].state,'pending'));
+test('missing check data and arbitrary ratio never mean within',()=>{assert.equal(markerState('flange',{governing:{ratio:.5}},true),'unavailable');assert.equal(markerState('nozzle',{status:'NOT_QUALIFIED'},true),'needs-input');});
+test('hidden component and node markers omitted',()=>assert.deepEqual(equipmentMarkers(state,true,{ids:new Set(),nodes:{}}),[]));
+test('unknown OD no fabricated marker and input unmodified',()=>{const s={...state,segments:[{...state.segments[0],od_mm:null}]},before=JSON.stringify(s);assert.deepEqual(equipmentMarkers(s,true),[]);assert.equal(JSON.stringify(s),before);});

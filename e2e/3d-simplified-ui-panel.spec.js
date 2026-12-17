@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { chooseCalcSample, openScreening } from './calc3d-viewport-helpers.js';
 
 // Owner request 2026-12-11: methods in the toolbar, no pass/qualified labels, an editable
 // geometry table, and "Edit in Sketcher". L-bend mock [SIMULATED].
@@ -6,7 +7,7 @@ test('3D Calc toolbar, geometry table and Edit in Sketcher [SIMULATED]', async (
   await page.addInitScript(() => { window.__SIMPLIFIED_ANALYSIS_E2E__ = true; });
   await page.goto('/Simplified_Analysis/');
   await page.getByTestId('nav-tab-3d-analysis').click();
-  await page.getByTestId('3d-simplified-mock-l-bend').click();
+  await chooseCalcSample(page, 'l-bend');
 
   // Support-load method and vertical axis sit in the toolbar, not the right panel.
   const toolbar = page.getByTestId('3d-simplified-support-load-method').locator('xpath=ancestor::div[contains(@class,"flex")][1]');
@@ -19,6 +20,7 @@ test('3D Calc toolbar, geometry table and Edit in Sketcher [SIMULATED]', async (
   await expect(page.getByTestId('3d-simplified-model-validation-status')).toBeHidden();
 
   // Geometry table: move the last node 1 m along X; the last piece gets 1 m longer.
+  await openScreening(page);
   await page.getByTestId('3d-simplified-geometry-table').locator('summary').click();
   const xCells = page.locator('[data-testid^="3d-simplified-geometry-node-"][data-testid$="-x"]');
   const nodeCount = await xCells.count();

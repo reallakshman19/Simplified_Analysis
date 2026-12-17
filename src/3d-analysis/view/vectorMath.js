@@ -1,0 +1,10 @@
+export const add = (a,b) => a.map((v,i)=>v+b[i]);
+export const sub = (a,b) => a.map((v,i)=>v-b[i]);
+export const mul = (a,k) => a.map(v=>v*k);
+export const dot = (a,b) => a.reduce((s,v,i)=>s+v*b[i],0);
+export const norm = a => Math.hypot(...a);
+export const unit = a => norm(a)>1e-10 ? mul(a,1/norm(a)) : null;
+export const cross = (a,b) => [a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
+export const odMm = s => Number(s.od_mm ?? (s.od_in*25.4));
+export const wallMm = s => Number(s.wall_mm ?? (s.wt_in*25.4));
+export const finitePoint = a => Array.isArray(a)&&a.length===3&&[0,1,2].every(i=>Number.isFinite(a[i]));

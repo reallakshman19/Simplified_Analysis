@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { chooseCalcSample, openResultDetail } from './calc3d-viewport-helpers.js';
 
 // Step S9b of docs/PLAN_3D_ONE_TAB_2026-12-10.md: the Pipe Solver › 3D Solver sub-tab is retired.
 // Its browser checks (from functional-workflows.spec.js) run here in 3D Calc, on the same fixtures.
@@ -11,7 +12,8 @@ const flange = async (page) => (await result(page))?.nozzleChecks?.[0]?.flange;
 // The node table lists nodes on Per leg; the nozzle stays selected when the method changes back.
 async function selectAnchor(page, id, method) {
   await page.getByTestId('3d-simplified-calc-method').selectOption('PER_LEG');
-  await page.locator('section', { hasText: 'Nodal Stress Summary' }).locator('td', { hasText: new RegExp(`^${id}$`) }).first().click();
+  await openResultDetail(page, 'Nodal Stress Summary');
+  await page.getByRole('region', { name: 'Nodal Stress Summary', exact: true }).locator('td', { hasText: new RegExp(`^${id}$`) }).first().click();
   await expect(page.getByTestId('3d-simplified-nozzle-flange-enabled')).toBeChecked();
   await page.getByTestId('3d-simplified-calc-method').selectOption(method);
 }
@@ -19,7 +21,7 @@ async function selectAnchor(page, id, method) {
 test('3D Solver flange screen in 3D Calc: rating, App 2 gasket, pressure over rating, class 600, missing pressure, 70 °F [SIMULATED]', async ({ page }) => {
   await page.goto('/Simplified_Analysis/');
   await page.getByTestId('nav-tab-3d-analysis').click();
-  await page.getByTestId('3d-simplified-mock-ps-3d-l').click();
+  await chooseCalcSample(page, 'ps-3d-l');
   await expect.poll(async () => (await flange(page))?.status).toBe('WITHIN');
   let f = await flange(page);
   expect([f.rating_psi, f.pressure_psi, f.ratingClass]).toEqual([655, 435, 300]); // Group 1.1 class 300 at 300 °F
@@ -66,7 +68,7 @@ test('3D Solver flange screen in 3D Calc: rating, App 2 gasket, pressure over ra
 test('3D Solver methods in 3D Calc: Guided Cantilever and 2D Bundle lumped routes, in the report [SIMULATED]', async ({ page }) => {
   await page.goto('/Simplified_Analysis/');
   await page.getByTestId('nav-tab-3d-analysis').click();
-  await page.getByTestId('3d-simplified-mock-ps-3d-l').click();
+  await chooseCalcSample(page, 'ps-3d-l');
   await expect.poll(async () => (await result(page))?.methodId).toBe('GUIDED_CANTILEVER_MIST');
   await page.getByTestId('nav-tab-reports').click();
   await expect(page.getByTestId('report-preview')).toContainText('GUIDED_CANTILEVER_MIST');

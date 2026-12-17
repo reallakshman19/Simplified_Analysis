@@ -30,7 +30,7 @@ test('allowables: Sh, S_A = f(1.25Sc + 0.25Sh), 1.33Sh; no ratio until a source 
   const none = code(PARAMS, '  ');
   assert.equal(none.ready, false);
   assert.deepEqual(none.missing, ['a source for the allowables']);
-  assert.deepEqual(normalizeCodeBasis(null), { source: '' });
+  assert.deepEqual(normalizeCodeBasis(null), { source: '', sustainedSifMultiplier: 0.75 });
 });
 
 // Cantilever 3 m, anchored at A, free at B: weight + 2 MPa.
@@ -120,11 +120,19 @@ test('pressure stretch: a pipe held at both ends pushes its anchors with (1 − 
   assert.equal(run.code, null, 'no code stress without allowables');
 });
 
-test('wiring: options carry pressure (barg) and allowables; Save/Open keeps the source line', () => {
+test('wiring: options carry pressure, allowables and the saved sustained SIF multiplier', () => {
   const options = supportLoadOptionsOf({ supportLoadMethod: 'LOAD_CASES_PCD', verticalAxis: 'Z', params: PARAMS, nodes: {}, loadCases: { pressure: { value: 10, unit: 'barg' } }, codeBasis: { source: 'Class A1' } });
   near(options.cases.pressure_MPa, 1, '10 barg = 1 MPa');
   assert.equal(options.cases.code.source, 'Class A1');
+  assert.equal(options.cases.code.sustainedSifMultiplier, 0.75);
   near(pressureMPaOf({ pressure: { value: 145.0377, unit: 'psig' } }), 1, '145 psig', 1e-6);
-  const saved = buildCalc3DProject({ nodes: {}, segments: [], params: PARAMS, codeBasis: { source: 'Class A1' } });
-  assert.deepEqual(parseCalc3DProject(saved).codeBasis, { source: 'Class A1' });
+  for (const sustainedSifMultiplier of [0.75, 1]) {
+    const codeBasis = { source: 'Class A1', sustainedSifMultiplier };
+    const saved = buildCalc3DProject({ nodes: {}, segments: [], params: PARAMS, codeBasis });
+    assert.deepEqual(parseCalc3DProject(JSON.stringify(saved)).codeBasis, codeBasis);
+  }
+  const oldProject = buildCalc3DProject({ nodes: {}, segments: [], params: PARAMS });
+  oldProject.codeBasis = { source: 'Class A1' };
+  assert.deepEqual(parseCalc3DProject(oldProject).codeBasis, { source: 'Class A1', sustainedSifMultiplier: 0.75 });
+  assert.equal(normalizeCodeBasis({ sustainedSifMultiplier: 0.9 }).sustainedSifMultiplier, 0.75);
 });

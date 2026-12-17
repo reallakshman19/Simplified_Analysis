@@ -2,6 +2,9 @@
  * Result readers for Load cases (PCD) (pcdLoadCases.js): each support's six load parts and contact
  * state per case, and how each model node moves. Split out in S6c to keep files short.
  */
+import { fromFrameMemberEnd } from '../../core/pcd/pcdApi.js';
+import { cross, dot, norm, sub, unit } from '../view/vectorMath.js';
+
 const AXES = ['X', 'Y', 'Z'];
 const STATE_WORDS = { STICK: 'holding', NORMAL: 'holding', BEARING: 'holding', SLIP: 'sliding', SLIDE: 'sliding', OPEN: 'lifted off' };
 const lower = (v) => String(v || '').toLowerCase();
@@ -13,6 +16,7 @@ export function caseRows(model, input, frame) {
   for (const s of model.supports || []) share.set(find(s.nodeId), (share.get(find(s.nodeId)) || 0) + 1);
   return (model.supports || []).map((s) => {
     const id = find(s.nodeId), node = r.nodeResults[id], contact = r.contactResults?.[id];
+    const contactSpec = input.baseSettings.nodeOverrides?.[id]?.contact;
     // WT-01 SP-06: a preset spring carries its installed load on top of its spring reaction.
     const vIndex = (input.acceleration || []).findIndex((a) => a !== 0), preload = input.preloadOf?.get(id) || 0;
     const parts = (node?.reaction || [0, 0, 0, 0, 0, 0]).map((x, i) => (x + (i === vIndex ? preload : 0)) / share.get(id) / (i < 3 ? 1 : 1000));
@@ -21,8 +25,11 @@ export function caseRows(model, input, frame) {
       supportId: s.id, nodeId: s.nodeId, type: s.type,
       F_N: Object.fromEntries(AXES.map((a, i) => [a, parts[i]])), M_Nm: Object.fromEntries(AXES.map((a, i) => [a, parts[i + 3]])),
       state: contact ? STATE_WORDS[contact.mode] ?? STATE_WORDS[contact.state] ?? lower(contact.mode) : null,
+      contactAxis: contact ? contact.axis ?? contactSpec?.axis ?? null : null,
+      // PCD's solved directions include bearing or sticking DOFs when active. An open rest leaves other rigid DOFs held.
+      fixedDofs: r.contactConverged !== false && Array.isArray(node?.fixed) ? [...node.fixed] : null,
       frictionLimit_N: contact ? contact.frictionLimitN / share.get(id) : null,
-      gap_mm: contact ? input.baseSettings.nodeOverrides[id].contact.gapMm : null,
+      gap_mm: contact ? contactSpec?.gapMm ?? null : null,
       clearance_mm: contact ? contact.clearanceMm : null,
       move_mm: Object.fromEntries(AXES.map((a, i) => [a, d[i]])),
     };
@@ -45,15 +52,39 @@ export function displacements(model, input, frame) {
  * The largest axial force and bending moment along each listed member (N, N·mm), for the flange
  * check (S8a). Reads both PCD shapes: the frame's section recovery and the force method's stations.
  */
-export function memberSections(results, ids = []) {
+function rigidEndSections(results, geometry, id) {
+  if (!geometry || !results.rigidResults?.[id]) return null;
+  try {
+    const start = fromFrameMemberEnd({ results }, geometry, id, 'START');
+    const end = fromFrameMemberEnd({ results }, geometry, id, 'END');
+    const axis = unit(sub(end.pointMm, start.pointMm));
+    return axis && [start, end].map(port => ({
+      axialN: dot(axis, port.forceN), bendingNmm: norm(cross(axis, port.momentNmm)), torsionNmm: dot(axis, port.momentNmm),
+    }));
+  } catch {
+    return null;
+  }
+}
+
+export function memberSections(results, ids = [], groups, geometry) {
   const out = {};
   for (const id of ids) {
-    const parts = results?.componentMesh?.[id]?.children ?? [id];
-    const at = parts.flatMap((p) => results?.elementResults?.[p]?.sectionRecovery?.sections ?? results?.memberResults?.[p]?.stations ?? []);
-    if (!at.length) continue;
+    const parts = (groups?.get(id) ?? [id]).flatMap((piece) => results?.componentMesh?.[piece]?.children ?? [piece]);
+    const recovered = parts.map((p) => results?.elementResults?.[p]?.sectionRecovery?.sections
+      ?? results?.memberResults?.[p]?.stations ?? rigidEndSections(results, geometry, p));
+    if (!recovered.length || recovered.some((stations) => !stations?.length)) continue;
+    const at = recovered.flat();
     const most = (f) => Math.max(...at.map((s) => Math.abs(f(s))));
-    out[id] = { axial_N: most((s) => s.axialN), bending_Nmm: most((s) => s.bendingResultantNmm ?? s.bendingNmm), torsion_Nmm: most((s) => s.torsionNmm), stations: at.length };
+    const axial_N = most((s) => s.axialN), bending_Nmm = most((s) => s.bendingResultantNmm ?? s.bendingNmm), torsion_Nmm = most((s) => s.torsionNmm);
+    if ([axial_N, bending_Nmm, torsion_Nmm].every(Number.isFinite)) out[id] = { axial_N, bending_Nmm, torsion_Nmm, stations: at.length };
   }
   return out;
+}
+
+/** The original flange can span several beam pieces after adding code-stress bend zones. */
+export function flangeMemberGroups(codeSetup, ids) {
+  const members = new Map(ids.map((id) => [id, []]));
+  for (const [piece, { segmentId }] of Object.entries(codeSetup?.pieceOf ?? {})) members.get(segmentId)?.push(piece);
+  return new Map([...members].filter(([, pieces]) => pieces.length));
 }
 

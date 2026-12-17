@@ -17,16 +17,23 @@ export const cancelNozzleRun = () => runner.cancel();
 
 const hasNozzle = (nodes) => Object.values(nodes).some((n) => n?.type === 'anchor' && n.nozzle);
 
-export function startNozzleChecks({ basis, model, verticalAxis, weightDefaults, pressure_MPa = 0, elbows = 'ARCS', current, onDone, ...inputs }) {
-  inputs.flangePressure_psi = pressure_MPa > 0 ? pressure_MPa / 0.006894757293168 : null; // S9a: nozzle flange P_D when none is typed
+export function checkNozzlesWithFrame({ pressure_MPa = 0, ...inputs }, frame) {
+  const flangePressure_psi = pressure_MPa > 0 ? pressure_MPa / 0.006894757293168 : null;
+  return runNozzleChecks({ ...inputs, frame, flangePressure_psi });
+}
+
+export function startNozzleChecks({ basis, model, verticalAxis, weightDefaults, pressure_MPa = 0, elbows = 'ARCS', includeFriction, current, onDone, shared, ...inputs }) {
+  const check = (frame) => checkNozzlesWithFrame({ ...inputs, pressure_MPa }, frame);
   const taskId = NOZZLE_BASIS_TASKS[basis];
-  if (!taskId || !model || !hasNozzle(inputs.nodes)) return runNozzleChecks(inputs);
-  const task = { model, options: { verticalAxis, weightDefaults, params: inputs.params, movements_in: movementsOf(inputs.nodes), pressure_MPa, elbows } };
-  last = runner.start(taskId, task).then((frame) => {
-    if (current()) onDone(runNozzleChecks({ ...inputs, frame }));
-  }, (error) => {
-    if (isCancelled(error) || !current()) return;
-    onDone(runNozzleChecks({ ...inputs, frame: { status: 'UNDEFINED', anchors: {}, message: `the frame run failed (${error.message}).` } }));
-  });
-  return runNozzleChecks({ ...inputs, frame: { pending: true } });
+  if (!taskId || !model || !hasNozzle(inputs.nodes)) return check();
+  if (!shared) {
+    const task = { model, options: { verticalAxis, weightDefaults, params: inputs.params, movements_in: movementsOf(inputs.nodes), pressure_MPa, elbows, includeFriction } };
+    last = runner.start(taskId, task).then((frame) => {
+      if (current()) onDone(check(frame));
+    }, (error) => {
+      if (isCancelled(error) || !current()) return;
+      onDone(check({ status: 'UNDEFINED', anchors: {}, message: `the frame run failed (${error.message}).` }));
+    });
+  }
+  return check({ pending: true });
 }
