@@ -25,13 +25,12 @@ import {
 import { useAnalysisStore } from './AnalysisStore';
 import { EXPANSION_RULES } from '../core/solvers/gc3d/expansionRules.js';
 import { TEMPERATURE_BASES } from './model/lineTemperatures.js';
-import { CALC_METHODS, isLumpedMethod } from '../core/solvers/gc3d/calcMethods.js';
+import { isLumpedMethod } from '../core/solvers/gc3d/calcMethods.js';
 import RunFeedback from './RunFeedback.jsx';
 import ErrorCheckPanel from './ErrorCheckPanel.jsx';
 import { buildErrorCheck } from './model/errorCheck.js';
 import { makeNativeSketch } from '../sketcher/adapters/nativeSketchFile.js';
 import GeometryTable from './GeometryTable.jsx';
-import { METHOD_GROUPS, methodsOf } from './methods/registry.js';
 import { LumpedRouteResultPanel } from './LumpedRouteResultPanel';
 import { buildCalc3DProject, parseCalc3DProject } from './project/calc3DProject.js';
 import { downloadTextFile } from '../core/pcfx/pcfxFileUtils.js';
@@ -69,7 +68,7 @@ import { sketcherToCanonicalGeometry } from '../core/geometry/adapters/sketcherT
 import { useAppStore } from '../store/appStore.js';
 import { useSketchStore } from '../sketcher/SketcherStore';
 import { statusWords } from './run/statusWords.js';
-import { BEAM_ELEMENT_FEA_LABEL, usesBeamElementFEA } from './model/solverWorkflow.js';
+import SolveModeControl from './methods/SolveModeControl.jsx';
 import { equipmentNodeId } from './model/equipmentConfig.js';
 import { supportKind } from './model/supportPresets.js';
 
@@ -103,19 +102,16 @@ export const AnalysisTab = () => {
     expansionRule,
     setExpansionRule,
     calcMethod,
-    setCalcMethod,
     colorMode,
     setColorMode,
     runAnalysis,
     selectedSegmentIds,
     selectedNodeId,
-    useBeamElementFEA,
     convertLegacyGeometry,
     compatibility,
     resultWorkspaceRequest,
   } = useAnalysisStore();
   const legacyPreview = compatibility?.mode === 'preview';
-  const beamElementFEA = useAnalysisStore(usesBeamElementFEA);
   const includeFriction = useAnalysisStore(state => state.loadCases?.includeFriction !== false);
   const setLoadCases = useAnalysisStore(state => state.setLoadCases);
 
@@ -517,16 +513,7 @@ export const AnalysisTab = () => {
           <span>Friction {includeFriction ? 'on' : 'off'}</span>
         </button>
 
-        <button type="button" className={`ws-btn ws-btn-sm ${beamElementFEA && !legacyPreview ? 'ws-btn-primary' : ''}`}
-          data-testid="3d-simplified-beam-element-fea" aria-pressed={beamElementFEA && !legacyPreview}
-          disabled={legacyPreview} onClick={useBeamElementFEA}
-          title="Use the same PCD load-case solve for stress, reactions, movement, nozzle, flange and equipment loads">
-          {BEAM_ELEMENT_FEA_LABEL}
-        </button>
-        {!beamElementFEA && hasGeometry && !legacyPreview && (
-          <span className="shrink-0 text-[11px] text-amber-300" data-testid="3d-simplified-mixed-basis"
-            title="Result bases are selected independently. Choose Beam-element FEA (PCD) to share one solve.">Custom methods</span>
-        )}
+        <SolveModeControl disabled={legacyPreview} />
 
         <label className="flex items-center gap-1.5 text-xs text-slate-200">
           <span className="text-slate-400">Color</span>
@@ -543,25 +530,6 @@ export const AnalysisTab = () => {
         </label>
         <ResultCaseControl />
 
-        <label className="flex items-center gap-1.5 text-xs text-slate-200" title={CALC_METHODS.find((m) => m.id === calcMethod)?.note}>
-          <span className="text-slate-400">Stress method</span>
-          <select
-            data-testid="3d-simplified-calc-method"
-            value={calcMethod}
-            onChange={(e) => setCalcMethod(e.target.value)}
-            className="ws-select w-[228px] py-1 px-2 text-xs"
-            aria-label="Calculation method"
-          >
-            {METHOD_GROUPS.map((group) => {
-              const options = methodsOf('calc').filter((m) => m.group === group);
-              return options.length ? (
-                <optgroup key={group} label={group}>
-                  {options.map((m) => <option key={m.id} value={m.id}>{m.label}</option>)}
-                </optgroup>
-              ) : null;
-            })}
-          </select>
-        </label>
 
         <SupportLoadToolbar onOpenSupportMapper={()=>editInSketcher(true)} />
       </div>

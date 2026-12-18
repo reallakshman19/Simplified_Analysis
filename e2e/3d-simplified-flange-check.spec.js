@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { chooseCalcSample } from './calc3d-viewport-helpers.js';
+import { chooseMethod } from './helpers/solveMode.js';
 
 // Flange check, step S8a of docs/PLAN_3D_ONE_TAB_2026-12-10.md, on the BM-01 [SIMULATED] mock: the
 // shown ratio is re-worked by hand from the shown F, M, G and P_R (UG-44(b) form, P_D = 0, F_M = 1).
@@ -54,7 +55,7 @@ test('Flange check at every BM-01 flange: spiral wound by default, RTJ and a typ
   expect(r.ratio).toBeCloseTo(koves(r), 1);
 
   // Frame (PCD) basis: one weight + heat case.
-  await page.getByTestId('3d-simplified-flange-basis').selectOption('FRAME_PCD');
+  await chooseMethod(page, '3d-simplified-flange-basis', 'FRAME_PCD');
   await expect(page.getByTestId('3d-simplified-flange-max')).toBeVisible({ timeout: 30000 });
   await expect(page.getByTestId('3d-simplified-flange-row-BM01-S03').locator('td').nth(5)).toHaveText('OPE');
 });

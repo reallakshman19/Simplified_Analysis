@@ -1,6 +1,7 @@
 import { test, expect } from '@playwright/test';
 import { openResultDetail } from './calc3d-viewport-helpers.js';
 import supportLoadFixture from './fixtures/3d-simplified/support-load-simple-run.json' with { type: 'json' };
+import { chooseMethod } from './helpers/solveMode.js';
 
 test.describe('Slice E — 3D Simplified support loads', () => {
   test('calculates deterministic support loads from a named Sketcher fixture', async ({ page }) => {
@@ -32,7 +33,7 @@ test.describe('Slice E — 3D Simplified support loads', () => {
     await page.getByTestId('sketcher-push-to-3d-simplified').click();
 
     await expect(page.getByTestId('3d-simplified-analysis-tab')).toBeVisible();
-    await page.getByTestId('3d-simplified-support-load-method').selectOption('THREE_MOMENT');
+    await chooseMethod(page, '3d-simplified-support-load-method', 'THREE_MOMENT');
     await expect(page.getByRole('heading', { name: '3D Simplified Calculation' })).toBeVisible();
 
     await expect(page.getByTestId('3d-simplified-model-validation-status')).toContainText(

@@ -1,6 +1,7 @@
 import { test, expect } from '@playwright/test';
 import { closeScreening, openResultDetail, openScreening } from './calc3d-viewport-helpers.js';
 import fixture from './fixtures/3d-simplified/component-insert-button-run.json' with { type: 'json' };
+import { chooseMethod } from './helpers/solveMode.js';
 
 test.describe('Slice M — Sketcher component insertion buttons', () => {
   test('inserts a Master DB component using a Sketcher toolbar button and carries it to 3D Simplified Calculation', async ({ page }) => {
@@ -51,7 +52,7 @@ test.describe('Slice M — Sketcher component insertion buttons', () => {
     await page.getByTestId('sketcher-push-to-3d-simplified').click();
 
     await expect(page.getByTestId('3d-simplified-analysis-tab')).toBeVisible();
-    await page.getByTestId('3d-simplified-support-load-method').selectOption('THREE_MOMENT');
+    await chooseMethod(page, '3d-simplified-support-load-method', 'THREE_MOMENT');
     await expect(page.getByRole('heading', { name: '3D Simplified Calculation' })).toBeVisible();
 
     await expect(page.getByTestId('3d-simplified-model-validation-status')).toContainText(

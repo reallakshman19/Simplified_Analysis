@@ -36,7 +36,6 @@ export const ConfigPanel = ({ compact = false }) => {
   const activeSolver = useAnalysisStore((s) => s.activeSolver);
   const setActiveSolver = useAnalysisStore((s) => s.setActiveSolver);
   const calcMethod = useAnalysisStore((s) => s.calcMethod);
-  const setCalcMethod = useAnalysisStore((s) => s.setCalcMethod);
   const forceConvention = useAnalysisStore((s) => s.forceConvention);
   const setForceConvention = useAnalysisStore((s) => s.setForceConvention);
   const ignoreShortDrops = useAnalysisStore((s) => s.ignoreShortDrops);
@@ -56,17 +55,10 @@ export const ConfigPanel = ({ compact = false }) => {
           </span>
         </div>
         <div className="p-3 space-y-2.5">
-          <label className="grid gap-1">
-            <span className="ws-label">Calculation Method</span>
-            <select
-              data-testid="gc3d-config-calc-method"
-              value={calcMethod}
-              onChange={(e) => setCalcMethod(e.target.value)}
-              className="ws-select w-full"
-            >
-              {CALC_METHODS.map((m) => <option key={m.id} value={m.id}>{m.label}</option>)}
-            </select>
-          </label>
+          <div className="grid gap-1" data-testid="gc3d-config-calc-method">
+            <span className="ws-label">Stress method</span>
+            <span>{CALC_METHODS.find((m) => m.id === calcMethod)?.label} <span className="text-slate-400">(set by Solve mode in the top bar)</span></span>
+          </div>
           <p className="m-0 text-[11px] text-slate-400 leading-snug">
             {CALC_METHODS.find((m) => m.id === calcMethod)?.note}
             {lumped ? ' Needs one route with exactly two anchors and one pipe size.' : ''}

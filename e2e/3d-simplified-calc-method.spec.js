@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { chooseCalcSample } from './calc3d-viewport-helpers.js';
+import { chooseMethod } from './helpers/solveMode.js';
 
 // Step 2 of the 3D merge plan: 3D Calc runs the lumped-route methods (former Pipe Solver ›
 // 3D Solver) side by side with per leg, on the [SIMULATED] Z-shape mock.
@@ -10,10 +11,10 @@ test('3D Calc opens on Beam-element FEA; lumped route and 3EI/12EI still work [S
   const method = page.getByTestId('3d-simplified-calc-method');
   await expect(method).toHaveValue('CODE_PCD');
   await expect(page.getByTestId('3d-simplified-support-load-method')).toHaveValue('LOAD_CASES_PCD');
-  await expect(page.getByTestId('3d-simplified-beam-element-fea')).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByTestId('3d-simplified-solve-mode')).toHaveValue('FULL');
   await expect(page.getByTestId('3d-simplified-lumped-result')).toHaveCount(0);
 
-  await method.selectOption('LUMPED_GUIDED_CANTILEVER');
+  await chooseMethod(page, '3d-simplified-calc-method', 'LUMPED_GUIDED_CANTILEVER');
   const panel = page.getByTestId('3d-simplified-lumped-result');
   await expect(panel).toContainText('PASSED');
   // Net 32 ft along X is taken by the 20 ft Y leg; net 20 ft along Y by the 32 ft of X legs.

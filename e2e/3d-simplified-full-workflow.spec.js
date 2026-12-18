@@ -1,6 +1,7 @@
 import { test, expect } from '@playwright/test';
 import { closeScreening, openResultDetail, openScreening } from './calc3d-viewport-helpers.js';
 import fixture from './fixtures/3d-simplified/full-workflow-master-db-run.json' with { type: 'json' };
+import { chooseMethod } from './helpers/solveMode.js';
 
 test.describe('Slice H — full 2D Sketcher to 3D Simplified workflow', () => {
   test('proves sketcher, Master DB, 3D model, support loads, and report in one deterministic workflow', async ({ page }) => {
@@ -57,7 +58,7 @@ test.describe('Slice H — full 2D Sketcher to 3D Simplified workflow', () => {
     await page.getByTestId('sketcher-push-to-3d-simplified').click();
 
     await expect(page.getByTestId('3d-simplified-analysis-tab')).toBeVisible();
-    await page.getByTestId('3d-simplified-support-load-method').selectOption('THREE_MOMENT');
+    await chooseMethod(page, '3d-simplified-support-load-method', 'THREE_MOMENT');
     await expect(page.getByRole('heading', { name: '3D Simplified Calculation' })).toBeVisible();
 
     await openScreening(page);

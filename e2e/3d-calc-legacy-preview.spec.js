@@ -28,5 +28,5 @@ test('a saved legacy Equipment Loads project can be previewed, reopened in its s
   await compatibility.getByRole('button', { name: 'Use geometry in 3D Calc' }).click();
   await expect(compatibility).toContainText('Converted Pipe Solver geometry');
   await expect(page.getByTestId('3d-simplified-run')).toBeEnabled();
-  await expect(page.getByTestId('3d-simplified-beam-element-fea')).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByTestId('3d-simplified-solve-mode')).toHaveValue('FULL');
 });

@@ -1,6 +1,7 @@
 import { test, expect } from '@playwright/test';
 import { openScreening } from './calc3d-viewport-helpers.js';
 import { readFileSync } from 'node:fs';
+import { chooseMethod } from './helpers/solveMode.js';
 
 test('PCF Stage 2 previews the loaded geometry and Debug downloads its session log', async ({ page }) => {
   await page.goto('/Simplified_Analysis/');
@@ -143,7 +144,7 @@ test('the GC3D workspace and Reports show the same qualification verdict', async
   await page.getByRole('button', { name: /Edit in 2D Sketcher/i }).click();
   await page.getByTestId('sketcher-push-to-3d-simplified').click();
   await expect(page.getByTestId('3d-simplified-model-validation-status')).toHaveText('PASSED_WITH_WARNINGS');
-  await page.getByTestId('3d-simplified-calc-method').selectOption('PER_LEG');
+  await chooseMethod(page, '3d-simplified-calc-method', 'PER_LEG');
   await expect(page.getByTestId('3d-simplified-gc3d-status')).toHaveText('GC3D: NOT_QUALIFIED');
   const workspaceReport = JSON.parse(await page.getByTestId('3d-simplified-report-json').textContent());
   expect(workspaceReport.gc3dStatus).toBe('NOT_QUALIFIED');

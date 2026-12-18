@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { chooseCalcSample, openResultDetail } from './calc3d-viewport-helpers.js';
+import { chooseMethod } from './helpers/solveMode.js';
 
 // Step 4 of the 3D merge plan, nozzle only: an anchor marked as a vessel nozzle is checked with
 // MIST and the vendor allowables, from the chosen method's loads. L-bend mock [SIMULATED].
@@ -15,8 +16,8 @@ test('3D Calc vessel nozzle check at an anchor, per leg and lumped [SIMULATED]',
   await page.getByTestId('3d-simplified-nozzle-vesselOD_in').fill('96');
   await page.getByTestId('3d-simplified-nozzle-vesselThk_in').fill('0.75');
   await expect(page.getByTestId('3d-simplified-nozzle-load-basis')).toHaveValue('LOAD_CASES_PCD');
-  await page.getByTestId('3d-simplified-calc-method').selectOption('PER_LEG');
-  await page.getByTestId('3d-simplified-nozzle-load-basis').selectOption('METHOD');
+  await chooseMethod(page, '3d-simplified-calc-method', 'PER_LEG');
+  await chooseMethod(page, '3d-simplified-nozzle-load-basis', 'METHOD');
   await expect(page.getByTestId('3d-simplified-nozzle-result')).toBeVisible();
   await expect.poll(async () => (await result())?.nozzleChecks?.[0]?.loads?.basis).toBe('PER_LEG');
   const mist = (await result()).nozzleChecks[0].mist.interactionRatio;
@@ -28,6 +29,6 @@ test('3D Calc vessel nozzle check at an anchor, per leg and lumped [SIMULATED]',
   await expect.poll(async () => (await result())?.status).toBe('FAILED');
   await expect(page.getByTestId('3d-simplified-nozzle-vendor-ratio')).not.toHaveText('not given');
 
-  await page.getByTestId('3d-simplified-calc-method').selectOption('LUMPED_GUIDED_CANTILEVER');
+  await chooseMethod(page, '3d-simplified-calc-method', 'LUMPED_GUIDED_CANTILEVER');
   await expect.poll(async () => (await result())?.nozzleChecks?.[0]?.loads?.basis).toBe('LUMPED_ROUTE');
 });

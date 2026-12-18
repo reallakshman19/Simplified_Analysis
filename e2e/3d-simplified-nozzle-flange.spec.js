@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { chooseCalcSample, openResultDetail } from './calc3d-viewport-helpers.js';
+import { chooseMethod } from './helpers/solveMode.js';
 
 // Step S9a: the Koves flange screen of the former Pipe Solver › 3D Solver at 3D Calc nozzles, and
 // the vendor combine rule and signed limits from Equipment Loads. [SIMULATED] mock models.
@@ -36,7 +37,7 @@ test('nozzle flange in the panel: class, gasket, typed loads; combine rule and n
   await openResultDetail(page, 'Nodal Stress Summary');
   await page.getByRole('region', { name: 'Nodal Stress Summary', exact: true }).locator('td', { hasText: /^C$/ }).first().click();
   await page.getByTestId('3d-simplified-nozzle-enabled').check();
-  await page.getByTestId('3d-simplified-nozzle-load-basis').selectOption('METHOD');
+  await chooseMethod(page, '3d-simplified-nozzle-load-basis', 'METHOD');
   await page.getByTestId('3d-simplified-nozzle-flange-enabled').check();
   await page.getByTestId('3d-simplified-nozzle-flange-class').selectOption('300');
   await page.getByTestId('3d-simplified-nozzle-flange-designPress_psi').fill('200');

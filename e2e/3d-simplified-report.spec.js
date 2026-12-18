@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test';
 import fixture from './fixtures/3d-simplified/report-master-db-run.json' with { type: 'json' };
+import { chooseMethod } from './helpers/solveMode.js';
 
 test.describe('Slice G — 3D Simplified calculation report', () => {
   test('generates a traceable report from the Master DB support-load workflow', async ({ page }) => {
@@ -47,7 +48,7 @@ test.describe('Slice G — 3D Simplified calculation report', () => {
     await page.getByTestId('sketcher-push-to-3d-simplified').click();
 
     await expect(page.getByTestId('3d-simplified-analysis-tab')).toBeVisible();
-    await page.getByTestId('3d-simplified-support-load-method').selectOption('THREE_MOMENT');
+    await chooseMethod(page, '3d-simplified-support-load-method', 'THREE_MOMENT');
     await expect(page.getByRole('heading', { name: '3D Simplified Calculation' })).toBeVisible();
 
     await expect(page.getByTestId('3d-simplified-model-validation-status')).toContainText(
