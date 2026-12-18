@@ -31,6 +31,30 @@ function Consistency({ consistency, caseId }) {
   );
 }
 
+/** S5a: OPE with its heat part x Em/Ea (B31.3 319.5.1). The OPE rows above stay on Ea. */
+function HotReactions({ hot }) {
+  return (
+    <div data-testid="3d-simplified-hot-reactions" data-ratio={hot.ratio} className="space-y-0.5">
+      <p className="m-0 text-[10px] text-slate-300 leading-snug">
+        Hot reactions = SUS + (OPE − SUS) × Em/Ea, with Em/Ea = <span className="font-mono">{hot.ratio.toFixed(3)}</span> (B31.3 319.5.1, no cold spring).
+        An estimate where a rest slides or lifts off.
+      </p>
+      <table className="ws-table">
+        <thead><tr><th className="ws-th">Support</th>{AXES.map((a) => <th key={`F${a}`} className="ws-th">F{a.toLowerCase()} N</th>)}{AXES.map((a) => <th key={`M${a}`} className="ws-th">M{a.toLowerCase()} N·m</th>)}</tr></thead>
+        <tbody>
+          {hot.rows.map((r) => (
+            <tr key={r.supportId} data-testid={`3d-simplified-hot-row-${r.supportId}`} data-node-id={r.nodeId}>
+              <td className="ws-td font-mono text-sky-300">{r.supportId}</td>
+              {AXES.map((a) => <td key={`F${a}`} className="ws-td font-mono">{num(r.F_N[a])}</td>)}
+              {AXES.map((a) => <td key={`M${a}`} className="ws-td font-mono">{num(r.M_Nm[a])}</td>)}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
 /**
  * Load cases (PCD), step S6a: each support's six load parts, its contact state and how its point
  * moves, one case at a time (SUS, OPE, OCC). Signed, global axes: the load the support puts on the pipe.
@@ -91,6 +115,7 @@ export default function LoadCaseSupportTable({ loadCases }) {
           </tbody>
         </table>
       </div>
+      {current.id === 'OPE' && loadCases.hotReactions && <HotReactions hot={loadCases.hotReactions} />}
       {loadCases.notes.map((note) => <p key={note} className="m-0 text-[10px] text-slate-400 leading-snug">{note}</p>)}
       {loadCases.consistency && <Consistency consistency={loadCases.consistency} caseId={current.id} />}
     </div>

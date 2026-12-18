@@ -60,39 +60,35 @@ The old worktrees `wt-modal`, `wt-stress`, `wt-uxml`, `wt-spec`, `wt-ui` and `wt
 The owner rules are unchanged; see the 2026-12-17 handover §2.
 
 ## 3. Open items (already asked; do not ask again unprompted)
-1. **GLB-PCF-2.5-Editor PR #76 (E-53):** Phase 0 test fix at `tests/engineering-wt01-e53-uxml-exchange.test.mjs:14`. Not answered.
-2. **Which E for S5a** (asked 2026-12-18, waiting). The choices:
-   - **B31.3 basis (suggested):** Ea at installed temperature for stress range and flexibility, with hot reactions also shown × Em/Ea;
-   - E at design temperature everywhere;
-   - α only, E unchanged.
+1. ~~GLB-PCF-2.5-Editor PR #76 (E-53) Phase 0 test fix~~: fixed by GLB-PCF-2.5-Editor PR #79, merged 2026-12-19.
+2. ~~Which E for S5a~~: the owner chose the **B31.3 basis** on 2026-12-19. Built as below.
 
 ---
 
-## 4. Next 3 steps
+## 4. Next steps
 
-### Task 1 (suggested): S5a, E and α vs temperature from PCD
-**Today E and α depend on how the model got in:**
+### Task 1: S5a, E and α vs temperature from PCD (done, 2026-12-19)
+- **Where:** `src/3d-analysis/model/materialBasis.js` reads PCD's curves through `src/core/pcd/pcdApi.js`. Every import route, the Params card, the per-line temperatures and the load-case, nozzle and flange runs use it.
+- **Ea** is E at **70 °F (21 °C)**, the reference temperature B31.3 319.3.2 names. It equals "E at the installed temperature" only when that is 70 °F. Every method solves with Ea.
+- **α** is the mean from installation to operating temperature, interpolated in the table (the old lookup took the nearest row).
+- **Em/Ea** gives hot reactions, weight part + heat part × Em/Ea (319.5.1, no cold spring). They are shown beside the OPE loads and nozzle loads; the checks still use the Ea loads.
+- **`params.materialBasis`** says whether E and α come from the curves, were typed, or came with an older file. Typed and file values never move with temperature; "Use the curves" in Params goes back.
+- **Not covered:** one E and α still serve the whole model (the first pipe's material). Mixed materials, and materials PCD lacks (for example A335 P11, API 5L), now give an error-check warning.
+- **Numbers (carbon steel, 70 to 450 °F):** E 27.0 → 29.5 Msi, α 6.72e-6 → 6.93e-6 /°F, so heat stress and heat loads rise 12.7%. Weight loads and sustained stress do not change.
 
-| Route | E | α |
-|---|---|---|
-| Sketcher push, mocks, new models | fixed 27,000,000 psi | fixed 6.72e-6 /°F |
-| UXML, PCF and old 3D Solver projects | Simplified's own table (`src/utils/materialUtils.js`) at design temperature | same table, at design temperature |
-| "Each line's own temperature" | as above | table α per line (`model/lineTemperatures.js`) |
+| Sample | Per-leg Sb, psi | Code S_E (EXP), MPa | S_L (SUS), MPa |
+|---|---|---|---|
+| L-bend | 19,510 → 21,983 | 100.1 → 112.8 | 31.2 → 31.2 |
+| 3D route | 10,485 → 11,813 | 39.6 → 44.6 | 70.3 → 70.3 |
+| BM-01 | 69,613 → 78,433 | 230.8 → 260.0 | 67.0 → 67.0 |
 
-PCD's curves (`src/vendors/pcd/src/engine/props/materialCurves.js`, 47 materials) are unused.
+Largest anchor force (N): OPE before → after, and the new hot value.
 
-- **Do:**
-  - one helper, for example `src/3d-analysis/model/materialBasis.js`, that reads PCD's curves through `src/3d-analysis/pcd/pcdApi.js`;
-  - replace the three copies of the lookup in `AnalysisStore.js` (around lines 299, 406, 682 and 1022);
-  - feed E and α to every mode: `pcdLoadCases.js` (lines 58, 101), `nozzleFrameLoads.js` (line 45), and the per-leg `params`;
-  - use the E basis the owner picks.
-- **Watch:**
-  - `frameSupportLoads.js` uses a fixed E of 203,000 MPa for weight only. With one material, E cancels out of weight-only reactions, so leave it.
-  - Em/Ea needs Em at operating temperature for every material used in the mocks; check PCD has them.
-- **Done means:**
-  - before/after tables for Full analysis, Quick check and Second opinion on L-bend, 3D route and BM-01, made with `numbers.mjs`;
-  - unit tests comparing E and α against PCD's curves;
-  - a hand check: one carbon-steel case, stress range × Ea/27e6.
+| Sample | Full analysis | Quick check | Second opinion |
+|---|---|---|---|
+| L-bend | 6,920 → 7,705 (hot 7,231) | 8,732 → 9,767 (hot 9,142) | 6,919 → 7,704 (hot 7,230) |
+| 3D route | 3,789 → 3,807 (hot 3,796) | 3,957 → 3,994 (hot 3,971) | 3,789 → 3,807 (hot 3,796) |
+| BM-01 | 13,663 → 15,385 (hot 14,346) | 18,105 → 20,399 (hot 19,016) | 13,661 → 15,383 (hot 14,345) |
 
 ### Task 2: S5b, pipe sizes and weights from PCD
 - **Do:**

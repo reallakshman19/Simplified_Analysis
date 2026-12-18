@@ -5,6 +5,7 @@
  */
 import { createLatestRunner, isCancelled } from '../run/runInWorker.js';
 import { movementsOf, pressureMPaOf } from './supportLoadOptions.js';
+import { heatParamsOf } from '../model/materialBasis.js';
 
 const runner = createLatestRunner();
 let last = Promise.resolve();
@@ -32,7 +33,7 @@ export function startFlangeChecks({ state, set, current, model, shared }) {
     // WT-01 S-13: with imported member inputs on, the load-case flange forces use each member's
     // own temperature and pressure, the same as Load cases (PCD) support loads.
     ...(member ? { useMemberProcess: true } : {}),
-    verticalAxis, params: { E_psi: params.E_psi, alpha_in_in_F: params.alpha_in_in_F, deltaT_F: params.deltaT_F, ...(member ? { installTemp_F: params.installTemp_F } : {}) },
+    verticalAxis, params: { ...heatParamsOf(params), ...(member ? { installTemp_F: params.installTemp_F } : {}) },
     movements_in: movementsOf(nodes), occasional: loadCases?.occasional ?? null, elbows: loadCases?.elbows ?? 'ARCS',
     includeFriction: loadCases?.includeFriction,
   };

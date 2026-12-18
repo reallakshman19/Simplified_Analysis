@@ -29,6 +29,11 @@ export { resolveMemberConstitutive as resolvePcdMemberConstitutive } from '../..
 export {localStiffness3d as pcdLocalStiffness3d} from '../../vendors/pcd/src/engine/frame/stiffness3d.js';
 export { bendSifPressureDivisor, weldingElbowFactors as resolvePcdWeldingElbowFactors } from '../../vendors/pcd/src/engine/props/bendFactors.js';
 export { circularSection as pcdCircularSection } from '../../vendors/pcd/src/engine/props/sectionProps.js';
+// Material curves (S5a, src/3d-analysis/model/materialBasis.js): 47 materials, E and expansion vs temperature.
+export {
+  interpolateMaterialTable, normalizeMaterialKey, resolveExpansionTableKey, resolveMaterialTableKey,
+} from '../../vendors/pcd/src/engine/props/materialProps.js';
+export { MATERIAL_MODULUS as PCD_MATERIAL_MODULUS, MATERIAL_EXPANSION as PCD_MATERIAL_EXPANSION } from '../../vendors/pcd/src/engine/props/materialCurves.js';
 export { resolveFlangePressureBasis } from '../../vendors/pcd/src/engine/props/catalogBridge.js';
 export { fromFrameMemberEnd } from '../../vendors/pcd/src/engine/equipment/memberEndWrench.js';
 

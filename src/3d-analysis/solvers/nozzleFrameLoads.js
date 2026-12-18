@@ -6,12 +6,14 @@
  * the same guards: an anchor holds six directions, every segment carries its own mass):
  * - operating: weight + heat + imposed anchor movement (this is what the nozzle check uses);
  * - heat: heat + imposed anchor movement only (to compare with per leg, which is heat only).
- * Heat uses the 3D Calc inputs, the same as per leg: strain = alpha × deltaT, E = E_psi.
+ * Heat uses the 3D Calc inputs, the same as per leg: strain = alpha × deltaT, E = E_psi (Ea, S5a).
+ * `hot` is the operating load with its heat part × Em/Ea (B31.3 319.5.1); the check uses `operating`.
  * Loads are what the pipe puts on each anchor (minus the support reaction): signed, global axes.
  */
 import { runPcdSolver } from '../../core/pcd/pcdApi.js';
 import { frameInput } from './frameSupportLoads.js';
 import { memberSections } from './pcdLoadCaseRows.js';
+import { hotReaction } from '../model/materialBasis.js';
 
 export const NOZZLE_FRAME_METHOD_ID = 'NZ-F-PCD-SPATIAL-FRAME-OPERATING';
 const PSI_TO_MPA = 0.006894757293168;
@@ -62,8 +64,10 @@ export function solveNozzleFrameLoads(model = {}, { verticalAxis = 'Z', params =
   for (const s of model.supports || []) {
     if (String(s.type || '').toLowerCase() !== 'anchor') continue;
     const id = find(s.nodeId);
-    out.anchors[s.nodeId] = { operating: loadOnAnchor(operating.nodeResults[id].reaction), heat: loadOnAnchor(heat.nodeResults[id].reaction) };
+    const all = operating.nodeResults[id].reaction, hot = heat.nodeResults[id].reaction;
+    out.anchors[s.nodeId] = { operating: loadOnAnchor(all), heat: loadOnAnchor(hot),
+      ...(params.hotModulusRatio ? { hot: loadOnAnchor(hotReaction(all.map((v, i) => v - hot[i]), all, params.hotModulusRatio)) } : {}) };
   }
   if (flangeIds) out.sections = { OPE: memberSections(operating.results, flangeIds, undefined, geometry) }; // S8a flange check
-  return { ...out, status: 'CALCULATED', warnings: [...new Set(operating.warnings)] };
+  return { ...out, status: 'CALCULATED', ...(params.hotModulusRatio ? { hotModulusRatio: params.hotModulusRatio } : {}), warnings: [...new Set(operating.warnings)] };
 }

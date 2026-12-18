@@ -12,7 +12,7 @@ import {physicalMemberLength} from '../sketcher/adapters/physicalMemberLength.js
 import {analysisProperties} from '../sketcher/adapters/analysisProperties.js';
 import { create } from 'zustand';
 import { getSIFData } from './GC3DSIFEngine.js';
-import { getMaterialProperties } from '../utils/materialUtils.js';
+import { editMaterialParams, materialBasisForSketch, materialParamsFromFile, withMaterialBasis } from './model/materialBasis.js';
 import { resolveEffectivePipeSection } from '../core/solvers/gc3d/GC3DCalcEngine.js';
 import { useAppStore } from '../store/appStore.js';
 import { SUPPORT_LOAD_METHODS, VERTICAL_AXES } from './solvers/supportLoadMethods.js';
@@ -118,19 +118,17 @@ function buildInitialAnalysisState() {
     modes: { ...DEFAULT_MODES }, // S10: mode count and low-frequency limit (model/modesSettings.js)
     modesResult: null, // S10: Modes (PCD), filled when the owner presses Run modes (store/runModes.js)
     codeStress: null, // Stress method "B31.3 code stress (Load cases, PCD)": {status, code, ratios} (store/codeStressRun.js)
-    params: {
+    params: withMaterialBasis({ // S5a: E and alpha from PCD's curves
       deltaT_F: Math.max(0, designTemp_F - installTemp_F),
       installTemp_F,
       designTemp_F,
-      E_psi: 27000000,
-      alpha_in_in_F: 6.72e-6,
       Sc_psi,
       Sh_psi,
       f,
       Sa_psi: computeAllowableSa(f, Sc_psi, Sh_psi),
       corrosionAllowance_in: resolved.corrosionAllowance_in,
       millTolerance_pct: resolved.millTolerance_pct,
-    },
+    }, toAnalysisMaterial(resolved.defaultMaterial)),
     fittingData: {},
     legResults: [],
     nodeResults: [],
@@ -273,7 +271,7 @@ export const useAnalysisStore = create((set, get) => ({
         withRunsPaused(()=>app.setProjectFrame(project.projectFrame??{...app.projectFrame,upAxis:project.settings.verticalAxis}));
       }
       set({
-        nodes, segments, fittingData, params: { ...get().params, ...project.params }, ...project.settings,
+        nodes, segments, fittingData, params: materialParamsFromFile(get().params, project.params, segments[0]?.material), ...project.settings,
         verticalAxis:useAppStore.getState().projectFrame.upAxis,
         ...(project.weightDefaults ? { weightDefaults: { ...DEFAULT_WEIGHT_SETTINGS, ...project.weightDefaults } } : {}),
         loadCases: project.loadCases || { ...DEFAULT_LOAD_CASES },
@@ -296,10 +294,8 @@ export const useAnalysisStore = create((set, get) => ({
     const { params, segments, nodes, fittingData } = get();
     if (!segments.length) return false;
     const merged = { ...params, ...project.params };
-    const props = getMaterialProperties(segments[0].material, (merged.designTemp_F - 32) * 5 / 9, null, null);
     const nextParams = {
-      ...merged,
-      ...(Number(props?.E) > 0 ? { E_psi: Number(props.E) / 0.00689476, alpha_in_in_F: Number(props.alpha) / 1.8 } : {}),
+      ...withMaterialBasis(merged, segments[0].material, { keep: [] }),
       // The 3D Solver's allowable (maxStress) is kept as Sa when the project has one.
       Sa_psi: project.params.Sa_psi ?? computeAllowableSa(merged.f, merged.Sc_psi, merged.Sh_psi),
     };
@@ -343,7 +339,7 @@ export const useAnalysisStore = create((set, get) => ({
       ? toAnalysisMaterial(next.defaultMaterial)
       : state.config.defaultMaterial;
 
-    const nextParams = {
+    const nextParams = editMaterialParams(state.params, {}, {
       ...state.params,
       Sc_psi,
       Sh_psi,
@@ -353,7 +349,7 @@ export const useAnalysisStore = create((set, get) => ({
       deltaT_F: Math.max(0, designTemp_F - installTemp_F),
       corrosionAllowance_in,
       millTolerance_pct,
-    };
+    });
 
     return {
       unitSystem: toAnalysisUnitSystem(next.projectUnitSystem),
@@ -402,9 +398,7 @@ export const useAnalysisStore = create((set, get) => ({
     const state = get();
     if (state.compatibility?.mode !== 'preview') return;
     const defaults = buildInitialAnalysisState();
-    const material = state.segments[0]?.material;
-    const props = material ? getMaterialProperties(material, (defaults.params.designTemp_F - 32) * 5 / 9, null, null) : null;
-    const params = Number(props?.E) > 0 ? { ...defaults.params, E_psi: Number(props.E) / 0.00689476, alpha_in_in_F: Number(props.alpha) / 1.8 } : defaults.params;
+    const params = withMaterialBasis(defaults.params, state.segments[0]?.material, { keep: [] });
     set({
       ...BEAM_ELEMENT_FEA_SETTINGS, compatibility: { ...state.compatibility, mode: 'converted' },
       params, fittingData: recomputeFittingMap(state.segments, state.fittingData, params),
@@ -480,7 +474,7 @@ export const useAnalysisStore = create((set, get) => ({
   },
   setParams: (p) => {
     set(s => {
-      const merged = { ...s.params, ...p };
+      const merged = editMaterialParams(s.params, p, { ...s.params, ...p });
       const { f, Sc_psi, Sh_psi } = merged;
       const nextParams = { ...merged, Sa_psi: f * (1.25 * Sc_psi + 0.25 * Sh_psi) };
       const wallChanged = p && (p.corrosionAllowance_in !== undefined || p.millTolerance_pct !== undefined);
@@ -489,6 +483,11 @@ export const useAnalysisStore = create((set, get) => ({
         ...(wallChanged ? { fittingData: recomputeFittingMap(s.segments, s.fittingData, nextParams) } : {}),
       };
     });
+    get().runAnalysis();
+  },
+  /** Params card: take E and alpha from the curves again, for typed or file values. */
+  useMaterialCurves: () => {
+    set((s) => ({ params: withMaterialBasis(s.params, s.segments[0]?.material, { keep: [] }) }));
     get().runAnalysis();
   },
   toggleSegmentSelection: (id, multi) => set((s) => {
@@ -557,7 +556,7 @@ export const useAnalysisStore = create((set, get) => ({
   },
 
   updateSegmentProperty: (segIds, updates, engineeringBatch = false) => {
-    const {patch,changedCount,warnings}=segmentTransaction(get(),segIds,updates,engineeringBatch,{fittingDataForSegment,getMaterialProperties,computeAllowableSa});
+    const {patch,changedCount,warnings}=segmentTransaction(get(),segIds,updates,engineeringBatch,{fittingDataForSegment,computeAllowableSa});
     if(patch){set({...patch,propertyEditWarnings:warnings});get().runAnalysis();}
     else if(warnings.length)set({propertyEditWarnings:warnings});
     return {changedCount,warnings};
@@ -681,17 +680,10 @@ export const useAnalysisStore = create((set, get) => ({
     });
     if (!summary.validationOk || !segments.length) return false;
 
-    const tempC = (params.designTemp_F - 32) * 5 / 9;
-    const material = segments[0].material;
-    const props = material ? getMaterialProperties(material, tempC, null, null) : null;
-    const materialParams = Number(props?.E) > 0
-      ? {
-          E_psi: Number(props.E) / 0.00689476,
-          alpha_in_in_F: Number(props.alpha) / 1.8,
-          Sa_psi: computeAllowableSa(params.f, params.Sc_psi, params.Sh_psi),
-        }
-      : {};
-    const nextParams = { ...params, ...materialParams };
+    const nextParams = {
+      ...withMaterialBasis(params, segments[0].material, { keep: [] }),
+      Sa_psi: computeAllowableSa(params.f, params.Sc_psi, params.Sh_psi),
+    };
     set({
       nodes,
       segments,
@@ -1013,20 +1005,17 @@ export const useAnalysisStore = create((set, get) => ({
       });
 
       // Apply global settings (Design Temperature)
-      const currentParams = { ...get().params };
+      let currentParams = { ...get().params };
       if (Number.isFinite(sketchSettings.designTemperature)) {
           currentParams.designTemp_F = sketchSettings.designTemperature;
           currentParams.deltaT_F = Math.max(0, sketchSettings.designTemperature - (currentParams.installTemp_F ?? 70));
       }
 
-      // Preserve the established UXML material basis, now for both import routes.
-      if(sketchSettings.sourceFormat==='uxml'&&segments[0]?.material){
-          const props=getMaterialProperties(segments[0].material,(currentParams.designTemp_F-32)*5/9,null,null);
-          if(Number(props?.E)>0){
-              currentParams.E_psi=Number(props.E)/0.00689476;
-              currentParams.alpha_in_in_F=Number(props.alpha)/1.8;
-              currentParams.Sa_psi=computeAllowableSa(currentParams.f,currentParams.Sc_psi,currentParams.Sh_psi);
-          }
+      // S5a: every route takes E and alpha from the curves of its pipe material. An import replaces typed values.
+      if(segments[0]){
+          const uxml=sketchSettings.sourceFormat==='uxml';
+          currentParams=uxml?withMaterialBasis(currentParams,segments[0].material,{keep:[]}):materialBasisForSketch(currentParams,segments[0].material);
+          if(uxml)currentParams.Sa_psi=computeAllowableSa(currentParams.f,currentParams.Sc_psi,currentParams.Sh_psi);
       }
       set({
           nodes, segments, fittingData:sketchSettings.sourceFormat==='uxml'?recomputeFittingMap(segments,fittingData,currentParams):fittingData, params: currentParams, importDiagnostics,

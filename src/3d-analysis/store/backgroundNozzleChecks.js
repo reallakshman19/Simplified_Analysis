@@ -7,6 +7,7 @@ import { runNozzleChecks } from '../../core/solvers/gc3d/nozzleCheck.js';
 import { createLatestRunner, isCancelled } from '../run/runInWorker.js';
 import { NOZZLE_BASIS_TASKS } from '../solvers/nozzleLoadBases.js';
 import { movementsOf } from './supportLoadOptions.js';
+import { heatParamsOf } from '../model/materialBasis.js';
 
 const runner = createLatestRunner();
 let last = Promise.resolve();
@@ -27,7 +28,7 @@ export function startNozzleChecks({ basis, model, verticalAxis, weightDefaults, 
   const taskId = NOZZLE_BASIS_TASKS[basis];
   if (!taskId || !model || !hasNozzle(inputs.nodes)) return check();
   if (!shared) {
-    const task = { model, options: { verticalAxis, weightDefaults, params: inputs.params, movements_in: movementsOf(inputs.nodes), pressure_MPa, elbows, includeFriction } };
+    const task = { model, options: { verticalAxis, weightDefaults, params: { ...inputs.params, ...heatParamsOf(inputs.params) }, movements_in: movementsOf(inputs.nodes), pressure_MPa, elbows, includeFriction } };
     last = runner.start(taskId, task).then((frame) => {
       if (current()) onDone(check(frame));
     }, (error) => {

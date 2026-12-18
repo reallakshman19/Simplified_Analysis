@@ -1,5 +1,31 @@
 import React from 'react';
 import { useAnalysisStore } from './AnalysisStore';
+import { hotModulusRatio, readMaterialBasis } from './model/materialBasis.js';
+
+const SOURCE_TEXT = { TYPED: 'typed', FILE: 'from the saved file' };
+
+/** Where E and alpha come from (S5a), and the way back to the curves. */
+function MaterialBasisLine({ params, isSI }) {
+  const useCurves = useAnalysisStore((s) => s.useMaterialCurves);
+  const basis = readMaterialBasis(params.materialBasis);
+  if (!basis) return null;
+  const E = (psi) => (isSI ? `${(psi * 0.00689476 / 1000).toFixed(1)} GPa` : `${(psi / 1e6).toFixed(2)} Msi`);
+  const ratio = hotModulusRatio(params);
+  const fixed = [['E', basis.E], ['α', basis.alpha]].filter(([, source]) => source !== 'CURVES');
+  return (
+    <div className="px-3 pb-2 space-y-0.5 text-[11px] text-slate-400 leading-snug" data-testid="3d-material-basis" data-e={basis.E} data-alpha={basis.alpha}>
+      {basis.E === 'CURVES' && <p className="m-0">E is Ea at 70 °F (21 °C) from the material curves: {basis.material}. {ratio !== null && `At operating temperature Em = ${E(basis.Em_psi)}; Em/Ea = ${ratio.toFixed(3)}, used only for the hot reactions.`}</p>}
+      {basis.alpha === 'CURVES' && <p className="m-0">α is the mean from installation to operating temperature, from the same curves.</p>}
+      {fixed.length > 0 && (
+        <p className="m-0 text-amber-300">
+          {fixed.map(([label, source]) => `${label} is ${SOURCE_TEXT[source]}`).join('; ')}, so it does not follow the temperature.{' '}
+          <button type="button" className="ws-btn" data-testid="3d-use-material-curves" onClick={useCurves}>Use the curves</button>
+        </p>
+      )}
+      {basis.warnings.map((text) => <p key={text} className="m-0 text-amber-300">{text}</p>)}
+    </div>
+  );
+}
 
 /** E, alpha, allowables, corrosion and mill tolerance. Split out of ConfigPanel.jsx (S4b); the temperature is in the load cases. */
 export default function ProcessParamsCard({ isSI }) {
@@ -54,7 +80,7 @@ export default function ProcessParamsCard({ isSI }) {
           <span className="ws-label">Young&apos;s Modulus ({isSI ? 'MPa' : 'psi'})</span>
           <input
             type="number"
-            value={isSI ? Number((params.E_psi * 0.00689476).toFixed(0)) : params.E_psi}
+            value={isSI ? Number((params.E_psi * 0.00689476).toFixed(0)) : Number(Number(params.E_psi).toFixed(0))}
             onChange={(e) => handleStressChange(e, 'E_psi')}
             className="ws-input w-full font-mono"
           />
@@ -65,7 +91,7 @@ export default function ProcessParamsCard({ isSI }) {
           <input
             type="number"
             step="1e-7"
-            value={isSI ? Number((params.alpha_in_in_F * 1.8).toExponential(3)) : params.alpha_in_in_F}
+            value={isSI ? Number((params.alpha_in_in_F * 1.8).toExponential(3)) : Number(Number(params.alpha_in_in_F).toExponential(4))}
             onChange={handleExpansionChange}
             className="ws-input w-full font-mono"
           />
@@ -133,6 +159,7 @@ export default function ProcessParamsCard({ isSI }) {
           />
         </label>
       </div>
+      <MaterialBasisLine params={params} isSI={isSI} />
     </div>
   );
 }
