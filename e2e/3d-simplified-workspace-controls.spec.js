@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { canvas, chooseCalcSample, openResults, openToolGroup, probe, settle } from './calc3d-viewport-helpers.js';
+import { chooseMethod, chooseSolveMode } from './helpers/solveMode.js';
 
 test.beforeEach(async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
@@ -224,8 +225,8 @@ test('the canvas context menu inserts a catalog valve and preserves it through h
 
 test('Tutorial B shows stress MPa with a partial-pressure basis and makes mixed solvers explicit', async ({ page }) => {
   await chooseCalcSample(page, 'caesar-tutorial-b2');
-  await page.getByTestId('3d-simplified-support-load-method').selectOption('FRAME');
-  await expect(page.getByTestId('3d-simplified-mixed-basis')).toBeVisible();
+  await chooseMethod(page, '3d-simplified-support-load-method', 'FRAME');
+  await expect(page.getByTestId('3d-simplified-solve-mode')).toHaveValue('CUSTOM');
   const drawer = await openResults(page);
   await drawer.getByTestId('3d-simplified-results-tab-supports').click();
   await expect(drawer).toContainText('Weight-only support loads');
@@ -239,9 +240,10 @@ test('Tutorial B shows stress MPa with a partial-pressure basis and makes mixed 
   await page.getByTestId('3d-simplified-result-case').selectOption('SUS');
   await expect(drawer.getByLabel('Code category')).toHaveValue('SUS');
   await expect(drawer.getByTestId('3d-simplified-code-pick-SUS')).toHaveAttribute('aria-pressed', 'true');
-  await page.getByTestId('3d-simplified-beam-element-fea').click();
+  await chooseSolveMode(page, 'FULL');
   await expect(page.getByTestId('3d-simplified-support-load-method')).toHaveValue('LOAD_CASES_PCD');
-  await expect(page.getByTestId('3d-simplified-mixed-basis')).toBeHidden();
+  await expect(page.getByTestId('3d-simplified-solve-mode')).toHaveValue('FULL');
+  await expect(page.getByTestId('3d-simplified-custom-methods')).toBeHidden();
 });
 
 test('the console shortcut opens a readable trace with independent actions', async ({ page }) => {

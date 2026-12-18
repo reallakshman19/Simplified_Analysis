@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { chooseCalcSample, openResultDetail } from './calc3d-viewport-helpers.js';
+import { chooseMethod } from './helpers/solveMode.js';
 
 // Flexibility (PCD), step S7 of docs/PLAN_3D_ONE_TAB_2026-12-10.md, on the BM-01 [SIMULATED] mock.
 test('Flexibility (PCD): SUS support loads, case table, consistency with Load cases [SIMULATED]', async ({ page }) => {
@@ -9,7 +10,7 @@ test('Flexibility (PCD): SUS support loads, case table, consistency with Load ca
 
   const method = page.getByTestId('3d-simplified-support-load-method');
   await expect(method.locator('optgroup[label="Solver"] option[value="FLEX_PCD"]')).toHaveCount(1);
-  await method.selectOption('FLEX_PCD');
+  await chooseMethod(page, '3d-simplified-support-load-method', 'FLEX_PCD');
   await openResultDetail(page, 'Support Reactions');
   await expect(page.getByTestId('3d-simplified-support-load-running')).toHaveCount(0, { timeout: 20000 });
   const loads = await page.evaluate(() => window.useAppStore.getState().activeReportContext.result.supportLoads);
@@ -36,7 +37,7 @@ test('Nozzle loads from Flexibility (PCD) OPE [SIMULATED]', async ({ page }) => 
   await page.getByTestId('3d-simplified-nozzle-vesselOD_in').fill('96');
   await page.getByTestId('3d-simplified-nozzle-vesselThk_in').fill('0.75');
   const nozzle = page.getByTestId('3d-simplified-nozzle-result');
-  await page.getByTestId('3d-simplified-nozzle-load-basis').selectOption('FLEX_PCD');
+  await chooseMethod(page, '3d-simplified-nozzle-load-basis', 'FLEX_PCD');
   await expect(nozzle).toHaveAttribute('data-basis', 'FLEXIBILITY_PCD_OPE', { timeout: 15000 });
   await expect(nozzle).toContainText('OPE − SUS');
   const F = await page.evaluate(() => window.useAppStore.getState().activeReportContext.result.nozzleChecks[0].loads.signed.F_N);

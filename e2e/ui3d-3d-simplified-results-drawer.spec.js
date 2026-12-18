@@ -1,7 +1,8 @@
 import {test,expect} from '@playwright/test';import {readFile} from 'node:fs/promises';import {openModel,openResultDetail} from './calc3d-viewport-helpers.js';
+import { chooseMethod } from './helpers/solveMode.js';
 test('H1 current SUS support rows match dock and CSV', async ({ page }) => {
   await openModel(page);
-  await page.getByTestId('3d-simplified-support-load-method').selectOption('LOAD_CASES_PCD');
+  await chooseMethod(page, '3d-simplified-support-load-method', 'LOAD_CASES_PCD');
   const cases = page.getByTestId('3d-simplified-result-case');
   await expect(cases).toBeVisible({ timeout: 60000 });
   await cases.selectOption('SUS');

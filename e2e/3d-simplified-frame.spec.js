@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { chooseCalcSample, openToolGroup, openResultDetail } from './calc3d-viewport-helpers.js';
+import { chooseMethod } from './helpers/solveMode.js';
 
 // Step S3: Frame (PCD) runs in a real browser worker and its loads replace the running rows.
 // The L-bend [SIMULATED] mock: the PCD frame equals Simplified's own frame (consistency check).
@@ -9,11 +10,11 @@ test('Frame (PCD) runs in the background and shows its support loads [SIMULATED]
   await chooseCalcSample(page, 'l-bend');
 
   const method = page.getByTestId('3d-simplified-support-load-method');
-  await method.selectOption('FRAME');
+  await chooseMethod(page, '3d-simplified-support-load-method', 'FRAME');
   const own = await page.evaluate(() => window.useAppStore.getState().activeReportContext.result.supportLoads.supportReactions.map((r) => r.reaction_N));
   expect(own.every(Number.isFinite)).toBe(true);
 
-  await method.selectOption('FRAME_PCD');
+  await chooseMethod(page, '3d-simplified-support-load-method', 'FRAME_PCD');
   await openResultDetail(page, 'Support Reactions');
   await expect(page.getByTestId('3d-simplified-support-load-running')).toHaveCount(0, { timeout: 15000 });
   const loads = await page.evaluate(() => window.useAppStore.getState().activeReportContext.result.supportLoads);
@@ -31,13 +32,13 @@ test('Frame (PCD) shows six reaction parts, node movement and the deflected shap
   await page.goto('/Simplified_Analysis/');
   await page.getByTestId('nav-tab-3d-analysis').click();
   await chooseCalcSample(page, 'l-bend');
-  await page.getByTestId('3d-simplified-calc-method').selectOption('PER_LEG');
-  await page.getByTestId('3d-simplified-support-load-method').selectOption('THREE_MOMENT');
+  await chooseMethod(page, '3d-simplified-calc-method', 'PER_LEG');
+  await chooseMethod(page, '3d-simplified-support-load-method', 'THREE_MOMENT');
   await openToolGroup(page, 'results');
   const toggle = page.getByTestId('3d-simplified-deflected-toggle');
   await expect(toggle).toBeDisabled();
 
-  await page.getByTestId('3d-simplified-support-load-method').selectOption('FRAME_PCD');
+  await chooseMethod(page, '3d-simplified-support-load-method', 'FRAME_PCD');
   await openResultDetail(page, 'Support Reactions');
   await expect(page.getByTestId('3d-simplified-support-load-running')).toHaveCount(0, { timeout: 15000 });
   await openResultDetail(page, 'Support Reactions');
@@ -68,7 +69,7 @@ test('Nozzle loads from Frame (PCD): weight + heat, signed [SIMULATED]', async (
   await page.goto('/Simplified_Analysis/');
   await page.getByTestId('nav-tab-3d-analysis').click();
   await chooseCalcSample(page, 'l-bend');
-  await page.getByTestId('3d-simplified-calc-method').selectOption('PER_LEG');
+  await chooseMethod(page, '3d-simplified-calc-method', 'PER_LEG');
   const result = async () => page.evaluate(() => window.useAppStore.getState().activeReportContext?.result);
 
   await openResultDetail(page, 'Nodal Stress Summary');
@@ -77,7 +78,7 @@ test('Nozzle loads from Frame (PCD): weight + heat, signed [SIMULATED]', async (
   await page.getByTestId('3d-simplified-nozzle-vesselOD_in').fill('96');
   await page.getByTestId('3d-simplified-nozzle-vesselThk_in').fill('0.75');
   const basis = page.getByTestId('3d-simplified-nozzle-load-basis');
-  await basis.selectOption('FRAME_PCD');
+  await chooseMethod(page, '3d-simplified-nozzle-load-basis', 'FRAME_PCD');
   await expect(page.getByTestId('3d-simplified-nozzle-result')).toHaveAttribute('data-basis', 'FRAME_PCD_OPERATING', { timeout: 15000 });
   await expect(page.getByTestId('3d-simplified-nozzle-running')).toHaveCount(0);
   const check = (await result()).nozzleChecks[0];
@@ -86,7 +87,7 @@ test('Nozzle loads from Frame (PCD): weight + heat, signed [SIMULATED]', async (
   expect(check.loads.signed.F_N.X).toBeGreaterThan(0);
   await expect(page.getByTestId('3d-simplified-nozzle-signed-FX')).toHaveText(check.loads.signed.F_lbf.X.toFixed(0));
 
-  await basis.selectOption('METHOD');
+  await chooseMethod(page, '3d-simplified-nozzle-load-basis', 'METHOD');
   await expect(page.getByTestId('3d-simplified-nozzle-result')).toHaveAttribute('data-basis', 'PER_LEG');
 });
 

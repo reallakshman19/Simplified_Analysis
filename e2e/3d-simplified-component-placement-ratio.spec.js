@@ -1,6 +1,7 @@
 import { test, expect } from '@playwright/test';
 import { closeScreening, openResultDetail, openScreening } from './calc3d-viewport-helpers.js';
 import fixture from './fixtures/3d-simplified/component-placement-ratio-run.json' with { type: 'json' };
+import { chooseMethod } from './helpers/solveMode.js';
 
 test.describe('Slice O — user-controlled component placement ratio', () => {
   test('splits selected pipe with requested ratio offset', async ({ page }) => {
@@ -108,7 +109,7 @@ test.describe('Slice O — user-controlled component placement ratio', () => {
     await page.getByTestId('sketcher-push-to-3d-simplified').click();
 
     await expect(page.getByTestId('3d-simplified-analysis-tab')).toBeVisible();
-    await page.getByTestId('3d-simplified-support-load-method').selectOption('THREE_MOMENT');
+    await chooseMethod(page, '3d-simplified-support-load-method', 'THREE_MOMENT');
     await expect(page.getByRole('heading', { name: '3D Simplified Calculation' })).toBeVisible();
 
     await openScreening(page);

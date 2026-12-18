@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { chooseCalcSample, openResultDetail } from './calc3d-viewport-helpers.js';
+import { chooseMethod } from './helpers/solveMode.js';
 
 // Step 3 of the 3D merge plan: an anchor carries an imposed movement, used by every method.
 // L-bend mock [SIMULATED]: anchor C moving against the X growth adds to what leg C absorbs.
@@ -18,6 +19,6 @@ test('3D Calc anchor movement raises the per-leg and lumped results [SIMULATED]'
   await x.fill('-0.5');
   await expect.poll(legC).toBeGreaterThan(before);
 
-  await page.getByTestId('3d-simplified-calc-method').selectOption('LUMPED_GUIDED_CANTILEVER');
+  await chooseMethod(page, '3d-simplified-calc-method', 'LUMPED_GUIDED_CANTILEVER');
   await expect.poll(async () => (await result())?.anchorMovement?.movement2_in?.X ?? (await result())?.anchorMovement?.movement1_in?.X).toBe(-0.5);
 });

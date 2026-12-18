@@ -3,6 +3,7 @@ import { rowClick, selectResult } from './view/meshInteraction.js';
 import React from 'react';
 import { useAnalysisStore } from './AnalysisStore';
 import { FLANGE_BASES } from './model/flangeCheck.js';
+import { useSolveModeView } from './methods/useSolveModeView.js';
 import { GASKET_LABELS, GASKET_TYPES } from './flanges/gasketSeating.js';
 
 const num = (v, d = 1) => (Number.isFinite(v) ? v.toFixed(d) : '—');
@@ -32,13 +33,15 @@ export default function FlangeCheckTable() {
   const result = useAnalysisStore((s) => s.flangeChecks);
   const settings = useAnalysisStore((s) => s.flangeCheck);
   const edit = useAnalysisStore((s) => s.setFlangeCheck);
+  const mode = useSolveModeView();
   if (!result) return null;
   const per = settings.perFlange || {};
   return (
     <div data-testid="3d-simplified-flange-table" className="space-y-1 text-[11px]">
       <div className="flex flex-wrap items-center gap-2">
         <span className="font-semibold text-slate-300">Flange check</span>
-        <select data-testid="3d-simplified-flange-basis" className="ws-select py-0.5 px-1 text-[11px]" value={settings.basis} onChange={(e) => edit({ basis: e.target.value })}>
+        {!mode.custom && <span data-testid="3d-simplified-flange-basis-mode">{FLANGE_BASES.find((b) => b.id === settings.basis)?.label} <span className="text-slate-400">(set by {mode.label})</span></span>}
+        <select data-testid="3d-simplified-flange-basis" className={`ws-select py-0.5 px-1 text-[11px] ${mode.custom ? '' : 'hidden'}`} value={settings.basis} onChange={(e) => edit({ basis: e.target.value })}>
           {FLANGE_BASES.map((b) => <option key={b.id} value={b.id} title={b.note}>{b.label}</option>)}
         </select>
         <label className="flex items-center gap-1 text-slate-400">Gasket

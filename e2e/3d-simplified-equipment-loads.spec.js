@@ -7,7 +7,7 @@ test('Equipment Loads uses the active PCD case and survives saving and reopening
   await page.goto('/Simplified_Analysis/');
   await page.getByTestId('nav-tab-3d-analysis').click();
   await chooseCalcSample(page, 'l-bend');
-  await expect(page.getByTestId('3d-simplified-beam-element-fea')).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByTestId('3d-simplified-solve-mode')).toHaveValue('FULL');
   await page.getByTestId('3d-simplified-results-drawer-toggle').click();
   await page.getByTestId('3d-simplified-results-tab-equipment').click();
 

@@ -31,7 +31,8 @@ import { DEFAULT_LOAD_CASES, applyLoadCaseEdit } from './model/loadCases.js';
 import { DEFAULT_CODE_BASIS, normalizeCodeBasis } from './model/codeAllowables.js';
 import { DEFAULT_FLANGE_CHECK, applyFlangeEdit } from './model/flangeCheck.js';
 import { normalizeEquipmentConfig } from './model/equipmentConfig.js';
-import { BEAM_ELEMENT_FEA_SETTINGS, usesBeamElementFEA } from './model/solverWorkflow.js';
+import { BEAM_ELEMENT_FEA_SETTINGS } from './model/solverWorkflow.js';
+import { solveModeOf, solveModePatch } from './methods/solveModes.js';
 import { DEFAULT_MODES, normalizeModes } from './model/modesSettings.js';
 import { startModes,cancelModesRun } from './store/runModes.js';
 import { resolvePipeDimensions } from '../core/geometry/pipeSchedules.js';
@@ -97,6 +98,7 @@ function buildInitialAnalysisState() {
     includeSIF: true,
     activeSolver: 'GC3D',
     ...BEAM_ELEMENT_FEA_SETTINGS,
+    solveModeCustom: false, // UI only: Custom picked while the methods still match a mode (methods/solveModes.js)
     expansionRule: 'ANCHOR_NET', // owner, 2026-12-07: net between anchors by default; total run stays selectable
     forceConvention: DEFAULT_FORCE_CONVENTION, // owner, 2026-12-07: keep 12EI and 3EI, 12EI by default
     ignoreShortDrops: defaultIgnoreShortDrops(BEAM_ELEMENT_FEA_SETTINGS.calcMethod),
@@ -386,11 +388,15 @@ export const useAnalysisStore = create((set, get) => ({
     if (!CALC_METHODS.some((m) => m.id === method)) return;
     set({ calcMethod: method, ignoreShortDrops: defaultIgnoreShortDrops(method) }); get().runAnalysis();
   },
-  useBeamElementFEA: () => {
+  useBeamElementFEA: () => get().setSolveMode('FULL'),
+  setSolveMode: (id) => {
     const state = get();
-    if (state.compatibility?.mode === 'preview' || usesBeamElementFEA(state)) return;
-    set({ ...BEAM_ELEMENT_FEA_SETTINGS, flangeCheck: { ...state.flangeCheck, basis: 'LOAD_CASES_PCD' } });
-    get().runAnalysis();
+    if (state.compatibility?.mode === 'preview') return;
+    if (id === 'CUSTOM') { set({ solveModeCustom: true }); return; }
+    const patch = solveModePatch(state, id);
+    if (!patch) return;
+    if (solveModeOf(state) === id) { set({ solveModeCustom: false }); return; }
+    set({ ...patch, solveModeCustom: false }); get().runAnalysis();
   },
   convertLegacyGeometry: () => {
     const state = get();

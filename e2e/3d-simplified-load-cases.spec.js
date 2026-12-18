@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { chooseCalcSample, openResultDetail } from './calc3d-viewport-helpers.js';
+import { chooseMethod, chooseSolveMode } from './helpers/solveMode.js';
 
 // Step S6a: Load cases (PCD) with contact and friction runs in a real browser worker.
 // BM-01 [SIMULATED] has rests and guides and none lifts off, so SUS equals the weight.
@@ -10,7 +11,7 @@ test('Load cases (PCD): SUS support loads, case table, OPE states [SIMULATED]', 
 
   const method = page.getByTestId('3d-simplified-support-load-method');
   await expect(method.locator('optgroup[label="Solver"] option[value="LOAD_CASES_PCD"]')).toHaveCount(1);
-  await method.selectOption('LOAD_CASES_PCD');
+  await chooseMethod(page, '3d-simplified-support-load-method', 'LOAD_CASES_PCD');
   await openResultDetail(page, 'Support Reactions');
   await expect(page.getByTestId('3d-simplified-support-load-running')).toHaveCount(0, { timeout: 20000 });
   const loads = await page.evaluate(() => window.useAppStore.getState().activeReportContext.result.supportLoads);
@@ -33,7 +34,7 @@ test('Beam-element FEA replaces the displayed case results when a restraint chan
   await page.goto('/Simplified_Analysis/');
   await page.getByTestId('nav-tab-3d-analysis').click();
   await chooseCalcSample(page, 'l-bend');
-  await page.getByTestId('3d-simplified-beam-element-fea').click();
+  await chooseSolveMode(page, 'FULL');
   await page.getByTestId('3d-simplified-browser-row-node-B').click();
   await page.getByTestId('3d-simplified-support-type').selectOption('rest');
   const toggle = page.getByTestId('3d-simplified-results-drawer-toggle');
@@ -114,14 +115,14 @@ test('Nozzle loads from Load cases (PCD) OPE match Frame (PCD) on an anchors-onl
   await page.getByTestId('3d-simplified-nozzle-vesselOD_in').fill('96');
   await page.getByTestId('3d-simplified-nozzle-vesselThk_in').fill('0.75');
   const nozzle = page.getByTestId('3d-simplified-nozzle-result');
-  await page.getByTestId('3d-simplified-nozzle-load-basis').selectOption('FRAME_PCD');
+  await chooseMethod(page, '3d-simplified-nozzle-load-basis', 'FRAME_PCD');
   await expect(nozzle).toHaveAttribute('data-basis', 'FRAME_PCD_OPERATING', { timeout: 15000 });
   const frame = (await result()).nozzleChecks[0].loads.signed.F_N;
   // Frame (PCD) draws corners sharp, so Load cases (PCD) is compared with Sharp corners (S6c).
   await page.getByRole('button', { name: 'Params' }).click();
   await page.getByTestId('3d-simplified-case-elbows').selectOption('CHORDS');
 
-  await page.getByTestId('3d-simplified-nozzle-load-basis').selectOption('LOAD_CASES_PCD');
+  await chooseMethod(page, '3d-simplified-nozzle-load-basis', 'LOAD_CASES_PCD');
   await expect(nozzle).toHaveAttribute('data-basis', 'LOAD_CASES_PCD_OPE', { timeout: 15000 });
   const cases = (await result()).nozzleChecks[0].loads.signed.F_N;
   for (const a of ['X', 'Y', 'Z']) expect(Math.abs(cases[a] - frame[a]), a).toBeLessThan(0.01);
@@ -133,7 +134,7 @@ test('Code stress: ratios appear once the allowables have a source [SIMULATED]',
   await page.goto('/Simplified_Analysis/');
   await page.getByTestId('nav-tab-3d-analysis').click();
   await chooseCalcSample(page, 'bm01');
-  await page.getByTestId('3d-simplified-support-load-method').selectOption('LOAD_CASES_PCD');
+  await chooseMethod(page, '3d-simplified-support-load-method', 'LOAD_CASES_PCD');
   await openResultDetail(page, 'Nodal Stress Summary');
   await expect(page.getByTestId('3d-simplified-code-table')).toBeVisible({ timeout: 20000 });
   // While a run is going the rows show as running, with no cases yet.
