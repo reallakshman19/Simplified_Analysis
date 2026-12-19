@@ -11,6 +11,7 @@ import {makeNativeSketch} from './adapters/nativeSketchFile.js';
 import {buildSketchAnalysisInput} from './adapters/sketchAnalysisInput.js';
 import { useExtendedStore } from '../calc-extended/store/useExtendedStore';
 export const SketcherToolbar = () => {
+    const showSupportSymbols = useSketchStore(s => s.showSupportSymbols);
     const {
     activeTool,
     setActiveTool,
@@ -165,6 +166,11 @@ export const SketcherToolbar = () => {
                     <button type="button" title="Toggle Length Labels" className={`ws-btn ws-btn-sm justify-start px-2 ${useSketchStore(s => s.showLengthLabels) ? 'ws-btn-primary' : ''}`} onClick={() => useSketchStore.getState().toggleLengthLabels()}>
                         {useSketchStore(s => s.showLengthLabels) ? <Eye size={12} /> : <EyeOff size={12} className="text-slate-400" />}
                         <span>Lengths</span>
+                    </button>
+
+                    <button type="button" title="Toggle support symbols" data-testid="sketcher-support-symbols" aria-pressed={showSupportSymbols} className={`ws-btn ws-btn-sm justify-start px-2 ${showSupportSymbols ? 'ws-btn-primary' : ''}`} onClick={() => useSketchStore.getState().toggleSupportSymbols()}>
+                        {showSupportSymbols ? <Eye size={12} /> : <EyeOff size={12} className="text-slate-400" />}
+                        <span>Supports</span>
                     </button>
                 </div>
 

@@ -2,6 +2,7 @@ import {coverageMessage} from '../advanced/windCoverage.js';
 import {convertDisplay} from '../advanced/units.js';
 import {segmentsAt} from '../advanced/modelIndex.js';
 import {odMm} from './vectorMath.js';
+import {supportKind} from '../model/supportPresets.js';
 export const validMove=d=>d&&['dx_mm','dy_mm','dz_mm'].every(k=>Number.isFinite(d[k]));
 export const magnitude=d=>validMove(d)?Math.hypot(d.dx_mm,d.dy_mm,d.dz_mm):null;
 export function resultCases(supportLoads,codeStress){
@@ -44,5 +45,5 @@ export function legendFor({colorMode,calcMethod,codeStress,legResults=[],maxMove
   if(colorMode==='stress'){const code=calcMethod==='CODE_PCD';return {title:code?'B31.3 code stress':'Per-leg stress',items:['< 0.5','0.5–< 1.0','≥ 1.0'].map((label,i)=>({label,color:STRESS_COLORS[i]})).concat({color:'#475569',label:'No ratio'}),note:code?(codeStress?.status==='running'?'Running':codeStress?.status==='failed'?'Solve failed':!codeStress?'Not run':(coverageMessage(codeStress?.windCoverage)||'Grey: no ratio or allowable source')):'Ratio = Sb / Sa'};}
   const types=[...new Set(segments.map(s=>s.rigid?'RIGID':s.compType??'PIPE'))];return {title:'Component type',items:types.map(t=>({label:t,color:TYPE_COLORS[t]??TYPE_COLORS.PIPE}))};
 }
-export function nodeRadius(id,node,segments){const od=segmentsAt(segments,id).map(odMm).filter(x=>Number.isFinite(x)&&x>0);if(!od.length)return null;return Math.max(15,Math.max(...od)*(['free','node'].includes(node.type)&&!node.supportType?.trim()?0.35:0.6));}
+export function nodeRadius(id,node,segments){const od=segmentsAt(segments,id).map(odMm).filter(x=>Number.isFinite(x)&&x>0);if(!od.length)return null;return Math.max(15,Math.max(...od)*(['free','node'].includes(node.type)&&!node.supportType?.trim()?0.35:supportKind(node.supportType||node.type)?0.53:0.6));}
 export const labelVisible=(mode,count,support,active)=>active||(mode==='auto'?(count<=60||support):mode==='all'||(mode==='supports'&&support));

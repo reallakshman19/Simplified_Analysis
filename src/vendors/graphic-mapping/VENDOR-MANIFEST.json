@@ -1,0 +1,26 @@
+{
+  "package": "graphic-mapping",
+  "protocol": "GraphicMappingProtocol.v1",
+  "upstreamRepo": "reallakshman19/3DMarkupTool",
+  "upstreamPath": "src/graphic-mapping",
+  "upstreamArchive": {
+    "name": "docs/graphic-mapping-protocol-kit.zip",
+    "sha256": "fd9d4126ab19292f46b6808827daf2ee55d395b8a1b9d941fd37927da988f28e",
+    "date": "2026-12-19"
+  },
+  "fileHashes": {
+    "components.js": "1d5633c80085fc307f89bba6bbfbc2a898afda0b2c86f5b506ab4774b128a4ee",
+    "docs/SUPPORT_GRAPHIC_ADAPTER_BASIS.txt": "0b2508cec22fc408ce13d7a659f2d075182631932503421b209e132c8a761d22",
+    "docs/SVG_THREE_RVM_PLATFORM_ADAPTERS_BASIS.txt": "f727ff37ec6501074f4dc76c6732488e6463cbfb6fe5f4396b9fc318d4e44afa",
+    "docs/VALVE_FLANGE_FITTING_ADAPTER_BASIS.txt": "c6739f49292c2cca163ac51c23789a019b2ee5ced51cd6a5e080f6cbf9164a3d",
+    "docs/graphic-mapping-protocol.md": "bda1debbcdd8c55242ede98341b23b348f301b488392c961725225a6b01d2bbe",
+    "index.js": "d54041ed7027d60419f4ac788e9324e3b2c44cd2f80dc35ba21ab11754c00664",
+    "math.js": "970a83f8124e3f43d5a99f0b2054b99209a61810d4fd89089bc71341ecc88a89",
+    "model-bridge.js": "b8a4f4d7f2e782ffef9c1e5f74ab15d5c22de7a96350ac3c9d8c5e7c283e782b",
+    "rvm-adapter.js": "e9887982a57cb46e7c05ebc3575e1a9a3b45ab3726e41f612ccea1fa06f61b9a",
+    "supports.js": "5d7bd2e32862bd47da624f9c9f19266c53a0e425d40bd31ecd08dcdbd41c28ab",
+    "svg-adapter.js": "2a9c3b9fb597ec8ac95bfd3bdedaebea3d56e1a171ba97b0dc783735c0eb6b02",
+    "three-adapter.js": "b6171b99683ab6ed313286336776f47589db438a30e52a05af9285be36e32551"
+  },
+  "treeSha256": "93e1228416ace829a33da7c868c8d5e09681bfcd8dd5157c16a750d3a662fb0b"
+}

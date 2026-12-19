@@ -14,7 +14,7 @@ test('BM01 glyphs and selection', async ({ page }) => {
     const next = await canvas(page).evaluate(surface => {
       const bounds = surface.getBoundingClientRect();
       for (const support of window.__SIMPLIFIED_ANALYSIS_VIEW__.supports()) {
-        if (support.kind !== 'rest' || !support.parts.some(part => part.type === 'plate')) continue;
+        if (support.kind !== 'rest' || support.families[0] !== 'REST') continue;
         const [x, y] = support.screen;
         const point = { node: support.node, x: bounds.left + x, y: bounds.top + y };
         if (document.elementFromPoint(point.x, point.y) === surface) return point;
