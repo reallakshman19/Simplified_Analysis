@@ -3,7 +3,8 @@ import {Html} from '@react-three/drei';
 import {Quaternion,Vector3} from 'three';
 import {sourceRestraintGlyphs} from '../core/geometry/adapters/sourceRestraintGlyphs.js';
 
-const colors={REST:'#4ade80',GUIDE:'#67e8f9',LINESTOP:'#f8ce67',LIMITSTOP:'#f8ce67'};
+// Colours of GraphicMappingProtocol.v1; a direction the source does not give is flagged, never guessed.
+const colors={REST:'#f8c34a',GUIDE:'#18d5c0',LINESTOP:'#f2a93b',LIMITSTOP:'#f2a93b',HOLDDOWN:'#f05ab9'};
 const labels={REST:'Rest',GUIDE:'Guide',LINESTOP:'Line Stop',LIMITSTOP:'Line Stop'};
 
 function Arrow({dir,size,clearance,color}) {
@@ -29,7 +30,7 @@ export function SourceRestraintGlyph({id,nodes,segments,verticalAxis}) {
     </group>))}
     <Html position={[0,0,clearance+size*.6]} center zIndexRange={[7,1]} style={{pointerEvents:'none'}}>
       <div aria-label="Selected source restraints" className="rounded border border-sky-600 bg-slate-950/95 px-2 py-1 text-xs text-white whitespace-nowrap">
-        {items.map(item=><div key={item.id} data-direction-known={Boolean(item.dir||item.dirs)}>{item.tag} · {labels[item.kind]??item.kind} · source{item.problem?' · not understood: '+item.problem:!item.dir&&!item.dirs?' · direction not shown':''}</div>)}
+        {items.map(item=>{const known=Boolean(item.dir||item.dirs);return <div key={item.id} data-direction-known={known} className={known?undefined:'text-[#ff8c73]'}>{!known&&'⚠ '}{item.tag} · {labels[item.kind]??item.kind} · source{item.problem?' · not understood: '+item.problem:known?'':' · direction not shown'}</div>;})}
       </div>
     </Html>
   </group>;

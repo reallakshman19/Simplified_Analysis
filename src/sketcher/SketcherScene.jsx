@@ -6,6 +6,9 @@ import { BatchedSketchGeometry } from './viewport/BatchedSketchGeometry';
 import { useWorkingPlaneExtent } from './viewport/useWorkingPlaneExtent';
 import {scopedGraph} from './modelBranchIndex.js';
 import {connectionIndex} from './commands/connectionIndex.js';
+import {ProtocolSymbol} from '../components/ProtocolSymbol.jsx';
+import {teeSymbol} from '../core/graphics/componentSymbol.js';
+import {useAppStore} from '../store/appStore.js';
 export const InteractivePlane = ({ isAltHeld }) => {
     const workingPlane = useSketchStore(s=>s.workingPlane);
     const setDraftingState = useSketchStore(s=>s.setDraftingState);
@@ -175,7 +178,7 @@ export const GraphRenderer = React.memo(function GraphRenderer({ is3D, editable 
 
 const LegacyNodeFittings=React.memo(function LegacyNodeFittings({nodes,allNodes,allSegments,is3D}){
  const fittingNodes=useMemo(()=>Object.entries(nodes).filter(([,n])=>(n.type==='elbow'||n.type==='tee')&&!n.meta?.catalogueTeeGroup),[nodes]);
- const gridSize=useSketchStore(s=>s.gridSize);
+ const gridSize=useSketchStore(s=>s.gridSize),verticalAxis=useAppStore(s=>s.projectFrame.upAxis);
  const selectedNodeId=useSketchStore(s=>{const id=s.selectedNodeId,n=nodes[id];return n&&(n.type==='elbow'||n.type==='tee')?id:null;});
  if(!fittingNodes.length)return null;
  return <group>
@@ -210,6 +213,16 @@ const LegacyNodeFittings=React.memo(function LegacyNodeFittings({nodes,allNodes,
                             isSelected={isNodeSel}
                         />
                     );
+                }
+
+                if (node.type === 'tee' && is3D && conns.length === 3 && known.length === 3) {
+                    const legs = conns.map(({ seg, isStart }, i) => {
+                        const far = allNodes[isStart ? seg.endNode : seg.startNode]?.pos;
+                        const v = far && far.map((x, k) => x - nodePos[k]), length_mm = v ? Math.hypot(...v) : 0;
+                        return { dir: length_mm > 0 ? v.map(x => x / length_mm) : null, od_mm: connectedBores[i], length_mm };
+                    });
+                    const symbol = teeSymbol({ id, legs, verticalAxis });
+                    if (symbol) return <ProtocolSymbol key={`tee-${id}`} items={symbol} position={nodePos} color={isNodeSel ? '#f59e0b' : null} raycast={() => {}} />;
                 }
 
                 if (node.type === 'tee' && dirs.length >= 3) {

@@ -12,7 +12,7 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), '../src/vendors');
 const folders = readdirSync(ROOT).filter((name) => statSync(join(ROOT, name)).isDirectory()).sort();
 
 test('the vendor folders are the ones expected', () => {
-  assert.deepEqual(folders, ['accdb-reader', 'loadcalc-empirical-span', 'loadcalc-master-data', 'pcd', 'uxml-axes']);
+  assert.deepEqual(folders, ['accdb-reader', 'graphic-mapping', 'loadcalc-empirical-span', 'loadcalc-master-data', 'pcd', 'uxml-axes']);
 });
 
 for (const name of folders) {

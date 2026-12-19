@@ -5,6 +5,8 @@ import { resolveEffectivePipeSection } from '../core/solvers/gc3d/GC3DCalcEngine
 import Field from './InspectorField.jsx';
 import SegmentEndOffset from './SegmentEndOffset.jsx';
 import SegmentSectionInfo from './SegmentSectionInfo.jsx';
+import { segmentSymbol } from './model/segmentSymbol.js';
+import { symbolSizesNote } from '../core/graphics/componentSymbol.js';
 
 /** The selected segment(s): material, pipe size, end-node offset, section properties, SIF. Split out of ComponentPanel.jsx (S4a). */
 export default function SegmentInspector() {
@@ -14,6 +16,8 @@ export default function SegmentInspector() {
   const updateSegmentProperty = useAnalysisStore((s) => s.updateSegmentProperty);
   const clearSelection = useAnalysisStore((s) => s.clearSelection);
   const globalParams = useAnalysisStore((s) => s.params);
+  const nodes = useAnalysisStore((s) => s.nodes);
+  const verticalAxis = useAnalysisStore((s) => s.verticalAxis);
 
   const firstSegId = Array.from(selectedSegmentIds)[0];
   const firstSeg = segments.find((s) => s.id === firstSegId);
@@ -31,6 +35,7 @@ export default function SegmentInspector() {
   };
 
   const effective = resolveEffectivePipeSection(firstSeg, globalParams);
+  const drawn = symbolSizesNote(segmentSymbol(firstSeg, nodes[firstSeg.startNode]?.pos, nodes[firstSeg.endNode]?.pos, segments, verticalAxis));
 
   return (
     <div className="ws-card" data-testid="3d-simplified-properties-panel">
@@ -67,6 +72,7 @@ export default function SegmentInspector() {
               </div>
             </div>
             <Field label="Length" value={firstSeg.length_in?.toFixed(1)} unit="in" />
+            {drawn && <p data-testid="3d-simplified-symbol-sizes" className="m-0 text-[11px] text-slate-400">Picture only: {drawn}.</p>}
             {Number.isFinite(firstSeg.operating?.temperature_C) &&
               <Field label="Operating temperature override" value={firstSeg.operating.temperature_C} unit="°C" />}
             {Number.isFinite(firstSeg.operating?.pressure_barg) &&

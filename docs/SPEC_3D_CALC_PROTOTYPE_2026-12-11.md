@@ -478,6 +478,9 @@ E2E:
 
 ### WP4: Support symbols that read like a pipe-stress tool
 
+> Superseded 2026-12-19: the symbols now follow `docs/GRAPHIC_MAPPING.md`.
+
+
 Fixes D8. Size M. Needs WP1.
 
 **Files**
