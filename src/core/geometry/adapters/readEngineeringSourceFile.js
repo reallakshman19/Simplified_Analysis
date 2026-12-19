@@ -3,6 +3,8 @@ import {sourceOrientation} from '../projectFrame.js';
 export const isAccdbFile = name => /\.accdb$/iu.test(name);
 export const localAccdbAvailable = () => ['localhost','127.0.0.1','[::1]'].includes(globalThis.location?.hostname);
 
+export const accdbNotes = conversion => conversion?.notes?.length?' '+conversion.notes.join(' '):'';
+
 // The ACCDB projections are written to UXML with a declared physical Z-up basis. Use that same basis
 // for geometry and all global restraint vectors, independent of the project preference.
 export function accdbProjectionOrientation(verticalAxis,requested) {
@@ -16,8 +18,25 @@ export async function readEngineeringSourceFile(file) {
     const {sourceFormatForFile}=await import('./prepareSourceImport.js');
     return {format:sourceFormatForFile(file.name),payload:await file.text()};
   }
-  if(!localAccdbAvailable())throw Error('Convert the supported ACCDB locally, then import its UXML here.');
-  return readLocalAccdb(file);
+  return convertAccdb(file);
+}
+
+/**
+ * Any CAESAR II model database to UXML, on this device. A local preview set up for the BM4_L / BM3 benchmarks
+ * converts those two with its checked benchmark converter; every other file, anywhere, uses accdbToUxml.js.
+ */
+export async function convertAccdb(file){
+  let failed=null;
+  if(localAccdbAvailable()){
+    const checked=await readLocalAccdb(file).catch(error=>{failed=error.message;return null;});
+    if(checked)return checked;
+    // Not set up, or not one of the two benchmark files: the normal case.
+    if(/^Set SA_|conversion is (?:not configured|unavailable)|does not match/u.test(failed))failed=null;
+  }
+  const {accdbToUxml}=await import('./accdbToUxml.js');
+  const {uxml,summary}=await accdbToUxml(new Uint8Array(await file.arrayBuffer()),file.name);
+  if(failed)summary.notes.push('The local benchmark converter did not take this file ('+failed+'); the general converter was used.');
+  return {format:'uxml',payload:uxml,conversion:summary};
 }
 
 export function readReviewedAccdbCase({accdb,report,profile},mechanicsVariant){

@@ -45,6 +45,8 @@ test('two explicitly declared orientations have the same analytical coordinates;
   assert.throws(()=>prepareSourceImport('pcf',pc(1,2,3),{verticalAxis:'X',orientation:frame}),/changed/);
 });
 
+// The export always states its axes (uxml-axes/1); everything else in the file must stay as it was.
+const body=text=>text.replace(/\r?\n {2}<Header data="[^"]*"\/>/u,'');
 test('BM1 restraint vectors rotate, while original rows and UXML coordinates stay in source axes',()=>{
   const source=prepareSourceImport('uxml',raw,{verticalAxis:'Y',orientation:sourceOrientation('Z','Y')});
   const record=source.sourceModel.records.find(r=>r.id==='S80');
@@ -53,11 +55,11 @@ test('BM1 restraint vectors rotate, while original rows and UXML coordinates sta
   assert.equal(record.restraintEvidence.rows[0].direction,'Z');
   assert.equal(n.meta.uxmlSupportRecords[0].rows[0].direction,'Y');
   assert.deepEqual(sourceRestraintGlyphs(id,n,source.nodes,source.segments,'Y').items[0].dir,[0,1,0]);
-  assert.equal(exportEditedUxml(source).text,raw);
+  assert.equal(body(exportEditedUxml(source).text),raw);
   n.pos[2]=-10857.406738;
   const written=exportEditedUxml(source);
   assert.equal(written.changedAnchors,3);
-  assert.equal(written.text,raw.replaceAll('&quot;y&quot;:10732.406738','&quot;y&quot;:10857.406738'));
+  assert.equal(body(written.text),raw.replaceAll('&quot;y&quot;:10732.406738','&quot;y&quot;:10857.406738'));
   assert.equal(prepareSourceImport('uxml',written.text).nodes[id].pos[1],10857.406738);
 });
 

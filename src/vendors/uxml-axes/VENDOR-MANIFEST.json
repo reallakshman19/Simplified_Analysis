@@ -1,0 +1,16 @@
+{
+  "package": "uxml-axes",
+  "protocol": "uxml-axes/1",
+  "upstreamArchive": {
+    "name": "uxml-schema.zip",
+    "sha256": "08223bb9c68e976ad583f172c88dc227fc2a6d11b4f2dc3669d2bf4d12e4d539",
+    "date": "2026-12-19"
+  },
+  "fileHashes": {
+    "uxml-axes-1.schema.json": "7059c2d8e1ac78180324bbf64033bacbe93f008d5e6c5701407d6b901c807c13",
+    "uxml-axes.cases.json": "b3401ce11869835710706a2e3c611ed9409697a53a93722ae2e222f42c8e62a9",
+    "uxml-axes.mjs": "37aafc844b675ad9a2bbea5722d60d6feda78e9148ef6f3ecb7c6b27acc5368c",
+    "uxml-axes.test.mjs": "a6744844ac8a9fc041453555ac28fefaf981a6e812a60183d7df2eab8021114a"
+  },
+  "treeSha256": "4fe65f57877d5c737adacdc17452df5fbfacc2bf7ace4791b288702f7bc2670a"
+}

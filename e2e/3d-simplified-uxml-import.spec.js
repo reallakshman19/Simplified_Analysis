@@ -7,7 +7,7 @@ test('Import UXML: drafted Z-route with anchors, rest and guide becomes the 3D C
   await page.getByTestId('nav-tab-3d-analysis').click();
   await page.getByTestId('3d-simplified-import-uxml-input').setInputFiles(path.resolve('tests/fixtures/uxml/glb-pcf-route-z.uxml'));
   // G1 declares two source functions (rest and guide) at one station.
-  await expect(page.getByText('Imported glb-pcf-route-z.uxml: 5 pieces, 6 nodes, 4 solver supports, 5 declared source restraint rows.', { exact: true })).toBeVisible({ timeout: 20000 });
+  await expect(page.getByText('Imported glb-pcf-route-z.uxml: 5 pieces, 6 nodes, 4 solver supports, 5 declared source restraint rows. AXES_NOT_STATED: this UXML does not say which way is up; it was read as Z up.', { exact: true })).toBeVisible({ timeout: 20000 });
   for (const report of ['markdown', 'json']) {
     const output = page.getByTestId('3d-simplified-report-' + report);
     await expect(output).toBeVisible();

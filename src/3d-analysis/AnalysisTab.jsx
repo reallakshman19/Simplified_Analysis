@@ -2,7 +2,8 @@ import {Bm3ProjectionParams} from './Bm3ProjectionParams.jsx';
 import {acceptBm3Reprojection} from './model/bm3ReviewedProjection.js';
 import { Bm3BendParams, Bm3SourceCasePanel } from './Bm3SourceCasePanel.jsx';
 import {reviewFrameMismatch} from './store/analysisInputSnapshot.js';
-import {accdbProjectionOrientation,isAccdbFile,localAccdbAvailable,readEngineeringSourceFile,readReviewedAccdbCase} from '../core/geometry/adapters/readEngineeringSourceFile.js';
+import {AccdbToUxmlButton} from '../components/AccdbToUxmlButton.jsx';
+import {accdbNotes,accdbProjectionOrientation,isAccdbFile,localAccdbAvailable,readEngineeringSourceFile,readReviewedAccdbCase} from '../core/geometry/adapters/readEngineeringSourceFile.js';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import {
@@ -291,9 +292,9 @@ export const AnalysisTab = () => {
     const details=format==='staged'
       ? formatStagedSupportCounts(source.summary.supportRecognition)+'. Source types are shown in Model Browser; solver restraints are not automatically assigned.'
       : format==='uxml'
-        ? source.segments.length+' pieces, '+Object.keys(source.nodes).length+' nodes, '+source.summary.supports+' solver supports, '+sourceRows+' declared source restraint rows.'
+        ? source.segments.length+' pieces, '+Object.keys(source.nodes).length+' nodes, '+source.summary.supports+' solver supports, '+sourceRows+' declared source restraint rows.'+(source.sourceModel.axes?.warning?' '+source.sourceModel.axes.warning:'')
         : source.segments.length+' PCF pieces. Source support tags are not solver restraints.';
-    setProjectMessage({error:false,text:conversion?'Converted ACCDB to UXML: '+details+' Review source restraint assignments before solving.':'Imported '+file.name+': '+details});
+    setProjectMessage({error:false,text:conversion?'Converted ACCDB to UXML: '+details+' Review source restraint assignments before solving.'+accdbNotes(conversion):'Imported '+file.name+': '+details});
   };
   const reprojectReviewedCase=async(request)=>{
     if(reprojectionBusy||!bm3SourceJob?.project.sustainedReplay||!bm3Upload.files)return;
@@ -330,7 +331,7 @@ export const AnalysisTab = () => {
     if(!file)return;
     const token=++loadTicket.current,initial=useAnalysisStore.getState(),orientation=useAppStore.getState().nextSourceOrientation;
     try{
-      if(isAccdbFile(file.name))setProjectMessage({error:false,text:'Converting ACCDB to UXML locally...'});
+      if(isAccdbFile(file.name))setProjectMessage({error:false,text:'Converting ACCDB to UXML on this device...'});
       const {format,payload,conversion}=await readEngineeringSourceFile(file);
       await loadSource(file,format,payload,initial,token,orientation,conversion);
     }catch(error){
@@ -582,16 +583,17 @@ export const AnalysisTab = () => {
             type="button"
             data-testid="3d-simplified-import-uxml"
             onClick={() => uxmlInputRef.current?.click()}
-            title={localAccdb?'Import PCF, UXML, or a supported ACCDB locally':'Import an engineering PCF or UXML source file'}
+            title="Import an engineering PCF, UXML or CAESAR II ACCDB file"
             className="ws-btn ws-btn-sm"
           >
             <FileInput size={13} aria-hidden="true" />
-            <span>Import PCF / UXML{localAccdb?' / ACCDB':''}</span>
+            <span>Import PCF / UXML / ACCDB</span>
           </button>
+          <AccdbToUxmlButton onMessage={setProjectMessage} />
           <input
             ref={uxmlInputRef}
             type="file"
-            accept={'.pcf,.uxml,.xml,application/xml,text/xml'+(localAccdb?',.accdb':'')}
+            accept=".pcf,.uxml,.xml,application/xml,text/xml,.accdb"
             data-testid="3d-simplified-import-uxml-input"
             onChange={importUxml}
             className="hidden"

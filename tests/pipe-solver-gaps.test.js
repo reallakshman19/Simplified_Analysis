@@ -208,9 +208,11 @@ test('Phase 1: runtime stores, splits, logs, diagnostics, and RVM imports avoid 
   // Solver inputs, output, and saved model state must stay independent of both.
   const reporting = path.normalize('src/reporting/index.js');
   const viewClock = path.normalize('src/3d-analysis/view/viewClock.js');
+  // Decodes a date stored in the database; it does not read the clock.
+  const accdbReader = path.normalize('src/vendors/accdb-reader/accdb-reader.mjs');
   const allowedClockReads = [
     ['Date.now()', []],
-    ['new Date(', [reporting, viewClock]],
+    ['new Date(', [reporting, viewClock, accdbReader]],
     ['performance.now()', [viewClock]],
   ];
   const vendorPrefix = path.normalize('src/vendors/pcd');

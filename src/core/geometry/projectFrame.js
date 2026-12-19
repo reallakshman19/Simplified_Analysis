@@ -54,13 +54,13 @@ function mappedVector(value,orientation){
 function mappedRows(record,orientation){
   return {...record,rows:record.rows.map(row=>{
     const next={...row};
-    const axis=String(row.direction??'').toUpperCase();
+    const [axis,side='']=String(row.direction??'').toUpperCase().split(/(?=[+-]$)/u);
     if(row.reference)next.reference=mappedVector(row.reference,orientation);
     if(row.vector)next.vector=mappedVector(row.vector,orientation);
     if((row.frame==='GLOBAL'||row.frame==null)&&PROJECT_AXES.includes(axis)){
       const direction=mapPoint(axisVector(axis),orientation),i=direction.findIndex(Boolean),v=direction[i];
-      next.direction=PROJECT_AXES[i];
-      if(v<0&&row.unilateral===true){
+      next.direction=PROJECT_AXES[i]+(side&&(v<0?{'+':'-','-':'+'}[side]:side));
+      if(!side&&v<0&&row.unilateral===true){
         const sense=row.sense??row.sign;
         if([1,-1,'1','-1'].includes(sense))next.sense=-Number(sense);
         else if(sense==null&&String(row.kind).toUpperCase()==='REST')next.sense=-1;

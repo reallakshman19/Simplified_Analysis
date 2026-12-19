@@ -1,5 +1,7 @@
 # BM4_L ACCDB projection
 
+Any CAESAR II ACCDB can now be loaded: see `docs/ACCDB_TO_UXML.md`. This page is about the checked BM4_L benchmark conversion only.
+
 BM4_L is the CAESAR II ACCDB fixture with both geometry inputs and CAESAR results. The conversion uses the LFEA ACCDB reader and unit-normalization path. The separate input-only archive preserves source input tables and raw values, including case/load evidence not applied by Sketcher. The CAESAR `OUTPUT_*` tables are for the independent reference, never inputs to the conversion or solve.
 
 The UXML drawing writes **mm, Z up**, with source axes mapped by the proper rotation (X, −Z, Y). Ordinary drawings still use geometric inference. Source-backed drawings may use `ENGINEERING-TOPOLOGY` in every engineering component's raw attributes, as an explicit JSON string:

@@ -24,6 +24,7 @@ const lengthOf = (g, s) => { const a = g.nodes.find((n) => n.id === s.startNodeI
 const at = (g, x, y, z) => g.nodes.find((n) => Math.hypot(n.x - x, n.y - y, n.z - z) < 1e-6);
 const near = (a, b, label, tol = 1e-6) => assert.ok(Math.abs(a - b) <= tol, `${label}: ${a} vs ${b}`);
 
+const NOT_STATED = 'AXES_NOT_STATED: this UXML does not say which way is up; it was read as Z up.';
 test('drafted route: one connected route, corners kept sharp, supports cut the pipe', () => {
   const { geometry: g, notes } = uxmlToCanonical(fixture('glb-pcf-route-z.uxml'));
   assert.equal(g.segments.length, 5);
@@ -36,7 +37,7 @@ test('drafted route: one connected route, corners kept sharp, supports cut the p
   assert.equal(at(g, 6000, 2000, 0).restraint, 'GUIDE');
   assert.equal(at(g, 6000, 4000, 3000).restraint, 'ANCHOR');
   assert.equal(at(g, 6000, 0, 0).restraint, 'FREE');
-  assert.deepEqual(notes, ['2 elbow(s) drawn over a pipe corner: tangent evidence retained separately from the straight route.']);
+  assert.deepEqual(notes, [NOT_STATED, '2 elbow(s) drawn over a pipe corner: tangent evidence retained separately from the straight route.']);
 });
 
 test('PCF-style scene: inline parts, tee branch, elbow legs, line stop, rest gap', () => {
@@ -55,7 +56,7 @@ test('PCF-style scene: inline parts, tee branch, elbow legs, line stop, rest gap
   assert.equal(stop.restraint, 'SUPPORT');
   assert.deepEqual(stop.meta.sketcherSupport.restraint, { x: true }); // the pipe axis
   assert.deepEqual(supportExtras, { [at(g, 1000, 0, 0).id]: { gap_mm: 2 } });
-  assert.deepEqual(notes, []);
+  assert.deepEqual(notes, [NOT_STATED, '1 guide(s) have no rest in the file, but a 3D Calc guide also carries weight: S5. Untick Rest on them in the Sketcher if they should not.']);
   // Everything is one connected piece.
   const adj = new Map(g.nodes.map((n) => [n.id, []]));
   for (const s of g.segments) { adj.get(s.startNodeId).push(s.endNodeId); adj.get(s.endNodeId).push(s.startNodeId); }
@@ -144,17 +145,19 @@ test('LFEA BM1 UXML: ten row-only supports attach, with friction and source IDs 
   assert.deepEqual(result.sourceRestraints.filter(r=>r.rows.some(row=>row.friction===0.3)).map(r=>r.name),['S70','S80']);
 });
 
+// The export always states its axes (uxml-axes/1); everything else in the file must stay as it was.
+const body=text=>text.replace(/\r?\n {2}<Header data="[^"]*"\/>/u,'');
 test('editable UXML: one BM1 canvas wall edit changes only its source component',()=>{
   const rawText=fixture('lfea-bm1-drawing.uxml');
   const before=canonicalGeometryToSketcher(uxmlToCanonical(rawText).geometry);
   const input={...before,sourceModel:{schema:'uxml-source/v1',rawText}};
-  assert.equal(exportEditedUxml(input).text,rawText);
+  assert.equal(body(exportEditedUxml(input).text),rawText);
   const segment=before.segments.find(s=>s.id==='E40-45');
   segment.properties.pipe={wall_mm:10};
   const updated=exportEditedUxml(input);
   assert.equal(updated.changedComponents,1);
   assert.deepEqual(updated.componentChanges,[{sourceId:'E40-45',fields:[{field:'wallThicknessMm',before:9.525,after:10,unit:'mm'}]}]);
-  const a=rawText.split('\n'),b=updated.text.split('\n');
+  const a=rawText.split('\n'),b=body(updated.text).split('\n');
   assert.equal(a.length,b.length);
   const changed=a.flatMap((line,i)=>line===b[i]?[]:[i]);
   assert.equal(changed.length,1);
@@ -203,7 +206,7 @@ test('editable UXML: moving BM1 S80 preserves explicit pipe endpoints, restraint
   const expectedIds=['E70-80:EP2','E80-90:EP1','S80:SUPPORT_POINT'];
   const expectedText=rawText.split('\n').map(line=>expectedIds.some(key=>line.includes('&quot;id&quot;:&quot;'+key+'&quot;'))
     ?line.replace('&quot;y&quot;:10732.406738','&quot;y&quot;:10857.406738'):line).join('\n');
-  assert.equal(result.text,expectedText);
+  assert.equal(body(result.text),expectedText);
   assert.deepEqual(result.anchorChanges.map(a=>a.sourceId).sort(),expectedIds.sort());
   assert.ok(result.anchorChanges.every(a=>JSON.stringify(a.before)===JSON.stringify(from)&&JSON.stringify(a.after)===JSON.stringify(to)));
   const reopened=uxmlToCanonical(result.text);
