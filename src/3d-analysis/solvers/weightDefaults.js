@@ -1,4 +1,5 @@
 import weightRows from '../../vendors/loadcalc-master-data/wtValveweights.json' with { type: 'json' };
+import bolts from '../../core/pcd/pcdFlangeBolts.json' with { type: 'json' };
 import { npsToDn, resolvePipeDimensions } from '../../core/geometry/pipeSchedules.js';
 import { dnFromOd } from '../../core/pcd/pipeCatalog.js';
 import { PCD_FLANGE_WEIGHT_ROWS } from '../../core/pcd/pcdFlangeWeightRows.js';
@@ -12,6 +13,7 @@ export const DEFAULT_WEIGHT_SETTINGS = Object.freeze({
   ratingClass: 150,
   valveType: 'Flanged Gate Valve',
   flangeType: 'Weldneck Flange',
+  addBoltWeights: false,
 });
 
 const MATERIAL_DENSITIES = [
@@ -57,6 +59,25 @@ export function lookupComponentWeight(typeDesc, dn, ratingClass) {
   return { weight_kg: flange ?? row['RF/RTJ KG'], source: flange ? PCD_FLANGE_WEIGHTS : LOADCALC_WEIGHTS, faceToFace_mm: row?.['RF-F/F'] || null, row: row ?? null };
 }
 
+const boltSets = new Map(bolts.rows.map(([dn, rating, count, size, rf, rtj]) => [`${dn}|${rating}`, { count, size, rf, rtj }]));
+/** The bolts and nuts of one flanged joint, from PCD's flange tables; null when it lists none. */
+export function lookupBoltSet(dn, ratingClass, face) {
+  const set = boltSets.get(`${dn}|${Number(ratingClass)}`);
+  if (!set) return null;
+  const rtj = /RTJ|RING/i.test(face || '') && set.rtj > 0;
+  return { weight_kg: rtj ? set.rtj : set.rf, count: set.count, size: set.size, face: rtj ? 'RTJ' : 'RF' };
+}
+
+const typeOf = (seg) => String(seg.type || 'PIPE').toUpperCase();
+/** Flanges bolted to another flange, directly or through a gasket: each carries half of the joint's bolts. */
+function pairedFlanges(segments) {
+  const at = new Map(), ends = (seg) => [seg.startNode, seg.endNode];
+  for (const seg of segments) if (['FLANGE', 'GASKET'].includes(typeOf(seg))) for (const n of ends(seg)) at.set(n, [...(at.get(n) ?? []), seg]);
+  const meets = (seg, node, from) => (at.get(node) ?? []).some((other) => other !== seg && other !== from
+    && (typeOf(other) === 'FLANGE' || (!from && ends(other).some((n) => n !== node && meets(other, n, seg)))));
+  return new Set(segments.filter((seg) => typeOf(seg) === 'FLANGE' && ends(seg).some((n) => meets(seg, n, null))).map((seg) => seg.id));
+}
+
 /** Through-body catalog dimensions and dry mass for inline placement. */
 export function inlineCatalogRows(dn, face) {
   const seen = new Set();
@@ -88,6 +109,7 @@ function fill(target, key, value, record) {
 export function applyWeightDefaults(model = {}, settings = DEFAULT_WEIGHT_SETTINGS) {
   const s = { ...DEFAULT_WEIGHT_SETTINGS, ...settings };
   const defaultsUsed = [], diagnostics = [];
+  const paired = s.addBoltWeights ? pairedFlanges(model.segments || []) : null;
   const segments = (model.segments || []).map((input) => {
     const seg = structuredClone(input);
     seg.pipe ??= {}; seg.contents ??= {}; seg.insulation ??= {}; seg.component ??= {};
@@ -105,7 +127,8 @@ export function applyWeightDefaults(model = {}, settings = DEFAULT_WEIGHT_SETTIN
     else if (seg.pipe.materialDensity_kg_m3 == null) diagnostics.push({ severity: 'warn', code: 'WEIGHT_DEFAULT_MATERIAL_UNKNOWN', message: `Segment ${seg.id}: material "${seg.pipe.material ?? ''}" has no default density. Enter it.`, data: { segmentId: seg.id } });
     fill(seg.contents, 'fluidDensity_kg_m3', s.fluidDensity_kg_m3, () => note('Fluid density', s.fluidDensity_kg_m3, 'kg/m³', s.fluidDensity_kg_m3 === 1000 ? 'assumed water-filled' : 'project default'));
     if (seg.insulation.thickness_mm == null && seg.insulation.density_kg_m3 == null) fill(seg.insulation, 'thickness_mm', 0, () => note('Insulation thickness', 0, 'mm', 'assumed bare (no insulation)'));
-    const type = String(seg.type || 'PIPE').toUpperCase();
+    const type = typeOf(seg);
+    let bareFlange = false;
     if (seg.component.componentWeight_kg == null && (type === 'VALVE' || type === 'FLANGE')) {
       const typeDesc = type === 'VALVE' ? s.valveType : s.flangeType;
       const rating = Number(seg.lineClass?.ratingClass) || s.ratingClass;
@@ -114,12 +137,24 @@ export function applyWeightDefaults(model = {}, settings = DEFAULT_WEIGHT_SETTIN
       if (hit) {
         seg.component.componentWeight_kg = hit.weight_kg;
         seg.component.weightIncludesBody = true;
+        bareFlange = type === 'FLANGE' && hit.source === PCD_FLANGE_WEIGHTS;
         note(`${type === 'VALVE' ? 'Valve' : 'Flange'} weight`, hit.weight_kg, 'kg', `${hit.source}: ${typeDesc}, DN ${dn}, ${ratingNote}`);
       } else {
         diagnostics.push({ severity: 'warn', code: 'WEIGHT_DEFAULT_COMPONENT_NOT_FOUND', message: `Segment ${seg.id}: no ${typeDesc} weight for DN ${dn ?? '?'} class ${rating}. Enter the weight.`, data: { segmentId: seg.id, typeDesc, dn, rating } });
       }
     } else if (seg.component.componentWeight_kg == null && FITTING_TYPES.has(type)) {
       fill(seg.component, 'componentWeight_kg', 0, () => note('Fitting weight', 0, 'kg', 'counted as pipe of the same length'));
+    }
+    // A flange placed from the catalog holds PCD's bare weight too. A weight the user entered, and a
+    // LOADCALC flange weight (which already holds half a bolt set), stay as they are.
+    bareFlange ||= type === 'FLANGE' && seg.propertySource === PCD_FLANGE_WEIGHTS && [...pcdFlangeWeights].some(([key, kg]) => key.endsWith(`|${dn}|${Number(seg.lineClass?.ratingClass)}`) && kg === seg.component.componentWeight_kg);
+    if (paired && bareFlange) {
+      const rating = Number(seg.lineClass?.ratingClass) || s.ratingClass, set = lookupBoltSet(dn, rating, seg.lineClass?.faceType);
+      if (set) {
+        const half = paired.has(seg.id), kg = half ? set.weight_kg / 2 : set.weight_kg;
+        seg.component.componentWeight_kg += kg;
+        note('Bolt weight', Number(kg.toFixed(3)), 'kg', `PCD flange table: ${set.count} bolts ${set.size} in with nuts, DN ${dn}, class ${rating}, ${set.face}; ${half ? 'half the set, the mating flange carries the other half' : 'the full set'}`);
+      } else diagnostics.push({ severity: 'warn', code: 'WEIGHT_DEFAULT_BOLTS_NOT_FOUND', message: `Segment ${seg.id}: PCD lists no bolt weight for DN ${dn} class ${rating}. Its flange weight is without bolts.`, data: { segmentId: seg.id, dn, rating } });
     }
     return seg;
   });

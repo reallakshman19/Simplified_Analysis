@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { solveSupportLoads } from '../src/3d-analysis/solvers/supportLoadMethods.js';
 import fs from 'node:fs';
-import { applyWeightDefaults, DEFAULT_WEIGHT_SETTINGS, inlineCatalogRows, lookupComponentWeight, segmentDn, FLANGE_WEIGHT_TYPES, LOADCALC_WEIGHTS, PCD_FLANGE_WEIGHTS, VALVE_WEIGHT_TYPES } from '../src/3d-analysis/solvers/weightDefaults.js';
+import { applyWeightDefaults, DEFAULT_WEIGHT_SETTINGS, inlineCatalogRows, lookupBoltSet, lookupComponentWeight, segmentDn, FLANGE_WEIGHT_TYPES, LOADCALC_WEIGHTS, PCD_FLANGE_WEIGHTS, VALVE_WEIGHT_TYPES } from '../src/3d-analysis/solvers/weightDefaults.js';
 import { segmentMass } from '../src/3d-analysis/solvers/segmentMass.js';
 
 const on = { ...DEFAULT_WEIGHT_SETTINGS };
@@ -110,4 +110,51 @@ test('S5b: PCD and LOADCALC list the same gate-valve weights, so the valves stay
     near(hit.weight_kg / r.weights.rfRtjKg.value, 1, 0.01, `DN ${r.dn} class ${r.classRating}`); compared += 1;
   }
   assert.equal(compared, 119);
+});
+
+const flange = (id, startNode, endNode, extra = {}) => pipeSeg(id, startNode, endNode, 89, { type: 'FLANGE', lineClass: { ratingClass: 300 }, ...extra });
+const weigh = (segments, more = {}) => {
+  const out = applyWeightDefaults({ segments }, { ...on, addBoltWeights: true, ...more });
+  return { ...out, kg: Object.fromEntries(out.model.segments.map((s) => [s.id, s.component.componentWeight_kg])) };
+};
+
+test('Add bolt weights is off unless chosen, and a joint gets one bolt set however it is drawn', () => {
+  const set = lookupBoltSet(150, 300);
+  assert.deepEqual(set, { weight_kg: 4.86, count: 12, size: '3/4', face: 'RF' });
+  assert.equal(DEFAULT_WEIGHT_SETTINGS.addBoltWeights, false);
+  assert.equal(weigh([flange('F1', 'A', 'B')], { addBoltWeights: false }).kg.F1, 19.1);
+  // Alone, or on a valve: the full set. The valve's own weight does not change.
+  const valve = pipeSeg('V1', 'B', 'C', 403, { type: 'VALVE', lineClass: { ratingClass: 300 } });
+  const onValve = weigh([flange('F1', 'A', 'B'), valve, flange('F2', 'C', 'D')]);
+  near(onValve.kg.F1, 19.1 + 4.86, 1e-9, 'flange on a valve'); near(onValve.kg.F2, 19.1 + 4.86, 1e-9, 'other side'); assert.equal(onValve.kg.V1, 146);
+  // A pair shares one set, with or without a gasket between.
+  const pair = weigh([flange('F1', 'A', 'B'), flange('F2', 'B', 'C')]);
+  near(pair.kg.F1 + pair.kg.F2, 2 * 19.1 + 4.86, 1e-9, 'pair');
+  const gasket = weigh([flange('F1', 'A', 'B'), pipeSeg('G', 'B', 'C', 4, { type: 'GASKET' }), flange('F2', 'C', 'D')]);
+  near(gasket.kg.F1 + gasket.kg.F2, 2 * 19.1 + 4.86, 1e-9, 'pair with a gasket');
+  assert.match(pair.defaultsUsed.find((d) => d.field === 'Bolt weight').source, /12 bolts 3\/4 in with nuts, DN 150, class 300, RF; half the set/u);
+  near(weigh([flange('F1', 'A', 'B', { lineClass: { ratingClass: 300, faceType: 'RTJ' } })]).kg.F1, 19.1 + 5.36, 1e-9, 'ring joint');
+});
+
+test('bolts are added to PCD flange weights only: not to a typed weight, nor to a LOADCALC one', () => {
+  assert.equal(weigh([flange('F1', 'A', 'B', { component: { componentWeight_kg: 25 } })]).kg.F1, 25);
+  const placed = (kg) => flange('F1', 'A', 'B', { propertySource: PCD_FLANGE_WEIGHTS, component: { componentWeight_kg: kg, weightIncludesBody: true } });
+  near(weigh([placed(19.1)]).kg.F1, 19.1 + 4.86, 1e-9, 'placed from the catalog');
+  assert.equal(weigh([placed(30)]).kg.F1, 30);
+  const big = flange('F1', 'A', 'B'); big.pipe.nps = null; big.pipe.dn_mm = 750;
+  const r = weigh([big], { flangeType: 'Blind Flange' });
+  assert.equal(r.kg.F1, lookupComponentWeight('Blind Flange', 750, 300).weight_kg);
+  assert.ok(!r.defaultsUsed.some((d) => d.field === 'Bolt weight'));
+});
+
+test('the PCD bolt sets: a hand check, and LOADCALC flange weights are PCD plus half a set', () => {
+  // NPS 8 class 150: 8 studs 3/4 in x 110 mm (about 0.93 of the bolt diameter over the threads) and 16 nuts of 0.088 kg.
+  const hand = 8 * (Math.PI / 4) * (0.93 * 1.905) ** 2 * 11 * 0.00785 + 16 * 0.088;
+  near(lookupBoltSet(200, 150).weight_kg, hand, 0.12, 'bolt set, kg');
+  const loadcalc = JSON.parse(fs.readFileSync(new URL('../src/vendors/loadcalc-master-data/wtValveweights.json', import.meta.url), 'utf8'));
+  const shares = loadcalc.filter((r) => r.TypeDesc === 'Weldneck Flange' && r.DN >= 80 && r['RF/RTJ KG'] > 0).flatMap((r) => {
+    const hit = lookupComponentWeight(r.TypeDesc, r.DN, r.Rating), set = lookupBoltSet(r.DN, r.Rating);
+    return hit?.source === PCD_FLANGE_WEIGHTS && set ? [(r['RF/RTJ KG'] - hit.weight_kg) / set.weight_kg] : [];
+  }).sort((a, b) => a - b);
+  assert.ok(shares.length >= 70); near(shares[Math.floor(shares.length / 2)], 0.5, 0.02, 'median share of a bolt set');
 });
