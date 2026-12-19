@@ -19,7 +19,7 @@ import { circularSection, interpolateProperty } from '../../core/engineering-dat
  */
 import expansionCoeffs from '../db/expansion_coefficients.json' with { type: 'json' };
 import modulusElasticity from '../db/modulus_elasticity.json' with { type: 'json' };
-import pipeProps from '../db/pipe_properties.json' with { type: 'json' };
+import { PIPE_SECTIONS_IN as pipeProps } from '../../core/pcd/pipeCatalog.js';
 import flangeRatings from '../db/flange_ratings.json' with { type: 'json' };
 import { lookupGasketG, DEFAULT_GASKET } from '../db/gasketTable.js';
 import designStress from '../db/design_stress.json' with { type: 'json' };
@@ -566,7 +566,7 @@ export const runExtendedSolver = (payload) => {
     formulaIds: EXTENDED_FORMULA_IDS,
     unitSystem: { coordinate: 'ft', force: 'lbf', stress: 'psi', moment: 'in-lbf', length: 'in' },
     engineeringDataSource: {
-      pipeSection: { table: 'pipe_properties.json', resolvedNps: pipe.nominal_size, resolvedSchedule: pipe.schedule },
+      pipeSection: { table: 'PipeComponentData pipes.json', resolvedNps: pipe.nominal_size, resolvedSchedule: pipe.schedule },
       thermalExpansion: { table: 'expansion_coefficients.json', resolvedMaterial: expansion.material },
       elasticModulus: { table: 'modulus_elasticity.json', resolvedMaterial: modulus.material },
       ...flangeEngineeringData,

@@ -7,7 +7,7 @@ import { projectDisplayUnit } from '../utils/units';
 // Import JSON DBs
 import expansionCoeffs from '../db/expansion_coefficients.json' with { type: 'json' };
 import modulusElasticity from '../db/modulus_elasticity.json' with { type: 'json' };
-import pipeProps from '../db/pipe_properties.json' with { type: 'json' };
+import { PIPE_SECTIONS_IN as pipeProps } from '../../core/pcd/pipeCatalog.js';
 import flangeRatings from '../db/flange_ratings.json' with { type: 'json' };
 import designStress from '../db/design_stress.json' with { type: 'json' };
 import gasketDimensions from '../db/gasket_dimensions.json' with { type: 'json' };

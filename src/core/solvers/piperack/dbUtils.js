@@ -115,7 +115,7 @@ export const getRackPipeProps = (sizeNps, schedule = '40', options = {}) => {
     };
   }
 
-  const fallback = pipeProps[0] || { nominal_size: size || 1, schedule: scheduleText, OD: size || 1, I: 1, t: 0.1 };
+  const fallback = pipeProps.find((row) => row.nominal_size === 2 && row.schedule === '40') || { nominal_size: size || 1, schedule: scheduleText, OD: size || 1, I: 1, t: 0.1 };
   return {
     ...fallback,
     fallback: true,

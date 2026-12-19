@@ -1,5 +1,5 @@
 import { circularSection, interpolateProperty } from '../../core/engineering-data/screeningProperties.js';
-import pipeProps from '../db/pipe_properties.json' with { type: 'json' };
+import { PIPE_SECTIONS_IN as pipeProps } from '../../core/pcd/pipeCatalog.js';
 import expansionCoeffs from '../db/expansion_coefficients.json' with { type: 'json' };
 import modulusData from '../db/modulus_elasticity.json' with { type: 'json' };
 import { readFiniteNumber } from '../../core/solvers/readFiniteNumber.js';
@@ -515,7 +515,7 @@ export function run2DScreeningSolver({
     formulaIds: s2d.formulaIds || [],
     unitSystem: { coordinate: 'ft', force: 'lbf', stress: 'psi', moment: 'in-lbf', length: 'in' },
     engineeringDataSource: {
-      pipeSection: { table: 'pipe_properties.json', resolvedNps: pipe.nominal_size, resolvedSchedule: pipe.schedule },
+      pipeSection: { table: 'PipeComponentData pipes.json', resolvedNps: pipe.nominal_size, resolvedSchedule: pipe.schedule },
       thermalExpansion: { table: 'expansion_coefficients.json', resolvedMaterial: expansion.material },
       elasticModulus: { table: 'modulus_elasticity.json', resolvedMaterial: modulus.material },
     },

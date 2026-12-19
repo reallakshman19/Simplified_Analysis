@@ -1,5 +1,7 @@
-const source = 'Project screening master DB / ASME B36.10M reference required before final issue';
-const sourceRevision = 'SCREENING-REV-001';
+import { PIPE_CATALOG, PIPE_CATALOG_SOURCE, PIPE_SECTIONS_IN } from '../core/pcd/pipeCatalog.js';
+
+const source = PIPE_CATALOG_SOURCE;
+const sourceRevision = 'SCREENING-REV-002';
 
 function makePipeRow({ nps, schedule, od_in, wall_in, weight_lb_ft = null, note = '' }) {
   const id_in = Number((od_in - 2 * wall_in).toFixed(12));
@@ -23,32 +25,12 @@ function makePipeRow({ nps, schedule, od_in, wall_in, weight_lb_ft = null, note 
   };
 }
 
-const rows = [
-  makePipeRow({ nps: 0.5, schedule: '40', od_in: 0.84, wall_in: 0.109 }),
-  makePipeRow({ nps: 0.75, schedule: '40', od_in: 1.05, wall_in: 0.113 }),
-  makePipeRow({ nps: 1, schedule: '40', od_in: 1.315, wall_in: 0.133 }),
-  makePipeRow({ nps: 1.5, schedule: '40', od_in: 1.9, wall_in: 0.145 }),
-  makePipeRow({ nps: 2, schedule: '40', od_in: 2.375, wall_in: 0.154 }),
-  makePipeRow({ nps: 2, schedule: '80', od_in: 2.375, wall_in: 0.218 }),
-  makePipeRow({ nps: 3, schedule: '40', od_in: 3.5, wall_in: 0.216 }),
-  makePipeRow({ nps: 4, schedule: '40', od_in: 4.5, wall_in: 0.237 }),
-  makePipeRow({ nps: 4, schedule: '80', od_in: 4.5, wall_in: 0.337 }),
-  makePipeRow({ nps: 6, schedule: '40', od_in: 6.625, wall_in: 0.28 }),
-  makePipeRow({ nps: 6, schedule: '80', od_in: 6.625, wall_in: 0.432 }),
-  makePipeRow({ nps: 8, schedule: '40', od_in: 8.625, wall_in: 0.322, weight_lb_ft: 28.55 }),
-  makePipeRow({ nps: 8, schedule: '80', od_in: 8.625, wall_in: 0.5 }),
-  makePipeRow({ nps: 10, schedule: '40', od_in: 10.75, wall_in: 0.365 }),
-  makePipeRow({ nps: 10, schedule: '80', od_in: 10.75, wall_in: 0.5 }),
-  makePipeRow({ nps: 12, schedule: '40', od_in: 12.75, wall_in: 0.406 }),
-  makePipeRow({ nps: 14, schedule: '40', od_in: 14, wall_in: 0.438 }),
-  makePipeRow({ nps: 16, schedule: 'STD', od_in: 16, wall_in: 0.375 }),
-  makePipeRow({ nps: 16, schedule: '40', od_in: 16, wall_in: 0.5, note: 'Screening row retained for legacy benchmark compatibility.' }),
-  makePipeRow({ nps: 18, schedule: 'STD', od_in: 18, wall_in: 0.375 }),
-  makePipeRow({ nps: 20, schedule: 'STD', od_in: 20, wall_in: 0.375 }),
-  makePipeRow({ nps: 24, schedule: 'STD', od_in: 24, wall_in: 0.375 }),
-  makePipeRow({ nps: 30, schedule: 'STD', od_in: 30, wall_in: 0.375 }),
-  makePipeRow({ nps: 36, schedule: 'STD', od_in: 36, wall_in: 0.375 })
-];
+// S5b: the rows come from PCD's pipe catalog (src/core/pcd/pipeCatalog.js). NPS 10 Sch 80 was 0.500 in
+// here, which is the XS wall; Sch 80 is 15.09 mm (0.594 in).
+const rows = PIPE_CATALOG.map((row, i) => makePipeRow({
+  nps: row.nps, schedule: row.schedule, od_in: PIPE_SECTIONS_IN[i].OD, wall_in: PIPE_SECTIONS_IN[i].t,
+  weight_lb_ft: row.weight_kg_per_m === null ? null : row.weight_kg_per_m * 0.67196898,
+}));
 
 export const pipePropertyRows = rows;
 

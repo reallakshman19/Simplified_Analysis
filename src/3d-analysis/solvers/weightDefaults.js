@@ -1,5 +1,6 @@
 import weightRows from '../../vendors/loadcalc-master-data/wtValveweights.json' with { type: 'json' };
-import { ASME_B36_10, npsToDn, resolvePipeDimensions } from '../../core/geometry/pipeSchedules.js';
+import { npsToDn, resolvePipeDimensions } from '../../core/geometry/pipeSchedules.js';
+import { dnFromOd } from '../../core/pcd/pipeCatalog.js';
 
 // Visible defaults for support-load weights. Only a missing (null) value is
 // filled; anything the user entered is kept. Every filled value is listed with
@@ -27,16 +28,14 @@ export function materialDensity(material) {
   return MATERIAL_DENSITIES.find((m) => m.pattern.test(text)) ?? null;
 }
 
-/** DN of a segment from its DN, NPS or outside diameter (B36.10). */
+/** DN of a segment from its DN, NPS or outside diameter (pipe catalog). */
 export function segmentDn(segment) {
   const dn = Number(segment.pipe?.dn_mm);
   if (dn > 0) return dn;
   const fromNps = npsToDn(Number(segment.pipe?.nps));
   if (fromNps) return fromNps;
   const od = Number(segment.pipe?.od_mm);
-  if (!(od > 0)) return null;
-  const hit = Object.entries(ASME_B36_10).find(([, row]) => Math.abs(row.od - od) <= 1.5);
-  return hit ? Number(hit[0]) : null;
+  return od > 0 ? dnFromOd(od) : null;
 }
 
 /** Weight row from the LOADCALC master for a type, DN and rating class (flanged ends). */
@@ -83,8 +82,8 @@ export function applyWeightDefaults(model = {}, settings = DEFAULT_WEIGHT_SETTIN
     if ((seg.pipe.od_mm == null || seg.pipe.wall_mm == null) && dn && seg.pipe.schedule) {
       const dims = resolvePipeDimensions(dn, seg.pipe.schedule);
       if (dims.od && dims.wt) {
-        fill(seg.pipe, 'od_mm', dims.od, () => note('Outside diameter', dims.od, 'mm', `ASME B36.10, DN ${dn} schedule ${seg.pipe.schedule}`));
-        fill(seg.pipe, 'wall_mm', dims.wt, () => note('Wall thickness', dims.wt, 'mm', `ASME B36.10, DN ${dn} schedule ${seg.pipe.schedule}`));
+        fill(seg.pipe, 'od_mm', dims.od, () => note('Outside diameter', dims.od, 'mm', `PCD pipe catalog, DN ${dn} schedule ${seg.pipe.schedule}`));
+        fill(seg.pipe, 'wall_mm', dims.wt, () => note('Wall thickness', dims.wt, 'mm', `PCD pipe catalog, DN ${dn} schedule ${seg.pipe.schedule}`));
       }
     }
     const density = materialDensity(seg.pipe.material);
