@@ -2,10 +2,11 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { solveSupportLoads } from '../src/3d-analysis/solvers/supportLoadMethods.js';
 import fs from 'node:fs';
-import { applyWeightDefaults, DEFAULT_WEIGHT_SETTINGS, inlineCatalogRows, lookupBoltSet, lookupComponentWeight, segmentDn, FLANGE_WEIGHT_TYPES, LOADCALC_WEIGHTS, PCD_BALL_WEIGHTS, PCD_FLANGE_WEIGHTS, PCD_VALVE_WEIGHTS, VALVE_WEIGHT_TYPES } from '../src/3d-analysis/solvers/weightDefaults.js';
+import { applyWeightDefaults, DEFAULT_WEIGHT_SETTINGS, inlineCatalogRows, lookupBoltSet, lookupComponentWeight, segmentDn, FLANGE_WEIGHT_TYPES, LOADCALC_WEIGHTS, PCD_FLANGE_WEIGHTS, PCD_LOADCALC_VALVE_WEIGHTS, PCD_VALVE_WEIGHTS, VALVE_WEIGHT_TYPES } from '../src/3d-analysis/solvers/weightDefaults.js';
 import { segmentMass } from '../src/3d-analysis/solvers/segmentMass.js';
 
 const on = { ...DEFAULT_WEIGHT_SETTINGS };
+const master = JSON.parse(fs.readFileSync(new URL('../src/vendors/loadcalc-master-data/wtValveweights.json', import.meta.url), 'utf8'));
 // As a trainee enters it: size and schedule, material; nothing else.
 const pipeSeg = (id, startNode, endNode, length_mm, extra = {}) => ({
   id, type: 'PIPE', startNode, endNode, length_mm,
@@ -104,21 +105,36 @@ test('valve weights come from PCD, with LOADCALC only where PCD has no row', () 
   assert.deepEqual(at('Flanged Gate Valve', 200, 150), [144, PCD_VALVE_WEIGHTS]);
   assert.deepEqual(at('Flanged Globe Valve', 150, 2500), [770, PCD_VALVE_WEIGHTS]);      // LOADCALC: 990
   assert.deepEqual(at('Lug type Valve', 250, 150), [40, PCD_VALVE_WEIGHTS]);             // LOADCALC: 55
-  assert.equal(at('Flanged Globe Valve', 400, 600)[1], LOADCALC_WEIGHTS);                // PCD has no globe valve this large
   assert.equal(lookupComponentWeight('Flanged Gate Valve', 151, 150), null);
-  // These LOADCALC rows give the size as NPS only.
-  assert.deepEqual(at('Instrument-ESDV/UZV', 450, 300), [2949, LOADCALC_WEIGHTS]);
-  assert.deepEqual(at('Instrument-XCV', 150, 600), [407, LOADCALC_WEIGHTS]);
-  assert.deepEqual(at('Triple Offset Flanged Butterfly valve', 80, 150), [30, LOADCALC_WEIGHTS]);
+  // Weights PCD took from LOADCALC.
+  assert.deepEqual(at('Flanged Globe Valve', 400, 600), [2074, PCD_LOADCALC_VALVE_WEIGHTS]);
+  assert.deepEqual(at('Instrument-ESDV/UZV', 450, 300), [2949, PCD_LOADCALC_VALVE_WEIGHTS]);
+  assert.deepEqual(at('Instrument-XCV', 150, 600), [407, PCD_LOADCALC_VALVE_WEIGHTS]);
+  assert.deepEqual(at('Triple Offset Flanged Butterfly valve', 80, 150), [30, PCD_LOADCALC_VALVE_WEIGHTS]);
+  // LOADCALC's NPS column has 1 1/4 and 1 1/2 the wrong way round; PCD has them right.
+  assert.deepEqual([32, 40].map((dn) => at('Instrument-ESDV/UZV', dn, 150)[0]), [22, 28]);
+  // The only valve weights still taken from LOADCALC: PCD lists these two sizes without a weight.
+  const direct = VALVE_WEIGHT_TYPES.flatMap((type) => master.filter((r) => r.TypeDesc === type && r.DN).filter((r) => at(type, r.DN, r.Rating)[1] === LOADCALC_WEIGHTS).map((r) => [type, r.DN, r.Rating]));
+  assert.deepEqual(direct, [['Flanged Swing check Valve', 550, 900], ['Flanged Swing check Valve', 550, 1500]]);
   const { defaultsUsed } = applyWeightDefaults({ segments: [pipeSeg('V1', 'B', 'C', 403, { type: 'VALVE', lineClass: { ratingClass: 300 } })] }, { ...on, valveType: 'Flanged Globe Valve' });
   assert.equal(defaultsUsed.find((d) => d.field === 'Valve weight').source, `${PCD_VALVE_WEIGHTS}: Flanged Globe Valve, DN 150, class 300`);
+});
+
+test('the 228 kg NPS 22 globe valve is refused: it is listed lighter than the same valve with butt-weld ends', () => {
+  assert.equal(master.find((r) => r.TypeDesc === 'Flanged Globe Valve' && r.DN === 550 && r.Rating === 150)['RF/RTJ KG'], 228);
+  const seg = pipeSeg('V1', 'A', 'B', 1000, { type: 'VALVE' }); seg.pipe.nps = null; seg.pipe.dn_mm = 550;
+  const { model, diagnostics } = applyWeightDefaults({ segments: [seg] }, { ...on, valveType: 'Flanged Globe Valve' });
+  assert.equal(model.segments[0].component.componentWeight_kg, null);
+  assert.ok(diagnostics.some((d) => d.code === 'WEIGHT_DEFAULT_COMPONENT_NOT_FOUND' && d.data.dn === 550));
+  assert.ok(!inlineCatalogRows(550, 'RF').some((r) => r.name === 'Flanged Globe Valve' && r.rating === 150));
+  assert.ok(inlineCatalogRows(550, 'RF').some((r) => r.name === 'Flanged Globe Valve'));
 });
 
 test('a ball valve weighs what PCD lists for its bore, never less than its own two flanges', () => {
   const ball = { full: 'Flanged Ball Valve -Full Bore', reduced: 'Flanged Ball Valve-Reduced Bore', short: 'Flanged Ball Valve -Short Pattern' };
   const kg = (type, dn, rating) => lookupComponentWeight(type, dn, rating)?.weight_kg;
   assert.deepEqual(Object.values(ball).map((type) => kg(type, 150, 300)), [227, 143, 82]);
-  assert.equal(lookupComponentWeight(ball.full, 150, 300).source, PCD_BALL_WEIGHTS);
+  assert.equal(lookupComponentWeight(ball.full, 150, 300).source, PCD_LOADCALC_VALVE_WEIGHTS);
   assert.equal(lookupComponentWeight(ball.short, 150, 2500), null);                       // no short pattern above class 300
   let compared = 0;
   for (const type of Object.values(ball)) for (const rating of [150, 300, 600, 900, 1500, 2500]) for (const dn of [50, 80, 100, 150, 200, 300, 400, 600]) {
@@ -168,8 +184,7 @@ test('the PCD bolt sets: a hand check, and LOADCALC flange weights are PCD plus 
   // NPS 8 class 150: 8 studs 3/4 in x 110 mm (about 0.93 of the bolt diameter over the threads) and 16 nuts of 0.088 kg.
   const hand = 8 * (Math.PI / 4) * (0.93 * 1.905) ** 2 * 11 * 0.00785 + 16 * 0.088;
   near(lookupBoltSet(200, 150).weight_kg, hand, 0.12, 'bolt set, kg');
-  const loadcalc = JSON.parse(fs.readFileSync(new URL('../src/vendors/loadcalc-master-data/wtValveweights.json', import.meta.url), 'utf8'));
-  const shares = loadcalc.filter((r) => r.TypeDesc === 'Weldneck Flange' && r.DN >= 80 && r['RF/RTJ KG'] > 0).flatMap((r) => {
+  const shares = master.filter((r) => r.TypeDesc === 'Weldneck Flange' && r.DN >= 80 && r['RF/RTJ KG'] > 0).flatMap((r) => {
     const hit = lookupComponentWeight(r.TypeDesc, r.DN, r.Rating), set = lookupBoltSet(r.DN, r.Rating);
     return hit?.source === PCD_FLANGE_WEIGHTS && set ? [(r['RF/RTJ KG'] - hit.weight_kg) / set.weight_kg] : [];
   }).sort((a, b) => a - b);
