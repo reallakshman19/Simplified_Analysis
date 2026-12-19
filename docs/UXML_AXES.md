@@ -29,15 +29,17 @@ row says, the import notes name them:
 | GUIDE without REST | Guide: lateral **and** weight | Named; untick Rest in the Sketcher to release the weight |
 | REST, two-way | Rest that can lift | Named |
 | LINESTOP on a pipe at an angle | Holds the nearest global axis | Named |
-| RESTRAINT (X, Y, one-way, skewed), HANGER | Free point | Named; results stay a preview until it is assigned |
+| RESTRAINT, two-way X or Y | Holds that axis, with or without the rest of the support | Named when it is all the support does, or has a gap |
+| RESTRAINT, one-way or at an angle; HANGER | Free point, or only the rest of the support | Named; alone, results stay a preview until it is assigned |
 
 ## Writing
 
 - **Export UXML** keeps the block that came with the file. A file without one gets
   `UXML without axes`, `+Z`, so the assumption stays visible. Nothing else in the file changes.
 - The export audit lists `contractProblems`: rows in the file that do not follow the contract.
-- The local ACCDB converter writes the block with `+Y`, CAESAR's own up-axis. Its GUI and LIM rows still name a
-  global axis taken from the database; they are in `ENGINEERING-RESTRAINTS`, not in `supports[]`.
+- **ACCDB to UXML** writes the up-axis the database states, and its supports in the contract's words
+  (`docs/ACCDB_TO_UXML.md`). The older BM4_L / BM3 benchmark converter writes the block too, but keeps its GUI
+  and LIM rows on a global axis in `ENGINEERING-RESTRAINTS`.
 
 ## Not in this app
 

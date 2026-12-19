@@ -4,9 +4,9 @@ import {formatStagedSupportCounts} from './adapters/stagedSupportRecognition.js'
 import {useSketchStore} from './SketcherStore';
 import {downloadTextFile} from '../core/pcfx/pcfxFileUtils.js';
 import {fileProcessSummary} from './commands/fileProcessFill.js';
-import {localAccdbAvailable} from '../core/geometry/adapters/readEngineeringSourceFile.js';
+import {accdbNotes} from '../core/geometry/adapters/readEngineeringSourceFile.js';
+import {AccdbToUxmlButton} from '../components/AccdbToUxmlButton.jsx';
 export function SourceImport(){
-  const localAccdb=localAccdbAvailable();
   const sourceModel=useSketchStore(s=>s.sourceModel),nodes=useSketchStore(s=>s.nodes),segments=useSketchStore(s=>s.segments);
   const sourceFormat=sourceModel?.format,uxmlLoaded=sourceModel?.schema==='uxml-source/v1';
   const [audit,setAudit]=useState(null);
@@ -31,7 +31,7 @@ export function SourceImport(){
         if(data.error){finish('Import error: '+data.error);return;}
         if(!unchanged()){finish('Model changed during import; source not applied. Reopen source to replace current model.');return;}
         try{const r=useSketchStore.getState().applySourceImport(data.result);useAppStore.getState().consumeSourceOrientation(nextSourceOrientation);
-          if(data.conversion){finish('Converted ACCDB to UXML: '+r.segments.length+' spans, '+Object.keys(r.nodes).length+' nodes, '+data.conversion.restraintRows+' source restraint rows. Review in Support Mapper before solving.');return;}
+          if(data.conversion){finish('Converted ACCDB to UXML: '+r.segments.length+' spans, '+Object.keys(r.nodes).length+' nodes, '+data.conversion.restraintRows+' source restraint rows. Review in Support Mapper before solving.'+accdbNotes(data.conversion));return;}
           if(r.summary.sourceFormat==='uxml'){finish('Imported '+r.segments.length+' UXML pieces; '+r.diagnostics.length+' notes'+(r.sourceModel.axes?.warning?'. '+r.sourceModel.axes.warning:''));return;}
           if(r.summary.sourceFormat==='pcf'){finish('Imported '+r.segments.length+' PCF pieces; '+r.summary.unrepresented+' source records without a segment or support attachment');return;}
           finish(r.summary.records+' source records / '+r.summary.branches+' branches; '+r.summary.represented+' represented; '+r.summary.unrepresented+' retained without geometry; '+r.summary.unresolvedLinks+' unresolved links; '+r.summary.supportRecords+' supports; '+r.summary.supportTopology.attachedInterior+' exact interior attachments; '+formatStagedSupportCounts(r.summary.supportRecognition));}
@@ -60,7 +60,7 @@ export function SourceImport(){
     }
     setAudit({sourceModel,nodes,segments,report});
   };
-  return <div className="space-y-1"><label className="ws-btn ws-btn-sm w-full cursor-pointer">Import PCF / staged JSON / UXML{localAccdb?' / ACCDB':''}<input data-testid="sketcher-source-import" type="file" accept={'.pcf,.uxml,.xml,.json'+(localAccdb?',.accdb':'')} className="hidden" onChange={load}/></label>{segments.some(s=>s.properties?.sourceProcess)&&<FileProcessFill segments={segments}/>}{uxmlLoaded&&<><UxmlSupportLocator/><button type="button" className="ws-btn ws-btn-sm w-full" onClick={()=>exportUxml(true)} disabled={busy} title="Export pipe OD, wall and supported straight-run position edits">Export UXML</button>
+  return <div className="space-y-1"><label className="ws-btn ws-btn-sm w-full cursor-pointer">Import PCF / staged JSON / UXML / ACCDB<input data-testid="sketcher-source-import" type="file" accept=".pcf,.uxml,.xml,.json,.accdb" className="hidden" onChange={load}/></label><AccdbToUxmlButton className="w-full" onMessage={({text})=>setMessage(text)}/>{segments.some(s=>s.properties?.sourceProcess)&&<FileProcessFill segments={segments}/>}{uxmlLoaded&&<><UxmlSupportLocator/><button type="button" className="ws-btn ws-btn-sm w-full" onClick={()=>exportUxml(true)} disabled={busy} title="Export pipe OD, wall and supported straight-run position edits">Export UXML</button>
     <button type="button" className="ws-btn ws-btn-sm w-full" disabled={busy} onClick={()=>exportUxml(false)}>Check UXML export</button></>}
     {sourceFormat&&<details className="text-xs text-slate-300"><summary className="cursor-pointer">What gets saved?</summary>
       <p>Sketcher Save preserves the editable drawing, source evidence, review decisions and project settings.</p>

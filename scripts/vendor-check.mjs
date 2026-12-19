@@ -12,7 +12,7 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), '../src/vendors');
 const folders = readdirSync(ROOT).filter((name) => statSync(join(ROOT, name)).isDirectory()).sort();
 
 test('the vendor folders are the ones expected', () => {
-  assert.deepEqual(folders, ['loadcalc-empirical-span', 'loadcalc-master-data', 'pcd', 'uxml-axes']);
+  assert.deepEqual(folders, ['accdb-reader', 'loadcalc-empirical-span', 'loadcalc-master-data', 'pcd', 'uxml-axes']);
 });
 
 for (const name of folders) {
@@ -20,7 +20,8 @@ for (const name of folders) {
     const dir = join(ROOT, name);
     const manifest = JSON.parse(readFileSync(join(dir, 'VENDOR-MANIFEST.json'), 'utf8'));
     // A copy taken from a zip that is not committed upstream records the zip's hash instead.
-    if (manifest.upstreamArchive) assert.match(manifest.upstreamArchive.sha256 || '', /^[0-9a-f]{64}$/, 'upstream archive hash recorded');
+    if (manifest.upstreamPackages) for (const p of Object.values(manifest.upstreamPackages)) assert.match(p.integrity || '', /^sha512-/, 'npm package hash recorded');
+    else if (manifest.upstreamArchive) assert.match(manifest.upstreamArchive.sha256 || '', /^[0-9a-f]{64}$/, 'upstream archive hash recorded');
     else assert.match(manifest.upstreamCommit || '', /^[0-9a-f]{40}$/, 'upstream commit recorded');
     const files = vendorFiles(dir);
     assert.deepEqual(files.slice().sort(), Object.keys(manifest.fileHashes).sort(), 'file set');

@@ -137,7 +137,7 @@ export function uxmlToCanonical(text, { verticalAxis = 'Z', graph: parsedGraph }
   const unitKey = String(graph.units?.coordinates || 'MM').toUpperCase();
   const scale = SCALE[unitKey];
   if (!scale) throw new Error(`UXML coordinates are in "${unitKey}", which 3D Calc does not read (mm, cm, m, in, ft).`);
-  const notes = { missingSchedule: new Set(), missingSize: new Set(), overlaidElbows: 0, unused: new Map(), loneGuides: [], twoWayRests: [], text: [] };
+  const notes = { missingSchedule: new Set(), missingSize: new Set(), overlaidElbows: 0, unused: new Map(), loneGuides: [], twoWayRests: [], levelGaps: [], text: [] };
   const points = new Map(); // componentId -> { role: [x, y, z] mm }
   for (const a of graph.anchors || []) {
     if (!a.point) continue;
@@ -414,7 +414,10 @@ export function uxmlToCanonical(text, { verticalAxis = 'Z', graph: parsedGraph }
     if (m.stops && run && !alongAxis(run)) notes.text.push(`Support ${name}: its pipe runs at an angle; 3D Calc holds the nearest axis (${axis}) for the line stop.`);
     if (m.loneGuide && axis !== v) notes.loneGuides.push(name);
     if (m.twoWayRest) notes.twoWayRests.push(name);
-    if (m.note) notes.text.push(!m.kind && evidence.rows.length ? `Support ${name}: ${evidence.rows.length} source restraint row(s) retained; no solver restraint assigned from those rows.` : m.note);
+    if (m.levelGap) notes.levelGaps.push(name);
+    const oneWay = evidence.contract ? evidence.rows.filter((r) => r.kind === 'RESTRAINT' && (r.unilateral || r.direction === 'CUSTOM')).map((r) => r.direction) : [];
+    if (m.kind && oneWay.length) notes.text.push(`Support ${name}: its ${oneWay.join(', ')} hold is not assigned in 3D Calc (one-way or at an angle).`);
+    if (m.note) notes.text.push(!m.kind && evidence.rows.length && m.sketcherType === 'free' ? `Support ${name}: ${evidence.rows.length} source restraint row(s) retained; no solver restraint assigned from those rows.` : m.note);
     n.support = { name, ...m };
     if (m.gap_mm !== null) supportExtras[n.id] = { gap_mm: m.gap_mm };
   }
@@ -441,6 +444,7 @@ export function uxmlToCanonical(text, { verticalAxis = 'Z', graph: parsedGraph }
   const listed = (names) => `${names.slice(0, 5).join(', ')}${names.length > 5 ? ', …' : ''}`;
   if (notes.loneGuides.length) out.push(`${notes.loneGuides.length} guide(s) have no rest in the file, but a 3D Calc guide also carries weight: ${listed(notes.loneGuides)}. Untick Rest on them in the Sketcher if they should not.`);
   if (notes.twoWayRests.length) out.push(`${notes.twoWayRests.length} rest(s) hold the pipe both up and down in the file; a 3D Calc rest lets it lift: ${listed(notes.twoWayRests)}.`);
+  if (notes.levelGaps.length) out.push(`${notes.levelGaps.length} support(s) have a gap sideways in the file; 3D Calc holds them without it: ${listed(notes.levelGaps)}.`);
   const geometry = {
     schemaVersion: 'canonical-geometry-v1', source: 'uxml', unit: 'mm', valid: true,
     nodes: canonicalNodes, segments, diagnostics: [],
