@@ -104,7 +104,9 @@ Largest anchor force (N): OPE before → after, and the new hot value.
 | 357 other size and schedule pairs | missing from the main lookup | found |
 
 **Weights**
-- Weld-neck and blind flanges come from PCD, which lists the **bare flange**. LOADCALC's are a median 19% (weld neck) and 14% (blind) heavier from DN 80 up, probably because they include bolting; LOADCALC does not say.
+- Weld-neck and blind flanges come from PCD, which lists the **bare flange**. LOADCALC's are a median 19% (weld neck) and 14% (blind) heavier from DN 80 up, because they hold about half a bolt set (median share 0.50 for weld necks, 0.44 for blinds, from PCD's bolt weights).
+- **Add bolt weights** (Params > Weight defaults, off by default) adds PCD's bolt and nut sets to those flanges. A joint gets one set: mating flanges carry half each, a flange on a valve or equipment the full set. Weights the user entered and LOADCALC weights are not changed. The 132 sets (NPS 1/2 to 24, class 150 to 2500) come from PCD's source tables through `scripts/extract-pcd-bolt-weights.mjs`, because PCD's own flange dataset leaves them out.
+- Not wired from PCD: valve weights. Its gate valves equal LOADCALC's. Globe, swing check and most ball valves differ, so changing them needs the owner's choice.
 - LOADCALC keeps valves (its 119 shared gate valves equal PCD's), ESDV and XCV, series A and B flanges, spectacle blinds, and blinds above NPS 24.
 - Elbows, tees and caps stay counted as pipe of the same length. PCD has their weights, but adding them would count the metal twice.
 
