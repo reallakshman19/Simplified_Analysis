@@ -10,12 +10,15 @@
  * - A support point on a pipe cuts it there; uxmlSupports.js gives what the support holds.
  * - Size from the component's bore (mm, or inch NPS) and SCHEDULE; a missing schedule is STD,
  *   said in a note. Points closer than 1 mm are one node.
+ * - Coordinates are Z up in every UXML (contract uxml-axes/1, docs/UXML_AXES.md); a project with another
+ *   up-axis is turned afterwards, in prepareSourceImport.js.
  * Anything not used is counted in a note; nothing is guessed silently.
  */
 import { fromUxmlXml } from '../../pcd/pcdApi.js';
 import { resolvePipeDimensions, npsToDn } from '../pipeSchedules.js';
 import { readUxmlSupportEvidence } from './uxmlSupportEvidence.js';
 import { uxmlSupport } from './uxmlSupports.js';
+import { readUxmlAxes } from './uxmlAxes.js';
 import {uxmlProcessProperties} from './uxmlProcess.js';
 import {uxmlStiffness} from './uxmlStiffness.js';
 
@@ -57,6 +60,9 @@ function onPiece(p, a, b) {
   return dist(p, lerp(a, b, Math.min(1, Math.max(0, t)))) <= TOL_MM ? Math.min(1, Math.max(0, t)) : null;
 }
 
+const along = ([a, b]) => { const d = sub(b, a), L = Math.hypot(...d); return d.map((x) => x / L); };
+const parallel = (r, q) => Math.abs(dot(along(r), along(q))) > 1 - 1e-6;
+const alongAxis = (r) => along(r).some((x) => Math.abs(x) > 1 - 1e-6);
 const mainAxis = (a, b) => { const d = sub(b, a).map(Math.abs), m = Math.max(...d); return m > 0 ? 'xyz'[d.indexOf(m)] : null; };
 
 function section(component, units, notes) {
@@ -127,10 +133,11 @@ function inheritInlineSections(segments, byId, notes) {
 export function uxmlToCanonical(text, { verticalAxis = 'Z', graph: parsedGraph } = {}) {
   const clean = String(text || '').replace(/^\uFEFF/, '').replace(/^\s*<\?xml[^>]*\?>\s*/i, '').trim();
   const graph = parsedGraph ?? fromUxmlXml(clean);
+  const axes = readUxmlAxes(graph);
   const unitKey = String(graph.units?.coordinates || 'MM').toUpperCase();
   const scale = SCALE[unitKey];
   if (!scale) throw new Error(`UXML coordinates are in "${unitKey}", which 3D Calc does not read (mm, cm, m, in, ft).`);
-  const notes = { missingSchedule: new Set(), missingSize: new Set(), overlaidElbows: 0, unused: new Map(), text: [] };
+  const notes = { missingSchedule: new Set(), missingSize: new Set(), overlaidElbows: 0, unused: new Map(), loneGuides: [], twoWayRests: [], levelGaps: [], text: [] };
   const points = new Map(); // componentId -> { role: [x, y, z] mm }
   for (const a of graph.anchors || []) {
     if (!a.point) continue;
@@ -386,16 +393,31 @@ export function uxmlToCanonical(text, { verticalAxis = 'Z', graph: parsedGraph }
   const v = String(verticalAxis).toLowerCase();
   for (const s of supportPoints) {
     const n = explicitTopology?explicitNodes.get(s.sourceAt):nodes.find((x) => dist(x.p, s.at) <= TOL_MM);
-    const evidence = readUxmlSupportEvidence(s.c);
+    const record = supportOf.get(s.c.id), evidence = readUxmlSupportEvidence(s.c, record);
     const name = evidence.name;
     sourceRestraints.push({...evidence, nodeId: n?.id ?? null});
     if (n) (n.uxmlSupportRecords ??= []).push(evidence);
     if (evidence.invalid) notes.text.push(`Support ${name}: invalid ENGINEERING-RESTRAINTS retained for review.`);
     if (!n) { notes.text.push(`Support ${name} is not on the pipe; it was left out.`); continue; }
+    for (const text of evidence.review ?? []) notes.text.push(`Support ${name}: ${text}.`);
     if (n.support) { notes.text.push(`Supports ${n.support.name} and ${name} are at one point; ${n.support.name} was kept.`); continue; }
-    const axis = s.host ? mainAxis(s.host.pc.a, s.host.pc.b) : null;
-    const m = uxmlSupport(s.c, supportOf.get(s.c.id), axis, v);
-    if (m.note) notes.text.push(!m.kind && evidence.rows.length ? `Support ${name}: ${evidence.rows.length} source restraint row(s) retained; no solver restraint assigned from those rows.` : m.note);
+    // The certain host's pipe gives a guide or line stop its direction. Without one, the pipes at the
+    // support must all run the same way; at a corner the direction is unknown, not the first pipe's.
+    const own = evidence.hostId ? points.get(evidence.hostId) : null;
+    const runs = pipePieces.filter((pc) => onPiece(s.at, pc.a, pc.b) !== null).map((pc) => [pc.a, pc.b]);
+    const straight = runs.length > 0 && runs.every((r) => parallel(r, runs[0]));
+    const run = own?.EP1 && own?.EP2 ? [own.EP1, own.EP2] : straight ? runs[0] : null;
+    const axis = run ? mainAxis(...run) : null;
+    const m = uxmlSupport(s.c, record, axis, v, evidence.rows);
+    if (m.kind === 'GUIDE' && own && axis && runs.length > 1 && !straight)
+      for (const k of 'xyz') if (k !== axis && (k !== v || axis === v)) m.flags[k] = true; else if (axis === v && k === v) m.flags[k] = false;
+    if (m.stops && run && !alongAxis(run)) notes.text.push(`Support ${name}: its pipe runs at an angle; 3D Calc holds the nearest axis (${axis}) for the line stop.`);
+    if (m.loneGuide && axis !== v) notes.loneGuides.push(name);
+    if (m.twoWayRest) notes.twoWayRests.push(name);
+    if (m.levelGap) notes.levelGaps.push(name);
+    const oneWay = evidence.contract ? evidence.rows.filter((r) => r.kind === 'RESTRAINT' && (r.unilateral || r.direction === 'CUSTOM')).map((r) => r.direction) : [];
+    if (m.kind && oneWay.length) notes.text.push(`Support ${name}: its ${oneWay.join(', ')} hold is not assigned in 3D Calc (one-way or at an angle).`);
+    if (m.note) notes.text.push(!m.kind && evidence.rows.length && m.sketcherType === 'free' ? `Support ${name}: ${evidence.rows.length} source restraint row(s) retained; no solver restraint assigned from those rows.` : m.note);
     n.support = { name, ...m };
     if (m.gap_mm !== null) supportExtras[n.id] = { gap_mm: m.gap_mm };
   }
@@ -412,17 +434,21 @@ export function uxmlToCanonical(text, { verticalAxis = 'Z', graph: parsedGraph }
       ...(n.support ? { sketcherSupport: { supportType: n.support.sketcherType, supportTag: n.support.name, restraint: n.support.lineStopOnly?{x:false,y:false,z:false,...n.support.flags}:n.support.flags, ...(n.support.gap_mm!==null?{gap_mm:n.support.gap_mm}:{}) }, supportComponentUids: [n.support.name] } : {}),
     },
   }));
-  const out = [];
+  const out = axes.warning ? [axes.warning] : [];
   if(explicitTopology)out.push('Explicit source node IDs used. Short spans and distinct nearby points were not merged.');
   if (notes.missingSchedule.size) out.push(`No schedule in the file for ${notes.missingSchedule.size} part(s); STD was used. Check the wall in Properties.`);
   if (notes.missingSize.size) out.push(`No pipe size found for ${notes.missingSize.size} part(s): ${[...notes.missingSize].slice(0, 5).join(', ')}.`);
   if (notes.overlaidElbows) out.push(`${notes.overlaidElbows} elbow(s) drawn over a pipe corner: tangent evidence retained separately from the straight route.`);
   for (const [type, n] of notes.unused) out.push(`${n} ${type} part(s) not used by 3D Calc.`);
   out.push(...notes.text);
+  const listed = (names) => `${names.slice(0, 5).join(', ')}${names.length > 5 ? ', …' : ''}`;
+  if (notes.loneGuides.length) out.push(`${notes.loneGuides.length} guide(s) have no rest in the file, but a 3D Calc guide also carries weight: ${listed(notes.loneGuides)}. Untick Rest on them in the Sketcher if they should not.`);
+  if (notes.twoWayRests.length) out.push(`${notes.twoWayRests.length} rest(s) hold the pipe both up and down in the file; a 3D Calc rest lets it lift: ${listed(notes.twoWayRests)}.`);
+  if (notes.levelGaps.length) out.push(`${notes.levelGaps.length} support(s) have a gap sideways in the file; 3D Calc holds them without it: ${listed(notes.levelGaps)}.`);
   const geometry = {
     schemaVersion: 'canonical-geometry-v1', source: 'uxml', unit: 'mm', valid: true,
     nodes: canonicalNodes, segments, diagnostics: [],
     summary: { components: byId.size, nodeCount: canonicalNodes.length, segmentCount: segments.length, supports: canonicalNodes.filter((n) => n.restraint !== 'FREE').length },
   };
-  return { geometry, supportExtras, sourceRestraints, notes: out };
+  return { geometry, supportExtras, sourceRestraints, axes, notes: out };
 }

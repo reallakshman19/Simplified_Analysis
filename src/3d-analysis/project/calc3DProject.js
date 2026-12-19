@@ -199,7 +199,7 @@ function readSourceOrientationReceipt(value){
   return {sourceFrame:{
     coordinates:typeof frame.coordinates==='string'?frame.coordinates:null,
     verticalAxis:PROJECT_AXES.includes(frame.verticalAxis)?frame.verticalAxis:null,
-    ...(frame.orientationBasis==='USER_DECLARED'?{orientationBasis:'USER_DECLARED'}:{}),
+    ...(['USER_DECLARED','UXML_CONTRACT'].includes(frame.orientationBasis)?{orientationBasis:frame.orientationBasis}:{}),
   },appliedOrientation:orientation};
 }
 function readAnalysisScope(scope){

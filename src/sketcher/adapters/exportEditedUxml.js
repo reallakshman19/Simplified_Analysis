@@ -4,6 +4,8 @@ import {uxmlToCanonical} from '../../core/geometry/adapters/uxmlToCanonical.js';
 import {canonicalGeometryToSketcher} from '../../core/geometry/adapters/sketcherToCanonicalGeometry.js';
 
 import {editedUxmlAnchors} from './editedUxmlAnchors.js';
+import {withAxesBlock} from '../../core/geometry/adapters/uxmlAxes.js';
+import {problems} from '../../vendors/uxml-axes/uxml-axes.mjs';
 import {npsOfOd,longRadiusMm} from '../../3d-analysis/solvers/pcdArcs.js';
 
 // WT-01 SP-08: Convert Bend sets type 'elbow' and meta.convertedBy (and meta.componentData when
@@ -13,7 +15,7 @@ function bendEdit(record,edited){
   if(edited.type!=='elbow'||record.type==='elbow'||edited.meta?.convertedBy!=='CONVERT_BEND')return false;
   if(record.supportType||edited.supportType)return false;
   const strip=({type:_t,meta={},...rest})=>({...rest,meta:Object.fromEntries(Object.entries(meta).filter(([k])=>!BEND_META.has(k)))});
-  return same(strip(record),strip(edited));
+  return same(withoutEvidence(strip(record)),withoutEvidence(strip(edited)));
 }
 function changedFields(record,edited){
   const keys=new Set([...Object.keys(record),...Object.keys(edited)]),out=[];
@@ -27,6 +29,9 @@ function changedFields(record,edited){
 const canonical=value=>Array.isArray(value)?value.map(canonical):value&&typeof value==='object'
   ?Object.fromEntries(Object.keys(value).sort().map(k=>[k,canonical(value[k])])):value;
 const same=(a,b)=>JSON.stringify(canonical(a))===JSON.stringify(canonical(b));
+// Source rows are evidence nobody edits here. A drawing saved by an earlier version holds them in an older
+// shape, so only the list of support components is compared.
+const withoutEvidence=({meta,...rest})=>meta?.uxmlSupportRecords?{...rest,meta:{...meta,uxmlSupportRecords:meta.uxmlSupportRecords.map(r=>r.componentId)}}:{...rest,...(meta?{meta}:{})};
 const size=p=>[p.pipe?.od_mm??p.od_mm,p.pipe?.wall_mm??p.wall_mm??p.wt];
 function withoutSize(properties){
   const {od_mm:_topOd,wall_mm:_topWall,wt:_topWt,pipe,...remaining}=properties;
@@ -54,7 +59,7 @@ export function exportEditedUxml({sourceModel,nodes:currentNodes,segments}){
   if(!same(Object.keys(baseline.nodes).sort(),Object.keys(currentNodes).sort()))throw Error('Added or deleted nodes cannot be exported to UXML; use Sketcher Save.');
   for(const [id,{pos,...record}] of Object.entries(projected.nodes)){
     const {pos:position,...edited}=currentNodes[id];
-    if(!same(record,edited)){
+    if(!same(withoutEvidence(record),withoutEvidence(edited))){
       if(bendEdit(record,edited))bends.push(id);
       else throw Error('Node '+id+': '+changedFields(record,edited).join(', ')+' edit is not supported in UXML export; use Sketcher Save.');
     }
@@ -135,7 +140,7 @@ export function exportEditedUxml({sourceModel,nodes:currentNodes,segments}){
     const existing=componentChanges.find(c=>c.sourceId===owner);
     if(existing)existing.fields.push(...fields);else componentChanges.push({sourceId:owner,fields});
   }
-  const text=rewriteItems(rewriteItems(raw,'Components','components',components),'Anchors','anchors',anchors);
+  const text=withAxesBlock(rewriteItems(rewriteItems(raw,'Components','components',components),'Anchors','anchors',anchors),graph);
   if(moved.size||componentChanges.length){
     const reopened=canonicalGeometryToSketcher(uxmlToCanonical(text,options).geometry);
     const wiring=s=>s.map(({properties,...piece})=>[piece,properties.sourceComponentUid,properties.type]);
@@ -155,7 +160,8 @@ export function exportEditedUxml({sourceModel,nodes:currentNodes,segments}){
   }
   const originalAnchors=new Map(graph.anchors.map(a=>[a.id,a]));
   const point=a=>[a.point.x,a.point.y,a.point.z];
-  return {text,changedComponents:componentChanges.length,changedNodes:moved.size,bendNodeIds:bends,bendComponents:[...bendRecords.keys()].filter(id=>!owners.get(id)?.some(e=>e.changed)).length,changedAnchors:anchors.size,
+  const written=fromUxmlXml(text.replace(/^\uFEFF/,'').replace(/^\s*<\?xml[^>]*\?>\s*/i,'').trim());
+  return {text,axes:written.header.axes,contractProblems:problems(written),changedComponents:componentChanges.length,changedNodes:moved.size,bendNodeIds:bends,bendComponents:[...bendRecords.keys()].filter(id=>!owners.get(id)?.some(e=>e.changed)).length,changedAnchors:anchors.size,
     componentChanges,nodeIds:[...moved],anchorChanges:[...anchors.values()].map(a=>({
       sourceId:a.id,componentId:a.componentId,role:a.role,before:point(originalAnchors.get(a.id)),after:point(a),unit:'mm',
     }))};

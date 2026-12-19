@@ -3,6 +3,7 @@ import { createHash } from 'node:crypto';
 import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { fromUxmlXml } from '../src/core/pcd/pcdApi.js';
+import { axesBlock, toStored } from '../src/vendors/uxml-axes/uxml-axes.mjs';
 import { accdbBendEndEvidence } from './accdb-bend-end-evidence.mjs';
 import { prepareSourceImport } from '../src/core/geometry/adapters/prepareSourceImport.js';
 
@@ -40,7 +41,8 @@ export function projectAccdbSource({src,sp,accdbRestraintTypeCorrespondence,job=
     sourceRows.set(id,sourceRows.has(id)?null:row);
   }
   const originals = new Map(src.sourceBundle.elementRecords.map(r=>[r.accdbElementId,r]));
-  const convert = ({x,y,z})=>({x:x*1000,y:-z*1000,z:y*1000});
+  // CAESAR's database is Y up; a UXML stores Z up and says so in its header (contract uxml-axes/1).
+  const convert = ({x,y,z})=>toStored({x:x*1000,y:y*1000,z:z*1000},'+Y');
   const blank=n=>!Number.isFinite(n)||[-1.0101,-2.0202].some(x=>Math.abs(x-n)<.0001);
   const entries=[],anchors=[];
   const exact=(kind,ids)=>JSON.stringify({schema:'uxml-source-node-ids/v1',kind,...ids});
@@ -155,7 +157,7 @@ export function projectAccdbSource({src,sp,accdbRestraintTypeCorrespondence,job=
   }
   const xmlEscape = v => String(v).replace(/[&<>"']/gu,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&apos;'}[c]));
   const section=(tag,a)=>'  <'+tag+'>\n'+a.map(x=>'    <Item data="'+xmlEscape(JSON.stringify(x))+'"/>').join('\n')+'\n  </'+tag+'>\n';
-  const uxml='<UXML schemaVersion="uxml-topology-v1" profile="UXML-TOPOLOGY-FULL">\n  <Units data="'+xmlEscape(JSON.stringify({coordinates:'MM',bore:'MM',pressure:'kPa',temperature:'C'}))+'"/>\n'+section('Components',entries)+section('Anchors',anchors)+'</UXML>\n';
+  const uxml='<UXML schemaVersion="uxml-topology-v1" profile="UXML-TOPOLOGY-FULL">\n  <Header data="'+xmlEscape(JSON.stringify({axes:axesBlock('CAESAR_ACCDB','+Y')}))+'"/>\n  <Units data="'+xmlEscape(JSON.stringify({coordinates:'MM',bore:'MM',pressure:'kPa',temperature:'C'}))+'"/>\n'+section('Components',entries)+section('Anchors',anchors)+'</UXML>\n';
   const reopened=fromUxmlXml(uxml);
   assert.equal(reopened.components.length,entries.length);
   assert.equal(reopened.anchors.length,anchors.length);

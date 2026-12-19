@@ -1,6 +1,6 @@
 import { segmentById } from './advanced/modelIndex.js';
 import { visibleHit } from './advanced/sectionHit.js';
-import React, { useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import * as THREE from 'three';
 import { Html,Outlines } from '@react-three/drei';
 import {pipeLabel} from './workspace/labelPolicy.js';
@@ -8,6 +8,8 @@ import {useViewOptions} from './view/viewOptions.js';
 import {movementOfSegment,moveColor,legRatio,TYPE_COLORS} from './view/resultView.js';
 import {hoverMesh,clearHover,openContext} from './view/meshInteraction.js';
 import { useAnalysisStore } from './AnalysisStore';
+import { segmentSymbol } from './model/segmentSymbol.js';
+import { symbolGeometry } from '../core/graphics/symbolGeometry.js';
 
 const COLORS = {
   PIPE: '#60a5fa', // Light Blue (better contrast against dark background)
@@ -62,6 +64,13 @@ export const SegmentMesh = ({ id, startPos, endPos, compType, length_in, view, c
     direction
   );
   const arc = segmentData?.arc;
+  // Valves, flanges and reducers by the graphic mapping protocol; a plain cylinder when they cannot be.
+  const segments = useAnalysisStore(s => s.segments), verticalAxis = useAnalysisStore(s => s.verticalAxis);
+  const symbol = useMemo(() => arc ? null : segmentSymbol(segmentData, startPos, endPos, segments, verticalAxis),
+    [arc, segmentData, startPos.join(), endPos.join(), segments, verticalAxis]);
+  const shape = symbol ? JSON.stringify(symbol.primitives) : '';
+  const body = useMemo(() => symbol && symbolGeometry(symbol), [shape]);
+  useEffect(() => () => body?.dispose(), [body]);
   const curve = buildArcCurve(arc, startVec, endVec, mid, quaternion);
 
   const legResults = useAnalysisStore(s => s.legResults);
@@ -100,7 +109,9 @@ export const SegmentMesh = ({ id, startPos, endPos, compType, length_in, view, c
 
   return (
     <group position={mid} quaternion={quaternion}>
-      <mesh
+      <mesh key={body ? 'symbol' : 'plain'}
+        // The symbol is in global axes from its start node, so its stem keeps pointing up.
+        {...(body ? { geometry: body, quaternion: quaternion.clone().invert(), position: [0, -length / 2, 0] } : {})}
         userData={{ isSegment: true, id }}
         onClick={(e) => {
           if(!visibleHit(e))return;
@@ -127,7 +138,7 @@ export const SegmentMesh = ({ id, startPos, endPos, compType, length_in, view, c
           if (activeTool === 'anchor') document.body.style.cursor = 'default';
         }}
       >
-        {curve ? <tubeGeometry args={[curve, 36, radius, 16, false]} />
+        {body ? null : curve ? <tubeGeometry args={[curve, 36, radius, 16, false]} />
           : pointFlange ? <cylinderGeometry args={[radius * 1.3, radius * 1.3, radius * 0.22, 24]} />
             : <cylinderGeometry args={[outletRadius, radius, length, 16]} />}
         <meshStandardMaterial color={color} roughness={0.3} metalness={0.2} emissive={hovered||browserHover?'#444444':'#000000'} />

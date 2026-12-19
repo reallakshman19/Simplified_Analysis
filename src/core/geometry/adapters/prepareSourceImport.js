@@ -1,6 +1,7 @@
 import {sourceOrientation,rotateSourceProjection} from '../projectFrame.js';
 import {fromUxmlXml} from '../../pcd/pcdApi.js';
 import {uxmlToCanonical} from './uxmlToCanonical.js';
+import {uxmlOrientation} from './uxmlAxes.js';
 import {canonicalGeometryToSketcher} from './sketcherToCanonicalGeometry.js';
 import {parsePcfWithDiagnostics} from '../../../pcf/pcfParser.js';
 import {pcfToCanonicalGeometry} from './pcfToCanonicalGeometry.js';
@@ -34,14 +35,16 @@ function idsByOwner(list,key,id){
  * Source roles and attachment evidence are not solver assignments.
  * The raw input uses its format's coordinate basis; only the editable projection is in mm.
  */
-export function prepareSourceImport(format,payload,{verticalAxis='Z',orientation=null}={}){
+export function prepareSourceImport(format,payload,{verticalAxis='Z',orientation:requested=null}={}){
+  // A UXML states its own axes (always Z up); the other formats do not, so the user declares them.
+  const uxml=format==='uxml',orientation=uxml?uxmlOrientation(verticalAxis,requested):requested;
   const mapping=orientation?sourceOrientation(orientation.sourceUpAxis,verticalAxis):null;
   if(orientation&&orientation.projectUpAxis!==verticalAxis)throw Error('Project up-axis changed; preview the source orientation again.');
   const result=prepareNativeSource(format,payload,mapping?.sourceUpAxis??verticalAxis);
   if(!mapping)return result;
   const projected=rotateSourceProjection(result,mapping);
   return {...projected,sourceModel:{...result.sourceModel,sourceFrame:{...result.sourceModel.sourceFrame,
-    verticalAxis:mapping.sourceUpAxis,orientationBasis:'USER_DECLARED'},appliedOrientation:mapping}};
+    verticalAxis:mapping.sourceUpAxis,orientationBasis:uxml?'UXML_CONTRACT':'USER_DECLARED'},appliedOrientation:mapping}};
 }
 
 function prepareNativeSource(format,payload,verticalAxis){
@@ -71,7 +74,7 @@ function prepareNativeSource(format,payload,verticalAxis){
     return finish(format,{...sketch,summary:result.geometry.summary,
       diagnostics:result.notes.map(message=>({severity:'warn',code:'UXML_SOURCE_NOTE',message})),
       sourceModel:{schema:'uxml-source/v1',rawText:payload,notes:result.notes,
-        sourceFrame:{coordinates:graph.units?.coordinates??null,verticalAxis:null},legacyRestraintAxis:verticalAxis,
+        sourceFrame:{coordinates:graph.units?.coordinates??null,verticalAxis:'Z',orientationBasis:'UXML_CONTRACT'},axes:result.axes,legacyRestraintAxis:verticalAxis,
         links:[],topologyHints:graph.topologyHints,sourceSegments:graph.segments,sourceSupports:graph.supports,
         records:graph.components.map(c=>({
           id:c.id,type:c.type,name:c.name,raw:c,

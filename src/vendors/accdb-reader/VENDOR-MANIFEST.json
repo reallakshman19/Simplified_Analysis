@@ -1,0 +1,31 @@
+{
+  "package": "accdb-reader",
+  "builtBy": "scripts/build-accdb-reader.mjs",
+  "upstreamPackages": {
+    "mdb-reader": {
+      "version": "3.2.0",
+      "integrity": "sha512-ShIlblasXhXGHmbHNztKdEGftALGo9NNrOviHCoSHqhYnAnMjbJSlsfHluCV5BrXpoeYNnaefviRTdik42qOAg=="
+    },
+    "pako": {
+      "version": "2.2.0",
+      "integrity": "sha512-zJq6RP/5q+TO2OpFV3FHzlPnFjmkb7Nc99a5SNjJE+uu/PkpChs+NIZSSzbBoD+6kjiISXjfYdwj1ZRQ81dz/w=="
+    },
+    "buffer": {
+      "version": "6.0.3",
+      "integrity": "sha512-FTiCpNxtwiZZHEZbcbTIcZjERVICn9yq/pDFkTl95/AxzD1naBctN7YO68riM/gLSDY7sdrMby8hofADYuuqOA=="
+    },
+    "base64-js": {
+      "version": "1.5.1",
+      "integrity": "sha512-AKpaYlHn8t4SVbOHCy+b5+KKgvR4vrsD8vbvrbiQJps7fKDTkjkDry6ji0rUJjC0kzbNePLwzxq8iypo41qeWA=="
+    },
+    "ieee754": {
+      "version": "1.2.1",
+      "integrity": "sha512-dcyqhDvX1C46lXZcVqCpK+FtMRQVdIMN6/Df5js2zouUsqG7I6sFxitIC+7KYK29KdXOLHdu9zL4sFnoVQnqaA=="
+    }
+  },
+  "fileHashes": {
+    "LICENSES.txt": "7f99cff13a5fd86d77d07502a58b89e6dfc1f476517c89cf005333e26afa82f7",
+    "accdb-reader.mjs": "409665b47608b4108ac786e7d30f1f47385a13a3c49c677f728a39cd7a3850c2"
+  },
+  "treeSha256": "43f5bda7a4128255aa5d3e675c6d9e1c0d172b80ca1d927591f00d145338ebbc"
+}

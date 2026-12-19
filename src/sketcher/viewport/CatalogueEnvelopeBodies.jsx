@@ -3,7 +3,6 @@ import * as THREE from 'three';
 import {useSketchStore} from '../SketcherStore';
 const axisY=new THREE.Vector3(0,1,0),noPick=()=>{};
 import {valveDimensionPose} from '../commands/valveDimensionFrame.js';
-export function hasCatalogueEnvelope(s){return s.properties?.catalogueEnvelopeOnly===true&&s.properties.od_mm>0&&s.properties.componentLength_mm>0;}
 const Body=React.memo(function Body({segment,a,b,editable,onContext}){
  const selected=useSketchStore(s=>s.selectedSegmentId===segment.id||s.selectedItems.segments.includes(segment.id));
  if(!a||!b)return null;
