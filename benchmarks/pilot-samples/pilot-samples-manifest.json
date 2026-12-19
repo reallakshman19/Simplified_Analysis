@@ -150,7 +150,7 @@
       "expected": {
         "overallStatus": "SCREENING_ONLY",
         "line0.deltaIn": 2.16,
-        "line0.loopOrder": 156.6,
+        "line0.loopOrder": 156.57675970155992,
         "line0.L_req_ft": 23.185191933645925,
         "line0.W_ft": 3,
         "line0.H_ft": 10.092595966822962

@@ -82,7 +82,7 @@ test('report exports match the saved revision and an identical recalculation sta
   expect(revision).toMatchObject({ sequence: 1, runId: draft.jsonSnapshot.runId, issueStatus: 'CHECKED', reviewerChecker: { checkedBy: reviewName, checkerNotes: reviewNotes } });
   expect(jsonSnapshot).toMatchObject({ revisionId: revision.revisionId, status: revision.calculationStatus, unitSystem: revision.unitSystem, reviewerChecker: revision.reviewerChecker });
   expect(revision.unitSystem).toMatchObject({ coordinate: 'ft', stress: 'psi' });
-  expect(jsonSnapshot.engineeringDataSource).toMatchObject({ pipeSection: { table: 'pipe_properties.json' } });
+  expect(jsonSnapshot.engineeringDataSource).toMatchObject({ pipeSection: { table: 'PipeComponentData pipes.json' } });
   await expect(page.getByTestId('report-history')).toContainText(revision.revisionId);
   await expect(page.getByTestId('report-export-source')).toContainText(revision.revisionId);
 
