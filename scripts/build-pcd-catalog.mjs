@@ -59,7 +59,7 @@ function flangeText() {
   const rows = [...weights].map(([id, kg]) => [...JSON.parse(id), kg])
     .sort((a, b) => a[0].localeCompare(b[0]) || a[1] - b[1] || a[2] - b[2]);
   return `${HEADER}
-// Source: ${FLANGES.join(' and ')} (READY weld-neck and blind rows, ASME B16.5).
+// Source: PipeComponentData ${FLANGES.map((file) => file.split('/pcd/')[1]).join(' and ')} (READY weld-neck and blind rows, ASME B16.5).
 
 /** [subtype, DN, class, kg]: the bare flange, RF or RTJ */
 export const PCD_FLANGE_WEIGHT_ROWS = [
