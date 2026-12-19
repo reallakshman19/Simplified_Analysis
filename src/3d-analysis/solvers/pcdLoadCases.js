@@ -10,7 +10,7 @@
  *   directions stay rigid. An anchor and a spring are not contacts.
  * - cases from the S4b editor: SUS (weight + pressure), OPE (+ heat + anchor movement), and OCC
  *   (SUS + g-load) when it is on. Heat uses the 3D Calc inputs, as per leg: strain = alpha x
- *   deltaT, E = E_psi. Pressure acts on closed ends: it stretches the pipe (S6b).
+ *   deltaT, E = E_psi (Ea at 70 °F, S5a). hotReactions: SUS + (OPE - SUS) x Em/Ea. Pressure acts on closed ends: it stretches the pipe (S6b).
  * - code stress (S6b, pcdCodeStress.js): B31.3 S_L for SUS and OCC, S_E for EXP = SUS to OPE.
  * - elbows (S6c, pcdArcs.js): each corner of two pipes becomes a B16.9 LR elbow arc with App D
  *   flexibility, unless options.elbows is 'CHORDS'. A corner that became an arc moves as the mean of
@@ -21,6 +21,7 @@ import { runPcdSolver } from '../../core/pcd/pcdApi.js';
 import {normalizeCaseFriction,normalizeTangentialStiffness} from '../model/loadCases.js';
 import { frameInput } from './frameSupportLoads.js';
 import { loadOnAnchor } from './nozzleFrameLoads.js';
+import { hotReaction, meanAlpha_in_in_F } from '../model/materialBasis.js';
 import { codeSetup, codeResults } from './pcdCodeStress.js';
 import {pcdStationAudit} from './pcdStationAudit.js';
 import {applySourceMechanics} from './pcdSourceMechanics.js';
@@ -48,14 +49,15 @@ const isContact = (s, v) => CONTACT_TYPES.has(lower(s.type)) && s.restraint?.[no
 // (`segment.meta.operating`). Used only when WT-01's imported member process is off, so a member
 // never gets both.
 function caseMemberInputs(geometry, params, axialBasis) {
-  const install = (Number(params.installTemp_F ?? 70) - 32) * 5 / 9;
+  const install_F = Number(params.installTemp_F ?? 70), install = (install_F - 32) * 5 / 9;
+  const curveAlpha = (T_C) => (params.expansionMaterial ? meanAlpha_in_in_F(params.expansionMaterial, install_F, T_C * 9 / 5 + 32) : null);
   const overrides = {};
   const pressureOverrides = {};
   for (const segment of geometry.segments) {
     if (segment.type === 'RIGID') continue;
     const load = segment.meta.operating;
     if (Number.isFinite(load?.temperature_C)) {
-      const alpha = load.meanExpansion_per_C ?? Number(params.alpha_in_in_F) * 9 / 5;
+      const alpha = load.meanExpansion_per_C ?? (curveAlpha(load.temperature_C) ?? Number(params.alpha_in_in_F)) * 9 / 5;
       overrides[segment.id] = { thermalStrain: alpha * (load.temperature_C - install) };
     }
     if (Number.isFinite(load?.pressure_barg)) {
@@ -315,11 +317,20 @@ export function solvePcdLoadCases(model = {}, options = {}) {
   });
   const cold=run.results.cases.SUS.frame,hot=run.results.cases.OPE.frame;
   const sus=cold.results.nodeResults,ope=hot.results.nodeResults;
+  // S5a: hot reactions. The member-process case already solves with each member's own hot E.
+  const hotRatio=!input.useMemberProcess&&contactConverged(cold)&&contactConverged(hot)&&options.params?.hotModulusRatio;
+  if(hotRatio){
+    const coldRows=new Map(out.cases.find(c=>c.id==='SUS').rows.map(r=>[r.supportId,r]));
+    const mix=(a,b)=>Object.fromEntries(AXES.map(k=>[k,hotReaction([a[k]],[b[k]],hotRatio)[0]]));
+    out.hotReactions={ratio:hotRatio,rows:out.cases.find(c=>c.id==='OPE').rows.filter(r=>coldRows.has(r.supportId)).map(r=>({
+      supportId:r.supportId,nodeId:r.nodeId,F_N:mix(coldRows.get(r.supportId).F_N,r.F_N),M_Nm:mix(coldRows.get(r.supportId).M_Nm,r.M_Nm)}))};
+  }
   if(contactConverged(hot))for (const s of model.supports || []) {
     if (lower(s.type) !== 'anchor') continue;
     const id=input.find(s.nodeId);
     out.anchors[s.nodeId]={operating:loadOnAnchor(ope[id].reaction),
       ...(contactConverged(cold)?{heat:loadOnAnchor(ope[id].reaction.map((x,i)=>x-sus[id].reaction[i]))}:{}),
+      ...(hotRatio?{hot:loadOnAnchor(hotReaction(sus[id].reaction,ope[id].reaction,hotRatio))}:{}),
     };
   }
   if(input.useMemberProcess&&out.memberProcess){

@@ -6,6 +6,7 @@
  */
 import { toPsig } from '../model/loadCases.js';
 import { codeAllowables } from '../model/codeAllowables.js';
+import { heatParamsOf } from '../model/materialBasis.js';
 
 const MPA_PER_PSI = 0.006894757293168;
 /** Design pressure (MPa gauge) from the case editor. */
@@ -17,12 +18,11 @@ export const movementsOf = (nodes = {}) => Object.fromEntries(Object.entries(nod
 export function supportLoadOptionsOf({ supportLoadMethod, verticalAxis, weightDefaults, params = {}, nodes = {}, loadCases = null, codeBasis = null }) {
   const options = { method: supportLoadMethod, verticalAxis, weightDefaults };
   if (!LOAD_CASE_METHODS.has(supportLoadMethod)) return options;
-  const { E_psi, alpha_in_in_F, deltaT_F, installTemp_F } = params;
   return {
     ...options,
     cases: {
       // installTemp_F: WT-01 imported member process, and #51's per-member operating inputs.
-      params: { E_psi, alpha_in_in_F, deltaT_F, installTemp_F },
+      params: { ...heatParamsOf(params), installTemp_F: params.installTemp_F },
       ...(loadCases?.useMemberProcess===true&&supportLoadMethod==='LOAD_CASES_PCD'?{useMemberProcess:true}:{}), movements_in: movementsOf(nodes), occasional: loadCases?.occasional ?? null,
       ...(loadCases?.useMemberProcess&&supportLoadMethod==='LOAD_CASES_PCD'&&Object.keys(loadCases.componentStiffnessChoices??{}).length
         ?{componentStiffnessChoices:loadCases.componentStiffnessChoices}:{}),

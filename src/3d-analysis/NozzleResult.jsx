@@ -20,7 +20,7 @@ export default function NozzleResult({ check, isSI }) {
   const nodeId=useAnalysisStore(s=>s.selectedNodeId);
   const unit = (kind) => UNITS[kind][isSI ? 'si' : 'us'];
   const fmt = (v, kind, digits = 0) => (Number.isFinite(v) ? (isSI ? v * UNITS[kind].k : v).toFixed(digits) : '-');
-  const { signed, heatOnly } = check.loads;
+  const { signed, heatOnly, hot } = check.loads;
   return (
     <div className="space-y-1" data-testid="3d-simplified-nozzle-result" data-basis={check.loads.basis}>
       <div className="flex items-center justify-between">
@@ -52,14 +52,14 @@ export default function NozzleResult({ check, isSI }) {
       {signed && (
         <table className="w-full text-[11px] font-mono" data-testid="3d-simplified-nozzle-signed-loads">
           <thead>
-            <tr className="text-slate-400"><th className="text-left font-normal">Global</th><th className="text-right font-normal">Weight + heat</th><th className="text-right font-normal">{['LOAD_CASES_PCD_OPE', 'FLEXIBILITY_PCD_OPE'].includes(check.loads.basis) ? 'OPE − SUS' : 'Heat only'}</th></tr>
+            <tr className="text-slate-400"><th className="text-left font-normal">Global</th><th className="text-right font-normal">Weight + heat</th><th className="text-right font-normal">{['LOAD_CASES_PCD_OPE', 'FLEXIBILITY_PCD_OPE'].includes(check.loads.basis) ? 'OPE − SUS' : 'Heat only'}</th>{hot && <th className="text-right font-normal" title="Weight + heat part × Em/Ea (B31.3 319.5.1). Shown only; the check uses Weight + heat.">Hot (Em/Ea)</th>}</tr>
           </thead>
           <tbody>
             {['X', 'Y', 'Z'].map((a) => (
-              <tr key={`F${a}`}><td>F{a.toLowerCase()} ({unit('force')})</td><td className="text-right" data-testid={`3d-simplified-nozzle-signed-F${a}`}>{fmt(signed.F_lbf[a], 'force')}</td><td className="text-right">{fmt(heatOnly.F_lbf[a], 'force')}</td></tr>
+              <tr key={`F${a}`}><td>F{a.toLowerCase()} ({unit('force')})</td><td className="text-right" data-testid={`3d-simplified-nozzle-signed-F${a}`}>{fmt(signed.F_lbf[a], 'force')}</td><td className="text-right">{fmt(heatOnly.F_lbf[a], 'force')}</td>{hot && <td className="text-right" data-testid={`3d-simplified-nozzle-hot-F${a}`}>{fmt(hot.F_lbf[a], 'force')}</td>}</tr>
             ))}
             {['X', 'Y', 'Z'].map((a) => (
-              <tr key={`M${a}`}><td>M{a.toLowerCase()} ({unit('moment')})</td><td className="text-right">{fmt(signed.M_inlbf[a], 'moment')}</td><td className="text-right">{fmt(heatOnly.M_inlbf[a], 'moment')}</td></tr>
+              <tr key={`M${a}`}><td>M{a.toLowerCase()} ({unit('moment')})</td><td className="text-right">{fmt(signed.M_inlbf[a], 'moment')}</td><td className="text-right">{fmt(heatOnly.M_inlbf[a], 'moment')}</td>{hot && <td className="text-right">{fmt(hot.M_inlbf[a], 'moment')}</td>}</tr>
             ))}
           </tbody>
         </table>

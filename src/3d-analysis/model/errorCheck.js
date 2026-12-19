@@ -8,6 +8,7 @@ import { gc3dToLumpedRoute } from '../../core/solvers/gc3d/lumpedRouteAdapter.js
 import { codeAllowables } from './codeAllowables.js';
 import { build3DSimplifiedModelContract, validate3DSimplifiedModelContract } from './3dSimplifiedModelContract.js';
 import { SUPPORT_LOAD_METHODS } from '../solvers/supportLoadMethods.js';
+import { materialCurveKey, readMaterialBasis } from './materialBasis.js';
 import { applyWeightDefaults } from '../solvers/weightDefaults.js';
 
 const TOP = 'Geometry & topology';
@@ -46,6 +47,8 @@ const RULES = {
   SPRING_RATE_MISSING: [SUPPORT, 'Spring without a rate', 'Enter the spring rate in the support editor, or change the support type.'],
   LOAD_CASE_PRESSURE_ZERO: [LOADS, 'Load cases at zero pressure', 'Set the case pressure in Params, or turn on the imported member inputs.'],
   CODE_ALLOWABLES_INCOMPLETE: [LOADS, 'Code allowable basis incomplete', 'Set the project allowable values and their source in Params.'],
+  MATERIAL_CURVE_MISSING: [SECTION, 'Material curve missing', 'Type E and the expansion coefficient for this material in Params, or pick a material the curves have.'],
+  MATERIALS_SHARE_ONE_E: [SECTION, 'One E and expansion for mixed materials', 'Check the runs of the other materials separately, or type values in Params that suit the governing run.'],
   CALCULATION_EXCEPTION: [SOLVER, 'Calculation stopped', 'Review the reported error and the current inputs, then rerun.'],
 };
 
@@ -209,6 +212,13 @@ export function buildErrorCheck(state) {
   if (codeStress || supportLoadMethod === 'LOAD_CASES_PCD' || supportLoadMethod === 'FLEX_PCD') {
     const basis = codeAllowables(params, state.codeBasis);
     if (!basis.ready) issue('CODE_ALLOWABLES_INCOMPLETE', 'warning', `Code ratios require ${basis.missing.join(' and ')}.`);
+  }
+  // S5a: E and alpha come from the first pipe's material curves and serve the whole model.
+  const basis = readMaterialBasis(params?.materialBasis);
+  for (const message of basis?.warnings ?? []) issue('MATERIAL_CURVE_MISSING', 'warning', message);
+  const materials = new Map(segments.filter((s) => s.material).map((s) => [materialCurveKey(s.material) ?? s.material, s.material]));
+  if (basis && materials.size > 1 && state.loadCases?.useMemberProcess !== true) {
+    issue('MATERIALS_SHARE_ONE_E', 'warning', `The model has ${materials.size} materials (${[...materials.values()].join(', ')}), but every member uses the E and expansion of ${basis.material}.`);
   }
   for (const item of state.importDiagnostics ?? []) add(item, 'Import');
   if (state.runActivity?.status === 'failed') add({ code: 'CALCULATION_EXCEPTION', severity: 'error', message: state.runActivity.message }, 'Run');
