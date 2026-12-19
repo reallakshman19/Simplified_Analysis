@@ -291,7 +291,7 @@ export const AnalysisTab = () => {
     const details=format==='staged'
       ? formatStagedSupportCounts(source.summary.supportRecognition)+'. Source types are shown in Model Browser; solver restraints are not automatically assigned.'
       : format==='uxml'
-        ? source.segments.length+' pieces, '+Object.keys(source.nodes).length+' nodes, '+source.summary.supports+' solver supports, '+sourceRows+' declared source restraint rows.'
+        ? source.segments.length+' pieces, '+Object.keys(source.nodes).length+' nodes, '+source.summary.supports+' solver supports, '+sourceRows+' declared source restraint rows.'+(source.sourceModel.axes?.warning?' '+source.sourceModel.axes.warning:'')
         : source.segments.length+' PCF pieces. Source support tags are not solver restraints.';
     setProjectMessage({error:false,text:conversion?'Converted ACCDB to UXML: '+details+' Review source restraint assignments before solving.':'Imported '+file.name+': '+details});
   };

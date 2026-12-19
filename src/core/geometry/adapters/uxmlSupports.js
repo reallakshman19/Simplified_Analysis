@@ -29,9 +29,10 @@ const finitePositive = (v) => (typeof v === 'number' && Number.isFinite(v) && v 
  * @param {object} support UXML support record (supportKind), if any
  * @param {string|null} pipeAxis 'x' | 'y' | 'z' of the pipe at the support, for a line stop
  * @param {string} verticalAxis 'x' | 'y' | 'z'
+ * @param {object[]|null} declaredRows the support's rows as readUxmlSupportEvidence gives them
  * @returns {{ kind: string|null, sketcherType: string, restraint: string, flags: object, gap_mm: number|null, note: string|null }}
  */
-export function uxmlSupport(component, support, pipeAxis, verticalAxis = 'z') {
+export function uxmlSupport(component, support, pipeAxis, verticalAxis = 'z', declaredRows = null) {
   const attrs = component?.rawAttributes || {};
   const raw = String(support?.supportKind || attrs['SUPPORT-KIND'] || attrs.SUPPORT_KIND || attrs.SUBTYPE || attrs.TYPE || '').toUpperCase();
   // A multi-kind support (e.g. REST + GUIDE) declares its first kind in SUPPORT-KIND and the
@@ -44,7 +45,8 @@ export function uxmlSupport(component, support, pipeAxis, verticalAxis = 'z') {
   const stop = tokens.some((t) => t === 'LINESTOP' || t === 'LIMITSTOP');
   const flags = {};
   if (stop && pipeAxis) flags[pipeAxis] = true;
-  const rest = rows(attrs).find((r) => String(r?.kind).toUpperCase() === 'REST');
+  const declared = declaredRows ?? rows(attrs);
+  const rest = declared.find((r) => String(r?.kind).toUpperCase() === 'REST');
   const gap_mm = finitePositive(rest?.gap);
   const name = component?.name || component?.id;
   let note = null;
@@ -56,7 +58,8 @@ export function uxmlSupport(component, support, pipeAxis, verticalAxis = 'z') {
   if (kind === 'GUIDE' && guideGap) note = `Support ${name}: guide lateral gap ${guideGap} mm is in the source rows; the 3D Calc guide is modelled without a lateral gap.`;
   if (!kind && stop) {
     // A line stop alone: a rest that does not hold the vertical, plus the pipe axis.
-    return { kind: 'REST', sketcherType: 'support', restraint: 'SUPPORT', flags: { ...flags, [verticalAxis]: flags[verticalAxis] ?? false }, gap_mm: null, note, lineStopOnly: true };
+    return { kind: 'REST', sketcherType: 'support', restraint: 'SUPPORT', flags: { ...flags, [verticalAxis]: flags[verticalAxis] ?? false }, gap_mm: null, note, lineStopOnly: true, stops: Boolean(pipeAxis) };
   }
-  return { kind, sketcherType: kind ? SKETCHER[kind] : 'free', restraint: kind ? CANONICAL[kind] : 'FREE', flags, gap_mm, note };
+  return { kind, sketcherType: kind ? SKETCHER[kind] : 'free', restraint: kind ? CANONICAL[kind] : 'FREE', flags, gap_mm, note,
+    stops: stop && Boolean(pipeAxis), loneGuide: kind === 'GUIDE' && !tokens.includes('REST') && !rest, twoWayRest: kind === 'REST' && rest?.unilateral === false };
 }

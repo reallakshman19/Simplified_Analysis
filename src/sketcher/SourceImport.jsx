@@ -32,7 +32,7 @@ export function SourceImport(){
         if(!unchanged()){finish('Model changed during import; source not applied. Reopen source to replace current model.');return;}
         try{const r=useSketchStore.getState().applySourceImport(data.result);useAppStore.getState().consumeSourceOrientation(nextSourceOrientation);
           if(data.conversion){finish('Converted ACCDB to UXML: '+r.segments.length+' spans, '+Object.keys(r.nodes).length+' nodes, '+data.conversion.restraintRows+' source restraint rows. Review in Support Mapper before solving.');return;}
-          if(r.summary.sourceFormat==='uxml'){finish('Imported '+r.segments.length+' UXML pieces; '+r.diagnostics.length+' notes');return;}
+          if(r.summary.sourceFormat==='uxml'){finish('Imported '+r.segments.length+' UXML pieces; '+r.diagnostics.length+' notes'+(r.sourceModel.axes?.warning?'. '+r.sourceModel.axes.warning:''));return;}
           if(r.summary.sourceFormat==='pcf'){finish('Imported '+r.segments.length+' PCF pieces; '+r.summary.unrepresented+' source records without a segment or support attachment');return;}
           finish(r.summary.records+' source records / '+r.summary.branches+' branches; '+r.summary.represented+' represented; '+r.summary.unrepresented+' retained without geometry; '+r.summary.unresolvedLinks+' unresolved links; '+r.summary.supportRecords+' supports; '+r.summary.supportTopology.attachedInterior+' exact interior attachments; '+formatStagedSupportCounts(r.summary.supportRecognition));}
         catch(error){finish('Import error: '+error.message);}
@@ -45,7 +45,7 @@ export function SourceImport(){
     const {sourceModel,nodes,segments}=useSketchStore.getState();
     const decisions=Object.entries(sourceModel?.supportMapping?.decisions??{})
       .map(([sourceId,d])=>({sourceId,action:d.action}));
-    const context={format:'UXML',coordinateBasis:'Original source axes; edited anchors in mm',
+    const context={format:'UXML',coordinateBasis:'uxml-axes/1: X and Y level, Z up, mm',
       notWritten:['Support Mapper rules and decisions','3D Calc inputs and results','Project settings'],
       supportDecisionsNotWritten:decisions};
     let report;
@@ -64,7 +64,7 @@ export function SourceImport(){
     <button type="button" className="ws-btn ws-btn-sm w-full" disabled={busy} onClick={()=>exportUxml(false)}>Check UXML export</button></>}
     {sourceFormat&&<details className="text-xs text-slate-300"><summary className="cursor-pointer">What gets saved?</summary>
       <p>Sketcher Save preserves the editable drawing, source evidence, review decisions and project settings.</p>
-      {uxmlLoaded?<p>UXML writes pipe OD/wall and supported straight-run moves only. It retains original restraint records; it does not apply Support Mapper decisions, bend/tee moves or topology edits.</p>
+      {uxmlLoaded?<p>UXML writes pipe OD/wall and supported straight-run moves only. It keeps the original restraint records and always states its axes (Z up); it does not apply Support Mapper decisions, bend/tee moves or topology edits.</p>
         :<p>There is no edited {sourceFormat==='pcf'?'PCF':'staged JSON'} export here. Use Sketcher Save to keep the editable drawing and source records.</p>}
     </details>}
     {auditCurrent&&<div className="space-y-1 text-xs text-slate-300">

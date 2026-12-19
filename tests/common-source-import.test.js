@@ -64,6 +64,8 @@ test('one source contract feeds both direct and Sketcher-to-analysis paths for a
   } finally {useAnalysisStore.setState(original);}
 });
 
+// The export always states its axes (uxml-axes/1); everything else in the file must stay as it was.
+const body=text=>text.replace(/\r?\n {2}<Header data="[^"]*"\/>/u,'');
 test('source contract keeps BM1 hidden bend tangents and 12 support rows; section edit stays scoped',()=>{
   const source=prepareSourceImport('uxml',bm1);
   assert.equal(source.segments.length,15);
@@ -74,11 +76,11 @@ test('source contract keeps BM1 hidden bend tangents and 12 support rows; sectio
   assert.equal(supports.length,10);
   assert.equal(supports.reduce((n,r)=>n+r.restraintEvidence.rows.length,0),12);
   assert.equal(supports.find(r=>r.id==='S90').restraintEvidence.rows.length,2);
-  assert.equal(exportEditedUxml(source).text,bm1);
+  assert.equal(body(exportEditedUxml(source).text),bm1);
   source.segments.find(s=>s.id==='E40-45').properties.pipe={wall_mm:10};
   const result=exportEditedUxml(source);
   const expected=bm1.split('\n').map(l=>l.includes('E40-45')?l.replace('WALL-THICKNESS&quot;:9.525','WALL-THICKNESS&quot;:10'):l).join('\n');
-  assert.equal(result.text,expected);
+  assert.equal(body(result.text),expected);
   const reopened=prepareSourceImport('uxml',result.text);
   assert.equal(reopened.segments.find(s=>s.id==='E40-45').properties.wall_mm,10);
 });

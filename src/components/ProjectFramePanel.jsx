@@ -35,6 +35,7 @@ export function ProjectFramePanel({sourceFrame,appliedOrientation,left=false,onO
         <option value="">Not declared</option>
         {PROJECT_AXES.map(a=><option key={a} value={a}>{a}</option>)}
       </select></label>
+      <p className="text-slate-400">For PCF and staged JSON. A UXML always stores Z up and is turned to the project by itself.</p>
       {map&&<div aria-label="Preview source axes">{axisMappingText(map)}</div>}
       <button type="button" className="ws-btn ws-btn-sm" disabled={!map} onClick={()=>arm(selected)}>Use for next source import</button>
       {next&&<p role="status">Next successful source import: {next.sourceUpAxis} up → {next.projectUpAxis} up. <button type="button" className="underline" onClick={()=>arm(null)}>Clear</button></p>}

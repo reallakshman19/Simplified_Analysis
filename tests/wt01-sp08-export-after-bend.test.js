@@ -34,9 +34,10 @@ test('SP-08: an unsupported node edit is refused and names the field', () => {
   assert.throws(() => exportEditedUxml({ sourceModel: p.sourceModel, nodes, segments: p.segments }), /Node U3: meta\.note edit is not supported/);
 });
 
-test('SP-08: an unedited model still exports unchanged', () => {
+test('SP-08: an unedited model still exports unchanged, apart from the axes block', () => {
   const p = load();
   const out = exportEditedUxml({ sourceModel: p.sourceModel, nodes: p.nodes, segments: p.segments });
-  assert.equal(out.text, raw);
+  const withoutHeader = (t) => t.replace(/<Header data="[^"]*"\/>/u, '');
+  assert.equal(withoutHeader(out.text), withoutHeader(raw));
   assert.deepEqual(out.bendNodeIds, []);
 });
