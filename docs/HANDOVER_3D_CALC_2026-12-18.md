@@ -5,7 +5,7 @@ Follows [HANDOVER_3D_CALC_2026-12-17.md](HANDOVER_3D_CALC_2026-12-17.md). The pl
 ## 1. Where things stand
 
 - **GitHub main is `229b20e`** (Simplified #81 merged on 2026-12-18; CI `certify` passed on its head `53f24be`).
-- **The plan S0–S10 is merged, except S5** (one data source). Of S5, only the gasket G fix (#40) and the allowables card (#36) are in.
+- **The plan S0–S10 is merged, except S5** (one data source), which was finished on 2026-12-19: see Tasks 1 to 3 below.
 - **S0 was already done** on 2026-12-10 (#25). It was re-checked on 2026-12-18: `tests/frame-anchor-fixity.test.js` 4/4, `check:pcd` 8/8, and CI runs `check:pcd` plus about 50 3D Calc browser specs.
 
 ### What #81 did: one Solve mode
@@ -120,9 +120,7 @@ Largest anchor force (N): OPE before → after, and the new hot value.
 
 Pipe Rack loop-order scores move by up to 0.041%, because the inertia is now worked out, not hand-rounded. The BM-03 and PR-LOOP references were recalculated from the closed form; tolerances are unchanged.
 
-### Task 3: S5c, cleanup with no number changes
-- **Do:**
-  - delete `src/3d-analysis/GC3DCalcEngine.js`: nothing imports it, since every importer uses `src/core/solvers/gc3d/` through its `index.js`;
-  - make `src/3d-analysis/GC3DSIFEngine.js` and `GC3DUnitConverter.js` re-exports of the `core/solvers/gc3d/` copies, after diffing the two copies;
-  - remove `wt-s0`.
-- **Done means:** `check:full` passes with a zero numbers diff, and no file imports a deleted path.
+### Task 3: S5c, cleanup with no number changes (done, 2026-12-19)
+- `src/3d-analysis/GC3DCalcEngine.js` is deleted. Nothing imported it, and it lacked the corrosion and mill allowances of the copy in `src/core/solvers/gc3d/`.
+- `src/3d-analysis/GC3DSIFEngine.js` and `GC3DUnitConverter.js` were identical to the copies in `src/core/solvers/gc3d/` and are now re-exports of them. `tests/calc3d-code-stress.test.js` fails if a second copy comes back.
+- No result changes.

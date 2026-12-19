@@ -5,9 +5,13 @@ import assert from 'node:assert/strict';
 import { solvePcdLoadCases } from '../src/3d-analysis/solvers/pcdLoadCases.js';
 import { codeAllowables, normalizeCodeBasis } from '../src/3d-analysis/model/codeAllowables.js';
 import { supportLoadOptionsOf, pressureMPaOf } from '../src/3d-analysis/store/supportLoadOptions.js';
-import { getSIFData } from '../src/3d-analysis/GC3DSIFEngine.js';
+import * as calc3dSif from '../src/3d-analysis/GC3DSIFEngine.js';
+import * as calc3dUnits from '../src/3d-analysis/GC3DUnitConverter.js';
+import * as sharedSif from '../src/core/solvers/gc3d/GC3DSIFEngine.js';
+import * as sharedUnits from '../src/core/solvers/gc3d/GC3DUnitConverter.js';
 import { parseCalc3DProject, buildCalc3DProject } from '../src/3d-analysis/project/calc3DProject.js';
 
+const { getSIFData } = calc3dSif;
 const OD = 168.3, T = 7.11, MPA_PER_PSI = 0.006894757293168;
 const pipe = { od_mm: OD, wall_mm: T, materialDensity_kg_m3: 7850 };
 const node = (id, x, y = 0, z = 0) => [id, { id, point: { x_mm: x, y_mm: y, z_mm: z } }];
@@ -20,6 +24,11 @@ const code = (params = PARAMS, source = 'Test basis: B31.3-2022 Table A-1, A106 
 const near = (actual, expected, label, tol = 1e-6 * Math.max(1, Math.abs(expected))) => assert.ok(Math.abs(actual - expected) <= tol, `${label}: ${actual} vs ${expected}`);
 const section = (od, di) => ({ I: (Math.PI * (od ** 4 - di ** 4)) / 64, Z: (Math.PI * (od ** 4 - di ** 4)) / (32 * od), Ai: (Math.PI * di ** 2) / 4, A: (Math.PI * (od ** 2 - di ** 2)) / 4 });
 const row = (run, cat, id) => run.code.find((c) => c.id === cat).rows.find((r) => r.segmentId === id);
+
+test('3D Calc uses the shared SIF formulas and unit conversions, not its own copies', () => {
+  assert.deepEqual({ ...calc3dSif }, { ...sharedSif }); assert.equal(calc3dSif.getSIFData, sharedSif.getSIFData);
+  assert.deepEqual({ ...calc3dUnits }, { ...sharedUnits }); assert.equal(calc3dUnits.UC, sharedUnits.UC);
+});
 
 test('allowables: Sh, S_A = f(1.25Sc + 0.25Sh), 1.33Sh; no ratio until a source is given', () => {
   const a = code();
