@@ -1,3 +1,6 @@
+import { drawnByProtocol, sketchComponentSymbol } from './viewport/componentSymbols.js';
+import { symbolSizesNote } from '../core/graphics/componentSymbol.js';
+import { useAppStore } from '../store/appStore.js';
 import {BlindBoltPanel} from './BlindBoltPanel.jsx';
 import {SplitPipePanel} from './SplitPipePanel.jsx';
 import {ResizePipePanel} from './ResizePipePanel.jsx';
@@ -42,6 +45,7 @@ function formatPlacementNumber(value, digits = 6) {
 }
 
 export const SegmentEditorPanel = () => {
+  const upAxis = useAppStore((s) => s.projectFrame.upAxis);
   const {
     selectedSegmentId,
     segments,
@@ -58,6 +62,8 @@ export const SegmentEditorPanel = () => {
   if (!seg) return null;
 
   const n1 = nodes[seg.startNode];
+  const drawn = drawnByProtocol(seg) && n1 && nodes[seg.endNode]
+    ? symbolSizesNote(sketchComponentSymbol(seg, n1.pos, nodes[seg.endNode].pos, segments, upAxis)) : null;
   const n2 = nodes[seg.endNode];
   const length =
     n1 && n2 ? new THREE.Vector3(...n1.pos).distanceTo(new THREE.Vector3(...n2.pos)) : 0;
@@ -180,6 +186,8 @@ export const SegmentEditorPanel = () => {
               <div>Source: {props.propertySource || 'UNSPECIFIED'}</div>
             </div>
           )}
+
+          {drawn && <p data-testid="sketcher-symbol-sizes" className="m-0 text-[11px] text-slate-400">Picture only: {drawn}.</p>}
 
           <div className="grid grid-cols-[72px_1fr] items-center gap-2">
             <label className="ws-label">Bore (DN)</label>

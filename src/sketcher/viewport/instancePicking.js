@@ -1,11 +1,13 @@
 import * as THREE from 'three';
 import {createInstanceAabbIndex} from './instanceAabbIndex.js';
 const indexes=new WeakMap();
+// A drawn shape may carry a larger one to click on, centred on the same point: geometry.userData.pick.
+const pickShape=mesh=>mesh.geometry.userData.pick??mesh.geometry;
 function boundsFor(mesh,slot){
-  if(!mesh.geometry.boundingBox)mesh.geometry.computeBoundingBox();
+  const shape=pickShape(mesh);if(!shape.boundingBox)shape.computeBoundingBox();
   const matrix=new THREE.Matrix4();mesh.getMatrixAt(slot,matrix);
   if(matrix.determinant()===0)return null;
-  const b=mesh.geometry.boundingBox.clone().applyMatrix4(matrix);
+  const b=shape.boundingBox.clone().applyMatrix4(matrix);
   return [...b.min.toArray(),...b.max.toArray()];
 }
 export function refreshInstanceIndex(mesh,slots,full){
@@ -21,10 +23,15 @@ function raycastInstances(raycaster, intersections, recoverSeam) {
   const index=indexes.get(this);
   if(!index)return THREE.InstancedMesh.prototype.raycast.call(this,raycaster,intersections);
   // The conservative batch sphere rejects nonintersecting rays before narrow phase.
-  if(this.boundingSphere&&!raycaster.ray.intersectsSphere(this.boundingSphere.clone().applyMatrix4(this.matrixWorld)))return;
+  const shape=pickShape(this);
+  if(this.boundingSphere){
+    const sphere=this.boundingSphere.clone().applyMatrix4(this.matrixWorld);
+    if(shape!==this.geometry)sphere.radius*=shape.boundingSphere.radius/this.geometry.boundingSphere.radius;
+    if(!raycaster.ray.intersectsSphere(sphere))return;
+  }
   const inverse=new THREE.Matrix4().copy(this.matrixWorld).invert();
   const ray=raycaster.ray.clone().applyMatrix4(inverse);
-  const proxy=new THREE.Mesh(this.geometry,this.material),matrix=new THREE.Matrix4(),hits=[];
+  const proxy=new THREE.Mesh(shape,this.material),matrix=new THREE.Matrix4(),hits=[];
   proxy.matrixAutoUpdate=false;
   for(const slot of index.query(ray.origin.toArray(),ray.direction.toArray())){
     this.getMatrixAt(slot,matrix);

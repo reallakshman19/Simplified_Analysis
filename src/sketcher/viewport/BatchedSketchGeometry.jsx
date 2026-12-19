@@ -1,4 +1,8 @@
 import {BlindFlangeBodies} from './BlindFlangeBodies.jsx';
+import {ComponentSymbolBodies} from './ComponentSymbolBodies.jsx';
+import {drawnByProtocol,hasCatalogueEnvelope,hasComponentSymbol,hasExactBody,hasWeldNeckBody,pipeOd} from './componentSymbols.js';
+import {SupportSymbols} from './SupportSymbols.jsx';
+import {supportDiameters,sketchSupportKind} from './supportSymbols.js';
 import {blindDiskDimensions} from '../commands/blindFlangeDisk.js';
 import {createLocalSelection} from './localSelection.js';
 import {AuthoredProfileBodies} from './AuthoredProfileBodies.jsx';
@@ -6,12 +10,12 @@ import {hasAuthoredProfile} from '../commands/authoredRevolvedProfile.js';
 import {changedColorSlots} from './colorSlots.js';
 import {localRenderPoint,renderOrigin} from './localRenderOrigin.js';
 import {SourceElbowBodies,sourceElbowRenderGroups} from './SourceElbowBodies.jsx';
-import React, { useLayoutEffect, useMemo, useRef } from 'react';
+import React, { useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import { useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import { useSketchStore } from '../SketcherStore';
-import {CatalogueEnvelopeBodies,hasCatalogueEnvelope,ValveDimensionWitnesses} from './CatalogueEnvelopeBodies.jsx';
-import {WeldNeckBodies,hasWeldNeckBody} from './WeldNeckBodies';
+import {CatalogueEnvelopeBodies,ValveDimensionWitnesses} from './CatalogueEnvelopeBodies.jsx';
+import {WeldNeckBodies} from './WeldNeckBodies';
 import {refreshInstanceIndex,indexedInstanceRaycast,indexedPipeInstanceRaycast,PIPE_SIDE_COUNT} from './instancePicking.js';
 import {previewTransform,commitTransform} from '../commands/transformPreview.js';
 import {buildSegmentAdjacency,changedNodePositions,affectedSegmentSlots,nodeSlots,groupNodeEntries,entryLayout,entryDirtySlots} from './renderIndex.js';
@@ -23,7 +27,8 @@ const indexesByLayout=new WeakMap();
 function indexFor(entries,idFor){const layout=entryLayout(entries);let index=indexesByLayout.get(layout);if(!index){index=new Map(entries.map((e,i)=>[idFor(e),i]));indexesByLayout.set(layout,index);}return index;}
 const axisY = new THREE.Vector3(0, 1, 0);
 const silentRaycast = () => {};
-const nodeColor = {anchor:'#ef4444',support:'#10b981',guide:'#a855f7',elbow:'#3b82f6',fitting:'#3b82f6',free:'#ffa500'};
+// Supports take the protocol's colours; an anchor's ball stays red so it is not read as a line stop.
+const nodeColor = {anchor:'#ef4444',support:'#f8c34a',rest:'#f8c34a',guide:'#18d5c0',spring:'#d273ff',elbow:'#3b82f6',fitting:'#3b82f6',free:'#ffa500'};
 
 // Full rebuild only on structural changes; local edits enlarge conservative bounds.
 function updateMatrices(m,slots,full,write){
@@ -57,7 +62,10 @@ function useInstanceColors(mesh,entries,colorFor,invalidate,activeIds,snapId,idF
 }
 const nodeIdFor=e=>e[0],pipeIdFor=e=>e.id;
 // Group by primitive; instanceId maps back to the original engineering ID.
-const NodeBatch=React.memo(function NodeBatch({ entries, type, is3D, editable, onContext,scope }) {
+// A support's click area is 0.85 of the pipe OD against the ball's 0.53, so a pipe running towards the viewer does not cover it.
+function supportBall(radius){const g=new THREE.SphereGeometry(radius,16,10),pick=new THREE.SphereGeometry(radius*.85/.53,16,10);g.computeBoundingSphere();pick.computeBoundingSphere();g.userData.pick=pick;return g;}
+const SUPPORTS=new Set(['anchor','support','rest','guide','spring']);
+const NodeBatch=React.memo(function NodeBatch({ entries, type, is3D, editable, onContext,scope,diameters }) {
   const mesh = useRef(null);
   const drag = useRef(null);
   const invalidate = useThree(s=>s.invalidate);
@@ -66,16 +74,22 @@ const NodeBatch=React.memo(function NodeBatch({ entries, type, is3D, editable, o
   const selectedSet=useSketchStore(selectLocal);
   const snapped=useSketchStore(s=>localIndex.has(s.snapNodeId)?s.snapNodeId:null);
   const size = is3D ? 100 : 50;
+  const ball=useMemo(()=>SUPPORTS.has(type)?supportBall(size*.75):null,[type,size]);useEffect(()=>()=>ball?.dispose(),[ball]);
   const previous=useRef(null);
   useLayoutEffect(()=>{
     const m=mesh.current,old=previous.current;
-    const changed=old&&old.mesh===m&&old.size===size?(entryDirtySlots(old.entries,entries)??nodeSlots(old.entries,entries)):null;
+    const changed=old&&old.mesh===m&&old.size===size&&(!SUPPORTS.has(type)||old.diameters===diameters)?(entryDirtySlots(old.entries,entries)??nodeSlots(old.entries,entries)):null;
     const slots=changed===null?entries.map((_,i)=>i):[...new Set([...changed,...visibilityChangedSlots(indexFor(entries,nodeIdFor),old.scope,scope)])],matrix=new THREE.Matrix4();
     const origin=changed===null?renderOrigin(entries[0]?.[1]?.pos):old.origin;
     if(changed===null){m.position.set(...origin);m.updateMatrixWorld(true);}
-    updateMatrices(m,slots,changed===null,i=>visibleInstance(entries[i][0],scope)?matrix.makeTranslation(...localRenderPoint(entries[i][1].pos,origin)):matrix.makeScale(0,0,0));
-    previous.current={mesh:m,entries,size,origin,scope};if(slots.length)invalidate();
-  },[entries,size,invalidate,scope]);
+    updateMatrices(m,slots,changed===null,i=>{
+      const [id,node]=entries[i];if(!visibleInstance(id,scope))return matrix.makeScale(0,0,0);
+      // A support ball stands just proud of its pipe, so the symbol's arrowheads stay visible.
+      const od=SUPPORTS.has(type)?diameters.get(id):null,k=od?.53*od/(size*.75):1;
+      return matrix.makeScale(k,k,k).setPosition(...localRenderPoint(node.pos,origin));
+    });
+    previous.current={mesh:m,entries,size,origin,scope,diameters};if(slots.length)invalidate();
+  },[entries,size,invalidate,scope,diameters,type]);
   useInstanceColors(mesh,entries,([id])=>selectedSet.has(id)?'#38bdf8':id===snapped?'#facc15':nodeColor[type]||nodeColor.free,invalidate,selectedSet,snapped,nodeIdFor,type);
   const idAt=e=>entries[e.instanceId]?.[0];
   const down=e=>{
@@ -113,9 +127,10 @@ const NodeBatch=React.memo(function NodeBatch({ entries, type, is3D, editable, o
     if(next){const warnings=p.supportIds.length?['Graphical move changed '+p.supportIds.length+' support locations; restraint definitions were not changed.']:[];useSketchStore.setState({...next,...(warnings.length?{importWarnings:[...s.importWarnings,...warnings]}:{})});}
     else useSketchStore.setState({transformPreview:null});
   };
-  const handlers=editable?{raycast:indexedInstanceRaycast,onPointerDown:down,onPointerMove:move,onPointerUp:up,onPointerCancel:cancel,onPointerOver:e=>{const id=idAt(e);if(id){e.stopPropagation();useSketchStore.getState().setSnapNodeId(id);}},onPointerOut:e=>{const s=useSketchStore.getState();if(s.snapNodeId===idAt(e))s.setSnapNodeId(null);},onContextMenu:e=>{const id=idAt(e);if(id){e.stopPropagation();const s=useSketchStore.getState();s.setSelectedItems({nodes:[],segments:[]});s.setSelectedNodeId(id);onContext?.(e,'node');}}}:{raycast:silentRaycast};
+  // The press selects the node; without onClick the release would hand the selection to the pipe behind it.
+  const handlers=editable?{raycast:indexedInstanceRaycast,onClick:e=>{if(useSketchStore.getState().activeTool==='select')e.stopPropagation();},onPointerDown:down,onPointerMove:move,onPointerUp:up,onPointerCancel:cancel,onPointerOver:e=>{const id=idAt(e);if(id){e.stopPropagation();useSketchStore.getState().setSnapNodeId(id);}},onPointerOut:e=>{const s=useSketchStore.getState();if(s.snapNodeId===idAt(e))s.setSnapNodeId(null);},onContextMenu:e=>{const id=idAt(e);if(id){e.stopPropagation();const s=useSketchStore.getState();s.setSelectedItems({nodes:[],segments:[]});s.setSelectedNodeId(id);onContext?.(e,'node');}}}:{raycast:silentRaycast};
   return <instancedMesh key={entries.length} ref={mesh} args={[undefined,undefined,entries.length]} {...handlers}>
-    {type==='anchor'?<tetrahedronGeometry args={[size*1.5,0]}/>:type==='support'?<boxGeometry args={[size*1.5,size*1.5,size*1.5]}/>:type==='guide'?<cylinderGeometry args={[size,size,size*2,8]}/>:<octahedronGeometry args={[size,0]}/>}
+    {SUPPORTS.has(type)?<primitive object={ball} attach="geometry"/>:<octahedronGeometry args={[size,0]}/>}
     <meshBasicMaterial/>
   </instancedMesh>;
 });
@@ -159,6 +174,9 @@ export const BatchedSketchGeometry=React.memo(function BatchedSketchGeometry({no
   const gridSize=useSketchStore(s=>s.gridSize);
   // This radius is a display symbol, not an inferred engineering diameter.
   const schematicRadius=gridSize*.4;
+  // Support membership and pipe sizes change with topology only, not while a node is dragged.
+  const supportKey=useMemo(()=>Object.entries(nodes).filter(([,n])=>sketchSupportKind(n)).map(([id,n])=>id+':'+sketchSupportKind(n)).join('\u0000'),[nodes]);
+  const diameters=useMemo(()=>supportDiameters(nodes,segments,s=>2*(is3D?pipeOd(s)/2||schematicRadius:schematicRadius)),[supportKey,segments,is3D,schematicRadius]);
   const grouped=useRef(null);
   const groups=useMemo(()=>{const next=groupNodeEntries(nodes,grouped.current);grouped.current=next;return next.groups;},[nodes]);
   const nodePartition=useRef({});
@@ -169,8 +187,9 @@ export const BatchedSketchGeometry=React.memo(function BatchedSketchGeometry({no
   // Preserve pipe instance-array identity when an elbow pose changes but its
   // physical/schematic membership does not.
   const elbowMembership=elbowGroups?[...elbowGroups.ids].join('\u0000'):'';
-  const pipeSegments=useMemo(()=>is3D?segments.filter(s=>!hasAuthoredProfile(s)&&!blindDiskDimensions(s)&&!hasWeldNeckBody(s)&&!hasCatalogueEnvelope(s)&&!elbowGroups.ids.has(s.id)):segments,[segments,is3D,elbowMembership]);
+  const pipeSegments=useMemo(()=>is3D?segments.filter(s=>!hasExactBody(s)&&!hasComponentSymbol(s)&&!elbowGroups.ids.has(s.id)):segments,[segments,is3D,elbowMembership]);
   const blindDisks=useMemo(()=>is3D?segments.filter(s=>!hasAuthoredProfile(s)&&blindDiskDimensions(s)&&(!segmentScope||segmentScope.has(s.id))):[],[segments,is3D,segmentScope]);
+  const symbolSegments=useMemo(()=>is3D?segments.filter(s=>drawnByProtocol(s)&&!elbowGroups.ids.has(s.id)&&(!segmentScope||segmentScope.has(s.id))):[],[segments,is3D,segmentScope,elbowMembership]);
   const envelopeSegments=useMemo(()=>is3D?segments.filter(s=>!hasAuthoredProfile(s)&&hasCatalogueEnvelope(s)):[],[segments,is3D]);
   const visibleEnvelopes=useMemo(()=>segmentScope?envelopeSegments.filter(s=>segmentScope.has(s.id)):envelopeSegments,[envelopeSegments,segmentScope]);
   const wnSegments=useMemo(()=>is3D?segments.filter(s=>!hasAuthoredProfile(s)&&hasWeldNeckBody(s)):[],[segments,is3D]);
@@ -185,5 +204,5 @@ export const BatchedSketchGeometry=React.memo(function BatchedSketchGeometry({no
   const valveSegments=useMemo(()=>segments.filter(s=>s.properties?.valveDisplayEnvelope&&(!segmentScope||segmentScope.has(s.id))),[segments,segmentScope]);
   const visibleWn=useMemo(()=>segmentScope?wnSegments.filter(s=>segmentScope.has(s.id)):wnSegments,[wnSegments,segmentScope]);
   const visibleElbows=useMemo(()=>elbowGroups&&(segmentScope?new Map([...elbowGroups.groups].map(([key,items])=>[key,items.filter(x=>segmentScope.has(x.id))]).filter(([,items])=>items.length)):elbowGroups.groups),[elbowGroups,segmentScope]);
-  return <group>{Object.entries(nodeChunks).flatMap(([type,part])=>part.chunks.map((entries,i)=><NodeBatch key={type+':'+i} {...{entries,type,is3D,editable,onContext}} scope={nodeScope}/>))}{pipeChunks.map((entries,i)=><PipeBatch key={i} entries={entries} nodes={localPipeNodes[i]} editable={editable} onContext={onContext} scope={segmentScope}/>)}{is3D&&<ValveDimensionWitnesses segments={valveSegments} nodes={nodes}/>}<BlindFlangeBodies segments={blindDisks} {...{nodes,editable,onContext}}/><AuthoredProfileBodies segments={authoredProfiles} {...{nodes,editable,onContext}}/><CatalogueEnvelopeBodies segments={visibleEnvelopes} {...{nodes,editable,onContext}}/><WeldNeckBodies segments={visibleWn} {...{nodes,editable,onContext}}/>{visibleElbows&&<SourceElbowBodies groups={visibleElbows} {...{editable,onContext}}/>}</group>;
+  return <group>{Object.entries(nodeChunks).flatMap(([type,part])=>part.chunks.map((entries,i)=><NodeBatch key={type+':'+i} {...{entries,type,is3D,editable,onContext,diameters}} scope={nodeScope}/>))}<SupportSymbols {...{nodes,segments,diameters}}/>{pipeChunks.map((entries,i)=><PipeBatch key={i} entries={entries} nodes={localPipeNodes[i]} editable={editable} onContext={onContext} scope={segmentScope}/>)}{is3D&&<ValveDimensionWitnesses segments={valveSegments} nodes={nodes}/>}<ComponentSymbolBodies segments={symbolSegments} {...{nodes,editable,onContext}} allSegments={segments}/><BlindFlangeBodies segments={blindDisks} {...{nodes,editable,onContext}}/><AuthoredProfileBodies segments={authoredProfiles} {...{nodes,editable,onContext}}/><CatalogueEnvelopeBodies segments={visibleEnvelopes} {...{nodes,editable,onContext}}/><WeldNeckBodies segments={visibleWn} {...{nodes,editable,onContext}}/>{visibleElbows&&<SourceElbowBodies groups={visibleElbows} {...{editable,onContext}}/>}</group>;
 });
