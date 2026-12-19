@@ -1,5 +1,6 @@
 import weightRows from '../../vendors/loadcalc-master-data/wtValveweights.json' with { type: 'json' };
 import bolts from '../../core/pcd/pcdFlangeBolts.json' with { type: 'json' };
+import valves from '../../core/pcd/pcdValveWeights.json' with { type: 'json' };
 import { npsToDn, resolvePipeDimensions } from '../../core/geometry/pipeSchedules.js';
 import { dnFromOd } from '../../core/pcd/pipeCatalog.js';
 import { PCD_FLANGE_WEIGHT_ROWS } from '../../core/pcd/pcdFlangeWeightRows.js';
@@ -46,17 +47,30 @@ export const PCD_FLANGE_WEIGHTS = 'PCD flange catalog (bare flange, no bolts)';
 const PCD_FLANGE_SUBTYPE = { 'Weldneck Flange': 'WN', 'Blind Flange': 'BLIND' };
 const pcdFlangeWeights = new Map(PCD_FLANGE_WEIGHT_ROWS.map(([subtype, dn, rating, kg]) => [`${subtype}|${dn}|${rating}`, kg]));
 
+export const PCD_VALVE_WEIGHTS = 'PCD valve catalog';
+export const PCD_LOADCALC_VALVE_WEIGHTS = 'PCD valve catalog (weight from LOADCALC)';
+const PCD_VALVE_TYPE = {
+  'Flanged Gate Valve': 'GATE', 'Flanged Globe Valve': 'GLOBE', 'Flanged Swing check Valve': 'SWING_CHECK', 'Flanged Control Valve': 'CONTROL',
+  'Flanged wafer Valve': 'WAFER_CHECK', 'Wafer type Valve': 'BUTTERFLY_WAFER', 'Lug type Valve': 'BUTTERFLY_LUG',
+  'Flanged Ball Valve -Full Bore': 'BALL_FULL_BORE', 'Flanged Ball Valve-Reduced Bore': 'BALL_REDUCED_BORE', 'Flanged Ball Valve -Short Pattern': 'BALL_SHORT_PATTERN',
+  'Triple Offset Flanged Butterfly valve': 'BUTTERFLY_TRIPLE_OFFSET', 'Instrument-ESDV/UZV': 'ESDV', 'Instrument-XCV': 'XCV',
+};
+const pcdValveWeights = new Map(valves.rows.map(([type, dn, rating, kg, origin]) => [`${type}|${dn}|${rating}`, { kg, source: origin ? PCD_LOADCALC_VALVE_WEIGHTS : PCD_VALVE_WEIGHTS }]));
+// LOADCALC lists the NPS 22 class 150 globe valve as 228 kg flanged but 1,600 kg with butt-weld ends; such a weight is not used.
+const usable = (row) => !(row['BW KG'] > row['RF/RTJ KG']);
+
 /**
- * Catalog weight for a type, DN and rating class (flanged ends). Weld-neck and blind flanges come
- * from PCD (S5b), which lists the bare B16.5 flange. Everything else, and the sizes PCD lacks,
- * comes from the LOADCALC master: valves (its gate valves equal PCD's), ESDV and XCV, series A and
- * B flanges, spectacle blinds, and blinds above NPS 24.
+ * Catalog weight for a type, DN and rating class (flanged ends). Weld-neck and blind flanges (the
+ * bare B16.5 flange) and valves come from PCD. What PCD lacks comes from the LOADCALC master: the
+ * NPS 22 swing check in class 900 and 1500, series A and B flanges, spectacle blinds, and blinds
+ * above NPS 24.
  */
 export function lookupComponentWeight(typeDesc, dn, ratingClass) {
   const row = weightRows.find((r) => r.TypeDesc === typeDesc && r.DN === dn && r.Rating === Number(ratingClass) && r['RF/RTJ KG'] > 0);
   const flange = pcdFlangeWeights.get(`${PCD_FLANGE_SUBTYPE[typeDesc]}|${dn}|${Number(ratingClass)}`);
-  if (!row && !flange) return null;
-  return { weight_kg: flange ?? row['RF/RTJ KG'], source: flange ? PCD_FLANGE_WEIGHTS : LOADCALC_WEIGHTS, faceToFace_mm: row?.['RF-F/F'] || null, row: row ?? null };
+  const valve = pcdValveWeights.get(`${PCD_VALVE_TYPE[typeDesc]}|${dn}|${Number(ratingClass)}`);
+  if (!flange && !valve && !(row && usable(row))) return null;
+  return { weight_kg: flange ?? valve?.kg ?? row['RF/RTJ KG'], source: flange ? PCD_FLANGE_WEIGHTS : valve?.source ?? LOADCALC_WEIGHTS, faceToFace_mm: row?.['RF-F/F'] || null, row: row ?? null };
 }
 
 const boltSets = new Map(bolts.rows.map(([dn, rating, count, size, rf, rtj]) => [`${dn}|${rating}`, { count, size, rf, rtj }]));
@@ -86,11 +100,10 @@ export function inlineCatalogRows(dn, face) {
     if (row.DN !== dn || !(row.Rating > 0 && row[lengthKey] > 0 && row['RF/RTJ KG'] > 0)) return [];
     const type = /\bvalve\b/i.test(row.TypeDesc) ? 'VALVE' : /^Weldneck Flange/i.test(row.TypeDesc) ? 'FLANGE' : null;
     if (!type) return [];
-    const id = `${row.Type}-${row.DN}-${row.Rating}-${face}`;
-    if (seen.has(id)) return [];
+    const id = `${row.Type}-${row.DN}-${row.Rating}-${face}`, hit = lookupComponentWeight(row.TypeDesc, dn, row.Rating);
+    if (!hit || seen.has(id)) return [];
     seen.add(id);
-    const { weight_kg, source } = lookupComponentWeight(row.TypeDesc, dn, row.Rating);
-    return [{ id, type, face, name: row.TypeDesc, rating: row.Rating, length_mm: row[lengthKey], weight_kg, source }];
+    return [{ id, type, face, name: row.TypeDesc, rating: row.Rating, length_mm: row[lengthKey], weight_kg: hit.weight_kg, source: hit.source }];
   });
 }
 
