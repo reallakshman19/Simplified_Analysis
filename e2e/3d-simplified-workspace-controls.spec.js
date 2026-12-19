@@ -204,7 +204,7 @@ test('the canvas context menu inserts a catalog valve and preserves it through h
   const gate = parts.locator('option').filter({ hasText: /Flanged Gate Valve/i }).first();
   await expect(gate).toHaveCount(1);
   await parts.selectOption(await gate.getAttribute('value'));
-  await expect(catalog).toContainText('LOADCALC component-weight master');
+  await expect(catalog).toContainText('PCD valve catalog');
   await catalog.getByRole('button', { name: 'Insert rigid', exact: true }).click();
   const rigids = page.getByRole('region', { name: 'Rigid members' });
   await expect(rigids.getByRole('button', { name: 'Clear rigid S1~rigid' })).toBeVisible();
