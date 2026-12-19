@@ -50,7 +50,7 @@ test('NPS 10 Sch 80 is 15.09 mm (0.594 in); 12.70 mm is XS. Both old inch tables
 test('sizes by DN, NPS and OD agree', () => {
   assert.equal(catalogDn(6), 150); assert.equal(catalogNps(65), 2.5); assert.equal(catalogDn(7), null);
   assert.equal(dnFromOd(168.3), 150); assert.equal(dnFromOd(168.275), 150); assert.equal(dnFromOd(609.6), 600); assert.equal(dnFromOd(150), null);
-  assert.ok(getAvailableSchedules(250).includes('120')); assert.deepEqual(getAvailableSchedules(251), []); assert.equal(schedulesForDn(150).length, 13);
+  assert.ok(getAvailableSchedules(250).includes('120')); assert.deepEqual(getAvailableSchedules(251), []); assert.equal(schedulesForDn(150).join(' '), '5 10 40 80 120 160 STD XS XXS 5S 10S 40S 80S');
   assert.equal(findPipeRow('4', ' sch 40 ').od_mm, 114.3);
   for (const r of pipePropertyRows) assert.equal(resolvePipeProperty({ nps: r.nps, schedule: r.schedule }).status, 'PASSED');
 });

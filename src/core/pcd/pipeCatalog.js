@@ -26,7 +26,10 @@ const odByDn = new Map(PIPE_CATALOG.map((row) => [row.dn, row.od_mm]));
 export const findPipeRow = (nps, schedule) => byKey.get(key(nps, schedule)) ?? null;
 export const catalogDn = (nps) => dnByNps.get(Number(nps)) ?? null;
 export const catalogNps = (dn) => npsByDn.get(Number(dn)) ?? null;
-export const schedulesForDn = (dn) => PIPE_CATALOG.filter((row) => row.dn === Number(dn)).map((row) => row.schedule);
+// The rows list 40 and 80 first, so a lookup by OD and wall names those; menus read in the usual order.
+const MENU_ORDER = ['5', '10', '20', '30', '40', '60', '80', '100', '120', '140', '160', 'STD', 'XS', 'XXS', '5S', '10S', '40S', '80S'];
+export const schedulesForDn = (dn) => PIPE_CATALOG.filter((row) => row.dn === Number(dn)).map((row) => row.schedule)
+  .sort((a, b) => MENU_ORDER.indexOf(a) - MENU_ORDER.indexOf(b));
 
 /** The size whose outside diameter is nearest, within the tolerance. NPS 1/4 and up are at least 3 mm apart. */
 export function dnFromOd(od_mm, tolerance_mm = 1.5) {
