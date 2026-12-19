@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { solveSupportLoads } from '../src/3d-analysis/solvers/supportLoadMethods.js';
-import { applyWeightDefaults, DEFAULT_WEIGHT_SETTINGS, lookupComponentWeight, segmentDn, FLANGE_WEIGHT_TYPES, VALVE_WEIGHT_TYPES } from '../src/3d-analysis/solvers/weightDefaults.js';
+import fs from 'node:fs';
+import { applyWeightDefaults, DEFAULT_WEIGHT_SETTINGS, inlineCatalogRows, lookupComponentWeight, segmentDn, FLANGE_WEIGHT_TYPES, LOADCALC_WEIGHTS, PCD_FLANGE_WEIGHTS, VALVE_WEIGHT_TYPES } from '../src/3d-analysis/solvers/weightDefaults.js';
 import { segmentMass } from '../src/3d-analysis/solvers/segmentMass.js';
 
 const on = { ...DEFAULT_WEIGHT_SETTINGS };
@@ -78,4 +79,35 @@ test('support loads resolve with defaults on, and stay unresolved with them off'
   const off = solveSupportLoads(model, { method: 'THREE_MOMENT', weightDefaults: { ...on, enabled: false } });
   assert.equal(off.supportReactions.find((s) => s.nodeId === 'B').reaction_N, null);
   assert.deepEqual(off.defaultsUsed, []);
+});
+
+test('S5b: weld-neck and blind flanges weigh what PCD lists; LOADCALC keeps the rest', async () => {
+  const at = (type, dn, rating) => { const hit = lookupComponentWeight(type, dn, rating); return [hit?.weight_kg, hit?.source]; };
+  assert.deepEqual(at('Weldneck Flange', 150, 150), [10.9, PCD_FLANGE_WEIGHTS]);
+  // ASME B16.5 NPS 16 class 150 blind: 1.44 in thick, 23.5 in OD, so about 36.6 x 596.9 mm of steel = 80 kg, less the bolt holes plus the raised face.
+  assert.deepEqual(at('Blind Flange', 400, 150), [82, PCD_FLANGE_WEIGHTS]);
+  assert.equal(at('Blind Flange', 25, 150)[1], PCD_FLANGE_WEIGHTS);                      // LOADCALC has no blind below DN 50
+  assert.equal(at('Blind Flange', 750, 300)[1], LOADCALC_WEIGHTS);                      // PCD stops at NPS 24
+  for (const type of ['Instrument-ESDV/UZV', 'Instrument-XCV', 'Flanged Gate Valve', 'Weldneck Flange Series A']) {
+    assert.equal(at(type, 400, 300)[1] ?? LOADCALC_WEIGHTS, LOADCALC_WEIGHTS, type);
+  }
+  assert.equal(lookupComponentWeight('Weldneck Flange', 151, 150), null);
+
+  const seg = pipeSeg('F1', 'A', 'B', 89, { type: 'FLANGE', lineClass: { ratingClass: 300 } });
+  const { model, defaultsUsed } = applyWeightDefaults({ segments: [seg] }, on);
+  assert.equal(model.segments[0].component.componentWeight_kg, 19.1);
+  assert.equal(defaultsUsed.find((d) => d.field === 'Flange weight').source, `${PCD_FLANGE_WEIGHTS}: Weldneck Flange, DN 150, class 300`);
+  const inline = inlineCatalogRows(150, 'RF').find((r) => r.name === 'Weldneck Flange' && r.rating === 300);
+  assert.equal(inline.weight_kg, 19.1); assert.equal(inline.source, PCD_FLANGE_WEIGHTS); assert.ok(inline.length_mm > 0);
+});
+
+test('S5b: PCD and LOADCALC list the same gate-valve weights, so the valves stay on the LOADCALC master', () => {
+  const rows = JSON.parse(fs.readFileSync(new URL('../src/sketcher/masterDb/data/VALVE_GATE.json', import.meta.url), 'utf8')).rows;
+  let compared = 0;
+  for (const r of rows.filter((x) => x.facing === 'RF' && x.weights.rfRtjKg?.value > 0)) {
+    const hit = lookupComponentWeight('Flanged Gate Valve', r.dn, r.classRating);
+    if (!hit) continue;
+    near(hit.weight_kg / r.weights.rfRtjKg.value, 1, 0.01, `DN ${r.dn} class ${r.classRating}`); compared += 1;
+  }
+  assert.equal(compared, 119);
 });

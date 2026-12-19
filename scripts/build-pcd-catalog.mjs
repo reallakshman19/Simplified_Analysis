@@ -1,6 +1,7 @@
 /**
- * Writes PCD's pipe sizes as compact rows (src/core/pcd/pcdPipeRows.js), so lookups stay
- * synchronous and the start download does not carry the full catalog file (about 310 kB).
+ * Writes PCD's pipe sizes and flange weights as compact rows (src/core/pcd/pcdPipeRows.js and
+ * pcdFlangeWeightRows.js), so lookups stay synchronous and the app does not download the full
+ * catalog files (about 310 and 790 kB) for them.
  *   node scripts/build-pcd-catalog.mjs            write the file
  *   node scripts/build-pcd-catalog.mjs --check    fail when it is out of date
  */
@@ -10,6 +11,7 @@ import { fileURLToPath } from 'node:url';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const PIPES = 'src/sketcher/masterDb/data/PIPE.json';
+const FLANGES = ['src/vendors/pcd/data/normalized/flanges.json', 'src/vendors/pcd/data/normalized/flanges-rtj-expanded.json'];
 const read = (file) => JSON.parse(fs.readFileSync(path.join(root, file), 'utf8'));
 const rowsOf = (json) => json.rows ?? json;
 const SCHEDULES = ['40', '80', '5', '10', '20', '30', '60', '100', '120', '140', '160', 'STD', 'XS', 'XXS', '5S', '10S', '40S', '80S'];
@@ -45,8 +47,29 @@ ${list(rows)}
 `;
 }
 
+function flangeText() {
+  const weights = new Map();
+  for (const r of FLANGES.flatMap((file) => rowsOf(read(file)))) {
+    if (r.dataStatus !== 'READY' || !['WN', 'BLIND'].includes(r.subtype) || !['RF', 'RTJ'].includes(r.facing) || !(r.weightKg > 0)) continue;
+    const id = JSON.stringify([r.subtype, r.dn, Number(r.classRating)]);
+    // PCD lists one weight for both faces; a row that breaks that needs a facing column here.
+    if (weights.has(id) && weights.get(id) !== r.weightKg) throw new Error(`${id}: the RF and RTJ weights differ`);
+    weights.set(id, r.weightKg);
+  }
+  const rows = [...weights].map(([id, kg]) => [...JSON.parse(id), kg])
+    .sort((a, b) => a[0].localeCompare(b[0]) || a[1] - b[1] || a[2] - b[2]);
+  return `${HEADER}
+// Source: ${FLANGES.join(' and ')} (READY weld-neck and blind rows, ASME B16.5).
+
+/** [subtype, DN, class, kg]: the bare flange, RF or RTJ */
+export const PCD_FLANGE_WEIGHT_ROWS = [
+${list(rows)}
+];
+`;
+}
+
 /** Generated file → its text. */
-export const CATALOG_FILES = { 'src/core/pcd/pcdPipeRows.js': pipeText };
+export const CATALOG_FILES = { 'src/core/pcd/pcdPipeRows.js': pipeText, 'src/core/pcd/pcdFlangeWeightRows.js': flangeText };
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   for (const [file, build] of Object.entries(CATALOG_FILES)) {

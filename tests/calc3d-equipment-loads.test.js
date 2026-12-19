@@ -167,7 +167,7 @@ test('catalog insertion uses the picked station, retains endpoint connections an
   const { rows } = catalogForMember(raw.segments[0]);
   const flange = rows.find(row => row.name === 'Weldneck Flange' && row.rating === 150);
   assert.equal(flange.length_mm, 102);
-  assert.equal(flange.weight_kg, 20);
+  assert.equal(flange.weight_kg, 17.7); // PCD, the bare flange (S5b); LOADCALC lists 20
   const result = insertCatalogRigid(raw, 'MAIN', [750, 0, 8], flange.id);
   assert.deepEqual(result.patch.nodes['MAIN~inlet'].pos, [699, 0, 0]);
   assert.deepEqual(result.patch.nodes['MAIN~outlet'].pos, [801, 0, 0]);
@@ -178,7 +178,7 @@ test('catalog insertion uses the picked station, retains endpoint connections an
   assert.equal(body.type, 'FLANGE');
   assert.equal(body.rigid, true);
   assert.equal(body.provenance.masterDbRowId, flange.id);
-  near(segmentMass(body).knownMass_kg, 20, 'whole-body mass with no duplicate pipe metal');
+  near(segmentMass(body).knownMass_kg, 17.7, 'whole-body mass with no duplicate pipe metal');
   const solved = runCases(model);
   const frame = solved.run.results.cases.SUS.frame.results;
   assert.ok(frame.rigidResults[result.rigidId]);
@@ -187,7 +187,7 @@ test('catalog insertion uses the picked station, retains endpoint connections an
   assert.equal(recovered.stations, 2);
   const tail = model.segments.find(member => member.id === 'MAIN~pipe');
   const moment = segmentMass(tail).knownWeight_N * 1199 / 2;
-  near(recovered.bending_Nmm, moment + segmentMass(tail).knownWeight_N * 102 + 20 * 9.80665 * 51, 'rigid flange face bending');
+  near(recovered.bending_Nmm, moment + segmentMass(tail).knownWeight_N * 102 + 17.7 * 9.80665 * 51, 'rigid flange face bending');
 });
 
 test('missing OCC and nonconverged contacts cannot supply full-case equipment loads', () => {

@@ -5,7 +5,6 @@ import { add, dot, finitePoint, mul, norm, odMm, sub } from '../view/vectorMath.
 
 const PIPE_TYPES = new Set(['PIPE', 'ELBOW', 'BEND', 'FITTING_LEG']);
 const STUB_MM = 1;
-const CATALOG_SOURCE = 'LOADCALC component-weight master';
 
 export function acceptsCatalogRigid(member) {
   return member && !member.rigid && !member.arc && PIPE_TYPES.has(String(member.compType ?? member.type ?? 'PIPE').toUpperCase());
@@ -62,8 +61,8 @@ export function insertCatalogRigid(state, id, point, rowId) {
     dn_mm: dn, ratingClass: row.rating, lineClass: { ...target.lineClass, ratingClass: row.rating, faceType: row.face },
     component: { componentWeight_kg: row.weight_kg, componentLength_mm: row.length_mm, weightIncludesBody: true },
     componentWeight_kg: row.weight_kg, componentLength_mm: row.length_mm,
-    propertySource: CATALOG_SOURCE, masterDbVersion: catalogManifest.upstreamCommit, masterDbRowId: row.id,
-    masterDbProvenance: { rowId: row.id, displayName: row.name, source: CATALOG_SOURCE, sourceRevision: catalogManifest.upstreamCommit },
+    propertySource: row.source, masterDbVersion: catalogManifest.upstreamCommit, masterDbRowId: row.id,
+    masterDbProvenance: { rowId: row.id, displayName: row.name, source: row.source, sourceRevision: catalogManifest.upstreamCommit },
     splitParentSegmentId: id, splitRole: 'component', componentStartDistance_mm: startDistance, componentEndDistance_mm: endDistance,
     requestedPlacementRatio: placement.requested / length, actualPlacementRatio: placement.center / length, placementWasClamped: placement.moved,
   };

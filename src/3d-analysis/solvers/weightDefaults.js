@@ -1,6 +1,7 @@
 import weightRows from '../../vendors/loadcalc-master-data/wtValveweights.json' with { type: 'json' };
 import { npsToDn, resolvePipeDimensions } from '../../core/geometry/pipeSchedules.js';
 import { dnFromOd } from '../../core/pcd/pipeCatalog.js';
+import { PCD_FLANGE_WEIGHT_ROWS } from '../../core/pcd/pcdFlangeWeightRows.js';
 
 // Visible defaults for support-load weights. Only a missing (null) value is
 // filled; anything the user entered is kept. Every filled value is listed with
@@ -38,10 +39,22 @@ export function segmentDn(segment) {
   return od > 0 ? dnFromOd(od) : null;
 }
 
-/** Weight row from the LOADCALC master for a type, DN and rating class (flanged ends). */
+export const LOADCALC_WEIGHTS = 'LOADCALC component-weight master';
+export const PCD_FLANGE_WEIGHTS = 'PCD flange catalog (bare flange, no bolts)';
+const PCD_FLANGE_SUBTYPE = { 'Weldneck Flange': 'WN', 'Blind Flange': 'BLIND' };
+const pcdFlangeWeights = new Map(PCD_FLANGE_WEIGHT_ROWS.map(([subtype, dn, rating, kg]) => [`${subtype}|${dn}|${rating}`, kg]));
+
+/**
+ * Catalog weight for a type, DN and rating class (flanged ends). Weld-neck and blind flanges come
+ * from PCD (S5b), which lists the bare B16.5 flange. Everything else, and the sizes PCD lacks,
+ * comes from the LOADCALC master: valves (its gate valves equal PCD's), ESDV and XCV, series A and
+ * B flanges, spectacle blinds, and blinds above NPS 24.
+ */
 export function lookupComponentWeight(typeDesc, dn, ratingClass) {
   const row = weightRows.find((r) => r.TypeDesc === typeDesc && r.DN === dn && r.Rating === Number(ratingClass) && r['RF/RTJ KG'] > 0);
-  return row ? { weight_kg: row['RF/RTJ KG'], faceToFace_mm: row['RF-F/F'] || null, row } : null;
+  const flange = pcdFlangeWeights.get(`${PCD_FLANGE_SUBTYPE[typeDesc]}|${dn}|${Number(ratingClass)}`);
+  if (!row && !flange) return null;
+  return { weight_kg: flange ?? row['RF/RTJ KG'], source: flange ? PCD_FLANGE_WEIGHTS : LOADCALC_WEIGHTS, faceToFace_mm: row?.['RF-F/F'] || null, row: row ?? null };
 }
 
 /** Through-body catalog dimensions and dry mass for inline placement. */
@@ -55,7 +68,8 @@ export function inlineCatalogRows(dn, face) {
     const id = `${row.Type}-${row.DN}-${row.Rating}-${face}`;
     if (seen.has(id)) return [];
     seen.add(id);
-    return [{ id, type, face, name: row.TypeDesc, rating: row.Rating, length_mm: row[lengthKey], weight_kg: row['RF/RTJ KG'] }];
+    const { weight_kg, source } = lookupComponentWeight(row.TypeDesc, dn, row.Rating);
+    return [{ id, type, face, name: row.TypeDesc, rating: row.Rating, length_mm: row[lengthKey], weight_kg, source }];
   });
 }
 
@@ -68,7 +82,7 @@ function fill(target, key, value, record) {
 
 /**
  * Model copy with missing weight inputs filled, plus the list of what was filled.
- * Valve and flange weights from the master are whole-body weights, so that
+ * Valve and flange catalog weights are whole-body weights, so that
  * segment's pipe metal is not added again (component.weightIncludesBody).
  */
 export function applyWeightDefaults(model = {}, settings = DEFAULT_WEIGHT_SETTINGS) {
@@ -100,7 +114,7 @@ export function applyWeightDefaults(model = {}, settings = DEFAULT_WEIGHT_SETTIN
       if (hit) {
         seg.component.componentWeight_kg = hit.weight_kg;
         seg.component.weightIncludesBody = true;
-        note(`${type === 'VALVE' ? 'Valve' : 'Flange'} weight`, hit.weight_kg, 'kg', `LOADCALC weight master: ${typeDesc}, DN ${dn}, ${ratingNote}`);
+        note(`${type === 'VALVE' ? 'Valve' : 'Flange'} weight`, hit.weight_kg, 'kg', `${hit.source}: ${typeDesc}, DN ${dn}, ${ratingNote}`);
       } else {
         diagnostics.push({ severity: 'warn', code: 'WEIGHT_DEFAULT_COMPONENT_NOT_FOUND', message: `Segment ${seg.id}: no ${typeDesc} weight for DN ${dn ?? '?'} class ${rating}. Enter the weight.`, data: { segmentId: seg.id, typeDesc, dn, rating } });
       }
