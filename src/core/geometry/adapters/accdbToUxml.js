@@ -2,7 +2,7 @@
 // It reads the INPUT_* tables only, never CAESAR's results, and runs no solver. What the database holds and
 // the UXML cannot carry is named in the notes; nothing is guessed silently. Rules: docs/ACCDB_TO_UXML.md.
 import { axesBlock, rowFromCii, toStored } from '../../../vendors/uxml-axes/uxml-axes.mjs';
-import { toUxmlXml } from '../../../vendors/pcd/src/uxml/toUxmlXml.js';
+import { toUxmlXml } from '../../pcd/pcdApi.js';
 
 export const ACCDB_UXML_SCHEMA = 'accdb-uxml/v1';
 const NEEDED = ['INPUT_BASIC_ELEMENT_DATA', 'INPUT_NODAL_COORDINATES', 'INPUT_UNITS'];
