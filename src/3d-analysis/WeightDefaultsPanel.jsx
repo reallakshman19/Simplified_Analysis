@@ -79,6 +79,15 @@ export default function WeightDefaultsPanel({ settings, onChange, defaultsUsed =
               {FLANGE_WEIGHT_TYPES.map((t) => <option key={t} value={t}>{t}</option>)}
             </select>
           </label>
+          <label className="col-span-2 flex items-center gap-2" title="Bolts and nuts from PCD's flange tables. Two mating flanges carry half a set each; a flange on a valve or equipment carries the full set. Weights you entered are not changed.">
+            <input
+              type="checkbox"
+              data-testid="3d-simplified-weight-defaults-bolts"
+              checked={Boolean(settings.addBoltWeights)}
+              onChange={(e) => set({ addBoltWeights: e.target.checked })}
+            />
+            <span>Add bolt weights <span className="text-slate-500">(weld-neck and blind flanges)</span></span>
+          </label>
           <span className="col-span-2 text-[10px] text-slate-500">
             Used only where a value is missing; your own entries are kept. Class applies where the line has none.
           </span>

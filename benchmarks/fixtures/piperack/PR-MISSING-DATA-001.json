@@ -8,7 +8,7 @@
   "iconId": "rack-line",
   "input": {
     "lines": [
-      { "id": "M1", "sizeNps": 24, "schedule": "40", "material": "Carbon Steel", "tOperate": 500 }
+      { "id": "M1", "sizeNps": 99, "schedule": "40", "material": "Carbon Steel", "tOperate": 500 }
     ],
     "globalSettings": { "anchorDistanceFt": 200, "allowableStressPsi": 20000, "constantsSource": "fixture", "defaultSpacingFt": 2.5, "defaultSpacingSource": "fixture", "strictData": true },
     "methodology": "GUIDED_CANTILEVER",

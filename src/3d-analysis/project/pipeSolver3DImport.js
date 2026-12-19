@@ -2,7 +2,7 @@
  * Old Pipe Solver › 3D Solver projects into 3D Calc (split from calc3DProject.js in step S9a of
  * docs/PLAN_3D_ONE_TAB_2026-12-10.md). parseCalc3DProject calls this for a `3d` project.
  */
-import pipeProps from '../../calc-extended/db/pipe_properties.json' with { type: 'json' };
+import { findPipeSectionIn } from '../../core/pcd/pipeCatalog.js';
 
 const FT_TO_MM = 304.8;
 const AXES = ['x', 'y', 'z'];
@@ -55,7 +55,7 @@ export function pipeSolver3DToCalc3D(extended, methodology = 'GUIDED_CANTILEVER'
     pos: [n.x * FT_TO_MM, n.y * FT_TO_MM, n.z * FT_TO_MM],
     type: anchorIds.includes(n.id) ? 'anchor' : degree[n.id] === 2 ? 'elbow' : 'free',
   }]));
-  const row = pipeProps.find((r) => r.nominal_size === Number(inputs.pipeSize) && String(r.schedule) === String(inputs.schedule));
+  const row = findPipeSectionIn(inputs.pipeSize, inputs.schedule);
   const pipe = row
     ? { od_mm: row.OD * 25.4, wall_mm: row.t * 25.4, nps: String(inputs.pipeSize), schedule: String(inputs.schedule) }
     : { nps: String(inputs.pipeSize ?? ''), schedule: String(inputs.schedule ?? '') };

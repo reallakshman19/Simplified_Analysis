@@ -1,7 +1,7 @@
 import {independentSpatial} from '../BM-02/reference.mjs';
 // Fixed independent dimensional and property schedule; no production imports.
 export function referenceBM03(){
- const ids=['L16','L10','L8','L6','L4','L2'],od=[16,10.75,8.625,6.625,4.5,2.375],t=[.375,.365,.322,.432,.237,.218],I=[562.079,160.8,72.5,40.5,7.23,.868],e=[3.39,1.82,-1.75,2.47,2.27,.99],E=[27.3,28.3,29,27.7,27,28.8].map(x=>x*1e6),ins=[60,50,70,40,30,25],flange=[560,400,340,280,230,160],fluid=[900,850,700,800,998,0];
+ const ids=['L16','L10','L8','L6','L4','L2'],od=[16,10.75,8.625,6.625,4.5,2.375],t=[.375,.365,.322,.432,.237,.218],I=od.map((d,i)=>Math.PI/64*(d**4-(d-2*t[i])**4)),e=[3.39,1.82,-1.75,2.47,2.27,.99],E=[27.3,28.3,29,27.7,27,28.8].map(x=>x*1e6),ins=[60,50,70,40,30,25],flange=[560,400,340,280,230,160],fluid=[900,850,700,800,998,0];
  const radius=od.map((d,i)=>Math.max(d*12.7+ins[i],flange[i]/2));
  const d=ids.map((_,i)=>e[i]*(i===0?100:75)/100),lateral=[],expected={};
  for(let i=0;i<6;i+=2){const gap=100+.15*25.4*Math.max(Math.abs(d[i]),Math.abs(d[i+1]));const spacing=radius[i]+radius[i+1]+gap;const extent=radius[i]+spacing+radius[i+1];lateral[i]=radius[i]-extent/2;lateral[i+1]=radius[i]+spacing-extent/2;expected['layout.'+ids[i]+'.x_mm']=lateral[i];expected['layout.'+ids[i+1]+'.x_mm']=lateral[i+1];expected['section.'+ids[i]+'-'+ids[i+1]+'.clearanceMm']=gap;}

@@ -8,7 +8,7 @@
  * Owner decisions (2026-12-07): keep both force conventions, 12EI (guided) by default; 3D Calc
  * opens on the per-leg method.
  */
-import pipeProps from '../../../calc-extended/db/pipe_properties.json' with { type: 'json' };
+import { PIPE_SECTIONS_IN as pipeProps } from '../../pcd/pipeCatalog.js';
 import { runExtendedSolver } from '../../../calc-extended/solver/ExtendedSolver.js';
 import { gc3dToLumpedRoute } from './lumpedRouteAdapter.js';
 import { anchorMovement } from './expansionRules.js';
@@ -72,14 +72,15 @@ export function toLumpedMaterial(material) {
   return String(material ?? '');
 }
 
-// NPS and schedule from the segment, or from its OD and wall against the pipe table.
+// NPS and schedule from the segment, or from its OD and wall against the pipe table. The catalog's
+// metric OD is rounded (NPS 24 is 610 mm, not 609.6), hence 0.02 in.
 function pipeOf(seg) {
   const nps = Number(seg.nps ?? seg.pipe?.nps);
   const schedule = String(seg.schedule ?? seg.pipe?.schedule ?? '').trim();
   if (Number.isFinite(nps) && nps > 0 && schedule) return { pipeSize: nps, schedule };
   const od = Number(seg.od_in ?? (seg.od_mm ?? seg.pipe?.od_mm) / 25.4);
   const wt = Number(seg.wt_in ?? (seg.wall_mm ?? seg.pipe?.wall_mm) / 25.4);
-  const row = pipeProps.find((r) => Math.abs(r.OD - od) < 0.01 && Math.abs(r.t - wt) < 0.005);
+  const row = pipeProps.find((r) => Math.abs(r.OD - od) < 0.02 && Math.abs(r.t - wt) < 0.005);
   return row ? { pipeSize: row.nominal_size, schedule: row.schedule } : { pipeSize: Number.isFinite(nps) ? nps : null, schedule: schedule || null };
 }
 

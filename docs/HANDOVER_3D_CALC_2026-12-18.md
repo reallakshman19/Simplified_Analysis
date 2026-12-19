@@ -39,7 +39,7 @@ The top bar has one **Solve mode** instead of the "Beam-element FEA" button and 
 | `D:\Simplified_Analysis` (main checkout) | `main` at `7a567cf` (one PR behind GitHub) | Yes. Its `node_modules` was reinstalled on 2026-12-18 (`npm ci`, 556 packages). Fast-forward it to see #81 in the `simplified-dev` preview. |
 | `wt-wt01` | detached at `41e58bb` | Yes, while the WT-01 walkthrough is open. It has its own `node_modules`. |
 | `wt-s0` | `ui3d/solve-modes`, merged as #81 | Remove: unlink the `node_modules` junction first. |
-| `wt-s5` | `calc3d/s5a-e-alpha-vs-t` from `229b20e` | Yes: Task 1 below. |
+| `wt-s5` | `calc3d/s5b-pipe-sizes-weights-pcd` from `97f1800` | Yes: Task 2 below. |
 
 The old worktrees `wt-modal`, `wt-stress`, `wt-uxml`, `wt-spec`, `wt-ui` and `wt-preview` were removed on 2026-12-17, along with their local branches; all of their work is on `main`.
 
@@ -90,13 +90,35 @@ Largest anchor force (N): OPE before → after, and the new hot value.
 | 3D route | 3,789 → 3,807 (hot 3,796) | 3,957 → 3,994 (hot 3,971) | 3,789 → 3,807 (hot 3,796) |
 | BM-01 | 13,663 → 15,385 (hot 14,346) | 18,105 → 20,399 (hot 19,016) | 13,661 → 15,383 (hot 14,345) |
 
-### Task 2: S5b, pipe sizes and weights from PCD
-- **Do:**
-  - a lazy catalog loader, `src/3d-analysis/db/catalog.js`;
-  - pipe OD and wall from PCD `pipes.json` (489 rows), replacing Simplified's pipe-size tables;
-  - `weightDefaults.js` onto PCD component rows, keeping LOADCALC's ESDV/XCV weights.
-- **Watch:** numbers move, because of weights and walls. `spl2_database.js` holds mm values under an `od_in` key; retire it, don't copy it.
-- **Done means:** before/after tables per mode for support loads, stress and nozzle, and a short list of any pipe size that changed.
+### Task 2: S5b, pipe sizes and weights from PCD (done, 2026-12-19)
+- **Where:** `src/core/pcd/pipeCatalog.js` is the one pipe-size table: PCD `pipes.json`, 381 usable rows, NPS 1/4 to 48, 18 schedules. The Sketcher, 3D Calc, Pipe Solver and Pipe Rack all read it.
+- **Generated rows, not a lazy loader:** `scripts/build-pcd-catalog.mjs` writes compact rows (13 kB for pipes, 6 kB for flanges), so the lookups stay synchronous. `tests/pipe-catalog.test.js` fails when they no longer match their PCD source.
+- **Exact inch sizes:** PCD lists B36.10M's rounded metric column (NPS 6 is 168.3 mm for 6.625 in). Calculations use the exact inch sizes, so sizes that were right before give the same numbers.
+- **Retired:** `pipe_properties.json`, the rows in `pipeProperties.js`, `ASME_B36_10`, and the pipe table in `spl2_database.js` (its material tables stay).
+
+**Pipe sizes that changed**
+
+| Size | Before | Now |
+|---|---|---|
+| NPS 10 Sch 80 | 12.70 mm (the XS wall) | 15.09 mm (0.594 in): inertia and bending stiffness +15.7% |
+| 357 other size and schedule pairs | missing from the main lookup | found |
+
+**Weights**
+- Weld-neck and blind flanges come from PCD, which lists the **bare flange**. LOADCALC's are a median 19% (weld neck) and 14% (blind) heavier from DN 80 up, because they hold about half a bolt set (median share 0.50 for weld necks, 0.44 for blinds, from PCD's bolt weights).
+- **Add bolt weights** (Params > Weight defaults, off by default) adds PCD's bolt and nut sets to those flanges. A joint gets one set: mating flanges carry half each, a flange on a valve or equipment the full set. Weights the user entered and LOADCALC weights are not changed. The 132 sets (NPS 1/2 to 24, class 150 to 2500) come from PCD's source tables through `scripts/extract-pcd-bolt-weights.mjs`, because PCD's own flange dataset leaves them out.
+- Not wired from PCD: valve weights. Its gate valves equal LOADCALC's. Globe, swing check and most ball valves differ, so changing them needs the owner's choice.
+- LOADCALC keeps valves (its 119 shared gate valves equal PCD's), ESDV and XCV, series A and B flanges, spectacle blinds, and blinds above NPS 24.
+- Elbows, tees and caps stay counted as pipe of the same length. PCD has their weights, but adding them would count the metal twice.
+
+**Numbers:** 192 sample × method cases. Only BM-01 moves, because only it has flanges on default weights. Stress, code stress, heat loads and every status are unchanged.
+
+| BM-01, largest support load, N | Before | Now |
+|---|---|---|
+| Full analysis | 9,284 | 9,235 (−0.5%) |
+| Quick check | 10,797 | 10,743 (−0.5%) |
+| Second opinion | 9,284 | 9,235 (−0.5%) |
+
+Pipe Rack loop-order scores move by up to 0.041%, because the inertia is now worked out, not hand-rounded. The BM-03 and PR-LOOP references were recalculated from the closed form; tolerances are unchanged.
 
 ### Task 3: S5c, cleanup with no number changes
 - **Do:**

@@ -326,7 +326,8 @@ test('PCF unit conflicts and unmapped nominal sizes block import [SIMULATED]', (
     assert.equal(parsed.components.length, 0);
     assert.ok(parsed.diagnostics.some(({ code }) => code === 'PCF_INVALID_UNIT_HEADER'));
   }
-  const unknown = parsePcfWithDiagnostics('UNITS-BORE INCH-SIXTEENTH\n' + pipe);
+  // 4 sixteenths is NPS 1/4, which the PCD pipe catalog has (S5b); 5 sixteenths is no pipe size.
+  const unknown = parsePcfWithDiagnostics('UNITS-BORE INCH-SIXTEENTH\n' + pipe.replaceAll(' 4\n', ' 5\n').replace(/ 4$/, ' 5'));
   assert.equal(unknown.components.length, 0);
   assert.ok(unknown.diagnostics.some(({ code }) => code === 'PCF_NOMINAL_BORE_UNMAPPED'));
 });

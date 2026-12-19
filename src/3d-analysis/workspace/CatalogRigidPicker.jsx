@@ -32,7 +32,7 @@ export function CatalogRigidPicker({ hit, onPlaced }) {
           {matching.map(row => <option key={row.id} value={row.id}>{row.name} · {row.length_mm} mm · {row.weight_kg} kg</option>)}
         </select>
       </label>
-      {part && <p className="text-slate-300">Source · LOADCALC component-weight master</p>}
+      {part && <p className="text-slate-300">Source · {part.source}</p>}
       {placement?.error && <p className="text-amber-300" role="status">{placement.error}</p>}
       {placement && !placement.error && <p className={placement.moved ? 'text-amber-300' : 'text-slate-300'}>
         {placement.moved ? 'Adjusted for end clearance. ' : ''}Center {placement.center.toFixed(1)} mm from {member.startNode}.

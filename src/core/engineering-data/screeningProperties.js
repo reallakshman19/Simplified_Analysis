@@ -1,6 +1,6 @@
 import expansionRows from '../../calc-extended/db/expansion_coefficients.json' with { type: 'json' };
 import modulusRows from '../../calc-extended/db/modulus_elasticity.json' with { type: 'json' };
-import pipeRows from '../../calc-extended/db/pipe_properties.json' with { type: 'json' };
+import { PIPE_SECTIONS_IN as pipeRows } from '../pcd/pipeCatalog.js';
 
 export { expansionRows, modulusRows, pipeRows };
 export function interpolateProperty(rows, temperature, key, outside = 'clamp') {

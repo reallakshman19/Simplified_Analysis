@@ -58,19 +58,19 @@
       {
         "lineId": "L10",
         "delta": 3.62,
-        "loopOrder": 582.096,
+        "loopOrder": 581.857955395157,
         "L_req_ft": 33.266278909731
       },
       {
         "lineId": "L8",
         "delta": 1.82,
-        "loopOrder": 131.95,
+        "loopOrder": 131.930417896685,
         "L_req_ft": 21.511606605505
       },
       {
         "lineId": "L4",
         "delta": 0.61,
-        "loopOrder": 4.4103,
+        "loopOrder": 4.411886150525,
         "L_req_ft": 9.112181460092
       }
     ]

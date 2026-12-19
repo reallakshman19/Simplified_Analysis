@@ -16,7 +16,7 @@
  * took its vendor nozzle loads for MIST and the flange; they replace the method's loads there.
  */
 import designStress from '../../../calc-extended/db/design_stress.json' with { type: 'json' };
-import pipeProps from '../../../calc-extended/db/pipe_properties.json' with { type: 'json' };
+import { PIPE_SECTIONS_IN as pipeProps } from '../../pcd/pipeCatalog.js';
 import { mistShell } from '../equipment/equipmentLoads.js';
 import { NOZZLE_ALLOWABLE_KEYS, INTERACTION_METHODS, compareVendor } from './nozzleVendor.js';
 import { nozzleFlangeOf, screenNozzleFlange } from './nozzleFlange.js';
