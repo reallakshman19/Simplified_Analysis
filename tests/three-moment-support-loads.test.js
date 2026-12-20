@@ -36,6 +36,33 @@ test('equal share is kept as its own method and unchanged: 1/2, 1, 1/2', () => {
   assert.deepEqual(SUPPORT_LOAD_METHODS.map((m) => m.id).slice(0, 2), ['EQUAL_SHARE', 'THREE_MOMENT']);
 });
 
+test('equal share: a support free in the vertical takes none, as in the other methods', () => {
+  const w = W(6000), side = (nodeId, type = 'guide', up = 'z') => ({ id: `SUP-${nodeId}`, nodeId, type, restraint: { x: false, y: true, z: true, [up]: false } });
+  const line = (supports, names = ['A', 'B', 'C', 'D']) => ({
+    nodes: Object.fromEntries(names.map((id, i) => node(id, i * 6000, 0, 0))),
+    segments: names.slice(1).map((id, i) => seg(`S${i + 1}`, names[i], id, 6000)), supports,
+  });
+  const solve = (model, verticalAxis = 'Z') => solveSupportLoads(model, { method: 'EQUAL_SHARE', verticalAxis });
+  const loads = (r) => r.supportReactions.map((x) => x.reaction_N / w);
+  const close = (r, expected) => loads(r).forEach((v, i) => assert.ok(Math.abs(v - expected[i]) < 1e-4, `${loads(r)} vs ${expected}`));
+
+  // Rest, side guide, rest: each 6 m pipe goes whole to its own rest.
+  const one = solve(line([rest('A'), side('B'), rest('C')], ['A', 'B', 'C']));
+  close(one, [1, 0, 1]);
+  assert.deepEqual(one.supportReactions.map((x) => x.notVertical), [false, true, false]);
+  // The middle pipe ends on two line stops: it is shared by the rests at both ends, and that is said.
+  const two = solve(line([rest('A'), side('B', 'support'), side('C', 'support'), rest('D')]));
+  close(two, [1.5, 0, 0, 1.5]); near(two.summary.imbalance_N, 0, 'balance');
+  assert.ok(two.diagnostics.some((d) => d.code === 'SUPPORT_LOAD_CONNECTED_SHARE' && d.data.segmentId === 'S2'));
+  // "Vertical" is the model's own: the same supports with Y up.
+  close(solve(line([rest('A'), side('B', 'guide', 'y'), rest('C')], ['A', 'B', 'C']), 'Y'), [1, 0, 1]);
+  close(solve(line([rest('A'), side('B', 'guide', 'y'), rest('C')], ['A', 'B', 'C']), 'Z'), [0.5, 1, 0.5]);
+  // Nothing holds the vertical: no support is given the weight, and the result says so.
+  const none = solve(line([side('A'), side('B')], ['A', 'B']));
+  close(none, [0, 0]); near(none.summary.imbalance_N, w, 'all of it is unallocated');
+  assert.ok(none.diagnostics.some((d) => d.code === 'SUPPORT_LOAD_SEGMENT_HAS_NO_SUPPORT_NODE'));
+});
+
 test('a riser adds no span length: its weight lands where it meets the horizontal pipe', () => {
   const model = {
     nodes: Object.fromEntries([node('A', 0, 0, 0), node('B', 6000, 0, 0), node('C', 6000, 0, 3000), node('D', 12000, 0, 3000)]),

@@ -129,4 +129,4 @@ Pipe Rack loop-order scores move by up to 0.041%, because the inertia is now wor
 - A guide imported from UXML or ACCDB without a rest now holds the pipe sideways only, as in CAESAR II. Before, it also carried weight, so nearby rests showed too little load.
 - It keeps the weight, and the import names it, when something else at that point may carry it: a separate rest, a hanger, a rod or spring kept by name, or a hold at an angle.
 - A guide picked in 3D Calc or the Sketcher is unchanged: it holds the vertical until Rest is unticked. PCF guides are unchanged: a PCF does not say whether there is a rest.
-- The Equal share method splits weight over every support, sideways-only ones included, and is unchanged.
+- **Equal share** (owner, 2026-12-20) shares weight only among supports that hold the vertical, as the other methods do. Before, side guides and line stops took a full share: about half of BM-01's weight. It is still a rough estimate, without span continuity.
