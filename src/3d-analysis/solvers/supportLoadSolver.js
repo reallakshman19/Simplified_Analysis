@@ -1,7 +1,7 @@
 import { connectedNodesById } from '../../core/geometry/segmentConnectivity.js';
 import { GRAVITY_M_S2, round, segmentMass, segmentLoadRow, MASS_FORMULAS } from './segmentMass.js';
 
-function buildSupportMap(model) {
+function buildSupportMap(model, vKey) {
   const map = new Map();
 
   for (const support of model.supports || []) {
@@ -11,6 +11,7 @@ function buildSupportMap(model) {
       type: support.type,
       restraint: support.restraint,
       frictionFactor: support.frictionFactor,
+      notVertical: support.restraint?.[vKey] === false,
       knownReaction_N: 0,
       incomplete: false,
       assignedSegments: [],
@@ -22,9 +23,9 @@ function buildSupportMap(model) {
 
 function groupSupportsByConnectedNodes(supportMap, connectedNodes) {
   const supportsByComponent = new Map();
-  for (const nodeId of supportMap.keys()) {
+  for (const [nodeId, support] of supportMap) {
     const component = connectedNodes.get(nodeId);
-    if (!component) continue;
+    if (!component || support.notVertical) continue;
     if (!supportsByComponent.has(component)) supportsByComponent.set(component, []);
     supportsByComponent.get(component).push(nodeId);
   }
@@ -33,12 +34,14 @@ function groupSupportsByConnectedNodes(supportMap, connectedNodes) {
 
 /**
  * Estimate vertical reaction by equal shares at supported ends or reachable supports.
+ * Only supports that hold the vertical take a share; one that is free there (a side guide, a line stop)
+ * gets none and is marked notVertical, as in the other methods.
  * Missing mass terms leave final weights unresolved while known contributions remain visible.
  * Weight stays unallocated when a segment has no support within its connected component.
  */
-export function solve3DSimplifiedSupportLoads(model = {}) {
+export function solve3DSimplifiedSupportLoads(model = {}, { verticalAxis = 'Z' } = {}) {
   const segments = model.segments || [];
-  const supportMap = buildSupportMap(model);
+  const supportMap = buildSupportMap(model, verticalAxis.toLowerCase());
   const connectedNodes = connectedNodesById(segments);
   const supportsByComponent = groupSupportsByConnectedNodes(supportMap, connectedNodes);
   const segmentLoads = [];
@@ -47,7 +50,7 @@ export function solve3DSimplifiedSupportLoads(model = {}) {
   for (const segment of segments) {
     const mass = segmentMass(segment);
     const { missingMassTerms, incomplete, knownWeight_N } = mass;
-    const endSupports = [...new Set([segment.startNode, segment.endNode].filter((nodeId) => supportMap.has(nodeId)))];
+    const endSupports = [...new Set([segment.startNode, segment.endNode].filter((nodeId) => supportMap.has(nodeId) && !supportMap.get(nodeId).notVertical))];
     const connectedSupports = supportsByComponent.get(connectedNodes.get(segment.startNode)) || [];
     const supportNodeIds = endSupports.length ? endSupports : [...connectedSupports];
 
@@ -64,14 +67,14 @@ export function solve3DSimplifiedSupportLoads(model = {}) {
       diagnostics.push({
         severity: 'warn',
         code: 'SUPPORT_LOAD_SEGMENT_HAS_NO_SUPPORT_NODE',
-        message: `Segment ${segment.id} has no reachable support. Its weight is unallocated.`,
+        message: `Segment ${segment.id} has no reachable support that carries weight. Its weight is unallocated.`,
         data: { segmentId: segment.id },
       });
     } else if (endSupports.length === 0) {
       diagnostics.push({
         severity: 'warn',
         code: 'SUPPORT_LOAD_CONNECTED_SHARE',
-        message: `Segment ${segment.id} has no supported end. The simplified estimate shares its weight among supports in the connected piping component.`,
+        message: `Segment ${segment.id} has no end on a support that carries weight. The simplified estimate shares its weight among the weight-carrying supports in the connected piping component.`,
         data: { segmentId: segment.id, supportNodeIds },
       });
     }
@@ -135,9 +138,9 @@ export function solve3DSimplifiedSupportLoads(model = {}) {
     schemaVersion: '3d-simplified-support-loads-v1',
     methodId: 'SL-E-SIMPLE-END-SUPPORT-WEIGHT-SHARE',
     assumptions: [
-      'Vertical support load only.',
-      'Each segment weight is shared equally by supported end nodes or by supports in the same connected piping component when neither end is supported.',
-      'A segment without reachable supports retains its unallocated weight.',
+      'Vertical support load only. A support free in the vertical axis (a side guide, a line stop) takes none and is marked not vertical.',
+      'Each segment weight is shared equally by the ends on supports that carry weight, or by all such supports in the same connected piping component when neither end has one.',
+      'A segment without a reachable support that carries weight retains its unallocated weight.',
       'No span continuity, stiffness distribution, spring support, friction redistribution, seismic, wind, slug, or dynamic effect is included.',
       'Pipe metal mass uses thin/actual annulus from OD and wall thickness.',
       'Fluid mass uses internal bore derived from OD minus two wall thicknesses.',

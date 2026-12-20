@@ -8,7 +8,7 @@ import { pendingSupportLoads } from './pendingSupportLoads.js';
 // nothing switches method on its own. A `background` method runs in the 3D Calc worker
 // (run/tasks.js); on the main thread solveSupportLoads gives its "running" rows.
 export const SUPPORT_LOAD_METHODS = Object.freeze([
-  Object.freeze({ id: 'EQUAL_SHARE', label: 'Equal share', note: "Each pipe's weight is split equally between its supported ends. Quick to check by hand; no span continuity." }),
+  Object.freeze({ id: 'EQUAL_SHARE', label: 'Equal share', note: "Each pipe's weight is split equally between its ends on supports that carry weight. Quick to check by hand; no span continuity." }),
   Object.freeze({ id: 'THREE_MOMENT', label: 'Three-moment (continuous span)', note: 'From LOADCALC: each line is a continuous beam over its vertical supports, on plan length; a rest support that would pull down is released.' }),
   Object.freeze({ id: 'FRAME_PCD', label: 'Frame (PCD)', background: 'pcd-frame-support-loads', note: 'The PipeComponentData 3D frame solve of the weight case, run in the background: same supports and weights as Frame. Supports are two-way; one that pulls down is flagged.' }),
   Object.freeze({ id: 'LOAD_CASES_PCD', label: 'Load cases (PCD): rests lift off, friction', background: 'pcd-load-case-support-loads', note: 'PipeComponentData load cases SUS, OPE and OCC in the background. Rests and guides push up only, so the pipe can lift off. The support editor sets gaps and friction coefficients. The toolbar toggles friction. Support load = SUS.' }),
@@ -28,7 +28,7 @@ function solveWith(method, model, verticalAxis) {
   if (method === 'LOAD_CASES_PCD') return pendingSupportLoads(model, { methodId: 'SL-F-PCD-PIPING-LOAD-CASES', label: 'Load cases (PCD)', verticalAxis });
   if (method === 'THREE_MOMENT') return solveThreeMomentSupportLoads(model, { verticalAxis });
   if (method === 'FRAME') return solveFrameSupportLoads(model, { verticalAxis });
-  if (method === 'EQUAL_SHARE') return { ...solve3DSimplifiedSupportLoads(model), verticalAxis: null };
+  if (method === 'EQUAL_SHARE') return { ...solve3DSimplifiedSupportLoads(model, { verticalAxis }), verticalAxis: null };
   throw new RangeError(`Unknown support-load method: ${method}.`);
 }
 
