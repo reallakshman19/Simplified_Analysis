@@ -16,6 +16,9 @@ import { uxmlProcessProperties } from '../src/core/geometry/adapters/uxmlProcess
 import { fromUxmlXml,toUxmlXml } from '../src/vendors/pcd/src/index.js';
 import { canonicalGeometryToSketcher } from '../src/core/geometry/adapters/sketcherToCanonicalGeometry.js';
 import { analysisToSketcher } from '../src/3d-analysis/project/analysisToSketcher.js';
+import { supportRows, supportRowsUpdate } from '../src/sketcher/commands/supportRows.js';
+import { solveSupportLoads } from '../src/3d-analysis/solvers/supportLoadMethods.js';
+import { DEFAULT_WEIGHT_SETTINGS } from '../src/3d-analysis/solvers/weightDefaults.js';
 import { useAnalysisStore } from '../src/3d-analysis/AnalysisStore.js';
 import { build3DSimplifiedModelContract } from '../src/3d-analysis/model/3dSimplifiedModelContract.js';
 
@@ -56,7 +59,7 @@ test('PCF-style scene: inline parts, tee branch, elbow legs, line stop, rest gap
   assert.equal(stop.restraint, 'SUPPORT');
   assert.deepEqual(stop.meta.sketcherSupport.restraint, { x: true }); // the pipe axis
   assert.deepEqual(supportExtras, { [at(g, 1000, 0, 0).id]: { gap_mm: 2 } });
-  assert.deepEqual(notes, [NOT_STATED, '1 guide(s) have no rest in the file, but a 3D Calc guide also carries weight: S5. Untick Rest on them in the Sketcher if they should not.']);
+  assert.deepEqual(notes, [NOT_STATED, '1 guide(s) have no rest in the file, so they hold the pipe sideways only and carry no weight: S5. Tick Rest on them in the Sketcher if they should.']);
   // Everything is one connected piece.
   const adj = new Map(g.nodes.map((n) => [n.id, []]));
   for (const s of g.segments) { adj.get(s.startNodeId).push(s.endNodeId); adj.get(s.endNodeId).push(s.startNodeId); }
@@ -77,6 +80,76 @@ test('support kinds: editor tokens to 3D Calc kinds; unknown kept free with a no
   assert.deepEqual(s('LINESTOP').flags, { y: true, z: false });
   assert.equal(s('HANGER').sketcherType, 'free');
   assert.match(s('HANGER').note, /does not know/);
+});
+
+// glb-pcf-route-z.uxml has a REST at x = 3000 on a pipe along X. kinds/rows replace what it says; extra adds a second support there.
+const routeWith = (kind, declared = null, extra = null) => {
+  const graph = fromUxmlXml(fixture('glb-pcf-route-z.uxml'));
+  const c = graph.components.find((x) => x.type === 'SUPPORT' && x.rawAttributes['SUPPORT-KIND'] === 'REST');
+  const set = (part, value, partRows) => {
+    for (const k of ['SUPPORT-KIND', 'SUPPORT_KIND', 'SUBTYPE', 'TYPE', 'ENGINEERING-RESTRAINTS']) delete part.rawAttributes[k];
+    part.rawAttributes['SUPPORT-KIND'] = value;
+    if (partRows) part.rawAttributes['ENGINEERING-RESTRAINTS'] = JSON.stringify(partRows);
+  };
+  graph.supports = graph.supports.filter((x) => x.componentId !== c.id);
+  if (extra) {
+    const twin = structuredClone(c); twin.id = 'TWIN'; twin.name = 'TWIN'; twin.rawAttributes['SUPPORT-NAME'] = 'TWIN'; set(twin, extra);
+    graph.components.push(twin);
+    for (const a of (graph.anchors || []).filter((x) => x.componentId === c.id)) graph.anchors.push({ ...structuredClone(a), id: a.id + ':TWIN', componentId: 'TWIN' });
+  }
+  set(c, kind, declared);
+  return toUxmlXml(graph);
+};
+const held = (text, verticalAxis = 'Z') => {
+  const { geometry, notes } = uxmlToCanonical(text, { verticalAxis });
+  return { node: at(geometry, 3000, 0, 0), notes: notes.filter((x) => /no rest in the file/.test(x)) };
+};
+
+test('a guide without a rest holds the pipe sideways only; a rest anywhere at that point keeps the weight', () => {
+  const lateral = { kind: 'GUIDE', frame: 'PIPE', direction: 'LATERAL', unilateral: false };
+  const lone = held(routeWith('GUIDE', [lateral]));
+  assert.equal(lone.node.restraint, 'GUIDE');
+  assert.deepEqual(lone.node.meta.sketcherSupport.restraint, { z: false });
+  assert.match(lone.notes[0], /sideways only and carry no weight: R1/);
+  assert.deepEqual(held(routeWith('GUIDE')).node.meta.sketcherSupport.restraint, { z: false }, 'kind only, no rows');
+  // Down only, sideways and along the pipe carry no weight either.
+  const down = { kind: 'RESTRAINT', frame: 'GLOBAL', direction: 'Z-', unilateral: true };
+  assert.equal(held(routeWith('GUIDE+LINESTOP', [lateral, down])).node.meta.sketcherSupport.restraint.z, false);
+
+  // The same support lists the rest: as a token or as a row.
+  for (const text of [routeWith('REST+GUIDE'), routeWith('GUIDE', [lateral, { kind: 'REST', frame: 'GLOBAL', direction: 'Z', unilateral: true }])]) {
+    const both = held(text);
+    assert.equal(both.node.restraint, 'GUIDE'); assert.notEqual(both.node.meta.sketcherSupport.restraint.z, false); assert.deepEqual(both.notes, []);
+  }
+  // The rest is a support of its own at the same point, or the file lists a part that may carry the weight.
+  for (const [text, named] of [
+    [routeWith('GUIDE', [lateral], 'REST'), /keep carrying weight.*R1 \(TWIN\)/],
+    [routeWith('GUIDE+HANGER', [lateral]), /keep carrying weight.*R1 \(HANGER\)/],
+    [routeWith('GUIDE', [lateral, { kind: 'RESTRAINT', frame: 'GLOBAL', direction: 'CUSTOM', unilateral: false, vector: [0, 0.6, 0.8] }]), /R1 \(RESTRAINT\)/],
+    [routeWith('GUIDE', [{ ...lateral, reference: [0, 0, 1] }]), /R1 \(a guide row with its own direction\)/],
+  ]) { const kept = held(text); assert.notEqual(kept.node.meta.sketcherSupport.restraint.z, false); assert.match(kept.notes[0] ?? '', named); }
+  // Two guides at one point still carry nothing.
+  assert.equal(held(routeWith('GUIDE', [lateral], 'GUIDE')).node.meta.sketcherSupport.restraint.z, false);
+});
+
+test('a guide without a rest: its weight goes to the other supports, and Rest in the Sketcher brings it back', () => {
+  const store = useAnalysisStore, lateral = [{ kind: 'GUIDE', frame: 'PIPE', direction: 'LATERAL', unilateral: false }];
+  const solve = (text) => {
+    const result = uxmlToCanonical(text, { verticalAxis: store.getState().verticalAxis });
+    assert.equal(store.getState().importFromUxmlResult(result), true);
+    const s = store.getState(), id = at(result.geometry, 3000, 0, 0).id;
+    const model = build3DSimplifiedModelContract({ nodes: s.nodes, segments: s.segments, fittingData: s.fittingData, params: s.params, verticalAxis: s.verticalAxis, source: 'test' });
+    const loads = solveSupportLoads(model, { method: 'THREE_MOMENT', weightDefaults: { ...DEFAULT_WEIGHT_SETTINGS } }).supportReactions;
+    return { id, s, model, at: loads.find((r) => r.nodeId === id), total: loads.reduce((sum, r) => sum + (r.knownReaction_N || 0), 0) };
+  };
+  const rest = solve(routeWith('REST')), guide = solve(routeWith('GUIDE', lateral));
+  assert.ok(rest.at.knownReaction_N > 1000); assert.equal(guide.at.notVertical, true); assert.equal(guide.at.knownReaction_N || 0, 0);
+  near(guide.total, rest.total, 'the same weight is carried', 1e-6 * rest.total);
+  const support = guide.model.supports.find((p) => p.nodeId === guide.id);
+  assert.deepEqual([support.type, support.restraint.x, support.restraint.y, support.restraint.z], ['guide', false, true, false]);
+  const sketched = analysisToSketcher(guide.s.nodes, guide.s.segments).nodes[guide.id];
+  assert.deepEqual(supportRows(sketched).map((r) => [r.kind, r.on]), [['REST', false], ['GUIDE', true]]);
+  assert.equal(supportRowsUpdate(sketched, 'REST', true).restraint.z, undefined, 'ticking Rest holds the vertical again');
 });
 
 test('file guards: XML prolog read, unknown units and non-UXML refused', () => {

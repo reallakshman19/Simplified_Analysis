@@ -1,8 +1,10 @@
 /**
  * Supports from a UXML file (GLB-PCF-2.5-Editor "Export UXML") to 3D Calc support fields.
  * The editor writes SUPPORT-KIND as tokens joined by '+' (support-restraints.js there):
- *   ANCHOR -> anchor; SPRING -> spring; GUIDE (with or without REST) -> guide (a 3D Calc guide
- *   already holds the vertical); REST -> rest ('support', the Sketcher's name).
+ *   ANCHOR -> anchor; SPRING -> spring; REST -> rest ('support', the Sketcher's name);
+ *   REST + GUIDE -> guide (a 3D Calc guide holds the vertical too);
+ *   GUIDE without REST -> guide with the vertical released, as in CAESAR II. The import keeps the
+ *   vertical when something else at that point may carry the weight (uxmlToCanonical.js).
  *   LINESTOP / LIMITSTOP add the pipe's own axis as a held direction.
  *   A two-way RESTRAINT on a level axis (X or Y, contract uxml-axes/1) adds that axis.
  * Kinds in the support record's restraint.additionalRestraints count too, so a REST + GUIDE
@@ -22,6 +24,14 @@ function rows(attrs) {
     return [];
   }
 }
+
+// Parts that never carry weight: sideways, along the pipe, or down only. A guide row with a reference
+// direction of its own may point up, so it is not counted here.
+const WEIGHTLESS = new Set(['GUIDE', 'LINESTOP', 'LIMITSTOP', 'HOLDDOWN']);
+const kindOf = (row) => String(row?.kind ?? '').toUpperCase().replace(/[ _-]/g, '');
+const ownDirection = (row) => kindOf(row) === 'GUIDE' && (Boolean(row.reference) || ![undefined, null, 'LATERAL'].includes(row.direction));
+const weightless = (row) => (WEIGHTLESS.has(kindOf(row)) && !ownDirection(row))
+  || (row?.kind === 'RESTRAINT' && row.frame === 'GLOBAL' && /^([XY][+-]?|Z-)$/.test(row.direction));
 
 const finitePositive = (v) => (typeof v === 'number' && Number.isFinite(v) && v >= 0 ? v : null);
 
@@ -43,6 +53,9 @@ export function uxmlSupport(component, support, pipeAxis, verticalAxis = 'z', de
   const extra = additional.map((r) => String(r?.kind || '').toUpperCase().replaceAll(' ', '')).filter(Boolean);
   const tokens = [...new Set([...raw.replaceAll(' ', '').split('+').filter(Boolean), ...extra])];
   const kind = KINDS.find((k) => tokens.includes(k)) ?? null;
+  // What else the file lists here that may carry weight, such as a hanger or a hold at an angle.
+  const mayCarry = [...new Set([...tokens.filter((t) => t !== 'RESTRAINT').map((t) => ({ kind: t })), ...additional, ...(declaredRows ?? rows(attrs))]
+    .filter((r) => !weightless(r)).map((r) => (ownDirection(r) ? 'a guide row with its own direction' : kindOf(r) || 'an unnamed row')))];
   const stop = tokens.some((t) => t === 'LINESTOP' || t === 'LIMITSTOP');
   const flags = {};
   if (stop && pipeAxis) flags[pipeAxis] = true;
@@ -63,8 +76,8 @@ export function uxmlSupport(component, support, pipeAxis, verticalAxis = 'z', de
   const levelGap = level.length > 0 && declared.some((r) => r?.kind === 'RESTRAINT' && r.gap > 0);
   if (!kind && (stop || level.length)) {
     // A line stop or a level hold alone: a rest that does not hold the vertical, plus the pipe axis.
-    return { kind: 'REST', sketcherType: 'support', restraint: 'SUPPORT', flags: { ...flags, [verticalAxis]: flags[verticalAxis] ?? false }, gap_mm: null, note, lineStopOnly: true, levelGap, stops: Boolean(pipeAxis) };
+    return { kind: 'REST', sketcherType: 'support', restraint: 'SUPPORT', flags: { ...flags, [verticalAxis]: flags[verticalAxis] ?? false }, gap_mm: null, note, lineStopOnly: true, mayCarry, levelGap, stops: Boolean(pipeAxis) };
   }
   return { kind, sketcherType: kind ? SKETCHER[kind] : 'free', restraint: kind ? CANONICAL[kind] : 'FREE', flags, gap_mm, note, levelGap,
-    stops: stop && Boolean(pipeAxis), loneGuide: kind === 'GUIDE' && !tokens.includes('REST') && !rest, twoWayRest: kind === 'REST' && rest?.unilateral === false };
+    stops: stop && Boolean(pipeAxis), loneGuide: kind === 'GUIDE' && !tokens.includes('REST') && !rest, mayCarry, twoWayRest: kind === 'REST' && rest?.unilateral === false };
 }

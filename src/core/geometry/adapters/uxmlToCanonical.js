@@ -137,7 +137,7 @@ export function uxmlToCanonical(text, { verticalAxis = 'Z', graph: parsedGraph }
   const unitKey = String(graph.units?.coordinates || 'MM').toUpperCase();
   const scale = SCALE[unitKey];
   if (!scale) throw new Error(`UXML coordinates are in "${unitKey}", which 3D Calc does not read (mm, cm, m, in, ft).`);
-  const notes = { missingSchedule: new Set(), missingSize: new Set(), overlaidElbows: 0, unused: new Map(), loneGuides: [], twoWayRests: [], levelGaps: [], text: [] };
+  const notes = { missingSchedule: new Set(), missingSize: new Set(), overlaidElbows: 0, unused: new Map(), loneGuides: [], weightGuides: [], twoWayRests: [], levelGaps: [], text: [] };
   const points = new Map(); // componentId -> { role: [x, y, z] mm }
   for (const a of graph.anchors || []) {
     if (!a.point) continue;
@@ -391,8 +391,15 @@ export function uxmlToCanonical(text, { verticalAxis = 'Z', graph: parsedGraph }
   const supportExtras = {};
   const sourceRestraints = [];
   const v = String(verticalAxis).toLowerCase();
+  const nodeOf = (s) => explicitTopology?explicitNodes.get(s.sourceAt):nodes.find((x) => dist(x.p, s.at) <= TOL_MM);
+  // Only one support is kept at a point; the others there may hold the weight a guide does not.
+  const supportsAt = new Map();
+  for (const s of supportPoints) { const n = nodeOf(s); supportsAt.set(n, [...(supportsAt.get(n) ?? []), s]); }
+  const othersAt = (s, n) => supportsAt.get(n).filter((o) => o !== s)
+    .filter((o) => { const r = supportOf.get(o.c.id), held = uxmlSupport(o.c, r, null, v, readUxmlSupportEvidence(o.c, r).rows); return !(held.loneGuide || held.lineStopOnly) || held.mayCarry.length > 0; })
+    .map((o) => o.c.name || o.c.id);
   for (const s of supportPoints) {
-    const n = explicitTopology?explicitNodes.get(s.sourceAt):nodes.find((x) => dist(x.p, s.at) <= TOL_MM);
+    const n = nodeOf(s);
     const record = supportOf.get(s.c.id), evidence = readUxmlSupportEvidence(s.c, record);
     const name = evidence.name;
     sourceRestraints.push({...evidence, nodeId: n?.id ?? null});
@@ -412,7 +419,11 @@ export function uxmlToCanonical(text, { verticalAxis = 'Z', graph: parsedGraph }
     if (m.kind === 'GUIDE' && own && axis && runs.length > 1 && !straight)
       for (const k of 'xyz') if (k !== axis && (k !== v || axis === v)) m.flags[k] = true; else if (axis === v && k === v) m.flags[k] = false;
     if (m.stops && run && !alongAxis(run)) notes.text.push(`Support ${name}: its pipe runs at an angle; 3D Calc holds the nearest axis (${axis}) for the line stop.`);
-    if (m.loneGuide && axis !== v) notes.loneGuides.push(name);
+    if (m.loneGuide) {
+      const carriers = [...m.mayCarry, ...othersAt(s, n)];
+      if (!carriers.length) m.flags[v] = false;
+      if (axis !== v) carriers.length ? notes.weightGuides.push(`${name} (${carriers.join(', ')})`) : notes.loneGuides.push(name);
+    }
     if (m.twoWayRest) notes.twoWayRests.push(name);
     if (m.levelGap) notes.levelGaps.push(name);
     const oneWay = evidence.contract ? evidence.rows.filter((r) => r.kind === 'RESTRAINT' && (r.unilateral || r.direction === 'CUSTOM')).map((r) => r.direction) : [];
@@ -442,7 +453,8 @@ export function uxmlToCanonical(text, { verticalAxis = 'Z', graph: parsedGraph }
   for (const [type, n] of notes.unused) out.push(`${n} ${type} part(s) not used by 3D Calc.`);
   out.push(...notes.text);
   const listed = (names) => `${names.slice(0, 5).join(', ')}${names.length > 5 ? ', …' : ''}`;
-  if (notes.loneGuides.length) out.push(`${notes.loneGuides.length} guide(s) have no rest in the file, but a 3D Calc guide also carries weight: ${listed(notes.loneGuides)}. Untick Rest on them in the Sketcher if they should not.`);
+  if (notes.loneGuides.length) out.push(`${notes.loneGuides.length} guide(s) have no rest in the file, so they hold the pipe sideways only and carry no weight: ${listed(notes.loneGuides)}. Tick Rest on them in the Sketcher if they should.`);
+  if (notes.weightGuides.length) out.push(`${notes.weightGuides.length} guide(s) have no rest in the file but keep carrying weight, because something else there may hold it: ${listed(notes.weightGuides)}. Check them in the Sketcher.`);
   if (notes.twoWayRests.length) out.push(`${notes.twoWayRests.length} rest(s) hold the pipe both up and down in the file; a 3D Calc rest lets it lift: ${listed(notes.twoWayRests)}.`);
   if (notes.levelGaps.length) out.push(`${notes.levelGaps.length} support(s) have a gap sideways in the file; 3D Calc holds them without it: ${listed(notes.levelGaps)}.`);
   const geometry = {

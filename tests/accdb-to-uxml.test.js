@@ -2,6 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { accdbTablesToUxml, readAccdbTables } from '../src/core/geometry/adapters/accdbToUxml.js';
+import { sourceOrientation } from '../src/core/geometry/projectFrame.js';
 import { prepareSourceImport } from '../src/core/geometry/adapters/prepareSourceImport.js';
 import { buildSketchAnalysisInput } from '../src/sketcher/adapters/sketchAnalysisInput.js';
 import { toUxmlXml } from '../src/vendors/pcd/src/index.js';
@@ -91,6 +92,18 @@ test('a rest that also holds X and Y sideways keeps those holds in 3D Calc, and 
   assert.match(said, /gap sideways in the file; 3D Calc holds them without it: S40/);
   assert.match(said, /S50 holds Y only; it does not carry weight/);
   assert.equal(buildSketchAnalysisInput(s).settings.deferRun, false);
+});
+
+test('a CAESAR guide (type 8) without a rest carries no weight, in a Z-up and a Y-up project; a rod beside it keeps the weight', () => {
+  const guideAt40 = (rows, options) => { const s = prepareSourceImport('uxml', toUxmlXml(convert({ INPUT_RESTRAINTS: [hold(10, 1, 1), ...rows] }).doc), options); return { node: Object.values(s.nodes).find((x) => x.meta?.uxmlSupportRecords?.[0]?.componentId === 'S40'), said: s.diagnostics.map((d) => d.message).join(' ') }; };
+  const guide = hold(40, 8, 2, [1, 0, 0]), zUp = guideAt40([guide]);
+  assert.deepEqual([zUp.node.supportType, zUp.node.restraint], ['guide', { z: false }]);
+  assert.match(zUp.said, /sideways only and carry no weight: S40/);
+  const yUp = guideAt40([guide], { verticalAxis: 'Y', orientation: sourceOrientation('Z', 'Y') });
+  assert.deepEqual([yUp.node.supportType, yUp.node.restraint], ['guide', { y: false }]);
+  const rod = guideAt40([guide, hold(40, 55, 2, [0, 1, 0])]); // type 55 is kept by its CAESAR name
+  assert.notEqual(rod.node.restraint.z, false);
+  assert.match(rod.said, /keep carrying weight.*S40 \(YSPR\)/);
 });
 
 test('what cannot be carried is kept by name and said, never turned into another support', () => {

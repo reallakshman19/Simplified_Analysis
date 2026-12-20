@@ -30,3 +30,16 @@ test('Import UXML: drafted Z-route with anchors, rest and guide becomes the 3D C
   await page.getByTestId('3d-simplified-import-uxml-input').setInputFiles({ name: 'bad.uxml', mimeType: 'application/xml', buffer: Buffer.from('<PCF/>') });
   await expect(page.getByText(/Could not import bad\.uxml: UXML root element not found/)).toBeVisible();
 });
+
+test('a guide without a rest is named on import, holds the pipe sideways only and carries no weight', async ({ page }, testInfo) => {
+  await page.goto('/Simplified_Analysis/');
+  await page.getByTestId('nav-tab-3d-analysis').click();
+  await page.getByTestId('3d-simplified-import-uxml-input').setInputFiles(path.resolve('tests/fixtures/uxml/editor-wt01-c2.uxml'));
+  await expect(page.getByTestId('3d-simplified-report-markdown')).toContainText(/1 guide\(s\) have no rest in the file, so they hold the pipe sideways only and carry no weight: S-08\./, { timeout: 20000 });
+  const fixed = await page.evaluate(() => Object.fromEntries(window.useAppStore.getState().activeReportContext.input.model.supports
+    .map(({ id, restraint }) => [id, ['x', 'y', 'z'].filter((axis) => restraint[axis] === true)])));
+  expect(fixed['S-08']).toHaveLength(1); // sideways only
+  expect(fixed['S-08']).not.toContain('z');
+  expect(fixed['S-05']).toContain('z'); // REST + GUIDE keeps the weight
+  await testInfo.attach('wt01', { body: await page.screenshot(), contentType: 'image/png' });
+});
