@@ -21,12 +21,13 @@ came from. The rules, cases and schema are shared by all apps that exchange UXML
 - Rests are vertical on every pipe. Direction numbers on a guide are ignored.
 - A row outside the contract is kept in the file and shown as "not understood".
 
-How 3D Calc solves a support is unchanged by this contract. Where its supports hold something else than the
+Where 3D Calc's supports hold something else than the
 row says, the import notes name them:
 
 | Row in the file | 3D Calc | Note |
 | --- | --- | --- |
-| GUIDE without REST | Guide: lateral **and** weight | Named; untick Rest in the Sketcher to release the weight |
+| GUIDE without REST | Guide: lateral only, no weight (owner, 2026-12-19) | Named; tick Rest in the Sketcher to add the weight |
+| GUIDE without REST, with a part at that point that may carry weight (a separate rest, a hanger, a hold at an angle) | Guide: lateral and weight | Named with that part |
 | REST, two-way | Rest that can lift | Named |
 | LINESTOP on a pipe at an angle | Holds the nearest global axis | Named |
 | RESTRAINT, two-way X or Y | Holds that axis, with or without the rest of the support | Named when it is all the support does, or has a gap |
