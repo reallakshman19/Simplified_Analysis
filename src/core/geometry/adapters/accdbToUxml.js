@@ -3,6 +3,7 @@
 // the UXML cannot carry is named in the notes; nothing is guessed silently. Rules: docs/ACCDB_TO_UXML.md.
 import { axesBlock, rowFromCii, toStored } from '../../../vendors/uxml-axes/uxml-axes.mjs';
 import { toUxmlXml } from '../../pcd/pcdApi.js';
+import { resolveAccdbCoordinates, reconciliationNote, ACCDB_COORDINATE_CONFLICT, ACCDB_COORDINATE_REVIEW_CANCELLED } from './accdbNodeCoordinates.js';
 
 export const ACCDB_UXML_SCHEMA = 'accdb-uxml/v1';
 const NEEDED = ['INPUT_BASIC_ELEMENT_DATA', 'INPUT_NODAL_COORDINATES', 'INPUT_UNITS'];
@@ -66,9 +67,10 @@ export async function readAccdbTables(bytes) {
  * The tables to a UXML document.
  * @param {Record<string, object[]>} tables as readAccdbTables gives them
  * @param {{ sha256?: string|null, fileName?: string }} source
+ * @param {{ reconcileCoordinateConflicts?: boolean }} options explicit consent for verified loop-closure gaps
  * @returns {{ doc: object, summary: object }}
  */
-export function accdbTablesToUxml(tables, { sha256 = null, fileName = 'model.accdb' } = {}) {
+export function accdbTablesToUxml(tables, { sha256 = null, fileName = 'model.accdb' } = {}, { reconcileCoordinateConflicts = false } = {}) {
   const notes = [], t = (name) => tables[name] ?? [];
   const elements = [...t('INPUT_BASIC_ELEMENT_DATA')].sort((a, b) => a.ELEMENTID - b.ELEMENTID);
   if (!elements.length) throw new Error('The ACCDB has no pipe elements.');
@@ -86,21 +88,9 @@ export function accdbTablesToUxml(tables, { sha256 = null, fileName = 'model.acc
   const letters = ['X', 'Y', 'Z'], northAt = [control.NORTH_X, control.NORTH_Y, control.NORTH_Z].map((v) => num(v) ?? 0);
   const n = northAt.findIndex((v) => Math.abs(v) > 0.99), plantNorth = n < 0 ? null : (northAt[n] < 0 ? '-' : '+') + letters[n];
 
-  // 2. Nodes, in stored axes (mm, Z up). The numbers are single precision, so a far-off plant origin costs digits.
-  const nodes = new Map(), apart = [];
-  const place = (id, x, y, z) => {
-    const raw = [x, y, z].map(length);
-    if (raw.includes(null)) return;
-    const p = toStored({ x: raw[0], y: raw[1], z: raw[2] }, up), q = { x: round(p.x), y: round(p.y), z: round(p.z) };
-    const known = nodes.get(id), far = Math.max(...raw.map(Math.abs));
-    if (!known) nodes.set(id, q);
-    else if (size(sub(known, q)) > Math.max(0.01, far * 5e-7)) apart.push(id);
-  };
-  for (const r of t('INPUT_NODAL_COORDINATES')) {
-    place(r.FROM_NODE, r.FROM_NODE_X, r.FROM_NODE_Y, r.FROM_NODE_Z);
-    place(r.TO_NODE, r.TO_NODE_X, r.TO_NODE_Y, r.TO_NODE_Z);
-  }
-  if (apart.length) throw new Error(`The ACCDB gives two positions for node ${listed([...new Set(apart)])}.`);
+  // 2. Nodes, in stored axes (mm, Z up). Never silently repair a genuine closure gap.
+  const { nodes, reconciliation } = resolveAccdbCoordinates(t('INPUT_NODAL_COORDINATES'), elements, length, up, reconcileCoordinateConflicts);
+  if (reconciliation) notes.push(reconciliationNote(reconciliation));
 
   const touching = new Map();
   for (const e of elements) {
@@ -239,18 +229,29 @@ export function accdbTablesToUxml(tables, { sha256 = null, fileName = 'model.acc
   if (num(control.NUMELT) !== null && control.NUMELT !== elements.length) notes.push(`The database says it has ${control.NUMELT} elements, but ${elements.length} were found.`);
 
   const doc = { schemaVersion: 'uxml-topology-v1', profile: 'UXML-TOPOLOGY-FULL',
-    header: { createdBy: 'Simplified_Analysis ACCDB to UXML', sourceFile: fileName, axes: axesBlock('CAESAR_ACCDB', up, plantNorth) },
+    header: { createdBy: 'Simplified_Analysis ACCDB to UXML', sourceFile: fileName, axes: axesBlock('CAESAR_ACCDB', up, plantNorth), ...(reconciliation ? { accdbCoordinateReconciliation: reconciliation } : {}) },
     units: { coordinates: 'MM', bore: 'MM', pressure: 'kPa', temperature: 'C' },
     sources: [{ id: 'ACCDB', format: 'CAESAR_ACCDB', fileName, ...(sha256 ? { sha256 } : {}), version: control.VERSION ?? null }],
     components, anchors, supports };
-  return { doc, summary: { schema: ACCDB_UXML_SCHEMA, accdbSha256: sha256, sourceUp: up, elements: elements.length, nodes: touching.size, bends: drawnBends.length, supports: supports.length, restraintRows, notes } };
+  return { doc, summary: { schema: ACCDB_UXML_SCHEMA, accdbSha256: sha256, sourceUp: up, elements: elements.length, nodes: touching.size, bends: drawnBends.length, supports: supports.length, restraintRows, notes, ...(reconciliation ? { coordinateReconciliation: reconciliation } : {}) } };
 }
 
 /** .accdb bytes to UXML text. */
-export async function accdbToUxml(bytes, fileName) {
+export async function accdbToUxml(bytes, fileName, { reviewCoordinateConflicts } = {}) {
   const tables = await readAccdbTables(bytes);
   const digest = await globalThis.crypto?.subtle?.digest('SHA-256', bytes);
   const sha256 = digest ? [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, '0')).join('') : null;
-  const { doc, summary } = accdbTablesToUxml(tables, { sha256, fileName });
-  return { uxml: toUxmlXml(doc), summary };
+  let result;
+  try {
+    result = accdbTablesToUxml(tables, { sha256, fileName });
+  } catch (error) {
+    if (error.code !== ACCDB_COORDINATE_CONFLICT || !reviewCoordinateConflicts) throw error;
+    if (!await reviewCoordinateConflicts(error.reconciliation)) {
+      const cancelled = new Error('ACCDB conversion cancelled; no UXML saved and the open model was not changed.');
+      cancelled.code = ACCDB_COORDINATE_REVIEW_CANCELLED;
+      throw cancelled;
+    }
+    result = accdbTablesToUxml(tables, { sha256, fileName }, { reconcileCoordinateConflicts: true });
+  }
+  return { uxml: toUxmlXml(result.doc), summary: result.summary };
 }

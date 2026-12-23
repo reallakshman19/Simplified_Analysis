@@ -39,3 +39,40 @@ test('a real ACCDB: saved as UXML without touching the model, then loaded in bot
   await expect(page.getByTestId('sketcher-import-summary')).toContainText(/Converted ACCDB to UXML: \d+ spans/);
   await page.screenshot({ path: info.outputPath('sketcher.png') });
 });
+
+// Optional private source with verified closure gaps. Never add the database to the repository.
+test('reviewable coordinate conflicts require consent; cancelled export leaves the open model unchanged', async ({ page }) => {
+  const source = process.env.SA_TEST_ACCDB_CONFLICT;
+  test.skip(!source, 'SA_TEST_ACCDB_CONFLICT is not set');
+  await page.goto('/Simplified_Analysis/');
+  await page.getByTestId('nav-tab-3d-analysis').click();
+  const model = () => page.evaluate(() => JSON.stringify(window.useAppStore.getState().activeReportContext?.input?.model ?? null));
+  const before = await model();
+  let downloads = 0;
+  page.on('download', () => { downloads++; });
+  const dismiss = page.waitForEvent('dialog').then(async dialog => {
+    expect(dialog.message()).toContain('closed-loop node(s)');
+    expect(dialog.message()).toContain('maximum endpoint movement');
+    await dialog.dismiss();
+  });
+  await page.getByTestId('accdb-to-uxml-input').setInputFiles(source);
+  await dismiss;
+  await expect(page.getByText(/ACCDB conversion cancelled; no UXML saved/)).toBeVisible();
+  expect(downloads).toBe(0);
+  expect(await model()).toBe(before);
+
+  const accept = page.waitForEvent('dialog').then(async dialog => {
+    expect(dialog.message()).toContain('Review before analysis');
+    await dialog.accept();
+  });
+  const saved = page.waitForEvent('download');
+  await page.getByTestId('accdb-to-uxml-input').setInputFiles(source);
+  await accept;
+  const file = await saved;
+  expect(file.suggestedFilename()).toMatch(/\.uxml$/);
+  const content = readFileSync(await file.path(), 'utf8');
+  expect(content).toContain('accdb-coordinate-reconciliation/v1');
+  await expect(page.getByText(/ACCDB loop-closure coordinates reconciled/)).toBeVisible();
+  expect(downloads).toBe(1);
+  expect(await model()).toBe(before);
+});

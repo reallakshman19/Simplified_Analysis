@@ -5,7 +5,8 @@ import { accdbTablesToUxml, readAccdbTables } from '../src/core/geometry/adapter
 import { sourceOrientation } from '../src/core/geometry/projectFrame.js';
 import { prepareSourceImport } from '../src/core/geometry/adapters/prepareSourceImport.js';
 import { buildSketchAnalysisInput } from '../src/sketcher/adapters/sketchAnalysisInput.js';
-import { toUxmlXml } from '../src/vendors/pcd/src/index.js';
+import { fromUxmlXml, toUxmlXml } from '../src/vendors/pcd/src/index.js';
+import { coordinateReviewMessage, ACCDB_COORDINATE_CONFLICT } from '../src/core/geometry/adapters/accdbNodeCoordinates.js';
 import { problems } from '../src/vendors/uxml-axes/uxml-axes.mjs';
 
 const NO = -1.01010000705719, SHA = 'a'.repeat(64);
@@ -127,6 +128,76 @@ test('single-precision noise is one node; a real second position, a zero length 
   assert.throws(() => convert({ INPUT_NODAL_COORDINATES: list }), /two positions for node 20/);
   assert.throws(() => convert({ INPUT_NODAL_COORDINATES: list.slice(2) }), /E1 has no coordinates/);
   assert.throws(() => convert({ INPUT_NODAL_COORDINATES: [at(10, 20), at(20, 30, { ...xyz, 30: xyz[20] })] }), /E2 .*no length/);
+});
+
+// Synthetic loop with distinct, individually valid coordinate rows and a closure gap at each node.
+// Node IDs mirror the reported error only; no customer ACCDB or coordinates are in this fixture.
+function disputedLoop() {
+  const a = 2885, b = 3210, c = 3435;
+  const rows = [
+    at(a, b, { [a]: [0, 0, 0], [b]: [1000, 0, 0] }),
+    at(b, c, { [b]: [1000, 8, 0], [c]: [0, 1000, 0] }),
+    at(c, a, { [c]: [0, 1010, 0], [a]: [0, 0, 6] }),
+  ];
+  const basic = rows.map((r, i) => el(i + 1, r.FROM_NODE, r.TO_NODE, {
+    ...(i === 0 ? { DIAMETER: 273.05, WALL_THICK: 9.27, REST_PTR: 1 } : {}),
+    ...Object.fromEntries(['X', 'Y', 'Z'].map(k => ['DELTA_' + k, r['TO_NODE_' + k] - r['FROM_NODE_' + k]])),
+  }));
+  return tables({ INPUT_BASIC_ELEMENT_DATA: basic, INPUT_NODAL_COORDINATES: rows,
+    INPUT_CONTROL: [{ NUMELT: 3, VERT_I: 0, VERT_J: 1, VERT_K: 0 }],
+    INPUT_RESTRAINTS: [hold(b, 1, 1)], INPUT_BENDS: [], INPUT_REDUCERS: [], INPUT_RIGIDS: [] });
+}
+
+test('verified loop gaps are reviewable; strict import does not guess a coordinate', () => {
+  assert.throws(() => accdbTablesToUxml(disputedLoop()), error => {
+    assert.equal(error.code, ACCDB_COORDINATE_CONFLICT);
+    const { nodes } = error.reconciliation;
+    assert.deepEqual(nodes.map(n => n.nodeId), [2885, 3210, 3435]);
+    assert.deepEqual(nodes.map(n => n.maxGapMm), [6, 8, 10]);
+    assert.deepEqual(nodes.map(n => n.maxMovementMm), [3, 4, 5]);
+    assert.match(coordinateReviewMessage(error.reconciliation), /Node 3210: gap 8.00 mm; maximum endpoint movement 4.00 mm/);
+    return true;
+  });
+});
+
+test('approved loop reconciliation shares one stored point per node and saves source custody', () => {
+  const t = disputedLoop(), options = { reconcileCoordinateConflicts: true };
+  const { doc, summary } = accdbTablesToUxml(t, {}, options);
+  assert.deepEqual([summary.elements, summary.nodes, summary.supports, summary.restraintRows], [3, 3, 1, 1]);
+  assert.deepEqual(point(doc, 'E1:EP1'), [0, -3, 0]);
+  assert.deepEqual(point(doc, 'E1:EP2'), [1000, 0, 4]);
+  assert.deepEqual(point(doc, 'E2:EP1'), point(doc, 'E1:EP2'));
+  assert.deepEqual(point(doc, 'E2:EP2'), [0, 0, 1005]);
+  assert.deepEqual(point(doc, 'E3:EP1'), point(doc, 'E2:EP2'));
+  assert.deepEqual(point(doc, 'E3:EP2'), point(doc, 'E1:EP1'));
+  assert.deepEqual(point(doc, 'S3210:SUPPORT_POINT'), point(doc, 'E1:EP2'));
+  assert.deepEqual(problems(doc), []);
+  assert.match(summary.notes.join(' '), /2885, 3210, 3435.*Largest source gap 10.00 mm/);
+  const receipt = summary.coordinateReconciliation;
+  assert.equal(receipt.method, 'MEAN_DISTINCT_POSITIONS');
+  assert.deepEqual(receipt.nodes[1].observations.map(o => o.sourceCoordinates), [[1000, 0, 0], [1000, 8, 0]]);
+  assert.deepEqual(receipt.nodes[1].affectedElementIds, ['1', '2']);
+  const xml = toUxmlXml(doc);
+  assert.deepEqual(fromUxmlXml(xml).header.accdbCoordinateReconciliation, receipt);
+  const s = prepareSourceImport('uxml', xml);
+  assert.deepEqual([Object.keys(s.nodes).length, s.segments.length], [3, 3]);
+  assert.match(s.diagnostics.map(d => d.message).join(' '), /ACCDB loop-closure coordinates reconciled/);
+  assert.deepEqual(s.sourceModel.coordinateReconciliation, receipt);
+  assert.equal(buildSketchAnalysisInput(s).settings.deferRun, true);
+  const reversed = accdbTablesToUxml({ ...t, INPUT_NODAL_COORDINATES: [...t.INPUT_NODAL_COORDINATES].reverse() }, {}, options);
+  assert.deepEqual(reversed.doc.anchors, doc.anchors);
+});
+
+test('consent cannot force a non-loop duplicate or a loop with unverified element displacements', () => {
+  const options = { reconcileCoordinateConflicts: true };
+  const t = tables();
+  t.INPUT_NODAL_COORDINATES[1].FROM_NODE_Y += 2;
+  assert.throws(() => accdbTablesToUxml(t, {}, options), /no verified closed loop/);
+  const loop = disputedLoop();
+  loop.INPUT_BASIC_ELEMENT_DATA[0].DELTA_X += 50;
+  assert.throws(() => accdbTablesToUxml(loop, {}, options), /no verified closed loop/);
+  delete loop.INPUT_BASIC_ELEMENT_DATA[0].DELTA_X;
+  assert.throws(() => accdbTablesToUxml(loop, {}, options), /no verified closed loop/);
 });
 
 test('inch, pound and Fahrenheit databases give the same model', () => {

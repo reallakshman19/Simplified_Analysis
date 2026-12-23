@@ -23,6 +23,29 @@ Only CAESAR's input tables (`INPUT_*`). Its results are never read, and nothing 
 | Reducers | Both ends; a blank far end takes the size of the pipe that follows |
 | Restraints | Rows of contract `uxml-axes/1` (`docs/UXML_AXES.md`) with gap, stiffness and friction |
 
+### Conflicting positions at one CAESAR node
+
+Small single-precision differences use the existing scale-aware tolerance. A genuine
+position conflict is different: the same source node may have two coordinates on
+different legs of a closed loop, while each leg agrees with its own declared
+`DELTA_X/Y/Z`.
+
+The **ACCDB → UXML** button offers a single explicit reconciliation review only if
+every affected node is in a closed loop and every incident coordinate row matches
+its own basic element displacement. It displays the gaps and maximum proposed
+endpoint movement. Accepting selects the arithmetic mean of the distinct stored
+positions (mm, Z up), keeping one source node ID for all pipe ends, bends and
+supports. Cancelling saves nothing. Non-loop conflicts, unmatched/ambiguous
+coordinate rows and inconsistent or missing displacement evidence remain errors.
+
+This is a geometry adjustment, not a solver correction or a general engineering
+tolerance. The source ACCDB is unchanged. The UXML header
+`accdbCoordinateReconciliation` records the source observations, original and
+chosen positions, affected elements and distances. Its warning is shown on UXML
+import and automatic analysis is deferred. Direct ACCDB import remains strict;
+convert/export with review, then open the UXML. Review the affected geometry and
+restraints before running analysis.
+
 A guide or line stop follows the element that lists it. At a corner its direction numbers choose the pipe;
 when they fit none, the direction is unknown.
 

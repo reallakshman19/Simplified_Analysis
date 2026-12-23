@@ -1,3 +1,4 @@
+import { reconciliationNote } from './accdbNodeCoordinates.js';
 /**
  * UXML (GLB-PCF-2.5-Editor "Export UXML", schema uxml-topology-v1) to canonical-geometry-v1 for
  * 3D Calc. Geometry is drafted in the editor and analysed here. PCD's own reader parses the file
@@ -446,6 +447,8 @@ export function uxmlToCanonical(text, { verticalAxis = 'Z', graph: parsedGraph }
     },
   }));
   const out = axes.warning ? [axes.warning] : [];
+  const coordinateNote = reconciliationNote(graph.header?.accdbCoordinateReconciliation);
+  if (coordinateNote) out.push(coordinateNote);
   if(explicitTopology)out.push('Explicit source node IDs used. Short spans and distinct nearby points were not merged.');
   if (notes.missingSchedule.size) out.push(`No schedule in the file for ${notes.missingSchedule.size} part(s); STD was used. Check the wall in Properties.`);
   if (notes.missingSize.size) out.push(`No pipe size found for ${notes.missingSize.size} part(s): ${[...notes.missingSize].slice(0, 5).join(', ')}.`);

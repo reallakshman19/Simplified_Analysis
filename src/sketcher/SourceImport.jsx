@@ -5,6 +5,7 @@ import {useSketchStore} from './SketcherStore';
 import {downloadTextFile} from '../core/pcfx/pcfxFileUtils.js';
 import {fileProcessSummary} from './commands/fileProcessFill.js';
 import {accdbNotes} from '../core/geometry/adapters/readEngineeringSourceFile.js';
+import {reconciliationNote} from '../core/geometry/adapters/accdbNodeCoordinates.js';
 import {AccdbToUxmlButton} from '../components/AccdbToUxmlButton.jsx';
 export function SourceImport(){
   const sourceModel=useSketchStore(s=>s.sourceModel),nodes=useSketchStore(s=>s.nodes),segments=useSketchStore(s=>s.segments);
@@ -32,7 +33,7 @@ export function SourceImport(){
         if(!unchanged()){finish('Model changed during import; source not applied. Reopen source to replace current model.');return;}
         try{const r=useSketchStore.getState().applySourceImport(data.result);useAppStore.getState().consumeSourceOrientation(nextSourceOrientation);
           if(data.conversion){finish('Converted ACCDB to UXML: '+r.segments.length+' spans, '+Object.keys(r.nodes).length+' nodes, '+data.conversion.restraintRows+' source restraint rows. Review in Support Mapper before solving.'+accdbNotes(data.conversion));return;}
-          if(r.summary.sourceFormat==='uxml'){finish('Imported '+r.segments.length+' UXML pieces; '+r.diagnostics.length+' notes'+(r.sourceModel.axes?.warning?'. '+r.sourceModel.axes.warning:''));return;}
+          if(r.summary.sourceFormat==='uxml'){finish('Imported '+r.segments.length+' UXML pieces; '+r.diagnostics.length+' notes'+(r.sourceModel.axes?.warning?'. '+r.sourceModel.axes.warning:'')+(r.sourceModel.coordinateReconciliation?'. '+reconciliationNote(r.sourceModel.coordinateReconciliation):''));return;}
           if(r.summary.sourceFormat==='pcf'){finish('Imported '+r.segments.length+' PCF pieces; '+r.summary.unrepresented+' source records without a segment or support attachment');return;}
           finish(r.summary.records+' source records / '+r.summary.branches+' branches; '+r.summary.represented+' represented; '+r.summary.unrepresented+' retained without geometry; '+r.summary.unresolvedLinks+' unresolved links; '+r.summary.supportRecords+' supports; '+r.summary.supportTopology.attachedInterior+' exact interior attachments; '+formatStagedSupportCounts(r.summary.supportRecognition));}
         catch(error){finish('Import error: '+error.message);}
