@@ -440,6 +440,7 @@ export function uxmlToCanonical(text, { verticalAxis = 'Z', graph: parsedGraph }
     meta: {
       sketcherType: n.support?.sketcherType ?? (n.roles.has('tee-origin') ? 'tee' : n.roles.has('centre-point') || n.roles.has('bend-point') ? 'elbow' : n.roles.has('olet-origin') ? 'olet' : 'free'),
       sourceRoles: [...n.roles],
+      ...(explicitTopology ? {sourceTopology: 'uxml-source-node-ids/v1'} : {}),
       ...(n.bendRadius_mm ? { bendRadius_mm: n.bendRadius_mm } : {}),
       ...(n.uxmlElbows?{uxmlElbows:n.uxmlElbows}:{}),
       ...(n.uxmlSupportRecords ? {uxmlSupportRecords:n.uxmlSupportRecords} : {}),
@@ -449,6 +450,8 @@ export function uxmlToCanonical(text, { verticalAxis = 'Z', graph: parsedGraph }
   const out = axes.warning ? [axes.warning] : [];
   const coordinateNote = reconciliationNote(graph.header?.accdbCoordinateReconciliation);
   if (coordinateNote) out.push(coordinateNote);
+  const adjustedBends=graph.components.filter(c=>c.rawAttributes?.['ACCDB-BEND-RADIUS-BASIS']==='BOUNDED_SOURCE_TAKEOUT_ROUNDING');
+  if(adjustedBends.length)out.push(`${adjustedBends.length} ACCDB bend radius adjustment(s) for rounded tangent lengths; nominal radii retained in the source. Review the geometry before stress analysis.`);
   if(explicitTopology)out.push('Explicit source node IDs used. Short spans and distinct nearby points were not merged.');
   if (notes.missingSchedule.size) out.push(`No schedule in the file for ${notes.missingSchedule.size} part(s); STD was used. Check the wall in Properties.`);
   if (notes.missingSize.size) out.push(`No pipe size found for ${notes.missingSize.size} part(s): ${[...notes.missingSize].slice(0, 5).join(', ')}.`);

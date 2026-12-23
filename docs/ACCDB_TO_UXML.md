@@ -46,6 +46,19 @@ import and automatic analysis is deferred. Direct ACCDB import remains strict;
 convert/export with review, then open the UXML. Review the affected geometry and
 restraints before running analysis.
 
+### Rounded bend takeouts
+
+Declared source elbow radii and both tangent legs are evaluated together, including adjacent bends sharing a span.
+When nominal takeouts exceed the available length only by source rounding, the converter reduces the two
+takeouts equally. A correction must be no more than 0.5 mm of takeout and 0.5% of the nominal radius.
+A 0.02 mm positive straight remainder is reserved where necessary for consumers that require a finite span;
+this is a computational geometry approximation, not a manufacturing or design tolerance.
+The effective radius is in `BEND-RADIUS-MM`, the original in `ACCDB-NOMINAL-BEND-RADIUS-MM`, and
+`ACCDB-BEND-RADIUS-BASIS` identifies the adjustment. The import defers automatic analysis for review.
+Larger shortages, missing radii, mitred bends and invalid corners remain explicitly reported. The 3D Calc
+display and arc planner use declared tangents on explicit source-node routes, not assumed catalogue elbows.
+Different source node IDs at the same position are not joined.
+
 A guide or line stop follows the element that lists it. At a corner its direction numbers choose the pipe;
 when they fit none, the direction is unknown.
 

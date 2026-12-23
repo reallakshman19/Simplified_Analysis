@@ -223,3 +223,36 @@ test('a reducer with a blank far end takes the size of the pipe that follows; wi
 test('a file that is not a database is refused in plain words', async () => {
   await assert.rejects(readAccdbTables(new Uint8Array(8192)), /could not be opened as an Access database/);
 });
+
+test('rounded adjacent source bends retain equal tangents and nominal radius without overlap', async () => {
+  const pos={10:[0,0,0],20:[152,0,0],30:[152,304,0],40:[304,304,0]};
+  const t=tables({
+    INPUT_BASIC_ELEMENT_DATA:[el(1,10,20,{DIAMETER:114.3,WALL_THICK:6,BEND_PTR:1}),el(2,20,30,{BEND_PTR:2}),el(3,30,40)],
+    INPUT_NODAL_COORDINATES:[at(10,20,pos),at(20,30,pos),at(30,40,pos)],
+    INPUT_BENDS:[{BEND_PTR:1,RADIUS:152.4,TYPE:0},{BEND_PTR:2,RADIUS:152.4,TYPE:0}],
+    INPUT_RESTRAINTS:[],INPUT_CONTROL:[{NUMELT:3,VERT_J:1}],INPUT_REDUCERS:[],INPUT_RIGIDS:[],
+  });
+  const {doc,summary}=accdbTablesToUxml(t);
+  assert.equal(summary.bends,2); assert.equal(summary.roundedBends,2);
+  for(const id of ['BEND-1','BEND-2']){
+    assert.equal(part(doc,id).rawAttributes['ACCDB-NOMINAL-BEND-RADIUS-MM'],152.4);
+    const c=point(doc,id+':CP'), dist=(a,b)=>Math.hypot(...a.map((v,i)=>v-b[i]));
+    assert.ok(Math.abs(dist(c,point(doc,id+':EP1'))-dist(c,point(doc,id+':EP2')))<1e-5);
+  }
+  assert.ok(point(doc,'BEND-2:EP1')[2]-point(doc,'BEND-1:EP2')[2]>=.019);
+  const sketch=prepareSourceImport('uxml',toUxmlXml(doc));
+  assert.equal(buildSketchAnalysisInput(sketch).settings.deferRun,true);
+  const {planElbows}=await import('../src/3d-analysis/view/elbowGeometry.js');
+  const nodes=Object.fromEntries(Object.entries(sketch.nodes).map(([id,n])=>[id,{...n,rawProperties:{sketcherSourceMeta:n.meta}}]));
+  const segments=sketch.segments.map(s=>({...s,...s.properties,compType:s.type??s.properties.type}));
+  const plan=planElbows({nodes,segments});
+  assert.equal(plan.arcs.length,2); assert.equal(plan.sharp.length,0);assert.ok(plan.arcs.every(a=>a.solverReason===null));
+  const {elbowArcs}=await import('../src/3d-analysis/solvers/pcdArcs.js');
+  const geo={nodes:Object.entries(nodes).map(([id,n])=>({id,x:n.pos[0],y:n.pos[1],z:n.pos[2]})),segments:segments.map(s=>({id:s.id,type:'PIPE',startNodeId:s.startNode,endNodeId:s.endNode,meta:{pipe:{od_mm:s.od_mm,wall_mm:s.wall_mm},massKg:1}}))};
+  const sourceElbows=new Map(Object.entries(nodes).filter(([,n])=>n.meta.uxmlElbows).map(([id,n])=>[id,n.meta.uxmlElbows]));
+  const solved=elbowArcs(geo,{sourceElbows,useSourceProcess:false});
+  assert.equal(solved.geometry.segments.filter(s=>s.type==='ELBOW').length,2);
+  // A genuinely undersized leg must still be rejected.
+  t.INPUT_BENDS[0].RADIUS=170;
+  assert.equal(accdbTablesToUxml(t).summary.bends,1);
+});

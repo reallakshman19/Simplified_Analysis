@@ -153,7 +153,11 @@ export function loadCaseInput(model = {}, { verticalAxis = 'Z', params = {}, mov
   }
   if(useMemberProcess&&solverId==='piping-load-cases')geometry=bindSourceStiffness(geometry,model,notes,componentStiffnessChoices);
   const sourceElbows=new Map();
-  if(useMemberProcess)for(const [id,n] of Object.entries(model.nodes??{})){
+  const explicitSource=Object.entries(model.nodes??{}).some(([id,n])=>{
+    const meta=n.raw?.rawProperties?.sketcherSourceMeta;
+    return meta?.sourceTopology==='uxml-source-node-ids/v1'||(id.startsWith('N:')&&meta?.sourceRoles);
+  });
+  if(useMemberProcess||explicitSource)for(const [id,n] of Object.entries(model.nodes??{})){
     const raw=n.raw?.rawProperties?.sketcherSourceMeta?.uxmlElbows;
     if(raw?.length)sourceElbows.set(input.find(id),[...(sourceElbows.get(input.find(id))??[]),...raw]);
   }
@@ -162,7 +166,7 @@ export function loadCaseInput(model = {}, { verticalAxis = 'Z', params = {}, mov
     const keep = new Set(nodes.filter((n) => Object.values(n.meta.sketcherSupport?.restraint || {}).some(Boolean) || n.meta.springs || n.meta.massKg > 0 || nodeOverrides[n.id]).map((n) => n.id));
     for(const s of geometry.segments)if(s.meta.sourceStiffness||s.meta.stiffnessOnly||reducerIds.has(s.id)){keep.add(s.startNodeId);keep.add(s.endNodeId);}
     const arcs = elbowArcs(geometry, { keep, fitting: model.fittingData || {},
-      sourceElbows:useMemberProcess?sourceElbows:null,installationF:params.installTemp_F,preserveVerifiedSubMillimetreSpans });
+      sourceElbows:useMemberProcess||explicitSource?sourceElbows:null,useSourceProcess:useMemberProcess,installationF:params.installTemp_F,preserveVerifiedSubMillimetreSpans });
     if(useMemberProcess&&sourceElbows.size===0)notes.push('No declared elbow tangents loaded. The source member case keeps sharp corners; reimport UXML to recover any available elbow evidence.');
     ({ geometry, corners } = arcs);
     notes.push(...arcs.notes);

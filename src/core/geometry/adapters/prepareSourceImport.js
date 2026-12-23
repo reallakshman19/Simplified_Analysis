@@ -76,6 +76,7 @@ function prepareNativeSource(format,payload,verticalAxis){
       diagnostics:result.notes.map(message=>({severity:'warn',code:'UXML_SOURCE_NOTE',message})),
       sourceModel:{schema:'uxml-source/v1',rawText:payload,notes:result.notes,
         ...(reconciliationNote(graph.header?.accdbCoordinateReconciliation)?{coordinateReconciliation:graph.header.accdbCoordinateReconciliation}:{}),
+        ...(graph.components.some(c=>c.rawAttributes?.['ACCDB-BEND-RADIUS-BASIS']==='BOUNDED_SOURCE_TAKEOUT_ROUNDING')?{bendRoundings:true}:{}),
         sourceFrame:{coordinates:graph.units?.coordinates??null,verticalAxis:'Z',orientationBasis:'UXML_CONTRACT'},axes:result.axes,legacyRestraintAxis:verticalAxis,
         links:[],topologyHints:graph.topologyHints,sourceSegments:graph.segments,sourceSupports:graph.supports,
         records:graph.components.map(c=>({
