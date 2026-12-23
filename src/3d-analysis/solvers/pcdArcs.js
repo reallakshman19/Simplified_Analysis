@@ -53,7 +53,7 @@ export function appDElbow(pipe, R) {
  * @param {object} options keep: Set of node ids that must stay corners; fitting: model fittingData by segment id
  * @returns {{geometry, corners: Map<string, string[]>, notes: string[]}} corners: corner id -> its two cut points
  */
-export function elbowArcs(geometry, { keep = new Set(), fitting = {}, sourceElbows = null, installationF, preserveVerifiedSubMillimetreSpans = false } = {}) {
+export function elbowArcs(geometry, { keep = new Set(), fitting = {}, sourceElbows = null, useSourceProcess = true, installationF, preserveVerifiedSubMillimetreSpans = false } = {}) {
   const at = new Map(geometry.nodes.map((n) => [n.id, [n.x, n.y, n.z]]));
   const lengthOf = (s) => norm(sub(at.get(s.endNodeId), at.get(s.startNodeId)));
   const ends = new Map();
@@ -71,7 +71,7 @@ export function elbowArcs(geometry, { keep = new Set(), fitting = {}, sourceElbo
       [m1.sourceCorrosionMm,m2.sourceCorrosionMm],[list[0].s.material,list[1].s.material],
     ].some(([x,y])=>x!==y);
     const source=sourceElbows?.get(c);
-    const witness=source?.length===1?declaredElbow(source[0],p,u1,u2,theta,a,b,installationF):null;
+    const witness=source?.length===1?declaredElbow(source[0],p,u1,u2,theta,a,b,installationF,useSourceProcess):null;
     const nps = npsOfOd(a.od_mm), R = sourceElbows?witness?.radius:longRadiusMm(nps);
     let why = null;
     if (keep.has(c)) why = 'a support, a movement or a point mass sits on the corner';
@@ -134,16 +134,17 @@ export function elbowArcs(geometry, { keep = new Set(), fitting = {}, sourceElbo
 
 /** Recover a circular bend only when the source's two tangent points fit
  * the live, straight incoming and outgoing runs. No nearest-port conversion. */
-function declaredElbow(source,corner,u1,u2,theta,a,b,installationF){
+function declaredElbow(source,corner,u1,u2,theta,a,b,installationF,useSourceProcess=true){
   const tol=0.01,angle=Math.tan(theta/2),pipe=source.pipe??{},p=source.process??{};
   if(!source.tangents?.every(t=>t?.length===3&&t.every(Number.isFinite))||
     !source.corner?.every(Number.isFinite)||norm(sub(source.corner,corner))>tol||
     !(pipe.od_mm>2*pipe.wall_mm&&pipe.wall_mm>0&&a.od_mm>0&&b.od_mm>0)||
     Math.abs(pipe.od_mm-a.od_mm)>tol||Math.abs(pipe.od_mm-b.od_mm)>tol||
     Math.abs(pipe.wall_mm-a.wall_mm)>tol||Math.abs(pipe.wall_mm-b.wall_mm)>tol||
-    !(angle>0)||!Number.isFinite(angle)||!Number.isFinite(installationF)||
-    !pipe.material||!Number.isFinite(p.temperature_C)||p.temperature_C<=-273.15||
-    !Number.isFinite(p.pressure_MPa)||p.pressure_MPa<0)return null;
+    !(angle>0)||!Number.isFinite(angle))return null;
+  if(useSourceProcess&&(!Number.isFinite(installationF)||!pipe.material||
+    !Number.isFinite(p.temperature_C)||p.temperature_C<=-273.15||
+    !Number.isFinite(p.pressure_MPa)||p.pressure_MPa<0))return null;
   const to=(t,v)=>{
     const delta=sub(t,corner),length=dot(delta,v);
     return length>tol&&norm(sub(delta,mul(v,length)))<=tol?length:null;
@@ -153,13 +154,15 @@ function declaredElbow(source,corner,u1,u2,theta,a,b,installationF){
   if(T1===null||T2===null||Math.abs(T1-T2)>tol)return null;
   const radius=(T1+T2)/(2*angle);
   if(!(radius>pipe.od_mm/2))return null;
+  const geometry={radius,tangents:[t1,t2],sourceId:source.sourceId,sourceBendEnds:source.sourceBendEnds,sourceSifChecked:source.sourceSifChecked,attachedSif:source.attachedSif};
+  if(!useSourceProcess)return geometry;
   // Reuse the known tube/contents/insulation mass along the physical arc.
   // There is no discrete added body mass for this explicitly tubular elbow.
   const mass=segmentMass({type:'PIPE',pipe:{...pipe,materialDensity_kg_m3:p.metalDensity_kg_m3},
     length_mm:radius*theta,contents:{fluidDensity_kg_m3:p.fluidDensity_kg_m3},
     insulation:{thickness_mm:p.insulation_mm,density_kg_m3:p.insulationDensity_kg_m3}});
   if(mass.incomplete)return null;
-  return {radius,tangents:[t1,t2],sourceId:source.sourceId,sourceBendEnds:source.sourceBendEnds,sourceSifChecked:source.sourceSifChecked,attachedSif:source.attachedSif,material:pipe.material,meta:{
+  return {...geometry,material:pipe.material,meta:{
     pipe,massKg:mass.knownMass_kg,tOperate:p.temperature_C*9/5+32,tInstall:installationF,sourceProcess:p,
     pressure:{internalMPa:p.pressure_MPa,axialBasis:'CLOSED_END_EXTENSION'},
     sourceCorrosionMm:p.corrosion_mm,

@@ -4,6 +4,7 @@ import { Bm3BendParams, Bm3SourceCasePanel } from './Bm3SourceCasePanel.jsx';
 import {reviewFrameMismatch} from './store/analysisInputSnapshot.js';
 import {AccdbToUxmlButton} from '../components/AccdbToUxmlButton.jsx';
 import {accdbNotes,accdbProjectionOrientation,isAccdbFile,localAccdbAvailable,readEngineeringSourceFile,readReviewedAccdbCase} from '../core/geometry/adapters/readEngineeringSourceFile.js';
+import {reconciliationNote} from '../core/geometry/adapters/accdbNodeCoordinates.js';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import {
@@ -294,7 +295,7 @@ export const AnalysisTab = () => {
       : format==='uxml'
         ? source.segments.length+' pieces, '+Object.keys(source.nodes).length+' nodes, '+source.summary.supports+' solver supports, '+sourceRows+' declared source restraint rows.'+(source.sourceModel.axes?.warning?' '+source.sourceModel.axes.warning:'')
         : source.segments.length+' PCF pieces. Source support tags are not solver restraints.';
-    setProjectMessage({error:false,text:conversion?'Converted ACCDB to UXML: '+details+' Review source restraint assignments before solving.'+accdbNotes(conversion):'Imported '+file.name+': '+details});
+    setProjectMessage({error:false,text:conversion?'Converted ACCDB to UXML: '+details+' Review source restraint assignments before solving.'+accdbNotes(conversion):'Imported '+file.name+': '+details+(source.sourceModel.coordinateReconciliation?' '+reconciliationNote(source.sourceModel.coordinateReconciliation):'')});
   };
   const reprojectReviewedCase=async(request)=>{
     if(reprojectionBusy||!bm3SourceJob?.project.sustainedReplay||!bm3Upload.files)return;

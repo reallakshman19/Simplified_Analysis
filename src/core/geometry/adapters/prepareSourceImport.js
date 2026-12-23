@@ -1,3 +1,4 @@
+import { reconciliationNote } from './accdbNodeCoordinates.js';
 import {sourceOrientation,rotateSourceProjection} from '../projectFrame.js';
 import {fromUxmlXml} from '../../pcd/pcdApi.js';
 import {uxmlToCanonical} from './uxmlToCanonical.js';
@@ -74,6 +75,8 @@ function prepareNativeSource(format,payload,verticalAxis){
     return finish(format,{...sketch,summary:result.geometry.summary,
       diagnostics:result.notes.map(message=>({severity:'warn',code:'UXML_SOURCE_NOTE',message})),
       sourceModel:{schema:'uxml-source/v1',rawText:payload,notes:result.notes,
+        ...(reconciliationNote(graph.header?.accdbCoordinateReconciliation)?{coordinateReconciliation:graph.header.accdbCoordinateReconciliation}:{}),
+        ...(graph.components.some(c=>c.rawAttributes?.['ACCDB-BEND-RADIUS-BASIS']==='BOUNDED_SOURCE_TAKEOUT_ROUNDING')?{bendRoundings:true}:{}),
         sourceFrame:{coordinates:graph.units?.coordinates??null,verticalAxis:'Z',orientationBasis:'UXML_CONTRACT'},axes:result.axes,legacyRestraintAxis:verticalAxis,
         links:[],topologyHints:graph.topologyHints,sourceSegments:graph.segments,sourceSupports:graph.supports,
         records:graph.components.map(c=>({

@@ -3,6 +3,7 @@
 // the UXML cannot carry is named in the notes; nothing is guessed silently. Rules: docs/ACCDB_TO_UXML.md.
 import { axesBlock, rowFromCii, toStored } from '../../../vendors/uxml-axes/uxml-axes.mjs';
 import { toUxmlXml } from '../../pcd/pcdApi.js';
+import { resolveAccdbCoordinates, reconciliationNote, ACCDB_COORDINATE_CONFLICT, ACCDB_COORDINATE_REVIEW_CANCELLED } from './accdbNodeCoordinates.js';
 
 export const ACCDB_UXML_SCHEMA = 'accdb-uxml/v1';
 const NEEDED = ['INPUT_BASIC_ELEMENT_DATA', 'INPUT_NODAL_COORDINATES', 'INPUT_UNITS'];
@@ -66,9 +67,10 @@ export async function readAccdbTables(bytes) {
  * The tables to a UXML document.
  * @param {Record<string, object[]>} tables as readAccdbTables gives them
  * @param {{ sha256?: string|null, fileName?: string }} source
+ * @param {{ reconcileCoordinateConflicts?: boolean }} options explicit consent for verified loop-closure gaps
  * @returns {{ doc: object, summary: object }}
  */
-export function accdbTablesToUxml(tables, { sha256 = null, fileName = 'model.accdb' } = {}) {
+export function accdbTablesToUxml(tables, { sha256 = null, fileName = 'model.accdb' } = {}, { reconcileCoordinateConflicts = false } = {}) {
   const notes = [], t = (name) => tables[name] ?? [];
   const elements = [...t('INPUT_BASIC_ELEMENT_DATA')].sort((a, b) => a.ELEMENTID - b.ELEMENTID);
   if (!elements.length) throw new Error('The ACCDB has no pipe elements.');
@@ -86,21 +88,9 @@ export function accdbTablesToUxml(tables, { sha256 = null, fileName = 'model.acc
   const letters = ['X', 'Y', 'Z'], northAt = [control.NORTH_X, control.NORTH_Y, control.NORTH_Z].map((v) => num(v) ?? 0);
   const n = northAt.findIndex((v) => Math.abs(v) > 0.99), plantNorth = n < 0 ? null : (northAt[n] < 0 ? '-' : '+') + letters[n];
 
-  // 2. Nodes, in stored axes (mm, Z up). The numbers are single precision, so a far-off plant origin costs digits.
-  const nodes = new Map(), apart = [];
-  const place = (id, x, y, z) => {
-    const raw = [x, y, z].map(length);
-    if (raw.includes(null)) return;
-    const p = toStored({ x: raw[0], y: raw[1], z: raw[2] }, up), q = { x: round(p.x), y: round(p.y), z: round(p.z) };
-    const known = nodes.get(id), far = Math.max(...raw.map(Math.abs));
-    if (!known) nodes.set(id, q);
-    else if (size(sub(known, q)) > Math.max(0.01, far * 5e-7)) apart.push(id);
-  };
-  for (const r of t('INPUT_NODAL_COORDINATES')) {
-    place(r.FROM_NODE, r.FROM_NODE_X, r.FROM_NODE_Y, r.FROM_NODE_Z);
-    place(r.TO_NODE, r.TO_NODE_X, r.TO_NODE_Y, r.TO_NODE_Z);
-  }
-  if (apart.length) throw new Error(`The ACCDB gives two positions for node ${listed([...new Set(apart)])}.`);
+  // 2. Nodes, in stored axes (mm, Z up). Never silently repair a genuine closure gap.
+  const { nodes, reconciliation } = resolveAccdbCoordinates(t('INPUT_NODAL_COORDINATES'), elements, length, up, reconcileCoordinateConflicts);
+  if (reconciliation) notes.push(reconciliationNote(reconciliation));
 
   const touching = new Map();
   for (const e of elements) {
@@ -124,7 +114,38 @@ export function accdbTablesToUxml(tables, { sha256 = null, fileName = 'model.acc
   const keep = (key, value) => { if (value !== null && value !== undefined && value !== '') carry[key] = value; return carry[key] ?? null; };
   const section = new Map();
   for (const e of elements) section.set(e, { od: round(keep('od', od(e.DIAMETER))), wall: round(keep('wall', wall(e.WALL_THICK))) });
-  const noSize = [], sharp = [], openReducers = [], drawnBends = [];
+  const noSize = [], sharp = [], openReducers = [], drawnBends = [], roundedBends = [];
+  // Allocate nominal takeouts together, including two bends on one span.
+  // Only bounded source rounding is corrected, not a physically undersized leg.
+  const plans = new Map(), demand = new Map(), remainder = 0.02;
+  for (const e of elements) {
+    const ptr = pointer(e.BEND_PTR); if (!ptr) continue;
+    const bend = bends.get(ptr)?.[0], others = touching.get(e.TO_NODE).filter(x => x !== e);
+    const radius = bend ? length(bend.RADIUS) : null;
+    let why = null;
+    if (!(radius > 0)) why = 'no radius';
+    else if (num(bend.NUM_MITER) > 1) why = 'mitred';
+    else if (others.length !== 1) why = others.length + ' pipes leave it';
+    if (why) { plans.set(e, { why }); continue; }
+    const legs = [away(e, e.TO_NODE), away(others[0], e.TO_NODE)];
+    const angle = Math.PI - Math.acos(Math.min(1, Math.max(-1, dot(legs[0].dir, legs[1].dir))));
+    if (!(angle > 1e-4 && angle < Math.PI - 1e-4)) { plans.set(e, { why: 'no corner' }); continue; }
+    const tan = Math.tan(angle / 2), cut = radius * tan;
+    if (legs.some(l => cut > l.length + 0.5)) { plans.set(e, { why: 'its radius is longer than the pipe' }); continue; }
+    plans.set(e, { radius, legs, tan, cut });
+    for (const l of legs) demand.set(l.e, (demand.get(l.e) ?? 0) + cut);
+  }
+  for (const plan of plans.values()) {
+    if (plan.why) continue;
+    const { radius, legs, tan, cut } = plan;
+    // Keep a tiny positive straight remainder for consumers requiring finite spans.
+    const effectiveCut = cut * Math.min(1, ...legs.map(l => Math.max(0, l.length - remainder) / demand.get(l.e)));
+    const effectiveRadius = effectiveCut / tan;
+    if (!(effectiveRadius > 0) || cut - effectiveCut > 0.5 || radius - effectiveRadius > 0.005 * radius) {
+      plan.why = 'its radius is longer than the available pipe after adjacent takeouts'; continue;
+    }
+    plan.effectiveRadius = effectiveRadius; plan.effectiveCut = effectiveCut;
+  }
   for (const e of elements) {
     const id = 'E' + e.ELEMENTID, i = String(e.FROM_NODE), j = String(e.TO_NODE), a = nodes.get(e.FROM_NODE), b = nodes.get(e.TO_NODE), s = section.get(e);
     if (!(s.od > 0 && s.wall > 0 && s.od > 2 * s.wall)) noSize.push(id);
@@ -168,24 +189,15 @@ export function accdbTablesToUxml(tables, { sha256 = null, fileName = 'model.acc
 
     // 4. A bend belongs to the element that ends at its corner; its tangents come from the radius.
     if (!bendPtr) continue;
-    const others = touching.get(e.TO_NODE).filter((x) => x !== e), radius = bend ? length(bend.RADIUS) : null;
-    let why = null, points = null;
-    if (!(radius > 0)) why = 'no radius';
-    else if (num(bend.NUM_MITER) > 1) why = 'mitred';
-    else if (others.length !== 1) why = others.length + ' pipes leave it';
-    else {
-      const back = away(e, e.TO_NODE), on = away(others[0], e.TO_NODE), angle = Math.PI - Math.acos(Math.min(1, Math.max(-1, dot(back.dir, on.dir))));
-      const cut = radius * Math.tan(angle / 2), slack = 0.05;
-      if (!(angle > 1e-4 && angle < Math.PI - 1e-4)) why = 'no corner';
-      else if (cut > back.length + slack || cut > on.length + slack) why = 'its radius is longer than the pipe';
-      else {
-        const p = (leg) => { const q = move(b, leg.dir, Math.min(cut, leg.length)); return { x: round(q.x, 6), y: round(q.y, 6), z: round(q.z, 6) }; };
-        points = { EP1: p(back), EP2: p(on), CP: b };
-      }
-    }
-    if (!points) { sharp.push(`${j} (${why})`); continue; }
+    const plan = plans.get(e);
+    if (plan.why) { sharp.push(`${j} (${plan.why})`); continue; }
+    const { radius, legs, effectiveRadius, effectiveCut } = plan;
+    const p = (leg) => { const q = move(b, leg.dir, effectiveCut); return { x: round(q.x, 6), y: round(q.y, 6), z: round(q.z, 6) }; };
+    const points = { EP1: p(legs[0]), EP2: p(legs[1]), CP: b };
+    const adjusted = radius - effectiveRadius > 1e-6;
+    if (adjusted) roundedBends.push(j);
     const flanged = num(bend.TYPE), k = bend.KFACTOR, knownEnds = bendUses.get(e.BEND_PTR).length === 1 && bends.get(bendPtr).length === 1 && [0, 1, 2].includes(flanged) && (num(k) === null || k > 0);
-    add('BEND-' + e.ELEMENTID, 'ELBOW', { ...data, 'BEND-RADIUS-MM': round(radius), ...(knownEnds ? { 'ACCDB-BEND-ENDS': JSON.stringify({ pointer: bendPtr, count: flanged, explicitK: num(k) }) } : {}), 'ENGINEERING-TOPOLOGY': topology('ELBOW', { at: j }) }, points, { engineeringGeometry: { odMm: s.od, wallThicknessMm: s.wall } });
+    add('BEND-' + e.ELEMENTID, 'ELBOW', { ...data, 'BEND-RADIUS-MM': round(effectiveRadius, 6), ...(adjusted ? { 'ACCDB-NOMINAL-BEND-RADIUS-MM': round(radius, 6), 'ACCDB-BEND-RADIUS-BASIS': 'BOUNDED_SOURCE_TAKEOUT_ROUNDING' } : {}), ...(knownEnds ? { 'ACCDB-BEND-ENDS': JSON.stringify({ pointer: bendPtr, count: flanged, explicitK: num(k) }) } : {}), 'ENGINEERING-TOPOLOGY': topology('ELBOW', { at: j }) }, points, { engineeringGeometry: { odMm: s.od, wallThicknessMm: s.wall } });
     drawnBends.push(j);
   }
 
@@ -225,6 +237,7 @@ export function accdbTablesToUxml(tables, { sha256 = null, fileName = 'model.acc
   // 6. What was not carried over, by name.
   if (noSize.length) notes.push(`No valid diameter and wall for ${noSize.length} element(s): ${listed(noSize)}.`);
   if (openReducers.length) notes.push(`The small or large end of ${openReducers.length} reducer(s) is not in the file: ${listed(openReducers)}. They keep the size of their first end.`);
+  if (roundedBends.length) notes.push(`${roundedBends.length} bend(s) use a bounded source takeout rounding adjustment (at most 0.5 mm of takeout and 0.5% of radius; nominal radius retained), node ${listed(roundedBends)}. Review before stress analysis.`);
   if (sharp.length) notes.push(`${sharp.length} bend(s) drawn as a sharp corner, node ${listed(sharp)}.`);
   if (unread.size) notes.push(`Support types kept by name but not understood: ${[...unread].map(([k, at]) => `${k} at ${listed(at)}`).join('; ')}.`);
   if (connected.length) notes.push(`${connected.length} support(s) hold one node to another, which a UXML cannot say: ${listed(connected)}.`);
@@ -239,18 +252,29 @@ export function accdbTablesToUxml(tables, { sha256 = null, fileName = 'model.acc
   if (num(control.NUMELT) !== null && control.NUMELT !== elements.length) notes.push(`The database says it has ${control.NUMELT} elements, but ${elements.length} were found.`);
 
   const doc = { schemaVersion: 'uxml-topology-v1', profile: 'UXML-TOPOLOGY-FULL',
-    header: { createdBy: 'Simplified_Analysis ACCDB to UXML', sourceFile: fileName, axes: axesBlock('CAESAR_ACCDB', up, plantNorth) },
+    header: { createdBy: 'Simplified_Analysis ACCDB to UXML', sourceFile: fileName, axes: axesBlock('CAESAR_ACCDB', up, plantNorth), ...(reconciliation ? { accdbCoordinateReconciliation: reconciliation } : {}) },
     units: { coordinates: 'MM', bore: 'MM', pressure: 'kPa', temperature: 'C' },
     sources: [{ id: 'ACCDB', format: 'CAESAR_ACCDB', fileName, ...(sha256 ? { sha256 } : {}), version: control.VERSION ?? null }],
     components, anchors, supports };
-  return { doc, summary: { schema: ACCDB_UXML_SCHEMA, accdbSha256: sha256, sourceUp: up, elements: elements.length, nodes: touching.size, bends: drawnBends.length, supports: supports.length, restraintRows, notes } };
+  return { doc, summary: { schema: ACCDB_UXML_SCHEMA, accdbSha256: sha256, sourceUp: up, elements: elements.length, nodes: touching.size, bends: drawnBends.length, ...(roundedBends.length ? { roundedBends: roundedBends.length } : {}), supports: supports.length, restraintRows, notes, ...(reconciliation ? { coordinateReconciliation: reconciliation } : {}) } };
 }
 
 /** .accdb bytes to UXML text. */
-export async function accdbToUxml(bytes, fileName) {
+export async function accdbToUxml(bytes, fileName, { reviewCoordinateConflicts } = {}) {
   const tables = await readAccdbTables(bytes);
   const digest = await globalThis.crypto?.subtle?.digest('SHA-256', bytes);
   const sha256 = digest ? [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, '0')).join('') : null;
-  const { doc, summary } = accdbTablesToUxml(tables, { sha256, fileName });
-  return { uxml: toUxmlXml(doc), summary };
+  let result;
+  try {
+    result = accdbTablesToUxml(tables, { sha256, fileName });
+  } catch (error) {
+    if (error.code !== ACCDB_COORDINATE_CONFLICT || !reviewCoordinateConflicts) throw error;
+    if (!await reviewCoordinateConflicts(error.reconciliation)) {
+      const cancelled = new Error('ACCDB conversion cancelled; no UXML saved and the open model was not changed.');
+      cancelled.code = ACCDB_COORDINATE_REVIEW_CANCELLED;
+      throw cancelled;
+    }
+    result = accdbTablesToUxml(tables, { sha256, fileName }, { reconcileCoordinateConflicts: true });
+  }
+  return { uxml: toUxmlXml(result.doc), summary: result.summary };
 }

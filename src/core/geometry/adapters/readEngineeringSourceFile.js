@@ -25,7 +25,7 @@ export async function readEngineeringSourceFile(file) {
  * Any CAESAR II model database to UXML, on this device. A local preview set up for the BM4_L / BM3 benchmarks
  * converts those two with its checked benchmark converter; every other file, anywhere, uses accdbToUxml.js.
  */
-export async function convertAccdb(file){
+export async function convertAccdb(file,options){
   let failed=null;
   if(localAccdbAvailable()){
     const checked=await readLocalAccdb(file).catch(error=>{failed=error.message;return null;});
@@ -34,7 +34,7 @@ export async function convertAccdb(file){
     if(/^Set SA_|conversion is (?:not configured|unavailable)|does not match/u.test(failed))failed=null;
   }
   const {accdbToUxml}=await import('./accdbToUxml.js');
-  const {uxml,summary}=await accdbToUxml(new Uint8Array(await file.arrayBuffer()),file.name);
+  const {uxml,summary}=await accdbToUxml(new Uint8Array(await file.arrayBuffer()),file.name,options);
   if(failed)summary.notes.push('The local benchmark converter did not take this file ('+failed+'); the general converter was used.');
   return {format:'uxml',payload:uxml,conversion:summary};
 }
