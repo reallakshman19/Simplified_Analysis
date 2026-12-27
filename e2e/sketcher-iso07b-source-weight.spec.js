@@ -164,3 +164,21 @@ test('original PTS compound guide with private ±3mm side clearances is explicit
  expect(await page.evaluate(()=>window.useAppStore.getState().activeReportContext??null)).toBeNull();
  await page.getByTestId('3d-simplified-run').click();await expect(page.getByTestId('3d-calc-import-preview')).toBeVisible();expect(await page.evaluate(()=>window.useAppStore.getState().activeReportContext??null)).toBeNull();
 });
+
+test('native source guide cases UI reports each signed face without clearing ordinary source HOLD',async({page})=>{
+ test.setTimeout(120000);await page.setViewportSize({width:1440,height:900});await enableE2EMode(page);await openApp(page);await openSketcher(page);
+ const commands=page.getByRole('button',{name:'Commands',exact:true});if(await commands.getAttribute('aria-pressed')!=='true')await commands.click();
+ await page.getByTestId('sketcher-source-import').setInputFiles('tests/fixtures/uxml/source-contact-reference/pts-exact-rest-guide-clearance.uxml');
+ await expect(page.getByTestId('sketcher-view-hud')).toContainText('3 nodes / 2 segments',{timeout:60000});
+ await page.getByTestId('sketcher-push-to-3d-simplified').click();await expect(page.getByTestId('3d-calc-model-disposition')).toHaveAttribute('data-model-state','HOLD');
+ await page.getByRole('button',{name:'Native source guide cases',exact:true}).click();const panel=page.getByTestId('native-source-guide-cases');await expect(panel).toBeVisible();
+ await panel.getByLabel('Native guide lateral g').fill('1');await panel.getByLabel('Confirm diagnostic scope and hypothetical ±g cases').check();
+ await panel.getByRole('button',{name:'Review native source guide cases',exact:true}).click();await expect(panel.getByTestId('native-guide-preview')).toContainText('READY');
+ await panel.getByRole('button',{name:'Run native source guide cases',exact:true}).click();await expect(panel.getByTestId('native-guide-result')).toContainText('CALCULATED',{timeout:30000});
+ await expect(panel.getByTestId('native-guide-case-SUS')).toContainText('357.283005');
+ await expect(panel.getByTestId('native-guide-case-OCC_NEG')).toContainText('271.150675');
+ await expect(panel.getByTestId('native-guide-case-OCC_POS')).toContainText('-271.150675');
+ await expect(panel.getByTestId('native-guide-case-OCC_NEG').getByRole('row')).toHaveCount(4);
+ await expect(page.getByTestId('3d-calc-model-disposition')).toHaveAttribute('data-model-state','HOLD');expect(await page.evaluate(()=>window.useAppStore.getState().activeReportContext??null)).toBeNull();
+ await panel.getByLabel('Native guide lateral g').fill('.5');await expect(panel.getByTestId('native-guide-result')).toHaveCount(0);await expect(panel.getByRole('button',{name:'Run native source guide cases',exact:true})).toBeDisabled();
+});

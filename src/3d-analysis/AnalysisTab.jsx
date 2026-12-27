@@ -65,6 +65,7 @@ import { MeasurementPanel } from './advanced/MeasurementPanel.jsx';
 import { ComparePanel } from './advanced/ComparePanel.jsx';
 import { PtsDynamicDiagnosticPanel } from './advanced/PtsDynamicDiagnosticPanel.jsx';
 import {PtsExactSourceWeightPanel} from './PtsExactSourceWeightPanel.jsx';
+import {PtsNativeGuideCasesPanel} from './PtsNativeGuideCasesPanel.jsx';
 import {PtsExactSourceContactHistoryPanel} from './PtsExactSourceContactHistoryPanel.jsx';
 import { PtsLoadCaseDiagnosticPanel } from './advanced/PtsLoadCaseDiagnosticPanel.jsx';
 import { PcfExportButton } from './advanced/PcfExportButton.jsx';
@@ -808,6 +809,7 @@ export const AnalysisTab = () => {
                   ['Named-case diagnostic', event => openFloating(event, 'pts-named-cases')],
                   ['Exact source weight diagnostic', event => openFloating(event, 'pts-exact-source-weight')],
                   ['Exact source contact history', event => openFloating(event, 'pts-exact-source-history')],
+                  ['Native source guide cases', event => openFloating(event, 'pts-native-guide-cases')],
                 ].map(([label, activate]) => {
                   const active = label === 'Rigids' ? rigidsOpen
                     : label === 'Properties' && (selectedSegmentIds.size > 0 || Boolean(selectedNodeId));
@@ -911,6 +913,9 @@ export const AnalysisTab = () => {
         </FloatingWindow>
         <FloatingWindow workspace={workspaceRef} open={floating === 'pts-exact-source-weight'} onClose={closeFloating} id="calc3d-pts-exact-source-weight" title="PTS exact source weight diagnostic" closeLabel="Close source weight diagnostic" width={600} height={650}>
           {floating==='pts-exact-source-weight'&&<PtsExactSourceWeightPanel/>}
+        </FloatingWindow>
+        <FloatingWindow workspace={workspaceRef} open={floating === 'pts-native-guide-cases'} onClose={closeFloating} id="calc3d-pts-native-guide-cases" title="Native source guide cases" closeLabel="Close native source guide cases" width={850} height={700}>
+          {floating==='pts-native-guide-cases'&&<PtsNativeGuideCasesPanel/>}
         </FloatingWindow>
         <FloatingWindow workspace={workspaceRef} open={floating === 'pts-exact-source-history'} onClose={closeFloating} id="calc3d-pts-exact-source-history" title="PTS exact source contact history" closeLabel="Close source contact history" width={740} height={700}>
           {floating==='pts-exact-source-history'&&<PtsExactSourceContactHistoryPanel/>}
