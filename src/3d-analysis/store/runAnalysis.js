@@ -82,10 +82,12 @@ export function createRunAnalysis(set, get) {
     const revision = (get().analysisRevision || 0) + 1;
     get().clearLog();
     // previewOnly (WT-01 import preview) and the #51 compatibility preview both show the model without results.
+    const heldAuthored=get().importDiagnostics?.filter(d=>['ANALYSIS_AUTHORED_SUPPORT_HOLD','ANALYSIS_AUTHORED_FITTING_REVIEW'].includes(d.code))??[];
+    if(heldAuthored.length)previewOnly=true;
     if(previewOnly||get().compatibility?.mode==='preview'){
       // A preview has no run: no receipt, so the input watcher has nothing to invalidate.
       set({...emptyResults(),analysisRevision:revision,viewRun:null,backgroundRun:null,
-        runActivity:null,inputReceipt:null,inputInvalidation:null,...(previewOnly?{importPreview:true}:{})});
+        runActivity:null,inputReceipt:null,inputInvalidation:heldAuthored.length?'Reviewed authored geometry contains unresolved mechanics. Resolve in Sketcher and resend.':null,...(previewOnly?{importPreview:true}:{})});
       markReportStale();
       return;
     }

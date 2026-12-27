@@ -28,7 +28,7 @@ function indexFor(entries,idFor){const layout=entryLayout(entries);let index=ind
 const axisY = new THREE.Vector3(0, 1, 0);
 const silentRaycast = () => {};
 // Supports take the protocol's colours; an anchor's ball stays red so it is not read as a line stop.
-const nodeColor = {anchor:'#ef4444',support:'#f8c34a',rest:'#f8c34a',guide:'#18d5c0',spring:'#d273ff',elbow:'#3b82f6',fitting:'#3b82f6',free:'#ffa500'};
+const nodeColor = {anchor:'#ef4444',support:'#f8c34a',rest:'#f8c34a',guide:'#18d5c0',spring:'#d273ff',elbow:'#3b82f6',fitting:'#3b82f6',supportHold:'#a78bfa',free:'#ffa500'};
 
 // Full rebuild only on structural changes; local edits enlarge conservative bounds.
 function updateMatrices(m,slots,full,write){
@@ -64,7 +64,7 @@ const nodeIdFor=e=>e[0],pipeIdFor=e=>e.id;
 // Group by primitive; instanceId maps back to the original engineering ID.
 // A support's click area is 0.85 of the pipe OD against the ball's 0.53, so a pipe running towards the viewer does not cover it.
 function supportBall(radius){const g=new THREE.SphereGeometry(radius,16,10),pick=new THREE.SphereGeometry(radius*.85/.53,16,10);g.computeBoundingSphere();pick.computeBoundingSphere();g.userData.pick=pick;return g;}
-const SUPPORTS=new Set(['anchor','support','rest','guide','spring']);
+const SUPPORTS=new Set(['anchor','support','rest','guide','spring','supportHold']);
 const NodeBatch=React.memo(function NodeBatch({ entries, type, is3D, editable, onContext,scope,diameters }) {
   const mesh = useRef(null);
   const drag = useRef(null);

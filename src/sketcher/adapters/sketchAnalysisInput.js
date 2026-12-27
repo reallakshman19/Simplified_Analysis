@@ -1,3 +1,4 @@
+import {authoredSupportHolds} from '../commands/authoredSupport.js';
 import {applyReviewedSupports} from '../commands/supportMapper.js';
 import {liveSupportCustody} from '../commands/liveSupportCustody.js';
 import {referenceReviewIndex,liveReferenceState} from '../commands/sourceReferenceReview.js';
@@ -60,11 +61,13 @@ export function buildSketchAnalysisInput(state,scope='FULL_MODEL',{verticalAxis=
  const designTemperature=format&&state.designTemperature===source.initialSketchDesignTemperature?undefined:state.designTemperature;
  const unqualified=segments.filter(s=>s.properties?.componentMechanicsReview==='GEOMETRY_ONLY_UNQUALIFIED');
  for(const s of unqualified)geometry.diagnostics.push({severity:'warn',code:'ANALYSIS_AUTHORED_FITTING_REVIEW',message:s.id+': dimensional geometry only; verify fitting mechanics and source properties before analysis.',data:{segmentId:s.id}});
- const sourceDiagnostics=geometry.diagnostics.filter(d=>['ANALYSIS_SOURCE_REFERENCE_UNRESOLVED','ANALYSIS_SOURCE_SUPPORT_CUSTODY','ANALYSIS_AUTHORED_FITTING_REVIEW'].includes(d.code)||d.code.startsWith('SUPPORT_MAPPING_'));
+ const supportHolds=authoredSupportHolds(nodes,verticalAxis,segments);
+ for(const h of supportHolds)geometry.diagnostics.push({severity:'warn',code:'ANALYSIS_AUTHORED_SUPPORT_HOLD',message:h.id+': '+h.reason,data:{nodeId:h.id}});
+ const sourceDiagnostics=geometry.diagnostics.filter(d=>['ANALYSIS_SOURCE_REFERENCE_UNRESOLVED','ANALYSIS_SOURCE_SUPPORT_CUSTODY','ANALYSIS_AUTHORED_FITTING_REVIEW','ANALYSIS_AUTHORED_SUPPORT_HOLD'].includes(d.code)||d.code.startsWith('SUPPORT_MAPPING_'));
  if(format&&scope==='FULL_MODEL')sourceDiagnostics.push(...(state.lastImportDiagnostics??state.diagnostics??[]).filter(d=>d.severity!=='info'));
  const settings={designTemperature,sourceModelRevision:state.modelRevision??null,analysisScope:scope,sourceDiagnostics,supportReviewReceipt:reviewReceipt,
    ...(format?{sourceFormat:format,sourceOrientationReceipt:{sourceFrame:source.sourceFrame,appliedOrientation:source.appliedOrientation??null},deferRun:format==='staged'||pendingUxml||pendingPcf||Boolean(source.coordinateReconciliation||source.bendRoundings)}:{}),
-   ...(unqualified.length?{deferRun:true}:{}),
+   ...(unqualified.length||supportHolds.length?{deferRun:true}:{}),
  };
  const input={nodes,segments,geometry,settings};
  if(scopeSeeds?.length&&bindScope)settings.scopeWitness={seeds:scopeSeeds,key:scopeInputKey(input)};
