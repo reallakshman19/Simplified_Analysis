@@ -1,6 +1,7 @@
 import React, { Suspense, useMemo,useEffect,useRef,useState } from 'react';
 import {observeLabelCollision} from './workspace/labelCollision.js';
 import { Canvas } from '@react-three/fiber';
+import {safeCanvasEvents} from '../core/viewport/safeCanvasEvents.js';
 import { PerspectiveCamera, OrthographicCamera, GizmoHelper, GizmoViewport } from '@react-three/drei';
 import { Anchor, Box, BoxSelect, ChartNoAxesCombined, Compass, Crosshair, Eye, Layers, Maximize2 } from 'lucide-react';
 import { useAnalysisStore } from './AnalysisStore';
@@ -250,7 +251,7 @@ export const AnalysisCanvas = ({ onProperties, onEquipment, onLoadResult, onRigi
 
       <style>{`[data-calc3d-label][data-label-overlap]{visibility:hidden}`}</style>
       <div data-testid="3d-calc-viewport" data-batched={String(large)} style={{display:'contents'}}>
-      <Canvas className="isolate" frameloop={demand||large?'demand':'always'} dpr={large ? 1 : [1, 2]}
+      <Canvas events={safeCanvasEvents} className="isolate" frameloop={demand||large?'demand':'always'} dpr={large ? 1 : [1, 2]}
         onPointerMissed={() => {
           if (activeTool === 'select') clearSelection();
         }}

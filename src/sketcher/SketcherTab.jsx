@@ -19,6 +19,7 @@ import {commitTransform} from './commands/transformPreview.js';
 import React, { useEffect, useState, useCallback, useRef } from 'react';
 import { useSketchStore } from './SketcherStore';
 import { Canvas } from '@react-three/fiber';
+import {safeCanvasEvents} from '../core/viewport/safeCanvasEvents.js';
 import { ErrorBoundary } from '../components/ErrorBoundary';
 import { Box, ChevronDown, ChevronUp, Sliders } from 'lucide-react';
 import NodeEditorPanel from './NodeEditorPanel';
@@ -272,7 +273,7 @@ export const SketcherTab = () => {
                 )}
 
                 <ErrorBoundary>
-                    <Canvas frameloop="demand" tabIndex={0} data-testid="sketcher-main-canvas" style={{ cursor: activeTool !== 'select' || boxSelect ? 'crosshair' : 'default' }}>
+                    <Canvas events={safeCanvasEvents} frameloop="demand" tabIndex={0} data-testid="sketcher-main-canvas" style={{ cursor: activeTool !== 'select' || boxSelect ? 'crosshair' : 'default' }}>
                         <SketchViewportCamera view={view} request={request} selectionMode={boxSelect} orbitMode={orbitActive} branchId={scope}/><ViewportWitness/><VectorViewportBridge view={view} branchId={scope} resultOverlay={resultOverlay} resultView={resultView}/><ContextProjection overlayRef={contextOverlay} compact={compactContext} ghost={catalogueGhost}/>
                         <MarqueeSelection enabled={boxSelect} onComplete={finishBox} branchId={scope}/>
                         <DynamicGrid workingPlane={workingPlane} />
@@ -323,7 +324,7 @@ export const SketcherTab = () => {
                     {inspector && preview3DOpen && (
                         <div className="h-[196px] w-full relative bg-[#020617]">
                             <ErrorBoundary>
-                                <Canvas frameloop="demand">
+                                <Canvas events={safeCanvasEvents} frameloop="demand">
                                     <SketchViewportCamera view="Perspective" request={null} preview branchId={scope}/>
                                     <ambientLight intensity={0.5} />
                                     <directionalLight position={[10, 10, 5]} intensity={1} />
