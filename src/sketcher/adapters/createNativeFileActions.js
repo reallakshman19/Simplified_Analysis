@@ -63,6 +63,7 @@ export function createNativeFileActions(set,get,{cloneJson,sketchSettings}){retu
   applyStagedImport: result => get().applySourceImport(result),
   applySourceImport: input => {
       if(!requireSketchEdit(get()))return false;
+      if(input.authoredDocument){const ok=get().applyNativeDocument({...input.authoredDocument,sourceDiagnostics:input.diagnostics});return ok?input:false;}
       const result=withSupportProfile(input,input.sourceModel?.supportMapping?.rules??useAppStore.getState().supportRules);
       get().saveSnapshot();
       set({nodes:result.nodes,segments:result.segments,sourceModel:{...result.sourceModel,initialSketchDesignTemperature:get().designTemperature},

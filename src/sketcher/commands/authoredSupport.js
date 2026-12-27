@@ -5,7 +5,8 @@ const axes=['X','Y','Z'],dofs=['x','y','z','rx','ry','rz'];
 const kinds=['ANCHOR','REST','GUIDE','LINE_STOP','HOLD_DOWN','SPRING'];
 const value=v=>v==null||typeof v==='string'&&!v.trim()?null:Number(v);
 const nonnegative=v=>Number.isFinite(v)&&v>=0;
-const ownsSource=n=>!!(n?.meta?.sourceSupportRecords?.length||n?.meta?.sourceSupportEvidence?.length||n?.meta?.uxmlSupportRecords?.length||n?.sourceComponentUid||n?.meta?.internalPort||n?.meta?.catalogueTeeGroup);
+const sourceOwnedNode=n=>!!(n?.meta?.sourceSupportRecords?.length||n?.meta?.sourceSupportEvidence?.length||n?.meta?.uxmlSupportRecords?.length||n?.sourceComponentUid);
+const ownsSource=n=>sourceOwnedNode(n)||!!(n?.meta?.internalPort||n?.meta?.catalogueTeeGroup);
 const existing=n=>!!(n?.authoredSupport||n?.meta?.authoredSupport||n?.support||n?.supportType&&n.supportType!=='free'||['anchor','rest','support','guide','spring'].includes(n?.type)||Object.values(n?.restraint??{}).some(Boolean));
 const srcSpan=s=>!!(s?.sourceComponentUid||s?.properties?.sourceComponentUid||s?.properties?.sourceBranchId);
 const flags=(...held)=>Object.fromEntries(dofs.map(k=>[k,held.includes(k)]));
@@ -45,7 +46,7 @@ function prepare(state,target,input,verticalAxis){
  if(target.nodeId){const n=state.nodes[target.nodeId],incident=idx.byNode.get(target.nodeId)||[];
   if(!n||ownsSource(n)||existing(n)||!incident.some(s=>!rigidSpan(s))||incident.some(srcSpan))return null;
   checkDirection(incident);return {review,position:n.pos,station:{nodeId:target.nodeId,position:[...n.pos]},nodeId:target.nodeId};}
- const s=idx.byId.get(target.segmentId);if(!s||srcSpan(s)||ownsSource(state.nodes[s.startNode])||ownsSource(state.nodes[s.endNode]))return null;
+ const s=idx.byId.get(target.segmentId);if(!s||srcSpan(s)||sourceOwnedNode(state.nodes[s.startNode])||sourceOwnedNode(state.nodes[s.endNode]))return null;
  const w=stationWitness(state,target.segmentId,{distanceMm:target.distanceMm,datum:target.datum});if(!w)return null;
  // A coincident station already owns the physical port; never create a duplicate.
  if(Object.values(state.nodes).some(n=>Math.hypot(...n.pos.map((v,i)=>v-w.position[i]))<=1e-6))return null;
