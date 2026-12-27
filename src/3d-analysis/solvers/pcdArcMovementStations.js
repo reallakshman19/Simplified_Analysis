@@ -25,6 +25,8 @@ export function arcMovementStations(input,frame,maxStations=20000){
    prevMm=row.endMm;prevNode=ids[1];if(bad)break;
   }
   if(bad||Math.abs(prevMm-L)>tol||stations.length<3||new Set(stations.map(x=>x.id)).size!==stations.length){issues.push({id:a.id,reason:'Station ownership, coordinates or mesh DOF unavailable'});continue;}
+  const sourceAnchors=a.meta.elbow?.sourceTangentAnchors;
+  if(Array.isArray(sourceAnchors)&&sourceAnchors.length===2){stations[0].sourceAnchorId=sourceAnchors[0];stations.at(-1).sourceAnchorId=sourceAnchors[1];}
   count+=stations.length;out.push({id:a.id,cornerId:a.meta.elbow?.corner??null,sourceId:a.meta.elbow?.sourceElbowId??null,source:a.meta.elbow?.source??null,startNodeId:a.startNodeId,endNodeId:a.endNodeId,start,end,center:arc.centerMm,normal:arc.normal,sweep:arc.sweepRad,radius,lengthMm:L,stations});
  }
  return {status:issues.length?'PARTIAL':'COMPLETE',rows:out,issues};

@@ -95,7 +95,7 @@ function nativeArcReview(sketch,calc,r,scoped,result,doc,caseId){
   if(!a||matches.has(a.id)||!point(a.start)||!point(a.end)||!point(a.center)||!point(a.normal)||!positive(a.radius)||!positive(a.lengthMm)||!(a.sweep>0&&a.sweep<Math.PI)||Math.abs(a.lengthMm-a.radius*a.sweep)>1e-5||!Array.isArray(a.stations)||a.stations.length<3)continue;
   matches.add(a.id);
   const explicit=doc.segments.find(x=>x.id===a.id&&x.meta?.arc),corner=a.cornerId,cn=sketch.nodes[corner];
-  let piece,id,kind,sourceBasis;
+  let piece,id,kind,sourceBasis,sourceAnchors=null;
   if(explicit&&!corner&&Object.hasOwn(scoped,explicit.startNodeId)&&Object.hasOwn(scoped,explicit.endNodeId)&&close(sketch.nodes[explicit.startNodeId]?.pos,a.start)&&close(sketch.nodes[explicit.endNodeId]?.pos,a.end)&&close(explicit.meta.arc.centerMm,a.center)&&close(explicit.meta.arc.normal,a.normal)&&Math.abs(explicit.meta.arc.sweepRad-a.sweep)<1e-9){
    piece=explicit;id=explicit.id;kind='member';sourceBasis='Exact explicit curved member';
   }else if(corner&&cn&&Object.hasOwn(scoped,corner)&&close(cn.pos,calc.nodes[corner]?.pos)&&!ids.has(a.id)){
@@ -104,7 +104,9 @@ function nativeArcReview(sketch,calc,r,scoped,result,doc,caseId){
    const directions=incident.map(s=>sketch.nodes[s.startNode===corner?s.endNode:s.startNode]?.pos).map(p=>point(p)?sub(p,cn.pos):null);
    const indices=tangents.map(t=>{const v=sub(t,cn.pos),u=unit(v);return directions.findIndex(d=>d&&u&&Math.hypot(...d)>Math.hypot(...v)&&close(unit(d),u));});
    if(indices.includes(-1)||indices[0]===indices[1])continue;
-   if(sketch.sourceModel){if(raw?.length!==1||raw[0].sourceId!==a.sourceId||!raw[0].tangents?.every(t=>tangents.some(u=>close(t,u))))continue;}
+   if(sketch.sourceModel){if(raw?.length!==1||raw[0].sourceId!==a.sourceId||!raw[0].tangents?.every(t=>tangents.some(u=>close(t,u))))continue;
+    if(raw[0].sourceTangentAnchors){sourceAnchors=tangents.map(t=>raw[0].sourceTangentAnchors[raw[0].tangents.findIndex(u=>close(t,u))]);if(sourceAnchors.some(x=>typeof x!=='string'||!x)||sourceAnchors[0]===sourceAnchors[1]||a.stations?.[0]?.sourceAnchorId!==sourceAnchors[0]||a.stations?.at(-1)?.sourceAnchorId!==sourceAnchors[1])continue;}
+   }
    else if(a.sourceId)continue;
    id=a.id;kind='node';sourceBasis=a.sourceId?'Exact original source corner':'Native assumed LR corner idealization';
    piece={id,type:'ELBOW',startNodeId:a.startNodeId,endNodeId:a.endNodeId,meta:{arc:{centerMm:a.center,normal:a.normal,sweepRad:a.sweep}}};
@@ -112,9 +114,9 @@ function nativeArcReview(sketch,calc,r,scoped,result,doc,caseId){
   const expected=t=>isoArcPoint(piece,a.start,t),stations=a.stations;
   if(stations[0].id!==a.startNodeId||stations.at(-1).id!==a.endNodeId||stations[0].t!==0||Math.abs(stations.at(-1).t-1)>1e-8||new Set(stations.map(q=>q.id)).size!==stations.length||stations.some((q,i)=>!finite(q.t)||q.t<0||q.t>1||i&&q.t<=stations[i-1].t||!finite(q.mm)||Math.abs(q.mm-q.t*a.lengthMm)>1e-5||!close(q.point,expected(q.t))||!Array.isArray(q.displacement)||q.displacement.length!==6||!q.displacement.every(finite)))continue;
   // Isolate solver mesh IDs from real sketch node IDs. No vector overwrites.
-  result.reviewStations[id]=stations.map((q,i)=>{const key=JSON.stringify(['solved-arc',id,i]);result.reviewDisplacements[key]=q.displacement.slice(0,3);result.reviewRotations[key]=q.displacement.slice(3);return {id:key,t:q.t,mm:q.mm,point:q.point,solverNodeId:q.id};});
+  result.reviewStations[id]=stations.map((q,i)=>{const key=JSON.stringify(['solved-arc',id,i]);result.reviewDisplacements[key]=q.displacement.slice(0,3);result.reviewRotations[key]=q.displacement.slice(3);return {id:key,t:q.t,mm:q.mm,point:q.point,solverNodeId:q.id,...(sourceAnchors&&[0,stations.length-1].includes(i)?{sourceAnchorId:sourceAnchors[i===0?0:1]}:{})};});
   pieces.push(piece);nodes.push({id:piece.startNodeId,x:a.start[0],y:a.start[1],z:a.start[2]},{id:piece.endNodeId,x:a.end[0],y:a.end[1],z:a.end[2]});
-  focus.set(id,{kind,...(kind==='node'?{nodeId:corner}:{}),sourceBasis,solverOwner:a.id,stations:stations.length});
+  focus.set(id,{kind,...(kind==='node'?{nodeId:corner}:{}),sourceBasis,solverOwner:a.id,stations:stations.length,...(sourceAnchors?{sourceTangentAnchors:sourceAnchors}:{})});
  }
  return {pieces,nodes,focus};
 }
@@ -125,7 +127,7 @@ export function reviewElbowPeaks(sketch,calc,caseId,plane){
  const doc=reviewDoc(sketch,{allowBare:true}),recovered=nativeArcReview(sketch,calc,r,scoped,result,doc,caseId);
  const bends=doc.segments.filter(s=>s.type==='ELBOW'&&Object.hasOwn(scoped,s.startNodeId)&&Object.hasOwn(scoped,s.endNodeId)&&!recovered.focus.has(s.id));
  const all=[...bends,...recovered.pieces],v=isoReviewElbows({nodes:[...doc.nodes,...recovered.nodes],segments:all},result,plane);
- return {status:'REVIEW_DIAGNOSTIC',...v,total:all.length,evaluated:v.rows.length,rows:v.rows.map(row=>{const f=recovered.focus.get(row.id);return {...row,...(f??{kind:'member'}),detail:'Planar '+row.planarMm.toPrecision(5)+' mm · normal '+row.normalMm.toPrecision(5)+' mm · '+(f?f.sourceBasis+' · '+f.stations+' actual solved stations (sampled, not continuous extremum)':'Ends only; interior not assessed')};}),basis:'Actual validated mesh stations when present; otherwise endpoint envelope only. Sampled peaks, not continuous extrema; no inferred curved-geometry result.',fingerprint:r.receipt.fingerprint,caseId};
+ return {status:'REVIEW_DIAGNOSTIC',...v,total:all.length,evaluated:v.rows.length,rows:v.rows.map(row=>{const f=recovered.focus.get(row.id);return {...row,...(f??{kind:'member'}),detail:'Planar '+row.planarMm.toPrecision(5)+' mm · normal '+row.normalMm.toPrecision(5)+' mm · '+(f?f.sourceBasis+' · '+f.stations+' actual solved stations (sampled, not continuous extremum)'+(f.sourceTangentAnchors?' · source tangents '+f.sourceTangentAnchors.join(' / '):''):'Ends only; interior not assessed')};}),basis:'Actual validated mesh stations when present; otherwise endpoint envelope only. Sampled peaks, not continuous extrema; no inferred curved-geometry result.',fingerprint:r.receipt.fingerprint,caseId};
 }
 export function reviewGaps(sketch,up){
  const rows=[];let supports=0;

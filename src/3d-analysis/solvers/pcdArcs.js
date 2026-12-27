@@ -14,6 +14,7 @@
  *   when the two pipes differ in size, when the OD is not a standard NPS, or when a leg is too short
  *   for the cut-backs at both its ends. Three or more pipes (a tee) keep the chord too.
  */
+import {sourcePtsElbowIssue} from '../../core/geometry/adapters/uxmlProcess.js';
 import {segmentMass} from './segmentMass.js';
 
 const MM_PER_IN = 25.4;
@@ -115,6 +116,7 @@ export function elbowArcs(geometry, { keep = new Set(), fitting = {}, sourceElbo
           corner: k.c, radius_mm: k.R, angle_deg: deg, k: f.k, ...sif,
           ...(row?{explicitSif:true}:{}),
           ...(k.witness?{sourceElbowId:k.witness.sourceId}:{}),
+          ...(k.witness?.sourceTangentAnchors?{sourceTangentAnchors:k.witness.sourceTangentAnchors}:{}),
           ...(k.witness?.sourceBendEnds?{sourceBendEnds:k.witness.sourceBendEnds}:{}),
           ...(k.witness?.sourceSifChecked?{sourceSifChecked:true}:{}),
           ...(k.witness?.attachedSif?{attachedSif:k.witness.attachedSif}:{}),
@@ -149,21 +151,23 @@ function declaredElbow(source,corner,u1,u2,theta,a,b,installationF,useSourceProc
     const delta=sub(t,corner),length=dot(delta,v);
     return length>tol&&norm(sub(delta,mul(v,length)))<=tol?length:null;
   };
-  let [t1,t2]=source.tangents,T1=to(t1,u1),T2=to(t2,u2);
-  if(T1===null||T2===null){[t1,t2]=[t2,t1];T1=to(t1,u1);T2=to(t2,u2);}
+  let [t1,t2]=source.tangents,T1=to(t1,u1),T2=to(t2,u2),sourceTangentAnchors=source.sourceTangentAnchors;
+  if(T1===null||T2===null){[t1,t2]=[t2,t1];T1=to(t1,u1);T2=to(t2,u2);if(sourceTangentAnchors)sourceTangentAnchors=[...sourceTangentAnchors].reverse();}
   if(T1===null||T2===null||Math.abs(T1-T2)>tol)return null;
   const radius=(T1+T2)/(2*angle);
   if(!(radius>pipe.od_mm/2))return null;
-  const geometry={radius,tangents:[t1,t2],sourceId:source.sourceId,sourceBendEnds:source.sourceBendEnds,sourceSifChecked:source.sourceSifChecked,attachedSif:source.attachedSif};
+  const geometry={radius,tangents:[t1,t2],sourceId:source.sourceId,...(sourceTangentAnchors?{sourceTangentAnchors}:{}),sourceBendEnds:source.sourceBendEnds,sourceSifChecked:source.sourceSifChecked,attachedSif:source.attachedSif};
   if(!useSourceProcess)return geometry;
-  // Reuse the known tube/contents/insulation mass along the physical arc.
-  // There is no discrete added body mass for this explicitly tubular elbow.
-  const mass=segmentMass({type:'PIPE',pipe:{...pipe,materialDensity_kg_m3:p.metalDensity_kg_m3},
+  if(sourcePtsElbowIssue(p,source.corner,source.tangents))return null;
+  // Explicit original PTS dry body mass replaces (not adds to) tube metal.
+  // Fluid and insulation on the actual developed arc still apply once.
+  const dry=p.ptsElbow?.massBasis==='EXPLICIT_SOURCE_DRY_BODY'?p.ptsElbow.dryMass_kg:null;
+  const mass=segmentMass({type:dry==null?'PIPE':'ELBOW',...(dry==null?{}:{component:{weightIncludesBody:true,componentWeight_kg:dry}}),pipe:{...pipe,materialDensity_kg_m3:p.metalDensity_kg_m3},
     length_mm:radius*theta,contents:{fluidDensity_kg_m3:p.fluidDensity_kg_m3},
     insulation:{thickness_mm:p.insulation_mm,density_kg_m3:p.insulationDensity_kg_m3}});
   if(mass.incomplete)return null;
   return {...geometry,material:pipe.material,meta:{
-    pipe,massKg:mass.knownMass_kg,tOperate:p.temperature_C*9/5+32,tInstall:installationF,sourceProcess:p,
+    pipe,massKg:mass.knownMass_kg,...(dry==null?{}:{sourceElbowDryMass_kg:dry,sourceElbowMassBasis:'EXPLICIT_SOURCE_DRY_BODY',sourceElbowFluidMass_kg:mass.masses.fluidMass_kg,sourceElbowInsulationMass_kg:mass.masses.insulationMass_kg}),tOperate:p.temperature_C*9/5+32,tInstall:installationF,sourceProcess:p,
     pressure:{internalMPa:p.pressure_MPa,axialBasis:'CLOSED_END_EXTENSION'},
     sourceCorrosionMm:p.corrosion_mm,
   }};
