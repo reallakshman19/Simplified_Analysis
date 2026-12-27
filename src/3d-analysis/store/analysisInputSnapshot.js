@@ -22,6 +22,8 @@ function fingerprint(text){
   return '3DC-'+[a,b].map(n=>(n>>>0).toString(16).padStart(8,'0')).join('');
 }
 
+export const analysisFieldWitness=state=>Object.fromEntries([...fields,'savedSketcherInput'].map(k=>[k,state[k]]));
+
 export function changedAnalysisFields(a,b){
   return a.savedSketcherInput!==b.savedSketcherInput||fields.some(k=>a[k]!==b[k]);
 }

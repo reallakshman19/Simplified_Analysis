@@ -73,6 +73,7 @@ export const SketcherTab = () => {
     const [scope,setScope]=useState(null);
     const [engineeringOpen,setEngineeringOpen]=useState(false);
     const [readinessOpen,setReadinessOpen]=useState(false),[resultOverlay,setResultOverlay]=useState(false);
+    const [resultView,setResultView]=useState({mode:"screen",caseId:"SUS",convention:"action",scale:1});
     const sourceModel=useSketchStore(s=>s.sourceModel);
     useEffect(()=>{setScope(null);},[sourceModel]);
     useEffect(()=>{setScope(old=>scopeAfterTool(old,activeTool));},[activeTool]);
@@ -261,7 +262,7 @@ export const SketcherTab = () => {
                         <MarqueeSelection enabled={boxSelect} onComplete={finishBox} branchId={scope}/>
                         <DynamicGrid workingPlane={workingPlane} />
                         {!orbitActive&&!boxSelect&&!gizmoActive&&<InteractivePlane isAltHeld={isAltHeld} />}
-                        <GraphRenderer is3D={!centreline&&(view==='ISO'||view==='Perspective')} editable={!orbitActive&&!boxSelect&&!gizmoActive} onContext={openMenu} selectedOnlyLabels={selectedOnlyLabels} resultOverlay={resultOverlay} labelBudget={labelBudget===''?0:Number(labelBudget)} branchId={scope} chunkSize={Number(chunkSize)}/>
+                        <GraphRenderer is3D={!centreline&&(view==='ISO'||view==='Perspective')} editable={!orbitActive&&!boxSelect&&!gizmoActive} onContext={openMenu} selectedOnlyLabels={selectedOnlyLabels} resultOverlay={resultOverlay} resultView={resultView} labelBudget={labelBudget===''?0:Number(labelBudget)} branchId={scope} chunkSize={Number(chunkSize)}/>
                         <SketchSourceRestraintOverlay/>
                         <TransformGhost/>
                         {!orbitActive&&!boxSelect&&!gizmoActive&&<FittingPlacementGhost preview={branchGhost??catalogueGhost}/>}
@@ -343,7 +344,7 @@ export const SketcherTab = () => {
                 </div>
             </aside>
             </div>
-            {readinessOpen&&<ReadinessTray overlay={resultOverlay} setOverlay={setResultOverlay} onFocus={()=>{if(scope)setScope(null);setInspector(true);fit("selection");}}/>}
+            {readinessOpen&&<ReadinessTray overlay={resultOverlay} setOverlay={setResultOverlay} resultView={resultView} setResultView={setResultView} onFocus={()=>{if(scope)setScope(null);setInspector(true);fit("selection");}}/>}
             {engineeringOpen&&<EngineeringTable onFocus={()=>{if(scope)setScope(null);setInspector(true);fit("selection");}}/>}
         </div>
     );
