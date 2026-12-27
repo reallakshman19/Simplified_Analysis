@@ -1,3 +1,5 @@
+import {portableDirty} from './adapters/replacementProtection.js';
+import {pcfxExchangeManifest,readPCFXExchange} from './adapters/neutralExchange.js';
 import {withSketchEditGuard,requireSketchEdit} from './commands/sketchEditGuard.js';
 import {deleteGraphSelection} from './commands/multiSpanTransaction.js';
 import {createNativeFileActions} from './adapters/createNativeFileActions.js';
@@ -229,7 +231,7 @@ export const useSketchStore = create(withSketchEditGuard((set, get) => ({
     if(!requireSketchEdit(get()))return false;
       get().saveSnapshot();
       const { nodes, segments, warnings } = canonicalGeometryToSketcher(geometry);
-      set({ nodes, segments, sourceModel:null,sketchCaseProfile:null, selectedNodeId: null, selectedSegmentId: null, selectedItems: {nodes: [], segments: []}, importWarnings: warnings || [], ...(Number.isFinite(geometry?.summary?.designTemperature_F) ? { designTemperature: geometry.summary.designTemperature_F } : {}) });
+      set({ nodes, segments, sourceModel:null,sketchCaseProfile:null,lastImportDiagnostics:[],lastImportLossContract:[],topologyDiagnostics:null, selectedNodeId: null, selectedSegmentId: null, selectedItems: {nodes: [], segments: []}, importWarnings: warnings || [], ...(Number.isFinite(geometry?.summary?.designTemperature_F) ? { designTemperature: geometry.summary.designTemperature_F } : {}) });
       get().triggerAutoCenter();
   },
 
@@ -309,7 +311,7 @@ export const useSketchStore = create(withSketchEditGuard((set, get) => ({
   clearSketch: () => {
     if(!requireSketchEdit(get()))return false;
       get().saveSnapshot();
-      set({ nodes: {}, segments: [],sourceModel:null,sketchCaseProfile:null,draftingState:{isDrawing:false,startNodeId:null,currentPos:null} });
+      set({ nodes: {}, segments: [],sourceModel:null,sketchCaseProfile:null,lastImportDiagnostics:[],lastImportLossContract:[],importWarnings:[],topologyDiagnostics:null,selectedNodeId:null,selectedSegmentId:null,selectedItems:{nodes:[],segments:[]},draftingState:{isDrawing:false,startNodeId:null,currentPos:null} });
   },
 
   ...createNativeFileActions(set,get,{cloneJson,sketchSettings}),
@@ -367,8 +369,7 @@ export const useSketchStore = create(withSketchEditGuard((set, get) => ({
   exportToPCFXObject: () => {
     const state = get();
     const pcfx=exportSketchGraphToPCFX({ nodes: state.nodes, segments: state.segments, sketchSettings: sketchSettings(state) });
-    if(state.sketchCaseProfile){const loss={code:'SKETCHER_CASE_PROFILE_NOT_EXCHANGED',severity:'warn',message:'PCFX does not carry reviewed Sketcher case settings; use native Sketcher Save or authored UXML metadata.'};pcfx.lossContract.push(loss);pcfx.diagnostics.push(loss);}
-    return pcfx;
+    return pcfxExchangeManifest(state,useAppStore.getState().projectFrame,pcfx);
   },
 
   exportToPCFXFile: () => {
@@ -379,10 +380,10 @@ export const useSketchStore = create(withSketchEditGuard((set, get) => ({
   },
 
   // Replace the graph and edit history only after the complete file has validated.
-  importFromPCFXText: (text) => {
+  importFromPCFXText: (text,options={}) => {
     if(!requireSketchEdit(get()))return {ok:false,diagnostics:[{severity:'error',message:'Enter Edit to import.'}]};
     const parsed = parsePCFXText(text);
-    const result = parsed.ok ? importPCFXToSketchGraph(parsed.pcfx) : { ok: false, diagnostics: [{ severity: 'error', ...parsed.diagnostic }] };
+    const result = parsed.ok ? readPCFXExchange(parsed.pcfx,importPCFXToSketchGraph(parsed.pcfx)) : { ok: false, diagnostics: [{ severity: 'error', ...parsed.diagnostic }] };
     const diagnosticState = {
       lastImportDiagnostics: result.diagnostics,
       topologyDiagnostics: result.diagnostics,
@@ -390,16 +391,17 @@ export const useSketchStore = create(withSketchEditGuard((set, get) => ({
       showTopologyDiagnostics: true,
     };
     if (!result.ok) {
-      set({ ...diagnosticState, lastDraftingCommand: 'IMPORT_PCFX_FAILED' });
+      set({ topologyDiagnostics:result.diagnostics,topologyValidationSummary:null,showTopologyDiagnostics:true,lastDraftingCommand:'IMPORT_PCFX_FAILED' });
       return result;
     }
+    if(options.review&&!options.review().ok)return {ok:false,cancelled:true,diagnostics:[]};
     set((state) => ({
       ...diagnosticState,
       ...result.sketchSettings,
       nodes: result.nodes,
       segments: result.segments,
       sourceModel:null,sketchCaseProfile:null,
-      history: { past: appendHistory(state.history.past,{...cloneJson({nodes:state.nodes,segments:state.segments,sketchSettings:sketchSettings(state)}),sourceModel:state.sourceModel,sketchCaseProfile:state.sketchCaseProfile},state.historyLimit), future: [] },
+      history: { past: appendHistory(state.history.past,{projectFrame:useAppStore.getState().projectFrame,nodes:state.nodes,segments:state.segments,sketchSettings:sketchSettings(state),sourceModel:state.sourceModel,sketchCaseProfile:state.sketchCaseProfile,sourceDiagnosticState:{lastImportDiagnostics:state.lastImportDiagnostics,importWarnings:state.importWarnings,topologyDiagnostics:state.topologyDiagnostics,lastImportLossContract:state.lastImportLossContract}},state.historyLimit), future: [] },
       selectedNodeId: null,
       selectedSegmentId: null,
       selectedItems: { nodes: [], segments: [] },
@@ -411,6 +413,7 @@ export const useSketchStore = create(withSketchEditGuard((set, get) => ({
       lastPCFXRoundtrip: null,
       lastDraftingCommand: 'IMPORT_PCFX',
     }));
+    if(result.projectFrame)useAppStore.getState().setProjectFrame(result.projectFrame);
     return result;
   },
 
@@ -479,3 +482,8 @@ useAppStore.subscribe((state, previous) => {
     useSketchStore.getState().syncDefaultsFromAppStore({ previousDefaults: previous.engineeringDefaults });
   }
 });
+
+if(typeof window!=='undefined'){
+ const warn=e=>{if(portableDirty(useSketchStore.getState(),useAppStore.getState().projectFrame)){e.preventDefault();e.returnValue='';}};
+ window.addEventListener('beforeunload',warn);
+}

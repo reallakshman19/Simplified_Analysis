@@ -48,3 +48,6 @@ test('SK13 reference-only and source-conflict rows refuse physical edits',async(
  await lookup(cat,{family:'FLANGE_WN',nps:4,rating:401});await expect(cat.getByRole('status')).toContainText('No unique source-backed');expect(graph(await read(page))).toEqual(graph(before));console.log('SK13_NO_MATCH '+JSON.stringify({family:'FLANGE_WN',rating:401,unchanged:true}));
  await lookup(cat,{family:'OLET_SOCKOLET',nps:.25,schedule:3001});await expect(cat.getByRole('status')).toContainText('No unique exact');expect(graph(await read(page))).toEqual(graph(before));console.log('SK13_NO_MATCH '+JSON.stringify({family:'OLET_SOCKOLET',schedule:3001,unchanged:true}));
 });
+
+// Existing journeys explicitly authorize their intended model replacements; SK18 tests cancellation separately.
+test.beforeEach(async({page})=>{page.on('dialog',d=>/^Replace (current Sketcher model|without browser backup)\?/.test(d.message())?d.accept():d.dismiss());});

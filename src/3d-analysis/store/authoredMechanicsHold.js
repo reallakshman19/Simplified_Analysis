@@ -3,7 +3,8 @@ import {multiSupportHold} from '../../sketcher/commands/authoredSupport.js';
 // A diagnostic clear, local Calc edit or saved-project reopen must not convert
 // unresolved explicit geometry/contact input into a qualified mechanical model.
 export function authoredMechanicsHolds(state){
- const holds=(state.importDiagnostics??[]).filter(d=>['ANALYSIS_AUTHORED_SUPPORT_HOLD','ANALYSIS_AUTHORED_FITTING_REVIEW'].includes(d.code)).map(d=>d.message);
+ const holds=(state.importDiagnostics??[]).filter(d=>['ANALYSIS_AUTHORED_SUPPORT_HOLD','ANALYSIS_AUTHORED_FITTING_REVIEW','ANALYSIS_NEUTRAL_EXCHANGE_HOLD'].includes(d.code)).map(d=>d.message);
+ for(const m of state.segments??[])if(m.rawProperties?.neutralExchangeHold)holds.push(m.id+': '+m.rawProperties.neutralExchangeHold);
  for(const m of state.segments??[])if(m.rawProperties?.componentMechanicsReview==='GEOMETRY_ONLY_UNQUALIFIED')holds.push(m.id+': reviewed geometry only; mechanical coverage not qualified.');
  for(const [id,n] of Object.entries(state.nodes??{})){
   const review=n.rawProperties?.sketcherSourceMeta?.authoredSupport;if(!review)continue;

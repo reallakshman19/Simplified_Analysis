@@ -80,3 +80,6 @@ test('SK16 actual fill down from exact selected working member, zero and source 
  await table.getByRole('button',{name:'Apply reviewed batch'}).click();const a=await read(page);expect(a.segments[1].properties.operating).toEqual({designTemperature_C:77,designPressure_barg:0});expect(a.segments[1].properties.engineeringTableProvenance.pressure_barg.sourceMemberId).toBe('P');expect(a.segments[0]).toEqual(b.segments[0]);await undo(page);expect((await read(page)).segments).toEqual(b.segments);
  await info.attach('working-row-fill-down',{body:await page.screenshot(),contentType:'image/png'});console.log('SK16_BROWSER_FILL '+JSON.stringify({from:'P',to:'Q',temperature_C:77,pressure_barg:0,sourceUnchanged:true,undo:true}));
 });
+
+// Existing journeys explicitly authorize their intended model replacements; SK18 tests cancellation separately.
+test.beforeEach(async({page})=>{page.on('dialog',d=>/^Replace (current Sketcher model|without browser backup)\?/.test(d.message())?d.accept():d.dismiss());});

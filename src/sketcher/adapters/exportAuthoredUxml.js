@@ -8,7 +8,8 @@ import {validateNativeSketch} from './nativeSketchFile.js';
 import {validateSketchTopology} from '../topology/validateSketchTopology.js';
 import {checkProjectFrame} from '../../core/geometry/projectFrame.js';
 import {connectionIndex} from '../commands/connectionIndex.js';
-export const AUTHORED_SCHEMA='sketcher-authored-uxml/v1';
+export const AUTHORED_SCHEMA='sketcher-authored-uxml/v2';
+export const AUTHORED_LEGACY_SCHEMA='sketcher-authored-uxml/v1';
 const asPoint=v=>({x:v[0],y:v[1],z:v[2]});
 const arr=p=>[p.x,p.y,p.z];
 const clone=v=>JSON.parse(JSON.stringify(v));
@@ -17,14 +18,15 @@ const nativeNode=n=>{const {pos,...rest}=n;return clone(rest);};
 const nativeSpan=s=>{const {startNode,endNode,...meta}=s;return clone(meta);};
 const finite=x=>typeof x==='number'&&Number.isFinite(x);
 const stable=x=>JSON.stringify(x,(_k,v)=>v&&typeof v==='object'&&!Array.isArray(v)?Object.fromEntries(Object.keys(v).sort().map(k=>[k,v[k]])):v);
-export function authoredUxmlGraph(state,projectFrame){
+export function authoredUxmlGraph(state,projectFrame,{schema=AUTHORED_SCHEMA}={}){
+ const v2=schema===AUTHORED_SCHEMA;if(!v2&&schema!==AUTHORED_LEGACY_SCHEMA)throw Error('Unknown authored UXML schema.');
  const frame=checkProjectFrame(projectFrame),up='+'+frame.upAxis;if(up==='+X')throw Error('UXML axes contract supports Y-up and Z-up only.');
  if(state.sourceModel)throw Error('Use edited-source UXML export for imported source graphs. Authored export requires source-independent model.');
  validateNativeSketch(state);if(!state.segments.length||!validateSketchTopology(state.nodes,state.segments).ok)throw Error('Resolve empty/invalid authored topology before export.');
  const {nodes,segments}=state,idx=connectionIndex(segments);
  if(Object.keys(nodes).some(n=>!idx.byNode.get(n)?.length))throw Error('Detached nodes cannot be silently omitted; attach or remove before neutral export.');
  if(Object.values(nodes).some(n=>n.sourceComponentUid||n.meta?.sourceSupportRecords?.length||n.meta?.uxmlSupportRecords?.length)||segments.some(s=>s.sourceComponentUid||s.properties?.sourceComponentUid||s.properties?.sourceBranchId))throw Error('Source-owned entities require original-source export custody.');
- const doc={schemaVersion:'uxml-topology-v1',profile:'UXML-TOPOLOGY-FULL',header:{createdBy:'Simplified_Analysis Sketcher',authoredSchema:AUTHORED_SCHEMA,projectFrame:frame,axes:axesBlock('Simplified_Analysis',up),workingPlane:state.workingPlane??'XY',workingElevation:state.workingElevation??0,designTemperature:state.designTemperature??null,...(state.sketchCaseProfile?{authoredCaseProfile:clone(state.sketchCaseProfile)}:{})},units:{coordinates:'MM',bore:'MM',length:'MM',weight:'KG',pressure:'kPa',temperature:'C',rotation:'DEGREES'},adapter:{schema:'piping-adapter/v1',idNamespace:'SA-AUTHORED',authoredSchema:AUTHORED_SCHEMA},components:[],anchors:[],ports:[],segments:[],supports:[],topologyHints:[],lossContract:[],diagnostics:[],pipelines:[]};
+ const doc={schemaVersion:'uxml-topology-v1',profile:'UXML-TOPOLOGY-FULL',header:{createdBy:'Simplified_Analysis Sketcher',authoredSchema:schema,projectFrame:frame,axes:axesBlock('Simplified_Analysis',up),workingPlane:state.workingPlane??'XY',workingElevation:state.workingElevation??0,designTemperature:state.designTemperature??null,...(state.sketchCaseProfile?{authoredCaseProfile:clone(state.sketchCaseProfile)}:{})},units:{coordinates:'MM',bore:'MM',length:'MM',weight:'KG',pressure:'kPa',temperature:'C',rotation:'DEGREES'},adapter:{schema:'piping-adapter/v1',idNamespace:'SA-AUTHORED',authoredSchema:schema},components:[],anchors:[],ports:[],segments:[],supports:[],topologyHints:[],lossContract:[],diagnostics:[],pipelines:[]};
  const loss=(entity,field,message)=>doc.lossContract.push({entity,field,status:'REVIEW_REQUIRED',message});
  if(state.sketchCaseProfile)loss('PROJECT','caseProfile','Sketcher case profile preserved as authored metadata only; peer solver case semantics not verified.');
  const groups=new Map(),portsAt=new Map(),anchorsByOwner=new Map(),nodeSeen=new Map(),nodeOrder=new Map(Object.keys(nodes).map((n,i)=>[n,i])),memberOrder=new Map(segments.map((m,i)=>[m.id,i]));
@@ -40,7 +42,7 @@ export function authoredUxmlGraph(state,projectFrame){
   const raw=Object.fromEntries(Object.entries({'OUTSIDE-DIAMETER':od,'WALL-THICKNESS':wall,MATERIAL:ap.material,SCHEDULE:q.schedule??p.schedule,'TEMPERATURE-1':ap.designTemperature_C,'PRESSURE-1':finite(ap.designPressure_barg)?ap.designPressure_barg*100:undefined,'MATERIAL-DENSITY-KG-M3':ap.materialDensity_kg_m3,'FLUID-DENSITY-KG-M3':ap.fluidDensity_kg_m3,'INSULATION-THICKNESS':ap.insulationThickness_mm,'INSULATION-DENSITY-KG-M3':ap.insulationDensity_kg_m3,'DRY-MASS-KG':p.massKg??ap.componentWeight_kg}).filter(([,v])=>v!=null));
   return {bore,raw,geometry:{...(finite(od)?{odMm:od}:{}),...(finite(wall)?{wallThicknessMm:wall}:{})}};};
  for(const [owner,spans] of groups){
-  const first=spans[0],p=first.properties??{},type=String(p.type??first.type??'PIPE').toUpperCase(),isGroup=spans.length>1,sec=section(first),anchorIds=[],portIds=[],segmentIds=[];
+  const isGroup=spans.length>1,first=v2&&isGroup?spans.find(s=>s.properties?.cataloguePortRole==='run')??spans[0]:spans[0],p=first.properties??{},type=String(p.type??first.type??'PIPE').toUpperCase(),sec=section(first),anchorIds=[],portIds=[],segmentIds=[],teePortProperties={};
   if(isGroup&&(!spans.every(s=>s.properties?.catalogueGroupId===p.catalogueGroupId&&String(s.properties.type).toUpperCase()==='TEE')||spans.length!==3))throw Error(owner+': unknown multi-leg component ownership.');
   const shared=isGroup?spans[0].startNode:null;if(isGroup&&!spans.every(s=>s.startNode===shared)&&!spans.every(s=>s.endNode===shared))throw Error(owner+': tee legs do not share one explicit centre.');
   let runIndex=0;
@@ -49,6 +51,14 @@ export function authoredUxmlGraph(state,projectFrame){
    const sx=s===first?sec:section(s),len=physicalMemberLength(s,nodes);if(!len||!finite(len.materialLengthMm)||len.materialLengthMm<=0)throw Error(s.id+': invalid span length.');
    const outer=isGroup?s.startNode===shared?s.endNode:s.startNode:null;
    const role=isGroup?(String(s.properties?.cataloguePortRole).toLowerCase().includes('branch')?'BP':(++runIndex===1?'EP1':'EP2')):null;
+   if(v2&&isGroup){
+    const {odMm:od,wallThicknessMm:wall}=sx.geometry;
+    if(!(finite(od)&&finite(wall)&&wall>0&&od>2*wall))throw Error(s.id+': explicit reducing/equal tee arm section required for neutral export; use native Save.');
+    if(role==='BP'){sec.geometry.branchOdMm=od;sec.geometry.branchWallThicknessMm=wall;}
+    else if(od!==sec.geometry.odMm||wall!==sec.geometry.wallThicknessMm)throw Error(owner+': unequal run-arm sections cannot be represented by neutral tee contract; use native Save.');
+    const line=s.properties?.lineId??s.properties?.pipelineRef;
+    teePortProperties[role]={rawAttributes:{...sx.raw,...(line!=null?{'PIPELINE-REFERENCE':line}:{})},normalized:{schedule:sx.raw.SCHEDULE??''}};
+   }
    const a=anchor(owner,s.startNode,isGroup?s.startNode===shared?'CP':role:type==='OLET'?'HOST_CENTER':'EP1'),b=anchor(owner,s.endNode,isGroup?s.endNode===shared?'CP':role:'EP2');
    if(isGroup){const outerAnchor=outer===s.startNode?a:b;portIds.push(port(owner,outer,role,sx.bore,outerAnchor));}else{portIds.push(port(owner,s.startNode,type==='OLET'?'HOST_CENTER':'EP1',sx.bore,a),port(owner,s.endNode,'EP2',sx.bore,b));}
    if(!anchorIds.includes(a))anchorIds.push(a);if(!anchorIds.includes(b))anchorIds.push(b);
@@ -60,9 +70,10 @@ export function authoredUxmlGraph(state,projectFrame){
    }
    if(type==='OLET'&&finite(s.properties?.hostCentreToSurface_mm)){const aa=nodes[s.startNode].pos,bb=nodes[s.endNode].pos,f=s.properties.hostCentreToSurface_mm/len.chordMm,base=id(owner,'OLET_BASE');doc.anchors.push({id:base,componentId:owner,role:'EP1',point:toStored(asPoint(aa.map((x,j)=>x+(bb[j]-x)*f)),up),confidence:'EXPLICIT_ENGINEERING'});anchorIds.push(base);sec.geometry.hostCentreToSurfaceMm=s.properties.hostCentreToSurface_mm;sec.geometry.physicalBodyHeightMm=s.properties.physicalBodyHeight_mm;}
    const seg={id:id('S',s.id),componentId:owner,type, startAnchorId:a,endAnchorId:b,bore:sx.bore,length:len.materialLengthMm,lengthUnit:'MM',authoredMemberId:s.id,authoredMemberOrder:memberOrder.get(s.id),authoredMemberFields:nativeSpan(s),diagnostics:[]};doc.segments.push(seg);segmentIds.push(seg.id);
+   if(s.properties?.neutralExchangeHold)loss(s.id,'neutralExchangeHold',s.properties.neutralExchangeHold);
    if(s.properties?.componentMechanicsReview==='GEOMETRY_ONLY_UNQUALIFIED')loss(s.id,'mechanics','Dimensional geometry only; no qualified mechanical mapping.');
   }
-  doc.components.push({id:owner,type:isGroup?'TEE':type,normalizedType:isGroup?'TEE':type,name:first.id,bore:sec.bore,boreUnit:'MM',pipelineRef:p.lineId??p.pipelineRef??'',rawAttributes:sec.raw,derived:{engineeringGeometry:sec.geometry,...(p.authoredDimensions?{dimensions:p.authoredDimensions}:{})},anchorIds,portIds,segmentIds,confidence:'EXPLICIT_ENGINEERING',diagnostics:[]});
+  doc.components.push({id:owner,type:isGroup?'TEE':type,normalizedType:isGroup?'TEE':type,name:first.id,bore:sec.bore,boreUnit:'MM',pipelineRef:p.lineId??p.pipelineRef??'',rawAttributes:sec.raw,derived:{engineeringGeometry:sec.geometry,...(v2&&isGroup?{pipeToolsTeePortProperties:teePortProperties}:{}),...(p.authoredDimensions?{dimensions:p.authoredDimensions}:{})},anchorIds,portIds,segmentIds,confidence:'EXPLICIT_ENGINEERING',diagnostics:[]});
  }
  for(const [nodeId,n] of Object.entries(nodes)){
   const law=n.meta?.authoredSupport,kind=law?.law?.kind??String(n.supportType??n.type).toUpperCase();
@@ -97,6 +108,7 @@ export function authoredUxmlGraph(state,projectFrame){
    if(law.status==='HOLD')loss(nodeId,'supportLaw','Signed support retained in authored metadata; no qualified native restraint.');
   }else{if(kind==='ANCHOR')rows=[{kind:'ANCHOR',frame:'GLOBAL',unilateral:false}];else{rows=[{kind:externalKind,frame:'GLOBAL',direction:kind==='REST'||kind==='SUPPORT'?'Z':null,unilateral:kind==='REST'||kind==='SUPPORT',gap:n.gap_mm??null,stiffness:n.spring_N_per_mm??null,frictionCoefficient:n.frictionFactor??null}];loss(nodeId,'supportLaw','Legacy native support fields retained; independent signed source rows not fully declared.');}}
   if(!hostCandidates.length)loss(nodeId,'supportHost','No verified straight pipe host; exact station and restraint metadata retained.');
+  else if(v2&&hostCandidates.length!==1)loss(nodeId,'peerSupportHost','More than one exact adjacent host; neutral peer restraint mapping may hold. No host or mechanical law inferred.');
   const restraint=rows[0]?{...rows[0],...(rows.length>1?{additionalRestraints:rows.slice(1)}:{})}:null;
   doc.supports.push({id:owner+':SUPPORT',componentId:owner,supportAnchorId:a,supportKind:externalKind,hostCandidates,restraint,diagnostics:[]});
   doc.components.push({id:owner,type:'SUPPORT',name:n.supportTag??nodeId,rawAttributes:{'SUPPORT-KIND':externalKind,'ENGINEERING-RESTRAINTS':JSON.stringify(rows)},anchorIds:[a],portIds:[],segmentIds:[],supportId:owner+':SUPPORT',confidence:'EXPLICIT_ENGINEERING',diagnostics:[]});
@@ -106,7 +118,7 @@ export function authoredUxmlGraph(state,projectFrame){
 }
 export function exportAuthoredUxml(state,projectFrame){const graph=authoredUxmlGraph(state,projectFrame);return {text:toUxmlXml(graph),loss:graph.lossContract,components:graph.components.length,segments:graph.segments.length,supports:graph.supports.length,graph};}
 export function parseAuthoredUxml(text){
- const doc=fromUxmlXml(text),frame=doc.header?.projectFrame;if(doc.header?.authoredSchema!==AUTHORED_SCHEMA||doc.units?.coordinates!=='MM')throw Error('Not an authored Sketcher UXML contract.');
+ const doc=fromUxmlXml(text),frame=doc.header?.projectFrame,schema=doc.header?.authoredSchema;if(![AUTHORED_SCHEMA,AUTHORED_LEGACY_SCHEMA].includes(schema)||doc.adapter?.authoredSchema!==schema||doc.units?.coordinates!=='MM')throw Error('Not an authored Sketcher UXML contract.');
  checkProjectFrame(frame);if(stable(doc.header.axes)!==stable(axesBlock('Simplified_Analysis','+'+frame.upAxis)))throw Error('Authored UXML axes witness mismatch.');let nodes=Object.create(null);const segments=[],anchorMap=new Map(),nodeOrder=new Map();
  for(const a of doc.anchors){if(anchorMap.has(a.id))throw Error('Duplicate authored anchor');anchorMap.set(a.id,a);if(!a.authoredNodeId)continue;
   const node={...a.authoredNodeFields,pos:arr(fromStored(a.point,'+'+frame.upAxis))};if(nodes[a.authoredNodeId]&&stable(nodes[a.authoredNodeId])!==stable(node))throw Error('Conflicting authored node/port witness.');nodes[a.authoredNodeId]=node;nodeOrder.set(a.authoredNodeId,a.authoredNodeOrder);}
@@ -114,7 +126,7 @@ export function parseAuthoredUxml(text){
  for(const s of [...doc.segments].sort((a,b)=>a.authoredMemberOrder-b.authoredMemberOrder)){const a=anchorMap.get(s.startAnchorId),b=anchorMap.get(s.endAnchorId);if(!a?.authoredNodeId||!b?.authoredNodeId||s.authoredMemberFields?.id!==s.authoredMemberId)throw Error('Authored segment owner/port missing.');
   segments.push({...s.authoredMemberFields,startNode:a.authoredNodeId,endNode:b.authoredNodeId});}
  const native={version:1,nodes,segments,projectFrame:frame,workingPlane:doc.header.workingPlane,workingElevation:doc.header.workingElevation,designTemperature:doc.header.designTemperature,...(doc.header.authoredCaseProfile?{sketchCaseProfile:doc.header.authoredCaseProfile}:{}),sourceModel:null};
- validateNativeSketch(native);const rebuilt=authoredUxmlGraph(native,frame);
+ validateNativeSketch(native);const rebuilt=authoredUxmlGraph(native,frame,{schema});
  for(const k of ['components','anchors','ports','segments','supports','topologyHints','lossContract'])if(stable(doc[k])!==stable(rebuilt[k]))throw Error('Authored UXML '+k+' witness mismatch; no partial import.');
  return {native,loss:doc.lossContract};
 }

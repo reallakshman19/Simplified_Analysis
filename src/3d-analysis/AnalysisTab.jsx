@@ -1,3 +1,4 @@
+import {browserReplacement} from '../sketcher/adapters/replacementProtection.js';
 import {Bm3ProjectionParams} from './Bm3ProjectionParams.jsx';
 import {acceptBm3Reprojection} from './model/bm3ReviewedProjection.js';
 import { Bm3BendParams, Bm3SourceCasePanel } from './Bm3SourceCasePanel.jsx';
@@ -208,7 +209,7 @@ export const AnalysisTab = () => {
     const archive=useAnalysisStore.getState().archivedSourceSketch;
     if(!archive)return;
     const sketch=useSketchStore.getState();
-    if(Object.keys(sketch.nodes).length&&!window.confirm('Replace the current Sketcher document with the saved source sketch? Changes made only in 3D Calc are not transferred.'))return;
+    if(sketch.interactionMode==='view'||!browserReplacement(sketch,useAppStore.getState().projectFrame,'Loading saved source sketch; Calc-only changes are not transferred').ok)return;
     if(!sketch.applyNativeDocument(structuredClone(archive.document)))return;
     if(showMapper)useAppStore.setState({supportMapperRequested:true});
     useAppStore.getState().setActiveTab('sketcher');
@@ -234,8 +235,7 @@ export const AnalysisTab = () => {
               const sketch = useSketchStore.getState();
               if(!useAnalysisStore.getState().sketcherInput&&useAnalysisStore.getState().archivedSourceSketch){openArchivedSource(true);return;}
               if(useAnalysisStore.getState().sketcherInput){if(showMapper)useAppStore.setState({supportMapperRequested:true});useAppStore.getState().setActiveTab('sketcher');return;}
-              if (Object.keys(sketch.nodes).length > 0
-                && !window.confirm('The Sketcher already has geometry. Replace it with the 3D Calc model?')) return;
+              if(sketch.interactionMode==='view'||!browserReplacement(sketch,useAppStore.getState().projectFrame,'Transferring 3D Calc model').ok)return;
               const {nodes:n,segments:s,sourceImportSnapshot}=useAnalysisStore.getState();
               if(sourceImportSnapshot){
                 if(n===sourceImportSnapshot.nodes&&s===sourceImportSnapshot.segments){
