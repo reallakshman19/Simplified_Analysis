@@ -182,3 +182,13 @@ test('native source guide cases UI reports each signed face without clearing ord
  await expect(page.getByTestId('3d-calc-model-disposition')).toHaveAttribute('data-model-state','HOLD');expect(await page.evaluate(()=>window.useAppStore.getState().activeReportContext??null)).toBeNull();
  await panel.getByLabel('Native guide lateral g').fill('.5');await expect(panel.getByTestId('native-guide-result')).toHaveCount(0);await expect(panel.getByRole('button',{name:'Run native source guide cases',exact:true})).toBeDisabled();
 });
+
+test('original ISO Draw Sample Loop native project opens exact six nodes/five members including both arcs without silent solve',async({page})=>{
+ test.setTimeout(120000);await page.setViewportSize({width:1440,height:900});await enableE2EMode(page);await openApp(page);await openSketcher(page);
+ const commands=page.getByRole('button',{name:'Commands',exact:true});if(await commands.getAttribute('aria-pressed')!=='true')await commands.click();
+ await page.getByTestId('sketcher-source-import').setInputFiles('tests/fixtures/uxml/pts-sample-loop/native-project.uxml');
+ await expect(page.getByTestId('sketcher-view-hud')).toContainText('6 nodes / 5 segments',{timeout:60000});
+ const pieces=await page.evaluate(()=>window.__SIMPLIFIED_ANALYSIS_SKETCHER_STORE__.getState().segments.filter(s=>s.properties.sourceElbowArc).map(s=>s.properties.sourceElbowArc.radius));expect(pieces).toHaveLength(2);for(const radius of pieces)expect(radius).toBeCloseTo(304.8,7);
+ await page.getByTestId('sketcher-push-to-3d-simplified').click();await expect(page.getByTestId('3d-calc-import-preview')).toBeVisible();await expect(page.getByTestId('3d-calc-model-disposition')).toHaveAttribute('data-model-state','HOLD');
+ await page.getByTestId('3d-simplified-run').click();await expect(page.getByTestId('3d-calc-import-preview')).toBeVisible();expect(await page.evaluate(()=>window.useAppStore.getState().activeReportContext??null)).toBeNull();
+});
