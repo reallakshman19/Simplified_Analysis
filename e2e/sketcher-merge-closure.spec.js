@@ -83,8 +83,8 @@ test('MC03: actual ASIM import edit analysis save reopen',async({page},testInfo)
  const viewport=page.getByTestId('3d-calc-viewport');
  await expect(viewport).toHaveAttribute('data-batched','true');
  const modelBrowser=page.getByTestId('3d-simplified-model-browser');
- await expect(modelBrowser.getByRole('button',{name:'Nodes (3955)',exact:true})).toBeVisible();
- await expect(modelBrowser.getByRole('button',{name:'Pieces (3670)',exact:true})).toBeVisible();
+ await expect(modelBrowser.getByRole('button',{name:/Nodes \(3955\)$/})).toBeVisible();
+ await expect(modelBrowser.getByRole('button',{name:/Pipes \(3670\)$/})).toBeVisible();
  // Results live in the 3D Calc results drawer (#51; owner 2026-12-17: drawer only).
  const results=page.getByTestId('3d-simplified-results-drawer');
  await expect(results).toBeVisible();

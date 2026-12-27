@@ -6,8 +6,8 @@ const asim = path.resolve('benchmarks/ATTRIBUTE-AML_ASIM-1835_managed_stage_enri
 const tally = '769 Rest · 136 Guide · 46 Line stop · 380 unclassified';
 async function checkBrowser(page) {
   const browser=page.getByRole('complementary',{name:'Model Browser'});
-  await expect(browser.getByRole('button',{name:'Nodes (3955)',exact:true})).toBeVisible();
-  await expect(browser.getByRole('button',{name:'Pieces (3670)',exact:true})).toBeVisible();
+  await expect(browser.getByRole('button',{name:/Nodes \(3955\)$/})).toBeVisible();
+  await expect(browser.getByRole('button',{name:/Pipes \(3670\)$/})).toBeVisible();
   for (const label of ['Rest','Guide','Line stop','Unclassified']) {
     await browser.getByRole('searchbox',{name:'Search model'}).fill(label+' (source)');
     await expect(browser.getByRole('button',{name:new RegExp(label+' \\(source\\)','i')}).first()).toBeVisible();
