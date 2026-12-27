@@ -27,7 +27,7 @@ import { insertCatalogRigid } from './model/catalogRigid.js';
 import { weightCarryingPreload } from './store/springPreset.js';
 import { build3DSimplifiedModelContract } from './model/3dSimplifiedModelContract.js';
 import { explicitFlags } from './model/supportPresets.js';
-import {calcCaseProfile} from '../sketcher/commands/sketchCaseProfile.js';
+import {calcCaseProfile} from './model/sketchCaseProfile.js';
 import { DEFAULT_LOAD_CASES, applyLoadCaseEdit } from './model/loadCases.js';
 import { DEFAULT_CODE_BASIS, normalizeCodeBasis } from './model/codeAllowables.js';
 import { DEFAULT_FLANGE_CHECK, applyFlangeEdit } from './model/flangeCheck.js';

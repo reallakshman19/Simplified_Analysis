@@ -1,4 +1,3 @@
-import {applyLoadCaseEdit,DEFAULT_LOAD_CASES,caseList} from '../../3d-analysis/model/loadCases.js';
 import {appendHistory} from './historyRetention.js';
 const num=(v,name,min=-Infinity,strict=false)=>{
  if((typeof v!=='number'&&typeof v!=='string')||String(v).trim()===''||!Number.isFinite(Number(v))||(strict?Number(v)<=min:Number(v)<min))throw Error('Invalid '+name+'.');
@@ -15,15 +14,14 @@ export function validateSketchCaseProfile(raw){
  occasional:bool(raw.occasional,'occasional case'),gx:num(raw.gx,'GX'),gy:num(raw.gy,'GY'),gz:num(raw.gz,'GZ'),
  elbows:raw.elbows,includeFriction:bool(raw.includeFriction,'friction setting')};
 }
-export function calcCaseProfile(profile,params={}){
- const p=validateSketchCaseProfile(profile);if(!p)return null;
- return applyLoadCaseEdit(params,DEFAULT_LOAD_CASES,{install:{value:p.install_C,unit:'C'},operating:{value:p.operating_C,unit:'C'},
- pressure:{value:p.pressure_barg,unit:'barg'},occasional:{enabled:p.occasional,gx:p.gx,gy:p.gy,gz:p.gz},
- elbows:p.elbows,useMemberProcess:p.useMemberProcess,includeFriction:p.includeFriction},'C');
-}
+// Display-only rows for the explicit input profile. Calc's isolated adapter
+// translates this profile with its existing loadCases implementation.
 export function sketchCaseRows(profile){
- const c=calcCaseProfile(profile);if(!c)return [];
- return caseList(c.params,c.loadCases);
+ const p=validateSketchCaseProfile(profile);if(!p)return [];
+ const pressure={value:p.pressure_barg,unit:'barg'},temperature={value:p.operating_C,unit:'C'};
+ return [{id:'SUS',loads:'Weight + pressure',pressure},{id:'OPE',loads:'Weight + pressure + operating temperature',temperature,pressure},
+ {id:'EXP',loads:'Change from SUS to OPE',deltaT_F:(p.operating_C-p.install_C)*9/5},
+ ...(p.occasional?[{id:'OCC',loads:'SUS + g-load',g:[p.gx,p.gy,p.gz]}]:[])];
 }
 export function previewSketchCaseProfile(state,raw){
  if(state.interactionMode==='view')return {ok:false,error:'Enter Edit mode.'};

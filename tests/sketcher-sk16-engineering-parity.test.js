@@ -1,5 +1,6 @@
 import test from 'node:test';import assert from 'node:assert/strict';import {readFileSync} from 'node:fs';
-import {previewSketchCaseProfile,commitSketchCaseProfile,calcCaseProfile,validateSketchCaseProfile,sketchCaseRows} from '../src/sketcher/commands/sketchCaseProfile.js';
+import {previewSketchCaseProfile,commitSketchCaseProfile,validateSketchCaseProfile,sketchCaseRows} from '../src/sketcher/commands/sketchCaseProfile.js';
+import {calcCaseProfile} from '../src/3d-analysis/model/sketchCaseProfile.js';
 import {engineeringRows,previewEngineeringBatch,commitEngineeringBatch} from '../src/sketcher/commands/engineeringTable.js';
 import {previewBulkSupportReview,commitBulkSupportReview} from '../src/sketcher/commands/bulkSupportReview.js';
 import {buildSupportReview,applyReviewedSupports} from '../src/sketcher/commands/supportMapper.js';
