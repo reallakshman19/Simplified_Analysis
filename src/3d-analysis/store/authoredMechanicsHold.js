@@ -28,7 +28,7 @@ export function authoredMechanicsHolds(state){
  }
  for(const m of state.segments??[]){const h=calcReviewedWallHold(m,state.calcMethod);if(h)holds.push(h);}
  for(const m of state.segments??[])if(m.rawProperties?.neutralExchangeHold)holds.push(m.id+': '+m.rawProperties.neutralExchangeHold);
- for(const m of state.segments??[])if(m.rawProperties?.componentMechanicsReview==='GEOMETRY_ONLY_UNQUALIFIED')holds.push(m.id+': reviewed geometry only; mechanical coverage not qualified.');
+ for(const m of state.segments??[])if(m.rawProperties?.componentMechanicsReview==='GEOMETRY_ONLY_UNQUALIFIED'||m.rawProperties?.reviewedReducerOutlet)holds.push(m.id+': reviewed geometry only; mechanical coverage not qualified.');
  for(const [id,n] of Object.entries(state.nodes??{})){
   if((n.supportType??n.type)==='spring'){
    const rate=n.spring_N_per_mm,preload=n.spring_preload_N;
