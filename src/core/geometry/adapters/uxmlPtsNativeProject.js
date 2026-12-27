@@ -23,15 +23,28 @@ export function readPtsNativeProject(g,rawText){
  const used=new Map(),portIndex=new Map(g.ports.map(r=>[r.id,r]));
  for(const s of g.segments){
   const c=components.get(s.componentId),a=nodes[s.startAnchorId]?.pos,b=nodes[s.endAnchorId]?.pos,m=s.meta??{};
-  need(s.componentId===s.id&&c?.id===s.id&&c.type===s.type&&['PIPE','ELBOW'].includes(s.type)&&vec(a)&&vec(b)&&norm(sub(a,b))>1e-6&&s.diameter>0&&s.thickness>0&&s.diameter>2*s.thickness&&finite(s.diameter)&&finite(s.thickness)&&id(s.material)&&same(c.meta,s.meta)&&c.diameter===s.diameter&&c.thickness===s.thickness&&c.material===s.material,'unsupported or inconsistent member '+s.id);
+  need(s.componentId===s.id&&c?.id===s.id&&c.type===s.type&&['PIPE','ELBOW','TEE','REDUCER','FLANGE','VALVE','GASKET','OLET'].includes(s.type)&&vec(a)&&vec(b)&&norm(sub(a,b))>1e-6&&s.diameter>0&&s.thickness>0&&s.diameter>2*s.thickness&&finite(s.diameter)&&finite(s.thickness)&&id(s.material)&&same(c.meta,s.meta)&&c.diameter===s.diameter&&c.thickness===s.thickness&&c.material===s.material,'unsupported or inconsistent member '+s.id);
   for(const [role,at] of [['EP1',s.startAnchorId],['EP2',s.endAnchorId]]){
    const p=portIndex.get(s.id+':'+role);need(p?.componentId===s.id&&p.anchorId===at&&p.role===role&&p.connectsTo===at,'member port identity differs: '+s.id);
    used.set(at,(used.get(at)??0)+1);
   }
   const props={type:s.type,sourceComponentUid:s.id,od_mm:s.diameter,wall_mm:s.thickness,material:s.material,schedule:m.schedule??null,nps:m.nps??null,componentMechanicsReview:'GEOMETRY_ONLY_UNQUALIFIED',ptsNativeMember:structuredClone(s),
+   ...(finite(m.densityKgM3)&&m.densityKgM3>0?{materialDensity_kg_m3:m.densityKgM3}:{}),
+   ...(finite(m.insulationDensityKgM3)&&m.insulationDensityKgM3>=0?{insulationDensity_kg_m3:m.insulationDensityKgM3}:{}),
    ...(finite(m.fluidDensityKgM3)&&m.fluidDensityKgM3>=0?{fluidDensity_kg_m3:m.fluidDensityKgM3}:{}),
    ...(finite(m.insulationMm)&&m.insulationMm>=0?{insulationThickness_mm:m.insulationMm}:{}),
    ...(finite(m.tOperate)?{operating:{designTemperature_C:(m.tOperate-32)*5/9,...(finite(m.internalMPa)?{designPressure_barg:m.internalMPa*10}:{})}}:{})};
+  // These are source physical owner declarations, not an assignment of
+  // native body mass or code authority. Preserve original raw owner/port
+  // identity and require the dimensions needed to draw the body.
+  if(s.type==='REDUCER'){
+   need(finite(m.outletOdMm)&&finite(m.outletWallMm)&&m.outletWallMm>0&&m.outletOdMm>2*m.outletWallMm,'missing reducer outlet annulus '+s.id);
+   props.outletOdMm=m.outletOdMm;props.outletWallMm=m.outletWallMm;
+   props.reducerOutlet={od_mm:m.outletOdMm,wall_mm:m.outletWallMm};
+  }
+  if(s.type==='TEE')need(m.rigid===true&&id(m.massOwnerId)&&m.sourceComponentId===m.massOwnerId&&['EP1','EP2','BP'].includes(m.teePortRole)&&m.teeSectionVerified===true,'unverified tee arm owner '+s.id);
+  if(['FLANGE','VALVE','GASKET'].includes(s.type))need(m.rigid===true&&id(m.sourceComponentId),'unverified rigid inline body '+s.id);
+  if(s.type==='OLET')need(id(m.sourceComponentId)&&[true,undefined,false].includes(m.rigid),'unverified OLET owner '+s.id);
   // Use exactly the editor's physical centre, normal and sweep; no radius
   // rounding or reconstruction from approximate 1.5D catalogue dimensions.
   if(s.type==='ELBOW'){
@@ -45,13 +58,41 @@ export function readPtsNativeProject(g,rawText){
   records.push({id:c.id,type:c.type,name:c.id,raw:c,entityIds:[s.id],ports:[anchors.get(s.startAnchorId),anchors.get(s.endAnchorId)],portReferences:[portIndex.get(s.id+':EP1'),portIndex.get(s.id+':EP2')]});
  }
  need(records.length===g.components.length&&g.ports.length===2*segments.length&&used.size===g.anchors.length,'unrepresented native component, port or orphan node.');
+ // Owner junction continuity and exact three distinct tee ports. Do not
+ // merge source members or spread an unknown component mass by proximity.
+ const tees=new Map(),olets=new Map();
+ for(const s of g.segments){const map=s.type==='TEE'?tees:s.type==='OLET'?olets:null;if(map){const owner=s.type==='TEE'?s.meta.massOwnerId:s.meta.sourceComponentId;map.set(owner,[...(map.get(owner)??[]),s]);}}
+ for(const [owner,arms] of tees){const ends=arms.map(s=>[s.startAnchorId,s.endAnchorId]),center=ends[0].filter(n=>ends.every(q=>q.includes(n)));
+  need(arms.length===3&&new Set(arms.map(s=>s.meta.teePortRole)).size===3&&center.length===1&&new Set(ends.flatMap(q=>q.filter(n=>n!==center[0]))).size===3,'inconsistent tee owner '+owner);
+ }
+ for(const [owner,arms] of olets){need(arms.length===2&&arms.filter(s=>s.meta.rigid===true).length===1&&arms[0].startAnchorId!==arms[0].endAnchorId&&[arms[0].startAnchorId,arms[0].endAnchorId].filter(n=>[arms[1].startAnchorId,arms[1].endAnchorId].includes(n)).length===1,'inconsistent OLET body/offset owner '+owner);}
+
  for(const s of g.supports){
   const a=anchors.get(s.supportAnchorId),n=nodes[s.supportAnchorId],kind=s.restraint;
-  need(a&&n&&!supports.has(a.id)&&s.meta?.nodeId===a.id&&s.id==='SUP:'+a.id&&s.componentId==='ISO3D_SUP:'+a.id&&a.restraint===kind&&same(a.meta?.isoSupport,s.meta?.isoSupport)&&['ANCHOR','GUIDE_X','GUIDE_Y','GUIDE_Z'].includes(kind),'unrepresented or inconsistent native support '+s.id);
-  const type=kind==='ANCHOR'?'anchor':'guide',axis=kind.slice(-1).toLowerCase();
-  const flags=Object.fromEntries(['x','y','z','rx','ry','rz'].map(k=>[k,type==='anchor'||k.length===1&&k!==axis]));
-  const evidence={componentId:s.componentId,name:s.componentId,declared:true,contract:false,invalid:false,attributes:{},kinds:[type==='anchor'?'ANCHOR':'GUIDE'],rows:[],nativePtsRestraint:kind};
-  Object.assign(n,{type,supportType:type,supportTag:s.componentId,restraint:flags,meta:{...n.meta,sketcherType:type,uxmlSupportRecords:[evidence],supportComponentUids:[s.componentId]}});
+  need(a&&n&&!supports.has(a.id)&&s.meta?.nodeId===a.id&&s.id==='SUP:'+a.id&&s.componentId==='ISO3D_SUP:'+a.id&&a.restraint===kind&&same(a.meta?.isoSupport,s.meta?.isoSupport)&&same(a.meta?.contacts,s.contacts)&&same(a.meta?.springs,s.springs),'unrepresented or inconsistent native support '+s.id);
+  const preset=s.meta?.isoSupport?.preset,axis=kind.slice(-1).toLowerCase(),flags=Object.fromEntries(['x','y','z','rx','ry','rz'].map(k=>[k,false]));
+  const fix=(keys)=>{for(const k of keys)flags[k]=true;};
+  let type,kinds,rate;
+  if(kind==='ANCHOR'&&preset==='ANCHOR'){type='anchor';kinds=['ANCHOR'];fix(Object.keys(flags));}
+  else if(/^GUIDE_[XYZ]$/.test(kind)&&preset==='GUIDE'){type='guide';kinds=['GUIDE'];fix(['x','y','z'].filter(k=>k!==axis));}
+  else if(/^STOP_[XYZ]$/.test(kind)&&preset==='STOP'){type='support';kinds=['LINESTOP'];fix([axis]);}
+  else if(kind==='FREE'&&preset==='GUIDE'){
+   type='guide';kinds=['GUIDE'];const held=a.meta?.sketcherSupport?.restraint,cs=s.meta.isoSupport.clearances;
+   need(held&&Object.keys(held).length>0&&Object.entries(held).every(([k,v])=>['x','y','z'].includes(k)&&v===true)&&Array.isArray(cs)&&cs.length===Object.keys(held).length&&cs.every(x=>x.role==='guide'&&x.neg===0&&x.pos===0&&held[x.axis.toLowerCase()]===true),'invalid explicit guide axes '+s.id);fix(Object.keys(held));
+  }else if(kind==='FREE'&&['REST','REST_GUIDE'].includes(preset)){
+   type=preset==='REST'?'support':'guide';kinds=preset==='REST'?['REST']:['REST','GUIDE'];const contacts=s.contacts;
+   need(unique(contacts)&&contacts.length===(preset==='REST'?1:3)&&contacts.every(q=>q.nodeId===a.id&&['x','y','z'].includes(q.axis)&&[1,-1].includes(q.sign)&&finite(q.gapMm)&&q.gapMm>=0&&q.frictionCoefficient===0)&&contacts.some(q=>q.axis==='z'&&q.sign===1&&q.gapMm===0),'unsupported original contact faces '+s.id);
+   if(preset==='REST_GUIDE'){const q=contacts.filter(q=>q.axis!=='z');need(q.length===2&&q[0].axis===q[1].axis&&q[0].sign===-q[1].sign,'unrepresented opposed guide faces '+s.id);}
+   // Working support flags are display only; original unilateral / clearance
+   // rows remain in the immutable source anchor, not flattened into a solve.
+   fix([...new Set(contacts.map(q=>q.axis))]);
+  }else if(kind==='FREE'&&preset==='SPRING'){
+   type='spring';kinds=['SPRING'];need(s.springs&&Object.keys(s.springs).length===1&&finite(s.springs.z)&&s.springs.z>0,'unrepresented spring rate '+s.id);rate=s.springs.z;
+  }else need(false,'unsupported native support '+s.id);
+  if(!['REST','REST_GUIDE'].includes(preset))need(!s.contacts?.length,'contradictory native contact law '+s.id);
+  if(preset!=='SPRING')need(!s.springs||!Object.keys(s.springs).length,'contradictory native spring law '+s.id);
+  const evidence={componentId:s.componentId,name:s.meta.isoSupport.supportLabel||s.componentId,declared:true,contract:false,invalid:false,attributes:{},kinds,rows:[],nativePtsRestraint:kind};
+  Object.assign(n,{type,supportType:type,supportTag:s.componentId,restraint:flags,...(rate?{spring_N_per_mm:rate}:{}),meta:{...n.meta,sketcherType:type,uxmlSupportRecords:[evidence],supportComponentUids:[s.componentId]}});
   supports.set(a.id,s);
   records.push({id:s.componentId,type:'SUPPORT',name:s.componentId,raw:s,entityIds:[a.id],ports:[a],restraintEvidence:{...evidence,nodeId:a.id}});
  }
