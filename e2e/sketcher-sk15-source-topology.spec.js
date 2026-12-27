@@ -23,8 +23,17 @@ test('SK15 actual ASIM source audit, three exact-type witnesses, full selected b
  await expect(panel).toContainText('190 groups · 148 orphans · 74 close pairs · 369 ends');await expect(panel).toContainText('215 source-backed candidates.');
  const b=await snap(page);
  for(const [id,mm] of [['fitting:B0-C8','29.000'],['fitting:B4-C2','173.140'],['point:B6-C0','0.000']]){
-  await panel.getByLabel('Find source topology row').fill(id);await expect(panel).toContainText(mm+' mm');await panel.getByLabel('Select '+id).check();
-  await panel.getByRole('button',{name:'Focus',exact:true}).click();expect((await snap(page)).selected.length).toBeGreaterThan(0);
+  await panel.getByLabel('Find source topology row').fill(id);
+  // Prefix search deliberately also returns B4-C21 for B4-C2. Match the exact
+  // accessible source-row identity, not an arbitrary first matching checkbox.
+  const checkbox=panel.getByRole('checkbox',{name:'Select '+id,exact:true});
+  await expect(checkbox).toHaveCount(1);
+  const sourceRow=checkbox.locator('..');
+  await expect(sourceRow).toContainText(mm+' mm');
+  if(id==='fitting:B4-C2')await expect(panel.getByRole('checkbox',{name:'Select fitting:B4-C21',exact:true})).toBeVisible();
+  await checkbox.check();await expect(checkbox).toBeChecked();
+  await sourceRow.getByRole('button',{name:'Focus',exact:true}).click();
+  expect((await snap(page)).selected.length).toBeGreaterThan(0);
  }
  await panel.getByRole('button',{name:'Preview source projection (3)'}).click();await expect(panel.getByTestId('sk15-source-preview')).toContainText('3 source records');
  expect((await snap(page)).graph).toBe(b.graph);await info.attach('three-source-witness-preview',{body:await page.screenshot(),contentType:'image/png'});
@@ -53,8 +62,8 @@ test('SK15 actual missing reciprocal and view-mode stale preview refusal',async(
  test.setTimeout(100000);await boot(page);const d={schema:raw.schema,objects:structuredClone(raw.objects.slice(0,8))};delete d.objects[7].attributes.HREF;
  const panel=await load(page,{name:'staged-source-missing-href.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(d))},false);
  const b=await snap(page);await panel.getByLabel('Source topology inventory kind').selectOption('crefs');await panel.getByLabel('Find source topology row').fill('B0-C8');await expect(panel).toContainText('HOLD_MISSING_RECIPROCAL');
- await panel.getByLabel('Source topology inventory kind').selectOption('candidates');await panel.getByLabel('Find source topology row').fill('fitting:B0-C8');await expect(panel.getByLabel('Select fitting:B0-C8')).toHaveCount(0);
- await panel.getByLabel('Find source topology row').fill('fitting:B4-C2');await panel.getByLabel('Select fitting:B4-C2').check();await panel.getByRole('button',{name:'Preview source projection (1)'}).click();await expect(panel.getByTestId('sk15-source-preview')).toBeVisible();
+ await panel.getByLabel('Source topology inventory kind').selectOption('candidates');await panel.getByLabel('Find source topology row').fill('fitting:B0-C8');await expect(panel.getByRole('checkbox',{name:'Select fitting:B0-C8',exact:true})).toHaveCount(0);
+ await panel.getByLabel('Find source topology row').fill('fitting:B4-C2');await panel.getByRole('checkbox',{name:'Select fitting:B4-C2',exact:true}).check();await panel.getByRole('button',{name:'Preview source projection (1)'}).click();await expect(panel.getByTestId('sk15-source-preview')).toBeVisible();
  await page.getByTestId('sketcher-mode-view').click();await expect(panel.getByRole('button',{name:'Apply reviewed source projection'})).toBeDisabled();expect((await snap(page)).graph).toBe(b.graph);
  await page.getByTestId('sketcher-mode-edit').click();await panel.getByRole('button',{name:'Apply reviewed source projection'}).click();await expect(panel.getByRole('status')).toContainText('Stale or invalid');expect((await snap(page)).graph).toBe(b.graph);
  await info.attach('missing-reciprocal-stale-refusal',{body:await page.screenshot(),contentType:'image/png'});console.log('SK15_BROWSER_REFUSAL '+JSON.stringify({missingReciprocal:'B0-C8',stalePreview:true,unchanged:true}));
