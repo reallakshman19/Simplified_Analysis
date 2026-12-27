@@ -70,3 +70,18 @@ test('drafting plane settles actual current physical ray and never an obsolete h
  assert.equal(canvasSelectionFromHits([planeHit],plane),null);
  assert.equal(canvasSelectionFromHits([planeHit,pipe,{object:{userData:{}},distance:996}],plane),null);
 });
+
+import {createNodePressOwner} from '../src/sketcher/viewport/endpointPick.js';
+test('same physical node press owns plane-only click; real blank press, drag and stale intent still cannot select',()=>{
+ const s={...model(),selectedNodeId:'C',selectedSegmentId:null};
+ const e=(over={})=>({nativeEvent:{button:0,pointerId:1,clientX:1047,clientY:514,timeStamp:100,...over}});
+ const p=createNodePressOwner();
+ p.begin(e(),s,'C');assert.equal(p.consume(e({timeStamp:105}),s),'C');assert.equal(p.consume(e({timeStamp:105}),s),null);
+ p.begin(e(),s,'C');p.clear();assert.equal(p.consume(e({timeStamp:105}),s),null);
+ for(const change of [{clientX:1050},{pointerId:2},{timeStamp:2201},{button:2}]){
+  p.begin(e(),s,'C');assert.equal(p.consume(e(change),s),null);
+ }
+ for(const change of [{interactionEpoch:3},{selectedNodeId:'A'},{activeTool:'drawPipe'},{interactionMode:'view'},{nodes:{...s.nodes}},{segments:[...s.segments]}]){
+  p.begin(e(),s,'C');assert.equal(p.consume(e({timeStamp:105}),{...s,...change}),null);
+ }
+});

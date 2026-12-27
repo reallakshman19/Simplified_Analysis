@@ -135,3 +135,16 @@ test('SK11 keyboard context opens selected endpoint route without pointer recove
  const c=await page.evaluate(()=>window.sk11Count);expect(c.pointer).toBe(0);console.log('SK11_KEYBOARD '+JSON.stringify(c));
  await page.getByRole('button',{name:'Undo edit',exact:true}).click();expect(graph(await state(page))).toEqual(graph(before));
 });
+
+test('SK11 genuine blank press clears selection after node-owned click and next pipe remains selectable',async({page})=>{
+ await enableE2EMode(page);await page.goto('/');await openSketcher(page);await load(page,'extend');
+ const before=await state(page),first=await ready(page,[5000,0,0]);
+ await page.mouse.click(first.x,first.y);
+ await expect.poll(async()=>(await state(page)).node).toBe('C');
+ const blank=await ready(page,[2500,1800,0]);await page.mouse.click(blank.x,blank.y);
+ await expect.poll(async()=>(await state(page)).node).toBe(null);
+ const q=await ready(page,[-2500,0,0]);await page.mouse.click(q.x,q.y);
+ await expect.poll(async()=>(await state(page)).segment).toBe('P');
+ const after=await state(page);expect(graph(after)).toEqual(graph(before));expect(after.history).toBe(before.history);expect(after.revision).toBe(before.revision);
+ console.log('SK11_GESTURE_CONTROL node-first / blank-clear / next-pipe / unchanged-geometry-history');
+});

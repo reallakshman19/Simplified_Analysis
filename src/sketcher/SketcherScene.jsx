@@ -1,4 +1,4 @@
-import {canvasSelectionFromHits,traceCanvasPick} from './viewport/endpointPick.js';
+import {canvasSelectionFromHits,traceCanvasPick,nodePressOwner} from './viewport/endpointPick.js';
 import React, { useEffect, useMemo } from 'react';
 import * as THREE from 'three';
 import { useSketchStore } from './SketcherStore';
@@ -40,6 +40,7 @@ export const InteractivePlane = ({ isAltHeld }) => {
         e.stopPropagation();
         const s=useSketchStore.getState();traceCanvasPick('plane-click',e,s);
         if(s.activeTool==='select'){
+            if(nodePressOwner.consume(e,s))return;
             const selection=canvasSelectionFromHits(e.intersections,e.object);
             if(selection?.kind==='node'&&s.nodes[selection.id]){
                 s.setSelectedItems({nodes:[],segments:[]});s.setSelectedNodeId(selection.id);return;
@@ -70,6 +71,8 @@ export const InteractivePlane = ({ isAltHeld }) => {
             position={position}
             rotation={rotation} 
             visible={false} 
+            onPointerDown={()=>nodePressOwner.clear()}
+            onPointerCancel={()=>nodePressOwner.clear()}
             onPointerMove={handlePointerMove}
             onClick={handleClick}
 

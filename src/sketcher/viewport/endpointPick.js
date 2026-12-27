@@ -33,7 +33,34 @@ export function canvasSelectionFromHits(hits,plane){
 export function traceCanvasPick(phase,e,state){
  if(typeof window==='undefined'||!window.__SIMPLIFIED_ANALYSIS_E2E__)return;
  const trace=window.__SKETCHER_PICK_TRACE__??(window.__SKETCHER_PICK_TRACE__=[]);
- trace.push({phase,node:state.selectedNodeId,segment:state.selectedSegmentId,snap:state.snapNodeId,
+ const n=e.nativeEvent??e;
+ trace.push({phase,native:{x:n.clientX,y:n.clientY,offsetX:n.offsetX,offsetY:n.offsetY,pointerId:n.pointerId,time:n.timeStamp,target:n.target?.tagName},node:state.selectedNodeId,segment:state.selectedSegmentId,snap:state.snapNodeId,
   hit:(e.intersections??[]).slice(0,6).map(h=>({node:h.object?.userData?.sketchNodeIds?.[h.instanceId]??null,pipe:h.object?.userData?.sketchPipeEntries?.[h.instanceId]?.id??null,distance:h.distance,shape:h.object?.geometry?.type}))});
  if(trace.length>32)trace.splice(0,trace.length-32);
 }
+
+// R3F dispatches the click using a fresh hit list. A node can be present at
+// pointerdown but absent at click (e.g. a demand-rendered selection update).
+// Keep ownership of THIS press, not a hover or previous selection. A genuine
+// blank-plane down, cancel, different pointer, movement or stale model clears it.
+export function createNodePressOwner(){
+ let press=null;
+ const native=e=>e.nativeEvent??e;
+ return {
+  clear(){press=null;},
+  begin(e,s,id){
+   const n=native(e);
+   press=n.button===0&&Number.isFinite(n.clientX)&&Number.isFinite(n.clientY)&&Number.isFinite(n.timeStamp)
+    ?{id,x:n.clientX,y:n.clientY,time:n.timeStamp,pointer:n.pointerId,epoch:s.interactionEpoch,mode:s.interactionMode,nodes:s.nodes,segments:s.segments}:null;
+  },
+  consume(e,s){
+   const p=press;press=null;const n=native(e);
+   if(!p||s.activeTool!=='select'||s.interactionEpoch!==p.epoch||s.interactionMode!==p.mode||s.nodes!==p.nodes||s.segments!==p.segments||s.selectedNodeId!==p.id||!s.nodes[p.id])return null;
+   if(n.button!==0||!Number.isFinite(n.timeStamp)||n.timeStamp<p.time||n.timeStamp-p.time>2000||
+    (Number.isFinite(n.pointerId)&&Number.isFinite(p.pointer)&&n.pointerId!==p.pointer)||
+    !Number.isFinite(n.clientX)||!Number.isFinite(n.clientY)||Math.hypot(n.clientX-p.x,n.clientY-p.y)>=3)return null;
+   return p.id;
+  }
+ };
+}
+export const nodePressOwner=createNodePressOwner();
