@@ -27,6 +27,7 @@ import { insertCatalogRigid } from './model/catalogRigid.js';
 import { weightCarryingPreload } from './store/springPreset.js';
 import { build3DSimplifiedModelContract } from './model/3dSimplifiedModelContract.js';
 import { explicitFlags } from './model/supportPresets.js';
+import {calcCaseProfile} from './model/sketchCaseProfile.js';
 import { DEFAULT_LOAD_CASES, applyLoadCaseEdit } from './model/loadCases.js';
 import { DEFAULT_CODE_BASIS, normalizeCodeBasis } from './model/codeAllowables.js';
 import { DEFAULT_FLANGE_CHECK, applyFlangeEdit } from './model/flangeCheck.js';
@@ -1011,6 +1012,9 @@ export const useAnalysisStore = create((set, get) => ({
           currentParams.deltaT_F = Math.max(0, sketchSettings.designTemperature - (currentParams.installTemp_F ?? 70));
       }
 
+      const reviewedCase=calcCaseProfile(sketchSettings.sketchCaseProfile,currentParams);
+      if(reviewedCase)currentParams={...currentParams,...reviewedCase.params};
+
       // S5a: every route takes E and alpha from the curves of its pipe material. An import replaces typed values.
       if(segments[0]){
           const uxml=sketchSettings.sourceFormat==='uxml';
@@ -1018,7 +1022,7 @@ export const useAnalysisStore = create((set, get) => ({
           if(uxml)currentParams.Sa_psi=computeAllowableSa(currentParams.f,currentParams.Sc_psi,currentParams.Sh_psi);
       }
       set({
-          nodes, segments, fittingData:sketchSettings.sourceFormat==='uxml'?recomputeFittingMap(segments,fittingData,currentParams):fittingData, params: currentParams, importDiagnostics,
+          nodes, segments, fittingData:sketchSettings.sourceFormat==='uxml'||reviewedCase?recomputeFittingMap(segments,fittingData,currentParams):fittingData, params: currentParams, ...(reviewedCase?{loadCases:reviewedCase.loadCases}:{}), importDiagnostics,
           sourceImportSnapshot:null,archivedSourceSketch:null,savedSketcherInput:null,sketcherOutOfDate:false,upstreamScopeWitness:sketchSettings.scopeWitness??null,sourceOrientationReceipt:sketchSettings.sourceOrientationReceipt??null,supportReviewReceipt:sketchSettings.supportReviewReceipt??null,
           sketcherInput: Number.isSafeInteger(sketchSettings.sourceModelRevision)
             ? { revision: sketchSettings.sourceModelRevision, scope: sketchSettings.analysisScope } : null,

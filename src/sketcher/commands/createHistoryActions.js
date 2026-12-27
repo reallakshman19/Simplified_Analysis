@@ -40,6 +40,7 @@ export function createHistoryActions(set,get,{sketchGraph,sketchSettings,cloneJs
       if (state.history.past.length === 0) return state;
       const past = [...state.history.past];
       const previousState = past.pop();
+      if(Object.hasOwn(previousState,'caseProfilePatch'))return {sketchCaseProfile:previousState.caseProfilePatch,history:{past,future:[...state.history.future,{caseProfilePatch:state.sketchCaseProfile??null}]}};
       if(previousState.spanPatches||previousState.spanPatch||previousState.segmentReplacements){
           const r=swapGraphPatch(state.nodes,state.segments,previousState);if(!r)return {importWarnings:[...state.importWarnings,'Undo topology no longer matches the recorded transaction. Model unchanged.']};
           return {nodes:r.nodes,segments:r.segments,draftingState:{isDrawing:false,startNodeId:null,currentPos:null},snapNodeId:null,selectedNodeId:null,selectedSegmentId:null,selectedItems:{nodes:[],segments:[]},transformPreview:null,history:{past,future:[...state.history.future,r.inverse]}};
@@ -69,6 +70,7 @@ export function createHistoryActions(set,get,{sketchGraph,sketchSettings,cloneJs
       if (state.history.future.length === 0) return state;
       const future = [...state.history.future];
       const nextState = future.pop();
+      if(Object.hasOwn(nextState,'caseProfilePatch'))return {sketchCaseProfile:nextState.caseProfilePatch,history:{past:appendHistory(state.history.past,{caseProfilePatch:state.sketchCaseProfile??null},state.historyLimit),future}};
       if(nextState.spanPatches||nextState.spanPatch||nextState.segmentReplacements){
           const r=swapGraphPatch(state.nodes,state.segments,nextState);if(!r)return {importWarnings:[...state.importWarnings,'Redo topology no longer matches the recorded transaction. Model unchanged.']};
           return {nodes:r.nodes,segments:r.segments,draftingState:{isDrawing:false,startNodeId:null,currentPos:null},snapNodeId:null,selectedNodeId:null,selectedSegmentId:null,selectedItems:{nodes:[],segments:[]},transformPreview:null,history:{past:appendHistory(state.history.past,r.inverse,state.historyLimit),future}};

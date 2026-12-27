@@ -65,7 +65,7 @@ export function buildSketchAnalysisInput(state,scope='FULL_MODEL',{verticalAxis=
  for(const h of supportHolds)geometry.diagnostics.push({severity:'warn',code:'ANALYSIS_AUTHORED_SUPPORT_HOLD',message:h.id+': '+h.reason,data:{nodeId:h.id}});
  const sourceDiagnostics=geometry.diagnostics.filter(d=>['ANALYSIS_SOURCE_REFERENCE_UNRESOLVED','ANALYSIS_SOURCE_SUPPORT_CUSTODY','ANALYSIS_AUTHORED_FITTING_REVIEW','ANALYSIS_AUTHORED_SUPPORT_HOLD'].includes(d.code)||d.code.startsWith('SUPPORT_MAPPING_'));
  if(format&&scope==='FULL_MODEL')sourceDiagnostics.push(...(state.lastImportDiagnostics??state.diagnostics??[]).filter(d=>d.severity!=='info'));
- const settings={designTemperature,sourceModelRevision:state.modelRevision??null,analysisScope:scope,sourceDiagnostics,supportReviewReceipt:reviewReceipt,
+ const settings={designTemperature,...(state.sketchCaseProfile?{sketchCaseProfile:state.sketchCaseProfile}:{}),sourceModelRevision:state.modelRevision??null,analysisScope:scope,sourceDiagnostics,supportReviewReceipt:reviewReceipt,
    ...(format?{sourceFormat:format,sourceOrientationReceipt:{sourceFrame:source.sourceFrame,appliedOrientation:source.appliedOrientation??null},deferRun:format==='staged'||pendingUxml||pendingPcf||Boolean(source.coordinateReconciliation||source.bendRoundings)}:{}),
    ...(unqualified.length||supportHolds.length?{deferRun:true}:{}),
  };

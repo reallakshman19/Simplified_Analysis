@@ -38,7 +38,7 @@ export function createNativeFileActions(set,get,{cloneJson,sketchSettings}){retu
           const prefs=data.draftingPreferences??{};
           const diagnostics=Array.isArray(data.sourceDiagnostics)?data.sourceDiagnostics.filter(d=>d&&typeof d.message==='string'):[];
           set(state=>({
-              history:{past:appendHistory(state.history.past,{nodes:state.nodes,segments:state.segments,sketchSettings:sketchSettings(state),draftingPreferences:{gridSize:state.gridSize,snapToGrid:state.snapToGrid,routeBore:state.routeBore,historyLimit:state.historyLimit},sourceModel:state.sourceModel,sourceDiagnosticState:{lastImportDiagnostics:state.lastImportDiagnostics,importWarnings:state.importWarnings,topologyDiagnostics:state.topologyDiagnostics}},state.historyLimit),future:[]},
+              history:{past:appendHistory(state.history.past,{nodes:state.nodes,segments:state.segments,sketchSettings:sketchSettings(state),draftingPreferences:{gridSize:state.gridSize,snapToGrid:state.snapToGrid,routeBore:state.routeBore,historyLimit:state.historyLimit},sourceModel:state.sourceModel,sketchCaseProfile:state.sketchCaseProfile??null,sourceDiagnosticState:{lastImportDiagnostics:state.lastImportDiagnostics,importWarnings:state.importWarnings,topologyDiagnostics:state.topologyDiagnostics}},state.historyLimit),future:[]},
               nodes: data.nodes,
               segments: data.segments,
               sourceModel:data.sourceModel??null,
@@ -47,7 +47,7 @@ export function createNativeFileActions(set,get,{cloneJson,sketchSettings}){retu
               ...(Number.isFinite(prefs.routeBore)&&prefs.routeBore>0?{routeBore:prefs.routeBore}:{}),
               ...(Object.hasOwn(prefs,'historyLimit')?{historyLimit:normalizeHistoryLimit(prefs.historyLimit)}:{}),
               draftingState:{isDrawing:false,startNodeId:null,currentPos:null},selectedNodeId:null,selectedSegmentId:null,selectedItems:{nodes:[],segments:[]},
-              ...nativeSettings,
+              sketchCaseProfile:null,...nativeSettings,
               transformPreview:null,
               snapNodeId:null,
               importWarnings: diagnostics.map(d=>d.message),lastImportDiagnostics:diagnostics,topologyDiagnostics:diagnostics.length?diagnostics:null,
@@ -66,7 +66,7 @@ export function createNativeFileActions(set,get,{cloneJson,sketchSettings}){retu
       if(input.authoredDocument){const ok=get().applyNativeDocument({...input.authoredDocument,sourceDiagnostics:input.diagnostics});return ok?input:false;}
       const result=withSupportProfile(input,input.sourceModel?.supportMapping?.rules??useAppStore.getState().supportRules);
       get().saveSnapshot();
-      set({nodes:result.nodes,segments:result.segments,sourceModel:{...result.sourceModel,initialSketchDesignTemperature:get().designTemperature},
+      set({nodes:result.nodes,segments:result.segments,sketchCaseProfile:null,sourceModel:{...result.sourceModel,initialSketchDesignTemperature:get().designTemperature},
           selectedNodeId:null,selectedSegmentId:null,selectedItems:{nodes:[],segments:[]},
           snapNodeId:null,transformPreview:null,draftingState:{isDrawing:false,startNodeId:null,currentPos:null},
           importWarnings:result.diagnostics.map(d=>d.message),lastImportDiagnostics:result.diagnostics,

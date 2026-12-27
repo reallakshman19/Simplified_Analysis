@@ -1,3 +1,4 @@
+import {validateSketchCaseProfile} from '../commands/sketchCaseProfile.js';
 import {checkProjectFrame,sourceOrientation} from '../../core/geometry/projectFrame.js';
 // Validate native graph structure before replacing the editable document.
 export function validateNativeSketch(data){
@@ -15,6 +16,7 @@ export function validateNativeSketch(data){
   // Missing optional legacy settings retain current application preferences.
   if(data.projectFrame!==undefined)checkProjectFrame(data.projectFrame);
   const settings={};
+  if(Object.hasOwn(data,'sketchCaseProfile'))settings.sketchCaseProfile=validateSketchCaseProfile(data.sketchCaseProfile);
   if(['XY','XZ','YZ'].includes(data.workingPlane))settings.workingPlane=data.workingPlane;
   if(Number.isFinite(data.workingElevation))settings.workingElevation=data.workingElevation;
   if(Number.isFinite(data.designTemperature))settings.designTemperature=data.designTemperature;
@@ -27,7 +29,7 @@ export function makeNativeSketch(state, projectFrame){
   const {nodes,segments,workingPlane,workingElevation,designTemperature,sourceModel}=state;
   const {gridSize,snapToGrid,routeBore,historyLimit}=state;
   return {version:1,projectFrame,savedModelRevision:state.modelRevision,workingPlane,workingElevation,
-    designTemperature,nodes,segments,sourceModel,sourceDiagnostics:state.lastImportDiagnostics??state.diagnostics,
+    designTemperature,...(state.sketchCaseProfile?{sketchCaseProfile:state.sketchCaseProfile}:{}),nodes,segments,sourceModel,sourceDiagnostics:state.lastImportDiagnostics??state.diagnostics,
     draftingPreferences:{gridSize,snapToGrid,routeBore,historyLimit}};
 }
 
