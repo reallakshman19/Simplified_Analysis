@@ -101,7 +101,11 @@ test('paired baseline and candidate SK11 six exact paths, first and warm repeat'
  // Two runs per six paths, reset fixture between runs outside measured interval,
  // first run in a new context per path; warm repeat retains same page/session.
  for(const kind of kinds)for(const [variant,url] of [['baseline',process.env.SKETCHER_BASELINE_URL],['candidate',baseURL]]){
-  const ctx=await browser.newContext({viewport:{width:1440,height:900}});const page=await ctx.newPage();await enableE2EMode(page);const errors=[];page.on('pageerror',e=>errors.push(e.message));
+  const ctx=await browser.newContext({viewport:{width:1440,height:900}});const page=await ctx.newPage();await enableE2EMode(page);const errors=[];
+  // SK18 deliberately reviews every nonempty replacement. Accept only the
+  // fixture reset prompt outside the measured interaction path. Baseline
+  // remains unchanged and no measured pick or pointer target is relaxed.
+  if(variant==='candidate')page.on('dialog',d=>/^Replace current Sketcher model\? Loading sk11-/.test(d.message())?d.accept():d.dismiss());page.on('pageerror',e=>errors.push(e.message));
   try{await page.goto(url);await openSketcher(page);
    for(let i=0;i<2;i++){
     await load(page,kind);const before=await state(page);await beginCount(page);const w={recovered:0};
