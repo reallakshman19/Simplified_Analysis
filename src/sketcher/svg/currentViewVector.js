@@ -40,10 +40,10 @@ export function createCurrentViewSvg(sketch,graph,camera,{calc=null,resultView=n
   if(support){const glyph=kind==='anchor'?'M -5 -5 h 10 v 10 h -10 Z':kind==='guide'?'M -6 -6 v 12 M 6 -6 v 12':kind==='spring'?'M 0 0 l -4 3 8 3 -8 3 8 3 -4 3':'M 0 0 l -6 11 h 12 Z';xml.push('<g data-support-node="'+esc(id)+'" transform="translate('+x+' '+y+')"><path d="'+glyph+'" fill="none" stroke="#b45309"/></g>');}
   if(labels)xml.push('<text x="'+fmt(x+5)+'" y="'+fmt(y-5)+'" font-size="10">'+esc(n.supportTag??n.label??id)+'</text>');
  }
- let overlay={status:'NOT_REQUESTED',lines:0};if(resultView){
+ let overlay={status:'NOT_REQUESTED',lines:0,totalLines:0,clippedLines:0};if(resultView){
   const r=projectCaseResults(sketch,calc??{},resultView);
-  overlay={status:r.status,mode:resultView.mode,caseId:resultView.caseId,convention:resultView.convention,scale:resultView.scale,lines:0,basis:r.caseBasis??'',method:r.method??null,receipt:r.receipt?.fingerprint??null};
-  if(r.status==='CURRENT_CASE_RESULTS'){for(const l of resultVectorLines(graph,r.rows,resultView)){const path=paint(l.a,l.b,l.color);if(path){overlay.lines++;xml.push('<g data-result-id="'+esc(l.id)+'">'+path+'</g>');}}}
+  overlay={status:r.status,mode:resultView.mode,caseId:resultView.caseId,convention:resultView.convention,scale:resultView.scale,lines:0,totalLines:0,clippedLines:0,basis:r.caseBasis??'',method:r.method??null,receipt:r.receipt?.fingerprint??null};
+  if(r.status==='CURRENT_CASE_RESULTS'){const drawn=resultVectorLines(graph,r.rows,resultView);overlay.totalLines=drawn.length;for(const l of drawn){const path=paint(l.a,l.b,l.color);if(path){overlay.lines++;xml.push('<g data-result-id="'+esc(l.id)+'">'+path+'</g>');}}overlay.clippedLines=overlay.totalLines-overlay.lines;}
  }
  xml.push('</g><text x="8" y="33" font-size="11" font-family="Arial">'+esc('Centreline only; '+overlay.status+(resultView?' · '+resultView.mode+' '+resultView.caseId:'')+' · not engineering release')+'</text>');
  const summary={camera,branchId,upAxis,modelRevision:sketch.modelRevision??null,members:pieces.length,clipped,issues,overlay,authority:'CURRENT_VECTOR_DIAGNOSTIC_ONLY'};
