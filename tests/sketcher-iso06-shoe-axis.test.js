@@ -28,3 +28,25 @@ test('ISO06 signed dominant cardinal explicit choice, no branch or equal-axis gu
  assert.deepEqual(evaluate(s,'AUTO_CARDINAL'),[-108,6,0]);assert.deepEqual(evaluate(s,'AUTO'),[-88,66,0]);
  assert.equal(evaluate({...s,segments:[...s.segments,{id:'Q',startNode:'B',endNode:'C',properties:{type:'PIPE'}}]},'AUTO_CARDINAL'),null);
 });
+import {previewSourceShoeFaces,commitSourceShoeFaces} from '../src/sketcher/commands/sourceShoeFaces.js';
+import {buildSketchAnalysisInput} from '../src/sketcher/adapters/sketchAnalysisInput.js';
+test('source guide interior exact signed input review; asymmetric faces retained, never hard fixed',()=>{
+ const orig=shoe('GUIDE'),s={...orig,interactionMode:'edit',modelRevision:1,interactionEpoch:1,history:{past:[],future:[]}},r=row(s);
+ const p=previewSourceShoeFaces(s,'S-01','Z',2.5,3,.15);assert.ok(p,JSON.stringify(r.hosts));
+ assert.deepEqual(p.receipt.faces.map(f=>[f.sign,f.gapMm,f.frictionCoefficient]),[[1,2.5,.15],[-1,3,.15]]);
+ const tx=commitSourceShoeFaces(s,p);assert.ok(tx);assert.equal(tx.nodes[r.nodeId].type,'free');assert.deepEqual(tx.nodes[r.nodeId].pos,s.nodes[r.nodeId].pos);
+ const h=buildSketchAnalysisInput({...s,...tx});assert.equal(h.settings.deferRun,true);assert.ok(h.settings.sourceCriticalHolds.some(m=>m.includes('Signed source SHOE')));
+ assert.equal(commitSourceShoeFaces({...s,modelRevision:2},p),null);assert.equal(previewSourceShoeFaces(s,'S-01','Z',null,3,.15),null);
+ const changed=structuredClone(s);changed.nodes[r.nodeId].pos[0]+=.1;assert.equal(previewSourceShoeFaces(changed,'S-01','Z',2.5,3,.15),null);
+});
+import {useAnalysisStore} from '../src/3d-analysis/AnalysisStore.js';
+import {withRunsPaused} from '../src/3d-analysis/store/runAnalysis.js';
+import {authoredMechanicsHolds} from '../src/3d-analysis/store/authoredMechanicsHold.js';
+test('signed guide evidence reaches Calc without native restraint',()=>{
+ const s={...shoe('GUIDE'),interactionMode:'edit',modelRevision:1,interactionEpoch:1,history:{past:[],future:[]}},r=row(s),tx=commitSourceShoeFaces(s,previewSourceShoeFaces(s,'S-01','Z',2.5,3,.15));
+ const handoff=buildSketchAnalysisInput({...s,...tx});
+ withRunsPaused(()=>useAnalysisStore.getState().importFromSketcher(handoff.nodes,handoff.segments,handoff.settings));
+ const calc=useAnalysisStore.getState(),n=calc.nodes[r.nodeId];
+ assert.deepEqual(n.rawProperties.sketcherSourceMeta.reviewedShoeFaces.faces,tx.sourceModel.shoeFaceReviews['S-01'].faces);
+ assert.equal(n.type,'free');assert.ok(authoredMechanicsHolds(calc).some(x=>x.includes('Signed source SHOE')));
+});
