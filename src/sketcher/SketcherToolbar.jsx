@@ -1,3 +1,4 @@
+import {RepairPreviewPanel} from './RepairPreviewPanel.jsx';
 import {NativeFileLoad} from './NativeFileLoad.jsx';
 import React, { useEffect } from 'react';
 import { SourceImport } from './SourceImport';
@@ -342,10 +343,8 @@ export const SketcherToolbar = () => {
                     <button type="button" data-testid="sketcher-convert-olet" title="Convert to Olet" className={compactBtn} onClick={() => useSketchStore.getState().convertSelectedToOlet()}>
                         Convert Olet
                     </button>
-                    <button type="button" data-testid="sketcher-auto-connect" title="Auto Connect" className={compactBtn} onClick={() => useSketchStore.getState().autoConnectPipes()}>
-                        Auto Connect
-                    </button>
                 </div>
+                <RepairPreviewPanel/>
                 <button type="button" data-testid="sketcher-validate-topology" title="Validate Topology" className={compactBtn} onClick={() => useSketchStore.getState().validateTopology()}>
                     Validate
                 </button>

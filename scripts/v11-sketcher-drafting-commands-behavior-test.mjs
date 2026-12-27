@@ -19,7 +19,7 @@ function assert(condition, message) {
 }
 
 // Test 1: Convert Bend
-test('Convert Bend: Node with 2 connections → elbow', () => {
+test('Convert Bend: Collinear node must be refused', () => {
   const nodes = {
     A: { pos: [0, 0, 0], type: 'free' },
     B: { pos: [100, 0, 0], type: 'free' },
@@ -30,8 +30,8 @@ test('Convert Bend: Node with 2 connections → elbow', () => {
     { id: 'S2', startNode: 'B', endNode: 'C' },
   ];
   const result = convertSelectedNodeToBend({ nodes, segments, selectedNodeId: 'B' });
-  assert(result.ok === true, 'ok should be true');
-  assert(result.nodes.B.type === 'elbow', 'node type should be elbow');
+  assert(result.ok === false, 'collinear non-physical bend must be refused');
+  assert(result.nodes === nodes, 'node map unchanged');
   assert(result.command === 'CONVERT_BEND', 'command should be CONVERT_BEND');
 });
 
@@ -50,7 +50,7 @@ test('Convert Bend: Node with 1 connection → error', () => {
 });
 
 // Test 3: Convert Tee
-test('Convert Tee: Node with 3 connections → tee', () => {
+test('Convert Tee: label-only fitting must be refused', () => {
   const nodes = {
     W: { pos: [0, 0, 0], type: 'free' },
     T: { pos: [100, 0, 0], type: 'free' },
@@ -63,13 +63,13 @@ test('Convert Tee: Node with 3 connections → tee', () => {
     { id: 'S3', startNode: 'T', endNode: 'N' },
   ];
   const result = convertSelectedNodeToTee({ nodes, segments, selectedNodeId: 'T' });
-  assert(result.ok === true, 'ok should be true');
-  assert(result.nodes.T.type === 'tee', 'node type should be tee');
+  assert(result.ok === false, 'label-only tee must be refused');
+  assert(result.nodes === nodes, 'node map unchanged');
   assert(result.command === 'CONVERT_TEE', 'command should be CONVERT_TEE');
 });
 
 // Test 4: Convert Olet
-test('Convert Olet: Node with 2+ connections → olet', () => {
+test('Convert Olet: label-only fitting must be refused', () => {
   const nodes = {
     A: { pos: [0, 0, 0], type: 'free' },
     B: { pos: [100, 0, 0], type: 'free' },
@@ -80,13 +80,13 @@ test('Convert Olet: Node with 2+ connections → olet', () => {
     { id: 'S2', startNode: 'B', endNode: 'C' },
   ];
   const result = convertSelectedNodeToOlet({ nodes, segments, selectedNodeId: 'B' });
-  assert(result.ok === true, 'ok should be true');
-  assert(result.nodes.B.type === 'olet', 'node type should be olet');
+  assert(result.ok === false, 'label-only olet must be refused');
+  assert(result.nodes === nodes, 'node map unchanged');
   assert(result.command === 'CONVERT_OLET', 'command should be CONVERT_OLET');
 });
 
 // Test 5: Auto Connect Pipes
-test('Auto Connect: Nodes within tolerance merged', () => {
+test('Auto Connect: Near ends on same physical run must not merge', () => {
   const nodes = {
     B: { pos: [0, 0, 0], type: 'free' },
     B2: { pos: [0.5, 0, 0], type: 'free' },
@@ -97,9 +97,9 @@ test('Auto Connect: Nodes within tolerance merged', () => {
     { id: 'S2', startNode: 'B2', endNode: 'C' },
   ];
   const result = autoConnectPipes({ nodes, segments, toleranceMm: 1.0 });
-  assert(result.meta.mergeCount === 1, 'mergeCount should be 1');
-  assert(!result.nodes.B2, 'B2 should be removed');
-  assert(result.nodes.B, 'B should exist');
+  assert(result.meta.mergeCount === 0, 'preview must not mutate');
+  assert(result.nodes.B2, 'short-pipe endpoint retained');
+  assert(result.segments === segments, 'physical member retained');
 });
 
 // Test 6: Validate Topology

@@ -15,7 +15,8 @@ import { useAppStore } from '../store/appStore.js';
 import { resolveEngineeringSettings } from '../core/settings/resolveEngineeringSettings.js';
 import { buildGraphFromComponents, buildComponentsFromGraph } from './GraphTranslator.js';
 import { sketcherToCanonicalGeometry, canonicalGeometryToSketcher } from '../core/geometry/adapters/sketcherToCanonicalGeometry.js';
-import { convertSelectedNodeToBend, convertSelectedNodeToTee, convertSelectedNodeToOlet, autoConnectPipes as autoConnectPipesCmd, validateSketchCommand } from './commands/professionalDraftingCommands.js';
+import {draftingCommandCommit} from './commands/draftingCommandCommit.js';
+import { convertSelectedNodeToBend, convertSelectedNodeToTee, convertSelectedNodeToOlet, autoConnectPipes as autoConnectPipesCmd, commitAutoConnect, validateSketchCommand } from './commands/professionalDraftingCommands.js';
 import { exportSketchGraphToPCFX, importPCFXToSketchGraph, validatePCFXRoundtrip } from '../core/pcfx/pcfxRoundtripAdapter.js';
 import { serializePCFX, parsePCFXText, downloadTextFile, makePCFXFilename } from '../core/pcfx/pcfxFileUtils.js';
 import { convertViewerComponentsToSketcher } from './adapters/viewerToSketcherAdapter.js';
@@ -300,13 +301,9 @@ export const useSketchStore = create((set, get) => ({
   },
   setShowTopologyDiagnostics: (show) => set({ showTopologyDiagnostics: show }),
 
-  applyDraftingCommandResult: (result) => {
-    const current=get();
-    if(result.ok&&((result.nodes&&result.nodes!==current.nodes)||(result.segments&&result.segments!==current.segments)))current.saveSnapshot();
-    set({nodes:result.nodes||current.nodes,segments:result.segments||current.segments,
-      topologyDiagnostics:result.diagnostics||[],lastDraftingCommand:result.command||null,
-      topologyValidationSummary:result.meta?.validationSummary||null,showTopologyDiagnostics:true});
-  },
+  repairPreview:null,
+  cancelRepairPreview:()=>set({repairPreview:null}),
+  applyDraftingCommandResult: (result) => set(state=>draftingCommandCommit(state,result)),
 
   convertSelectedToBend: () => {
     const { nodes, segments, selectedNodeId } = get();
@@ -327,9 +324,13 @@ export const useSketchStore = create((set, get) => ({
   },
 
   autoConnectPipes: (toleranceMm = 1.0) => {
-    const { nodes, segments } = get();
-    const result = autoConnectPipesCmd({ nodes, segments, toleranceMm });
-    get().applyDraftingCommandResult(result);
+    const state=get(),result=autoConnectPipesCmd({...state,toleranceMm});
+    set({...draftingCommandCommit(state,result),repairPreview:result.plan});
+  },
+  applyRepairPreview:selectedIds=>{
+    const state=get(),result=commitAutoConnect(state,state.repairPreview,selectedIds);
+    set({...draftingCommandCommit(state,result),repairPreview:null});
+    return result.ok;
   },
 
   validateTopology: () => {
@@ -438,7 +439,7 @@ useSketchStore.subscribe((state, previous) => {
   if(state.sourceModel!==previous.sourceModel&&Array.isArray(rules))useAppStore.getState().setSupportRules(rules);
   if(state.transformPreview&&(state.nodes!==previous.nodes||state.segments!==previous.segments||state.selectedItems!==previous.selectedItems||state.selectedNodeId!==previous.selectedNodeId||state.selectedSegmentId!==previous.selectedSegmentId||state.activeTool!==previous.activeTool))useSketchStore.setState({transformPreview:null});
   if (state.nodes === previous.nodes && state.segments === previous.segments && state.designTemperature === previous.designTemperature && state.sourceModel===previous.sourceModel) return;
-  useSketchStore.setState({modelRevision:(state.modelRevision??0)+1});
+  useSketchStore.setState({modelRevision:(state.modelRevision??0)+1,repairPreview:null});
   const app = useAppStore.getState();
   if(app.activeReportContext?.moduleId!=='3d-guided-cantilever')app.markResultsStale();
   if(app.analysisPayload?.source==='sketcher'){

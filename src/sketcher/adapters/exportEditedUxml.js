@@ -6,7 +6,7 @@ import {canonicalGeometryToSketcher} from '../../core/geometry/adapters/sketcher
 import {editedUxmlAnchors} from './editedUxmlAnchors.js';
 import {withAxesBlock} from '../../core/geometry/adapters/uxmlAxes.js';
 import {problems} from '../../vendors/uxml-axes/uxml-axes.mjs';
-import {npsOfOd,longRadiusMm} from '../../3d-analysis/solvers/pcdArcs.js';
+import {reviewedSourceCorner} from '../commands/sourceCornerWitness.js';
 
 // WT-01 SP-08: Convert Bend sets type 'elbow' and meta.convertedBy (and meta.componentData when
 // a resolver ran). Those are the only node edits UXML can carry; anything else is named.
@@ -116,12 +116,9 @@ export function exportEditedUxml({sourceModel,nodes:currentNodes,segments}){
     if(touching.length!==2)throw Error('Node '+id+': a bend needs exactly two pieces at the corner.');
     const ownersAt=[...new Set(touching.map(s=>s.properties?.sourceComponentUid))];
     if(ownersAt.some(o=>!o))throw Error('Node '+id+': a piece at this bend has no source component.');
-    const far=s=>currentNodes[s.startNode===id?s.endNode:s.startNode].pos,at=currentNodes[id].pos;
-    const [u,v]=touching.map(s=>far(s).map((x,i)=>x-at[i])),dot=u.reduce((t,x,i)=>t+x*v[i],0);
-    const angle_deg=180-Math.acos(Math.max(-1,Math.min(1,dot/Math.hypot(...u)/Math.hypot(...v))))*180/Math.PI;
-    if(!(angle_deg>0.5))throw Error('Node '+id+': the pieces are in line, so there is no bend to export.');
-    const od=size(touching[0].properties)[0],radius_mm=longRadiusMm(npsOfOd(od));
-    if(!(radius_mm>0))throw Error('Node '+id+': no long-radius bend size for OD '+od+' mm.');
+    const witness=reviewedSourceCorner(currentNodes,segments,id);
+    if(!witness)throw Error('Node '+id+': source tangent evidence is missing or no longer matches the incident pipes.');
+    const {radius_mm,angle_deg}=witness;
     const point=nodes[id].pos.map(x=>Math.round(x*1e6)/1e6),entry={point,radius_mm:Math.round(radius_mm*1000)/1000,angle_deg:Math.round(angle_deg*1000)/1000};
     for(const owner of ownersAt){
       const item=components.get(owner)??graph.components.find(c=>c.id===owner);

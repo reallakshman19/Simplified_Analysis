@@ -3,6 +3,7 @@
  * Converts between the flat 3D Viewer PCF array and the topological Sketcher Graph.
  */
 
+import {reviewedSourceCorner} from './commands/sourceCornerWitness.js';
 import { classifyTeeMainBranch } from './topology/classifyTeeMainBranch.js';
 import { validateSketchTopology, buildConnectionIndex, SKETCH_TOPOLOGY_SCHEMA_VERSION } from './topology/validateSketchTopology.js';
 
@@ -276,7 +277,9 @@ export const buildComponentsFromGraph = (nodes, segments) => {
             const n1 = nodes[connected[0].startNode === nodeId ? connected[0].endNode : connected[0].startNode];
             const n2 = nodes[connected[1].startNode === nodeId ? connected[1].endNode : connected[1].startNode];
             
-            // Assume the elbow geometry spans 1/3 of the way to the adjacent nodes for visual purposes if no physical weld points exist
+            const sourceWitness=node.meta?.convertedBy==='CONVERT_BEND'?reviewedSourceCorner(nodes,segments,nodeId):null;
+            if(node.meta?.convertedBy==='CONVERT_BEND'&&!sourceWitness)return; // a stale source annotation cannot invent a body
+            // Legacy schematic markers only: assume the elbow geometry spans 1/3 of the way to the adjacent nodes for visual purposes if no physical weld points exist
             const p1 = {
                 x: node.pos[0] + (n1.pos[0] - node.pos[0]) * 0.3,
                 y: node.pos[1] + (n1.pos[1] - node.pos[1]) * 0.3,
@@ -291,7 +294,7 @@ export const buildComponentsFromGraph = (nodes, segments) => {
             components.push({
                 id: `E-${idCounter++}`,
                 type: 'ELBOW',
-                points: [p1, p2],
+                points: sourceWitness?sourceWitness.tangents.map(([x,y,z])=>({x,y,z})):[p1, p2],
                 centrePoint: { x: node.pos[0], y: node.pos[1], z: node.pos[2] },
                 bore: readSketchSegmentBore(connected[0]),
                 attributes: { MATERIAL: readSketchSegmentMaterial(connected[0]) }

@@ -1,0 +1,51 @@
+name: Sketcher candidate safety
+on:
+  pull_request:
+    paths:
+      - 'src/sketcher/**'
+      - 'src/core/geometry/**'
+      - 'tests/**'
+      - 'e2e/**'
+      - 'scripts/**'
+      - 'package*.json'
+      - '.github/workflows/sketcher-candidate.yml'
+  push:
+    branches:
+      - 'dot/sa-sketcher-**'
+      - main
+    paths:
+      - 'src/**'
+      - 'tests/**'
+      - 'e2e/**'
+      - 'scripts/**'
+      - 'package*.json'
+      - '.github/workflows/sketcher-candidate.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  sketcher:
+    runs-on: ubuntu-24.04
+    env:
+      PLAYWRIGHT_BROWSERS_PATH: '0'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - run: git rev-parse HEAD HEAD^{tree} | tee sketcher-candidate-identity.txt
+      - run: node --test tests/sketcher-*.test.js tests/analysis-to-sketcher.test.js tests/wt01-sp08-export-after-bend.test.js
+      - run: npm run check:v11:behavior
+      - run: npm run browser:install
+      - run: npx playwright install-deps chromium
+      - run: npm run check:e2e -- e2e/sketcher-sk01-safety.spec.js --project=chromium --workers=1 --retries=0
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: sketcher-safety-evidence
+          path: |
+            sketcher-candidate-identity.txt
+            playwright-report/
+            test-results/
