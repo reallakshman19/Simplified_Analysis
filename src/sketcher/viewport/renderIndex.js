@@ -35,13 +35,14 @@ export function entryDirtySlots(previous,current){if(previous===current)return [
 export function recordEntryTransition(previous,current,slots){layouts.set(current,entryLayout(previous));transitions.set(current,{parent:token(previous),slots});}
 // Reuse render groups and their slot layout across known coordinate-only edits.
 // Unknown transitions or changed node types rebuild from the authoritative graph.
+const nodeRenderType=n=>n.meta?.authoredSupport?.status==='HOLD'?'supportHold':n.type||'free';
 export function groupNodeEntries(nodes,previous){
   const dirty=previous?knownNodeChanges(previous.nodes,nodes):null;
-  if(dirty!==null&&dirty.every(id=>nodes[id]&&previous.nodes[id]&&(nodes[id].type||'free')===(previous.nodes[id].type||'free'))){
+  if(dirty!==null&&dirty.every(id=>nodes[id]&&previous.nodes[id]&&nodeRenderType(nodes[id])===nodeRenderType(previous.nodes[id]))){
     if(!dirty.length)return previous;
     const groups={...previous.groups},copies=new Map();
     for(const id of dirty){
-      const type=nodes[id].type||'free',slot=previous.slots.get(id);
+      const type=nodeRenderType(nodes[id]),slot=previous.slots.get(id);
       if(slot===undefined)return groupNodeEntries(nodes,null);
       if(!copies.has(type)){groups[type]=groups[type].slice();copies.set(type,[]);}
       groups[type][slot]=[id,nodes[id]];copies.get(type).push(slot);
@@ -51,7 +52,7 @@ export function groupNodeEntries(nodes,previous){
   }
   const groups={},slots=new Map();
   for(const entry of Object.entries(nodes)){
-    const type=entry[1].type||'free',group=groups[type]??(groups[type]=[]);
+    const type=nodeRenderType(entry[1]),group=groups[type]??(groups[type]=[]);
     slots.set(entry[0],group.length);group.push(entry);
   }
   return {nodes,groups,slots};

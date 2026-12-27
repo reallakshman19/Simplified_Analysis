@@ -10,7 +10,7 @@ function sourceMassMeta(p){const meta=structuredClone(p||{});if(meta.massBasis==
 export function sketcherToCanonicalGeometry(nodesById = {}, sketchSegments = [], options = {}) {
   const nodes = Object.entries(nodesById || {}).map(([id, node]) => {
     const pos = toPos(node);
-    const { support, supportType, supportTag, restraint, frictionFactor, spring_N_per_mm, gap_mm, properties } = node;
+    const { support, supportType, supportTag, restraint, frictionFactor, spring_N_per_mm, spring_preload_N, bilateralVerticalAxis, gap_mm, properties } = node;
     const restraintType = SUPPORT_NODE_TYPES.has(supportType) ? supportType : node.type;
     return {
       id, x: Number(pos[0]) || 0, y: Number(pos[1]) || 0, z: Number(pos[2]) || 0,
@@ -19,7 +19,7 @@ export function sketcherToCanonicalGeometry(nodesById = {}, sketchSegments = [],
       meta: {
         ...structuredClone(node.meta || {}),
         sketcherType: node.type || 'free',
-        sketcherSupport: structuredClone({ support, supportType, supportTag, restraint, frictionFactor, spring_N_per_mm, gap_mm, properties }),
+        sketcherSupport: structuredClone({ support, supportType, supportTag, restraint, frictionFactor, spring_N_per_mm, spring_preload_N, bilateralVerticalAxis, gap_mm, properties }),
       },
     };
   });

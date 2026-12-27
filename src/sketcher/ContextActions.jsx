@@ -1,4 +1,5 @@
 import React,{useEffect,useMemo,useState} from 'react';
+import {SupportPlacementPanel} from './SupportPlacementPanel.jsx';
 import {useSketchStore} from './SketcherStore.js';
 import {connectionIndex,rigidSpan} from './commands/connectionIndex.js';
 import {stationWitness,commitStation} from './commands/routeStation.js';
@@ -32,6 +33,7 @@ export function ContextActions({overlayRef,inspect}){
      <button className="ws-btn ws-btn-sm" onClick={review}>Preview station</button>
      {preview&&<p data-testid="station-preview">XYZ {preview.position.map(v=>v.toFixed(3)).join(' / ')} mm · start {preview.distanceMm.toFixed(3)} · end {preview.fromEndMm.toFixed(3)}</p>}
      <button className="ws-btn ws-btn-sm ws-btn-primary" disabled={!preview} onClick={apply}>Apply station</button>
+     {action==='support'&&preview&&<details><summary>Place physical support in one edit</summary><SupportPlacementPanel key={selectedSegmentId+':'+datum+':'+distance} target={{segmentId:selectedSegmentId,distanceMm:Number(distance),datum}} onApplied={()=>{inspect('support');setAction(null);setPreview(null);}}/></details>}
      <button className="ws-btn ws-btn-sm" onClick={()=>{setAction(null);setPreview(null);}}>Cancel station</button>
    </div>}
    {!!message&&<div role="status">{message}</div>}
