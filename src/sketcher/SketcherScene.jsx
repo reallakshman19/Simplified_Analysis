@@ -1,5 +1,6 @@
+import {legacyFittingEntries} from './viewport/renderIndex.js';
 import {canvasSelectionFromHits,traceCanvasPick,nodePressOwner} from './viewport/endpointPick.js';
-import React, { useEffect, useMemo } from 'react';
+import React, { useEffect, useMemo, useRef } from 'react';
 import * as THREE from 'three';
 import { useSketchStore } from './SketcherStore';
 import SketcherAnnotations from './SketcherAnnotations';
@@ -190,21 +191,33 @@ export const GraphRenderer = React.memo(function GraphRenderer({ is3D, editable 
       if(result.status!=='CURRENT_CASE_RESULTS')return null;
       return new Map(result.rows.map(r=>[r.id,r.color]));
     },[stressCalc,revision,resultView]);
+    // Keep one full-model GPU scene mounted while a branch is isolated.
+    // Freeze hidden props (including view style) until the full graph is
+    // revealed; current isolated geometry remains a separate, live projection.
+    // Hidden meshes are noninteractive, not merely transparent.
+    const isolated=!!branchId&&(nodes!==allNodes||segments!==allSegments);
+    const full=useRef(null);
+    if(!isolated)full.current={nodes:allNodes,segments:allSegments,is3D,chunkSize,stressColors};
+    const cached=full.current;
     return (
         <group>
-            <BatchedSketchGeometry nodes={nodes} segments={segments} is3D={is3D} editable={editable} onContext={onContext} chunkSize={chunkSize} stressColors={stressColors}/>
-
-            <LegacyNodeFittings nodes={nodes} allNodes={allNodes} allSegments={allSegments} is3D={is3D}/>
+            {cached&&<group key="full-model" visible={!isolated} userData={{sketchFullLayer:true}}>
+                <BatchedSketchGeometry {...cached} editable={!isolated&&editable} onContext={onContext}/>
+                <LegacyNodeFittings nodes={cached.nodes} allNodes={cached.nodes} allSegments={cached.segments} is3D={cached.is3D}/>
+            </group>}
+            {isolated&&<group key="isolated-model" userData={{sketchIsolatedLayer:true}}>
+                <BatchedSketchGeometry nodes={nodes} segments={segments} is3D={is3D} editable={editable} onContext={onContext} chunkSize={chunkSize} stressColors={stressColors}/>
+                <LegacyNodeFittings nodes={nodes} allNodes={allNodes} allSegments={allSegments} is3D={is3D}/>
+            </group>}
             <SketcherAnnotations is3D={is3D} selectedOnly={selectedOnlyLabels} resultOverlay={resultOverlay} resultView={resultView} labelBudget={labelBudget} visibleGraph={{nodes,segments}} />
-
-            {/* Phantom Drawing Segment */}
             {editable&&<DraftingPhantom visibleNodes={nodes}/>}
         </group>
     );
 });
 
 const LegacyNodeFittings=React.memo(function LegacyNodeFittings({nodes,allNodes,allSegments,is3D}){
- const fittingNodes=useMemo(()=>Object.entries(nodes).filter(([,n])=>(n.type==='elbow'||n.type==='tee')&&!n.meta?.catalogueTeeGroup),[nodes]);
+ const previous=useRef(null);
+ const fittingNodes=useMemo(()=>{const next=legacyFittingEntries(nodes,previous.current);previous.current=next;return next.entries;},[nodes]);
  const gridSize=useSketchStore(s=>s.gridSize),verticalAxis=useAppStore(s=>s.projectFrame.upAxis);
  const selectedNodeId=useSketchStore(s=>{const id=s.selectedNodeId,n=nodes[id];return n&&(n.type==='elbow'||n.type==='tee')?id:null;});
  if(!fittingNodes.length)return null;

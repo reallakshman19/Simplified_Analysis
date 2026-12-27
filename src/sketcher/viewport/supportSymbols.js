@@ -1,8 +1,15 @@
+import {knownNodeChanges} from '../commands/nodeChanges.js';
 import {connectionIndex} from '../commands/connectionIndex.js';
 import {supportKind,pipeAxesAt,resolveRestraint} from '../../3d-analysis/model/supportPresets.js';
 import {supportSymbol} from '../../core/graphics/supportRecords.js';
 const unit=v=>{const n=Math.hypot(...v);return n>1e-9?v.map(x=>+(x/n).toFixed(6)):null;};
 export const sketchSupportKind=node=>supportKind(node?.supportType||node?.type);
+export function supportMembership(nodes,previous){
+ const dirty=previous?knownNodeChanges(previous.nodes,nodes):null;
+ if(dirty!==null&&dirty.every(id=>sketchSupportKind(previous.nodes[id])===sketchSupportKind(nodes[id])))return {nodes,key:previous.key};
+ return {nodes,key:Object.entries(nodes).filter(([,n])=>sketchSupportKind(n)).map(([id,n])=>id+':'+sketchSupportKind(n)).join('\u0000')};
+}
+
 
 /** Drawn pipe diameter at each support node: the largest pipe that meets it. */
 export function supportDiameters(nodes,segments,drawnOd){

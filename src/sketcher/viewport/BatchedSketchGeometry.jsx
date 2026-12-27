@@ -4,7 +4,7 @@ import {BlindFlangeBodies} from './BlindFlangeBodies.jsx';
 import {ComponentSymbolBodies} from './ComponentSymbolBodies.jsx';
 import {drawnByProtocol,hasCatalogueEnvelope,hasComponentSymbol,hasExactBody,hasWeldNeckBody,pipeOd} from './componentSymbols.js';
 import {SupportSymbols} from './SupportSymbols.jsx';
-import {supportDiameters,sketchSupportKind} from './supportSymbols.js';
+import {supportDiameters,supportMembership} from './supportSymbols.js';
 import {blindDiskDimensions} from '../commands/blindFlangeDisk.js';
 import {createLocalSelection} from './localSelection.js';
 import {AuthoredProfileBodies} from './AuthoredProfileBodies.jsx';
@@ -20,9 +20,9 @@ import {CatalogueEnvelopeBodies,ValveDimensionWitnesses} from './CatalogueEnvelo
 import {WeldNeckBodies} from './WeldNeckBodies';
 import {refreshInstanceIndex,indexedInstanceRaycast,indexedPipeInstanceRaycast,PIPE_SIDE_COUNT} from './instancePicking.js';
 import {previewTransform,commitTransform} from '../commands/transformPreview.js';
-import {buildSegmentAdjacency,changedNodePositions,affectedSegmentSlots,nodeSlots,groupNodeEntries,entryLayout,entryDirtySlots} from './renderIndex.js';
+import {buildSegmentAdjacency,changedNodePositions,affectedSegmentSlots,nodeSlots,groupNodeEntries,entryLayout,entryDirtySlots,reusePipeRenderEntries} from './renderIndex.js';
 
-import {buildSpatialChunks,updateSpatialChunks} from './spatialRenderChunks.js';
+import {updateSpatialChunks} from './spatialRenderChunks.js';
 import {projectPipeChunkNodes} from './pipeChunkNodes.js';
 import {visibilityChangedSlots,visibleInstance} from './visibilitySlots.js';
 const indexesByLayout=new WeakMap();
@@ -53,13 +53,13 @@ function useInstanceColors(mesh,entries,colorFor,invalidate,activeIds,snapId,idF
  const previous=useRef(null);
  const index=indexFor(entries,idFor);
  useLayoutEffect(()=>{
-   const m=mesh.current,old=previous.current,full=!old||old.mesh!==m||old.index!==index||old.baseKey!==baseKey;
-   const slots=full?entries.map((_,i)=>i):changedColorSlots(index,old.activeIds,activeIds);
+   const m=mesh.current,old=previous.current,entryChanges=old?entryDirtySlots(old.entries,entries):null,full=!old||old.mesh!==m||old.index!==index||old.baseKey!==baseKey||entryChanges===null;
+   const slots=full?entries.map((_,i)=>i):[...changedColorSlots(index,old.activeIds,activeIds),...entryChanges];
    if(!full&&old.snapId!==snapId)for(const id of [old.snapId,snapId])if(index.has(id))slots.push(index.get(id));
    const color=new THREE.Color();if(full&&m.instanceColor)m.instanceColor.clearUpdateRanges();
    for(const i of new Set(slots)){m.setColorAt(i,color.set(colorFor(entries[i])));if(!full)m.instanceColor.addUpdateRange(i*3,3);}
    if(slots.length){m.instanceColor.needsUpdate=true;invalidate();}
-   previous.current={mesh:m,index,activeIds,snapId,baseKey};
+   previous.current={mesh:m,index,entries,activeIds,snapId,baseKey};
  },[mesh,entries,colorFor,invalidate,index,activeIds,snapId,baseKey]);
 }
 const nodeIdFor=e=>e[0],pipeIdFor=e=>e.id;
@@ -149,7 +149,8 @@ export function segmentVisualRadius(seg,is3D,schematicRadius){
   return is3D&&Number.isFinite(od)&&od>0?od/2:schematicRadius;
 }
 const PipeBatch=React.memo(function PipeBatch({ entries, nodes, editable, onContext,scope,stressColors }) {
-  const adjacency=useMemo(()=>buildSegmentAdjacency(entries),[entries]);
+  const layout=entryLayout(entries);
+  const adjacency=useMemo(()=>buildSegmentAdjacency(entries),[layout]);
   const mesh=useRef(null), invalidate=useThree(s=>s.invalidate);
   const pickIdentity=useMemo(()=>({sketchPipeEntries:entries}),[entries]);
   const localIndex=indexFor(entries,pipeIdFor);
@@ -157,8 +158,9 @@ const PipeBatch=React.memo(function PipeBatch({ entries, nodes, editable, onCont
   const selectedSet=useSketchStore(selectLocal);
   const previous=useRef(null);
   useLayoutEffect(()=>{
-    const m=mesh.current,old=previous.current,full=!old||old.mesh!==m||old.entries!==entries;
-    const slots=full?entries.map((_,i)=>i):[...new Set([...affectedSegmentSlots(adjacency,changedNodePositions(old.nodes,nodes)),...visibilityChangedSlots(indexFor(entries,pipeIdFor),old.scope,scope)])];
+    const m=mesh.current,old=previous.current,dirty=old?entryDirtySlots(old.entries,entries):null,full=!old||old.mesh!==m||dirty===null;
+    const geometryDirty=full?[]:dirty.filter(i=>old.entries[i].radius!==entries[i].radius);
+    const slots=full?entries.map((_,i)=>i):[...new Set([...geometryDirty,...affectedSegmentSlots(adjacency,changedNodePositions(old.nodes,nodes)),...visibilityChangedSlots(indexFor(entries,pipeIdFor),old.scope,scope)])];
     const matrix=new THREE.Matrix4(),q=new THREE.Quaternion();
     const origin=full?renderOrigin(nodes[entries[0]?.startNode]?.pos):old.origin;
     if(full){m.position.set(...origin);m.updateMatrixWorld(true);}
@@ -185,7 +187,8 @@ export const BatchedSketchGeometry=React.memo(function BatchedSketchGeometry({no
   // This radius is a display symbol, not an inferred engineering diameter.
   const schematicRadius=gridSize*.4;
   // Support membership and pipe sizes change with topology only, not while a node is dragged.
-  const supportKey=useMemo(()=>Object.entries(nodes).filter(([,n])=>sketchSupportKind(n)).map(([id,n])=>id+':'+sketchSupportKind(n)).join('\u0000'),[nodes]);
+  const supportRef=useRef(null);
+  const supportKey=useMemo(()=>{const next=supportMembership(nodes,supportRef.current);supportRef.current=next;return next.key;},[nodes]);
   const diameters=useMemo(()=>supportDiameters(nodes,segments,s=>2*(is3D?pipeOd(s)/2||schematicRadius:schematicRadius)),[supportKey,segments,is3D,schematicRadius]);
   const grouped=useRef(null);
   const groups=useMemo(()=>{const next=groupNodeEntries(nodes,grouped.current);grouped.current=next;return next.groups;},[nodes]);
@@ -203,11 +206,13 @@ export const BatchedSketchGeometry=React.memo(function BatchedSketchGeometry({no
   const envelopeSegments=useMemo(()=>is3D?segments.filter(s=>!hasAuthoredProfile(s)&&hasCatalogueEnvelope(s)):[],[segments,is3D]);
   const visibleEnvelopes=useMemo(()=>segmentScope?envelopeSegments.filter(s=>segmentScope.has(s.id)):envelopeSegments,[envelopeSegments,segmentScope]);
   const wnSegments=useMemo(()=>is3D?segments.filter(s=>!hasAuthoredProfile(s)&&hasWeldNeckBody(s)):[],[segments,is3D]);
-  const pipes=useMemo(()=>pipeSegments.map(s=>{
+  const previousPipes=useRef(null);
+  const pipes=useMemo(()=>{const next=pipeSegments.map(s=>{
     const od=Number(s.properties?.pipe?.od_mm??s.properties?.od_mm??s.od_mm??s.properties?.pipeOdMm??s.pipeOdMm);
     return {id:s.id,startNode:s.startNode,endNode:s.endNode,radius:segmentVisualRadius(s,is3D,schematicRadius),unknownOD:is3D&&!(od>0&&Number.isFinite(od)),fitting:(s.properties?.type??s.type)==='FITTING_LEG'};
-  }),[pipeSegments,is3D,schematicRadius]);
-  const pipeChunks=useMemo(()=>buildSpatialChunks(pipes,e=>{const a=nodes[e.startNode]?.pos,b=nodes[e.endNode]?.pos;return a&&b?a.map((v,i)=>(v+b[i])/2):a??b??[0,0,0];},chunkSize).chunks,[pipes,chunkSize]);
+  });const stable=reusePipeRenderEntries(previousPipes.current,next);previousPipes.current=stable;return stable;},[pipeSegments,is3D,schematicRadius]);
+  const pipePartition=useRef(null);
+  const pipeChunks=useMemo(()=>{const next=updateSpatialChunks(pipes,e=>{const a=nodes[e.startNode]?.pos,b=nodes[e.endNode]?.pos;return a&&b?a.map((v,i)=>(v+b[i])/2):a??b??[0,0,0];},chunkSize,pipePartition.current);pipePartition.current=next;return next.chunks;},[pipes,chunkSize]);
   const pipeProjection=useRef(null);
   const localPipeNodes=useMemo(()=>{const next=projectPipeChunkNodes(pipeChunks,nodes,pipeProjection.current);pipeProjection.current=next;return next.projections;},[pipeChunks,nodes]);
   const authoredProfiles=useMemo(()=>is3D?segments.filter(s=>hasAuthoredProfile(s)&&(!segmentScope||segmentScope.has(s.id))):[],[segments,is3D,segmentScope]);

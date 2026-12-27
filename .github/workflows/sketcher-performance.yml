@@ -1,0 +1,71 @@
+name: SK19 controlled same-runner performance
+on:
+  pull_request:
+    paths:
+      - 'src/sketcher/**'
+      - 'performance/**'
+      - 'scripts/sk19-profile-summary.mjs'
+      - 'playwright.sk19.config.js'
+      - '.github/workflows/sketcher-performance.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+env:
+  PLAYWRIGHT_BROWSERS_PATH: '0'
+jobs:
+  paired:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        size: [1000, 10000, 50000]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          ref: b967700a06b11f157677b74cad92fb958addc7a9
+          path: .sk19-baseline
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - run: npm ci --prefix .sk19-baseline
+      - run: npm run browser:install
+      - run: npx playwright install-deps chromium
+      - name: Exact static builds and machine witness
+        run: |
+          git rev-parse HEAD HEAD^{tree} | tee candidate-identity.txt
+          git -C .sk19-baseline rev-parse HEAD HEAD^{tree} | tee baseline-identity.txt
+          test "$(git -C .sk19-baseline rev-parse HEAD^{tree})" = 9a109caa7c2f5d44f4ea6ce6c247033383cafda5
+          uname -a > runner.txt
+          lscpu >> runner.txt
+          free -b >> runner.txt
+          # Separate production-static performance builds, with source maps for CPU attribution.
+          npx vite build --sourcemap
+          (cd .sk19-baseline && npx vite build --sourcemap)
+      - name: Matched sequential operation recording and CPU profile
+        run: |
+          mkdir -p sk19-perf
+          npm run preview -- --host 127.0.0.1 --port 5176 --strictPort > candidate-server.log 2>&1 &
+          cp=$!
+          npm --prefix .sk19-baseline run preview -- --host 127.0.0.1 --port 5174 --strictPort > baseline-server.log 2>&1 &
+          bp=$!
+          trap 'kill $cp $bp 2>/dev/null || true' EXIT
+          for i in {1..60}; do curl -fsS http://127.0.0.1:5176/Simplified_Analysis/ >/dev/null && curl -fsS http://127.0.0.1:5174/Simplified_Analysis/ >/dev/null && break; sleep 1; done
+          SK19_SIZE=${{ matrix.size }} SK19_OUTPUT=sk19-perf SK19_BASELINE_URL=http://127.0.0.1:5174/Simplified_Analysis/ SK19_CANDIDATE_URL=http://127.0.0.1:5176/Simplified_Analysis/ npx playwright test -c playwright.sk19.config.js
+          node scripts/sk19-profile-summary.mjs sk19-perf .sk19-baseline/dist dist
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: sk19-paired-${{ matrix.size }}
+          path: |
+            candidate-identity.txt
+            baseline-identity.txt
+            runner.txt
+            candidate-server.log
+            baseline-server.log
+            sk19-perf/
+            playwright-report/
+            test-results/

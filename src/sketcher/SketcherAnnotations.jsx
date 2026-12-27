@@ -1,9 +1,11 @@
 import {projectCaseResults} from './adapters/sketchCaseResults.js';
 import {CaseResultGraphics} from './viewport/CaseResultGraphics.jsx';
 import {useAnalysisStore} from '../3d-analysis/AnalysisStore.js';
-import {takeLiveLabels} from './viewport/labelCandidates.js';
+import {connectionIndex} from './commands/connectionIndex.js';
+import {takeLiveLabels,boundedNodeCandidates,boundedSegmentCandidates} from './viewport/labelCandidates.js';
 import {limitViewportLabels} from './viewport/labelBudget.js';
-import React, { useMemo, useEffect,useRef } from 'react';
+import {createLabelRasterCache} from './viewport/labelRasterCache.js';
+import React, { useMemo, useEffect,useRef,useLayoutEffect } from 'react';
 import {useFrame} from '@react-three/fiber';
 import {screenLabelLayout,worldPerScreenPixel} from './viewport/screenLabelLayout.js';
 import { useSketchStore } from './SketcherStore';
@@ -13,6 +15,7 @@ import * as THREE from 'three';
 // The canvas pixel size is DECOUPLED from world-unit font size.
 const CANVAS_H = 64;           // px — canvas height (affects DPI quality)
 const FONT_PX = 28;            // px — actual rendered font size on the canvas
+const labelRasterCache=createLabelRasterCache();
 const PADDING_X = 14;          // px — horizontal padding inside the label background
 
 /**
@@ -22,6 +25,7 @@ const PADDING_X = 14;          // px — horizontal padding inside the label bac
  */
 const SpriteLabel = ({ position, text, pixelHeight, priority=false, color = '#f8fafc', bgAlpha = 0.7 }) => {
     const texture = useMemo(() => {
+        const canvas=labelRasterCache.get(JSON.stringify([text,color,bgAlpha]),()=>{
         const canvas = document.createElement('canvas');
         const ctx = canvas.getContext('2d');
 
@@ -45,7 +49,7 @@ const SpriteLabel = ({ position, text, pixelHeight, priority=false, color = '#f8
         ctx.fillStyle = color;
         ctx.textBaseline = 'middle';
         ctx.fillText(text, PADDING_X, canvas.height / 2);
-
+        return canvas;});
         const tex = new THREE.CanvasTexture(canvas);
         tex.needsUpdate = true;
         return tex;
@@ -74,20 +78,25 @@ export const SketcherAnnotations = ({ is3D, selectedOnly = false,resultOverlay=f
     const showLengthLabels = useSketchStore(s => s.showLengthLabels);
     const showNodeCoordinates = useSketchStore(s => s.showNodeCoordinates ?? true);
     const labelOpacity = useSketchStore(s => s.labelOpacity ?? 0.75);
-    const segmentIndex=useMemo(()=>showLengthLabels&&selectedOnly?new Map(segments.map(s=>[s.id,s])):null,[segments,showLengthLabels,selectedOnly]);
-    const nodeEntries=useMemo(()=>!showNodeLabels?[]:selectedOnly?takeLiveLabels(selectedItems.nodes,selectedNodeId,id=>nodes[id]?[id,nodes[id]]:null,labelBudget):Object.entries(nodes),[showNodeLabels,selectedOnly,selectedItems.nodes,selectedNodeId,nodes,labelBudget]);
-    const segmentEntries=useMemo(()=>!showLengthLabels?[]:selectedOnly?takeLiveLabels(selectedItems.segments,selectedSegmentId,id=>segmentIndex.get(id),labelBudget):segments,[showLengthLabels,selectedOnly,selectedItems.segments,selectedSegmentId,segmentIndex,segments,labelBudget]);
+    const segmentIndex=useMemo(()=>showLengthLabels&&(selectedOnly||labelBudget>0)?connectionIndex(segments).byId:null,[segments,showLengthLabels,selectedOnly,labelBudget]);
+    const nodeEntries=useMemo(()=>!showNodeLabels?[]:selectedOnly?takeLiveLabels(selectedItems.nodes,selectedNodeId,id=>nodes[id]?[id,nodes[id]]:null,labelBudget):boundedNodeCandidates(nodes,selectedNodeId,labelBudget),[showNodeLabels,selectedOnly,selectedItems.nodes,selectedNodeId,nodes,labelBudget]);
+    const segmentEntries=useMemo(()=>!showLengthLabels?[]:selectedOnly?takeLiveLabels(selectedItems.segments,selectedSegmentId,id=>segmentIndex.get(id),labelBudget):boundedSegmentCandidates(segments,selectedSegmentId,id=>segmentIndex?.get(id),labelBudget),[showLengthLabels,selectedOnly,selectedItems.segments,selectedSegmentId,segmentIndex,segments,labelBudget]);
 
     const calc=useAnalysisStore(s=>resultOverlay?s:null);
     const revision=useSketchStore(s=>s.modelRevision);
     const mapped=useMemo(()=>calc?projectCaseResults(useSketchStore.getState(),calc,resultView).rows:[],[calc,revision,resultView]);
-    const visibleSpanIds=useMemo(()=>new Set(segments.map(s=>s.id)),[segments]);
+    const visibleSpanIds=useMemo(()=>mapped.length?connectionIndex(segments).byId:null,[segments,mapped.length]);
     const visibleResultLabels=useMemo(()=>mapped.filter(r=>r.kind==='node'?nodes[r.id]&&(!selectedOnly||selectedItems.nodes.includes(r.id)||r.id===selectedNodeId):r.anchor&&visibleSpanIds.has(r.id)&&(!selectedOnly||selectedItems.segments.includes(r.id)||r.id===selectedSegmentId)).sort((a,b)=>Number(b.id===selectedNodeId||b.id===selectedSegmentId)-Number(a.id===selectedNodeId||a.id===selectedSegmentId)).slice(0,100),[mapped,nodes,visibleSpanIds,selectedOnly,selectedNodeId,selectedSegmentId,selectedItems]);
-    const group=useRef(null);
+    const group=useRef(null),layoutEpoch=useRef(0),lastLayout=useRef(null);
+    useLayoutEffect(()=>{layoutEpoch.current++;});
     const scratch=useMemo(()=>({p:new THREE.Vector3(),cameraPoint:new THREE.Vector3(),up:new THREE.Vector3(),ndc:new THREE.Vector3()}),[]);
     useFrame(({camera,size})=>{
       if(!group.current||!size.width||!size.height)return;
-      camera.updateMatrixWorld();scratch.up.setFromMatrixColumn(camera.matrixWorld,1);
+      camera.updateMatrixWorld();
+      const world=camera.matrixWorld.elements,projection=camera.projectionMatrix.elements,old=lastLayout.current,epoch=layoutEpoch.current;
+      if(old&&old.camera===camera&&old.width===size.width&&old.height===size.height&&old.epoch===epoch&&world.every((v,i)=>v===old.world[i])&&projection.every((v,i)=>v===old.projection[i]))return;
+      lastLayout.current={camera,width:size.width,height:size.height,epoch,world:world.slice(),projection:projection.slice()};
+      scratch.up.setFromMatrixColumn(camera.matrixWorld,1);
       const labels=[];
       for(const sprite of group.current.children){
         const d=sprite.userData,p=scratch.p.fromArray(d.anchor),depth=-scratch.cameraPoint.copy(p).applyMatrix4(camera.matrixWorldInverse).z;
@@ -103,7 +112,7 @@ export const SketcherAnnotations = ({ is3D, selectedOnly = false,resultOverlay=f
       const visible=screenLabelLayout(labels,size.width,size.height);
       for(const l of labels)l.sprite.visible=visible.has(l.id);
     });
-    const limited=limitViewportLabels(showNodeLabels?nodeEntries:[],showLengthLabels?segmentEntries:[],selectedNodeId,selectedSegmentId,labelBudget);
+    const limited=useMemo(()=>limitViewportLabels(nodeEntries,segmentEntries,selectedNodeId,selectedSegmentId,labelBudget),[nodeEntries,segmentEntries,selectedNodeId,selectedSegmentId,labelBudget]);
     const labelPixels=14*annotationScale; // Existing annotation scale controls screen-space size.
 
     return (
