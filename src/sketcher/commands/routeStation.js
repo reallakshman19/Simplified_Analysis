@@ -27,11 +27,18 @@ export function routeDirection(state,nodeId){
  const far=state.nodes[s.startNode===nodeId?s.endNode:s.startNode]?.pos;
  return far?unit(sub(n.pos,far)):null;
 }
+// Source-compatible signed dominant-axis choice, explicitly separate from the
+// existing exact tangent option. A tie or unverified branch stays unresolved.
+export function signedCardinalDirection(direction){
+ if(!Array.isArray(direction)||direction.length!==3||!direction.every(Number.isFinite))return null;
+ const mag=direction.map(Math.abs),largest=Math.max(...mag);if(largest<1e-6||mag.filter(v=>Math.abs(v-largest)<1e-10).length!==1)return null;
+ const i=mag.indexOf(largest);return ['X','Y','Z'].map((_,j)=>j===i?Math.sign(direction[i]):0);
+}
 export function exactRouteTarget({text,inputMode,axis,units='mm',start,direction}){
  const factor=UNIT_MM[units];if(!factor||typeof text!=='string'||!text.trim())return null;
  if(inputMode==='xyz'){const parts=text.trim().split(/[\s,;]+/);return parts.length===3&&parts.every(p=>p!==''&&Number.isFinite(Number(p)*factor))?parts.map(p=>Number(p)*factor):null;}
  const raw=Number(text);if(!start||!Number.isFinite(raw*factor)||raw===0)return null;
- if(axis==='AUTO'){if(!direction)return null;const p=start.map((v,i)=>v+direction[i]*raw*factor);return p.every(Number.isFinite)?p:null;}
+ if(axis==='AUTO'||axis==='AUTO_CARDINAL'){const d=axis==='AUTO_CARDINAL'?signedCardinalDirection(direction):direction;if(!d)return null;const p=start.map((v,i)=>v+d[i]*raw*factor);return p.every(Number.isFinite)?p:null;}
  const m=/^([+-]?)([XYZ])$/.exec(axis);if(!m)return null;const i='XYZ'.indexOf(m[2]),pos=[...start];pos[i]+=raw*factor*(m[1]==='-'?-1:1);return pos.every(Number.isFinite)?pos:null;
 }
 export function stationWitness(state,id,{distanceMm,datum='start',hit}={}){

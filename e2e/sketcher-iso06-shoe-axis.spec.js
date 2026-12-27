@@ -1,0 +1,20 @@
+import {test,expect} from '@playwright/test';import fs from 'node:fs';import {fromUxmlXml,toUxmlXml} from '../src/core/pcd/pcdApi.js';
+import {openApp,openSketcher} from './helpers/appNavigation.js';import {enableE2EMode} from './helpers/sketcherActions.js';
+const raw=fs.readFileSync('tests/fixtures/uxml/editor-wt01-c2.uxml','utf8').replace(/^\s*<\?xml[^>]*\?>\s*/i,'');
+async function boot(page){await page.setViewportSize({width:1440,height:900});await enableE2EMode(page);await openApp(page);await openSketcher(page);}
+test('ISO05B source SHOE real imported station review: explicit gap and friction, one saved mapping',async({page})=>{
+ test.setTimeout(120000);await boot(page);const g=fromUxmlXml(raw),c=g.components.find(x=>x.id==='S-01'),s=g.supports.find(x=>x.componentId==='S-01');s.supportKind='SHOE';s.restraint={};Object.assign(c.rawAttributes,{TYPE:'REST',KIND:'REST',supportType:'REST','SUPPORT-KIND':'SHOE',SUPPORT_KIND:'SHOE'});delete c.rawAttributes['ENGINEERING-RESTRAINTS'];
+ const command=page.getByRole('button',{name:'Commands',exact:true});if(await command.getAttribute('aria-pressed')!=='true')await command.click();
+ await page.getByTestId('sketcher-source-import').setInputFiles({name:'shoe-control.uxml',mimeType:'application/xml',buffer:Buffer.from(toUxmlXml(g))});await expect(page.getByTestId('sketcher-view-hud')).toContainText('35 nodes / 34 segments',{timeout:60000});
+ const frame=page.getByTestId('project-frame');await frame.locator('summary').click();await frame.getByRole('button',{name:'Support Mapper',exact:true}).click();
+ const panel=page.getByRole('complementary',{name:'Support Mapper'});await panel.getByLabel('Find support mapping row').fill('SHOE');await panel.getByRole('button',{name:/S-01 · SHOE/}).click();await expect(panel.getByTestId('source-shoe-review')).toContainText('Exact existing pipe station');await expect(panel.getByRole('button',{name:'Accept source mapping'})).toBeDisabled();
+ await panel.getByRole('button',{name:'Override',exact:true}).click();await panel.getByLabel('Override contact sense').selectOption('one-way');await panel.getByLabel('Override Gap (mm)').fill('2.5');await panel.getByLabel('Override Friction coefficient').fill('0.15');await panel.getByRole('button',{name:'Save override'}).click();
+ await expect(panel.getByRole('status')).toContainText('Decision saved');expect(await page.evaluate(()=>Object.values(window.__SIMPLIFIED_ANALYSIS_SKETCHER_STORE__.getState().sourceModel.supportMapping.decisions)[0].override.gap)).toBe(2.5);
+});
+test('ISO06 source-style signed cardinal is opt-in; exact tangent stays distinct',async({page})=>{
+ test.setTimeout(120000);await boot(page);
+ const doc={version:1,workingPlane:'XY',workingElevation:0,projectFrame:{upAxis:'Z',lengthUnit:'mm'},nodes:{A:{pos:[0,0,0],type:'free'},B:{pos:[-4000,3000,0],type:'free'}},segments:[{id:'P',startNode:'A',endNode:'B',properties:{type:'PIPE'}}],sourceModel:null};
+ await page.getByTestId('sketcher-native-file-input').setInputFiles({name:'axis.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(doc))});await expect(page.getByTestId('sketcher-view-hud')).toContainText('2 nodes / 1 segments');await page.getByTestId('sketcher-view-XY').click();await page.getByTestId('sketcher-fit-all').click();await page.getByTestId('sketcher-main-canvas').focus();await page.keyboard.press('End');await page.getByTestId('sketcher-context-pipe').click();
+ await page.getByLabel('Drafting input mode').selectOption('axis');await page.getByLabel('Drafting axis').selectOption('AUTO_CARDINAL');await page.getByTestId('sketcher-typed-coordinate').fill('1000');await expect(page.getByTestId('typed-route-preview')).toContainText('-5000.000 / 3000.000');await page.getByLabel('Drafting axis').selectOption('AUTO');await expect(page.getByTestId('typed-route-preview')).toContainText('-4800.000 / 3600.000');
+ await page.getByLabel('Drafting axis').selectOption('AUTO_CARDINAL');await page.getByRole('button',{name:'Commit point'}).click();await expect(page.getByTestId('sketcher-view-hud')).toContainText('3 nodes / 2 segments');
+});

@@ -1,4 +1,5 @@
 import {DEFAULT_RULES,DEFAULT_KIND_MAP} from '../adapters/loadcalcSupportKindResolver.js';
+import {mapPoint} from '../../core/geometry/projectFrame.js';
 import {connectionIndex} from './connectionIndex.js';
 import {sourceRestraintGlyphs} from '../../core/geometry/adapters/sourceRestraintGlyphs.js';
 
@@ -102,22 +103,41 @@ function chosenHost(hosts,id){
 }
 function cardinal(v){return axisNames.find(a=>Array.isArray(v)&&Math.abs(dot(v,axisVector(a)))>1-1e-8)??null;}
 
+// ISO05B: a SHOE hardware designation is not a mechanical law. A source
+// like PTS supplies its intended kind separately; only exact live station
+// evidence can be reviewed using the existing supported mapping contract.
+function shoeEvidence(source,record,node,hosts,incident,supports){
+ if(!supports.length)return null;
+ const support=supports[0],attrs=record.raw?.rawAttributes??{};
+ const kinds=[...new Set([attrs.TYPE,attrs.KIND,attrs.supportType].filter(Boolean).map(upper))];
+ const anchor=record.ports?.filter(p=>p.id===support.supportAnchorId)??[];
+ let position=anchor.length===1?[anchor[0].point?.x,anchor[0].point?.y,anchor[0].point?.z]:null;
+ if(position?.every(Number.isFinite)&&source.appliedOrientation)position=mapPoint(position,source.appliedOrientation);
+ const kind=kinds.length===1&&['ANCHOR','REST','GUIDE'].includes(kinds[0])?kinds[0]:null;
+ const exact=position?.every(Number.isFinite)&&node?.pos&&Math.hypot(...position.map((v,i)=>v-node.pos[i]))<0.002;
+ const unique=hosts.length>0&&hosts.length===incident.length&&chosenHost(hosts,null)!==null;
+ const error=supports.length!==1?'Duplicate source SHOE records.':!kind?'Missing or inconsistent restraint type.':Object.keys(support.restraint??{}).length||record.restraintEvidence?.rows?.length||record.restraintEvidence?.invalid?'Existing source restraint law needs individual review.':!exact?'No exact source station; attach or review geometry first.':!unique?'Multiple possible hosts or non-straight station; review individually.':null;
+ return {kind,position,sourceId:support.id,error};
+}
+
 export function buildSupportReview({sourceModel,nodes,segments},upAxis='Z'){
   if(!sourceModel?.records)return [];
   const format=sourceModel.format??(sourceModel.schema==='inputxml-managed-stage/v1'?'staged':null);
   if(!format)return [];
   const mapping=sourceModel.supportMapping;
-  const byNode=connectionIndex(segments).byNode,owners=supportOwners(nodes),out=[];
+  const byNode=connectionIndex(segments).byNode,owners=supportOwners(nodes),out=[],shoes=new Map();
+  for(const item of sourceModel.sourceSupports??[])if(upper(item.supportKind)==='SHOE'){const list=shoes.get(item.componentId)??[];list.push(item);shoes.set(item.componentId,list);}
   for(const record of sourceModel.records.filter(isStation)){
     const all=[...(owners.get(record.id)??[])],id=all.length===1?all[0]:null;
     const incident=byNode.get(id)??[],hosts=pipeHosts(id,nodes,incident);
     const live=id&&incident.length>0;
     const matches=matchesFor(record,format,mapping);
+    const shoe=format==='uxml'?shoeEvidence(sourceModel,record,nodes[id],hosts,incident,shoes.get(record.id)??[]):null;
     const inferred=record.classification,explicit=inferred?.basis==='EXPLICIT'||inferred?.basis==='CONFLICT';
     const possible=[...new Set(matches.map(m=>m.kind).concat(inferred?.kind??[]).filter(Boolean))];
     for(const item of sourceRows(record,id,nodes,format)){
       const key=JSON.stringify([record.id,item.index]),declared=item.working;
-      const kind=declared?kindOf(declared.kind):explicit?kindOf(inferred.kind):possible.length===1?possible[0]:null;
+      const kind=shoe?shoe.kind:declared?kindOf(declared.kind):explicit?kindOf(inferred.kind):possible.length===1?possible[0]:null;
       const conflict=!declared&&(inferred?.basis==='CONFLICT'||!explicit&&possible.length>1);
       const hit=declared?{field:'ENGINEERING-RESTRAINTS',value:declared.kind,ruleId:'Declared source row'}:
         !conflict&&(matches.find(m=>m.kind===kind)??(inferred?.evidence?.[0]?{...inferred.evidence[0],ruleId:inferred.basis}:null));
@@ -126,12 +146,12 @@ export function buildSupportReview({sourceModel,nodes,segments},upAxis='Z'){
       const sourceAttrs=record.raw?.attributes??record.raw?.rawAttributes??{};
       const label=sourceAttrs.SUPPORT_TAG??sourceAttrs['SUPPORT-TAG']??sourceAttrs['SUPPORT-NAME']??record.name??record.id;
       const row={key,format,recordId:record.id,index:item.index,nodeId:id,live,hosts,label,
-        manual:manuallyAssigned(nodes[id]),conflict,kind,hit,matches,upAxis,declared:item.raw,
+        manual:manuallyAssigned(nodes[id]),conflict,kind,hit,matches,upAxis,declared:item.raw,...(shoe?{shoe}:{}),
         basis,direction:glyph?.dir??null,sense:declared?.unilateral===true?'one-way':declared?.unilateral===false?'two-way':null,
         values:declared?{gap:declared.gap??null,friction:declared.friction??null,stiffness:declared.stiffness??null}:{},
         rawFields:declared?{}:Object.fromEntries(Object.entries(sourceAttrs).filter(([k])=>['NODEGAP','NODEFRICTION','NODESTIFF','SUPPORTDIRECTION','ORI'].includes(fieldKey(k)))),
         location:all.length>1?'Multiple owners':!id?'No live attachment':!live?'Off pipe':id};
-      row.binding=JSON.stringify([format,key,id,nodes[id]?.pos,upAxis,hosts,kind,conflict,hit,matches,item.working,row.manual,row.rawFields]);
+      row.binding=JSON.stringify([format,key,id,nodes[id]?.pos,upAxis,hosts,kind,conflict,hit,matches,item.working,row.manual,row.rawFields,...(shoe?[shoe]:[])]);
       const saved=mapping?.decisions?.[key];
       row.decision=saved?.binding===row.binding?saved:null;
       row.stale=!!saved&&!row.decision;
@@ -156,6 +176,13 @@ function explicitlyFixedAnchor(row){
     (source.sourceType==null||source.sourceType==='ANC')&&Object.keys(source).every(k=>anchorFields.has(k));
 }
 function proposal(row,override){
+  if(row.shoe){
+    if(row.shoe.error)throw Error(row.shoe.error);
+    if(!override||override.kind!==row.shoe.kind)throw Error('Review the declared SHOE intent explicitly; no automatic law.');
+    if(row.shoe.kind!=='ANCHOR'&&(!Number.isFinite(override.gap)||override.gap<0||!Number.isFinite(override.friction)||override.friction<0||override.friction>1))throw Error('Enter explicit nonnegative SHOE gap and friction (0 ≤ μ ≤ 1).');
+    if(row.shoe.kind==='REST'&&override.sense!=='one-way')throw Error('SHOE rest requires explicit one-way bearing review.');
+    if(row.shoe.kind==='GUIDE'&&override.sense!=='two-way')throw Error('SHOE guide requires explicit two-way review.');
+  }
   if(!row.live)throw Error('Attach this source support to a live pipe before assigning it.');
   if(row.manual)throw Error('This station already has an assigned restraint. Review it in the node properties first.');
   if(!override&&row.conflict)throw Error('There are conflicting rules. Select an explicit override or leave this row unmapped.');
