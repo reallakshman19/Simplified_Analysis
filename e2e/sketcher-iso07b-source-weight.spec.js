@@ -84,3 +84,17 @@ test('original PTS catalogue elbow dry body mass counted once in native source a
  const r=await result(),arc=r.cases.find(c=>c.id==='SUS').reviewArcStations.rows[0];expect(r.memberProcess.elbows[0].dryMass_kg).toBe(7);expect(r.memberProcess.elbows[0].arcMass_kg).toBeCloseTo(8.966103164400456,7);expect(arc.stations).toHaveLength(19);expect(arc.stations[0].sourceAnchorId).toBe('ELB_S3:a1');expect(arc.stations.at(-1).sourceAnchorId).toBe('ELB_S3:a3');
  await page.getByTestId('3d-simplified-case-elbows').selectOption('CHORDS');await expect.poll(async()=> (await result())?.message,{timeout:30000}).toContain('no verified physical arc');
 });
+
+test('original PTS reducing tee owner mass once, exact branch fluid/section and local code HOLD',async({page})=>{
+ test.setTimeout(120000);await page.setViewportSize({width:1440,height:900});await enableE2EMode(page);await openApp(page);await openSketcher(page);
+ const commands=page.getByRole('button',{name:'Commands',exact:true});if(await commands.getAttribute('aria-pressed')!=='true')await commands.click();
+ await page.getByTestId('sketcher-source-import').setInputFiles('tests/fixtures/uxml/source-contact-reference/pts-exact-tee-reducing.uxml');await expect(page.getByTestId('sketcher-view-hud')).toContainText('7 nodes / 6 segments',{timeout:60000});
+ expect(await page.evaluate(()=>window.__SIMPLIFIED_ANALYSIS_SKETCHER_STORE__.getState().segments.find(s=>s.properties.sourceProcess?.ptsTee?.role==='BP').properties.sourceProcess.fluidDensity_kg_m3)).toBe(800);
+ await page.getByTestId('sketcher-push-to-3d-simplified').click();await expect(page.getByTestId('3d-simplified-analysis-tab')).toBeVisible();
+ await expect.poll(()=>page.evaluate(()=>window.useAppStore.getState().activeReportContext?.result?.supportLoads?.loadCases?.status),{timeout:30000}).toBe('CALCULATED');
+ const install=page.getByTestId('3d-simplified-case-install');if(!await install.isVisible())await page.getByTestId('3d-simplified-params-toggle').click();
+ await page.getByTestId('3d-simplified-case-install-unit').selectOption('C');await install.fill('20');await page.getByTestId('3d-calc-source-member-process').check();
+ const result=()=>page.evaluate(()=>window.useAppStore.getState().activeReportContext?.result?.supportLoads?.loadCases);
+ await expect.poll(async()=> (await result())?.memberProcess?.solverKnownGravityWeight_N,{timeout:30000}).toBeCloseTo(624.8230623706459,5);
+ const r=await result(),tee=r.memberProcess.sourceTeeAssemblies[0];expect(tee.totalDryMass_kg).toBe(12);expect(tee.arms.reduce((s,a)=>s+a.dryMass_kg,0)).toBeCloseTo(12,8);expect(tee.arms[2].od_mm).toBe(60.3);expect(tee.arms[2].wall_mm).toBe(3.91);expect(r.code[0].coverage).toBe('PARTIAL_COMPONENT_EXCLUSIONS');expect(r.code[0].maxRatio).toBeNull();expect(r.code[0].excludedComponents).toHaveLength(3);
+});
