@@ -5,6 +5,7 @@
  * Input and result must be plain data: they cross into the worker by structured clone.
  */
 export const TASKS = Object.freeze({
+  'native-pts-project-cases':async()=>{const {runNativeGuideWorker}=await import('./ptsNativeGuideCases.js');return runNativeGuideWorker;},
   'native-source-guide-cases':async()=>{const {runNativeGuideWorker}=await import('./ptsNativeGuideCases.js');return runNativeGuideWorker;},
   // Explicit isolated migration diagnostic; never selected by native method defaults.
   'pts-iso-physical-component-diagnostic': async () => {
