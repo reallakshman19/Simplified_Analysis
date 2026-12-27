@@ -65,3 +65,13 @@ test('SK18 authored UXML own physical properties exact including reviewed case; 
  const s=graph(),u=exportAuthoredUxml(s,frame),r=parseAuthoredUxml(u.text);assert.deepEqual(r.native.nodes,s.nodes);assert.deepEqual(r.native.segments,s.segments);assert.deepEqual(r.native.sketchCaseProfile,profile);assert.ok(r.loss.some(l=>l.field==='caseProfile'));
  const held={...s,segments:s.segments.map(m=>({...m,properties:{...m.properties,neutralExchangeHold:'case metadata missing'}}))};const h=exportAuthoredUxml(held,frame);assert.ok(h.loss.some(l=>l.field==='neutralExchangeHold'));assert.equal(parseAuthoredUxml(h.text).native.segments[0].properties.neutralExchangeHold,'case metadata missing');
 });
+
+test('SK18 v2 tee arm physical metadata, branch section and exact legacy reopen; malformed v2 arm section rejected',async()=>{
+ const {authorWt01}=await import('./helpers/authorWt01.js'),{authoredUxmlGraph,AUTHORED_LEGACY_SCHEMA}=await import('../src/sketcher/adapters/exportAuthoredUxml.js'),{toUxmlXml}=await import('../src/core/pcd/pcdApi.js');
+ const s=authorWt01(2),x=exportAuthoredUxml(s,frame),tees=x.graph.components.filter(c=>c.type==='TEE');
+ assert.deepEqual(tees.map(c=>[c.derived.engineeringGeometry.branchOdMm,c.derived.engineeringGeometry.branchWallThicknessMm]),[[336.6,14.22],[228.6,12.04]]);
+ for(const c of tees)assert.deepEqual(Object.keys(c.derived.pipeToolsTeePortProperties).sort(),['BP','EP1','EP2']);
+ const legacy=toUxmlXml(authoredUxmlGraph(s,frame,{schema:AUTHORED_LEGACY_SCHEMA}));assert.deepEqual(prepareSourceImport('uxml',legacy).segments,JSON.parse(JSON.stringify(s.segments)));
+ const tampered=structuredClone(x.graph);tampered.components.find(c=>c.type==='TEE').derived.engineeringGeometry.branchOdMm=999;assert.throws(()=>parseAuthoredUxml(toUxmlXml(tampered)),/witness mismatch/);
+ const broken={...s,segments:s.segments.map(m=>m.id===s.segments.find(m=>m.properties?.cataloguePortRole==='branch').id?{...m,properties:{...m.properties,wall_mm:0,pipe:{...m.properties.pipe,wall_mm:0}}}:m)};assert.throws(()=>exportAuthoredUxml(broken,frame),/explicit reducing\/equal tee arm section/);
+});
