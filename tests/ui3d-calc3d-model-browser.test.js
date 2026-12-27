@@ -9,3 +9,16 @@ test('worst code stress identifies elbow node, preserves source ratio',()=>{cons
 test('running support load result is not published',()=>{const t=browserTree({...input,results:{supportLoads:{pending:true,supportReactions:[{}]}}});assert.equal(section(t,'results').rows.length,0);});
 test('case editor values carried unchanged',()=>{const t=browserTree({...input,caseRows:[{id:'OPE',loads:'Weight + pressure + temperature'}]});assert.equal(section(t,'cases').rows[0].id,'OPE');});
 test('deleted node is not listed',()=>{const n={...nodes};delete n.C;const t=browserTree({...input,nodes:n,segments:[segments[0]],elbowPlan:{arcs:[],sharp:[]}});assert.equal(section(t,'nodes').count,2);assert.equal(section(t,'supports').count,1);});
+test('source support family search remains visible without assigning a restraint',()=>{
+ const make=kind=>({pos:[0,0,0],type:'free',rawProperties:{sketcherSourceMeta:{sourceSupportEvidence:[{classification:{kind}}]}}});
+ const n={R:make('REST'),G:make('GUIDE'),L:make('LINESTOP'),U:make(null)};
+ const before=JSON.stringify(n),fixture={nodes:n,segments:[],verticalAxis:'Z',elbowPlan:{arcs:[],sharp:[]}};
+ for(const [name,id] of [['Rest','R'],['Guide','G'],['Line stop','L'],['Unclassified','U']]){
+  const t=browserTree({...fixture,query:name+' (source)'});assert.deepEqual(section(t,'nodes').rows.map(r=>r.id),[id]);assert.equal(section(t,'supports').count,0);
+ }
+ assert.equal(JSON.stringify(n),before);
+});
+test('pipe browser preserves named physical component kind',()=>{
+ const s={...segments[0],compType:'FLANGE'};
+ const t=browserTree({...input,segments:[s],elbowPlan:{arcs:[],sharp:[]}});assert.match(section(t,'pipes').rows[0].text,/FLANGE/);
+});

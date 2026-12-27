@@ -1,8 +1,10 @@
 import {test,expect} from '@playwright/test';
 import path from 'node:path';
 import {readFileSync} from 'node:fs';
-import {openApp,openSketcher} from './helpers/appNavigation.js';
+import {openApp,openSketcher,open3DAnalysis} from './helpers/appNavigation.js';
+import {chooseSolveMode} from './helpers/solveMode.js';
 import {enableE2EMode} from './helpers/sketcherActions.js';
+import {openToolGroup} from './calc3d-viewport-helpers.js';
 const readGraph=page=>page.evaluate(()=>{const s=window.__SIMPLIFIED_ANALYSIS_SKETCHER_STORE__.getState();return {nodes:s.nodes,segments:s.segments};});
 const readRevision=page=>page.evaluate(()=>window.__SIMPLIFIED_ANALYSIS_SKETCHER_STORE__.getState().modelRevision);
 const project=(page,point)=>page.evaluate(p=>window.__SKETCHER_PROJECT_POINT__(p),point);
@@ -64,6 +66,13 @@ test('MC02: 20 pointer edits and 100 native undo/redo cycles',async({page},testI
 });
 test('MC03: actual ASIM import edit analysis save reopen',async({page},testInfo)=>{
  test.setTimeout(600000);await setup(page);const errors=[];page.on('pageerror',e=>errors.push(e.message));
+ // MC03's original error/refusal contract is for the per-leg connected-route method.
+ // The inherited default Full analysis permits separate systems at the frame stage,
+ // so explicitly select Quick check on the empty Calc before transferring the model.
+ await open3DAnalysis(page);
+ await chooseSolveMode(page,'QUICK');
+ await expect(page.getByTestId('3d-simplified-calc-method')).toHaveValue('PER_LEG');
+ await openSketcher(page);
  await page.getByTestId('sketcher-source-import').setInputFiles(path.resolve('benchmarks/ATTRIBUTE-AML_ASIM-1835_managed_stage_enriched_stage.json'));
  await expect(page.getByTestId('sketcher-import-summary')).toContainText('4608 source records / 276 branches',{timeout:90000});
  const before=await readGraph(page);
@@ -80,11 +89,12 @@ test('MC03: actual ASIM import edit analysis save reopen',async({page},testInfo)
  await expect(page.getByTestId('3d-simplified-analysis-tab')).toBeVisible({timeout:120000});
  await expect(page.getByTestId('3d-sketcher-revision')).toContainText('Sketch revision '+revision+' · FULL_MODEL');
  await expect(page.getByTestId('3d-calc-import-preview')).toBeVisible();
- const viewport=page.getByTestId('3d-calc-viewport');
- await expect(viewport).toHaveAttribute('data-batched','true');
+ await expect(page.getByTestId('3d-simplified-calc-method')).toHaveValue('PER_LEG');
+ await expect(page.getByTestId('3d-calc-viewport')).toHaveAttribute('data-batched','true');
+ const viewport=page.getByTestId('3d-simplified-viewport');
  const modelBrowser=page.getByTestId('3d-simplified-model-browser');
- await expect(modelBrowser.getByRole('button',{name:'Nodes (3955)',exact:true})).toBeVisible();
- await expect(modelBrowser.getByRole('button',{name:'Pieces (3670)',exact:true})).toBeVisible();
+ await expect(modelBrowser.getByRole('button',{name:/Nodes \(3955\)$/})).toBeVisible();
+ await expect(modelBrowser.getByRole('button',{name:/Pipes \(3670\)$/})).toBeVisible();
  // Results live in the 3D Calc results drawer (#51; owner 2026-12-17: drawer only).
  const results=page.getByTestId('3d-simplified-results-drawer');
  await expect(results).toBeVisible();
@@ -94,12 +104,12 @@ test('MC03: actual ASIM import edit analysis save reopen',async({page},testInfo)
  await expect(checker).toBeVisible();
  const workspace=await page.getByTestId('3d-calc-workspace').boundingBox();
  const originalWindow=await checker.boundingBox();
- const resize=checker.getByTestId('3d-calc-error-check-resize');
+ const resize=checker.getByRole('button',{name:'Resize Engineering Error Check',exact:true});
  await dragFrom(page,resize,-100,-90);
  const resizedWindow=await checker.boundingBox();
  expect(resizedWindow.width).toBeLessThan(originalWindow.width-45);
  expect(resizedWindow.height).toBeLessThan(originalWindow.height-40);
- const move=checker.getByTestId('3d-calc-error-check-drag');
+ const move=checker.getByRole('button',{name:'Move Engineering Error Check',exact:true});
  const dx=resizedWindow.x-workspace.x>140?-120:120;
  const dy=resizedWindow.y-workspace.y>105?-80:80;
  await dragFrom(page,move,dx,dy);
@@ -152,6 +162,7 @@ test('MC03: actual ASIM import edit analysis save reopen',async({page},testInfo)
  await expect(flange).toContainText('FLANGE');
  await flange.click();
  await expect(flange).toHaveAttribute('aria-pressed','true');
+ await openToolGroup(page,'camera');
  await viewport.getByRole('button',{name:'Persp',exact:true}).click();
  await viewport.getByRole('button',{name:'Top',exact:true}).click();
  await viewport.getByRole('button',{name:'Ortho',exact:true}).click();
@@ -162,17 +173,20 @@ test('MC03: actual ASIM import edit analysis save reopen',async({page},testInfo)
  await geometryTable.getByRole('button',{name:'Next geometry page'}).click();
  await expect(geometryTable.getByText(/101–200 of /)).toBeVisible();
  await geometryTable.locator('summary').click();
- await viewport.getByRole('button',{name:'Marquee',exact:true}).click();
+ await openToolGroup(page,'camera');
+ await viewport.getByTestId('3d-simplified-tool-box-zoom').click();
  const canvasBounds=await viewport.locator('canvas').boundingBox();
  await page.mouse.move(canvasBounds.x+canvasBounds.width*0.3,canvasBounds.y+canvasBounds.height*0.3);
  await page.mouse.down();
  await page.mouse.move(canvasBounds.x+canvasBounds.width*0.7,canvasBounds.y+canvasBounds.height*0.7,{steps:4});
- const marquee=page.getByTestId('3d-calc-marquee-overlay');
+ const marquee=viewport.getByTestId('3d-calc-box-overlay');
  await expect(marquee).toBeVisible();
  await page.mouse.up();
  await expect(marquee).toBeHidden();
  await expect(page.getByText('Application panel error',{exact:true})).toHaveCount(0);
- await page.getByTestId('3d-simplified-analysis-tab').getByRole('button',{name:'Run',exact:true}).click();
+ const runButton=page.getByTestId('3d-simplified-run');
+ await expect(runButton).toContainText('Run');
+ await runButton.click();
  await expect(page.getByTestId('3d-calc-import-preview')).toBeHidden();
  const feedback=page.getByTestId('3d-calc-run-feedback');
  await expect(feedback).toContainText('No stress or support results',{timeout:30000});

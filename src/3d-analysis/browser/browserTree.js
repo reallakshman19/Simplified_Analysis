@@ -1,3 +1,6 @@
+import {uxmlSourceKinds} from '../../core/geometry/adapters/uxmlSupportEvidence.js';
+import {stagedSupportName} from '../../sketcher/adapters/stagedSupportRecognition.js';
+import {componentShape} from '../view/modelAppearance.js';
 import { supportKind,resolveRestraint,pipeAxesAt } from '../model/supportPresets.js';
 import { odMm,wallMm,norm,sub } from '../view/vectorMath.js';
 import {convertDisplay,isImperial} from '../advanced/units.js';
@@ -10,14 +13,19 @@ export function browserTree({nodes,segments,elbowPlan,results={},query='',vertic
   const incident=new Map();for(const s of segments)for(const id of [s.startNode,s.endNode]){if(!incident.has(id))incident.set(id,[]);incident.get(id).push(s);}
   for(const [id,n] of Object.entries(nodes)){
     const kind=supportKind(n.supportType||n.type);
-    by.nodes.push(row('node',id,`${n.label||id} · ${kind||n.type||'Node'}`,{nodeId:id}));
+    // Retain explicitly recognized source classes without assigning a solver restraint.
+    const staged=(n.rawProperties?.sketcherSourceMeta?.sourceSupportEvidence||[]).filter(e=>e.classification).map(e=>stagedSupportName(e.classification.kind));
+    const source=[...new Set([...staged,...uxmlSourceKinds(n.meta?.uxmlSupportRecords||n.rawProperties?.sketcherSourceMeta?.uxmlSupportRecords)])];
+    const name=n.label&&n.label!==id?`${id} · ${n.label}`:id;
+    const sourceLabel=source.length?` · ${source.join(' / ')} (source)${kind?` · ${kind} assigned`:''}`:` · ${kind||n.type||'Node'}`;
+    by.nodes.push(row('node',id,name+sourceLabel,{nodeId:id,searchText:source.map(v=>v+' (source)').join(' ')}));
     if(kind){const flags=resolveRestraint(kind,n.restraint,{verticalAxis,pipeAxes:pipeAxesAt(id,incident.get(id)??[],k=>nodes[k]?.pos)});const held=Object.keys(flags).filter(k=>flags[k]).map(k=>k.toUpperCase()).join(', ');
       const hanger=kind==='spring'&&n.springMount==='hanger';
       by.supports.push(row('support',id,`${hanger?n.supportTag||`SH-${id}`:n.label||id} · ${hanger?'Spring hanger':kind} · ${held||'free'}`,{nodeId:id,icon:hanger?'hanger':null}));}
   }
   for(const connection of connections){if(connection.kind!=='pump')continue;const nodeId=equipmentNodeId(connection,segments);if(nodes[nodeId])by.equipment.push(row('equipment',connection.id,`${connection.id} · ${nodes[nodeId].supportTag||nodeId}`,{nodeId,icon:'pump'}));}
   for(const s of segments){const a=nodes[s.startNode]?.pos,b=nodes[s.endNode]?.pos;const length=a&&b?norm(sub(b,a)):NaN,od=convertDisplay(odMm(s),'length',unitSystem),wall=convertDisplay(wallMm(s),'length',unitSystem),l=convertDisplay(length,'length',unitSystem);
-    const item=row('pipe',s.id,`${s.id} · ${s.startNode}→${s.endNode} · ${fmt(od.value)}×${fmt(wall.value,2)} ${od.unit} · ${fmt(isImperial(unitSystem)?l.value:length/1000,2)} ${isImperial(unitSystem)?l.unit:'m'}`,{segmentId:s.id,searchText:[s.nps,s.schedule,s.material,s.pipe?.material,s.pipe?.nps,s.pipe?.schedule].filter(Boolean).join(' ')});
+    const item=row('pipe',s.id,`${s.id} · ${s.startNode}→${s.endNode} · ${componentShape(s.compType)||'PIPE'} · ${fmt(od.value)}×${fmt(wall.value,2)} ${od.unit} · ${fmt(isImperial(unitSystem)?l.value:length/1000,2)} ${isImperial(unitSystem)?l.unit:'m'}`,{segmentId:s.id,searchText:[s.nps,s.schedule,s.material,s.pipe?.material,s.pipe?.nps,s.pipe?.schedule].filter(Boolean).join(' ')});
     by.pipes.push(item);if(['TEE','VALVE','FLANGE','REDUCER'].includes(s.compType))by.fittings.push({...item,kind:'fitting',text:`${s.compType} · ${item.text}`});}
   for(const a of elbowPlan.arcs)by.elbows.push(row('elbow',a.corner,`${a.corner} · R ${fmt(convertDisplay(a.R_mm,'length',unitSystem).value,isImperial(unitSystem)?2:0)} ${convertDisplay(a.R_mm,'length',unitSystem).unit} · ${fmt(a.angleRad*180/Math.PI,0)}°${a.solverReason?' · display only':''}`,{nodeId:a.corner}));
   for(const a of elbowPlan.sharp)by.elbows.push(row('elbow',a.corner,`${a.corner} · sharp (${a.reason})`,{nodeId:a.corner}));

@@ -76,6 +76,25 @@ test('two member-bearing systems and an isolated node get different findings', (
   assert.deepEqual(groupsFor(result, 'UNRESTRAINED_SYSTEM')[0].findings.map(finding => finding.location), [{ kind: 'segment', id: 'DE' }]);
 });
 
+
+test('disconnected system severity explicitly follows the selected calculation method', () => {
+  const state=model();
+  state.nodes.D={pos:[0,5080,0],type:'free'};
+  state.nodes.E={pos:[2540,5080,0],type:'free'};
+  state.segments.push(pipe('DE','D','E'));
+  const quick=buildErrorCheck(state);
+  const full=buildErrorCheck({...state,calcMethod:'CODE_PCD',supportLoadMethod:'LOAD_CASES_PCD'});
+  const [q]=groupsFor(quick,'DISCONNECTED_RUNS');
+  const [f]=groupsFor(full,'DISCONNECTED_RUNS');
+  assert.equal(q.level,'error');
+  assert.equal(f.level,'warning');
+  assert.equal(q.findings.length,2);
+  assert.equal(f.findings.length,2);
+  assert.deepEqual(q.findings.map(x=>x.evidence),f.findings.map(x=>x.evidence));
+  assert.ok(f.findings.every(x=>x.message.includes('per-leg screen needs a single system')));
+  assert.equal(groupsFor(full,'UNRESTRAINED_SYSTEM')[0].level,'error');
+});
+
 test('unrestrained geometry is a warning for the screen and an error for a stiffness frame', () => {
   const state = model();
   state.nodes.A.type = 'free';

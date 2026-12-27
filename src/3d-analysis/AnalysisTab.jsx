@@ -707,7 +707,7 @@ export const AnalysisTab = () => {
         <button type="button" className="ws-btn ws-btn-sm" onClick={openOriginalCalculation}>Open legacy calculation</button>
         <button type="button" className="ws-btn ws-btn-sm" onClick={() => downloadTextFile('original-pipe-solver-project.json', `${JSON.stringify(compatibility.project, null, 2)}\n`, 'application/json')}>Export original project</button>
       </section>}
-      <div ref={workspaceRef} inert={legacyPreview} className="flex-1 min-h-0 flex flex-row overflow-hidden relative">
+      <div ref={workspaceRef} data-testid="3d-calc-workspace" inert={legacyPreview} className="flex-1 min-h-0 flex flex-row overflow-hidden relative">
         <ModelBrowser onResultNavigate={navigateResult} onEquipment={openEquipment} dock={{collapsed:layout.leftCollapsed,width:layout.left,setCollapsed:closed=>{setBrowserClosed(closed);if(!closed)setDockPriority('left');},setWidth:v=>{setDockPriority('left');setBrowserWidth(typeof v==='function'?v(layout.left):v);}}} findings={findings} supportLoads={browserSupportLoads} onNavigate={() => scrollToSection(propertiesRef)}/>
         <div className="flex-1 min-w-0 min-h-0 flex flex-col overflow-hidden">
           <AnalysisCanvas onProperties={() => scrollToSection(propertiesRef)} onEquipment={openEquipment} onLoadResult={locateLoad} onRigids={showRigids}

@@ -1,8 +1,8 @@
 import {makeNativeSketch,validateNativeSketch} from './nativeSketchFile.js';
 export const RECOVERY_KEY='sa-sketcher-recovery-v1';
-export function saveRecovery(storage,state,frame,now=new Date().toISOString()){
+export function saveRecovery(storage,state,frame,now=null){
  const document=makeNativeSketch(state,frame);validateNativeSketch(document);
- const envelope={schema:'sa-sketcher-recovery/v1',savedAt:now,document};
+ const envelope={schema:'sa-sketcher-recovery/v1',savedAt:now??('model-revision-'+(state.modelRevision??0)),document};
  // LocalStorage setItem is one atomic replacement; if quota/write fails old checkpoint remains.
  storage.setItem(RECOVERY_KEY,JSON.stringify(envelope));return envelope;
 }
