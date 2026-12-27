@@ -64,6 +64,7 @@ import { ElementInput } from './professional/ElementInput.jsx';
 import { MeasurementPanel } from './advanced/MeasurementPanel.jsx';
 import { ComparePanel } from './advanced/ComparePanel.jsx';
 import { PtsDynamicDiagnosticPanel } from './advanced/PtsDynamicDiagnosticPanel.jsx';
+import {PtsExactSourceWeightPanel} from './PtsExactSourceWeightPanel.jsx';
 import { PtsLoadCaseDiagnosticPanel } from './advanced/PtsLoadCaseDiagnosticPanel.jsx';
 import { PcfExportButton } from './advanced/PcfExportButton.jsx';
 import { AnalysisCanvas } from './AnalysisCanvas';
@@ -804,6 +805,7 @@ export const AnalysisTab = () => {
                   ['Physical fitting diagnostic', event => openFloating(event, 'pts-physical-components')],
                   ['Dynamic diagnostic', event => openFloating(event, 'pts-dynamic')],
                   ['Named-case diagnostic', event => openFloating(event, 'pts-named-cases')],
+                  ['Exact source weight diagnostic', event => openFloating(event, 'pts-exact-source-weight')],
                 ].map(([label, activate]) => {
                   const active = label === 'Rigids' ? rigidsOpen
                     : label === 'Properties' && (selectedSegmentIds.size > 0 || Boolean(selectedNodeId));
@@ -904,6 +906,9 @@ export const AnalysisTab = () => {
         <FloatingWindow workspace={workspaceRef} open={floating === 'pts-named-cases'} onClose={closeFloating}
           id="calc3d-pts-named-cases" title="PTS named-case diagnostic" closeLabel="Close named-case diagnostic" width={660} height={690}>
           {floating==='pts-named-cases'&&<PtsLoadCaseDiagnosticPanel/>}
+        </FloatingWindow>
+        <FloatingWindow workspace={workspaceRef} open={floating === 'pts-exact-source-weight'} onClose={closeFloating} id="calc3d-pts-exact-source-weight" title="PTS exact source weight diagnostic" closeLabel="Close source weight diagnostic" width={600} height={650}>
+          {floating==='pts-exact-source-weight'&&<PtsExactSourceWeightPanel/>}
         </FloatingWindow>
         <FloatingWindow workspace={workspaceRef} open={floating === 'pts-physical-components'} onClose={closeFloating}
           id="calc3d-pts-physical-components" title="PTS physical fitting diagnostic" closeLabel="Close physical fitting diagnostic" width={650} height={700}>
