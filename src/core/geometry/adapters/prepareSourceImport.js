@@ -1,3 +1,4 @@
+import {isPtsNativeProject,readPtsNativeProject} from './uxmlPtsNativeProject.js';
 import {legacyCiiGeometry,isLegacyMarker} from './legacyCiiGeometry.js';
 import {parseAuthoredUxml} from '../../../sketcher/adapters/exportAuthoredUxml.js';
 import { reconciliationNote } from './accdbNodeCoordinates.js';
@@ -74,6 +75,7 @@ function prepareNativeSource(format,payload,verticalAxis){
   if(format==='uxml'){
     const clean=payload.replace(/^\uFEFF/,'').replace(/^\s*<\?xml[^>]*\?>\s*/i,'').trim();
     const graph=fromUxmlXml(clean);
+    if(isPtsNativeProject(graph))return finish(format,readPtsNativeProject(graph,payload));
     const legacy=legacyCiiGeometry(graph),result=legacy??uxmlToCanonical(payload,{verticalAxis,graph});
     const legacyCiiUnrepresented=legacy?[]:graph.components.filter(isLegacyMarker).map(c=>c.id);
     const sketch=canonicalGeometryToSketcher(result.geometry);
