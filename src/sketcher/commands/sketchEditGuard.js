@@ -1,6 +1,6 @@
 // Guard both the store's own setter and public setState: the Sketcher has
 // command closures AND panels that apply pure transaction patches directly.
-const protectedKeys=new Set(['nodes','segments','sourceModel','designTemperature','history','historyLimit','defaultMaterial','pipeDataSource','materialDataSource','projectUnitSystem','routeBore','routeElbowChoice']);
+const protectedKeys=new Set(['nodes','segments','sourceModel','sketchCaseProfile','designTemperature','history','historyLimit','defaultMaterial','pipeDataSource','materialDataSource','projectUnitSystem','routeBore','routeElbowChoice']);
 export function canApplySketchPatch(state,patch,replace=false){
  if(state?.interactionMode!=='view')return true;
  if(replace||!patch||typeof patch!=='object')return false;

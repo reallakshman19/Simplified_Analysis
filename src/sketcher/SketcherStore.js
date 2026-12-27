@@ -31,8 +31,8 @@ function sketchSettings({ workingPlane, workingElevation, designTemperature }) {
   return { workingPlane, workingElevation, designTemperature };
 }
 
-function sketchGraph({ nodes, segments, sourceModel }) {
-  return { nodes, segments, sourceModel: sourceModel ?? null };
+function sketchGraph({ nodes, segments, sourceModel, sketchCaseProfile }) {
+  return { nodes, segments, sourceModel: sourceModel ?? null, ...(sketchCaseProfile!==undefined?{sketchCaseProfile}: {}) };
 }
 
 const SKETCH_MATERIAL_MAP = Object.freeze({
@@ -81,6 +81,7 @@ export const useSketchStore = create(withSketchEditGuard((set, get) => ({
   nodes: {},
   segments: [],
   sourceModel: null,
+  sketchCaseProfile:null,
   modelRevision: 0,
   routeElbowChoice:null,
   setRouteElbowChoice:choice=>{if(!requireSketchEdit(get()))return false;return set({routeElbowChoice:choice??null});},
@@ -211,7 +212,7 @@ export const useSketchStore = create(withSketchEditGuard((set, get) => ({
       set({
           nodes: result.nodes || {},
           segments: result.segments || [],
-          sourceModel:null,
+          sourceModel:null,sketchCaseProfile:null,
           importWarnings: (result.diagnostics || []).map((item) => item.message || String(item)),
           lastImportDiagnostics: result.diagnostics || [],
           lastImportLossContract: result.lossContract || [],
@@ -228,7 +229,7 @@ export const useSketchStore = create(withSketchEditGuard((set, get) => ({
     if(!requireSketchEdit(get()))return false;
       get().saveSnapshot();
       const { nodes, segments, warnings } = canonicalGeometryToSketcher(geometry);
-      set({ nodes, segments, sourceModel:null, selectedNodeId: null, selectedSegmentId: null, selectedItems: {nodes: [], segments: []}, importWarnings: warnings || [], ...(Number.isFinite(geometry?.summary?.designTemperature_F) ? { designTemperature: geometry.summary.designTemperature_F } : {}) });
+      set({ nodes, segments, sourceModel:null,sketchCaseProfile:null, selectedNodeId: null, selectedSegmentId: null, selectedItems: {nodes: [], segments: []}, importWarnings: warnings || [], ...(Number.isFinite(geometry?.summary?.designTemperature_F) ? { designTemperature: geometry.summary.designTemperature_F } : {}) });
       get().triggerAutoCenter();
   },
 
@@ -308,7 +309,7 @@ export const useSketchStore = create(withSketchEditGuard((set, get) => ({
   clearSketch: () => {
     if(!requireSketchEdit(get()))return false;
       get().saveSnapshot();
-      set({ nodes: {}, segments: [],sourceModel:null,draftingState:{isDrawing:false,startNodeId:null,currentPos:null} });
+      set({ nodes: {}, segments: [],sourceModel:null,sketchCaseProfile:null,draftingState:{isDrawing:false,startNodeId:null,currentPos:null} });
   },
 
   ...createNativeFileActions(set,get,{cloneJson,sketchSettings}),
@@ -365,7 +366,9 @@ export const useSketchStore = create(withSketchEditGuard((set, get) => ({
 
   exportToPCFXObject: () => {
     const state = get();
-    return exportSketchGraphToPCFX({ nodes: state.nodes, segments: state.segments, sketchSettings: sketchSettings(state) });
+    const pcfx=exportSketchGraphToPCFX({ nodes: state.nodes, segments: state.segments, sketchSettings: sketchSettings(state) });
+    if(state.sketchCaseProfile){const loss={code:'SKETCHER_CASE_PROFILE_NOT_EXCHANGED',severity:'warn',message:'PCFX does not carry reviewed Sketcher case settings; use native Sketcher Save or authored UXML metadata.'};pcfx.lossContract.push(loss);pcfx.diagnostics.push(loss);}
+    return pcfx;
   },
 
   exportToPCFXFile: () => {
@@ -395,8 +398,8 @@ export const useSketchStore = create(withSketchEditGuard((set, get) => ({
       ...result.sketchSettings,
       nodes: result.nodes,
       segments: result.segments,
-      sourceModel:null,
-      history: { past: appendHistory(state.history.past,{...cloneJson({nodes:state.nodes,segments:state.segments,sketchSettings:sketchSettings(state)}),sourceModel:state.sourceModel},state.historyLimit), future: [] },
+      sourceModel:null,sketchCaseProfile:null,
+      history: { past: appendHistory(state.history.past,{...cloneJson({nodes:state.nodes,segments:state.segments,sketchSettings:sketchSettings(state)}),sourceModel:state.sourceModel,sketchCaseProfile:state.sketchCaseProfile},state.historyLimit), future: [] },
       selectedNodeId: null,
       selectedSegmentId: null,
       selectedItems: { nodes: [], segments: [] },
@@ -461,7 +464,7 @@ useSketchStore.subscribe((state, previous) => {
   const rules=state.sourceModel?.supportMapping?.rules;
   if(state.sourceModel!==previous.sourceModel&&Array.isArray(rules))useAppStore.getState().setSupportRules(rules);
   if(state.transformPreview&&(state.nodes!==previous.nodes||state.segments!==previous.segments||state.selectedItems!==previous.selectedItems||state.selectedNodeId!==previous.selectedNodeId||state.selectedSegmentId!==previous.selectedSegmentId||state.activeTool!==previous.activeTool))useSketchStore.setState({transformPreview:null});
-  if (state.nodes === previous.nodes && state.segments === previous.segments && state.designTemperature === previous.designTemperature && state.sourceModel===previous.sourceModel) return;
+  if (state.nodes === previous.nodes && state.segments === previous.segments && state.designTemperature === previous.designTemperature && state.sourceModel===previous.sourceModel && state.sketchCaseProfile===previous.sketchCaseProfile) return;
   useSketchStore.setState({modelRevision:(state.modelRevision??0)+1,repairPreview:null,selectedStation:null});
   const app = useAppStore.getState();
   if(app.activeReportContext?.moduleId!=='3d-guided-cantilever')app.markResultsStale();

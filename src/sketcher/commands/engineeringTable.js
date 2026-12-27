@@ -1,3 +1,4 @@
+import {buildSupportReview} from './supportMapper.js';
 import {analysisProperties} from '../adapters/analysisProperties.js';
 import {physicalMemberLength} from '../adapters/physicalMemberLength.js';
 import {resolvePipeDimensions} from '../../core/geometry/pipeSchedules.js';
@@ -10,12 +11,21 @@ const line=s=>String(s.properties?.lineId??s.properties?.lineName??s.properties?
 const fields={temperature_C:['operating','designTemperature_C'],pressure_barg:['operating','designPressure_barg'],fluidDensity_kg_m3:['contents','fluidDensity_kg_m3'],insulation_mm:['insulation','thickness_mm'],insulationDensity_kg_m3:['insulation','density_kg_m3'],material:['pipe','material'],materialDensity_kg_m3:['pipe','materialDensity_kg_m3'],schedule:['pipe','schedule']};
 export const ENGINEERING_FIELDS=Object.keys(fields);
 function read(p,k){const [group,key]=fields[k],a=analysisProperties(p);const aliases={temperature_C:'designTemperature_C',pressure_barg:'designPressure_barg',insulation_mm:'insulationThickness_mm',schedule:'schedule'};return p[group]?.[key]??a[aliases[k]??k]??p[key]??null;}
+export function effectiveProcess(m,profile){
+ const source=m.properties?.sourceProcess;
+ if(!profile)return {temperature_C:null,pressure_barg:null,basis:'Unbound · Calc settings not authored'};
+ if(!profile.useMemberProcess)return {temperature_C:profile.operating_C,pressure_barg:profile.pressure_barg,basis:'Global OPE · working member T/P not used'};
+ if(source?.format!=='UXML'||!Number.isFinite(source.temperature_C)||source.temperature_C<=-273.15||!Number.isFinite(source.pressure_MPa)||source.pressure_MPa<0)return {temperature_C:null,pressure_barg:null,basis:'HOLD · missing qualified UXML T/P'};
+ return {temperature_C:source.temperature_C,pressure_barg:source.pressure_MPa*10,basis:'PCD source member · other methods global'};
+}
 export function engineeringRows(s,kind='members'){
- if(kind==='members')return s.segments.map(m=>({id:m.id,kind:'member',line:line(m),type:m.properties?.type??m.type,ports:[m.startNode,m.endNode],length:physicalMemberLength(m,s.nodes),sourceOwned:sourceOwned(m),fields:Object.fromEntries(ENGINEERING_FIELDS.map(k=>[k,read(m.properties??{},k)])),sourceProcess:fileProcessValues(m)}));
+ if(kind==='cases/settings')return [];
+ if(kind==='members')return s.segments.map(m=>({id:m.id,kind:'member',line:line(m),type:m.properties?.type??m.type,ports:[m.startNode,m.endNode],length:physicalMemberLength(m,s.nodes),sourceOwned:sourceOwned(m),fields:Object.fromEntries(ENGINEERING_FIELDS.map(k=>[k,read(m.properties??{},k)])),sourceProcess:fileProcessValues(m),effective:effectiveProcess(m,s.sketchCaseProfile),section:[m.properties?.pipe?.dn_mm??m.properties?.dn_mm??m.properties?.bore??null,m.properties?.pipe?.od_mm??m.properties?.od_mm??null,m.properties?.pipe?.wall_mm??m.properties?.wall_mm??null,read(m.properties??{},'schedule'),read(m.properties??{},'material')]}));
  if(kind==='nodes'||kind==='supports')return Object.entries(s.nodes).filter(([,n])=>kind==='nodes'||n.meta?.authoredSupport||n.supportType&&n.supportType!=='free'||['anchor','rest','support','guide','spring'].includes(n.type)||n.meta?.sourceSupportRecords?.length||n.meta?.uxmlSupportRecords?.length).map(([id,n])=>({id,kind:'node',type:n.supportType??n.type,position:n.pos,tag:n.supportTag,sourceRecords:n.meta?.sourceSupportRecords??n.meta?.uxmlSupportRecords?.map(r=>r.componentId),law:n.meta?.authoredSupport?.status}));
+ if(kind==='support review')return buildSupportReview(s,s.verticalAxis??'Z').map(r=>({id:r.key,kind:'support review',type:r.kind??'Unknown',tag:r.label,line:r.recordId,ports:r.nodeId?[r.nodeId]:[],status:r.stale?'STALE':r.decision?.action??r.location,sourceOwned:true,review:r}));
  if(kind==='source')return (s.sourceModel?.records??[]).map(r=>({id:r.id,kind:'source',type:r.type,line:r.branchId,sourceUid:r.sourceUid,ports:r.entityIds??[],status:r.attachmentStatus??r.status}));
- const groups=new Map();for(const m of s.segments){const id=line(m);if(!groups.has(id))groups.set(id,[]);groups.get(id).push(m.id);}
- return [...groups].map(([id,members])=>({id,kind:'line',members,count:members.length}));
+ const groups=new Map();for(const m of s.segments){const id=kind==='sections'?JSON.stringify([m.properties?.pipe?.dn_mm??m.properties?.dn_mm??m.properties?.bore??null,m.properties?.pipe?.od_mm??m.properties?.od_mm??null,m.properties?.pipe?.wall_mm??m.properties?.wall_mm??null,read(m.properties??{},'schedule'),read(m.properties??{},'material')]):line(m);if(!groups.has(id))groups.set(id,[]);groups.get(id).push(m.id);}
+ return [...groups].map(([id,members])=>({id,kind:kind==='sections'?'section':'line',members,count:members.length}));
 }
 function clean(k,v){
  if(blank(v)||typeof v==='string'&&!v.trim())return null;

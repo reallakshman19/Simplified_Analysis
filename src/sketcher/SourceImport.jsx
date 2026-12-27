@@ -53,6 +53,7 @@ export function SourceImport({readOnly=false}){
       supportDecisionsNotWritten:decisions};
     let report;
     try{
+      if(useSketchStore.getState().sketchCaseProfile)throw Error('Reviewed case settings cannot be encoded in edited-source UXML. Use Sketcher Save.');
       const {text, ...changes}=exportEditedUxml({sourceModel,nodes,segments});
       report={...context,status:'ready',...changes};
       if(createFile)downloadTextFile('sketcher-edited.uxml',text,'application/xml');
