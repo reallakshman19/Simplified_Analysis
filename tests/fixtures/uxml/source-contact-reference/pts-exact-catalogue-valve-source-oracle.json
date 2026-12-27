@@ -1,0 +1,208 @@
+{
+  "sourceRepoPin": "622edddc88d560f0228f4f19c3757c55ec352f67",
+  "sourceSha256": "cfda8acde2ad71e987a59af1fb528032595eb41045fa7ea2c46f5e82c8e36234",
+  "status": "CALCULATED",
+  "massKg": 52.32833603219382,
+  "nodes": [
+    {
+      "pointMm": [
+        0,
+        0,
+        0
+      ],
+      "displacement": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "reaction": [
+        0,
+        0,
+        513.165676550113,
+        0,
+        -513165.6765501125,
+        0
+      ],
+      "fixed": [
+        "x",
+        "y",
+        "z",
+        "rx",
+        "ry",
+        "rz"
+      ],
+      "auxiliarySupport": null,
+      "springs": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "contacts": []
+    },
+    {
+      "pointMm": [
+        850,
+        0,
+        0
+      ],
+      "displacement": [
+        0,
+        0,
+        -0.22256999283693574,
+        0,
+        0.00043595353018966744,
+        0
+      ],
+      "reaction": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "fixed": [],
+      "auxiliarySupport": null,
+      "springs": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "contacts": []
+    },
+    {
+      "pointMm": [
+        1150,
+        0,
+        0
+      ],
+      "displacement": [
+        0,
+        0,
+        -0.353356051893836,
+        0,
+        0.00043595353018966744,
+        0
+      ],
+      "reaction": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "fixed": [],
+      "auxiliarySupport": null,
+      "springs": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "contacts": []
+    },
+    {
+      "pointMm": [
+        2000,
+        0,
+        0
+      ],
+      "displacement": [
+        0,
+        0,
+        -0.7407157376817651,
+        0,
+        0.0004623051931335289,
+        0
+      ],
+      "reaction": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "fixed": [],
+      "auxiliarySupport": null,
+      "springs": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "contacts": []
+    }
+  ],
+  "rigid": {
+    "inputBasis": {
+      "density": {
+        "value": 7850,
+        "basis": "MEMBER"
+      },
+      "fluid": {
+        "value": 0,
+        "basis": "MEMBER"
+      },
+      "thickness": {
+        "value": 0,
+        "basis": "MEMBER"
+      },
+      "insulation": {
+        "value": 0,
+        "basis": "MEMBER"
+      }
+    },
+    "inputIssues": [],
+    "fluidBasis": "KNOWN_ZERO",
+    "totalKg": 25,
+    "steelKg": 25,
+    "fluidKg": 0,
+    "insKg": 0,
+    "generatedRigidArm": false,
+    "centerMm": [
+      1000,
+      0,
+      0
+    ],
+    "force": [
+      0,
+      0,
+      -245.16625
+    ],
+    "moment": [
+      0,
+      -36774.9375,
+      0
+    ],
+    "basis": "USER_OVERRIDE",
+    "source": null,
+    "sourceRow": null,
+    "weightKey": null,
+    "catalogRowId": "VALVE4-M25",
+    "warnings": [
+      "S2: COG assumed on centreline at configurable fraction 0.5."
+    ]
+  },
+  "warnings": [
+    "Linear elastic 3D Euler-Bernoulli members; contact/friction is quasi-static (single increment or explicitly selected load path); no piping code stress checks.",
+    "S1: Repository material transcription used only for screening; null cells and out-of-range values remain unavailable; code edition/source reconciliation outstanding.",
+    "S2: COG assumed on centreline at configurable fraction 0.5.",
+    "S3: Repository material transcription used only for screening; null cells and out-of-range values remain unavailable; code edition/source reconciliation outstanding.",
+    "S2: Local fitting stress factors unavailable; nominal section stress only, not a code fitting assessment."
+  ]
+}

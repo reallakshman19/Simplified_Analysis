@@ -14,3 +14,20 @@ test('original PTS custom rigid exact 40 kg once, equal end rotations and centre
 test('source custom rigid missing body, duplicate dry mass, length conflict, nonempty contents, pressure or insulation are held',async()=>{
  for(const [edit,issue] of [[c=>delete c.rawAttributes['PIPETOOLS-COMPONENT-MASS-KG'],/manual dry mass/],[c=>c.rawAttributes['DRY-MASS-KG']=40,/manual dry mass/],[c=>c.rawAttributes['PIPETOOLS-INSTALLED-LENGTH-MM']=251,/installed length/],[c=>c.rawAttributes['FLUID-DENSITY-KG-M3']=1000,/explicit empty/],[c=>c.rawAttributes['PRESSURE-1']=500,/zero-pressure/],[c=>c.rawAttributes['INSULATION-THICKNESS']=20,/explicit empty/]]){const g=fromUxmlXml(raw),c=g.components.find(x=>x.type==='RIGID');edit(c);const {r}=await setup(toUxmlXml(g));assert.notEqual(r.status,'CALCULATED');assert.equal(r.cases.length,0);assert.match(r.message,issue);}
 });
+
+test('original PTS catalogue valve and flange exact dry weight instead of native default body/bolt weight; source gravity and all DOFs match',async()=>{
+ const {build3DSimplifiedModelContract}=await import('../src/3d-analysis/model/3dSimplifiedModelContract.js'),{applyWeightDefaults}=await import('../src/3d-analysis/solvers/weightDefaults.js');
+ for(const [type,len,mass] of [['valve',300,25],['flange',100,10]]){
+  const file=root+'pts-exact-catalogue-'+type,data=fs.readFileSync(file+'.uxml','utf8'),ref=JSON.parse(fs.readFileSync(file+'-source-oracle.json','utf8'));assert.equal(createHash('sha256').update(data).digest('hex'),ref.sourceSha256);
+  const {s,r}=await setup(data);assert.equal(r.status,ref.status);assert.equal(r.status,'CALCULATED');const q=r.memberProcess.sourcePtsRigids[0],c=r.cases.find(c=>c.id==='SUS');assert.equal(q.type,type.toUpperCase());assert.equal(q.dryMass_kg,mass);assert.equal(q.catalogueId,type.toUpperCase()+'4-M'+mass);assert.equal(q.length_mm,len);assert.deepEqual(q.assumedCenterMm,[1000,0,0]);
+  const pipe=Math.PI/4*(114.3**2-102.26**2)*(2000-len)*7850*1e-9,total=pipe+mass;near(ref.massKg,total);near(c.rows[0].F_N.Z,total*9.80665);near(c.rows[0].M_Nm.Y,-total*9.80665);near(s.supportLoads.summary.knownPhysicalGravityImbalance_N,0);assert.equal(s.supportLoads.summary.physicalGravityBasis,'CHECKED_PHYSICAL_SOURCE_MEMBER_MASSES');assert.ok(!s.supportLoads.defaultsUsed.some(x=>x.segmentId==='S2'));
+  for(const [id,n] of Object.entries(s.nodes)){const u=c.nodeDisplacements[id],v=ref.nodes.find(v=>v.pointMm.every((x,i)=>Math.abs(x-n.pos[i])<1e-6));assert.ok(v);['dx_mm','dy_mm','dz_mm','rx_rad','ry_rad','rz_rad'].forEach((k,i)=>near(u[k],v.displacement[i]));}
+  assert.equal(r.code[0].maxRatio,null);assert.deepEqual(r.code[0].excludedComponents,['S2']);
+  const m=build3DSimplifiedModelContract({...s}),legacy=applyWeightDefaults(m,s.weightDefaults),reviewed=applyWeightDefaults(m,{...s.weightDefaults,respectPtsSourceBodies:true});assert.ok(legacy.defaultsUsed.some(x=>x.segmentId==='S2'&&/weight/i.test(x.field)));assert.ok(!reviewed.defaultsUsed.some(x=>x.segmentId==='S2'));assert.equal(reviewed.model.segments.find(x=>x.id==='S2').component.componentWeight_kg,null);
+ }
+});
+test('missing original catalogue body or catalogue ID and terminal blind flange are held, not substituted by fallback mass',async()=>{
+ for(const [type,edit] of [['valve',c=>delete c.rawAttributes['PIPETOOLS-COMPONENT-MASS-KG']],['valve',c=>delete c.rawAttributes['CATALOGUE-RECORD-ID']],['flange',c=>c.normalized.subtype='BLIND']]){
+  const g=fromUxmlXml(fs.readFileSync(root+'pts-exact-catalogue-'+type+'.uxml','utf8')),c=g.components.find(c=>c.type===type.toUpperCase());edit(c);const {s,r}=await setup(toUxmlXml(g));assert.notEqual(r.status,'CALCULATED');assert.equal(r.cases.length,0);assert.match(r.message,/inline catalogue valve\/flange/);assert.ok(!s.supportLoads.defaultsUsed.some(x=>x.segmentId==='S2'));
+ }
+});

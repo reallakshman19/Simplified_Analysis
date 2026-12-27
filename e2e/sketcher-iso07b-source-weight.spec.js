@@ -124,3 +124,16 @@ test('original PTS custom rigid exact link with declared mass, assumed midpoint 
  await expect.poll(async()=> (await result())?.memberProcess?.solverKnownGravityWeight_N,{timeout:30000}).toBeCloseTo(668.1477626251167,5);
  const r=await result(),q=r.memberProcess.sourcePtsRigids[0],c=r.cases.find(c=>c.id==='SUS');expect(q.dryMass_kg).toBe(40);expect(q.assumedCenterMm).toEqual([1000,0,0]);expect(c.nodeDisplacements[q.startNodeId].ry_rad).toBeCloseTo(c.nodeDisplacements[q.endNodeId].ry_rad,9);expect(r.code[0].excludedComponents).toContain('S2');expect(r.code[0].maxRatio).toBeNull();
 });
+
+for(const [type,mass,W] of [['valve',25,513.165676550113],['flange',10,397.5952708501269]])test('original PTS catalogue '+type+' dry body overrides no source values and suppresses default body/bolt guess',async({page})=>{
+ test.setTimeout(120000);await page.setViewportSize({width:1440,height:900});await enableE2EMode(page);await openApp(page);await openSketcher(page);
+ const commands=page.getByRole('button',{name:'Commands',exact:true});if(await commands.getAttribute('aria-pressed')!=='true')await commands.click();
+ await page.getByTestId('sketcher-source-import').setInputFiles('tests/fixtures/uxml/source-contact-reference/pts-exact-catalogue-'+type+'.uxml');await expect(page.getByTestId('sketcher-view-hud')).toContainText('4 nodes / 3 segments',{timeout:60000});
+ await page.getByTestId('sketcher-push-to-3d-simplified').click();await expect(page.getByTestId('3d-simplified-analysis-tab')).toBeVisible();
+ await expect.poll(()=>page.evaluate(()=>window.useAppStore.getState().activeReportContext?.result?.supportLoads?.loadCases?.status),{timeout:30000}).toBe('CALCULATED');
+ const install=page.getByTestId('3d-simplified-case-install');if(!await install.isVisible())await page.getByTestId('3d-simplified-params-toggle').click();
+ await page.getByTestId('3d-simplified-case-install-unit').selectOption('C');await install.fill('20');await page.getByTestId('3d-calc-source-member-process').check();
+ const result=()=>page.evaluate(()=>window.useAppStore.getState().activeReportContext?.result?.supportLoads?.loadCases);
+ await expect.poll(async()=> (await result())?.memberProcess?.solverKnownGravityWeight_N,{timeout:30000}).toBeCloseTo(W,5);
+ const r=await result(),q=r.memberProcess.sourcePtsRigids[0];expect(q.dryMass_kg).toBe(mass);expect(q.catalogueId).toBe(type.toUpperCase()+'4-M'+mass);expect(r.code[0].excludedComponents).toContain('S2');expect(r.code[0].maxRatio).toBeNull();
+});

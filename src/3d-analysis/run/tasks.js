@@ -82,7 +82,7 @@ export const TASKS = Object.freeze({
       const rawLoads = withWeightDefaults((m, verticalAxis) => {
         weightedModel = m;
         return solveLoadCaseSupportLoads(m, { verticalAxis, cases });
-      }, model, options);
+      }, model, {...options,respectPtsSourceBodies:cases.useMemberProcess===true});
       const { equipmentLoads, ...loadCases } = rawLoads.loadCases;
       const loads = equipmentLoads ? { ...rawLoads, loadCases, equipmentLoads } : rawLoads;
       if (!options.flange) return loads;
@@ -100,14 +100,14 @@ export const TASKS = Object.freeze({
     const [{ withWeightDefaults }, { solveLoadCaseSupportLoads }] = await Promise.all([
       import('../solvers/supportLoadMethods.js'), import('../solvers/loadCaseSupportLoads.js'),
     ]);
-    return ({ model, options }) => withWeightDefaults((m, verticalAxis) => solveLoadCaseSupportLoads(m, { verticalAxis, cases: options.cases, solver: 'FLEXIBILITY' }), model, options);
+    return ({ model, options }) => withWeightDefaults((m, verticalAxis) => solveLoadCaseSupportLoads(m, { verticalAxis, cases: options.cases, solver: 'FLEXIBILITY' }), model, {...options,respectPtsSourceBodies:options.cases?.useMemberProcess===true});
   },
   // Nozzle loads from Flexibility (PCD) OPE, step S7 (no consistency run: loads only).
   'pcd-flex-nozzle-loads': async () => {
     const [{ applyWeightDefaults }, { solvePcdFlexibility }] = await Promise.all([
       import('../solvers/weightDefaults.js'), import('../solvers/pcdFlexibility.js'),
     ]);
-    return ({ model, options: { weightDefaults, ...options } }) => solvePcdFlexibility(weightDefaults?.enabled ? applyWeightDefaults(model, weightDefaults).model : model, { ...options, occasional: null, compare: false });
+    return ({ model, options: { weightDefaults, ...options } }) => solvePcdFlexibility(weightDefaults?.enabled ? applyWeightDefaults(model, {...weightDefaults,respectPtsSourceBodies:options.useMemberProcess===true}).model : model, { ...options, occasional: null, compare: false });
   },
   // Flange check, step S8a: forces from the chosen PCD solver, G and rating from PCD's rows.
   'pcd-flange-check': async () => {
@@ -128,7 +128,7 @@ export const TASKS = Object.freeze({
     const [{ applyWeightDefaults }, { solvePcdLoadCases }] = await Promise.all([
       import('../solvers/weightDefaults.js'), import('../solvers/pcdLoadCases.js'),
     ]);
-    return ({ model, options: { weightDefaults, ...options } }) => solvePcdLoadCases(weightDefaults?.enabled ? applyWeightDefaults(model, weightDefaults).model : model, { ...options, occasional: null });
+    return ({ model, options: { weightDefaults, ...options } }) => solvePcdLoadCases(weightDefaults?.enabled ? applyWeightDefaults(model, {...weightDefaults,respectPtsSourceBodies:options.useMemberProcess===true}).model : model, { ...options, occasional: null });
   },
   // Nozzle loads from the PCD frame (weight + heat), step S3b; same weight defaults as support loads.
   'pcd-nozzle-frame-loads': async () => {
