@@ -1,3 +1,4 @@
+import {canvasSelectionFromHits,traceCanvasPick} from './viewport/endpointPick.js';
 import React, { useEffect, useMemo } from 'react';
 import * as THREE from 'three';
 import { useSketchStore } from './SketcherStore';
@@ -37,7 +38,20 @@ export const InteractivePlane = ({ isAltHeld }) => {
     };
     const handleClick = (e) => {
         e.stopPropagation();
-        useSketchStore.getState().handleInteractionClick(e.point, snapNodeId, e.shiftKey, isAltHeld);
+        const s=useSketchStore.getState();traceCanvasPick('plane-click',e,s);
+        if(s.activeTool==='select'){
+            const selection=canvasSelectionFromHits(e.intersections,e.object);
+            if(selection?.kind==='node'&&s.nodes[selection.id]){
+                s.setSelectedItems({nodes:[],segments:[]});s.setSelectedNodeId(selection.id);return;
+            }
+            if(selection?.kind==='segment'&&connectionIndex(s.segments).byId.has(selection.id)){
+                s.setSelectedItems({nodes:[],segments:[]});s.setSelectedSegmentId(selection.id,selection.point);return;
+            }
+            // Let an actual click on the blank plane clear selection; never recover
+            // using a stale hovered node from a different position.
+            s.setSelectedNodeId(null);return;
+        }
+        s.handleInteractionClick(e.point,snapNodeId,e.shiftKey,isAltHeld);
     };
 
     // Right click or Escape to cancel drawing

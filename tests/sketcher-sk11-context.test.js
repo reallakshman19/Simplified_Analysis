@@ -60,3 +60,13 @@ test('actual orthographic subpixel endpoint overlap returns near node without wi
  assert.equal(incidentEndpointHit({endpoints:['B','C'],pipeDistance:ph.distance,pipeRadius:40,hits:[ph,nh]}),'C');
  assert.equal(incidentEndpointHit({endpoints:['A','B'],pipeDistance:ph.distance,pipeRadius:40,hits:[ph,nh]}),null);
 });
+
+import {canvasSelectionFromHits} from '../src/sketcher/viewport/endpointPick.js';
+test('drafting plane settles actual current physical ray and never an obsolete hovered node',()=>{
+ const plane={geometry:{type:'PlaneGeometry'}},pipe={object:{userData:{sketchPipeEntries:[{id:'Q',startNode:'B',endNode:'C',radius:40}]}},instanceId:0,distance:1000,point:new THREE.Vector3(4991,6,40)};
+ const planeHit={object:plane,distance:1040};
+ assert.deepEqual(canvasSelectionFromHits([planeHit,pipe,hit('C',1005)],plane),{kind:'node',id:'C'});
+ assert.deepEqual(canvasSelectionFromHits([planeHit,pipe],plane),{kind:'segment',id:'Q',point:[4991,6,40]});
+ assert.equal(canvasSelectionFromHits([planeHit],plane),null);
+ assert.equal(canvasSelectionFromHits([planeHit,pipe,{object:{userData:{}},distance:996}],plane),null);
+});

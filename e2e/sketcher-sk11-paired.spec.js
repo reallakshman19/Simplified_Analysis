@@ -31,7 +31,7 @@ async function pick(page,point,selector,witness){
  await page.mouse.click(p.x,p.y);
  const selected=async()=>{const s=await state(page);return s[selector[0]]===selector[1];};
  try{await expect.poll(selected,{timeout:900,intervals:[50,100,200]}).toBe(true);}
- catch{witness.recovered++;const missed=await state(page);console.log('SK11_PICK_RECOVERY '+JSON.stringify({point,expected:selector,node:missed.node,segment:missed.segment,start:missed.start}));const q=await ready(page,point);await page.mouse.click(q.x,q.y);await expect.poll(selected,{timeout:3000}).toBe(true);}
+ catch{witness.recovered++;const missed=await state(page);const eventTrace=await page.evaluate(()=>window.__SKETCHER_PICK_TRACE__??[]);console.log('SK11_PICK_RECOVERY '+JSON.stringify({point,expected:selector,node:missed.node,segment:missed.segment,start:missed.start,eventTrace}));const q=await ready(page,point);await page.mouse.click(q.x,q.y);await expect.poll(selected,{timeout:3000}).toBe(true);}
  const after=await state(page);
  expect(graph(after)).toEqual(graph(prior));expect(after.history).toBe(prior.history);expect(after.revision).toBe(prior.revision);
 }
