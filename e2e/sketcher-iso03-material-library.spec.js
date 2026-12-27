@@ -14,7 +14,14 @@ test('ISO03 lazy exact source material shard, provisional two temperatures and r
  await panel.locator('summary').click();await expect(panel.getByTestId('iso-material-result')).toContainText('MAPPED_PROVISIONAL',{timeout:20000});
  await panel.getByLabel('INSTALL material temperature C').fill('21');await panel.getByLabel('OPE1 material temperature C').fill('204');await panel.getByLabel('OPE2 material temperature C').fill('260');
  await expect(panel).toContainText('137.895');await expect(panel).toContainText('137.206');await expect(panel).toContainText('131');await expect(panel).toContainText('188920');
- await panel.getByLabel('Declared material code edition').fill('Edition unresolved');await panel.getByLabel('Declared material reference').fill('Explicit provisional source control');await panel.getByRole('button',{name:'Preview case material evidence'}).click();await panel.getByRole('button',{name:'Save case material evidence'}).click();await expect(panel.getByTestId('material-case-receipt')).toContainText('137.895 / 137.206 / 131 MPa');await expect(panel.getByTestId('material-case-receipt')).toContainText('NOT solver authority');await page.getByRole('button',{name:'Undo edit'}).click();await expect(panel.getByTestId('material-case-receipt')).toHaveCount(0);
+ await panel.getByLabel('Declared material code edition').fill('Edition unresolved');await panel.getByLabel('Declared material reference').fill('Explicit provisional source control');await panel.getByRole('button',{name:'Preview case material evidence'}).click();await panel.getByRole('button',{name:'Save case material evidence'}).click();await expect(panel.getByTestId('material-case-receipt')).toContainText('137.895 / 137.206 / 131 MPa');await expect(panel.getByTestId('material-case-receipt')).toContainText('NOT solver authority');await page.getByRole('button',{name:'Undo edit'}).click();
+ // Undo deliberately clears entity selection. Verify actual receipt removal, then
+ // reselect the same owner through the engineering table before the next edit.
+ expect(await page.evaluate(()=>{const s=window.__SIMPLIFIED_ANALYSIS_SKETCHER_STORE__.getState();return {selection:s.selectedSegmentId,receipt:s.segments.find(x=>x.id==='P').properties.reviewedMaterialCases??null};})).toEqual({selection:null,receipt:null});
+ await page.getByTestId('engineering-row-P').getByRole('button',{name:'P',exact:true}).click();
+ await expect(panel).toBeVisible();if(!await panel.evaluate(el=>el.open))await panel.locator('summary').click();
+ await expect(panel.getByTestId('iso-material-result')).toContainText('MAPPED_PROVISIONAL');
+ await expect(panel.getByTestId('material-case-receipt')).toHaveCount(0);
 
  await panel.getByLabel('Library grade').selectOption(String(record.ordinal));await panel.getByRole('button',{name:'Preview material',exact:true}).click();
  await expect(panel.getByTestId('material-preview')).toBeVisible();expect(await page.evaluate(()=>window.__SIMPLIFIED_ANALYSIS_SKETCHER_STORE__.getState().segments[0].properties.materialLibraryIdentity??null)).toBeNull();
