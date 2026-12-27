@@ -60,6 +60,7 @@ export function authoredUxmlGraph(state,projectFrame){
    }
    if(type==='OLET'&&finite(s.properties?.hostCentreToSurface_mm)){const aa=nodes[s.startNode].pos,bb=nodes[s.endNode].pos,f=s.properties.hostCentreToSurface_mm/len.chordMm,base=id(owner,'OLET_BASE');doc.anchors.push({id:base,componentId:owner,role:'EP1',point:toStored(asPoint(aa.map((x,j)=>x+(bb[j]-x)*f)),up),confidence:'EXPLICIT_ENGINEERING'});anchorIds.push(base);sec.geometry.hostCentreToSurfaceMm=s.properties.hostCentreToSurface_mm;sec.geometry.physicalBodyHeightMm=s.properties.physicalBodyHeight_mm;}
    const seg={id:id('S',s.id),componentId:owner,type, startAnchorId:a,endAnchorId:b,bore:sx.bore,length:len.materialLengthMm,lengthUnit:'MM',authoredMemberId:s.id,authoredMemberOrder:memberOrder.get(s.id),authoredMemberFields:nativeSpan(s),diagnostics:[]};doc.segments.push(seg);segmentIds.push(seg.id);
+   if(s.properties?.neutralExchangeHold)loss(s.id,'neutralExchangeHold',s.properties.neutralExchangeHold);
    if(s.properties?.componentMechanicsReview==='GEOMETRY_ONLY_UNQUALIFIED')loss(s.id,'mechanics','Dimensional geometry only; no qualified mechanical mapping.');
   }
   doc.components.push({id:owner,type:isGroup?'TEE':type,normalizedType:isGroup?'TEE':type,name:first.id,bore:sec.bore,boreUnit:'MM',pipelineRef:p.lineId??p.pipelineRef??'',rawAttributes:sec.raw,derived:{engineeringGeometry:sec.geometry,...(p.authoredDimensions?{dimensions:p.authoredDimensions}:{})},anchorIds,portIds,segmentIds,confidence:'EXPLICIT_ENGINEERING',diagnostics:[]});

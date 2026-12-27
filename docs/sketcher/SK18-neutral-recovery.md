@@ -1,0 +1,17 @@
+# SK18: protecting editable documents and neutral exchanges
+Base: exact SK17 draft, not main. No change in solver defaults, solver numerical kernels, source repository or deployment.
+
+## Recovery and replacement
+Native Save is a portable document snapshot (geometry, source record custody, review decisions, native frame and display unit, case profile, drafting preferences and loss contract). Browser-local recovery is separate. The explicit checkpoint and automatic before-replace backup use separate keys. Validated native, staged, UXML, PCFX, viewer/Calc and sample handoffs review any existing document before replacement; dirty means persisted content differs from the last native file load/download, not an ephemeral revision number. A quota error requires a separate explicit decision, or cancel and download native JSON. No stale async result can replace a newer working document. Undo/Redo of native/PCFX replacement stores its actual frame and diagnostics. A reviewed recovery receipt binds graph, frame, settings, interaction epoch and actual local storage contents. Loading a PCFX through native JSON is refused.
+
+Explicit checkpoints are opt-in; no silent discard or startup restore. A loaded browser session can recover locally without network. The static application has no app-shell service worker; cold offline startup is not claimed. Browser storage can be cleared or unavailable. Native JSON remains the portable backup; Undo history itself is not written into the file.
+
+## Controlled exchange
+Authored UXML retains physical geometry, dimensions, node/segment fields, source-independent support review and case as authored extensions. The audit download lists format loss and uncertain hosts. Edited-source UXML retains original records within its existing bounded edit contract, refuses reviewed case-profile loss. PCFX1 screening JSON retains physical nodes/segments, own explicit project frame, and a warning manifest for missing case/source custody/preferences and unverified peer semantics. Neutral import of case/source loss persists a per-member engineering HOLD; native reopen and Calc transfer preserve it. Manual Calc run and modes refuse. Legacy PCFX without frame gives a warning, retains current project orientation. Integrated engineering ingestion refuses reviewed-case/source loss, or mismatched frame.
+
+## Acceptance
+- Script `node scripts/sk18-peer-exchange.mjs /path/to/pinned/PipingTools_Analysis`. Peer source SHA 622edddc88d560f0228f4f19c3757c55ec352f67. WT01 ×1/×2 exact 39 nodes / 38 edges and zero positional error. All 11 raw restraint records retained, but peer only maps 3 anchors: 8 support rows explicitly held (missing signed fields/rates or ambiguous host). Do not infer rest/guide gaps, spring rate, preload or full peer mechanical semantics.
+- PCFX own roundtrip verified; PipingTools_Analysis has no PCFX1 parser found at pinned source (do not call this cross-repo PCFX verification).
+- Unit: dirty content vs revision, frame/epoch/prefs/case stale protection, quota/cancellation, independent checkpoint, source custody BM1, native and own UXML exact fields, neutral loss and Calc HOLD.
+- Actual E2E: native cancel/replace, frame Undo/Redo, manual checkpoint vs pre-replace backup, loaded-session offline stale refusal; native/UXML/PCFX actual file controls, audit, loss and manual Calc refusal. Existing test journeys explicitly accept their intended replacements.
+- Formal owner Windows acceptance, industrial solver and real-source authority remain held.

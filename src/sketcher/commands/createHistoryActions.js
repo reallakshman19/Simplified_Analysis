@@ -1,8 +1,9 @@
+import {useAppStore} from '../../store/appStore.js';
 import {appendHistory,normalizeHistoryLimit,trimHistory} from './historyRetention.js';
 import {captureNodePatch,swapNodePatch,translateSelectedNodes} from './nodePatchHistory.js';
 import {previewTransform,commitTransform} from './transformPreview.js';
 import {swapGraphPatch} from './graphPatchHistory.js';
-function sourceDiagnostics(s){return {lastImportDiagnostics:s.lastImportDiagnostics??[],importWarnings:s.importWarnings??[],topologyDiagnostics:s.topologyDiagnostics??null};}
+function sourceDiagnostics(s){return {lastImportDiagnostics:s.lastImportDiagnostics??[],importWarnings:s.importWarnings??[],topologyDiagnostics:s.topologyDiagnostics??null,lastImportLossContract:s.lastImportLossContract??[]};}
 export function createHistoryActions(set,get,{sketchGraph,sketchSettings,cloneJson}){return ({
   history: { past: [], future: [] },
   historyLimit:null,
@@ -36,7 +37,7 @@ export function createHistoryActions(set,get,{sketchGraph,sketchSettings,cloneJs
       set(commitTransform(state,preview));
       const result=preview.result;return {moved:result.moved,boundaryIds:result.boundaryIds,restraintIds:result.restraintIds};
   },
-  undo: () => set((state) => {
+  undo: () => {if(get().interactionMode==='view')return false;let frame;const committed=set((state) => {
       if (state.history.past.length === 0) return state;
       const past = [...state.history.past];
       const previousState = past.pop();
@@ -52,9 +53,11 @@ export function createHistoryActions(set,get,{sketchGraph,sketchSettings,cloneJs
       const currentSnapshot = {
           ...sketchGraph(state),
           sourceDiagnosticState:sourceDiagnostics(state),
+          ...(previousState.projectFrame&&{projectFrame:useAppStore.getState().projectFrame}),
           ...(previousState.sketchSettings && { sketchSettings: sketchSettings(state) }),
           ...(previousState.draftingPreferences&&{draftingPreferences:{gridSize:state.gridSize,snapToGrid:state.snapToGrid,routeBore:state.routeBore,historyLimit:state.historyLimit}}),
       };
+      frame=previousState.projectFrame;
       return {
           ...sketchGraph(previousState),
           ...previousState.sketchSettings,
@@ -64,9 +67,9 @@ export function createHistoryActions(set,get,{sketchGraph,sketchSettings,cloneJs
           selectedNodeId:null,selectedSegmentId:null,selectedItems:{nodes:[],segments:[]},snapNodeId:null,transformPreview:null,
           history: { past, future: [...state.history.future, currentSnapshot] }
       };
-  }),
+  });if(committed&&frame)useAppStore.getState().setProjectFrame(frame);return committed;},
 
-  redo: () => set((state) => {
+  redo: () => {if(get().interactionMode==='view')return false;let frame;const committed=set((state) => {
       if (state.history.future.length === 0) return state;
       const future = [...state.history.future];
       const nextState = future.pop();
@@ -82,9 +85,11 @@ export function createHistoryActions(set,get,{sketchGraph,sketchSettings,cloneJs
       const currentSnapshot = {
           ...sketchGraph(state),
           sourceDiagnosticState:sourceDiagnostics(state),
+          ...(nextState.projectFrame&&{projectFrame:useAppStore.getState().projectFrame}),
           ...(nextState.sketchSettings && { sketchSettings: sketchSettings(state) }),
           ...(nextState.draftingPreferences&&{draftingPreferences:{gridSize:state.gridSize,snapToGrid:state.snapToGrid,routeBore:state.routeBore,historyLimit:state.historyLimit}}),
       };
+      frame=nextState.projectFrame;
       return {
           ...sketchGraph(nextState),
           ...nextState.sketchSettings,
@@ -94,6 +99,6 @@ export function createHistoryActions(set,get,{sketchGraph,sketchSettings,cloneJs
           selectedNodeId:null,selectedSegmentId:null,selectedItems:{nodes:[],segments:[]},snapNodeId:null,transformPreview:null,
           history: { past: appendHistory(state.history.past,currentSnapshot,state.historyLimit), future }
       };
-  }),
+  });if(committed&&frame)useAppStore.getState().setProjectFrame(frame);return committed;},
 
 });}

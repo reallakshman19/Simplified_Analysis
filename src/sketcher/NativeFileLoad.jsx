@@ -1,3 +1,4 @@
+import {browserReplacement,markPortableSaved,replacementWitness,matchesReplacement} from './adapters/replacementProtection.js';
 import {useAppStore} from '../store/appStore.js';
 import React,{useEffect,useRef,useState} from 'react';
 import {FolderOpen} from 'lucide-react';
@@ -9,13 +10,14 @@ export function NativeFileLoad({className}){
  const load=e=>{
   const file=e.target.files?.[0];e.target.value='';if(!file)return;stop();setBusy(true);setMessage('Reading model…');
   const initial=useSketchStore.getState(),{projectFrame,nextSourceOrientation}=useAppStore.getState();
-  const unchanged=()=>{const s=useSketchStore.getState();return s.interactionMode==='edit'&&s.interactionEpoch===initial.interactionEpoch&&s.modelRevision===initial.modelRevision&&s.nodes===initial.nodes&&s.segments===initial.segments&&s.sourceModel===initial.sourceModel;};
+  const witness=replacementWitness(initial,projectFrame,nextSourceOrientation);
+  const unchanged=()=>{const app=useAppStore.getState();return matchesReplacement(witness,useSketchStore.getState(),app.projectFrame,app.nextSourceOrientation);};
   try{
    const worker=new Worker(new URL('./adapters/nativeImport.worker.js',import.meta.url),{type:'module'});active.current=worker;
    const finish=msg=>{if(active.current!==worker)return;stop();setBusy(false);setMessage(msg);};
    worker.onmessage=({data})=>{if(active.current!==worker)return;if(data.error){finish('Load error: '+data.error);return;}if(!unchanged()){finish('Model changed during load; current edits retained.');return;}
     if(data.kind==='staged'&&(useAppStore.getState().nextSourceOrientation!==nextSourceOrientation||useAppStore.getState().projectFrame.upAxis!==projectFrame.upAxis)){finish('Orientation changed during load; try again.');return;}
-    const s=useSketchStore.getState();const result=data.kind==='staged'?s.applyStagedImport(data.document):s.applyNativeDocument(data.document);if(result&&data.kind==='staged')useAppStore.getState().consumeSourceOrientation(nextSourceOrientation);finish(result?'Model loaded.':'Model not loaded.');};
+    const s=useSketchStore.getState();const review=browserReplacement(s,projectFrame,'Loading '+file.name);if(!review.ok){finish(review.message);return;}const result=data.kind==='staged'?s.applyStagedImport(data.document):s.applyNativeDocument(data.document);if(result&&data.kind==='staged')useAppStore.getState().consumeSourceOrientation(nextSourceOrientation);if(result&&data.kind==='native')markPortableSaved(useSketchStore.getState(),useAppStore.getState().projectFrame);finish(result?'Model loaded.':'Model not loaded.');};
    worker.onerror=e=>finish('Load worker error: '+e.message);worker.onmessageerror=()=>finish('Load worker response invalid.');worker.postMessage({file,verticalAxis:projectFrame.upAxis,orientation:nextSourceOrientation});
   }catch(err){stop();setBusy(false);setMessage('Load error: '+err.message);}
  };

@@ -2,10 +2,11 @@ import {validateSketchCaseProfile} from '../commands/sketchCaseProfile.js';
 import {checkProjectFrame,sourceOrientation} from '../../core/geometry/projectFrame.js';
 // Validate native graph structure before replacing the editable document.
 export function validateNativeSketch(data){
+  if(data?.pcfxVersion!==undefined||data?.schemaVersion==='pcfx-roundtrip-adapter-v1')throw Error('PCFX must be opened with Import PCFX so exchange loss is reviewed.');
   if(data?.version!==undefined&&data.version!==1)throw Error("Unsupported native sketch version.");
   if(!data||!data.nodes||typeof data.nodes!=='object'||Array.isArray(data.nodes)||!Array.isArray(data.segments))throw Error('Invalid sketch file — missing nodes or segments.');
   for(const [id,node] of Object.entries(data.nodes)){
-    if(!id||!node||!Array.isArray(node.pos)||node.pos.length!==3||!node.pos.every(Number.isFinite))throw Error('Invalid native node coordinates: '+id);
+    if(!id||id in Object.prototype||!node||!Array.isArray(node.pos)||node.pos.length!==3||!node.pos.every(Number.isFinite))throw Error('Invalid native node coordinates: '+id);
   }
   const ids=new Set();
   for(const segment of data.segments){
@@ -15,6 +16,7 @@ export function validateNativeSketch(data){
   }
   // Missing optional legacy settings retain current application preferences.
   if(data.projectFrame!==undefined)checkProjectFrame(data.projectFrame);
+  if(data.sourceLossContract!==undefined&&(!Array.isArray(data.sourceLossContract)||data.sourceLossContract.some(r=>!r||typeof r!=='object'||Array.isArray(r))))throw Error('Invalid native exchange loss contract.');
   const settings={};
   if(Object.hasOwn(data,'sketchCaseProfile'))settings.sketchCaseProfile=validateSketchCaseProfile(data.sketchCaseProfile);
   if(['XY','XZ','YZ'].includes(data.workingPlane))settings.workingPlane=data.workingPlane;
@@ -29,7 +31,8 @@ export function makeNativeSketch(state, projectFrame){
   const {nodes,segments,workingPlane,workingElevation,designTemperature,sourceModel}=state;
   const {gridSize,snapToGrid,routeBore,historyLimit}=state;
   return {version:1,projectFrame,savedModelRevision:state.modelRevision,workingPlane,workingElevation,
-    designTemperature,...(state.sketchCaseProfile?{sketchCaseProfile:state.sketchCaseProfile}:{}),nodes,segments,sourceModel,sourceDiagnostics:state.lastImportDiagnostics??state.diagnostics,
+    designTemperature,...(state.sketchCaseProfile?{sketchCaseProfile:state.sketchCaseProfile}:{}),nodes,segments,sourceModel,sourceDiagnostics:state.lastImportDiagnostics??state.diagnostics??[],
+    ...(state.lastImportLossContract?.length?{sourceLossContract:state.lastImportLossContract}:{}),
     draftingPreferences:{gridSize,snapToGrid,routeBore,historyLimit}};
 }
 

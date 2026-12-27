@@ -148,3 +148,6 @@ for(const size of [1000,10000,50000]){test('baseline '+size+' segments 100 mixed
  await page.setViewportSize({width:1440,height:900});await enableE2EMode(page);await page.goto(process.env.SKETCHER_BASELINE_URL);await openSketcher(page);
  await page.getByTestId('sketcher-native-file-input').setInputFiles({name:'baseline-'+size+'.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(stressGraph(size)))});await expect(page.getByTestId('sketcher-view-hud')).toContainText(size+' segments',{timeout:120000});await page.getByLabel('Viewport spatial batch size').fill('1024');await mixedOperations(page,testInfo,'ST0','baseline-'+size+'-spatial');
 });}
+
+// Existing journeys explicitly authorize their intended model replacements; SK18 tests cancellation separately.
+test.beforeEach(async({page})=>{page.on('dialog',d=>/^Replace (current Sketcher model|without browser backup)\?/.test(d.message())?d.accept():d.dismiss());});

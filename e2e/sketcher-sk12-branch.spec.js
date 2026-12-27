@@ -157,3 +157,6 @@ test('SK12 existing concentric/eccentric reducer and inline valve physical port 
   await undoRedo(page,before,after);console.log('SK12_EXISTING_FITTING '+JSON.stringify({family,spanId:part.id,exactUndoRedo:true}));
  }
 });
+
+// Existing journeys explicitly authorize their intended model replacements; SK18 tests cancellation separately.
+test.beforeEach(async({page})=>{page.on('dialog',d=>/^Replace (current Sketcher model|without browser backup)\?/.test(d.message())?d.accept():d.dismiss());});

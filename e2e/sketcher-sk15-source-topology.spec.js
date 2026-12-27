@@ -87,3 +87,6 @@ test('SK15 actual missing reciprocal and view-mode stale preview refusal',async(
  await page.getByTestId('sketcher-mode-edit').click();await panel.getByRole('button',{name:'Apply reviewed source projection'}).click();await expect(panel.getByRole('status')).toContainText('Stale or invalid');expect((await snap(page)).graph).toBe(b.graph);
  await info.attach('missing-reciprocal-stale-refusal',{body:await page.screenshot(),contentType:'image/png'});console.log('SK15_BROWSER_REFUSAL '+JSON.stringify({missingReciprocal:'B0-C8',stalePreview:true,unchanged:true}));
 });
+
+// Existing journeys explicitly authorize their intended model replacements; SK18 tests cancellation separately.
+test.beforeEach(async({page})=>{page.on('dialog',d=>/^Replace (current Sketcher model|without browser backup)\?/.test(d.message())?d.accept():d.dismiss());});

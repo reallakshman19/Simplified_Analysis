@@ -219,3 +219,6 @@ test('MC03: actual ASIM import edit analysis save reopen',async({page},testInfo)
  const result={nodes:Object.keys(edited.nodes).length,segments:edited.segments.length,status:analysis.status,sourcePreserved:true,editPreserved:true,diagnosticCount:analysis.diagnostics.length};
  await testInfo.attach('MC03-results',{body:JSON.stringify(result,null,2),contentType:'application/json'});console.log('MC03_BROWSER_RESULT '+JSON.stringify(result));
 });
+
+// Existing journeys explicitly authorize their intended model replacements; SK18 tests cancellation separately.
+test.beforeEach(async({page})=>{page.on('dialog',d=>/^Replace (current Sketcher model|without browser backup)\?/.test(d.message())?d.accept():d.dismiss());});
