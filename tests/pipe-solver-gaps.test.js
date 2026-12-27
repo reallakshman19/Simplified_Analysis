@@ -210,10 +210,16 @@ test('Phase 1: runtime stores, splits, logs, diagnostics, and RVM imports avoid 
   const viewClock = path.normalize('src/3d-analysis/view/viewClock.js');
   // Decodes a date stored in the database; it does not read the clock.
   const accdbReader = path.normalize('src/vendors/accdb-reader/accdb-reader.mjs');
+  // The exact isolated PTS vendor includes opt-in monotonic telemetry only.
+  // The SA adapter's strict settings allowlist refuses profileExecution, and
+  // its worker parity suite checks deterministic outputs. Keep Date.now
+  // prohibited and permit performance.now only at these pinned vendor files.
+  const ptsLoadCases = path.normalize('src/vendors/pts-iso3d/src/iso3d/solvers/engine/frame/loadCases.js');
+  const ptsFrame = path.normalize('src/vendors/pts-iso3d/src/iso3d/solvers/engine/frame/solveSpatialFrame.js');
   const allowedClockReads = [
     ['Date.now()', []],
     ['new Date(', [reporting, viewClock, accdbReader]],
-    ['performance.now()', [viewClock]],
+    ['performance.now()', [viewClock, ptsLoadCases, ptsFrame]],
   ];
   const vendorPrefix = path.normalize('src/vendors/pcd');
   const offending = [];

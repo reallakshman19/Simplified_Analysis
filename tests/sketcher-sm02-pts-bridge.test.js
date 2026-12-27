@@ -40,7 +40,7 @@ test('SM02 signed cantilever hand case, direct, inline and real worker exact par
  const req=frameRequest(),before=structuredClone(req);
  const direct=await runPtsIsoDiagnostic(req),inline=await runTaskInline(task,req),worker=await runInWorker(task,req,{workerFactory:actualWorker});
  assert.deepEqual(req,before);assert.deepEqual(inline,direct);assert.deepEqual(worker,direct);
- assert.equal(direct.status,'CALCULATED');assert.equal(direct.engineeringQualified,false);
+ assert.equal(direct.status,'CALCULATED');assert.equal(direct.engineeringQualified,false);assert.equal(direct.result.results.executionProfile,undefined);
  assert.equal(direct.receipt.authority,'DIAGNOSTIC_ONLY_NO_ENGINEERING_RELEASE');assert.match(direct.receipt.inputSha256,/^[0-9a-f]{64}$/);
  assert.deepEqual(direct.receipt.scope,req.scope);assert.equal(direct.receipt.units.moment,'Nmm');assert.equal(direct.receipt.units.temperature,'degF');
  const R=direct.result.results.nodeResults.A.reaction,n=direct.result.results.nodeResults.B.displacement;
@@ -80,6 +80,7 @@ test('SM02 malformed, unsafe, unenabled, unrepresented inputs refuse rather than
  ['bad bend',r=>r.input.geometry.segments[0].type='ELBOW','PTS_ARC_REQUIRED'],
  ['unknown override',r=>r.input.settings.nodeOverrides.C={loads:{x:1}},'PTS_UNKNOWN_NODE_OVERRIDE'],
  ['force override',r=>r.input.settings.forceRun=true,'PTS_UNSAFE_INPUT_FIELD'],
+ ['non-deterministic vendor profiling',r=>r.input.settings.profileExecution=true,'PTS_SETTINGS_REVIEW'],
  ['missing pressure',r=>delete r.input.settings.pressureMPa,'PTS_PRESSURE_BASIS_REQUIRED'],
  ['positive pressure without axial basis',r=>r.input.settings.pressureMPa=2,'PTS_PRESSURE_BASIS_REQUIRED'],
  ['unknown pressure basis',r=>r.input.settings.pressure={internalMPa:0,externalMPa:0,axialBasis:'GUESSED'},'PTS_PRESSURE_BASIS_REQUIRED'],
