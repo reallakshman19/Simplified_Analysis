@@ -56,6 +56,7 @@ export function sourceCustodyAuthority(state,nodes,segments,scope,verticalAxis){
     const originals=raw.rows.get(id)??[];
     if(!inScope(id,r,originals))continue;
     const current=currentRecords.get(id),hits=live.get(id)??[];
+    if(source.shoeFaceReviews?.[id]||live.get(id)?.some(x=>sourceMeta(state.nodes[x.id]).reviewedShoeFaces))holds.push(id+': Signed source SHOE contact inputs are review-only; no native directional mechanics authority.');
     if(raw.cornerShoeIds.has(id))holds.push(id+': Original source SHOE corner arm and bend mechanics remain unqualified.');
     const rawShoes=rawShoeIndex.get(id)??[];
     const currentShoes=currentShoeIndex.get(id)??[];
