@@ -8,6 +8,7 @@ import {nextSketcherNode,isSketcherNodeKey,isTextEditing} from './commands/sketc
 import {SupportMapperPanel} from './SupportMapperPanel.jsx';
 import {useAppStore} from '../store/appStore.js';
 import {ProjectFramePanel} from '../components/ProjectFramePanel.jsx';
+import {VectorViewportBridge} from './viewport/VectorViewportBridge.jsx';
 import {ViewportWitness} from './viewport/ViewportWitness.jsx';
 import {splitDistanceAtPoint,splitStraightPipe} from './commands/splitStraightPipe.js';
 import {cachedNodeCount} from './viewport/localSelection.js';
@@ -271,7 +272,7 @@ export const SketcherTab = () => {
 
                 <ErrorBoundary>
                     <Canvas frameloop="demand" tabIndex={0} data-testid="sketcher-main-canvas" style={{ cursor: activeTool !== 'select' || boxSelect ? 'crosshair' : 'default' }}>
-                        <SketchViewportCamera view={view} request={request} selectionMode={boxSelect} orbitMode={orbitActive} branchId={scope}/><ViewportWitness/><ContextProjection overlayRef={contextOverlay}/>
+                        <SketchViewportCamera view={view} request={request} selectionMode={boxSelect} orbitMode={orbitActive} branchId={scope}/><ViewportWitness/><VectorViewportBridge view={view} branchId={scope} resultOverlay={resultOverlay} resultView={resultView}/><ContextProjection overlayRef={contextOverlay}/>
                         <MarqueeSelection enabled={boxSelect} onComplete={finishBox} branchId={scope}/>
                         <DynamicGrid workingPlane={workingPlane} />
                         {!orbitActive&&!boxSelect&&!gizmoActive&&<InteractivePlane isAltHeld={isAltHeld} />}

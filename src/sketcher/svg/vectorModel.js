@@ -9,11 +9,9 @@ const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]]
 const nrm=a=>a.map(v=>v/Math.hypot(...a));
 const unitNames=['NE','NW','SE','SW'];
 const fmt=x=>Number(x.toFixed(4));
-export function createVectorModelSvg(s,{upAxis='Z',quadrant='NE',labels=true}={}){
- if(!['X','Y','Z'].includes(upAxis)||!unitNames.includes(quadrant)||!s.segments.length||s.segments.length>5000||Object.keys(s.nodes).length>10000)throw Error('Choose a supported orientation and a model with 1–5,000 members.');
- const transform=sourceOrientation(upAxis,'Z'),sx=quadrant.includes('E')?1:-1,sy=quadrant.includes('N')?1:-1;
- const project=q=>{const [x,y,z]=mapPoint(q,transform);return [(sx*x-sy*y)*Math.sqrt(3)/2,(sx*x+sy*y)/2-z];};
- const bounds=[],pieces=[],issues=[],ids=new Set(),nodeIds=Object.keys(s.nodes);
+export function vectorGeometry(s){
+ if(!s.segments.length||s.segments.length>5000||Object.keys(s.nodes).length>10000)throw Error('Choose a model with 1–5,000 members.');
+ const pieces=[],issues=[],ids=new Set(),nodeIds=Object.keys(s.nodes);
  if(nodeIds.some(id=>!finite(s.nodes[id]?.pos)))throw Error('Invalid model node coordinates.');
  for(const m of s.segments){
   if(ids.has(m.id)||!s.nodes[m.startNode]||!s.nodes[m.endNode])throw Error('Duplicate member or missing port.');ids.add(m.id);
@@ -27,10 +25,17 @@ export function createVectorModelSvg(s,{upAxis='Z',quadrant='NE',labels=true}={}
    }else held=true;
   }else if(type==='ELBOW'||type==='BEND'||p.sourceElbowArc||p.editedElbowArc)held=true;
   if(held)issues.push({id:m.id,reason:'Unresolved physical bend, dashed chord only'});
-  const pts=path.map(project);bounds.push(...pts);pieces.push({id:m.id,type,pts,held,a,b});
+  pieces.push({id:m.id,type,path,held,a,b});
  }
- const stations=nodeIds.map(id=>({id,n:s.nodes[id],pt:project(s.nodes[id].pos)}));bounds.push(...stations.map(x=>x.pt));
+ const stations=nodeIds.map(id=>({id,n:s.nodes[id]}));
  for(const {id,n} of stations)if(n.meta?.uxmlElbows?.length)issues.push({id,reason:'Unprojected source corner tangent witness; graph remains schematic'});
+ return {pieces,stations,issues};
+}
+export function createVectorModelSvg(s,{upAxis='Z',quadrant='NE',labels=true}={}){
+ if(!['X','Y','Z'].includes(upAxis)||!unitNames.includes(quadrant))throw Error('Choose a supported orientation.');
+ const transform=sourceOrientation(upAxis,'Z'),sx=quadrant.includes('E')?1:-1,sy=quadrant.includes('N')?1:-1;
+ const project=q=>{const [x,y,z]=mapPoint(q,transform);return [(sx*x-sy*y)*Math.sqrt(3)/2,(sx*x+sy*y)/2-z];};
+ const geometry=vectorGeometry(s),pieces=geometry.pieces.map(m=>({...m,pts:m.path.map(project)})),stations=geometry.stations.map(v=>({...v,pt:project(v.n.pos)})),issues=geometry.issues,bounds=[...pieces.flatMap(x=>x.pts),...stations.map(x=>x.pt)];
  const lo=[Infinity,Infinity],hi=[-Infinity,-Infinity];for(const q of bounds)for(let i=0;i<2;i++){lo[i]=Math.min(lo[i],q[i]);hi[i]=Math.max(hi[i],q[i]);}const scale=Math.min(1000/Math.max(1,hi[0]-lo[0]),650/Math.max(1,hi[1]-lo[1]));
  const xy=q=>[(q[0]-lo[0])*scale+45,(q[1]-lo[1])*scale+80],point=q=>xy(q).map(fmt).join(',');const svg=[];
  svg.push('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1100 800" width="1100" height="800" role="img"><title>Sketcher vector geometry</title><rect width="1100" height="800" fill="#ffffff"/><g font-family="Arial,sans-serif" fill="#172033"><text x="25" y="24" font-size="16">Isometric geometry · '+esc(quadrant)+' · '+esc(upAxis)+' up · mm</text><text x="25" y="45" font-size="12">Schematic vector view. Physical arcs sampled at ≤5°; unresolved source evidence in metadata. Not result overlay or orbit screenshot.</text></g>');
