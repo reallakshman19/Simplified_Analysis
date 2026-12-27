@@ -49,6 +49,7 @@ import { ModelSamples } from './workspace/ModelSamples.jsx';
 import { ModelIntakeGuide } from './workspace/ModelIntakeGuide.jsx';
 import { FloatingWindow } from './workspace/FloatingWindow.jsx';
 import PtsContactDiagnosticPanel from './PtsContactDiagnosticPanel.jsx';
+import {PtsNativeArcDiagnosticPanel} from './PtsNativeArcDiagnosticPanel.jsx';
 import { ModelScreening } from './workspace/ModelScreening.jsx';
 import { RigidsPanel } from './workspace/RigidsPanel.jsx';
 import { CatalogRigidPicker } from './workspace/CatalogRigidPicker.jsx';
@@ -792,6 +793,7 @@ export const AnalysisTab = () => {
                   ['Export', () => scrollToSection(reportRef)],
                   ['Console', () => { setConsoleOpen(true); scrollToSection(consoleRef); }],
                   ['Contact diagnostic', event => openFloating(event, 'pts-contact')],
+                  ['Native arc diagnostic', event => openFloating(event, 'pts-native-arc')],
                 ].map(([label, activate]) => {
                   const active = label === 'Rigids' ? rigidsOpen
                     : label === 'Properties' && (selectedSegmentIds.size > 0 || Boolean(selectedNodeId));
@@ -880,6 +882,10 @@ export const AnalysisTab = () => {
         <FloatingWindow workspace={workspaceRef} open={floating === 'pts-contact'} onClose={closeFloating}
           id="calc3d-pts-contact" title="PTS contact diagnostic" closeLabel="Close contact diagnostic" width={600} height={650}>
           {floating==='pts-contact'&&<PtsContactDiagnosticPanel/>}
+        </FloatingWindow>
+        <FloatingWindow workspace={workspaceRef} open={floating === 'pts-native-arc'} onClose={closeFloating}
+          id="calc3d-pts-native-arc" title="PTS native arc diagnostic" closeLabel="Close native arc diagnostic" width={600} height={650}>
+          {floating==='pts-native-arc'&&<PtsNativeArcDiagnosticPanel/>}
         </FloatingWindow>
         <FloatingWindow workspace={workspaceRef} open={errorCheckOpen} onClose={closeFloating}
           id="calc3d-error-check" title="Engineering Error Check" closeLabel="Close Error Check" testId="3d-calc-error-check-panel" width={900} height={600}
