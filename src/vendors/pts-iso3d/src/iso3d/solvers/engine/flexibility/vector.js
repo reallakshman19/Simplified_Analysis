@@ -1,0 +1,9 @@
+export const add=(a,b)=>a.map((v,i)=>v+b[i]);
+export const sub=(a,b)=>a.map((v,i)=>v-b[i]);
+export const scale=(a,s)=>a.map(v=>v*s);
+export const dot=(a,b)=>a.reduce((s,v,i)=>s+v*b[i],0);
+export const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
+export const norm=a=>Math.hypot(...a);
+export const zeros=n=>Array(n).fill(0);
+export const matrix=(m,n)=>Array.from({length:m},()=>zeros(n));
+export const finite=(x,n)=>Array.isArray(x)&&x.length===n&&x.every(Number.isFinite);

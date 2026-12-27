@@ -5,6 +5,11 @@
  * Input and result must be plain data: they cross into the worker by structured clone.
  */
 export const TASKS = Object.freeze({
+  // Explicit isolated migration diagnostic; never selected by native method defaults.
+  'pts-iso-solver-diagnostic': async () => {
+    const {runPtsIsoDiagnostic}=await import('../../core/ptsIso3d/ptsIso3dApi.js');
+    return runPtsIsoDiagnostic;
+  },
   'pcd-caepipe-problem-2-benchmark': async () => {
     const [{ runCaepipeProblem2Benchmark }, { PCD_UPSTREAM }] = await Promise.all([
       import('../benchmarks/caepipeProblem2Benchmark.js'), import('../../core/pcd/pcdApi.js'),
