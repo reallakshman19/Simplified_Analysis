@@ -323,7 +323,17 @@ export const Viewer3DTab = () => {
                   const analysis = useAnalysisStore.getState();
                   if (canonical.source === 'sketcher') {
                     const sketch = canonicalGeometryToSketcher(canonical);
-                    analysis.importFromSketcher(sketch.nodes, sketch.segments, {
+                    const archive=canonical.editableSource;
+                    if(archive?.document?.sourceModel){
+                      const {buildSketchAnalysisInput}=await import('../sketcher/adapters/sketchAnalysisInput.js');
+                      const doc=archive.document;
+                      const all=canonical.segments.length===doc.segments.length;
+                      const scope=all?'FULL_MODEL':'CONNECTED_SELECTION';
+                      const seeds=Object.keys(sketch.nodes);
+                      const input=buildSketchAnalysisInput({...doc,modelRevision:null},scope,{verticalAxis:doc.projectFrame.upAxis,seeds:all?null:seeds});
+                      if(!all&&input.segments.length!==canonical.segments.length){alert('Select the complete connected source system before sending to 3D Calc.');return;}
+                      analysis.importFromSketcher(input.nodes,input.segments,{...input.settings,archivedSourceSketch:{scope,document:doc}});
+                    }else analysis.importFromSketcher(sketch.nodes, sketch.segments, {
                       designTemperature: canonical.summary?.designTemperature_F,
                     });
                   } else if (!analysis.importFromCanonicalGeometry(canonical)) {

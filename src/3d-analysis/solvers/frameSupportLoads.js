@@ -56,9 +56,9 @@ function buildGeometry(model, verticalAxis, supportMap, find, pointSegments, mas
     if (Object.keys(rates).length) anchorSprings.set(id, rates);
     restraintOf.set(id, held);
     if (anchor) anchored.add(id);
-    if (support.spring_N_per_mm > 0) {
+    if (Number.isFinite(support.spring_N_per_mm) && support.spring_N_per_mm > 0) {
       springOf.set(id, (springOf.get(id) || 0) + support.spring_N_per_mm);
-      if (support.spring_preload_N > 0) preloadOf.set(id, (preloadOf.get(id) ?? 0) + support.spring_preload_N);
+      if (Number.isFinite(support.spring_preload_N) && support.spring_preload_N >= 0) preloadOf.set(id, (preloadOf.get(id) ?? 0) + support.spring_preload_N);
     }
   }
   for (const id of springOf.keys()) if (!anchored.has(id)) restraintOf.get(id)[v] = false;
@@ -71,7 +71,7 @@ function buildGeometry(model, verticalAxis, supportMap, find, pointSegments, mas
     ...(springOf.has(id) || anchorSprings.has(id) ? { springs: {
       ...anchorSprings.get(id), ...(springOf.has(id) ? { [v]: (anchorSprings.get(id)?.[v] ?? 0) + springOf.get(id) } : {}),
     } } : {}),
-    ...(preloadOf.has(id) ? { loads: { [v]: preloadOf.get(id) } } : {}), massKg: nodeMass.get(id) || 0 });
+    ...(preloadOf.get(id) > 0 ? { loads: { [v]: preloadOf.get(id) } } : {}), massKg: nodeMass.get(id) || 0 });
   const nodes = ids.map((id) => { const [x, y, z] = point(model.nodes[id]); return { id, x, y, z, meta: meta(id) }; });
   const segments = (model.segments || []).filter((s) => !pointSegments.has(s.id)).map((s) => {
     const { arc, bendFactors, sectionWallFactor, sectionWallBasis } = s.raw || {};
@@ -102,15 +102,32 @@ function solve(engine, geometry, acceleration, springsAt) {
   return engine.solve(geometry, { accelerationMmS2: acceleration, modulusMPa: E_MPA, thermalStrain: 0, thermalEnabled: false, fluidDensityKgM3: 0, insulationMm: 0, linearSolver: 'auto', nodeOverrides });
 }
 
+// Explicit invalid input is never equivalent to an absent legacy preset.
+// Null legacy fields are supported for the rigid-weight trial and unloaded
+// spring; source-controlled springs are independently gated on complete law.
+export function invalidSpringSupports(model = {}) {
+  return (model.supports ?? []).filter(s => {
+    if (String(s.type ?? '').toLowerCase() !== 'spring') return false;
+    const rate = s.spring_N_per_mm;
+    const preload = s.spring_preload_N !== undefined ? s.spring_preload_N : s.springPreload_N;
+    return (s.invalidSpringInput?.length > 0)
+      || (rate != null && (!Number.isFinite(rate) || rate <= 0))
+      || (preload != null && (!Number.isFinite(preload) || preload < 0));
+  });
+}
+export function invalidSpringMessage(supports) {
+  return 'Invalid spring input at '+supports.map(s=>s.id??s.nodeId).join(', ')+': explicit rate must be finite and positive; installed upward preload must be finite and nonnegative.';
+}
+
 /** Frame input shared by every frame case: the weight case here, the heat case in nozzleFrameLoads.js. */
 export function frameInput(model = {}, verticalAxis = 'Z', exactRigids = true) {
   const v = verticalAxis.toLowerCase();
-  const supportMap = new Map((model.supports || []).map((s) => [s.nodeId, { supportId: s.id, nodeId: s.nodeId, type: s.type, restraint: s.restraint, anchorSpringRates: s.anchorSpringRates, frictionFactor: s.frictionFactor, spring_N_per_mm: s.spring_N_per_mm ?? null, spring_preload_N: s.spring_preload_N ?? s.springPreload_N ?? null, knownReaction_N: 0, incomplete: false, released: false, pullsDown: false, notVertical: s.restraint?.[v] === false, assignedSegments: [], routeIds: [] }]));
+  const supportMap = new Map((model.supports || []).map((s) => [s.nodeId, { supportId: s.id, nodeId: s.nodeId, type: s.type, restraint: s.restraint, anchorSpringRates: s.anchorSpringRates, frictionFactor: s.frictionFactor, spring_N_per_mm: s.spring_N_per_mm ?? null, spring_preload_N: s.spring_preload_N !== undefined ? s.spring_preload_N : s.springPreload_N ?? null, knownReaction_N: 0, incomplete: false, released: false, pullsDown: false, notVertical: s.restraint?.[v] === false, assignedSegments: [], routeIds: [] }]));
   const masses = new Map((model.segments || []).map((s) => [s.id, segmentMass(s)]));
   const { find, pointSegments } = collapseCoincident(model);
   const missingSection = (model.segments || []).filter(s =>
     !pointSegments.has(s.id) && !(exactRigids && s.rigid === true) && !(s.pipe?.od_mm > 0 && s.pipe?.wall_mm > 0));
-  return { supportMap, masses, find, pointSegments, missingSection, ...buildGeometry(model, verticalAxis, supportMap, find, pointSegments, masses, exactRigids) };
+  return { supportMap, masses, find, pointSegments, missingSection, invalidSprings: invalidSpringSupports(model), ...buildGeometry(model, verticalAxis, supportMap, find, pointSegments, masses, exactRigids) };
 }
 
 /**
@@ -122,14 +139,17 @@ export function solveFrameSupportLoads(model = {}, { verticalAxis = 'Z', engine 
   const methodId = engine.methodId;
   const vIndex = AXES.indexOf(verticalAxis.toLowerCase());
   const diagnostics = [];
-  const { supportMap, masses, find, missingSection, geometry, acceleration, supportedIds, preloadOf } = frameInput(model, verticalAxis, engine.exactRigids === true);
+  const { supportMap, masses, find, missingSection, geometry, acceleration, supportedIds, preloadOf, invalidSprings } = frameInput(model, verticalAxis, engine.exactRigids === true);
   if (!engine.exactRigids && model.segments?.some(segment => segment.rigid)) {
     diagnostics.push({ severity: 'warn', code: 'SUPPORT_LOAD_RIGIDS_AS_PIPE', message: 'This weight method treats rigid members as elastic pipe. Use Beam-element FEA for exact rigid behavior.' });
   }
   const incomplete = [...masses.values()].some((m) => m.incomplete);
 
   let result = { status: 'UNDEFINED', warnings: [] }, softSprings = false;
-  if (missingSection.length) diagnostics.push({ severity: 'warn', code: 'SUPPORT_LOAD_FRAME_SECTION_MISSING', message: `${missingSection.length} segment(s) have no pipe size, so the frame cannot be built. Set OD and wall (or turn on weight defaults).`, data: { segmentIds: missingSection.map((s) => s.id) } });
+  if (invalidSprings.length) {
+    for (const support of supportMap.values()) support.knownReaction_N = null;
+    diagnostics.push({ severity: 'error', code: 'SUPPORT_LOAD_SPRING_INVALID', message: invalidSpringMessage(invalidSprings), data: { supportIds: invalidSprings.map(s=>s.id) } });
+  } else if (missingSection.length) diagnostics.push({ severity: 'warn', code: 'SUPPORT_LOAD_FRAME_SECTION_MISSING', message: `${missingSection.length} segment(s) have no pipe size, so the frame cannot be built. Set OD and wall (or turn on weight defaults).`, data: { segmentIds: missingSection.map((s) => s.id) } });
   else {
     // A free spin shows either as a singular matrix or as a solve that is out of balance.
     const tolN = Math.max(0.01, 1e-6 * [...masses.values()].reduce((sum, m) => sum + m.knownWeight_N, 0));

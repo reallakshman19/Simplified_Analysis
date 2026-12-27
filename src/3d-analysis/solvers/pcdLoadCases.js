@@ -19,7 +19,7 @@
  */
 import { runPcdSolver } from '../../core/pcd/pcdApi.js';
 import {normalizeCaseFriction,normalizeTangentialStiffness} from '../model/loadCases.js';
-import { frameInput } from './frameSupportLoads.js';
+import { frameInput, invalidSpringMessage, invalidSpringSupports } from './frameSupportLoads.js';
 import { loadOnAnchor } from './nozzleFrameLoads.js';
 import { hotReaction, meanAlpha_in_in_F } from '../model/materialBasis.js';
 import { codeSetup, codeResults } from './pcdCodeStress.js';
@@ -71,6 +71,7 @@ function caseMemberInputs(geometry, params, axialBasis) {
 export function loadCaseInput(model = {}, { verticalAxis = 'Z', params = {}, movements_in = {}, occasional = null, pressure_MPa = 0, pressureAxialBasis = 'CLOSED_END_EXTENSION', poisson, code = null, elbows = 'ARCS', includeFriction = true, useMemberProcess = false, componentStiffnessChoices = {}, sourceMechanics = null, sourceMemberElastic = null, preserveVerifiedSubMillimetreSpans = false, twoWayRests = false, frictionMultipliers = null, tangentialStiffnessNPerMm = null, solverId = 'piping-load-cases' } = {}) {
   const v = verticalAxis.toLowerCase();
   const input = frameInput(model, verticalAxis);
+  if(input.invalidSprings.length) throw Error(invalidSpringMessage(input.invalidSprings));
   const { find, acceleration, anchorSprings } = input;
   const anchored = new Set((model.supports || []).filter((s) => lower(s.type) === 'anchor').map((s) => find(s.nodeId)));
   const nodeOverrides = {}, contactSupports = new Map(), notes = [];
@@ -232,6 +233,8 @@ export function describeFailedPcdCase(failed,tolN){
  */
 export function solvePcdLoadCases(model = {}, options = {}) {
   const out = { methodId: LOAD_CASES_METHOD_ID, status: 'UNDEFINED', cases: [], anchors: {}, notes: [], message: null };
+  const invalidSprings=invalidSpringSupports(model);
+  if(invalidSprings.length) return {...out,message:invalidSpringMessage(invalidSprings)};
   if (options.includeFriction === false && !options.twoWayRests) out.includeFriction = false;
   const input = loadCaseInput(model, options);
   out.notes.push(...input.notes);
@@ -314,7 +317,7 @@ export function solvePcdLoadCases(model = {}, options = {}) {
   // |hot - cold| / hot; MSS SP-58 practice keeps it at or below 25%.
   const vAxis=(options.verticalAxis||'Z').toUpperCase(),opeRows=out.cases.find(c=>c.id==='OPE')?.rows||[];
   out.springs=(model.supports||[]).filter(s=>lower(s.type)==='spring'&&s.spring_N_per_mm>0).map(s=>{
-    const hot=opeRows.find(r=>r.supportId===s.id)?.F_N?.[vAxis],cold=s.spring_preload_N>0?s.spring_preload_N:null;
+    const hot=opeRows.find(r=>r.supportId===s.id)?.F_N?.[vAxis],installed=s.spring_preload_N!==undefined?s.spring_preload_N:s.springPreload_N,cold=Number.isFinite(installed)&&installed>=0?installed:null;
     const variation=cold!=null&&Number.isFinite(hot)&&Math.abs(hot)>1e-9?Math.abs(hot-cold)/Math.abs(hot):null;
     if(variation>0.25)out.notes.push('Spring '+s.id+': load variation '+Math.round(variation*100)+'% (installed '+Math.round(cold)+' N, operating '+Math.round(hot)+' N) is above 25%; consider a stiffer or a constant-load hanger.');
     return {supportId:s.id,nodeId:s.nodeId,rate_N_per_mm:s.spring_N_per_mm,installed_N:cold,operating_N:Number.isFinite(hot)?hot:null,variation};

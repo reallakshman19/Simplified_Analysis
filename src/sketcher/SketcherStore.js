@@ -1,3 +1,4 @@
+import {makeNativeSketch} from './adapters/nativeSketchFile.js';
 import {portableDirty} from './adapters/replacementProtection.js';
 import {pcfxExchangeManifest,readPCFXExchange} from './adapters/neutralExchange.js';
 import {withSketchEditGuard,requireSketchEdit} from './commands/sketchEditGuard.js';
@@ -229,6 +230,11 @@ export const useSketchStore = create(withSketchEditGuard((set, get) => ({
 
   importFromCanonicalGeometry: (geometry) => {
     if(!requireSketchEdit(get()))return false;
+      if(geometry?.editableSource?.document?.sourceModel){
+        const doc=geometry.editableSource.document,ids=new Set((geometry.segments??[]).map(s=>s.id));
+        if(doc.segments.length!==ids.size||doc.segments.some(s=>!ids.has(s.id))){globalThis.alert?.('A source-bearing Viewer selection is not the complete editable source. Open the full source model to preserve custody.');return false;}
+        return get().applyNativeDocument(doc);
+      }
       get().saveSnapshot();
       const { nodes, segments, warnings } = canonicalGeometryToSketcher(geometry);
       set({ nodes, segments, sourceModel:null,sketchCaseProfile:null,lastImportDiagnostics:[],lastImportLossContract:[],topologyDiagnostics:null, selectedNodeId: null, selectedSegmentId: null, selectedItems: {nodes: [], segments: []}, importWarnings: warnings || [], ...(Number.isFinite(geometry?.summary?.designTemperature_F) ? { designTemperature: geometry.summary.designTemperature_F } : {}) });
@@ -237,7 +243,8 @@ export const useSketchStore = create(withSketchEditGuard((set, get) => ({
 
   exportToCanonicalGeometry: () => {
       const { nodes, segments, workingPlane, designTemperature } = get();
-      return sketcherToCanonicalGeometry(nodes, segments, { source: 'sketcher', unit: 'mm', plane: workingPlane, designTemperature_F: designTemperature });
+      const geometry=sketcherToCanonicalGeometry(nodes, segments, { source: 'sketcher', unit: 'mm', plane: workingPlane, designTemperature_F: designTemperature });
+      return get().sourceModel?{...geometry,editableSource:{scope:'FULL_MODEL',document:makeNativeSketch(get(),useAppStore.getState().projectFrame)}}:geometry;
   },
 
   exportToComponents: () => {

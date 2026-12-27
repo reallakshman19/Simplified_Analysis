@@ -141,7 +141,7 @@ function buildInitialAnalysisState() {
     logCounter: 0,
     splitCounter: 0,
     propertyEditWarnings: [],
-    sketcherInput: null, savedSketcherInput:null, sourceImportSnapshot: null, archivedSourceSketch:null, sourceOrientationReceipt:null,
+    sketcherInput: null, savedSketcherInput:null, sourceImportSnapshot: null, archivedSourceSketch:null, sourceCustodyWitness:null,sourceCriticalHolds:[],sourceArchiveRequired:false, sourceOrientationReceipt:null,
     importPreview: false,
     inputReceipt:null,inputInvalidation:null,sketcherOutOfDate:false,supportReviewReceipt:null,upstreamScopeWitness:null,
     analysisRevision: 0, // runs so far (store/runAnalysis.js)
@@ -281,7 +281,7 @@ export const useAnalysisStore = create((set, get) => ({
         equipmentConfig: normalizeEquipmentConfig(project.equipmentConfig),
         compatibility: project.compatibility ?? null,
         modes: normalizeModes(project.modes), modesResult: null,
-        importDiagnostics:project.importDiagnostics??[], sketcherInput:null,savedSketcherInput:project.savedSketcherInput??null,sketcherOutOfDate:project.sourceResendRequired===true,upstreamScopeWitness:null,sourceImportSnapshot:null,archivedSourceSketch:project.archivedSourceSketch??null,sourceOrientationReceipt:project.sourceOrientationReceipt??null,supportReviewReceipt:project.supportReviewReceipt??null, ...clearSelection,
+        importDiagnostics:project.importDiagnostics??[], sketcherInput:null,savedSketcherInput:project.savedSketcherInput??null,sketcherOutOfDate:project.sourceResendRequired===true,upstreamScopeWitness:null,sourceImportSnapshot:null,archivedSourceSketch:project.archivedSourceSketch??null,sourceCustodyWitness:project.sourceCustodyWitness??null,sourceCriticalHolds:project.sourceCriticalHolds??[],sourceArchiveRequired:project.sourceArchiveRequired===true,sourceOrientationReceipt:project.sourceOrientationReceipt??null,supportReviewReceipt:project.supportReviewReceipt??null, ...clearSelection,
       });
       get().requestCamera('fit', 'iso');
       if(project.sourceResendRequired===true)get().invalidateAnalysis('Saved input is out of date. Reopen the source sketch and send it to 3D Calc again.');
@@ -692,7 +692,7 @@ export const useAnalysisStore = create((set, get) => ({
       importDiagnostics: diagnostics,
       equipmentConfig: { connections: [] },
       compatibility: null,
-      sketcherInput:null,savedSketcherInput:null,sketcherOutOfDate:false,upstreamScopeWitness:null,sourceImportSnapshot:null,archivedSourceSketch:null,sourceOrientationReceipt:null,supportReviewReceipt:null,
+      sketcherInput:null,savedSketcherInput:null,sketcherOutOfDate:false,upstreamScopeWitness:null,sourceImportSnapshot:null,archivedSourceSketch:null,sourceCustodyWitness:null,sourceCriticalHolds:[],sourceArchiveRequired:false,sourceOrientationReceipt:null,supportReviewReceipt:null,
       params: nextParams,
       activeTool: 'select',
       selectedSegmentIds: new Set(),
@@ -824,8 +824,8 @@ export const useAnalysisStore = create((set, get) => ({
               supportType: node.supportType || nodeProps.supportType || (!sketchSettings.sourceFormat || ['anchor','guide','support','rest','spring'].includes(node.type) ? node.type || '' : ''),
               // Only the flags that were set; the support type's preset fills the rest (S4a).
               restraint: explicitFlags(node.restraint || nodeProps.restraint || {}),
-              spring_N_per_mm: node.spring_N_per_mm ?? nodeProps.spring_N_per_mm ?? null,
-              spring_preload_N: node.spring_preload_N ?? nodeProps.spring_preload_N ?? null,
+              spring_N_per_mm: node.spring_N_per_mm !== undefined ? node.spring_N_per_mm : nodeProps.spring_N_per_mm ?? null,
+              spring_preload_N: node.spring_preload_N !== undefined ? node.spring_preload_N : nodeProps.spring_preload_N ?? null,
               gap_mm: node.gap_mm ?? nodeProps.gap_mm ?? null,
               ...(node.bilateralVerticalAxis?{bilateralVerticalAxis:node.bilateralVerticalAxis}:{}),
               supportTag: textOrEmpty(node.supportTag || nodeProps.supportTag),
@@ -1023,7 +1023,7 @@ export const useAnalysisStore = create((set, get) => ({
       }
       set({
           nodes, segments, fittingData:sketchSettings.sourceFormat==='uxml'||reviewedCase?recomputeFittingMap(segments,fittingData,currentParams):fittingData, params: currentParams, ...(reviewedCase?{loadCases:reviewedCase.loadCases}:{}), importDiagnostics,
-          sourceImportSnapshot:null,archivedSourceSketch:null,savedSketcherInput:null,sketcherOutOfDate:false,upstreamScopeWitness:sketchSettings.scopeWitness??null,sourceOrientationReceipt:sketchSettings.sourceOrientationReceipt??null,supportReviewReceipt:sketchSettings.supportReviewReceipt??null,
+          sourceImportSnapshot:null,archivedSourceSketch:sketchSettings.archivedSourceSketch??null,sourceCustodyWitness:sketchSettings.sourceCustodyWitness??null,sourceCriticalHolds:sketchSettings.sourceCriticalHolds??[],sourceArchiveRequired:Boolean(sketchSettings.archivedSourceSketch?.document?.sourceModel),savedSketcherInput:null,sketcherOutOfDate:false,upstreamScopeWitness:sketchSettings.scopeWitness??null,sourceOrientationReceipt:sketchSettings.sourceOrientationReceipt??null,supportReviewReceipt:sketchSettings.supportReviewReceipt??null,
           sketcherInput: Number.isSafeInteger(sketchSettings.sourceModelRevision)
             ? { revision: sketchSettings.sourceModelRevision, scope: sketchSettings.analysisScope } : null,
           equipmentConfig: { connections: [] }, compatibility: null, activeTool: 'select', selectedNodeId: null, selectedSegmentIds: new Set(), snapNodeId: null, cameraViewMode: 'auto',

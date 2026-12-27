@@ -52,7 +52,7 @@ export function TabQualificationBanner({ tabId }) {
         type="button"
         aria-expanded={popoverOpen}
         aria-label={`Recorded tab benchmark details: ${caseCount} required evidence case${caseCount === 1 ? '' : 's'}`}
-        title="Recorded tab benchmark (not a live test)"
+        title="Recorded software benchmark (not a live model test)"
         onClick={() => setPopoverOpen((open) => !open)}
         className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[11px] font-medium text-slate-300 hover:text-white hover:bg-slate-800 transition-colors cursor-pointer"
       >
@@ -86,16 +86,19 @@ export function TabQualificationBanner({ tabId }) {
           <div className="flex items-center justify-between gap-2 pb-2 mb-2 border-b border-slate-800">
             <div className="flex items-center gap-1.5 font-semibold text-slate-100">
               <ShieldCheck size={14} className="text-sky-400" />
-              <span>Tab Benchmark Evidence</span>
+              <span>Software Benchmark Evidence</span>
             </div>
             <span className="font-mono text-[10px] text-slate-400">{VERSION_STRING}</span>
           </div>
           <p className="m-0 mb-2 text-[11px] text-slate-300 leading-relaxed">
-            Recorded tab benchmark (not a live test):{' '}
+            Recorded software benchmark (not a live model test):{' '}
             <strong className="text-slate-100">
               {caseCount} required evidence case{caseCount === 1 ? '' : 's'}
             </strong>
             .
+          </p>
+          <p className="m-0 mb-2 text-[11px] text-amber-200">
+            Software QA only. It does not qualify the current model, override HOLD or approve an engineering release.
           </p>
           {tabSummary?.caseIds?.length > 0 && (
             <div className="mb-2 flex flex-wrap gap-1">

@@ -1,5 +1,5 @@
 import {authoredMechanicsHolds} from './authoredMechanicsHold.js';
-import {reviewFrameMismatch} from './analysisInputSnapshot.js';
+import {captureAnalysisInput,reviewFrameMismatch} from './analysisInputSnapshot.js';
 /**
  * Modes (PCD) for 3D Calc (step S10 of docs/PLAN_3D_ONE_TAB_2026-12-10.md). Runs in the worker
  * ('pcd-modes') when asked, never on every edit. The result keeps the model revision it was
@@ -30,7 +30,8 @@ export function startModes({ get, set }) {
     weightDefaults, verticalAxis, count: modes.count, lowFrequencyHz: modes.lowFrequencyHz,
     params: { E_psi: params.E_psi }, elbows: loadCases?.elbows ?? 'ARCS',
   };
-  const current=()=>get().analysisRevision===analysisRevision&&get().modes===modes&&!get().sketcherOutOfDate;
+  const snapshot=captureAnalysisInput(get(),null,analysisRevision);
+  const current=()=>get().analysisRevision===analysisRevision&&get().modes===modes&&!get().sketcherOutOfDate&&snapshot.matches(get(),null)&&authoredMechanicsHolds(get()).length===0;
   set({ modesResult: { pending: true, modes: [], revision: analysisRevision } });
   last = runner.start('pcd-modes', { model, options }).then((result) => {
     if(current())set({ modesResult: { ...result, revision: analysisRevision } });

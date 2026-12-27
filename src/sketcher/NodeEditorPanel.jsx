@@ -212,8 +212,8 @@ export const NodeEditorPanel = () => {
 
             <div className="grid grid-cols-2 gap-1.5">
               <label>Gap (mm)<input aria-label="Support gap mm" type="number" min="0" step="any" className="ws-input w-full" value={node.gap_mm??node.properties?.gap_mm??''} onChange={e=>updateSupportField({gap_mm:numberOrUndefined(e.target.value),properties:{...node.properties,gap_mm:numberOrUndefined(e.target.value)}})}/></label>
-              <label>Spring (N/mm)<input aria-label="Support spring N per mm" type="number" min="0" step="any" className="ws-input w-full" value={node.spring_N_per_mm??node.properties?.spring_N_per_mm??''} onChange={e=>updateSupportField({spring_N_per_mm:numberOrUndefined(e.target.value),properties:{...node.properties,spring_N_per_mm:numberOrUndefined(e.target.value)}})}/></label>
-              <label>Installed spring preload (N)<input aria-label="Support installed preload N" type="number" step="any" className="ws-input w-full" value={node.spring_preload_N??node.properties?.spring_preload_N??''} onChange={e=>updateSupportField({spring_preload_N:numberOrUndefined(e.target.value),properties:{...node.properties,spring_preload_N:numberOrUndefined(e.target.value)}})}/></label>
+              <label>Spring rate (positive N/mm)<input aria-label="Support spring N per mm" type="number" min="0" step="any" className="ws-input w-full" value={node.spring_N_per_mm??node.properties?.spring_N_per_mm??''} onChange={e=>updateSupportField({spring_N_per_mm:numberOrUndefined(e.target.value),properties:{...node.properties,spring_N_per_mm:numberOrUndefined(e.target.value)}})}/></label>
+              <label>Installed upward spring preload (N, ≥0)<input aria-label="Support installed preload N" type="number" min="0" step="any" className="ws-input w-full" value={node.spring_preload_N??node.properties?.spring_preload_N??''} onChange={e=>updateSupportField({spring_preload_N:numberOrUndefined(e.target.value),properties:{...node.properties,spring_preload_N:numberOrUndefined(e.target.value)}})}/></label>
             </div>
             <div
               data-testid="sketcher-node-restraint-editor"

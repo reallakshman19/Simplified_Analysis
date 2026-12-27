@@ -10,6 +10,7 @@ import { build3DSimplifiedModelContract, validate3DSimplifiedModelContract } fro
 import { SUPPORT_LOAD_METHODS } from '../solvers/supportLoadMethods.js';
 import { materialCurveKey, readMaterialBasis } from './materialBasis.js';
 import { applyWeightDefaults } from '../solvers/weightDefaults.js';
+import { invalidSpringSupports } from '../solvers/frameSupportLoads.js';
 
 const TOP = 'Geometry & topology';
 const SECTION = 'Sections & materials';
@@ -194,9 +195,14 @@ export function buildErrorCheck(state) {
       `Support ${support.id} at ${support.nodeId} is a spring with no rate.${frame ? ' The frame and load-case methods hold it rigid, which can lock thermal growth.' : ''}`,
       { nodeId: support.nodeId, supportId: support.id });
   }
+  const invalidSprings = new Set(invalidSpringSupports(model).map(s => s.id));
+  for (const support of model.supports.filter(s => invalidSprings.has(s.id))) {
+    issue('SPRING_INPUT_INVALID', 'error', `Spring ${support.id} requires a positive finite rate and nonnegative finite installed upward preload when those values are supplied.`,
+      {nodeId:support.nodeId,supportId:support.id});
+  }
   // WT-01 SP-06: a spring with a rate but no installed load carries nothing until the pipe moves.
   for (const support of model.supports) {
-    if (String(support.type).toLowerCase() !== 'spring' || !(support.spring_N_per_mm > 0) || support.spring_preload_N > 0) continue;
+    if (String(support.type).toLowerCase() !== 'spring' || !(support.spring_N_per_mm > 0) || support.spring_preload_N != null || invalidSprings.has(support.id)) continue;
     issue('SPRING_PRELOAD_MISSING', 'info',
       `Spring ${support.id} at ${support.nodeId} has no installed load, so in the frame and load-case methods it carries weight only as it deflects; its share moves to the nearby supports. Use "Set to carry the weight" in the support editor.`,
       { nodeId: support.nodeId, supportId: support.id });

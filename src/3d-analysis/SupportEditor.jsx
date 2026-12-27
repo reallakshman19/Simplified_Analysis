@@ -113,7 +113,7 @@ export default function SupportEditor({ nodeId, node, isSI }) {
               <NumberField id="spring-preload" label="Installed load" unit={isSI ? 'N' : 'lb'}
                 value={toUnit(node.spring_preload_N, isSI ? 1 : N_PER_LBF)}
                 onChange={(v) => { setPresetNote(''); edit({ spring_preload_N: v == null ? null : v * (isSI ? 1 : N_PER_LBF) }); }}
-                note="Variable spring cold load: an upward force in every case with weight; the rate adds k × movement. Empty: no preset." />
+                note="Variable spring cold load: a nonnegative upward force in every case with weight; the positive rate adds k × movement. Explicit zero means zero installed load; empty means no preset." />
               <button type="button" data-testid="3d-simplified-support-spring-preset" className="ws-btn ws-btn-sm ws-btn-ghost"
                 onClick={() => setPresetNote(setSpringPreloadFromWeight(nodeId)?.message || '')}>
                 Set to carry the weight

@@ -11,6 +11,7 @@
  */
 import { runPcdSolver } from '../../core/pcd/pcdApi.js';
 import { loadCaseInput } from './pcdLoadCases.js';
+import { invalidSpringMessage, invalidSpringSupports } from './frameSupportLoads.js';
 
 export const MODES_METHOD_ID = 'ADV-PCD-MODES';
 export const DEFAULT_MODE_COUNT = 6;
@@ -58,6 +59,8 @@ export function solvePcdModes(model = {}, { verticalAxis = 'Z', params = {}, cou
   const limitHz = positive(lowFrequencyHz, DEFAULT_LOW_FREQUENCY_HZ);
   const out = { methodId: MODES_METHOD_ID, status: 'UNDEFINED', modes: [], totalMassKg: null, lowFrequencyHz: limitHz, lowModes: [], notes: [], warnings: [] };
   if (!model.segments?.length) return { ...out, warnings: ['No pipe in the model.'] };
+  const invalidSprings=invalidSpringSupports(model);
+  if(invalidSprings.length) return {...out,warnings:[invalidSpringMessage(invalidSprings)]};
   let input;
   try {
     input = loadCaseInput(model, { verticalAxis, params, twoWayRests: true, elbows, code: null });
