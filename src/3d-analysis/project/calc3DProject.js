@@ -1,3 +1,4 @@
+import {readNamedCaseInputProfile} from '../advanced/namedCaseInputProfile.js';
 import {validateArchivedSourceSketch} from '../../sketcher/adapters/nativeSketchFile.js';
 import {normalizeBm3ReviewProfile} from '../model/bm3ReviewSettings.js';
 import {normalizeProjectFrame,checkProjectFrame,sourceOrientation,PROJECT_AXES} from '../../core/geometry/projectFrame.js';
@@ -56,6 +57,7 @@ export function buildCalc3DProject(state) {
     schemaVersion: CALC3D_PROJECT_SCHEMA_VERSION,
     ...(state.projectFrame?{projectFrame:normalizeProjectFrame(state.projectFrame)}:{}),
     savedFrom: '3d-calc',
+    ...(state.namedCaseInputProfile?{namedCaseInputProfile:readNamedCaseInputProfile(state.namedCaseInputProfile)}:{}),
     ...(state.bm3ReviewProfile?{bm3ReviewProfile:normalizeBm3ReviewProfile(state.bm3ReviewProfile)}:{}),
     ...(state.importPreview===true||state.sketcherOutOfDate?{awaitingReview:true}:{}),
     ...(state.archivedSourceSketch?{editableSource:state.archivedSourceSketch}:{}),
@@ -168,6 +170,7 @@ export function parseCalc3DProject(rawInput) {
       kind: 'calc3d',
       sourceArchiveRequired:raw.sourceArchiveRequired===true,sourceCustodyWitness:clone(witness??null),sourceCriticalHolds:clone(raw.sourceCriticalHolds??[]),
       awaitingReview: raw.awaitingReview===true,
+      namedCaseInputProfile:readNamedCaseInputProfile(raw.namedCaseInputProfile),
       archivedSourceSketch,
       bm3ReviewProfile:normalizeBm3ReviewProfile(raw.bm3ReviewProfile,notes),
       sourceResendRequired:Boolean(archivedSourceSketch&&raw.sourceResendRequired===true),

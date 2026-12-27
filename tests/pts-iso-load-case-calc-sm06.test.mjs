@@ -42,3 +42,20 @@ test('WT01 actual UXML source HOLD cannot reach named case worker',async()=>{
  let invoked=false;const result=await runPtsCalcLoadCaseDiagnostic({readState:useAnalysisStore.getState,options,run:()=>{invoked=true;throw Error('unexpected');}});
  assert.equal(result.status,'NOT_QUALIFIED');assert.equal(invoked,false);assert.match(result.message,/S-05/);
 });
+import {makeNamedCaseInputProfile,namedCaseProfileCurrent} from '../src/3d-analysis/run/ptsIsoLoadCaseCalcDiagnostic.js';
+import {blank,readNamedCaseInputProfile,options as draftOptions} from '../src/3d-analysis/advanced/namedCaseInputProfile.js';
+import {buildCalc3DProject,parseCalc3DProject} from '../src/3d-analysis/project/calc3DProject.js';
+import {lastBackgroundRun,lastCodeStressRun} from '../src/3d-analysis/store/runAnalysis.js';
+test('named case project save/reopen restores input profile, never saved result; changed geometry cannot reuse',async()=>{
+ fixture();await lastBackgroundRun();await lastCodeStressRun();const s=useAnalysisStore.getState(),d=blank();Object.assign(d,{modulus:'200000',poisson:'.3',separateStates:true,massComplete:true,ranges:options.ranges});
+ d.states=options.states.map((q,i)=>({...d.states[i],source:q.source,ax:String(q.accelerationMmS2[0]),ay:String(q.accelerationMmS2[1]),az:String(q.accelerationMmS2[2]),strain:String(q.thermalStrain),fluid:String(q.fluidDensityKgM3),pressure:String(q.pressure.internalMPa),axialBasis:q.pressure.axialBasis}));
+ d.states[2].memberOverrides=JSON.stringify({P:{thermalStrain:.004,modulusMPa:100000,fluidDensityKgM3:200}});
+ const p=await makeNamedCaseInputProfile(s,null,d);assert.ok(await namedCaseProfileCurrent(s,null,p));useAnalysisStore.setState({namedCaseInputProfile:p});
+ const saved=buildCalc3DProject(useAnalysisStore.getState());assert.deepEqual(saved.namedCaseInputProfile,p);assert.equal(saved.namedCaseInputProfile.result,undefined);
+ const parsed=parseCalc3DProject(JSON.stringify(saved));assert.deepEqual(parsed.namedCaseInputProfile,p);
+ assert.ok(useAnalysisStore.getState().loadCalc3DProject(parsed));await lastBackgroundRun();await lastCodeStressRun();
+ const live=useAnalysisStore.getState();assert.ok(await namedCaseProfileCurrent(live,null,p));assert.deepEqual(live.namedCaseInputProfile,p);
+ const result=await runPtsCalcLoadCaseDiagnostic({readState:useAnalysisStore.getState,options:draftOptions(p.draft),workerFactory:actualWorker});assert.equal(result.status,'CALCULATED',result.message);assert.equal(result.diagnostic.states.OPE2.members.P.caseProperties.modulusMPa,100000);
+ const edited={...live,nodes:{...live.nodes,B:{...live.nodes.B,pos:[3001,0,0]}}};assert.equal(await namedCaseProfileCurrent(edited,null,p),false);
+ assert.throws(()=>readNamedCaseInputProfile({...p,result:{status:'CALCULATED'}}),/Invalid/);
+});

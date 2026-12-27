@@ -1,3 +1,4 @@
+import {NAMED_CASE_PROFILE_SCHEMA,readNamedCaseInputProfile,options as formOptions} from '../advanced/namedCaseInputProfile.js';
 import {authoredMechanicsHolds} from '../store/authoredMechanicsHold.js';
 import {captureAnalysisInput,reviewFrameMismatch} from '../store/analysisInputSnapshot.js';
 import {build3DSimplifiedModelContract,validate3DSimplifiedModelContract} from '../model/3dSimplifiedModelContract.js';
@@ -52,6 +53,18 @@ function prepare(state,settings,options){
  return {request,snapshot,archiveWitness:JSON.stringify(sort(archive))};
 }
 export function validatePtsLoadCaseCalcInput(state,settings,options){try{prepare(state,settings,options);return {ok:true};}catch(e){return {ok:false,message:e.message};}}
+// Deliberately bind the complete physical request and retained source archive,
+// excluding only the display fingerprint in scope. A saved profile is never
+// a result and cannot bypass prepare() on reload or run.
+export async function makeNamedCaseInputProfile(state,settings,draft){
+ const options=formOptions(draft),p=prepare(state,settings,options);
+ const {scope:_scope,...physical}=p.request;
+ const bindingSha256=await sha256(JSON.stringify(sort({physical,archive:p.archiveWitness,verticalAxis:state.verticalAxis})));
+ return readNamedCaseInputProfile({schema:NAMED_CASE_PROFILE_SCHEMA,bindingSha256,draft});
+}
+export async function namedCaseProfileCurrent(state,settings,profile){
+ try{return (await makeNamedCaseInputProfile(state,settings,profile.draft)).bindingSha256===profile.bindingSha256;}catch{return false;}
+}
 function matchesCoverage(result,request){
  const diag=result.diagnostic;
  if(!diag||diag.codeCompliance!=='NOT_ASSESSED'||diag.componentAuthority!=='WITHHELD_NO_COMPONENT_OR_CODE_ACCEPTANCE')return false;

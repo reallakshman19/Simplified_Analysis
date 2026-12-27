@@ -1,21 +1,21 @@
 import React,{useEffect,useRef,useState} from 'react';
 import {useAnalysisStore} from '../AnalysisStore.js';
 import {useAppStore} from '../../store/appStore.js';
-import {runPtsCalcLoadCaseDiagnostic} from '../run/ptsIsoLoadCaseCalcDiagnostic.js';
-const names=[['SUS','SUSTAINED'],['OPE1','OPERATING'],['OPE2','OPERATING'],['HYD','HYDROTEST'],['OCC1','OCCASIONAL']];
-const newState=([id,category])=>({id,category,source:'',ax:'',ay:'',az:'',strain:'',fluid:'',pressure:'',axialBasis:'',memberOverrides:'',nodeOverrides:''});
-const blank=()=>({modulus:'',poisson:'',separateStates:false,massComplete:false,states:names.map(newState),ranges:[{id:'',from:'',to:''}]});
-const num=x=>x.trim()!==''?Number(x):NaN;
+import {runPtsCalcLoadCaseDiagnostic,makeNamedCaseInputProfile,namedCaseProfileCurrent} from '../run/ptsIsoLoadCaseCalcDiagnostic.js';
+import {blank,newState,options} from './namedCaseInputProfile.js';
 const fmt=x=>Number.isFinite(x)?x.toPrecision(5):'—';
-function parseOverrides(text){return text.trim()?JSON.parse(text):null;}
-function options(v){
- return {modulusMPa:num(v.modulus),poisson:num(v.poisson),separateStates:v.separateStates,massComplete:v.massComplete,states:v.states.map(s=>({id:s.id,category:s.category,source:s.source,stateBasis:'TOTAL_INDEPENDENT_EQUILIBRIUM',accelerationMmS2:[num(s.ax),num(s.ay),num(s.az)],thermalStrain:num(s.strain),fluidDensityKgM3:num(s.fluid),pressure:{internalMPa:num(s.pressure),externalMPa:0,axialBasis:s.axialBasis},...(parseOverrides(s.memberOverrides)?{memberOverrides:parseOverrides(s.memberOverrides)}:{}),...(parseOverrides(s.nodeOverrides)?{nodeOverrides:parseOverrides(s.nodeOverrides)}:{})})),ranges:v.ranges};
-}
 export function PtsLoadCaseDiagnosticPanel(){
  const revision=useAnalysisStore(s=>s.analysisRevision),archive=useAnalysisStore(s=>s.archivedSourceSketch),eng=useAppStore(s=>s.engineeringDefaults);
- const [v,setV]=useState(blank),[out,setOut]=useState(null),[busy,setBusy]=useState(false),ctrl=useRef(null);
+ const profile=useAnalysisStore(s=>s.namedCaseInputProfile);
+ const [v,setV]=useState(()=>profile?.draft??blank()),[out,setOut]=useState(null),[busy,setBusy]=useState(false),ctrl=useRef(null);
+ const [profileNote,setProfileNote]=useState(''),draftRef=useRef(v);draftRef.current=v;
  const clear=()=>{ctrl.current?.abort();ctrl.current=null;setBusy(false);setOut(null);};
  useEffect(()=>{clear();return ()=>ctrl.current?.abort();},[revision,archive,eng]);
+ useEffect(()=>{setV(profile?.draft??blank());setProfileNote(profile?'Saved input profile loaded; current model must be rechecked.':'');clear();},[profile]);
+ const saveProfile=async()=>{clear();const s=useAnalysisStore.getState(),settings=useAppStore.getState().getResolvedEngineeringSettings();
+  try{const p=await makeNamedCaseInputProfile(s,settings,v);if(draftRef.current!==v||!await namedCaseProfileCurrent(useAnalysisStore.getState(),useAppStore.getState().getResolvedEngineeringSettings(),p)){setProfileNote('Model changed during save; review again.');return;}useAnalysisStore.setState({namedCaseInputProfile:p});setProfileNote('Named input profile saved. Calc project Save includes inputs only.');}
+  catch(e){setProfileNote(e.message);}
+ };
  const change=(k,value)=>{clear();setV(x=>({...x,[k]:value}));};
  const stateChange=(i,k,value)=>{clear();setV(x=>({...x,states:x.states.map((s,j)=>i===j?{...s,[k]:value}:s)}));};
  const rangeChange=(i,k,value)=>{clear();setV(x=>({...x,ranges:x.ranges.map((r,j)=>i===j?{...r,[k]:value}:r)}));};
@@ -23,7 +23,8 @@ export function PtsLoadCaseDiagnosticPanel(){
  const select=(label,value,update,testId,choices)=><label className="block">{label}<select className="ws-input w-full" data-testid={testId} value={value} onChange={e=>update(e.target.value)}><option value="">Select…</option>{choices.map(x=><option key={x} value={x}>{x}</option>)}</select></label>;
  async function run(){
   clear();const c=new AbortController();ctrl.current=c;setBusy(true);
-  let inputs;try{inputs=options(v);}catch{setOut({status:'NOT_QUALIFIED',message:'Overrides must be valid JSON keyed by exact current member/node IDs.'});setBusy(false);ctrl.current=null;return;}
+  let inputs;try{inputs=options(v);if(profile&&JSON.stringify(profile.draft)===JSON.stringify(v)&&!await namedCaseProfileCurrent(useAnalysisStore.getState(),useAppStore.getState().getResolvedEngineeringSettings(),profile)){setOut({status:'NOT_QUALIFIED',message:'Saved profile is stale. Review and explicitly save against current model before running.'});setBusy(false);ctrl.current=null;return;}}catch{setOut({status:'NOT_QUALIFIED',message:'Overrides must be valid JSON keyed by exact current member/node IDs.'});setBusy(false);ctrl.current=null;return;}
+  if(c.signal.aborted||ctrl.current!==c)return;
   const result=await runPtsCalcLoadCaseDiagnostic({readState:useAnalysisStore.getState,readEngineeringSettings:()=>useAppStore.getState().getResolvedEngineeringSettings(),options:inputs,signal:c.signal});
   if(ctrl.current===c&&!c.signal.aborted){setOut(result);setBusy(false);ctrl.current=null;}
  }
@@ -55,7 +56,8 @@ export function PtsLoadCaseDiagnosticPanel(){
    {v.ranges.length>1&&<button className="ws-btn" onClick={()=>change('ranges',v.ranges.filter((_,j)=>j!==i))}>Remove range</button>}
   </fieldset>)}
   <button className="ws-btn" disabled={v.ranges.length>=24} onClick={()=>change('ranges',[...v.ranges,{id:'',from:'',to:''}])}>Add range</button>
-  <div className="flex gap-2"><button className="ws-btn" data-testid="pts-case-run" disabled={busy} onClick={run}>Run named-case diagnostic</button>{busy&&<button className="ws-btn" onClick={clear}>Cancel</button>}</div>
+  <div className="flex gap-2"><button className="ws-btn" type="button" onClick={saveProfile}>Save named inputs to project</button>{profile&&<button className="ws-btn" onClick={()=>useAnalysisStore.setState({namedCaseInputProfile:null})}>Clear saved named inputs</button>}<button className="ws-btn" data-testid="pts-case-run" disabled={busy} onClick={run}>Run named-case diagnostic</button>{busy&&<button className="ws-btn" onClick={clear}>Cancel</button>}</div>
+  {profileNote&&<p aria-live="polite" data-testid="pts-case-profile-note">{profileNote}</p>}
   {busy&&<p role="status">Running separate diagnostic worker…</p>}
   {out&&<section data-testid="pts-case-result"><p role="status">{out.status} — DIAGNOSTIC ONLY</p>{out.message&&<p>{out.message}</p>}
    {diag&&<><p>Component/code authority WITHHELD; allowable ratios not assessed.</p>

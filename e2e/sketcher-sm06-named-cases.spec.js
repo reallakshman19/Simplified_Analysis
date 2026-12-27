@@ -25,5 +25,7 @@ test('authored archive named physical states, signed range and explicit refusal'
  await expect(id('result')).toContainText('THERMAL_ONLY_SIGNED_LINEAR_DIFFERENCE');await expect(id('result')).toContainText('signed reaction difference');
  await id('OPE2-memberOverrides').fill(JSON.stringify({P:{thermalStrain:.004,modulusMPa:100000,fluidDensityKgM3:200}}));await id('OPE2-nodeOverrides').fill(JSON.stringify({B:{loads:{x:1000,y:0,z:0,rx:0,ry:0,rz:0}}}));await id('run').click();await expect(id('result')).toContainText('CALCULATED — DIAGNOSTIC ONLY',{timeout:30000});
  await id('result').getByText(/OPE2 ·/).click();await expect(id('result')).toContainText('strain 0.0040000');await id('result').getByText('EXP · OPE1 → OPE2',{exact:true}).click();await expect(id('result')).toContainText('MULTI_EFFECT_SIGNED_STATE_DIFFERENCE_NOT_EXPANSION_RANGE');
+ await panel.getByRole('button',{name:'Save named inputs to project'}).click();await expect(panel.getByTestId('pts-case-profile-note')).toContainText(/Saved input profile loaded|Named input profile saved/);await expect(id('OPE2-memberOverrides')).toHaveValue(JSON.stringify({P:{thermalStrain:.004,modulusMPa:100000,fluidDensityKgM3:200}}));await expect(id('result')).toHaveCount(0);await id('run').click();await expect(id('result')).toContainText('CALCULATED — DIAGNOSTIC ONLY',{timeout:30000});
+
  await id('HYD-fluid').fill('');await expect(id('result')).toHaveCount(0);await id('run').click();await expect(id('result')).toContainText('NOT_QUALIFIED');
 });
