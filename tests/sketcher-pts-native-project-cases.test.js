@@ -24,3 +24,19 @@ test('partial project comparison refuses wrong exchange, extra source hold, chan
  const c=new AbortController();c.abort();const cancelled=await runPtsNativeProjectCases({readState:()=>s,options,signal:c.signal});assert.equal(cancelled.status,'CANCELLED');assert.equal(cancelled.result,null);
  assert.equal(preparePtsNativeProjectCases(await setup(fs.readFileSync(base+'ordinary-exchange.uxml','utf8')),options).status,'NOT_QUALIFIED');
 });
+
+test('explicit complete mock variant: native frames calculate and all 216 source signed node quantities match; original partial cannot be relabelled complete',async()=>{
+ const fixture=fs.readFileSync(base+'reviewed-complete-mock.uxml','utf8'),oracle=JSON.parse(fs.readFileSync(base+'reviewed-complete-mock-oracle.json','utf8')),s=await setup(fixture),opts={confirmed:true,completeMock:true};
+ assert.equal(preparePtsNativeProjectCases(s,options).status,'NOT_QUALIFIED');
+ const p=preparePtsNativeProjectCases(s,opts);assert.equal(p.status,'READY',p.message);
+ const r=await runPtsNativeProjectCases({readState:useAnalysisStore.getState,options:opts,workerFactory:worker});assert.equal(r.status,'CALCULATED_FRAME_ONLY',r.message);assert.equal(r.receipt.sourceSha256,oracle.sourceSha256);assert.equal(r.engineeringQualified,false);
+ let comparisons=0,memberComparisons=0;
+ for(const c of r.result.cases){const o=oracle.cases[c.id];assert.equal(c.frameStatus,'CALCULATED');assert.equal(o.frameStatus,'CALCULATED');assert.equal(c.status,'PARTIAL');near(c.knownMassKg,o.massKg,1e-7);
+  for(const m of c.members){assert.ok(m.knownDryKg>0&&m.insulationKnown);const expected=o.massLedger.find(q=>q.id===m.id);near(m.knownDryKg,expected.knownDryKg,1e-7);near(m.knownMassKg,expected.knownMassKg,1e-7);}
+  for(const [id,n] of Object.entries(o.nodes)){const got=c.nodes[id];n.displacement.forEach((v,i)=>{near(got.displacement[i],v,i<3?1e-7:1e-8);comparisons++;});n.reaction.forEach((v,i)=>{near(got.reaction[i],v,i<3?1e-5:.01);comparisons++;});}
+  assert.deepEqual(Object.keys(c.recovered).sort(),Object.keys(o.members).sort());
+  for(const [id,m] of Object.entries(o.members)){const got=c.recovered[id];assert.equal(got.sourceMemberId,m.sourceMemberId);m.localEndForces.forEach((v,i)=>{near(got.localEndForces[i],v,i%6<3?1e-5:.01);memberComparisons++;});for(const key of ['nominalMaxEquivalentStressMPa','intensifiedMaxEquivalentStressMPa','thermalStrain','pressureStrain']){near(got[key],m[key],key.endsWith('MPa')?1e-6:1e-9);memberComparisons++;}}
+ }
+ assert.equal(comparisons,216);assert.equal(memberComparisons,1872);assert.equal(useAnalysisStore.getState().overallResult,null);assert.ok(authoredMechanicsHolds(useAnalysisStore.getState()).length);
+ const initial=await setup(raw);assert.equal(preparePtsNativeProjectCases(initial,opts).status,'NOT_QUALIFIED');
+});
