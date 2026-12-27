@@ -27,6 +27,12 @@ jobs:
       - run: npm run browser:install
       - run: npx playwright install-deps chromium
       - run: git rev-parse HEAD HEAD^{tree} | tee candidate-identity.txt
+      - name: Isolated migrated solver and frozen Stage 2 gates
+        run: |
+          set -o pipefail
+          node --test tests/pts-iso-*.test.mjs performance-sm09/tableFixture.test.mjs | tee migration-focused.log
+          node scripts/qualification-sm10/stage2-original.mjs . | tee migration-stage2-original.log
+          node scripts/qualification-sm10/stage2-deep.mjs . "$(git rev-parse HEAD)" "$(git rev-parse HEAD^{tree})" | tee migration-stage2-deep.log
       - run: npm run check:full
       - run: npm run check:qa
       - run: npm run check:pcd
@@ -40,6 +46,9 @@ jobs:
           path: |
             candidate-identity.txt
             static-sha256.txt
+            migration-focused.log
+            migration-stage2-original.log
+            migration-stage2-deep.log
             reports/benchmark-results.json
             dist/
             playwright-report/
