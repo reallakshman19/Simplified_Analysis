@@ -1,3 +1,4 @@
+import {sourcePtsReducerIssue} from '../../core/geometry/adapters/uxmlPtsReducer.js';
 import {sourcePtsTeeProcessIssue} from '../../core/geometry/adapters/uxmlPtsTee.js';
 import {sourceProcessPressureIssue} from '../../core/geometry/adapters/uxmlProcess.js';
 import {buildSupportReview} from './supportMapper.js';
@@ -24,7 +25,7 @@ export function effectiveProcess(m,profile){
  if(!profile)return {temperature_C:null,pressure_barg:null,basis:'Unbound · Calc settings not authored'};
  if(!profile.useMemberProcess)return {temperature_C:profile.operating_C,pressure_barg:profile.pressure_barg,basis:'Global OPE · working member T/P not used'};
  if(source?.format!=='UXML'||!Number.isFinite(source.temperature_C)||source.temperature_C<=-273.15||!Number.isFinite(source.pressure_MPa)||source.pressure_MPa<0)return {temperature_C:null,pressure_barg:null,basis:'HOLD · missing qualified UXML T/P'};
- const issue=sourceProcessPressureIssue(source)??sourcePtsTeeProcessIssue(source);if(issue)return {temperature_C:null,pressure_barg:null,basis:'HOLD · '+issue};
+ const issue=sourceProcessPressureIssue(source)??sourcePtsTeeProcessIssue(source)??sourcePtsReducerIssue(source);if(issue)return {temperature_C:null,pressure_barg:null,basis:'HOLD · '+issue};
  return {temperature_C:source.temperature_C,pressure_barg:source.pressure_MPa*10,basis:'PCD source member · other methods global'};
 }
 // Lightweight member summaries carry identity/search/selection only. A detail

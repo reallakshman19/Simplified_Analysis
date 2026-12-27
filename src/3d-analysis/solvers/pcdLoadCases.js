@@ -31,6 +31,8 @@ import { elbowArcs } from './pcdArcs.js';
 import {bindDirectedReducer} from './pcdDirectedReducer.js';
 import { caseRows, displacements, flangeMemberGroups, memberSections } from './pcdLoadCaseRows.js';
 import { solveEquipmentFromCases } from './equipmentFromCases.js';
+import {bindPtsReducerBodies} from './pcdPtsReducer.js';
+import {sourcePtsReducerIssue} from '../../core/geometry/adapters/uxmlPtsReducer.js';
 import {bindPtsTeeBodies} from './pcdPtsTee.js';
 import {sourcePtsTeeProcessIssue} from '../../core/geometry/adapters/uxmlPtsTee.js';
 import {sourceProcessPressureIssue,sourcePtsElbowIssue} from '../../core/geometry/adapters/uxmlProcess.js';
@@ -147,7 +149,7 @@ export function loadCaseInput(model = {}, { verticalAxis = 'Z', params = {}, mov
       const {temperature_C,pressure_MPa,corrosion_mm}=source??{};
       if(source?.format!=='UXML'||!Number.isFinite(temperature_C)||temperature_C<=-273.15||
         !Number.isFinite(pressure_MPa)||pressure_MPa<0){processMissing.push(s.id);return s;}
-      const issue=sourceProcessPressureIssue(source)??sourcePtsTeeProcessIssue(source);
+      const issue=sourceProcessPressureIssue(source)??sourcePtsTeeProcessIssue(source)??sourcePtsReducerIssue(source);
       if(issue)processBasisIssues.push(s.id+': '+issue);
       if(source.ptsElbow)processBasisIssues.push(s.id+': original PTS elbow has no recovered overlay arc; its mass and factor ownership cannot be inferred from a split chord.');
       if(Number.isFinite(source.temperatureInstall_C)&&Math.abs(params.installTemp_F-(source.temperatureInstall_C*9/5+32))>1e-6)
@@ -202,11 +204,12 @@ export function loadCaseInput(model = {}, { verticalAxis = 'Z', params = {}, mov
     const members=new Map((model.segments??[]).map(s=>[s.id,s]));
     geometry={...geometry,segments:geometry.segments.map(s=>bindDirectedReducer(s,members.get(s.id),notes))};
   }
-  let sourceTeeAssemblies=[];
-  if(useMemberProcess){const bound=bindPtsTeeBodies(geometry,model,params.installTemp_F);geometry=bound.geometry;processBasisIssues.push(...bound.issues);sourceTeeAssemblies=bound.receipts;
+  let sourceTeeAssemblies=[],sourcePtsReducers=[];
+  if(useMemberProcess){const reducers=bindPtsReducerBodies(geometry,model,params.installTemp_F);geometry=reducers.geometry;processBasisIssues.push(...reducers.issues);sourcePtsReducers=reducers.receipts;if(sourcePtsReducers.length)notes.push('Original PTS concentric reducer body and tapered gravity stiffness/mass retained. Partial mechanical result; taper pressure extension and local component code stress withheld.');
+    const bound=bindPtsTeeBodies(geometry,model,params.installTemp_F);geometry=bound.geometry;processBasisIssues.push(...bound.issues);sourceTeeAssemblies=bound.receipts;
     if(sourceTeeAssemblies.length)notes.push('Original PTS tee dry body allocated once over exact developed ports; nominal straight-arm stiffness only. Local fitting/code stress withheld.');
   }
-  const built = { ...input, solverId, geometry, corners, cases, ranges: [], baseSettings, contactSupports, springBaseMoves, verticalAxis, E_MPa, thermalStrain, notes, useMemberProcess, processMissing,processBasisIssues,usePtsSourceGradeCurves,sourceTeeAssemblies };
+  const built = { ...input, solverId, geometry, corners, cases, ranges: [], baseSettings, contactSupports, springBaseMoves, verticalAxis, E_MPa, thermalStrain, notes, useMemberProcess, processMissing,processBasisIssues,usePtsSourceGradeCurves,sourceTeeAssemblies,sourcePtsReducers };
   const setup = codeSetup(model, built, code);
   const assembled=setup?{ ...built, geometry: setup.geometry, ranges: setup.ranges, baseSettings: { ...baseSettings, ...setup.settings }, setup }:{...built,setup};
   const result = sourceStiffnessCases(useMemberProcess&&solverId==='piping-load-cases'&&!processMissing.length&&
@@ -385,8 +388,22 @@ export function solvePcdLoadCases(model = {}, options = {}) {
         ...(s.meta.elbow.sourceTangentAnchors?{sourceTangentAnchors:s.meta.elbow.sourceTangentAnchors}:{}),
       }));
     if(input.sourceTeeAssemblies?.length)out.memberProcess.sourceTeeAssemblies=input.sourceTeeAssemblies;
+    if(input.sourcePtsReducers?.length)out.memberProcess.sourcePtsReducers=input.sourcePtsReducers;
     if(out.memberProcess.elbows.length)
       out.notes.push('Support-load weight rows show the original route pieces. The PCD frame removes tangent cutbacks and uses each physical source arc; the exported result lists its actual known gravity weight separately.');
+  }
+  // A physical source fitting case may differ from the drawn route rows.
+  // Independently sum its actual compiled mass inputs (not reactions), and
+  // compare to the worker's total before using the physical basis in summary.
+  if(input.useMemberProcess&&out.memberProcess&&(out.memberProcess.sourceTeeAssemblies?.length||out.memberProcess.sourcePtsReducers?.length||out.memberProcess.elbows.some(e=>e.massBasis==='EXPLICIT_SOURCE_DRY_BODY'))){
+    const replaced=new Set([...(out.memberProcess.sourceTeeAssemblies??[]).flatMap(t=>t.arms.map(a=>a.memberId)),...(out.memberProcess.sourcePtsReducers??[]).map(r=>r.memberId)]);
+    if([...input.masses].every(([id,m])=>!m.incomplete||replaced.has(id))&&input.geometry.nodes.every(n=>!(n.meta?.massKg>0))){
+      const rows=input.geometry.segments.map(s=>({memberId:s.id,sourceId:s.meta.elbow?.sourceElbowId??s.meta.sourceProcess?.sourceComponentId??s.id,massKg:s.meta.sourcePtsReducerMass?.totalMass_kg??s.meta.massKg}));
+      const total=rows.reduce((v,q)=>v+q.massKg,0),actual=cold.results.totalMassKg;
+      if(rows.every(q=>Number.isFinite(q.massKg)&&q.massKg>=0)&&Number.isFinite(actual)&&Math.abs(total-actual)<=1e-7*Math.max(1,total)){
+        out.memberProcess.physicalGravityLedger={basis:'CHECKED_PHYSICAL_SOURCE_MEMBER_MASSES',rows,totalMass_kg:total,totalWeight_N:total*G_MM_S2/1000,workerMass_kg:actual,drawnRowsDiffer:out.memberProcess.elbows.length>0};
+      }
+    }
   }
   if(input.sourceMechanicsAudit)out.sourceMechanicsAudit=input.sourceMechanicsAudit;
   if(input.stiffnessInputs)out.sourceStiffness=input.stiffnessInputs;
