@@ -17,7 +17,7 @@ export function ContextActions({overlayRef,inspect}){
  const choose=kind=>{
   setExact(null);
   if(node){if(kind==='pipe')startRoute(selectedNodeId);else inspect(kind);return;}
-  if(kind==='fitting'){inspect(kind);return;}
+  if(kind==='fitting'||kind==='branch'){inspect(kind);return;}
   if(!span||rigidSpan(span)){setMessage('Select a straight pipe station.');return;}
   const s=useSketchStore.getState(),w=picked?.segmentId===span.id?stationWitness(s,span.id,{hit:picked.hit}):null;
   setDatum('start');setDistance(w?String(Number(w.distanceMm.toFixed(6))):'');setAction(kind);setPreview(null);setMessage('');
@@ -27,7 +27,7 @@ export function ContextActions({overlayRef,inspect}){
  return <div ref={overlayRef} data-testid="sketcher-context-actions" role="group" aria-label="Selected geometry context actions" className="absolute z-30 rounded border border-sky-700 bg-slate-900/95 text-xs px-2 py-1 shadow-md max-w-[270px] max-h-[calc(100%-16px)] overflow-y-auto" style={{left:8,top:126}} onPointerDown={e=>e.stopPropagation()}>
    <div className="text-sky-200 font-semibold truncate">{selectedNodeId||selectedSegmentId}</div>
    <div className="flex gap-1 flex-wrap">
-   {['pipe','support','fitting'].map(k=><button key={k} data-testid={'sketcher-context-'+k} className="ws-btn ws-btn-sm" onClick={()=>choose(k)}>{k==='pipe'?'+ Pipe':k==='support'?'+ Support':'+ Fitting'}</button>)}</div>
+   {['pipe','support','fitting',...(span&&!rigidSpan(span)?['branch']:[])].map(k=><button key={k} data-testid={'sketcher-context-'+k} className="ws-btn ws-btn-sm" onClick={()=>choose(k)}>{k==='pipe'?'+ Pipe':k==='support'?'+ Support':k==='branch'?'+ Branch':'+ Fitting'}</button>)}</div>
    <div className="flex gap-1 flex-wrap mt-1">{(node?[['move','Move XYZ']]:span&&!rigidSpan(span)?[['split','Split'],['resize','Length'],['reroute','Offset']]:[]).map(([kind,label])=><button key={kind} data-testid={'sketcher-context-exact-'+kind} className="ws-btn ws-btn-sm" onClick={()=>{setAction(null);setPreview(null);setExact(kind);}}>{label}</button>)}</div>
    {exact&&<ContextExactEditor key={exact+':'+(selectedNodeId||selectedSegmentId)+':'+revision} kind={exact} id={selectedNodeId||selectedSegmentId} onClose={()=>setExact(null)}/>}
    {action&&length!=null&&<div className="grid gap-1 mt-1" data-testid="sketcher-station-ruler">
