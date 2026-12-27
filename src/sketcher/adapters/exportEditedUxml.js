@@ -46,6 +46,7 @@ function withoutSize(properties){
  * Refuse rather than silently drop any unsupported edit.
  */
 export function exportEditedUxml({sourceModel,nodes:currentNodes,segments}){
+ if(sourceModel?.shoeCornerReviews?.length)throw Error('Reviewed SHOE corner geometry is not a qualified source UXML edit; use native Save to preserve raw evidence.');
  if(sourceModel?.legacyCiiProjection||sourceModel?.legacyCiiUnrepresented?.length)throw Error('Legacy CII source projection is geometry-only; use native Save to preserve original raw records.');
   if(sourceModel?.schema!=='uxml-source/v1'||!sourceModel.rawText)throw Error('Open a UXML drawing first.');
   const raw=sourceModel.rawText;
