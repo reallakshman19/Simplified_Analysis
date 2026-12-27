@@ -27,7 +27,7 @@ test('PCF Stage 2 previews the loaded geometry and Debug downloads its session l
 
 test('inch PCF route reaches 2D and Reports with normalized dimensions [SIMULATED]', async ({page}) => {
   const errors=[];
-  page.on('pageerror', err=>errors.push(err.message));
+  page.on('pageerror', err=>errors.push(err.stack??err.message));
   await page.goto('/Simplified_Analysis/');
   await page.locator('textarea').first().fill([
     'UNITS-CO-ORDS INCH', 'UNITS-BORE INCH',
@@ -608,3 +608,20 @@ for (const entry of phase3ProjectRoundTripCases) {
     await verifyOpenedProjectInCleanContext(browser, savedPath, (p) => entry.verifyOpen(p, state));
   });
 }
+
+test('rapid Sketcher and 3D Calc navigation leaves no retired Canvas event connection',async({page})=>{
+ const errors=[];page.on('pageerror',e=>errors.push(e.stack??e.message));
+ await page.goto('/Simplified_Analysis/');
+ for(let i=0;i<3;i++){
+  await page.getByTestId('nav-tab-sketcher').click();
+  await expect(page.getByTestId('sketcher-main-canvas')).toBeAttached();
+  await page.getByTestId('nav-tab-home').click();
+  await page.getByTestId('nav-tab-3d-analysis').click();
+  await expect(page.getByTestId('3d-simplified-analysis-tab')).toBeAttached();
+  await page.getByTestId('nav-tab-home').click();
+ }
+ await page.getByTestId('nav-tab-sketcher').click();
+ await expect(page.getByTestId('sketcher-view-hud')).toBeVisible();
+ await expect(page.getByTestId('sketcher-main-canvas').locator('canvas')).toBeVisible();
+ expect(errors).toEqual([]);
+});
