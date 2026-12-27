@@ -3,6 +3,7 @@
  * The host must check actual model authority before compiling a Calc snapshot;
  * a diagnostic receipt cannot grant that authority or publish native results.
  */
+import { validatePtsHistoryExecutionInput } from '../../3d-analysis/run/ptsIsoHistoryPlan.js';
 export const PTS_ISO_UPSTREAM=Object.freeze({
  repo:'reallakshman19/PipingTools_Analysis',
  commit:'622edddc88d560f0228f4f19c3757c55ec352f67',
@@ -23,6 +24,7 @@ const record=v=>v!==null&&typeof v==='object'&&!Array.isArray(v)&&(Object.getPro
 const exactly=(obj,allowed)=>Object.keys(obj).every(k=>allowed.includes(k));
 const pressureModes=['UNSPECIFIED','OPEN_END','CLOSED_END_EXTENSION','MEMBRANE_ONLY','AXIAL_INCLUDED_IN_FRAME'];
 const settingsKeys=['accelerationMmS2','arcFormulation','codeEdition','componentRows','contacts','includeMovements','linearSolver','nodeOverrides','pressure','pressureMPa','pressureAxialBasis','thermalEnabled','thermalStrain','modulusMPa','shearModulusMPa','poisson'];
+const adaptiveSettingsKeys=['trackContactTrials','contactWarmStart','contactMaxIterations','contactToleranceN','contactToleranceMm','contactSubsteps','contactRecovery','contactFriction','caseMechanicalFactor','caseThermalFactor','caseThermalStrain'];
 const memberMetaKeys=['pipe','od_mm','wall_mm','sourceComponentId','arc','arcMaxAngleDeg','bendFactorMethod','bendFlexibilityOption','bendPressureCorrection','bendRadiusMm','densityKgM3','fluidDensityKgM3','insulationMm','insulationDensityKgM3','explicitModulusOverride','explicitStrainOverride','modulusMPa','shearModulusMPa','poisson','thermalStrain'];
 
 let enginePromise;
@@ -86,9 +88,9 @@ function checkGeometry(geometry){
  }
  return nodes;
 }
-function checkSettings(settings,nodes,segments,label){
+function checkSettings(settings,nodes,segments,label,adaptive=false){
  requireIt(record(settings)&&vector(settings.accelerationMmS2)&&typeof settings.thermalEnabled==='boolean','PTS_CASE_BASIS_REQUIRED','Explicit acceleration and thermal-enabled basis are required.',label);
- requireIt(exactly(settings,settingsKeys)&&(settings.componentRows==null||Array.isArray(settings.componentRows)&&settings.componentRows.length===0),'PTS_SETTINGS_REVIEW','Settings outside the bounded explicit diagnostic need a later qualified projection.',label);
+ requireIt(exactly(settings,adaptive?[...settingsKeys,...adaptiveSettingsKeys]:settingsKeys)&&(settings.componentRows==null||Array.isArray(settings.componentRows)&&settings.componentRows.length===0),'PTS_SETTINGS_REVIEW','Settings outside the bounded explicit diagnostic need a later qualified projection.',label);
  const p=settings.pressure,scalar=settings.pressureMPa,scalarMode=settings.pressureAxialBasis;
  if(p!=null){
   requireIt(record(p)&&exactly(p,['internalMPa','externalMPa','axialBasis'])&&finite(p.internalMPa)&&p.internalMPa>=0&&finite(p.externalMPa)&&p.externalMPa>=0&&pressureModes.includes(p.axialBasis)&&(p.axialBasis!=='UNSPECIFIED'||p.internalMPa===0&&p.externalMPa===0),'PTS_PRESSURE_BASIS_REQUIRED','Explicit recognized pressure axial basis and internal/external pressures are required.',label);
@@ -127,16 +129,18 @@ export function validatePtsIsoDiagnosticRequest(request){
   requireIt(record(scope)&&SCOPE_KINDS.includes(scope.kind)&&id(scope.id)&&exactly(scope,['CALC_WEIGHT_SNAPSHOT','CALC_CONTACT_SNAPSHOT'].includes(scope.kind)?['kind','id','fingerprint','revision','upAxis','sourceScope']:['kind','id']),'PTS_SCOPE_REQUIRED','Provide an explicit diagnostic scope and identity.','scope');
   if(scope.kind==='CALC_WEIGHT_SNAPSHOT')requireIt(methodId==='spatial-frame-3d'&&Number.isInteger(scope.revision)&&scope.revision>=0&&/^3DC-[0-9a-f]{16}$/.test(scope.fingerprint??'')&&['X','Y','Z'].includes(scope.upAxis)&&['3D_CALC_MODEL','FULL_MODEL','CONNECTED_SELECTION'].includes(scope.sourceScope),'PTS_CALC_SCOPE_REQUIRED','Canonical Calc snapshot identity and reviewed scope are required.','scope');
   if(scope.kind==='CALC_CONTACT_SNAPSHOT')requireIt(Number.isInteger(scope.revision)&&scope.revision>=0&&/^3DC-[0-9a-f]{16}$/.test(scope.fingerprint??'')&&['Y','Z'].includes(scope.upAxis)&&scope.sourceScope==='FULL_MODEL','PTS_CALC_SCOPE_REQUIRED','Full reviewed source-independent Calc contact snapshot identity required.','scope');
-  requireIt(record(input)&&exactly(input,methodId==='spatial-frame-3d'?['geometry','settings']:['geometry','baseSettings','steps']),'PTS_INPUT_FIELDS','Unexpected method input; adaptive history requires its separate review.','input');
+  requireIt(record(input)&&exactly(input,methodId==='spatial-frame-3d'?['geometry','settings']:['geometry','baseSettings','steps','adaptive']),'PTS_INPUT_FIELDS','Unexpected method input; adaptive history requires its separate review.','input');
   const nodes=checkGeometry(input.geometry);
   if(methodId==='spatial-frame-3d')checkSettings(input.settings,nodes,input.geometry.segments,'input.settings');
   else{
-   checkSettings(input.baseSettings,nodes,input.geometry.segments,'input.baseSettings');
+   const adaptive=Object.hasOwn(input,'adaptive');
+   if(adaptive){const issues=validatePtsHistoryExecutionInput(input);requireIt(!issues.length,'PTS_HISTORY_REVIEW',issues.join('; '),'input');}
+   checkSettings(input.baseSettings,nodes,input.geometry.segments,'input.baseSettings',adaptive);
    requireIt(Array.isArray(input.steps)&&input.steps.length>0,'PTS_HISTORY_REQUIRED','Provide explicit history steps.','input.steps');
    const stepIds=new Set();for(const step of input.steps){
     requireIt(record(step)&&id(step.id)&&!stepIds.has(step.id)&&record(step.settings)&&!Object.hasOwn(step,'unresolvedCaseId'),'PTS_HISTORY_STEP','History steps require unique IDs and explicit resolved settings.','input.steps');
     stepIds.add(step.id);
-    checkSettings(step.settings,nodes,input.geometry.segments,'input.steps.'+step.id);
+    checkSettings(step.settings,nodes,input.geometry.segments,'input.steps.'+step.id,adaptive);
    }
   }
   return {ok:true,diagnostics:[]};

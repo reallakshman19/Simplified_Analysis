@@ -2,8 +2,10 @@ import React,{useEffect,useMemo,useRef,useState} from 'react';
 import {useAnalysisStore} from './AnalysisStore.js';
 import {ptsContactReviewRows,previewPtsCalcContactDiagnostic,runPtsCalcContactDiagnostic} from './run/ptsIsoContactDiagnostic.js';
 
+import PtsHistoryStageEditor from './PtsHistoryStageEditor.jsx';
+import {readPtsStageFields,readPtsHistoryControlFields,emptyPtsHistoryControls} from './PtsHistoryStageFields.js';
 const number=value=>value.trim()===''?null:Number(value);
-const initial={path:'',modulusMPa:'',poisson:'',gravity:'',internalMPa:'',externalMPa:'',axialBasis:'',stages:''};
+const initial={path:'',modulusMPa:'',poisson:'',gravity:'',internalMPa:'',externalMPa:'',axialBasis:''};
 const rowKey=r=>JSON.stringify([r.nodeId,r.rowId]);
 const format=n=>Number.isFinite(n)?n.toPrecision(6):'—';
 export default function PtsContactDiagnosticPanel(){
@@ -11,6 +13,7 @@ export default function PtsContactDiagnosticPanel(){
  const rows=useMemo(()=>ptsContactReviewRows({nodes}),[nodes]);
  const [resultNode,setResultNode]=useState('');
  const [inputs,setInputs]=useState(initial),[reviews,setReview]=useState({}),[preview,setPreview]=useState(null),[result,setResult]=useState(null),[running,setRunning]=useState(false);
+ const [stages,setStages]=useState([]),[historyFields,setHistoryFields]=useState(emptyPtsHistoryControls);
  const job=useRef(null);
  useEffect(()=>()=>job.current?.abort(),[]);
  useEffect(()=>{job.current?.abort();setRunning(false);setPreview(null);setResult(null);setReview({});},[revision,axis,nodes]);
@@ -18,14 +21,17 @@ export default function PtsContactDiagnosticPanel(){
  const change=(key,value)=>{invalidate();setInputs(s=>({...s,[key]:value}));};
  const setRow=(row,key,value)=>{invalidate();setReview(s=>({...s,[rowKey(row)]:{...s[rowKey(row)],[key]:value}}));};
  function request(){
+  const typed=readPtsStageFields(stages,Object.keys(nodes),inputs.path);
+  const controls=inputs.path==='ADAPTIVE_HISTORY'?readPtsHistoryControlFields(historyFields):null;
+  const issues=[...typed.issues,...(controls?.issues??[])];if(issues.length)throw Error(issues.join(' '));
   return {path:inputs.path,modulusMPa:number(inputs.modulusMPa),poisson:number(inputs.poisson),gravity:inputs.gravity,
    pressure:{internalMPa:number(inputs.internalMPa),externalMPa:number(inputs.externalMPa),axialBasis:inputs.axialBasis},
    reviews:rows.map(r=>{const d=reviews[rowKey(r)]??{};return {nodeId:r.nodeId,rowId:r.rowId,negativeFree:d.negativeFree===true,positiveFree:d.positiveFree===true,frictionModel:r.frictionCoefficient===0?'NONE':d.frictionModel??'',tangentialStiffnessNPerMm:d.frictionModel==='FINITE'?number(d.kt??''):null};}),
-   stages:JSON.parse(inputs.stages)};
+   stages:typed.stages,...(controls?{historyControls:controls.controls}:{})};
  }
  function check(){
   try{const p=previewPtsCalcContactDiagnostic(useAnalysisStore.getState(),request());setPreview(p);setResult(null);}
-  catch{setPreview({status:'NOT_QUALIFIED',diagnostics:[{message:'Enter a valid JSON array of explicit load stages.'}]});setResult(null);}
+  catch(e){setPreview({status:'NOT_QUALIFIED',diagnostics:[{message:e.message}]});setResult(null);}
  }
  async function run(){
   let options;try{options=request();}catch{return;}
@@ -40,7 +46,7 @@ export default function PtsContactDiagnosticPanel(){
   <p className="text-amber-300 font-semibold">Isolated PTS contact diagnostic only. Native Calc HOLD, methods, reports and engineering release are unchanged.</p>
   <p>Source-independent full authored straight-pipe model, reviewed v2 support rows. {axis} up. Imported sources, unsupported component and spring laws are refused. Bound: 1000 nodes, 2000 straight pipes, 128 faces.</p>
   <div className="grid grid-cols-2 gap-2">
-   {select('path','Diagnostic path',[['INDEPENDENT','One independent equilibrium'],['HISTORY','Explicit quasi-static history']])}
+   {select('path','Diagnostic path',[['INDEPENDENT','One independent equilibrium'],['HISTORY','Explicit quasi-static history'],['ADAPTIVE_HISTORY','Adaptive thermal history']])}
    {select('gravity','Gravity',[['ZERO','Explicit zero acceleration'],['PROJECT_GRAVITY','Project vertical gravity']])}
    {field('modulusMPa','Elastic modulus (MPa)')}{field('poisson','Poisson ratio')}
    {field('internalMPa','Internal pressure (MPa)')}{field('externalMPa','External pressure (MPa)')}
@@ -59,21 +65,35 @@ export default function PtsContactDiagnosticPanel(){
     {d.frictionModel==='FINITE'&&<label className="block">Tangential stiffness N/mm <input className="ws-input w-28" type="number" step="any" min="0" value={d.kt??''} onChange={e=>setRow(r,'kt',e.target.value)}/></label>}
    </section>;})}
   </div>
-  <label className="block">Explicit stage input (JSON)
-   <textarea className="ws-input w-full font-mono text-[11px]" rows={6} data-testid="pts-contact-stages" value={inputs.stages} onChange={e=>change('stages',e.target.value)} placeholder={'[{"id":"LOAD1","thermalMode":"OFF","thermalStrain":0,"loads":{"NODE_ID":{"z":-1000}}}]'}/>
-  </label>
-  <p>Stages are ordered; one for independent or up to 32 for history. thermalMode: OFF with strain 0, or UNIFORM_STRAIN with explicit signed strain. Loads use x/y/z N, rx/ry/rz Nmm; unspecified components are zero. Empty loads object means zero. No adaptive path in this step.</p>
+  <PtsHistoryStageEditor path={inputs.path} stages={stages} nodeIds={Object.keys(nodes)} onStages={v=>{invalidate();setStages(v);}} historyFields={historyFields} onHistoryFields={v=>{invalidate();setHistoryFields(v);}}/>
   <div className="flex flex-wrap gap-1"><button type="button" className="ws-btn ws-btn-sm" data-testid="pts-contact-preview" disabled={running} onClick={check}>Preview diagnostic inputs</button>
   <button type="button" data-testid="pts-contact-run" className="ws-btn ws-btn-sm ws-btn-primary" disabled={running||preview?.status!=='READY'} onClick={run}>{running?'Running…':'Run separate diagnostic'}</button>
   {running&&<button type="button" className="ws-btn ws-btn-sm" onClick={invalidate}>Cancel</button>}</div>
   {preview&&<section className="border border-slate-600 p-2" role="status">
    <strong>Input: {preview.status}</strong>
-   {preview.status==='READY'?<><p>Snapshot {preview.snapshot.receipt.fingerprint} · {preview.steps.length} stage(s), {preview.faceMap.length} contact face(s). Diagnostic only.</p>
+   {preview.status==='READY'?<><p>Snapshot {preview.snapshot.receipt.fingerprint} · {preview.historyPlan?.request.input.steps.length??preview.steps.length} stage(s), {preview.faceMap.length} contact face(s). Diagnostic only.</p>
+    {preview.historyPlan&&<div className="space-y-1" data-testid="pts-history-preview">
+     <p>Operating increments: {preview.historyPlan.controls.operatingIncrements??'AUTO'} · warm predictor {preview.historyPlan.controls.warmStart?'yes':'no'} · sustained ramp {preview.historyPlan.controls.rampSustained?'yes':'no'}</p>
+     {preview.historyPlan.checkpoints.map(c=><div key={c.id}>{c.id} · target M {c.mechanicalFactor} / T {c.thermalFactor}</div>)}
+    </div>}
     <ul>{preview.faceMap.map(f=><li key={f.id}>{f.nodeId} · {f.rowId} {f.side} · inward normal {f.normalSign>0?'+':'−'}{f.axis} · gap {f.gapMm} mm · μ {f.frictionCoefficient}</li>)}</ul></>:preview.diagnostics?.map((d,i)=><p key={i} className="text-amber-300">{d.message}</p>)}
   </section>}
   {result&&<section role="status" className="border border-slate-600 p-2 space-y-1" data-testid="pts-contact-result">
    <strong>Isolated diagnostic: {result.status}</strong><p>Not engineering-qualified. No native results published.</p>
-   {result.result&&<><p>Last accepted stage: {result.result.lastAcceptedStage??'none'} · target {result.result.targetReached?'reached':'withheld'}</p>
+   {result.result?.history&&<div data-testid="pts-history-receipt" className="space-y-1">
+    <p>History: {result.result.history.status} · last verified accepted {result.result.history.lastVerifiedAcceptedStep??'none'} · last numerical acceptance {result.result.history.lastAcceptedStep??'none'}</p>
+    <p>Accepted cumulative work {format(result.result.history.totalAcceptedDissipationNmm)} Nmm. Rejected trials are not physical states.</p>
+    <h4 className="font-semibold">Exact requested checkpoints</h4>
+    {result.result.history.checkpoints.map(c=><div key={c.id} data-testid="pts-history-checkpoint">{c.id} · mechanical {c.mechanicalFactor} · thermal {c.thermalFactor} · {c.status} {c.reason??''}</div>)}
+    <label>Inspect exact signed checkpoint node <select className="ws-select" data-testid="pts-history-result-node" value={resultNode} onChange={e=>setResultNode(e.target.value)}><option value="">Choose node</option>{Object.keys(nodes).map(id=><option key={id} value={id}>{id}</option>)}</select></label>
+    {Object.entries(result.result.history.checkpointFrames).map(([id,frame])=>{const n=frame.results?.nodeResults?.[resultNode];return <details key={id}><summary>{id} verified exact checkpoint</summary>{n&&<div>{resultNode} support-on-pipe F [N] {n.reaction.slice(0,3).map(format).join(', ')} · M [Nmm] {n.reaction.slice(3).map(format).join(', ')} · displacement [mm] {n.displacement.slice(0,3).map(format).join(', ')} · rotation [rad] {n.displacement.slice(3).map(format).join(', ')}</div>}</details>;})}
+    <h4 className="font-semibold">Accepted and rejected trial evidence</h4>
+    {result.result.history.trials.map((t,i)=><details key={i} data-testid={t.accepted?'pts-history-accepted':'pts-history-rejected'}><summary>{t.id} · {t.accepted?'accepted':'rejected'} · M {format(t.mechanicalFactor)} / T {format(t.thermalFactor)} · from {t.referenceStep??'initial'} · {t.iterations??'—'} iterations</summary>
+     {t.supports.map(q=><div key={q.id}>{q.nodeId} · {q.id} · {q.mode} · force residual {format(q.forceResidualN)} N · gap residual {format(q.gapResidualMm)} mm</div>)}
+     {t.numericalTrials.map((q,j)=><div key={j}>{q.warm?'warm':'cold'} predictor · {q.iterations} iterations · {q.converged?'converged':'rejected'}</div>)}</details>)}
+    {result.result.history.issues.map((q,i)=><p key={i}>{q}</p>)}
+   </div>}
+   {result.result&&!result.result.history&&<><p>Last accepted stage: {result.result.lastAcceptedStage??'none'} · target {result.result.targetReached?'reached':'withheld'}</p>
    <label>Inspect signed nodal results <select className="ws-select" data-testid="pts-contact-result-node" value={resultNode} onChange={e=>setResultNode(e.target.value)}><option value="">Choose node</option>{Object.keys(result.result.stages[0]?.nodeResults??{}).map(id=><option key={id} value={id}>{id}</option>)}</select></label>
    {result.result.stages.map(s=><details key={s.id}><summary>{s.id} accepted · free residual {format(s.freeResidualMax)} N · work {format(s.totalDissipationNmm)} Nmm</summary>
     {resultNode&&s.nodeResults[resultNode]&&<div data-testid="pts-contact-node-result">{resultNode}: support-on-pipe reaction F [N] [{s.nodeResults[resultNode].reaction.slice(0,3).map(format).join(', ')}], M [Nmm] [{s.nodeResults[resultNode].reaction.slice(3).map(format).join(', ')}]; displacement [mm] [{s.nodeResults[resultNode].displacement.slice(0,3).map(format).join(', ')}], rotation [rad] [{s.nodeResults[resultNode].displacement.slice(3).map(format).join(', ')}]</div>}
