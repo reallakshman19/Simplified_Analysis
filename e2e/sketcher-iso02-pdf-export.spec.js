@@ -1,0 +1,20 @@
+import {test,expect} from '@playwright/test';
+import {readFileSync} from 'node:fs';
+import {openApp,openSketcher} from './helpers/appNavigation.js';
+import {enableE2EMode} from './helpers/sketcherActions.js';
+const p={type:'PIPE',od_mm:114.3,wall_mm:6.02,material:'A106-B',bore:100,pipe:{od_mm:114.3,wall_mm:6.02,material:'A106-B',dn_mm:100},lineId:'L1'};
+const doc={version:1,projectFrame:{upAxis:'Z',lengthUnit:'mm'},nodes:{A:{pos:[0,0,0],type:'anchor'},B:{pos:[3000,0,0],type:'free'},C:{pos:[3000,3000,0],type:'anchor'}},segments:[{id:'P',startNode:'A',endNode:'B',properties:p},{id:'Q',startNode:'B',endNode:'C',properties:p}],sourceModel:null};
+test('ISO02 actual pinned browser PDF renderer and current drawing/style binding',async({page},info)=>{
+ test.setTimeout(240000);
+ await page.setViewportSize({width:1440,height:900});await enableE2EMode(page);await openApp(page);await openSketcher(page);
+ await page.getByTestId('sketcher-native-file-input').setInputFiles({name:'iso02.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(doc))});
+ await expect(page.getByText('Model loaded.',{exact:true})).toBeVisible({timeout:20000});await expect(page.getByTestId('sketcher-view-hud')).toContainText('3 nodes / 2 segments');
+ await page.getByTestId('sketcher-iso-pdf-open').click();
+ const dialog=page.getByRole('dialog',{name:'Export isometric PDF'});await expect(dialog).toBeVisible();
+ const done=page.waitForEvent('download',{timeout:180000});await dialog.getByRole('button',{name:'Render PDF'}).click();
+ const file=await done;const bytes=readFileSync(await file.path());expect(bytes.subarray(0,5).toString()).toBe('%PDF-');
+ expect(bytes.length).toBeGreaterThan(1000);
+ await expect(dialog.getByTestId('sketcher-iso-pdf-status')).toContainText('READY');await expect(dialog.getByTestId('sketcher-iso-pdf-download')).toBeVisible();
+ await info.attach('isometric-pdf',{body:bytes,contentType:'application/pdf'});
+ await dialog.getByTestId('iso-pdf-quadrant').selectOption('NE');await expect(dialog.getByTestId('sketcher-iso-pdf-status')).toContainText('STALE');await expect(dialog.getByTestId('sketcher-iso-pdf-download')).toHaveCount(0);
+});

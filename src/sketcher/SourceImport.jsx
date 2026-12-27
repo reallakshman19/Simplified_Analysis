@@ -8,6 +8,7 @@ import {fileProcessSummary} from './commands/fileProcessFill.js';
 import {accdbNotes} from '../core/geometry/adapters/readEngineeringSourceFile.js';
 import {reconciliationNote} from '../core/geometry/adapters/accdbNodeCoordinates.js';
 import {AccdbToUxmlButton} from '../components/AccdbToUxmlButton.jsx';
+import {PdfExport} from './pdf/PdfExport.jsx';
 export function SourceImport({readOnly=false}){
   const sourceModel=useSketchStore(s=>s.sourceModel),nodes=useSketchStore(s=>s.nodes),segments=useSketchStore(s=>s.segments);
   const sourceFormat=sourceModel?.format,uxmlLoaded=sourceModel?.schema==='uxml-source/v1';
@@ -69,7 +70,7 @@ export function SourceImport({readOnly=false}){
   };
   return <div className="space-y-1">{!readOnly&&<><label className="ws-btn ws-btn-sm h-auto w-full cursor-pointer whitespace-normal text-center">Import PCF / staged JSON / UXML / ACCDB<input data-testid="sketcher-source-import" type="file" accept=".pcf,.uxml,.xml,.json,.accdb" className="hidden" onChange={load}/></label><AccdbToUxmlButton className="w-full" onMessage={({text})=>setMessage(text)}/>{segments.some(s=>s.properties?.sourceProcess)&&<FileProcessFill segments={segments}/>}</>}{!sourceModel&&segments.length>0&&<button data-testid="sketcher-export-authored-uxml" className="ws-btn ws-btn-sm w-full" onClick={exportAuthored}>Export authored UXML</button>}{uxmlLoaded&&<><UxmlSupportLocator/><button type="button" className="ws-btn ws-btn-sm w-full" onClick={()=>exportUxml(true)} disabled={busy} title="Export pipe OD, wall and supported straight-run position edits">Export UXML</button>
     <button type="button" className="ws-btn ws-btn-sm w-full" disabled={busy} onClick={()=>exportUxml(false)}>Check UXML export</button></>}
-    {sourceFormat&&<details className="text-xs text-slate-300"><summary className="cursor-pointer">What gets saved?</summary>
+    {segments.length>0&&<PdfExport/>}{sourceFormat&&<details className="text-xs text-slate-300"><summary className="cursor-pointer">What gets saved?</summary>
       <p>Sketcher Save preserves the editable drawing, source evidence, review decisions and project settings.</p>
       {uxmlLoaded?<p>UXML writes pipe OD/wall and supported straight-run moves only. It keeps the original restraint records and always states its axes (Z up); it does not apply Support Mapper decisions, bend/tee moves or topology edits.</p>
         :<p>There is no edited {sourceFormat==='pcf'?'PCF':'staged JSON'} export here. Use Sketcher Save to keep the editable drawing and source records.</p>}
