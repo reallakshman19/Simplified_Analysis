@@ -59,3 +59,21 @@ test('actual current native Calc support and movement lines exported, revised re
  for(const [mode,lines] of [['support',6],['movement',2],['stress',2]]){const r=createCurrentViewSvg(s,s,camera,{calc:c,resultView:{mode,caseId:mode==='stress'?'SUS':'OPE',convention:'reaction',scale:1}});assert.equal(r.summary.overlay.status,'CURRENT_CASE_RESULTS');assert.equal(r.summary.overlay.lines,lines);assert.equal((r.svg.match(/data-result-id=/g)??[]).length,lines);}
  const stale=createCurrentViewSvg({...s,modelRevision:s.modelRevision+1},s,camera,{calc:c,resultView:{mode:'support',caseId:'OPE'}});assert.equal(stale.summary.overlay.lines,0);assert.equal(stale.summary.overlay.status,'STALE_OR_HELD');
 });
+import {reviewElbowPeaks} from '../src/sketcher/review/sketchReview.js';
+test('actual settled PCD corner solved stations locate original node, stale receipt refuses',async()=>{
+ const [s,c]=await setup(),r=reviewElbowPeaks(s,c,'OPE','elbow');
+ const b=r.rows.find(x=>x.nodeId==='B');assert.ok(b,JSON.stringify(r));assert.equal(b.stations,19);assert.equal(b.values.length,19);assert.equal(b.basis,'Solved stations');assert.match(b.detail,/Native assumed LR corner/);
+ const raw=c.supportLoads.loadCases.cases.find(x=>x.id==='OPE').reviewArcStations.rows.find(x=>x.cornerId==='B');
+ for(const [i,v] of b.values.entries())assert.deepEqual(v.vector,raw.stations[i].displacement.slice(0,3));
+ assert.equal(reviewElbowPeaks({...s,modelRevision:s.modelRevision+1},c,'OPE','elbow').status,'NOT_ASSESSED');
+});
+test('tampered recovered arc location withheld; source explicit chord is not mislabeled as an interior solve',async()=>{
+ const [s,c]=await setup(),q={...c,supportLoads:structuredClone(c.supportLoads)},arc=q.supportLoads.loadCases.cases.find(x=>x.id==='OPE').reviewArcStations.rows[0];arc.stations[7].point[0]+=.1;
+ assert.equal(reviewElbowPeaks(s,q,'OPE','elbow').rows.some(x=>x.nodeId==='B'),false);
+});
+import {clashRequest} from '../src/sketcher/review/sketchReview.js';
+import {runClashReview} from '../src/sketcher/review/clashReview.js';
+test('schematic cut-back pipes do not masquerade as physical deformed geometry',async()=>{
+ const [s,c]=await setup();
+ const r=runClashReview(clashRequest(s,c,{caseId:'OPE',clearanceMm:0,allowBare:true}));assert.equal(r.drawn.checked,2);assert.equal(r.deformed.checked,0);assert.ok(r.deformed.uncovered.every(x=>x.reason.includes('cut back')));
+});

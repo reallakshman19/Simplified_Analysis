@@ -55,3 +55,12 @@ test('SK13 conflicting five class 600 WN RF lengths cannot be newly placed even 
   assert.notEqual(h.alternatives[0].wnLength_mm,h.alternatives[1].wnLength_mm);
  }
 });
+import {reviewDoc,clashRequest} from '../src/sketcher/review/sketchReview.js';
+import {runClashReview} from '../src/sketcher/review/clashReview.js';
+test('ISO01B actual catalogue WN maximum OD bound; unknown outside dimension and altered length withheld',()=>{
+ const r=rows.FLANGE_WN.find(x=>x.geometry&&x.dimensions.flange_od_mm),s=fixture(r),result=resolveSk13Rows(q(r),rows.FLANGE_WN),tx=placeCatalogueInline(s,'P',result,{datum:'start',station_mm:1000},'start'),m={...s,...tx},f=m.segments.find(x=>x.properties.type==='FLANGE');
+ const doc=reviewDoc(m,{allowBare:true}),body=doc.segments.find(x=>x.id===f.id);assert.equal(body.meta.envelopeOdMm,r.dimensions.flange_od_mm[0]);assert.ok(!doc.uncovered.some(x=>x.id===f.id));
+ const od=body.meta.envelopeOdMm,dist=od/2+50+10,m2={...m,nodes:{...m.nodes,E:{pos:[1000,dist,0]},F:{pos:[1000+f.length,dist,0]}},segments:[...m.segments,{id:'Q',startNode:'E',endNode:'F',properties:{type:'PIPE',od_mm:100,insulationThickness_mm:0}}]};
+ const clash=runClashReview(clashRequest(m2,{}, {caseId:'DRAWN',allowBare:true,clearanceMm:20})),hit=clash.rows.find(x=>x.ids.includes('Q')&&x.ids.includes(f.id));assert.ok(hit);assert.ok(Math.abs(hit.drawnMm-10)<1e-8);
+ const bad=structuredClone(m);bad.nodes[f.endNode].pos[0]+=.1;assert.ok(reviewDoc(bad,{allowBare:true}).uncovered.some(x=>x.id===f.id));
+});

@@ -12,7 +12,7 @@ test('ISO05E1 source SHOE corner anchor: explicit midpoint preview and apply',as
  const panel=page.getByRole('complementary',{name:'Support Mapper'});await panel.getByLabel('Find support mapping row').fill('SHOE');await panel.getByRole('button',{name:/S-01 · SHOE/}).click();
  const area=panel.getByRole('region',{name:'SHOE corner geometry review'});await area.getByLabel('SHOE corner attachment').selectOption('midpoint');
  await area.getByRole('button',{name:'Preview corner attachment'}).click();await expect(area.getByTestId('shoe-corner-receipt')).toContainText('103.553391 mm');await expect(area.getByTestId('shoe-corner-receipt')).toContainText('Preview only');
- await area.getByRole('button',{name:'Apply corner attachment'}).click();await expect(area.getByTestId('shoe-corner-receipt')).toContainText('Applied');
+ await area.getByRole('button',{name:'Apply corner attachment'}).click();await expect(area.getByTestId('shoe-corner-receipt')).toHaveCount(1);await expect(area.getByTestId('shoe-corner-receipt')).toContainText('Applied');
  const result=await page.evaluate(()=>{const t=window.__SIMPLIFIED_ANALYSIS_SKETCHER_STORE__.getState(),r=t.sourceModel.shoeCornerReviews[0];return {arcCount:r.arcIds.length,anchor:t.nodes[r.anchorNodeId].type,weight:t.segments.find(x=>x.id===r.armId).properties.componentWeight_kg};});
  expect(result).toEqual({arcCount:2,anchor:'anchor',weight:0});
 });

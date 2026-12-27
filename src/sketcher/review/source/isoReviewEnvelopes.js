@@ -85,6 +85,7 @@ export function buildIsoReviewEnvelopes(doc,result,componentRows) {
   const intervals=[], uncovered=[], insulationAssumed=[];
   const pieces = new Map();
   for (const seg of doc.segments) {
+    if(result&&seg.meta?.deformedReviewHold){uncovered.push({id:seg.id,reason:seg.meta.deformedReviewHold});continue;}
     const basis = result?.clearanceBasis?.[seg.id] ?? fallback[seg.id];
     const radii = pathRadii(seg,basis), a=isoReviewPoint(nodes.get(seg.startNodeId)),b=isoReviewPoint(nodes.get(seg.endNodeId));
     if (!radii || !isoReviewVector(a) || !isoReviewVector(b)) {

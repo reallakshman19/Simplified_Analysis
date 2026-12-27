@@ -40,3 +40,13 @@ test('ISO01 actual worker geometry clearance, exact pair and changed model withd
  await page.evaluate(()=>window.__SIMPLIFIED_ANALYSIS_SKETCHER_STORE__.getState().updateNode('D',{pos:[1000,500,0]}));
  await expect(r.getByRole('button',{name:'Review CSV'})).toBeDisabled();
 });
+test('ISO01B actual native curved corner solved stations mapped to original node, stale withheld',async({page})=>{
+ test.setTimeout(120000);const model={...main,segments:main.segments.map(s=>({...s,properties:{...s.properties,od_mm:114.3,wall_mm:6.02}}))};let tray=await boot(page,model,'3 nodes / 2 segments');
+ await tray.getByRole('button',{name:'Send reviewed input to 3D Calc'}).click();await expect.poll(()=>page.evaluate(()=>window.useAppStore.getState().activeReportContext?.result?.supportLoads?.loadCases?.status),{timeout:30000}).toBe('CALCULATED');
+ await page.getByTestId('nav-tab-sketcher').click();if(await page.getByTestId('sketcher-readiness-toggle').getAttribute('aria-pressed')!=='true')await page.getByTestId('sketcher-readiness-toggle').click();
+ tray=page.getByTestId('sketch-readiness-tray');await tray.getByRole('button',{name:'Results review',exact:true}).click();const r=page.getByTestId('sketch-results-review');
+ await r.getByRole('button',{name:'Elbow movement'}).click();await r.getByRole('button',{name:'Apply review'}).click();
+ const row=r.locator('[data-review-id="B"]');await expect(row).toContainText('19 actual solved stations');await expect(row).toContainText('Native assumed LR corner');
+ await row.getByRole('button',{name:'B',exact:true}).click();await expect.poll(()=>page.evaluate(()=>window.__SIMPLIFIED_ANALYSIS_SKETCHER_STORE__.getState().selectedNodeId)).toBe('B');
+ await page.evaluate(()=>window.__SIMPLIFIED_ANALYSIS_SKETCHER_STORE__.getState().updateNode('B',{pos:[3100,0,0]}));await expect(r.getByRole('button',{name:'Review CSV'})).toBeDisabled();
+});
