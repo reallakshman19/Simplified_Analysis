@@ -31,6 +31,8 @@ import { elbowArcs } from './pcdArcs.js';
 import {bindDirectedReducer} from './pcdDirectedReducer.js';
 import { caseRows, displacements, flangeMemberGroups, memberSections } from './pcdLoadCaseRows.js';
 import { solveEquipmentFromCases } from './equipmentFromCases.js';
+import {sourceProcessPressureIssue} from '../../core/geometry/adapters/uxmlProcess.js';
+import {ptsSourceGradeCurves,ptsStraightSourceRoute,PTS_GRADE_CURVE_SOURCE} from './ptsSourceProcessBasis.js';
 import { DOF_KEYS } from '../model/supportPresets.js';
 
 export const LOAD_CASES_METHOD_ID = 'SL-F-PCD-PIPING-LOAD-CASES';
@@ -69,7 +71,7 @@ function caseMemberInputs(geometry, params, axialBasis) {
 }
 
 /** Frame input with rests as contacts, and the PCD case list. Plain data. */
-export function loadCaseInput(model = {}, { verticalAxis = 'Z', params = {}, movements_in = {}, occasional = null, pressure_MPa = 0, pressureAxialBasis = 'CLOSED_END_EXTENSION', poisson, code = null, elbows = 'ARCS', includeFriction = true, useMemberProcess = false, componentStiffnessChoices = {}, sourceMechanics = null, sourceMemberElastic = null, preserveVerifiedSubMillimetreSpans = false, twoWayRests = false, frictionMultipliers = null, tangentialStiffnessNPerMm = null, solverId = 'piping-load-cases' } = {}) {
+export function loadCaseInput(model = {}, { verticalAxis = 'Z', params = {}, movements_in = {}, occasional = null, pressure_MPa = 0, pressureAxialBasis = 'CLOSED_END_EXTENSION', poisson, code = null, elbows = 'ARCS', includeFriction = true, useMemberProcess = false, usePtsSourceGradeCurves = false, componentStiffnessChoices = {}, sourceMechanics = null, sourceMemberElastic = null, preserveVerifiedSubMillimetreSpans = false, twoWayRests = false, frictionMultipliers = null, tangentialStiffnessNPerMm = null, solverId = 'piping-load-cases' } = {}) {
   const v = verticalAxis.toLowerCase();
   const input = frameInput(model, verticalAxis);
   if(input.invalidSprings.length) throw Error(invalidSpringMessage(input.invalidSprings));
@@ -135,7 +137,7 @@ export function loadCaseInput(model = {}, { verticalAxis = 'Z', params = {}, mov
   };
   let geometry = { ...input.geometry, nodes }, corners = new Map();
   const reducerIds=new Set((model.segments??[]).filter(s=>s.sourceReducer).map(s=>s.id));
-  const processMissing=[];
+  const processMissing=[],processBasisIssues=[];
   if(useMemberProcess){
     const members=new Map((model.segments??[]).map(s=>[s.id,s]));
     geometry={...geometry,segments:geometry.segments.map(s=>{
@@ -143,10 +145,18 @@ export function loadCaseInput(model = {}, { verticalAxis = 'Z', params = {}, mov
       const {temperature_C,pressure_MPa,corrosion_mm}=source??{};
       if(source?.format!=='UXML'||!Number.isFinite(temperature_C)||temperature_C<=-273.15||
         !Number.isFinite(pressure_MPa)||pressure_MPa<0){processMissing.push(s.id);return s;}
+      const issue=sourceProcessPressureIssue(source);
+      if(issue)processBasisIssues.push(s.id+': '+issue);
+      if(Number.isFinite(source.temperatureInstall_C)&&Math.abs(params.installTemp_F-(source.temperatureInstall_C*9/5+32))>1e-6)
+        notes.push(s.id+': project installation temperature differs from retained source '+source.temperatureInstall_C+' °C; selected project basis used.');
       const elastic=sourceMemberElastic?.get(s.id);
+      const ptsCurves=usePtsSourceGradeCurves?ptsSourceGradeCurves(member,params.installTemp_F):null;
+      if(usePtsSourceGradeCurves&&(!ptsCurves||elastic||sourceMechanics&&Object.keys(sourceMechanics).length))
+        processBasisIssues.push(s.id+': PTS grade-screening option needs exact A106-B source PIPE, matching installation temperature, explicit zero external/closed-end pressure, and no competing source mechanics.');
       return {...s,material:member.pipe.material,meta:{...s.meta,
         ...(elastic?{modulusMPa:elastic.E_MPa,shearModulusMPa:elastic.G_MPa,poisson:elastic.poisson}:{}),
         tInstall:params.installTemp_F,tOperate:temperature_C*9/5+32,sourceProcess:source,
+        ...(ptsCurves?{materialCurves:ptsCurves}:{}),
         pressure:{internalMPa:pressure_MPa,axialBasis:'CLOSED_END_EXTENSION'},
         ...(Number.isFinite(corrosion_mm)&&corrosion_mm>=0?{sourceCorrosionMm:corrosion_mm}:{}),
       }};
@@ -163,6 +173,14 @@ export function loadCaseInput(model = {}, { verticalAxis = 'Z', params = {}, mov
     const raw=n.raw?.rawProperties?.sketcherSourceMeta?.uxmlElbows;
     if(raw?.length)sourceElbows.set(input.find(id),[...(sourceElbows.get(input.find(id))??[]),...raw]);
   }
+  if(useMemberProcess){
+    for(const group of sourceElbows.values())for(const record of group){
+      const issue=sourceProcessPressureIssue(record.process);
+      if(issue)processBasisIssues.push(record.sourceId+': '+issue);
+    }
+    if(usePtsSourceGradeCurves&&(sourceElbows.size||!ptsStraightSourceRoute(geometry)))processBasisIssues.push('PTS grade-screening option supports only a connected straight source PIPE chain, without source elbows.');
+    if(usePtsSourceGradeCurves)notes.push(PTS_GRADE_CURVE_SOURCE+'; exact original grade alias option, not code qualification.');
+  }
   if (elbows !== 'CHORDS') {
     // A corner with a support, movement or point mass stays sharp (S6c, pcdArcs.js).
     const keep = new Set(nodes.filter((n) => Object.values(n.meta.sketcherSupport?.restraint || {}).some(Boolean) || n.meta.springs || n.meta.massKg > 0 || nodeOverrides[n.id]).map((n) => n.id));
@@ -177,7 +195,7 @@ export function loadCaseInput(model = {}, { verticalAxis = 'Z', params = {}, mov
     const members=new Map((model.segments??[]).map(s=>[s.id,s]));
     geometry={...geometry,segments:geometry.segments.map(s=>bindDirectedReducer(s,members.get(s.id),notes))};
   }
-  const built = { ...input, solverId, geometry, corners, cases, ranges: [], baseSettings, contactSupports, springBaseMoves, verticalAxis, E_MPa, thermalStrain, notes, useMemberProcess, processMissing };
+  const built = { ...input, solverId, geometry, corners, cases, ranges: [], baseSettings, contactSupports, springBaseMoves, verticalAxis, E_MPa, thermalStrain, notes, useMemberProcess, processMissing,processBasisIssues,usePtsSourceGradeCurves };
   const setup = codeSetup(model, built, code);
   const assembled=setup?{ ...built, geometry: setup.geometry, ranges: setup.ranges, baseSettings: { ...baseSettings, ...setup.settings }, setup }:{...built,setup};
   const result = sourceStiffnessCases(useMemberProcess&&solverId==='piping-load-cases'&&!processMissing.length&&
@@ -246,6 +264,7 @@ export function solvePcdLoadCases(model = {}, options = {}) {
   if(input.useMemberProcess){
     if(!Number.isFinite(options.params?.installTemp_F)||options.params.installTemp_F<=-459.67)
       return {...out,message:'Enter the actual installation temperature to use imported member temperatures.'};
+    if(input.processBasisIssues.length)return {...out,message:'Unsupported imported process basis: '+input.processBasisIssues.join('; ')+'. No substitute result.'};
     if(input.processMissing.length)return {...out,message:'Missing or invalid imported T1/P1 on: '+input.processMissing.join(', ')+'. No global values were substituted.'};
   }
   if (!input.useMemberProcess&&(!(input.E_MPa > 0) || !Number.isFinite(input.thermalStrain))) return { ...out, message: 'E, the expansion rate or the temperature change is missing.' };
@@ -301,6 +320,7 @@ export function solvePcdLoadCases(model = {}, options = {}) {
     if(input.useMemberProcess){
       (out.memberProcess??={installation_F:options.params.installTemp_F,caseInputs:{}}).caseInputs[c.id]=Object.entries(frame.results.elementResults??{}).map(([memberId,result])=>({
         memberId,operating_F:result.propertyTrace?.operatingF??null,pressure_MPa:result.pressure?.internalMPa??null,
+        ...(input.usePtsSourceGradeCurves?{materialSource:result.propertyTrace?.materialSource??null,externalPressure_MPa:result.pressure?.externalMPa??null,pressureAxialBasis:result.pressure?.axialBasis??null}:{}),
         thermalStrain:result.thermalStrain??null,
       }));
     }

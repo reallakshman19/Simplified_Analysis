@@ -22,6 +22,8 @@ const TEMP={C:identity,F:n=>(n-32)*5/9};
 const PRESS={KPA:n=>n/1000,MPA:identity,BAR:n=>n/10,BARG:n=>n/10,PSIG:n=>n*0.006894757293168};
 const LENGTH={MM:identity,IN:n=>n*25.4};
 const values={
+  'INSTALLATION-TEMPERATURE':['temperatureInstall_C',(v,d)=>unitValue(v,TEMP,d?.temperature)],
+  'EXTERNAL-PRESSURE':['externalPressure_MPa',(v,d)=>unitValue(v,PRESS,d?.pressure)],
   'TEMPERATURE-1':['temperature_C',(v,d)=>unitValue(v,TEMP,d?.temperature)],
   'TEMPERATURE-2':['temperature2_C',(v,d)=>unitValue(v,TEMP,d?.temperature)],
   'TEMPERATURE-3':['temperature3_C',(v,d)=>unitValue(v,TEMP,d?.temperature)],
@@ -60,6 +62,14 @@ export function uxmlProcessProperties(component,singlePiece,verifiedGenericRigid
     if(!finite(v)||(name.startsWith('temperature')?v<=-273.15:v<0))bad.push(key);
     else source[name]=v;
   }
+  if(Object.hasOwn(attrs,'PRESSURE-AXIAL-BASIS')){
+    const basis=attrs['PRESSURE-AXIAL-BASIS'];
+    if(typeof basis==='string'&&basis.trim())source.pressureAxialBasis=basis.trim();
+    else bad.push('PRESSURE-AXIAL-BASIS');
+  }
+  if(attrs.SOURCE==='pipetools-iso3d'){source.sourceWriter='PIPETOOLS_ISO3D';if(typeof attrs.MATERIAL==='string'&&attrs.MATERIAL.trim())source.sourceMaterial=attrs.MATERIAL.trim();}
+  const processBasisErrors=bad.filter(k=>['INSTALLATION-TEMPERATURE','EXTERNAL-PRESSURE','PRESSURE-AXIAL-BASIS'].includes(k));
+  if(processBasisErrors.length)source.processBasisErrors=processBasisErrors;
   const dryApproved=singlePiece&&(['VALVE','FLANGE'].includes(component.type)||verifiedGenericRigid?.basis==='CAESAR_ACCDB_UNSPECIFIED')&&source.dryMass_kg!=null;
   if(source.dryMass_kg!=null&&!dryApproved)bad.push('DRY-MASS-KG (unassigned: shared or unsupported component body)');
   const digest=attrs['ACCDB-SHA256'];
@@ -84,4 +94,11 @@ export function uxmlProcessProperties(component,singlePiece,verifiedGenericRigid
     ...(source.insulationDensity_kg_m3>0?{insulationDensity_kg_m3:source.insulationDensity_kg_m3}:{}),
     ...(dryApproved?{component:{componentWeight_kg:source.dryMass_kg,weightIncludesBody:true}}:{}),
   },bad};
+}
+
+export function sourceProcessPressureIssue(p){
+ if(p?.processBasisErrors!=null&&(!Array.isArray(p.processBasisErrors)||p.processBasisErrors.some(k=>k==='EXTERNAL-PRESSURE'||k==='PRESSURE-AXIAL-BASIS')))return 'invalid declared source pressure basis';
+ if(p?.externalPressure_MPa!==undefined&&p.externalPressure_MPa!==0)return 'nonzero or invalid declared external pressure is outside this native source case';
+ if(p?.pressureAxialBasis!==undefined&&p.pressureAxialBasis!=='CLOSED_END_EXTENSION')return 'declared source axial pressure basis '+p.pressureAxialBasis+' is outside the native closed-end extension case';
+ return null;
 }

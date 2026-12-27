@@ -23,7 +23,7 @@ export function supportLoadOptionsOf({ supportLoadMethod, verticalAxis, weightDe
     cases: {
       // installTemp_F: WT-01 imported member process, and #51's per-member operating inputs.
       params: { ...heatParamsOf(params), installTemp_F: params.installTemp_F },
-      ...(loadCases?.useMemberProcess===true&&supportLoadMethod==='LOAD_CASES_PCD'?{useMemberProcess:true}:{}), movements_in: movementsOf(nodes), occasional: loadCases?.occasional ?? null,
+      ...(loadCases?.useMemberProcess===true&&supportLoadMethod==='LOAD_CASES_PCD'?{useMemberProcess:true,...(loadCases.usePtsSourceGradeCurves===true?{usePtsSourceGradeCurves:true}:{})}:{}), movements_in: movementsOf(nodes), occasional: loadCases?.occasional ?? null,
       ...(loadCases?.useMemberProcess&&supportLoadMethod==='LOAD_CASES_PCD'&&Object.keys(loadCases.componentStiffnessChoices??{}).length
         ?{componentStiffnessChoices:loadCases.componentStiffnessChoices}:{}),
       ...(loadCases?.useMemberProcess===true&&supportLoadMethod==='LOAD_CASES_PCD'&&Object.keys(loadCases.sourceMechanics??{}).length

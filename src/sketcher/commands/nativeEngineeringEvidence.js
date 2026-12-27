@@ -22,7 +22,7 @@ export function memberEngineeringEvidence(p,a,section,sourceOwned,memberSourceUi
    // Sketcher has no bound native corrosion/mill-tolerance editor or
    // method-specific effective-wall receipt. Raw source is not that receipt.
    effectiveWall_mm:review?.effectiveWall_mm??null,millTolerance_pct:review?.millTolerance_pct??null,corrosion_mm:review?.corrosion_mm??null,basis:review?(review.valid?'Reviewed GC3D screening input only':'HOLD · stale review'):'Unbound here · review Calc wall/solver basis'},
-  process:{workingTemperatureBasis:p.engineeringTableProvenance?.temperature_C?.basis??null,workingPressureBasis:p.engineeringTableProvenance?.pressure_barg?.basis??null},
+  process:{workingTemperatureBasis:p.engineeringTableProvenance?.temperature_C?.basis??null,workingPressureBasis:p.engineeringTableProvenance?.pressure_barg?.basis??null,sourceInstall_C:finite(source?.temperatureInstall_C),sourceExternalPressure_MPa:finite(source?.externalPressure_MPa),sourcePressureAxialBasis:source?.pressureAxialBasis??null},
   mass:{fluidDensity_kg_m3:finite(a.fluidDensity_kg_m3),waterBasis:water?(water.valid?'Explicit fixed water-state density':'HOLD · stale water review'):null,workingComponentWeight_kg:finite(a.componentWeight_kg),storedMass_kg:finite(p.massKg),sourceRecordedWeight_kg:finite(p.weight_kg),
    bodyBasis:p.massBasis??null,splitBasis:p.sourceSplitMassBasis??null,groupId:p.catalogueGroupId??null,
    note:'Separate declared quantities · not summed or an effective solver mass'},
