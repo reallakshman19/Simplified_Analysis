@@ -11,7 +11,7 @@ test('actual lossless Sample Loop import through native Calc worker: 216 signed 
  const state=await setup(),p=preparePtsNativeProjectCases(state,options);assert.equal(p.status,'READY',p.message);
  const r=await runPtsNativeProjectCases({readState:useAnalysisStore.getState,options,workerFactory:worker});assert.equal(r.status,'PARTIAL_KNOWN_LOADS',r.message);assert.equal(r.engineeringQualified,false);assert.equal(r.receipt.engine.repo,'reallakshman19/PipeComponentData');assert.equal(r.receipt.sourceSha256,ref.nativeProjectSha256);
  let comparisons=0;
- for(const c of r.result.cases){const o=ref.originalCases[c.id];assert.equal(c.status,'PARTIAL');near(c.knownMassKg,o.massKg,1e-7);assert.equal(c.members.filter(m=>m.knownDryKg===null).length,3);assert.ok(c.members.every(m=>!m.insulationKnown));
+ for(const c of r.result.cases){const o=ref.originalCases[c.id];assert.equal(c.status,'PARTIAL');assert.equal(c.equilibrium.refinement.method,'MEMBER_DEFORMATION_RESIDUAL');assert.ok(Math.hypot(...c.equilibrium.momentResidualNmm)<.01);near(c.knownMassKg,o.massKg,1e-7);assert.equal(c.members.filter(m=>m.knownDryKg===null).length,3);assert.ok(c.members.every(m=>!m.insulationKnown));
   for(const [id,n] of Object.entries(o.nodes)){const got=c.nodes[id];n.displacement.forEach((v,i)=>{near(got.displacement[i],v,i<3?1e-7:1e-8);comparisons++;});n.reaction.forEach((v,i)=>{near(got.reaction[i],v,i<3?1e-5:.01);comparisons++;});}
  }
  assert.equal(comparisons,216);assert.ok(authoredMechanicsHolds(useAnalysisStore.getState()).length);assert.equal(useAnalysisStore.getState().supportLoads,null);assert.equal(useAnalysisStore.getState().overallResult,null);
@@ -31,7 +31,7 @@ test('explicit complete mock variant: native frames calculate and all 216 source
  const p=preparePtsNativeProjectCases(s,opts);assert.equal(p.status,'READY',p.message);
  const r=await runPtsNativeProjectCases({readState:useAnalysisStore.getState,options:opts,workerFactory:worker});assert.equal(r.status,'CALCULATED_FRAME_ONLY',r.message);assert.equal(r.receipt.sourceSha256,oracle.sourceSha256);assert.equal(r.engineeringQualified,false);
  let comparisons=0,memberComparisons=0;
- for(const c of r.result.cases){const o=oracle.cases[c.id];assert.equal(c.frameStatus,'CALCULATED');assert.equal(o.frameStatus,'CALCULATED');assert.equal(c.status,'PARTIAL');near(c.knownMassKg,o.massKg,1e-7);
+ for(const c of r.result.cases){const o=oracle.cases[c.id];assert.equal(c.frameStatus,'CALCULATED');assert.equal(o.frameStatus,'CALCULATED');assert.equal(c.equilibrium.refinement.method,'MEMBER_DEFORMATION_RESIDUAL');assert.ok(Math.hypot(...c.equilibrium.momentResidualNmm)<.01);assert.equal(c.status,'PARTIAL');near(c.knownMassKg,o.massKg,1e-7);
   for(const m of c.members){assert.ok(m.knownDryKg>0&&m.insulationKnown);const expected=o.massLedger.find(q=>q.id===m.id);near(m.knownDryKg,expected.knownDryKg,1e-7);near(m.knownMassKg,expected.knownMassKg,1e-7);}
   for(const [id,n] of Object.entries(o.nodes)){const got=c.nodes[id];n.displacement.forEach((v,i)=>{near(got.displacement[i],v,i<3?1e-7:1e-8);comparisons++;});n.reaction.forEach((v,i)=>{near(got.reaction[i],v,i<3?1e-5:.01);comparisons++;});}
   assert.deepEqual(Object.keys(c.recovered).sort(),Object.keys(o.members).sort());
