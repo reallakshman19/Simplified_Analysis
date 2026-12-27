@@ -10,12 +10,30 @@ export function referenceReviewIndex(nodes,segments){
   const adjacent=byNode.get(id)||[];
   if(adjacent.some(s=>branchOf(s)===evidence.branchId)&&adjacent.some(s=>branchOf(s)===evidence.targetBranchId))out.set(evidence.key,{...evidence,liveNodeId:id});
  }
+ // SK15 source-generated fitting/point evidence is only current if every
+ // witnessed position and member identity still exists. No projected mechanics.
+ const byId=connectionIndex(segments).byId;
+ for(const [id,n] of Object.entries(nodes))for(const w of n.meta?.sourceProjectionWitnesses||[]){
+  if(id!==w.centerNode||!w.keys?.length||!w.nodePositions||!Object.entries(w.nodePositions).every(([nodeId,p])=>Array.isArray(p)&&p.length===3&&nodes[nodeId]?.pos?.length===3&&nodes[nodeId].pos.every((v,i)=>v===p[i])))continue;
+  if(w.kind==='POINT_INSTRUMENT_ATTACHMENT'){
+   if(!n.meta?.sourcePointRecords?.includes(w.recordId)||nodes[w.sourceNode]||!(byNode.get(id)||[]).some(s=>branchOf(s)===w.hostBranchId))continue;
+  }else{
+   if(!w.edges?.length||!w.edges.every(e=>{const s=byId.get(e.id);return s?.startNode===e.startNode&&s?.endNode===e.endNode&&s.properties?.sourceRecordId===w.recordId&&s.properties?.componentMechanicsReview==='GEOMETRY_ONLY_UNQUALIFIED';})||!(byNode.get(w.sourceNode)||[]).some(s=>branchOf(s)===w.branchId))continue;
+  }
+  for(const k of w.keys)out.set(k,{...w,liveNodeId:id,projectionKind:w.kind});
+ }
  return out;
 }
 export const referenceEvidence=(index,link)=>index.get(key(link));
 // Only an explicit referenced branch/record and live candidate port are
 // eligible. Missing source ports and ambiguous refs remain unresolved.
 export function referencePortChoices(state,link){
+ if(state.sourceModel?.schema==='inputxml-managed-stage/v1'){
+  // Missing fitting ports are generator defects, not displacement requests.
+  const target=state.sourceModel.records?.find(r=>r.id===link.targetRecordId);
+  const pointOnly=[link.branchId,link.targetBranchId].some(id=>{const rows=state.sourceModel.records?.filter(r=>r.branchId===id&&r.type!=='SUPPORT'&&!r.classification)||[];return rows.length===1&&rows[0].type==='INST'&&rows[0].entityIds?.length===1&&state.nodes[rows[0].entityIds[0]];});
+  if(['TEE','OLET'].includes(target?.type)||pointOnly)return [];
+ }
  const index=connectionIndex(state.segments),sourceId=link.canonicalSourceNode??link.sourceNode,source=state.nodes[sourceId];
  if(link.status==='exact'||!source||!link.targetBranchId||link.referenceCandidateCount!==1)return [];
  const sourceSpans=index.byNode.get(sourceId)||[];
@@ -44,7 +62,7 @@ export function reconcileReferencePort(state,link,targetId,limit,reason){
 // same live port after deletion, splitting or other topology edits.
 export function liveReferenceState(nodes,segments,link,review){
  const explicit=referenceEvidence(review,link);
- if(explicit)return {status:'CONNECTED_EXPLICIT',nodeId:explicit.liveNodeId};
+ if(explicit)return {status:explicit.projectionKind==='POINT_INSTRUMENT_ATTACHMENT'?'CONNECTED_SOURCE_POINT_ATTACHMENT':explicit.projectionKind?'CONNECTED_SOURCE_GEOMETRY_REVIEW':'CONNECTED_EXPLICIT',nodeId:explicit.liveNodeId};
  if(link.status!=='exact')return {status:'UNRESOLVED'};
  const a=link.canonicalSourceNode??link.sourceNode,b=link.canonicalTargetNode??link.targetNode;
  const adjacent=connectionIndex(segments).byNode.get(a)||[];
