@@ -190,5 +190,11 @@ test('original ISO Draw Sample Loop native project opens exact six nodes/five me
  await expect(page.getByTestId('sketcher-view-hud')).toContainText('6 nodes / 5 segments',{timeout:60000});
  const pieces=await page.evaluate(()=>window.__SIMPLIFIED_ANALYSIS_SKETCHER_STORE__.getState().segments.filter(s=>s.properties.sourceElbowArc).map(s=>s.properties.sourceElbowArc.radius));expect(pieces).toHaveLength(2);for(const radius of pieces)expect(radius).toBeCloseTo(304.8,7);
  await page.getByTestId('sketcher-push-to-3d-simplified').click();await expect(page.getByTestId('3d-calc-import-preview')).toBeVisible();await expect(page.getByTestId('3d-calc-model-disposition')).toHaveAttribute('data-model-state','HOLD');
+ await page.getByRole('button',{name:'Native project comparison',exact:true}).click();const panel=page.getByTestId('native-pts-project-cases');await expect(panel).toBeVisible();
+ await panel.getByLabel('Confirm partial known-load comparison only').check();await panel.getByRole('button',{name:'Review original project cases'}).click();await expect(panel.getByTestId('native-project-preview')).toContainText('READY');
+ await panel.getByRole('button',{name:'Run native project comparison'}).click();await expect(panel.getByTestId('native-project-result')).toContainText('PARTIAL_KNOWN_LOADS',{timeout:30000});
+ await expect(panel.getByTestId('native-project-case-SUS')).toContainText('368.679832');await expect(panel.getByTestId('native-project-case-OPE1')).toContainText('7.037805');await expect(panel.getByTestId('native-project-case-SUS')).toContainText('UNKNOWN');
+ await expect(page.getByTestId('3d-calc-model-disposition')).toHaveAttribute('data-model-state','HOLD');
+ await page.getByRole('button',{name:'Close native project comparison'}).click();
  await page.getByTestId('3d-simplified-run').click();await expect(page.getByTestId('3d-calc-import-preview')).toBeVisible();expect(await page.evaluate(()=>window.useAppStore.getState().activeReportContext??null)).toBeNull();
 });
