@@ -31,6 +31,8 @@ import { DynamicGrid } from './DynamicGrid';
 import MarqueeSelection from './MarqueeSelection';
 import { DraftingHUD } from './DraftingHUD';
 import { CataloguePanel } from './CataloguePanel';
+import {BranchGeneratorPanel} from './BranchGeneratorPanel.jsx';
+import {FittingPlacementGhost} from './viewport/FittingPlacementGhost.jsx';
 import { ModelExplorer } from './ModelExplorer';
 import { branchIndex,branchSelection,scopeAfterTool } from './modelBranchIndex.js';
 import {TransformGhost} from './viewport/TransformGhost.jsx';
@@ -59,6 +61,7 @@ export const SketcherTab = () => {
     const [preview3DOpen, setPreview3DOpen] = useState(false);
     const [commandsOpen,setCommandsOpen]=useState(true),[modelOpen,setModelOpen]=useState(false);
     const [inspector,setInspector]=useState(true);
+    const [branchIntent,setBranchIntent]=useState(0),[branchGhost,setBranchGhost]=useState(null),[catalogueGhost,setCatalogueGhost]=useState(null);
     const [mapperOpen,setMapperOpen]=useState(false);
     const mapperRequested=useAppStore(s=>s.supportMapperRequested);
     const canMap=useSketchStore(s=>Boolean(s.sourceModel?.records?.length));
@@ -102,14 +105,14 @@ export const SketcherTab = () => {
     const inspectRequest=useRef(0);
     const inspectContext=kind=>{
       const ticket=++inspectRequest.current,origin=document.activeElement,base=useSketchStore.getState();
-      setInspector(true);requestAnimationFrame(()=>{
+      setInspector(true);if(kind==='branch')setBranchIntent(n=>n+1);requestAnimationFrame(()=>{
         const s=useSketchStore.getState(),focused=document.activeElement;
         // Opening an inspector may require a render. Never steal focus from a
         // later canvas or field interaction while that first frame is pending.
         if(ticket!==inspectRequest.current||s.interactionEpoch!==base.interactionEpoch||
            s.selectedNodeId!==base.selectedNodeId||s.selectedSegmentId!==base.selectedSegmentId||
            (focused!==origin&&!(origin&&!origin.isConnected&&focused===document.body)))return;
-        const panel=document.querySelector(kind==='fitting'?'[data-testid="sketcher-catalogue-panel"]':'[data-testid="sketcher-support-editor"]');
+        const panel=document.querySelector(kind==='branch'?'[data-testid="sketcher-branch-generator"]':kind==='fitting'?'[data-testid="sketcher-catalogue-panel"]':'[data-testid="sketcher-support-editor"]');
         panel?.scrollIntoView({block:'nearest'});
         // This only focuses existing support data; it never creates a restraint.
         if(kind==='support')panel?.querySelector('[data-testid="sketcher-node-support-tag"]')?.focus({preventScroll:true});
@@ -261,6 +264,7 @@ export const SketcherTab = () => {
                         <GraphRenderer is3D={!centreline&&(view==='ISO'||view==='Perspective')} editable={!orbitActive&&!boxSelect&&!gizmoActive} onContext={openMenu} selectedOnlyLabels={selectedOnlyLabels} resultOverlay={resultOverlay} labelBudget={labelBudget===''?0:Number(labelBudget)} branchId={scope} chunkSize={Number(chunkSize)}/>
                         <SketchSourceRestraintOverlay/>
                         <TransformGhost/>
+                        {!orbitActive&&!boxSelect&&!gizmoActive&&<FittingPlacementGhost preview={branchGhost??catalogueGhost}/>}
                         {gizmoActive&&<SelectionMoveGizmo preserveRigid={gizmoRigid}/>}
                     </Canvas>
                 </ErrorBoundary>
@@ -320,7 +324,8 @@ export const SketcherTab = () => {
                     <NodeEditorPanel />
                     <BulkSegmentEditor />
                     <SegmentEditorPanel />
-                    <CataloguePanel/>
+                    <CataloguePanel onGhost={setCatalogueGhost}/>
+                    <BranchGeneratorPanel intent={branchIntent} onGhost={setBranchGhost}/>
                     {!hasSelection && (
                         <div className="ws-card">
                             <div className="ws-card-header">
