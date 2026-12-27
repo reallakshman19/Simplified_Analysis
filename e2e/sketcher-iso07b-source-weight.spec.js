@@ -198,3 +198,15 @@ test('original ISO Draw Sample Loop native project opens exact six nodes/five me
  await page.getByRole('button',{name:'Close native project comparison'}).click();
  await page.getByTestId('3d-simplified-run').click();await expect(page.getByTestId('3d-calc-import-preview')).toBeVisible();expect(await page.evaluate(()=>window.useAppStore.getState().activeReportContext??null)).toBeNull();
 });
+
+test('explicit complete Sample Loop mock calculates same-source native frame only; original remains immutable',async({page})=>{
+ test.setTimeout(120000);await page.setViewportSize({width:1440,height:900});await enableE2EMode(page);await openApp(page);await openSketcher(page);
+ const commands=page.getByRole('button',{name:'Commands',exact:true});if(await commands.getAttribute('aria-pressed')!=='true')await commands.click();
+ await page.getByTestId('sketcher-source-import').setInputFiles('tests/fixtures/uxml/pts-sample-loop/reviewed-complete-mock.uxml');
+ await expect(page.getByTestId('sketcher-view-hud')).toContainText('6 nodes / 5 segments',{timeout:60000});await page.getByTestId('sketcher-push-to-3d-simplified').click();
+ await page.getByRole('button',{name:'Native project comparison',exact:true}).click();const panel=page.getByTestId('native-pts-project-cases');
+ await panel.getByLabel('Use explicit complete mock project (not original inputs)').check();await panel.getByLabel('Confirm explicit complete mock frame comparison only').check();
+ await panel.getByRole('button',{name:'Review original project cases'}).click();await expect(panel.getByTestId('native-project-preview')).toContainText('READY');
+ await panel.getByRole('button',{name:'Run native project comparison'}).click();await expect(panel.getByTestId('native-project-result')).toContainText('CALCULATED_FRAME_ONLY',{timeout:30000});await expect(panel.getByTestId('native-project-case-OPE1')).toContainText('6.837031');await expect(panel.getByTestId('native-project-case-OPE1')).toContainText('541.619147');
+ await expect(page.getByTestId('3d-calc-model-disposition')).toHaveAttribute('data-model-state','HOLD');expect(await page.evaluate(()=>window.useAppStore.getState().activeReportContext??null)).toBeNull();
+});
