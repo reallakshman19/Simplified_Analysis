@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {engineeringIndex,visibleEngineeringRows,engineeringRangeSelection,previewEngineeringBatch,engineeringPreviewCurrent,commitEngineeringBatch} from '../src/sketcher/commands/engineeringTable.js';
+import {engineeringIndex,visibleEngineeringRows,engineeringRangeSelection,captureEngineeringRange,previewEngineeringBatch,engineeringPreviewCurrent,commitEngineeringBatch} from '../src/sketcher/commands/engineeringTable.js';
 import {supportPreviewCurrent,previewBulkSupportReview,commitBulkSupportReview} from '../src/sketcher/commands/bulkSupportReview.js';
 import {swapGraphPatch} from '../src/sketcher/commands/graphPatchHistory.js';
 const make=()=>({nodes:{A:{pos:[0,0,0]},B:{pos:[1000,0,0]}},segments:Array.from({length:45},(_,i)=>({id:'P'+(i+1),startNode:'A',endNode:'B',properties:{type:'PIPE',lineId:'L',operating:i===0?{designPressure_barg:0}:{}}})),interactionMode:'edit',modelRevision:1,interactionEpoch:2,history:{past:[],future:[]}});
@@ -35,4 +35,16 @@ test('support issue keeps exact row key, no guessed member or transaction; sourc
  assert.equal(p.ok,false);assert.deepEqual(p.issues.map(x=>[x.id,x.field]),[['["missing-source",0]','source support law']]);
  assert.equal(supportPreviewCurrent(s,p,'Z'),false);assert.equal(commitBulkSupportReview(s,p,'Z'),null);
  assert.equal(commitBulkSupportReview(s,null,'Z'),null);
+});
+
+test('deferred React selection updater captures the old anchor, not its later ref value',()=>{
+ const visible=visibleEngineeringRows(engineeringIndex(make())),anchor={current:'P1'};
+ // Old implementation read the ref after React scheduled the updater; reproduce
+ // that exact loss of the intermediate checked row without a browser.
+ const old=checked=>engineeringRangeSelection(visible,checked,anchor.current,'P3',true,true);
+ anchor.current='P3';assert.deepEqual(old(['P1']),['P1','P3']);
+ anchor.current='P1';const update=captureEngineeringRange(visible,anchor,'P3',true,true);
+ assert.equal(anchor.current,'P3');assert.deepEqual(update(['P1']),['P1','P2','P3']);
+ const remove=captureEngineeringRange(visible,anchor,'P1',false,true);
+ assert.equal(anchor.current,'P1');assert.deepEqual(remove(['P1','P2','P3','P45']),['P45']);
 });

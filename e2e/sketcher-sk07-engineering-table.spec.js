@@ -57,7 +57,16 @@ test('SM07C exact linked issue, keyboard range, reviewed fill, Cancel, stale ref
  await page.getByTestId('sketcher-native-file-input').setInputFiles({name:'staging.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(f))});
  await expect(page.getByTestId('sketcher-view-hud')).toContainText('4 nodes / 3 segments');const before=await read(page);
  await page.getByTestId('sketcher-engineering-table-toggle').click();const t=page.getByTestId('engineering-table');
- await t.getByLabel('Check P',{exact:true}).check();await t.getByLabel('Check R',{exact:true}).focus();await page.keyboard.press('Shift+Space');await expect(t.getByLabel('Check Q',{exact:true})).toBeChecked();
+ const check=id=>t.getByLabel('Check '+id,{exact:true});
+ await check('P').check();await check('R').focus();await page.keyboard.press('Shift+Space');
+ for(const id of ['P','Q','R'])await expect(check(id)).toBeChecked();
+ // Independent pointer-range path: Chromium's native checkbox change must
+ // not double-toggle when Shift is held; both include and exclude are exact.
+ await t.getByRole('button',{name:'Clear checked'}).click();await check('P').check();
+ await check('R').click({modifiers:['Shift']});for(const id of ['P','Q','R'])await expect(check(id)).toBeChecked();
+ await check('P').click({modifiers:['Shift']});for(const id of ['P','Q','R'])await expect(check(id)).not.toBeChecked();
+ await check('P').check();await check('R').focus();await page.keyboard.press('Shift+Space');
+ for(const id of ['P','Q','R'])await expect(check(id)).toBeChecked();
  await t.getByText('Stage checked member / line properties').click();await t.getByLabel('Stage Pressure bar(g)',{exact:true}).check();await t.getByLabel('Pressure bar(g)',{exact:true}).fill('-5');
  await t.getByRole('button',{name:'Preview batch'}).click();
  const ledger=t.getByTestId('engineering-batch-preview'),q=ledger.locator('[data-review-entity="Q"][data-review-field="pressure_barg"]');

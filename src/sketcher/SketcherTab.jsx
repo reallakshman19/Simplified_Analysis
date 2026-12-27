@@ -357,7 +357,7 @@ export const SketcherTab = () => {
                 </div>
             </aside>
             </div>
-            {readinessOpen&&<ReadinessTray overlay={resultOverlay} setOverlay={setResultOverlay} resultView={resultView} setResultView={setResultView} onFocus={kind=>{if(scope)setScope(null);setInspector(true);fit(kind);}}/>}
+            {readinessOpen&&<ReadinessTray overlay={resultOverlay} setOverlay={setResultOverlay} resultView={resultView} setResultView={setResultView} onIssueOwner={openIssueOwner} onFocus={kind=>{if(scope)setScope(null);setInspector(true);fit(kind);}}/>}
             {engineeringOpen&&<EngineeringTable issueTarget={issueTableTarget} onFocus={()=>{if(scope)setScope(null);setInspector(true);fit("selection");}}/>}
         </div>
     );
