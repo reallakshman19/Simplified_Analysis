@@ -20,7 +20,7 @@ async function panelAt(page,f,datum='end',distance=1000){
 const tw={positive:0,negative:0,friction:0},row=(kind,axis,opts={})=>({kind,axis,...opts});
 async function fillRows(panel,rows,tag='SK14-S1',edit=false){
  await panel.getByLabel('New support tag').fill(tag);
- if(!edit)await panel.getByRole('button',{name:'Add restraint row'}).click();
+ if(!edit){await panel.getByRole('button',{name:'Add restraint row'}).click();await expect(panel.getByTestId('sk14-row-R1')).toBeVisible();await expect(panel.getByTestId('sk14-row-R2')).toBeVisible();}
  for(let i=0;i<rows.length;i++){
   if(i>1)await panel.getByRole('button',{name:'Add restraint row'}).click();
   const r=rows[i],id='R'+(i+1);await panel.getByLabel(id+' support law').selectOption(r.kind);if(r.kind==='ANCHOR')continue;
@@ -34,7 +34,7 @@ async function verifyApplied(page,before,panel,expected,info){
  expect(graph(await read(page))).toEqual(graph(before));expect((await read(page)).history).toBe(before.history);
  if(expected.shot)await info.attach(expected.name+'-preview',{body:await page.screenshot(),contentType:'image/png'});
  await panel.getByRole('button',{name:'Apply reviewed support'}).click();const after=await read(page),owner=after.selectedNodeId,n=after.nodes[owner],law=n.meta.authoredSupport;
- expect(n.pos).toEqual(expected.pos);expect(law.law.rows.map(r=>r.id)).toEqual(['R1','R2']);expect(law.status).toBe(expected.status);expect(law.station.nodeId).toBe(owner);expect(law.station.hostSegmentIds).toEqual(['P','P-split-1']);expect(after.history).toBe(before.history+1);
+ expect(n.pos).toEqual(expected.pos);expect(law.law.rows.map(r=>r.id)).toEqual(['R1','R2']);expect(law.status).toBe(expected.status);expect(law.law.nextRowNumber).toBe(3);expect(law.station.nodeId).toBe(owner);expect(law.station.hostSegmentIds).toEqual(['P','P-split-1']);expect(after.history).toBe(before.history+1);
  expect(after.segments).toHaveLength(2);expect(after.segments.reduce((x,s)=>x+s.properties.massKg,0)).toBeCloseTo(40,8);
  expect(Object.keys(n.restraint).filter(k=>n.restraint[k]).sort()).toEqual(expected.held);
  for(let i=0;i<expected.rows.length;i++){const r=expected.rows[i],v=law.law.rows[i];expect(v.kind).toBe(r.kind);expect(v.axis).toBe(r.axis);expect(v.positiveGap_mm).toBe(r.positive??null);expect(v.negativeGap_mm).toBe(r.negative??null);expect(v.frictionCoefficient).toBe(r.friction??null);expect(v.springRate_N_per_mm).toBe(r.rate??null);expect(v.preload_N).toBe(r.preload??null);}

@@ -13,7 +13,12 @@ export function SupportPlacementPanel({target,onApplied,initialReview}){
  const clear=()=>{setP(null);setMsg('');};
  const set=(k,v)=>{setInput(x=>({...x,[k]:v}));clear();};
  const update=(id,k,v)=>{setRows(rs=>rs.map(r=>r.id===id?(k==='kind'?{...blank(up,id,v),axis:r.axis??up}:{...r,[k]:v}):r));clear();};
- const add=()=>{setRows(rs=>rs?[...rs,blank(up,'R'+nextId.current++,'GUIDE')]:[{...input,id:'R1'},blank(up,'R'+nextId.current++,'GUIDE')]);clear();};
+ const add=()=>{
+  // Allocate once in the event handler. React StrictMode can call a functional
+  // state updater twice; mutating a ref inside it skipped physical row IDs.
+  const id='R'+nextId.current++,next=blank(up,id,'GUIDE');
+  setRows(rs=>rs?[...rs,next]:[{...input,id:'R1'},next]);clear();
+ };
  useEffect(()=>{if(p&&(p.verticalAxis!==up||p.revision!==rev||p.epoch!==epoch)){setP(null);setMsg('Support preview stale; review again.');}},[up,rev,epoch,p]);
  const num=(k,label,r=null)=><label>{label}<input aria-label={r?r.id+' '+label:label} className="ws-input w-full" type="number" step="any" min="0" value={(r?r[k]:input[k])??''} onChange={e=>r?update(r.id,k,e.target.value):set(k,e.target.value)}/></label>;
  const fields=(r=null)=>{const v=r??input,change=(k,value)=>r?update(r.id,k,value):k==='kind'?(setInput(x=>({...blank(up,'R1',value),tag:x.tag,axis:x.axis})),clear()):set(k,value);return <>
