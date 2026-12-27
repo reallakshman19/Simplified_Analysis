@@ -74,6 +74,7 @@ export function buildSketchAnalysisInput(state,scope='FULL_MODEL',{verticalAxis=
  for(const h of supportHolds)geometry.diagnostics.push({severity:'warn',code:'ANALYSIS_AUTHORED_SUPPORT_HOLD',message:h.id+': '+h.reason,data:{nodeId:h.id}});
  const custodyAuthority=sourceCustodyAuthority({...state,nodes:mapped.nodes},nodes,segments,scope,verticalAxis);
  const sourceCriticalHolds=[...custodyAuthority.holds];
+ if(source?.legacyCiiUnrepresented?.length)sourceCriticalHolds.push('Unrepresented legacy CII rigid bodies require explicit source review.');
  if(format==='staged')sourceCriticalHolds.push('Staged source requires reviewed conversion before solving.');
  if(pendingUxml||pendingPcf)sourceCriticalHolds.push('Source support restraints are not fully assigned; review original source before solving.');
  if(source?.coordinateReconciliation||source?.bendRoundings)sourceCriticalHolds.push('Source coordinate or bend reconciliation requires review before solving.');
