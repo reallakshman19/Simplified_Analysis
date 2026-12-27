@@ -1,0 +1,71 @@
+import React,{useEffect,useRef,useState} from 'react';
+import {useAnalysisStore} from '../AnalysisStore.js';
+import {useAppStore} from '../../store/appStore.js';
+import {runPtsCalcLoadCaseDiagnostic} from '../run/ptsIsoLoadCaseCalcDiagnostic.js';
+const names=[['SUS','SUSTAINED'],['OPE1','OPERATING'],['OPE2','OPERATING'],['HYD','HYDROTEST'],['OCC1','OCCASIONAL']];
+const newState=([id,category])=>({id,category,source:'',ax:'',ay:'',az:'',strain:'',fluid:'',pressure:'',axialBasis:''});
+const blank=()=>({modulus:'',poisson:'',separateStates:false,massComplete:false,states:names.map(newState),ranges:[{id:'',from:'',to:''}]});
+const num=x=>x.trim()!==''?Number(x):NaN;
+const fmt=x=>Number.isFinite(x)?x.toPrecision(5):'—';
+function options(v){
+ return {modulusMPa:num(v.modulus),poisson:num(v.poisson),separateStates:v.separateStates,massComplete:v.massComplete,states:v.states.map(s=>({id:s.id,category:s.category,source:s.source,stateBasis:'TOTAL_INDEPENDENT_EQUILIBRIUM',accelerationMmS2:[num(s.ax),num(s.ay),num(s.az)],thermalStrain:num(s.strain),fluidDensityKgM3:num(s.fluid),pressure:{internalMPa:num(s.pressure),externalMPa:0,axialBasis:s.axialBasis}})),ranges:v.ranges};
+}
+export function PtsLoadCaseDiagnosticPanel(){
+ const revision=useAnalysisStore(s=>s.analysisRevision),archive=useAnalysisStore(s=>s.archivedSourceSketch),eng=useAppStore(s=>s.engineeringDefaults);
+ const [v,setV]=useState(blank),[out,setOut]=useState(null),[busy,setBusy]=useState(false),ctrl=useRef(null);
+ const clear=()=>{ctrl.current?.abort();ctrl.current=null;setBusy(false);setOut(null);};
+ useEffect(()=>{clear();return ()=>ctrl.current?.abort();},[revision,archive,eng]);
+ const change=(k,value)=>{clear();setV(x=>({...x,[k]:value}));};
+ const stateChange=(i,k,value)=>{clear();setV(x=>({...x,states:x.states.map((s,j)=>i===j?{...s,[k]:value}:s)}));};
+ const rangeChange=(i,k,value)=>{clear();setV(x=>({...x,ranges:x.ranges.map((r,j)=>i===j?{...r,[k]:value}:r)}));};
+ const field=(label,value,update,testId,type='text')=><label className="block">{label}<input className="ws-input w-full" data-testid={testId} type={type} step="any" value={value} onChange={e=>update(e.target.value)}/></label>;
+ const select=(label,value,update,testId,choices)=><label className="block">{label}<select className="ws-input w-full" data-testid={testId} value={value} onChange={e=>update(e.target.value)}><option value="">Select…</option>{choices.map(x=><option key={x} value={x}>{x}</option>)}</select></label>;
+ async function run(){
+  clear();const c=new AbortController();ctrl.current=c;setBusy(true);
+  const result=await runPtsCalcLoadCaseDiagnostic({readState:useAnalysisStore.getState,readEngineeringSettings:()=>useAppStore.getState().getResolvedEngineeringSettings(),options:options(v),signal:c.signal});
+  if(ctrl.current===c&&!c.signal.aborted){setOut(result);setBusy(false);ctrl.current=null;}
+ }
+ const diag=out?.diagnostic;
+ return <details className="ws-card p-3 text-xs space-y-2" data-testid="pts-case-panel">
+  <summary className="font-semibold cursor-pointer">PTS named physical states (independent diagnostic)</summary>
+  <p>Separate signed equilibrium states; no native case/report changes or code acceptance. Full matching source-independent archive, straight tree, fixed anchors, zero base fluid and no native case loads. External pressure fixed at zero in this bounded method.</p>
+  {field('Elastic modulus MPa',v.modulus,x=>change('modulus',x),'pts-case-modulus','number')}
+  {field('Poisson ratio',v.poisson,x=>change('poisson',x),'pts-case-poisson','number')}
+  <label className="block"><input type="checkbox" checked={v.separateStates} data-testid="pts-case-separateStates" onChange={e=>change('separateStates',e.target.checked)}/> Confirm separate explicit total states, no unknown prestress or external pressure.</label>
+  <label className="block"><input type="checkbox" checked={v.massComplete} data-testid="pts-case-massComplete" onChange={e=>change('massComplete',e.target.checked)}/> Confirm complete straight-pipe mass basis, no omitted point mass.</label>
+  {v.states.map((s,i)=><fieldset className="border border-slate-700 p-2 space-y-1" key={s.id}>
+   <legend>{s.id} · {s.category}</legend>
+   {field('Source/basis',s.source,x=>stateChange(i,'source',x),'pts-case-'+s.id+'-source')}
+   {['ax','ay','az'].map((k,j)=><React.Fragment key={k}>{field('Total acceleration '+['X','Y','Z'][j]+' (mm/s²)',s[k],x=>stateChange(i,k,x),'pts-case-'+s.id+'-'+k,'number')}</React.Fragment>)}
+   {field('Uniform thermal strain (dimensionless; SUS/OCC explicitly 0)',s.strain,x=>stateChange(i,'strain',x),'pts-case-'+s.id+'-strain','number')}
+   {field('Fluid density kg/m³',s.fluid,x=>stateChange(i,'fluid',x),'pts-case-'+s.id+'-fluid','number')}
+   {field('Internal gauge pressure MPa',s.pressure,x=>stateChange(i,'pressure',x),'pts-case-'+s.id+'-pressure','number')}
+   {select('Pressure axial ownership',s.axialBasis,x=>stateChange(i,'axialBasis',x),'pts-case-'+s.id+'-axialBasis',['CLOSED_END_EXTENSION','MEMBRANE_ONLY'])}
+  </fieldset>)}
+  <button className="ws-btn" disabled={v.states.length>=12} onClick={()=>change('states',[...v.states,newState(['OCC'+(v.states.length-3),'OCCASIONAL'])])}>Add occasional state</button>
+  <h4>Signed range definitions (to minus from)</h4>
+  {v.ranges.map((r,i)=><fieldset className="border border-slate-700 p-2" key={i}>
+   {field('Range ID',r.id,x=>rangeChange(i,'id',x),'pts-case-range-'+i+'-id')}
+   {select('From',r.from,x=>rangeChange(i,'from',x),'pts-case-range-'+i+'-from',v.states.map(s=>s.id))}
+   {select('To',r.to,x=>rangeChange(i,'to',x),'pts-case-range-'+i+'-to',v.states.map(s=>s.id))}
+   {v.ranges.length>1&&<button className="ws-btn" onClick={()=>change('ranges',v.ranges.filter((_,j)=>j!==i))}>Remove range</button>}
+  </fieldset>)}
+  <button className="ws-btn" disabled={v.ranges.length>=24} onClick={()=>change('ranges',[...v.ranges,{id:'',from:'',to:''}])}>Add range</button>
+  <div className="flex gap-2"><button className="ws-btn" data-testid="pts-case-run" disabled={busy} onClick={run}>Run named-case diagnostic</button>{busy&&<button className="ws-btn" onClick={clear}>Cancel</button>}</div>
+  {busy&&<p role="status">Running separate diagnostic worker…</p>}
+  {out&&<section data-testid="pts-case-result"><p role="status">{out.status} — DIAGNOSTIC ONLY</p>{out.message&&<p>{out.message}</p>}
+   {diag&&<><p>Component/code authority WITHHELD; allowable ratios not assessed.</p>
+    <p>{Object.keys(diag.states).length} physical states · {Object.keys(diag.ranges).length} signed ranges · {diag.coverage.length} member-state coverage rows</p>
+    {Object.values(diag.states).map(s=><details key={s.stateId}><summary>{s.stateId} · {fmt(s.engineMassKg)} kg · equilibrium checked</summary>
+     <p>Global equilibrium [N, Nmm]: {s.globalEquilibrium.map(fmt).join(' / ')}</p>
+     {Object.entries(s.nodes).map(([id,n])=><p key={id}>{id}: reaction [N, Nmm] {n.reaction.map(fmt).join(' / ')}; displacement [mm, rad] {n.displacement.map(fmt).join(' / ')}</p>)}
+     {Object.entries(s.members).map(([id,m])=><p key={id}>{id}: local signed end forces [N, Nmm] {m.localEndForces.map(fmt).join(' / ')}</p>)}
+    </details>)}
+    {Object.values(diag.ranges).map(r=><details key={r.id}><summary>{r.id} · {r.from} → {r.to}</summary><p>{r.basis}</p>
+     {Object.entries(r.nodes).map(([id,n])=><p key={id}>{id}: signed reaction difference {n.reaction.map(fmt).join(' / ')}; displacement difference {n.displacement.map(fmt).join(' / ')}</p>)}
+     {Object.entries(r.members).map(([id,m])=><p key={id}>{id}: signed local end force difference {m.localEndForces.map(fmt).join(' / ')}</p>)}
+    </details>)}
+   </>}
+  </section>}
+ </details>;
+}
