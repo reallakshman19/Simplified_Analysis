@@ -99,12 +99,22 @@ export const SketcherTab = () => {
     const [centreline,setCentreline]=useState(false);
     const [menu, setMenu] = useState(null);
     const host = useRef(null),contextOverlay=useRef(null);
-    const inspectContext=kind=>{setInspector(true);requestAnimationFrame(()=>{
-      const panel=document.querySelector(kind==='fitting'?'[data-testid="sketcher-catalogue-panel"]':'[data-testid="sketcher-support-editor"]');
-      panel?.scrollIntoView({block:'nearest'});
-      // This only focuses existing support data; it never creates a restraint.
-      if(kind==='support')panel?.querySelector('[data-testid="sketcher-node-support-tag"]')?.focus({preventScroll:true});
-    });};
+    const inspectRequest=useRef(0);
+    const inspectContext=kind=>{
+      const ticket=++inspectRequest.current,origin=document.activeElement,base=useSketchStore.getState();
+      setInspector(true);requestAnimationFrame(()=>{
+        const s=useSketchStore.getState(),focused=document.activeElement;
+        // Opening an inspector may require a render. Never steal focus from a
+        // later canvas or field interaction while that first frame is pending.
+        if(ticket!==inspectRequest.current||s.interactionEpoch!==base.interactionEpoch||
+           s.selectedNodeId!==base.selectedNodeId||s.selectedSegmentId!==base.selectedSegmentId||
+           (focused!==origin&&!(origin&&!origin.isConnected&&focused===document.body)))return;
+        const panel=document.querySelector(kind==='fitting'?'[data-testid="sketcher-catalogue-panel"]':'[data-testid="sketcher-support-editor"]');
+        panel?.scrollIntoView({block:'nearest'});
+        // This only focuses existing support data; it never creates a restraint.
+        if(kind==='support')panel?.querySelector('[data-testid="sketcher-node-support-tag"]')?.focus({preventScroll:true});
+      });
+    };
     const selectedItems = useSketchStore(s => s.selectedItems);
     const workingElevation = useSketchStore(s=>s.workingElevation);
     const [elevationText,setElevationText] = useState(String(workingElevation));

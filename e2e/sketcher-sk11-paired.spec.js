@@ -148,3 +148,17 @@ test('SK11 genuine blank press clears selection after node-owned click and next 
  const after=await state(page);expect(graph(after)).toEqual(graph(before));expect(after.history).toBe(before.history);expect(after.revision).toBe(before.revision);
  console.log('SK11_GESTURE_CONTROL node-first / blank-clear / next-pipe / unchanged-geometry-history');
 });
+
+test('SK11 pending inspector focus cannot steal a subsequent canvas keyboard gesture',async({page})=>{
+ await enableE2EMode(page);await page.goto('/');await openSketcher(page);await load(page,'support-tag');
+ const before=await state(page),p=await ready(page,[0,0,0]);
+ await page.mouse.click(p.x,p.y);await expect.poll(async()=>(await state(page)).node).toBe('B');
+ const button=page.getByTestId('sketcher-context-support');await expect(button).toBeVisible();
+ // Force the actual DOM UI's focus handoff in one frame so this race is
+ // reproducible regardless of runner speed. No geometry or store injection.
+ await button.evaluate(el=>{el.focus();el.click();document.querySelector('[data-testid="sketcher-main-canvas"]').focus();});
+ await frames(page);await expect(page.getByTestId('sketcher-main-canvas')).toBeFocused();
+ await page.keyboard.press('End');await expect.poll(async()=>(await state(page)).node).toBe('C');
+ const after=await state(page);expect(graph(after)).toEqual(graph(before));expect(after.history).toBe(before.history);expect(after.revision).toBe(before.revision);
+ console.log('SK11_FOCUS_CONTROL pending support inspector respects later canvas focus; End selects C');
+});
