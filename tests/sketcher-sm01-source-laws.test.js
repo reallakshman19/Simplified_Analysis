@@ -108,3 +108,13 @@ test('SM01C real Sketcher→Calc handoff retains law HOLD after transient diagno
    assert.ok(authoredMechanicsHolds({...calc,importDiagnostics:[]}).some(h=>expected.test(h)),expected);
  }
 });
+test('SM01C legacy GLB exact explicit directional rows remain a valid positive control',async()=>{
+ const {buildSketchAnalysisInput}=await import('../src/sketcher/adapters/sketchAnalysisInput.js');
+ const fixture=readFileSync(new URL('./fixtures/uxml/glb-pcf-route-z.uxml',import.meta.url),'utf8');
+ for(const verticalAxis of ['Z','Y']){
+  const s=prepareSourceImport('uxml',fixture,{verticalAxis});
+  const i=buildSketchAnalysisInput(s,'FULL_MODEL',{verticalAxis});
+  assert.equal(i.settings.deferRun,false);
+  assert.equal(i.settings.sourceDiagnostics.filter(d=>d.code.includes('HOLD')).length,0);
+ }
+});

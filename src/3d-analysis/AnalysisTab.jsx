@@ -279,9 +279,9 @@ export const AnalysisTab = () => {
     const input=buildSketchAnalysisInput(source,'FULL_MODEL',{verticalAxis:initial.verticalAxis});
     const projectFrame=useAppStore.getState().projectFrame;
     const designTemperature=useSketchStore.getState().designTemperature;
-    const sourceDocument=makeNativeSketch({...source,designTemperature,sourceModel:{
+    const sourceDocument=makeNativeSketch({...source,designTemperature,sourceModel:source.sourceModel?{
       ...source.sourceModel,initialSketchDesignTemperature:designTemperature,
-    }},projectFrame);
+    }:null},projectFrame);
     current.importFromSketcher(input.nodes,input.segments,{...input.settings,archivedSourceSketch:{scope:'FULL_MODEL',document:sourceDocument}});
     useAnalysisStore.setState(({nodes,segments})=>({sourceImportSnapshot:{nodes,segments,source}}));
     reprojectionTicket.current++;
@@ -292,13 +292,13 @@ export const AnalysisTab = () => {
     setReviewOverrides(matchingProfile?.mechanics??null);
     if(matchingProfile)setBm3ElbowConfig(matchingProfile.elbows);
     useAppStore.getState().consumeSourceOrientation(orientation);
-    const sourceRows=format==='uxml'?source.sourceModel.records.reduce((n,r)=>n+(r.restraintEvidence?.rows.length??0),0):0;
+    const sourceRows=format==='uxml'?(source.sourceModel?.records??[]).reduce((n,r)=>n+(r.restraintEvidence?.rows.length??0),0):0;
     const details=format==='staged'
       ? formatStagedSupportCounts(source.summary.supportRecognition)+'. Source types are shown in Model Browser; solver restraints are not automatically assigned.'
       : format==='uxml'
-        ? source.segments.length+' pieces, '+Object.keys(source.nodes).length+' nodes, '+source.summary.supports+' solver supports, '+sourceRows+' declared source restraint rows.'+(source.sourceModel.axes?.warning?' '+source.sourceModel.axes.warning:'')
+        ? source.segments.length+' pieces, '+Object.keys(source.nodes).length+' nodes, '+(source.summary.supports??'reviewed native')+' solver supports, '+sourceRows+' declared source restraint rows.'+(source.sourceModel?.axes?.warning?' '+source.sourceModel.axes.warning:'')
         : source.segments.length+' PCF pieces. Source support tags are not solver restraints.';
-    setProjectMessage({error:false,text:conversion?'Converted ACCDB to UXML: '+details+' Review source restraint assignments before solving.'+accdbNotes(conversion):'Imported '+file.name+': '+details+(source.sourceModel.coordinateReconciliation?' '+reconciliationNote(source.sourceModel.coordinateReconciliation):'')});
+    setProjectMessage({error:false,text:conversion?'Converted ACCDB to UXML: '+details+' Review source restraint assignments before solving.'+accdbNotes(conversion):'Imported '+file.name+': '+details+(source.sourceModel?.coordinateReconciliation?' '+reconciliationNote(source.sourceModel.coordinateReconciliation):'')});
   };
   const reprojectReviewedCase=async(request)=>{
     if(reprojectionBusy||!bm3SourceJob?.project.sustainedReplay||!bm3Upload.files)return;

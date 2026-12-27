@@ -43,6 +43,15 @@ function pipeDofs(row,record,context,spans){
    return dofs.length&&dofs.every(Boolean)?dofs:null;
  }catch{return null;}
 }
+// Legacy GLB exports can carry exact explicit ENGINEERING-RESTRAINTS JSON
+// without a newer shared Supports contract flag. Validate those rows rather
+// than treating a format-version label alone as missing mechanical evidence.
+export function hasExplicitSourceRows(record){
+ if(record?.contract===true)return true;
+ const attr=record?.attributes?.['ENGINEERING-RESTRAINTS'];
+ if(typeof attr!=='string')return false;
+ try{const rows=JSON.parse(attr);return Array.isArray(rows)&&rows.length>0&&Array.isArray(record.rows)&&rows.length===record.rows.length;}catch{return false;}
+}
 const nonempty=v=>v!==undefined&&v!==null&&v!=='';
 const positiveGap=r=>finite(r.gap)&&r.gap>0;
 const nativeKind=n=>supportKind(n.supportType)||supportKind(n.type);
@@ -74,7 +83,7 @@ export function sourceLawCompleteness(node,records=node.meta?.uxmlSupportRecords
  for(const record of records??[]){
    if(record.invalid){add(record,null,'SOURCE_LAW_INVALID','declared restraint rows are malformed; review the source.');continue;}
    if(!record.declared)continue;
-   if(!record.contract){add(record,null,'SOURCE_LAW_UNVERIFIED','declared legacy restraint rows have no verified directional law; review the source.');continue;}
+   if(!hasExplicitSourceRows(record)){add(record,null,'SOURCE_LAW_UNVERIFIED','declared legacy restraint rows have no verified directional law; review the source.');continue;}
    if(!Array.isArray(record.rows)||!record.rows.length){add(record,null,'SOURCE_LAW_MISSING','declared restraint has no complete source law.');continue;}
    for(const [i,row] of record.rows.entries()){
      const kind=kindOf(row),reasons=[];

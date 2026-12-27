@@ -1,4 +1,4 @@
-import {sourceLawCompleteness} from './sourceLawCompleteness.js';
+import {sourceLawCompleteness,hasExplicitSourceRows} from './sourceLawCompleteness.js';
 // Narrow Sketcher -> Calc source-law gate. A declared type or display glyph
 // is not proof that its actual mechanical law was projected.
 const finite=v=>typeof v==='number'&&Number.isFinite(v);
@@ -7,7 +7,7 @@ export function sourceMechanicsHold(node,records=node.meta?.uxmlSupportRecords,c
  if(records!=null&&!Array.isArray(records))return ['Invalid source support row collection. Review source mechanics.'];
  for(const r of records??[]){
   if(!r||typeof r!=='object')return ['Invalid source support record. Review source mechanics.'];
-  if(!r.declared||!r.contract)continue;
+  if(!r.declared||!hasExplicitSourceRows(r))continue;
   if(r.rows!=null&&!Array.isArray(r.rows)){holds.push(r.componentId+': invalid source support law rows.');continue;}
   for(const row of r.rows??[]){
    if(!row||typeof row!=='object'){holds.push(r.componentId+': invalid source support law row.');continue;}
