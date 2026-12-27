@@ -1,6 +1,8 @@
 import test from 'node:test';import assert from 'node:assert/strict';import fs from 'node:fs';import {createHash} from 'node:crypto';
 import {prepareSourceImport} from '../src/core/geometry/adapters/prepareSourceImport.js';import {fromUxmlXml,toUxmlXml} from '../src/core/pcd/pcdApi.js';import {mapPoint} from '../src/core/geometry/projectFrame.js';
 import {useSketchStore} from '../src/sketcher/SketcherStore.js';import {useAnalysisStore} from '../src/3d-analysis/AnalysisStore.js';import {pushSketchToCalc} from '../src/sketcher/adapters/pushSketchToCalc.js';import {lastBackgroundRun,lastCodeStressRun} from '../src/3d-analysis/store/runAnalysis.js';import {authoredMechanicsHolds} from '../src/3d-analysis/store/authoredMechanicsHold.js';
+import {uxmlSourceKinds} from '../src/core/geometry/adapters/uxmlSupportEvidence.js';
+import {browserTree} from '../src/3d-analysis/browser/browserTree.js';
 import {buildSketchAnalysisInput} from '../src/sketcher/adapters/sketchAnalysisInput.js';
 const base='tests/fixtures/uxml/pts-sample-loop/',raw=fs.readFileSync(base+'native-project.uxml','utf8'),exchange=fs.readFileSync(base+'ordinary-exchange.uxml','utf8'),ref=JSON.parse(fs.readFileSync(base+'source-oracle.json','utf8'));
 const hash=x=>createHash('sha256').update(x).digest('hex'),near=(a,b)=>assert.ok(Math.abs(a-b)<1e-7*Math.max(1,Math.abs(b)),a+' != '+b);
@@ -21,6 +23,7 @@ test('actual PTS Sample Loop native project retains all source IDs, exact physic
 test('actual original project handoff retains exact 6 nodes and 5 members, including both physical arcs, and native result remains withheld',async()=>{
  const p=prepareSourceImport('uxml',raw);assert.ok(useSketchStore.getState().applySourceImport(p));assert.ok(pushSketchToCalc());await lastBackgroundRun();await lastCodeStressRun();
  const s=useAnalysisStore.getState();assert.equal(Object.keys(s.nodes).length,6);assert.equal(s.segments.length,5);assert.equal(s.segments.filter(m=>m.rawProperties.ptsNativeMember.meta.arc).length,2);assert.equal(s.archivedSourceSketch.document.sourceModel.rawText,raw);assert.ok(authoredMechanicsHolds(s).some(h=>h.startsWith('Original PTS native project:')));assert.equal(s.importPreview,true);assert.equal(s.overallResult,null);assert.equal(s.supportLoads,null);
+ const tree=browserTree({nodes:s.nodes,segments:s.segments,elbowPlan:{arcs:[],sharp:[]},verticalAxis:'Z'});assert.equal(tree.find(x=>x.key==='supports').rows.length,2);assert.ok(tree.find(x=>x.key==='nodes').rows.find(x=>x.id==='N5').text.includes('Guide (source)'));assert.deepEqual(uxmlSourceKinds([{nativePtsRestraint:'GUIDE_Y',rows:[]},null]),[]);
  const archive=structuredClone(s.archivedSourceSketch);delete archive.document.sourceModel.ptsNativeProject;assert.ok(authoredMechanicsHolds({...s,archivedSourceSketch:archive,importDiagnostics:[],sourceCriticalHolds:[]}).some(h=>h.startsWith('Original PTS native project:')));
 });
 test('native project rejects inconsistent port, duplicate ID, malformed arc, unsupported support and missing component instead of dropping source inputs',()=>{

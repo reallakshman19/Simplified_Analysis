@@ -50,7 +50,7 @@ export function readPtsNativeProject(g,rawText){
   need(a&&n&&!supports.has(a.id)&&s.meta?.nodeId===a.id&&s.id==='SUP:'+a.id&&s.componentId==='ISO3D_SUP:'+a.id&&a.restraint===kind&&same(a.meta?.isoSupport,s.meta?.isoSupport)&&['ANCHOR','GUIDE_X','GUIDE_Y','GUIDE_Z'].includes(kind),'unrepresented or inconsistent native support '+s.id);
   const type=kind==='ANCHOR'?'anchor':'guide',axis=kind.slice(-1).toLowerCase();
   const flags=Object.fromEntries(['x','y','z','rx','ry','rz'].map(k=>[k,type==='anchor'||k.length===1&&k!==axis]));
-  const evidence={componentId:s.componentId,name:s.componentId,declared:true,contract:false,rows:[],nativePtsRestraint:kind};
+  const evidence={componentId:s.componentId,name:s.componentId,declared:true,contract:false,invalid:false,attributes:{},kinds:[type==='anchor'?'ANCHOR':'GUIDE'],rows:[],nativePtsRestraint:kind};
   Object.assign(n,{type,supportType:type,supportTag:s.componentId,restraint:flags,meta:{...n.meta,sketcherType:type,uxmlSupportRecords:[evidence],supportComponentUids:[s.componentId]}});
   supports.set(a.id,s);
   records.push({id:s.componentId,type:'SUPPORT',name:s.componentId,raw:s,entityIds:[a.id],ports:[a],restraintEvidence:{...evidence,nodeId:a.id}});
