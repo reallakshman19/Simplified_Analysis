@@ -22,6 +22,12 @@ test('actual worker exact full authored archive and source-independent case stat
  assert.ok(Math.abs(out.diagnostic.ranges.EXP.nodes.B.displacement[0]-3)<1e-7);
  const after=useAnalysisStore.getState();for(const k of ['overallResult','inputReceipt','calcMethod','supportLoadMethod','modesResult','loadCases'])assert.equal(after[k],before[k]);
 });
+test('ISO07 host bound per member and nodal case overrides; forged achieved properties refuse',async()=>{
+ const state=fixture(),o=structuredClone(options);o.states[2].memberOverrides={P:{thermalStrain:.004,modulusMPa:100000,fluidDensityKgM3:200}};o.states[2].nodeOverrides={B:{loads:{x:1000,y:0,z:0,rx:0,ry:0,rz:0}}};
+ const result=await runPtsCalcLoadCaseDiagnostic({readState:useAnalysisStore.getState,options:o,workerFactory:actualWorker});
+ assert.equal(result.status,'CALCULATED',result.message);const r=result.diagnostic.states.OPE2.members.P;assert.equal(r.caseProperties.modulusMPa,100000);assert.equal(r.caseProperties.thermalStrain,.004);assert.ok(Math.abs(r.caseProperties.fluidMassKg-Math.PI/4*(114.3-2*6.02)**2*3000*200*1e-9)<1e-7);
+ const invalid=await runPtsCalcLoadCaseDiagnostic({readState:()=>state,options:o,run:async(...args)=>{const r=await runTaskInline(...args);r.diagnostic.states.OPE2.members.P.caseProperties.thermalStrain=0;return r;}});assert.equal(invalid.status,'NOT_QUALIFIED');
+});
 test('host authority, archived/live property mismatch, unsupported source and forged receipts refuse; staleness suppressed',async()=>{
  const state=fixture(),safe=Object.fromEntries(Object.entries(state).filter(([,v])=>typeof v!=='function'));
  const mutations=[s=>{s.archivedSourceSketch.document.nodes.B.pos=[3001,0,0];},s=>{s.nodes.B.pos=[3001,0,0];},s=>{s.sourceArchiveRequired=true;},s=>{s.loadCases.pressure.value=1;},s=>{s.sourceCriticalHolds=['S-05 test'];},s=>{s.archivedSourceSketch.scope='CONNECTED_SELECTION';},s=>{s.segments[0].materialDensity_kg_m3=7800;},s=>{s.segments[0].fluidDensity_kg_m3=1000;s.segments[0].contents={fluidDensity_kg_m3:1000};}];
