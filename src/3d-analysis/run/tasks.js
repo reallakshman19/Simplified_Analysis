@@ -10,6 +10,10 @@ export const TASKS = Object.freeze({
     const {runPtsPhysicalArc}=await import('../../core/ptsIso3d/ptsIsoPhysicalArc.js');
     return runPtsPhysicalArc;
   },
+  'pts-iso-case-coverage-diagnostic': async () => {
+    const {runPtsIsoLoadCaseDiagnostic}=await import('../../core/ptsIso3d/ptsIsoLoadCaseDiagnostic.js');
+    return runPtsIsoLoadCaseDiagnostic;
+  },
   'pts-iso-dynamic-diagnostic': async () => {
     const {runPtsIsoDynamicDiagnostic}=await import('../../core/ptsIso3d/ptsIsoDynamicDiagnostic.js');
     return runPtsIsoDynamicDiagnostic;

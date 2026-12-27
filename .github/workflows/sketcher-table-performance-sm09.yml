@@ -1,0 +1,90 @@
+name: SM09 exact SM06-SM07 Engineering Table performance
+on:
+  pull_request:
+    paths:
+      - 'performance-sm09/**'
+      - 'playwright.sm09-table.config.js'
+      - '.github/workflows/sketcher-table-performance-sm09.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+env:
+  PLAYWRIGHT_BROWSERS_PATH: '0'
+jobs:
+  paired-table:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 70
+    strategy:
+      fail-fast: false
+      matrix:
+        size: [1000, 10000, 50000]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          ref: 24d1772fa2b3617e22765231794471311567c1fe
+          path: .sm09-baseline
+      - uses: actions/checkout@v4
+        with:
+          ref: 7f6bed545539a4264d1b2afb5dcf3ffcd3fa8307
+          path: .sm09-candidate
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - run: npm ci --prefix .sm09-baseline
+      - run: npm ci --prefix .sm09-candidate
+      - run: npm run browser:install
+      - run: npx playwright install-deps chromium
+      - name: Exact pair identity and independent operation oracle
+        run: |
+          git rev-parse HEAD HEAD^{tree} | tee harness-identity.txt
+          git -C .sm09-baseline rev-parse HEAD HEAD^{tree} | tee baseline-identity.txt
+          git -C .sm09-candidate rev-parse HEAD HEAD^{tree} | tee candidate-identity.txt
+          test "$(git -C .sm09-baseline rev-parse HEAD)" = 24d1772fa2b3617e22765231794471311567c1fe
+          test "$(git -C .sm09-baseline rev-parse HEAD^{tree})" = 7b5d16b76121c46f5c2c4a3b2be5e605b2bba5a0
+          test "$(git -C .sm09-candidate rev-parse HEAD)" = 7f6bed545539a4264d1b2afb5dcf3ffcd3fa8307
+          test "$(git -C .sm09-candidate rev-parse HEAD^{tree})" = 1c578fc733e153e46d507bdbca35baa7e18cca9a
+          uname -a > runner.txt
+          lscpu >> runner.txt
+          free -b >> runner.txt
+          node --version >> runner.txt
+          node --test performance-sm09/tableFixture.test.mjs | tee table-oracle.log
+          (cd .sm09-baseline && npx vite build)
+          (cd .sm09-candidate && npx vite build)
+          # Local exact static-build file manifests, not deployment.
+          (cd .sm09-baseline/dist && find . -type f -print0 | sort -z | xargs -0 sha256sum) > baseline-static-sha256.txt
+          (cd .sm09-candidate/dist && find . -type f -print0 | sort -z | xargs -0 sha256sum) > candidate-static-sha256.txt
+      - name: Matched sequential actual browser table operations
+        run: |
+          mkdir -p sm09-table-perf
+          npm --prefix .sm09-baseline run preview -- --host 127.0.0.1 --port 5178 --strictPort > baseline-server.log 2>&1 &
+          bp=$!
+          npm --prefix .sm09-candidate run preview -- --host 127.0.0.1 --port 5179 --strictPort > candidate-server.log 2>&1 &
+          cp=$!
+          trap 'kill $bp $cp 2>/dev/null || true' EXIT
+          for i in {1..60}; do
+            curl -fsS http://127.0.0.1:5178/Simplified_Analysis/ >/dev/null && curl -fsS http://127.0.0.1:5179/Simplified_Analysis/ >/dev/null && break
+            sleep 1
+          done
+          curl -fsS http://127.0.0.1:5178/Simplified_Analysis/ >/dev/null
+          curl -fsS http://127.0.0.1:5179/Simplified_Analysis/ >/dev/null
+          SM09_SIZE=${{ matrix.size }} SM09_OUTPUT=sm09-table-perf SM09_BASELINE_URL=http://127.0.0.1:5178/Simplified_Analysis/ SM09_CANDIDATE_URL=http://127.0.0.1:5179/Simplified_Analysis/ npx playwright test -c playwright.sm09-table.config.js
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: sm09-table-pair-${{ matrix.size }}
+          path: |
+            harness-identity.txt
+            baseline-identity.txt
+            candidate-identity.txt
+            runner.txt
+            table-oracle.log
+            baseline-static-sha256.txt
+            candidate-static-sha256.txt
+            baseline-server.log
+            candidate-server.log
+            sm09-table-perf/
+            playwright-report/
+            test-results/
