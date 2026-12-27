@@ -4,6 +4,7 @@ import React, { useMemo, useState } from 'react';
 import { ChevronDown } from 'lucide-react';
 import { useAnalysisStore } from './AnalysisStore';
 import { SUPPORT_KINDS, supportKind } from './model/supportPresets.js';
+import {geometryWallEvidence} from './model/geometryWallEvidence.js';
 
 /**
  * The model as tables, editable in place (owner request 2026-12-11).
@@ -36,11 +37,18 @@ function SourceCells({ row }) {
   return values.map((value,i)=><td key={SOURCE_HEADINGS[i]} className="ws-td font-mono whitespace-nowrap">{value}</td>);
 }
 
+const WALL_HEADINGS=['Source corrosion (mm)','GC3D corrosion (mm)','GC3D mill tolerance (%)','GC3D effective wall (mm)','GC3D screening basis'];
+function WallCells({segment,params}){
+ const w=geometryWallEvidence(segment,params),vals=[sourceNumber(w.sourceCorrosion_mm,3),sourceNumber(w.corrosion_mm,3),sourceNumber(w.millTolerance_pct,3),sourceNumber(w.effectiveWall_mm,3),w.corrosionBasis+' / '+w.millBasis+' · '+(w.message??w.status)];
+ return vals.map((v,i)=><td key={WALL_HEADINGS[i]} className="ws-td font-mono" data-wall-evidence={WALL_HEADINGS[i]} title={v}>{v}</td>);
+}
+
 export default function GeometryTable() {
   const unit=useAppStore(s=>s.projectFrame.lengthUnit),display=v=>lengthToDisplay(v,unit),internal=v=>lengthFromDisplay(v,unit);
   const digits=unit==='in'?4:1;
   const nodes = useAnalysisStore((s) => s.nodes);
   const segments = useAnalysisStore((s) => s.segments);
+  const params = useAnalysisStore(s=>s.params);
   const moveNode = useAnalysisStore((s) => s.moveNode);
   const setNodeSupport = useAnalysisStore((s) => s.setNodeSupport);
   const updateSegmentProperty = useAnalysisStore((s) => s.updateSegmentProperty);
@@ -61,6 +69,7 @@ export default function GeometryTable() {
     return {byPiece,extra};
   },[segments,profile]);
   const [showSource,setShowSource]=useState(true);
+  const [showWall,setShowWall]=useState(false);
   const [view, setView] = useState('nodes');
   const [open, setOpen] = useState(false);
   const [page, setPage] = useState(0);
@@ -90,6 +99,9 @@ export default function GeometryTable() {
         {view==='pieces'&&profile&&<label className="ml-1 flex items-center gap-1">
           <input type="checkbox" data-testid="3d-geometry-source-columns" checked={showSource} onChange={e=>setShowSource(e.target.checked)}/> Imported source values
         </label>}
+        {view==='pieces'&&<label className="ml-1 flex items-center gap-1">
+          <input type="checkbox" data-testid="3d-geometry-wall-columns" checked={showWall} onChange={e=>setShowWall(e.target.checked)}/> GC3D screening wall evidence
+        </label>}
         {lastPage > 0 && <>
           <button type="button" className="ws-btn ws-btn-sm" aria-label="Previous geometry page" disabled={currentPage === 0}
             onClick={() => setPage(currentPage - 1)}>‹</button>
@@ -100,6 +112,9 @@ export default function GeometryTable() {
       </div>
       {sourceVisible&&<p data-testid="3d-geometry-source-note" className="mt-1.5 text-[11px] text-slate-300">
         Read-only profile values. {useProfile?'Selected in Params; the run checks the source model before applying them.':'Not enabled in Params.'} Scroll right for geometry dimensions.
+      </p>}
+      {view==='pieces'&&showWall&&<p data-testid="3d-geometry-wall-note" className="mt-1.5 text-[11px] text-slate-300">
+        Read-only existing GC3D wall input resolution. Edit wall deductions in Calc Params / Segment Properties. Source corrosion is separate. Not the PCD case's compiled wall or an engineering result.
       </p>}
       <div className="ws-table-wrap max-h-72 mt-1.5">
         {view === 'nodes' ? (
@@ -127,7 +142,7 @@ export default function GeometryTable() {
           </table>
         ) : (
           <table className="ws-table">
-            <thead><tr><th className="ws-th">Piece</th>{sourceVisible&&SOURCE_HEADINGS.map(h=><th key={h} scope="col" className="ws-th whitespace-nowrap" style={{textTransform:'none'}}>{h}</th>)}<th className="ws-th">From</th><th className="ws-th">To</th><th className="ws-th">Type</th><th className="ws-th">L {unit}</th><th className="ws-th">OD {unit}</th><th className="ws-th">Wall {unit}</th><th className="ws-th">Material</th></tr></thead>
+            <thead><tr><th className="ws-th">Piece</th>{sourceVisible&&SOURCE_HEADINGS.map(h=><th key={h} scope="col" className="ws-th whitespace-nowrap" style={{textTransform:'none'}}>{h}</th>)}<th className="ws-th">From</th><th className="ws-th">To</th><th className="ws-th">Type</th><th className="ws-th">L {unit}</th><th className="ws-th">OD {unit}</th><th className="ws-th">Wall {unit}</th><th className="ws-th">Material</th>{showWall&&WALL_HEADINGS.map(h=><th scope="col" className="ws-th whitespace-nowrap" key={h}>{h}</th>)}</tr></thead>
             <tbody>
               {segments.slice(firstRow, firstRow + ROWS_PER_PAGE).map((s) => (
                 <tr key={s.id} data-testid={`3d-simplified-geometry-piece-${s.id}`}>
@@ -144,6 +159,7 @@ export default function GeometryTable() {
                       onBlur={(e) => { const m = e.target.value.trim(); if (m && m !== s.material) updateSegmentProperty(s.id, { material: m }); }}
                       onKeyDown={(e) => { if (e.key === 'Enter') e.target.blur(); }} />
                   </td>
+                  {showWall&&<WallCells segment={s} params={params}/>}
                 </tr>
               ))}
             </tbody>
