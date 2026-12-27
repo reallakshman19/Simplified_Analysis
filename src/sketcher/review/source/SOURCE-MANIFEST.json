@@ -1,0 +1,48 @@
+{
+  "upstream": "reallakshman19/PipingTools_Analysis",
+  "commit": "622edddc88d560f0228f4f19c3757c55ec352f67",
+  "files": [
+    {
+      "file": "isoArcGeometry.js",
+      "source": "3b3928a6493bf819e3c8ca54f99ded1e94d98ff4fe01b99ba3184637fff57b34",
+      "ported": "3b3928a6493bf819e3c8ca54f99ded1e94d98ff4fe01b99ba3184637fff57b34",
+      "exact": true
+    },
+    {
+      "file": "isoDeflectedShape.js",
+      "source": "23feea9f6ed2194c7ce442e1c24ee36210f7501f2780a1f58ff8f3146543134b",
+      "ported": "23feea9f6ed2194c7ce442e1c24ee36210f7501f2780a1f58ff8f3146543134b",
+      "exact": true
+    },
+    {
+      "file": "isoEnvelopeDistance.js",
+      "source": "6c7967feeb76285b37431f9c100e378153e3539338e1b0171906199106fb115b",
+      "ported": "6c7967feeb76285b37431f9c100e378153e3539338e1b0171906199106fb115b",
+      "exact": true
+    },
+    {
+      "file": "isoReviewClashes.js",
+      "source": "afd34aa77eb3af05f88c6bda1bec49bfe9020dc5a5ddb8101d61afd6885adc04",
+      "ported": "9f8c8d958cebdd398452a385192d8fe6a09ffea52f5448a33f8007ddb6ce5772",
+      "exact": false
+    },
+    {
+      "file": "isoReviewElbows.js",
+      "source": "4a6288d9f0d47ca6f4ae4685e82e6c0548998dfc2f474db9b8ca70650a0f6707",
+      "ported": "4a6288d9f0d47ca6f4ae4685e82e6c0548998dfc2f474db9b8ca70650a0f6707",
+      "exact": true
+    },
+    {
+      "file": "isoReviewEnvelopes.js",
+      "source": "92148d39c7456e3cbfb624502a481d514b5fdbc05e499f33ed9d3b156baa2ce5",
+      "ported": "c6fa2896b7c486bcf0223c36c97778ee029b8ff17eb30262bc274018c7d7e343",
+      "exact": false
+    },
+    {
+      "file": "isoReviewNodeLimits.js",
+      "source": "7c78f16c747ebebff376c72bce7566e6363000d441badb008964b3514ad64ea2",
+      "ported": "7c78f16c747ebebff376c72bce7566e6363000d441badb008964b3514ad64ea2",
+      "exact": true
+    }
+  ]
+}
