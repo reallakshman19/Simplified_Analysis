@@ -30,9 +30,10 @@ export function SketchCamera({view, request,branchId}) {
       // must stay inside the clipping planes in plan as well as ISO.
       if(position)points=[-1,1].flatMap(x=>[-1,1].flatMap(y=>[-1,1].map(z=>position.map((v,i)=>v+[x,y,z][i]*margin))));
     }
-    if(explicit&&request?.kind==='selection'){
+    if(explicit&&['selection','result'].includes(request?.kind)){
       const ids=new Set([...current.selectedItems.nodes,current.selectedNodeId].filter(Boolean)),byId=connectionIndex(current.segments).byId;
       for(const id of [...current.selectedItems.segments,current.selectedSegmentId]){const s=byId.get(id);if(s){ids.add(s.startNode);ids.add(s.endNode);}}
+      if(request.kind==='result'&&current.selectedNodeId){for(const s of connectionIndex(current.segments).byNode.get(current.selectedNodeId)??[]){ids.add(s.startNode);ids.add(s.endNode);}}
       points=[...ids].map(id=>visible.nodes[id]?.pos).filter(Boolean);
     }
     if(!points?.length)points=Object.values(visible.nodes).map(n=>n.pos);

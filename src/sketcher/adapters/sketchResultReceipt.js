@@ -1,11 +1,12 @@
+import {changedAnalysisFields,analysisFieldWitness} from '../../3d-analysis/store/analysisInputSnapshot.js';
 import {witnessMatchesSketch} from './sketchAnalysisInput.js';
-export function resultHandoffWitness(calc){return {nodes:calc.nodes,segments:calc.segments,params:calc.params,loadCases:calc.loadCases,sketcherInput:calc.sketcherInput};}
+export function resultHandoffWitness(calc){return analysisFieldWitness(calc);}
 export function projectSketchResults(sketch,calc){
  const receipt=calc.inputReceipt,w=calc.sketcherResultWitness,binding=calc.sketcherInput;
  const none=status=>({status,rows:[],receipt:receipt??null});
  if(!binding||!w)return none('NO_HANDOFF');
  if(!receipt||receipt.status!=='current'||calc.sketcherOutOfDate||calc.importPreview||receipt.sketchRevision!==binding.revision||receipt.revision!==calc.analysisRevision||receipt.method!==calc.calcMethod)return none('STALE_OR_HELD');
- if(w.sketcherInput!==binding||w.nodes!==calc.nodes||w.segments!==calc.segments||w.params!==calc.params||w.loadCases!==calc.loadCases)return none('CALC_ONLY_INPUT_CHANGED');
+ if(changedAnalysisFields(w,calc))return none('CALC_ONLY_INPUT_CHANGED');
  if(binding.revision!==sketch.modelRevision&&!(binding.scope==='CONNECTED_SELECTION'&&witnessMatchesSketch(sketch,calc.upstreamScopeWitness,calc.verticalAxis)))return none('STALE_OR_HELD');
  const nodeIds=new Set(Object.keys(calc.nodes)),spans=new Map(calc.segments.map(s=>[s.id,s])),sketchSpans=new Map(sketch.segments.map(s=>[s.id,s]));
  const rows=[],seen=new Set(),dup=new Set();const insert=r=>{const k=r.kind+':'+r.id;if(seen.has(k)){dup.add(k);return;}seen.add(k);rows.push(r);};

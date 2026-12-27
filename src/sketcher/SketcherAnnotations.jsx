@@ -1,4 +1,5 @@
-import {projectSketchResults} from './adapters/sketchResultReceipt.js';
+import {projectCaseResults} from './adapters/sketchCaseResults.js';
+import {CaseResultGraphics} from './viewport/CaseResultGraphics.jsx';
 import {useAnalysisStore} from '../3d-analysis/AnalysisStore.js';
 import {takeLiveLabels} from './viewport/labelCandidates.js';
 import {limitViewportLabels} from './viewport/labelBudget.js';
@@ -62,7 +63,7 @@ const SpriteLabel = ({ position, text, pixelHeight, priority=false, color = '#f8
     );
 };
 
-export const SketcherAnnotations = ({ is3D, selectedOnly = false,resultOverlay=false,labelBudget=0,visibleGraph }) => {
+export const SketcherAnnotations = ({ is3D, selectedOnly = false,resultOverlay=false,resultView,labelBudget=0,visibleGraph }) => {
     const selectedNodeId = useSketchStore(s => s.selectedNodeId);
     const selectedSegmentId = useSketchStore(s => s.selectedSegmentId);
     const allNodes=useSketchStore(s=>s.nodes),allSegments=useSketchStore(s=>s.segments);
@@ -79,8 +80,9 @@ export const SketcherAnnotations = ({ is3D, selectedOnly = false,resultOverlay=f
 
     const calc=useAnalysisStore(s=>resultOverlay?s:null);
     const revision=useSketchStore(s=>s.modelRevision);
-    const mapped=useMemo(()=>calc?projectSketchResults(useSketchStore.getState(),calc).rows:[],[calc,revision]);
-    const visibleResultLabels=useMemo(()=>mapped.filter(r=>r.kind==='node'&&nodes[r.id]&&(!selectedOnly||selectedItems.nodes.includes(r.id)||r.id===selectedNodeId)).slice(0,100),[mapped,nodes,selectedOnly,selectedNodeId,selectedItems.nodes]);
+    const mapped=useMemo(()=>calc?projectCaseResults(useSketchStore.getState(),calc,resultView).rows:[],[calc,revision,resultView]);
+    const visibleSpanIds=useMemo(()=>new Set(segments.map(s=>s.id)),[segments]);
+    const visibleResultLabels=useMemo(()=>mapped.filter(r=>r.kind==='node'?nodes[r.id]&&(!selectedOnly||selectedItems.nodes.includes(r.id)||r.id===selectedNodeId):r.anchor&&visibleSpanIds.has(r.id)&&(!selectedOnly||selectedItems.segments.includes(r.id)||r.id===selectedSegmentId)).sort((a,b)=>Number(b.id===selectedNodeId||b.id===selectedSegmentId)-Number(a.id===selectedNodeId||a.id===selectedSegmentId)).slice(0,100),[mapped,nodes,visibleSpanIds,selectedOnly,selectedNodeId,selectedSegmentId,selectedItems]);
     const group=useRef(null);
     const scratch=useMemo(()=>({p:new THREE.Vector3(),cameraPoint:new THREE.Vector3(),up:new THREE.Vector3(),ndc:new THREE.Vector3()}),[]);
     useFrame(({camera,size})=>{
@@ -105,8 +107,10 @@ export const SketcherAnnotations = ({ is3D, selectedOnly = false,resultOverlay=f
     const labelPixels=14*annotationScale; // Existing annotation scale controls screen-space size.
 
     return (
+        <>
+        {resultOverlay&&resultView?.mode!=='screen'&&<CaseResultGraphics rows={mapped} mode={resultView?.mode} scale={resultView?.scale??1} nodes={nodes} segments={segments}/>}
         <group ref={group}>
-            {visibleResultLabels.map(r=><SpriteLabel key={'result-'+r.id} position={nodes[r.id].pos} priority={true} text={r.id+' · '+r.label} pixelHeight={labelPixels} color={String(r.status).toUpperCase().startsWith('FAIL')?'#f87171':r.ratio>.95?'#fbbf24':'#7dd3fc'} bgAlpha={.9}/>)}
+            {visibleResultLabels.map(r=><SpriteLabel key={'result-'+r.kind+'-'+r.id} position={r.anchor??nodes[r.id].pos} priority={true} text={r.id+' · '+(r.caseId?r.caseId+' · ':'')+r.label} pixelHeight={labelPixels} color={r.color??(String(r.status).toUpperCase().startsWith('FAIL')?'#f87171':r.ratio>.95?'#fbbf24':'#7dd3fc')} bgAlpha={.9}/>)}
             {/* ── Node Labels ─────────────────────────────────── */}
             {showNodeLabels && limited.nodes.map(([id, node]) => {
                 const labelStr = showNodeCoordinates
@@ -154,6 +158,7 @@ export const SketcherAnnotations = ({ is3D, selectedOnly = false,resultOverlay=f
                 );
             })}
         </group>
+        </>
     );
 };
 
