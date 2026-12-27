@@ -5,9 +5,9 @@ const fmt=v=>v==null||v===''?'—':typeof v==='number'&&!Number.isFinite(v)?'Inv
 const sense=v=>v==null?'—':v?'One-way':'Two-way';
 const cells=(cols,issueFields=[])=>cols.map(([label,v])=>{const field=({'OD mm':'od_mm','Nominal wall mm':'wall_mm','Material':'material'})[label],marked=field&&issueFields.includes(field);return <td key={label} className={'px-1 '+(marked?'bg-amber-900':'')} data-issue-highlight={marked?'true':undefined} data-evidence-field={label}>{v}</td>;});
 const heads=labels=>labels.map(label=><th key={label} className="px-1">{label}</th>);
-const SECTION=['From','To','DN mm','OD mm','Nominal wall mm','Schedule','Material','Rating','Source pipeline','Section basis / status','Source / catalogue ID'];
+const SECTION=['From','To','DN mm','OD mm','Nominal wall mm','Schedule','Material','Rating','Source pipeline','Section basis / status','Source / catalogue ID','Material case evidence'];
 const GROUP_SECTION=['DN mm','OD mm','Nominal wall mm','Schedule','Material'];
-const WALL=['Source corrosion mm','Calc corrosion / mill / effective wall','Working component weight kg','Stored mass kg','Source recorded weight kg','Mass basis / custody'];
+const WALL=['Source corrosion mm','Calc corrosion / mill / effective wall','Working component weight kg','Stored mass kg','Source recorded weight kg','Mass basis / custody','Fluid density kg/m³ / basis'];
 const SUPPORT=['Working station / axis','Working explicit flags','Native preset + flags (not compiled)','Working gap mm / friction','Working spring rate N/mm / preload N','Source / authored law rows (read-only)'];
 const REVIEW=['Source row / location','Declared law (read-only)','Raw unresolved fields','Decision / status'];
 function SourceLaw({law}){
@@ -25,14 +25,14 @@ export function EngineeringEvidenceCells({kind,sheet,row:r,issueFields=[]}){
  if(kind==='sections')return cells(GROUP_SECTION.map((label,i)=>[label,fmt(r.section?.[i])]));
  if(kind==='members'&&sheet==='sections'){
   const s=r.engineering.section;
-  return cells(SECTION.map((label,i)=>[label,[fmt(r.ports[0]),fmt(r.ports[1]),...r.section.map(fmt),fmt(s.rating),fmt(s.pipelineRef),fmt(s.basis)+' · '+s.status,fmt(s.sourceOwner)+' / '+fmt(s.catalogueId)][i]]),issueFields);
+  return cells(SECTION.map((label,i)=>[label,[fmt(r.ports[0]),fmt(r.ports[1]),...r.section.map(fmt),fmt(s.rating),fmt(s.pipelineRef),fmt(s.basis)+' · '+s.status,fmt(s.sourceOwner)+' / '+fmt(s.catalogueId),s.materialCases?[fmt(s.materialCases.identity?.name),fmt(s.materialCases.temperatures)+' °C',fmt(s.materialCases.allowables)+' MPa',fmt(s.materialCases.declaredEdition),s.materialCases.status].join(' · '):'—'][i]]),issueFields);
  }
  if(kind==='members'&&sheet==='wall & mass'){
   const {wall:w,mass:m}=r.engineering;
   return cells(WALL.map((label,i)=>[label,[
    fmt(w.sourceCorrosion_mm)+' · '+fmt(w.sourceFormat)+' case '+fmt(w.sourceCase),
    [fmt(w.corrosion_mm),fmt(w.millTolerance_pct),fmt(w.effectiveWall_mm)].join(' / ')+' · '+w.basis,fmt(m.workingComponentWeight_kg),fmt(m.storedMass_kg),fmt(m.sourceRecordedWeight_kg),
-   [fmt(m.bodyBasis),fmt(m.splitBasis),fmt(m.groupId),m.note].join(' · '),
+   [fmt(m.bodyBasis),fmt(m.splitBasis),fmt(m.groupId),m.note].join(' · '),fmt(m.fluidDensity_kg_m3)+' · '+fmt(m.waterBasis),
   ][i]]));
  }
  if(kind==='supports'){
