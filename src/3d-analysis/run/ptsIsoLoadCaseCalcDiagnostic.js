@@ -58,6 +58,9 @@ function matchesCoverage(result,request){
  if(!same(Object.keys(diag.states??{}).sort(),request.states.map(s=>s.id).sort())||!same(Object.keys(diag.ranges??{}).sort(),request.ranges.map(r=>r.id).sort()))return false;
  for(const s of request.states){
   const row=diag.states[s.id];if(row.stateId!==s.id||row.category!==s.category||row.codeCompliance!=='NOT_ASSESSED'||!same(row.input,s))return false;
+  for(const m of request.geometry.segments){const q=row.members?.[m.id]?.caseProperties,o=s.memberOverrides?.[m.id]??{},a=request.geometry.nodes.find(n=>n.id===m.startNodeId),b=request.geometry.nodes.find(n=>n.id===m.endNodeId),L=Math.hypot(b.x-a.x,b.y-a.y,b.z-a.z),E=o.modulusMPa??request.elastic.modulusMPa,strain=o.thermalStrain??s.thermalStrain,fluid=Math.PI/4*(m.diameter-2*m.thickness)**2*L*(o.fluidDensityKgM3??s.fluidDensityKgM3)*1e-9;
+   if(!q||!Number.isFinite(q.modulusMPa)||Math.abs(q.modulusMPa-E)>1e-9*Math.max(1,E)||!Number.isFinite(q.thermalStrain)||Math.abs(q.thermalStrain-strain)>1e-10||!Number.isFinite(q.fluidMassKg)||Math.abs(q.fluidMassKg-fluid)>1e-7*Math.max(1,fluid))return false;
+  }
  }
  for(const v of request.ranges){const row=diag.ranges[v.id];if(row.id!==v.id||row.from!==v.from||row.to!==v.to||row.ratio!==null||row.allowable!==null||row.codeCompliance!=='NOT_ASSESSED')return false;}
  const expected=request.states.flatMap(s=>request.geometry.segments.map(m=>JSON.stringify([s.id,m.id]))).sort();

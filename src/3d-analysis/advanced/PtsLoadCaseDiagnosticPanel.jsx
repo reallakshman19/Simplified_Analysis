@@ -3,12 +3,13 @@ import {useAnalysisStore} from '../AnalysisStore.js';
 import {useAppStore} from '../../store/appStore.js';
 import {runPtsCalcLoadCaseDiagnostic} from '../run/ptsIsoLoadCaseCalcDiagnostic.js';
 const names=[['SUS','SUSTAINED'],['OPE1','OPERATING'],['OPE2','OPERATING'],['HYD','HYDROTEST'],['OCC1','OCCASIONAL']];
-const newState=([id,category])=>({id,category,source:'',ax:'',ay:'',az:'',strain:'',fluid:'',pressure:'',axialBasis:''});
+const newState=([id,category])=>({id,category,source:'',ax:'',ay:'',az:'',strain:'',fluid:'',pressure:'',axialBasis:'',memberOverrides:'',nodeOverrides:''});
 const blank=()=>({modulus:'',poisson:'',separateStates:false,massComplete:false,states:names.map(newState),ranges:[{id:'',from:'',to:''}]});
 const num=x=>x.trim()!==''?Number(x):NaN;
 const fmt=x=>Number.isFinite(x)?x.toPrecision(5):'—';
+function parseOverrides(text){return text.trim()?JSON.parse(text):null;}
 function options(v){
- return {modulusMPa:num(v.modulus),poisson:num(v.poisson),separateStates:v.separateStates,massComplete:v.massComplete,states:v.states.map(s=>({id:s.id,category:s.category,source:s.source,stateBasis:'TOTAL_INDEPENDENT_EQUILIBRIUM',accelerationMmS2:[num(s.ax),num(s.ay),num(s.az)],thermalStrain:num(s.strain),fluidDensityKgM3:num(s.fluid),pressure:{internalMPa:num(s.pressure),externalMPa:0,axialBasis:s.axialBasis}})),ranges:v.ranges};
+ return {modulusMPa:num(v.modulus),poisson:num(v.poisson),separateStates:v.separateStates,massComplete:v.massComplete,states:v.states.map(s=>({id:s.id,category:s.category,source:s.source,stateBasis:'TOTAL_INDEPENDENT_EQUILIBRIUM',accelerationMmS2:[num(s.ax),num(s.ay),num(s.az)],thermalStrain:num(s.strain),fluidDensityKgM3:num(s.fluid),pressure:{internalMPa:num(s.pressure),externalMPa:0,axialBasis:s.axialBasis},...(parseOverrides(s.memberOverrides)?{memberOverrides:parseOverrides(s.memberOverrides)}:{}),...(parseOverrides(s.nodeOverrides)?{nodeOverrides:parseOverrides(s.nodeOverrides)}:{})})),ranges:v.ranges};
 }
 export function PtsLoadCaseDiagnosticPanel(){
  const revision=useAnalysisStore(s=>s.analysisRevision),archive=useAnalysisStore(s=>s.archivedSourceSketch),eng=useAppStore(s=>s.engineeringDefaults);
@@ -22,7 +23,8 @@ export function PtsLoadCaseDiagnosticPanel(){
  const select=(label,value,update,testId,choices)=><label className="block">{label}<select className="ws-input w-full" data-testid={testId} value={value} onChange={e=>update(e.target.value)}><option value="">Select…</option>{choices.map(x=><option key={x} value={x}>{x}</option>)}</select></label>;
  async function run(){
   clear();const c=new AbortController();ctrl.current=c;setBusy(true);
-  const result=await runPtsCalcLoadCaseDiagnostic({readState:useAnalysisStore.getState,readEngineeringSettings:()=>useAppStore.getState().getResolvedEngineeringSettings(),options:options(v),signal:c.signal});
+  let inputs;try{inputs=options(v);}catch{setOut({status:'NOT_QUALIFIED',message:'Overrides must be valid JSON keyed by exact current member/node IDs.'});setBusy(false);ctrl.current=null;return;}
+  const result=await runPtsCalcLoadCaseDiagnostic({readState:useAnalysisStore.getState,readEngineeringSettings:()=>useAppStore.getState().getResolvedEngineeringSettings(),options:inputs,signal:c.signal});
   if(ctrl.current===c&&!c.signal.aborted){setOut(result);setBusy(false);ctrl.current=null;}
  }
  const diag=out?.diagnostic;
@@ -41,6 +43,8 @@ export function PtsLoadCaseDiagnosticPanel(){
    {field('Fluid density kg/m³',s.fluid,x=>stateChange(i,'fluid',x),'pts-case-'+s.id+'-fluid','number')}
    {field('Internal gauge pressure MPa',s.pressure,x=>stateChange(i,'pressure',x),'pts-case-'+s.id+'-pressure','number')}
    {select('Pressure axial ownership',s.axialBasis,x=>stateChange(i,'axialBasis',x),'pts-case-'+s.id+'-axialBasis',['CLOSED_END_EXTENSION','MEMBRANE_ONLY'])}
+   <label className="block">Member override JSON (exact member IDs; thermalStrain, modulusMPa, fluidDensityKgM3; HYD fluid remains uniform)<textarea className="ws-input w-full" data-testid={'pts-case-'+s.id+'-memberOverrides'} value={s.memberOverrides} onChange={e=>stateChange(i,'memberOverrides',e.target.value)}/></label>
+   <label className="block">Node override JSON (exact node IDs; loads x,y,z,rx,ry,rz in N/Nmm, all six explicit)<textarea className="ws-input w-full" data-testid={'pts-case-'+s.id+'-nodeOverrides'} value={s.nodeOverrides} onChange={e=>stateChange(i,'nodeOverrides',e.target.value)}/></label>
   </fieldset>)}
   <button className="ws-btn" disabled={v.states.length>=12} onClick={()=>change('states',[...v.states,newState(['OCC'+(v.states.length-3),'OCCASIONAL'])])}>Add occasional state</button>
   <h4>Signed range definitions (to minus from)</h4>
@@ -59,7 +63,7 @@ export function PtsLoadCaseDiagnosticPanel(){
     {Object.values(diag.states).map(s=><details key={s.stateId}><summary>{s.stateId} · {fmt(s.engineMassKg)} kg · equilibrium checked</summary>
      <p>Global equilibrium [N, Nmm]: {s.globalEquilibrium.map(fmt).join(' / ')}</p>
      {Object.entries(s.nodes).map(([id,n])=><p key={id}>{id}: reaction [N, Nmm] {n.reaction.map(fmt).join(' / ')}; displacement [mm, rad] {n.displacement.map(fmt).join(' / ')}</p>)}
-     {Object.entries(s.members).map(([id,m])=><p key={id}>{id}: local signed end forces [N, Nmm] {m.localEndForces.map(fmt).join(' / ')}</p>)}
+     {Object.entries(s.members).map(([id,m])=><p key={id}>{id}: local signed end forces [N, Nmm] {m.localEndForces.map(fmt).join(' / ')}; actual case E {fmt(m.caseProperties?.modulusMPa)} MPa, strain {fmt(m.caseProperties?.thermalStrain)}, fluid mass {fmt(m.caseProperties?.fluidMassKg)} kg</p>)}
     </details>)}
     {Object.values(diag.ranges).map(r=><details key={r.id}><summary>{r.id} · {r.from} → {r.to}</summary><p>{r.basis}</p>
      {Object.entries(r.nodes).map(([id,n])=><p key={id}>{id}: signed reaction difference {n.reaction.map(fmt).join(' / ')}; displacement difference {n.displacement.map(fmt).join(' / ')}</p>)}
