@@ -31,8 +31,17 @@ export function CataloguePanel({onGhost=noop}){
   const previewFit=(name,build,details=null)=>{
     const s=useSketchStore.getState(),tx=build(s);if(!tx){setPendingFit(null);setMessage('No compatible physical placement. Verify dimensions, port role, source custody and remaining length. Geometry unchanged.');return;}
     const changed=tx.segments.filter(x=>!s.segments.includes(x)).map(x=>({id:x.id,type:x.properties?.type??x.type,length:x.length??x.properties?.componentLength_mm}));
-    const lines=tx.segments.filter(x=>!s.segments.includes(x)&&tx.nodes[x.startNode]&&tx.nodes[x.endNode]).map(x=>({id:x.id,points:[...tx.nodes[x.startNode].pos,...tx.nodes[x.endNode].pos],fitting:!!x.properties?.catalogueEnvelopeOnly}));
-    const ports=tx.segments.filter(x=>!s.segments.includes(x)&&x.properties?.catalogueEnvelopeOnly).flatMap(x=>(x.properties.cataloguePorts??[]).filter(p=>tx.nodes[p.nodeId]).map(p=>({id:p.nodeId,role:p.role,xyz:tx.nodes[p.nodeId].pos})));
+    // Inline valves/flanges and circular bends have explicit physical length
+    // evidence, not the catalogueEnvelopeOnly rendering/qualification flag.
+    // Do not mutate that flag or reuse it as a preview classifier.
+    const physical=x=>Boolean(x.properties?.componentLengthBasis&&(x.properties?.catalogueQuery||x.properties?.componentType==='CUSTOM_RIGID'));
+    const changedSpans=tx.segments.filter(x=>!s.segments.includes(x)&&tx.nodes[x.startNode]&&tx.nodes[x.endNode]);
+    const lines=changedSpans.map(x=>({id:x.id,points:[...tx.nodes[x.startNode].pos,...tx.nodes[x.endNode].pos],fitting:physical(x)}));
+    const ports=changedSpans.filter(physical).flatMap(x=>{
+      const explicit=x.properties.cataloguePorts;
+      const candidates=Array.isArray(explicit)&&explicit.length?explicit:[{nodeId:x.startNode,role:'start'},{nodeId:x.endNode,role:'end'}];
+      return candidates.filter(p=>tx.nodes[p.nodeId]).map(p=>({id:p.nodeId,role:p.role,xyz:tx.nodes[p.nodeId].pos}));
+    });
     setPendingFit({kind:'catalogue',name,build,details,changed,lines,ports,selectedNodeId:s.selectedNodeId,selectedSegmentId:s.selectedSegmentId,count:tx.segments.length-s.segments.length,baseNodes:s.nodes,baseSegments:s.segments,revision:s.modelRevision,epoch:s.interactionEpoch});
     setMessage('Review physical placement. No model change yet.');
   };

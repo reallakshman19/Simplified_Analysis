@@ -12,7 +12,14 @@ const near=(a,b)=>expect(a).toBeCloseTo(b,5),xyz=(a,b)=>a.forEach((v,i)=>near(v,
 const mid=(a,b)=>a.map((x,i)=>(x+b[i])/2);
 async function boot(page){await page.setViewportSize({width:1440,height:900});await enableE2EMode(page);await openApp(page);await openSketcher(page);}
 async function load(page,f,name){
+ const previousRevision=(await read(page)).revision;
  await page.getByTestId('sketcher-native-file-input').setInputFiles({name:name+'.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(f))});
+ // Native import is a worker transaction. A same-count previous fixture
+ // can satisfy the HUD before the new file has loaded. Wait for the actual
+ // completed import and the current fixture, never a fixed sleep or store write.
+ await expect.poll(async()=>(await read(page)).revision).toBeGreaterThan(previousRevision);
+ await expect(page.getByText('Model loaded.',{exact:true})).toBeVisible();
+ await expect.poll(async()=>{const s=await read(page);return Object.entries(f.nodes).every(([id,n])=>JSON.stringify(s.nodes[id]?.pos)===JSON.stringify(n.pos))&&s.segments.length===f.segments.length&&s.segments.every((seg,i)=>seg.id===f.segments[i].id&&seg.properties.wall_mm===f.segments[i].properties.wall_mm);}).toBe(true);
  await expect(page.getByTestId('sketcher-view-hud')).toContainText(Object.keys(f.nodes).length+' nodes / '+f.segments.length+' segments');
  await page.getByRole('button',{name:'Select / Edit',exact:true}).click();
  await page.getByTestId('sketcher-view-XY').click();await page.getByTestId('sketcher-fit-all').click();await frames(page);
@@ -137,10 +144,13 @@ test('SK12 existing concentric/eccentric reducer and inline valve physical port 
   if(ecc){await cat.getByLabel('Reducer small port ID').fill('C');await cat.getByLabel('Eccentric flat direction').selectOption('Y');}
   if(inline){await cat.getByLabel('Inline placement datum').selectOption(family.endsWith('start')?'start':'center');await cat.getByLabel('Component station mm').fill('500');await cat.getByRole('button',{name:'Preview inline catalogue length'}).click();}
   else await cat.getByRole('button',{name:'Preview physical branch / reducer'}).click();
-  await expect(cat.getByTestId('catalogue-placement-preview')).toBeVisible();expect(graph(await read(page))).toEqual(graph(before));
+  const preview=cat.getByTestId('catalogue-placement-preview');await expect(preview).toBeVisible();expect(graph(await read(page))).toEqual(graph(before));
+  const lo=family.endsWith('start')?500:463.5;
+  const start=inline?[lo,0,0]:[0,0,0],end=inline?[lo+73,0,0]:ecc?[102,27,0]:[102,0,0];
+  for(const [role,pos] of [['start',start],['end',end]])await expect(preview).toContainText('Port '+role+' · XYZ '+pos.map(v=>v.toFixed(3)).join(' / ')+' mm');
   await info.attach(family+'-preview',{body:await page.screenshot(),contentType:'image/png'});
-  await cat.getByTestId('catalogue-apply-placement').click();const after=await read(page),part=after.segments.find(s=>s.properties.catalogueEnvelopeOnly);
-  expect(part).toBeTruthy();
+  await cat.getByTestId('catalogue-apply-placement').click();const after=await read(page),part=after.segments.find(s=>s.properties.componentType===(inline?'VALVE_WAFER_CHECK':family)&&s.properties.catalogueQuery?.componentType===(inline?'VALVE_WAFER_CHECK':family)&&s.properties.componentLengthBasis);
+  expect(part).toBeTruthy();expect(part.properties.componentMechanicsReview).toBe('GEOMETRY_ONLY_UNQUALIFIED');
   if(inline){near(part.length,73);const lo=family.endsWith('start')?500:463.5;xyz(after.nodes[part.startNode].pos,[lo,0,0]);xyz(after.nodes[part.endNode].pos,[lo+73,0,0]);}
   else if(ecc){near(part.properties.componentLength_mm,102);xyz(after.nodes[part.endNode].pos,[102,27,0]);}
   else{near(part.length,102);xyz(after.nodes[part.endNode].pos,[102,0,0]);}
