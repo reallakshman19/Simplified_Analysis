@@ -28,6 +28,8 @@ test('SM05 authored circular archive: actual browser Calc worker, signed pressur
  if(await page.getByTestId('sketcher-readiness-toggle').getAttribute('aria-pressed')!=='true')await page.getByTestId('sketcher-readiness-toggle').click();
  await page.getByTestId('sketch-readiness-tray').getByRole('button',{name:'Send reviewed input to 3D Calc'}).click();
  await expect(page.getByTestId('3d-simplified-calc-method')).toHaveValue('CODE_PCD');
+ // Await actual native background report completion; diagnostic must leave that settled report unchanged.
+ await expect.poll(()=>page.evaluate(()=>window.useAppStore.getState().activeReportContext?.result?.supportLoads?.loadCases?.status),{timeout:30000}).toBe('CALCULATED');
  const n=await page.evaluate(()=>window.useAppStore.getState().activeReportContext);
  const panel=await openDiagnostic(page);
  await expect(panel.getByTestId('pts-native-arc-run')).toBeDisabled();
