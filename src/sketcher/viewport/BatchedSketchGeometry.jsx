@@ -148,7 +148,7 @@ export function segmentVisualRadius(seg,is3D,schematicRadius){
   if(is3D&&(seg.properties?.type??seg.type)==='FLANGE'&&Number.isFinite(flangeOD)&&flangeOD>0)return flangeOD/2;
   return is3D&&Number.isFinite(od)&&od>0?od/2:schematicRadius;
 }
-const PipeBatch=React.memo(function PipeBatch({ entries, nodes, editable, onContext,scope }) {
+const PipeBatch=React.memo(function PipeBatch({ entries, nodes, editable, onContext,scope,stressColors }) {
   const adjacency=useMemo(()=>buildSegmentAdjacency(entries),[entries]);
   const mesh=useRef(null), invalidate=useThree(s=>s.invalidate);
   const pickIdentity=useMemo(()=>({sketchPipeEntries:entries}),[entries]);
@@ -172,7 +172,7 @@ const PipeBatch=React.memo(function PipeBatch({ entries, nodes, editable, onCont
     });
     previous.current={mesh:m,entries,nodes,origin,scope};if(slots.length)invalidate();
   },[entries,nodes,adjacency,invalidate,scope]);
-  useInstanceColors(mesh,entries,item=>selectedSet.has(item.id)?'#f59e0b':item.fitting?'#32cd32':item.unknownOD?'#b4a284':'#94a3b8',invalidate,selectedSet,null,pipeIdFor,'pipe');
+  useInstanceColors(mesh,entries,item=>stressColors?(stressColors.get(item.id)??'#64748b'):selectedSet.has(item.id)?'#f59e0b':item.fitting?'#32cd32':item.unknownOD?'#b4a284':'#94a3b8',invalidate,selectedSet,null,pipeIdFor,stressColors??'pipe');
   const pick=(e,context)=>{const item=entries[e.instanceId],id=item?.id,s=useSketchStore.getState();if(!id||(!context&&s.activeTool!=='select'))return;traceCanvasPick('pipe-click',e,s);if(!context&&nodePressOwner.consume(e,s)){e.stopPropagation();return;}const a=s.nodes[item.startNode]?.pos,b=s.nodes[item.endNode]?.pos;if(!a||!b||a.every((v,i)=>v===b[i]))return;e.stopPropagation();s.setSelectedItems({nodes:[],segments:[]});const endpoint=incidentEndpointHit({endpoints:[item.startNode,item.endNode],pipeDistance:e.distance,pipeRadius:item.radius,hits:e.intersections});
     if(endpoint&&s.nodes[endpoint]){s.setSelectedNodeId(endpoint);if(context)onContext?.(e,'node');return;}
     s.setSelectedSegmentId(id,e.point?.toArray?.());if(context)onContext?.(e,'segment');};
@@ -180,7 +180,7 @@ const PipeBatch=React.memo(function PipeBatch({ entries, nodes, editable, onCont
     <cylinderGeometry args={[1,1,1,PIPE_SIDE_COUNT]}/><meshBasicMaterial/>
   </instancedMesh>;
 });
-export const BatchedSketchGeometry=React.memo(function BatchedSketchGeometry({nodes,segments,is3D,editable,onContext,nodeScope=null,segmentScope=null,chunkSize=0}){
+export const BatchedSketchGeometry=React.memo(function BatchedSketchGeometry({nodes,segments,is3D,editable,onContext,nodeScope=null,segmentScope=null,chunkSize=0,stressColors=null}){
   const gridSize=useSketchStore(s=>s.gridSize);
   // This radius is a display symbol, not an inferred engineering diameter.
   const schematicRadius=gridSize*.4;
@@ -214,5 +214,5 @@ export const BatchedSketchGeometry=React.memo(function BatchedSketchGeometry({no
   const valveSegments=useMemo(()=>segments.filter(s=>s.properties?.valveDisplayEnvelope&&(!segmentScope||segmentScope.has(s.id))),[segments,segmentScope]);
   const visibleWn=useMemo(()=>segmentScope?wnSegments.filter(s=>segmentScope.has(s.id)):wnSegments,[wnSegments,segmentScope]);
   const visibleElbows=useMemo(()=>elbowGroups&&(segmentScope?new Map([...elbowGroups.groups].map(([key,items])=>[key,items.filter(x=>segmentScope.has(x.id))]).filter(([,items])=>items.length)):elbowGroups.groups),[elbowGroups,segmentScope]);
-  return <group>{Object.entries(nodeChunks).flatMap(([type,part])=>part.chunks.map((entries,i)=><NodeBatch key={type+':'+i} {...{entries,type,is3D,editable,onContext,diameters}} scope={nodeScope}/>))}<SupportSymbols {...{nodes,segments,diameters}}/>{pipeChunks.map((entries,i)=><PipeBatch key={i} entries={entries} nodes={localPipeNodes[i]} editable={editable} onContext={onContext} scope={segmentScope}/>)}{is3D&&<ValveDimensionWitnesses segments={valveSegments} nodes={nodes}/>}<ComponentSymbolBodies segments={symbolSegments} {...{nodes,editable,onContext}} allSegments={segments}/><BlindFlangeBodies segments={blindDisks} {...{nodes,editable,onContext}}/><AuthoredProfileBodies segments={authoredProfiles} {...{nodes,editable,onContext}}/><CatalogueEnvelopeBodies segments={visibleEnvelopes} {...{nodes,editable,onContext}}/><WeldNeckBodies segments={visibleWn} {...{nodes,editable,onContext}}/>{visibleElbows&&<SourceElbowBodies groups={visibleElbows} {...{editable,onContext}}/>}</group>;
+  return <group>{Object.entries(nodeChunks).flatMap(([type,part])=>part.chunks.map((entries,i)=><NodeBatch key={type+':'+i} {...{entries,type,is3D,editable,onContext,diameters}} scope={nodeScope}/>))}<SupportSymbols {...{nodes,segments,diameters}}/>{pipeChunks.map((entries,i)=><PipeBatch key={i} entries={entries} nodes={localPipeNodes[i]} editable={editable} onContext={onContext} scope={segmentScope} stressColors={stressColors}/>)}{is3D&&<ValveDimensionWitnesses segments={valveSegments} nodes={nodes}/>}<ComponentSymbolBodies segments={symbolSegments} {...{nodes,editable,onContext}} allSegments={segments}/><BlindFlangeBodies segments={blindDisks} {...{nodes,editable,onContext}}/><AuthoredProfileBodies segments={authoredProfiles} {...{nodes,editable,onContext}}/><CatalogueEnvelopeBodies segments={visibleEnvelopes} {...{nodes,editable,onContext}}/><WeldNeckBodies segments={visibleWn} {...{nodes,editable,onContext}}/>{visibleElbows&&<SourceElbowBodies groups={visibleElbows} {...{editable,onContext}}/>}</group>;
 });

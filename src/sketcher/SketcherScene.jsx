@@ -3,6 +3,8 @@ import React, { useEffect, useMemo } from 'react';
 import * as THREE from 'three';
 import { useSketchStore } from './SketcherStore';
 import SketcherAnnotations from './SketcherAnnotations';
+import {useAnalysisStore} from '../3d-analysis/AnalysisStore.js';
+import {projectCaseResults} from './adapters/sketchCaseResults.js';
 import { BatchedSketchGeometry } from './viewport/BatchedSketchGeometry';
 import { useWorkingPlaneExtent } from './viewport/useWorkingPlaneExtent';
 import {scopedGraph} from './modelBranchIndex.js';
@@ -180,9 +182,17 @@ export const GraphRenderer = React.memo(function GraphRenderer({ is3D, editable 
     const allSegments = useSketchStore(s => s.segments);
     const source=useSketchStore(s=>s.sourceModel);
     const {nodes,segments}=useMemo(()=>scopedGraph(allNodes,allSegments,source,branchId),[allNodes,allSegments,source,branchId]);
+    const stressCalc=useAnalysisStore(s=>resultOverlay&&resultView?.mode==='stress'?s:null);
+    const revision=useSketchStore(s=>s.modelRevision);
+    const stressColors=useMemo(()=>{
+      if(!stressCalc)return null;
+      const result=projectCaseResults(useSketchStore.getState(),stressCalc,resultView);
+      if(result.status!=='CURRENT_CASE_RESULTS')return null;
+      return new Map(result.rows.map(r=>[r.id,r.color]));
+    },[stressCalc,revision,resultView]);
     return (
         <group>
-            <BatchedSketchGeometry nodes={nodes} segments={segments} is3D={is3D} editable={editable} onContext={onContext} chunkSize={chunkSize}/>
+            <BatchedSketchGeometry nodes={nodes} segments={segments} is3D={is3D} editable={editable} onContext={onContext} chunkSize={chunkSize} stressColors={stressColors}/>
 
             <LegacyNodeFittings nodes={nodes} allNodes={allNodes} allSegments={allSegments} is3D={is3D}/>
             <SketcherAnnotations is3D={is3D} selectedOnly={selectedOnlyLabels} resultOverlay={resultOverlay} resultView={resultView} labelBudget={labelBudget} visibleGraph={{nodes,segments}} />

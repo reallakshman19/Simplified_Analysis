@@ -5,6 +5,8 @@ import {chooseSolveMode} from './helpers/solveMode.js';
 const p={type:'PIPE',od_mm:114.3,wall_mm:6.02,material:'A106-B',bore:100,operating:{designTemperature_C:100,designPressure_barg:1}};
 const fixture={version:1,projectFrame:{upAxis:'Z',lengthUnit:'mm'},nodes:{A:{pos:[0,0,0],type:'anchor'},B:{pos:[3000,0,0],type:'free'},C:{pos:[3000,3000,0],type:'anchor'}},segments:[{id:'P',startNode:'A',endNode:'B',properties:p},{id:'Q',startNode:'B',endNode:'C',properties:p}],sourceModel:null};
 const graph=page=>page.evaluate(()=>window.__SKETCHER_RESULT_GRAPHICS__?.()??[]);
+const pipeColors=page=>page.evaluate(()=>window.__SKETCHER_PIPE_COLORS__?.()??{});
+const expectedColor=r=>r==null?'#64748b':r>1?'#ef4444':r>=.95?'#fb923c':r>=.8?'#facc15':r>=.5?'#14b8a6':'#60a5fa';
 const fmt=n=>Number.isFinite(n)?Number(n.toPrecision(5)).toString():'unknown';
 test('actual Full Calc → case-specific Sketcher stress, signed reaction/action arrows, nodal chords, stale refusal',async({page},info)=>{
  test.setTimeout(120000);
@@ -24,6 +26,7 @@ test('actual Full Calc → case-specific Sketcher stress, signed reaction/action
  let expected=cases.code.find(c=>c.id==='EXP').rows.find(r=>r.segmentId==='P');
  await expect(row).toHaveAttribute('data-result-case','EXP');expect(expected.ratio).toBeNull();await expect(row).toContainText('Ratio unavailable');
  await expect.poll(async()=> (await graph(page))[0]?.positions.length).toBe(12);
+ await expect.poll(async()=> (await pipeColors(page)).P).toBe('#64748b');
  await info.attach('EXP-no-allowable-source-grey',{body:await page.screenshot(),contentType:'image/png'});
  // A test-only explicit source, as in the existing Calc qualification tests.
  // A changed Calc-only basis must not display through the previous handoff.
@@ -43,7 +46,7 @@ test('actual Full Calc → case-specific Sketcher stress, signed reaction/action
  expected=cases.code.find(c=>c.id==='EXP').rows.find(r=>r.segmentId==='P');expect(expected.ratio).toBeGreaterThan(0);
  await expect(row).toHaveAttribute('data-result-case','EXP');await expect(row).toContainText('Ratio '+fmt(expected.ratio));await expect(row).toContainText(fmt(expected.position_mm)+' mm');
  await row.getByRole('button',{name:'P',exact:true}).click();await expect.poll(()=>page.evaluate(()=>window.__SIMPLIFIED_ANALYSIS_SKETCHER_STORE__.getState().selectedSegmentId)).toBe('P');
- await expect.poll(async()=> (await graph(page))[0]?.positions.length).toBe(12);await info.attach('EXP-overlay',{body:await page.screenshot(),contentType:'image/png'});
+ await expect.poll(async()=> (await graph(page))[0]?.positions.length).toBe(12);await expect.poll(async()=> (await pipeColors(page)).P).toBe(expectedColor(expected.ratio));await info.attach('EXP-overlay',{body:await page.screenshot(),contentType:'image/png'});
  await mode.selectOption('support');await pick.selectOption('OPE');await tray.getByLabel('Sketch support convention').selectOption('reaction');const a=tray.locator('[data-testid="sketch-mapped-result-row"][data-result-id="A"]');
  const raw=cases.cases.find(c=>c.id==='OPE').rows.find(r=>r.nodeId==='A'),vals=Object.values(raw.F_N);
  await expect(a).toContainText('F XYZ ('+vals.map(fmt).join(', ')+') N');await expect.poll(async()=> (await graph(page))[0]?.mode).toBe('support');
