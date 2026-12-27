@@ -1,0 +1,30 @@
+import React,{useEffect,useRef,useState} from 'react';
+import {downloadTextFile} from '../core/pcfx/pcfxFileUtils.js';
+import {useAnalysisStore} from './AnalysisStore.js';import {useAppStore} from '../store/appStore.js';
+import {prepareExactSourceContactHistory,runExactSourceContactHistory,exampleSourceHistoryStages} from './run/ptsExactSourceContactHistory.js';
+const num=x=>String(x).trim()===''?NaN:Number(x),fmt=v=>Number.isFinite(v)?v.toPrecision(7):'—',blank=id=>({id,thermalStrain:'',upwardForce_N:''});
+export function PtsExactSourceContactHistoryPanel(){
+ const rev=useAnalysisStore(s=>s.analysisRevision),archive=useAnalysisStore(s=>s.archivedSourceSketch),eng=useAppStore(s=>s.engineeringDefaults);
+ const [E,setE]=useState(''),[nu,setNu]=useState(''),[confirmed,setConfirmed]=useState(false),[stages,setStages]=useState([blank('COLD'),blank('STAGE2')]),[preview,setPreview]=useState(null),[result,setResult]=useState(null),[busy,setBusy]=useState(false),job=useRef(null);
+ const clear=()=>{job.current?.abort();job.current=null;setPreview(null);setResult(null);setBusy(false);};
+ useEffect(()=>{clear();return()=>job.current?.abort();},[rev,archive,eng]);
+ const options=()=>({modulusMPa:num(E),poisson:num(nu),confirmSourceHistory:confirmed,stages:stages.map(r=>({id:r.id,thermalStrain:num(r.thermalStrain),upwardForce_N:num(r.upwardForce_N)}))});
+ const settings=()=>useAppStore.getState().getResolvedEngineeringSettings();
+ const edit=(i,k,v)=>{clear();setStages(old=>old.map((r,j)=>j===i?{...r,[k]:v}:r));};
+ async function execute(){const c=new AbortController();job.current?.abort();job.current=c;setBusy(true);setResult(null);
+  const r=await runExactSourceContactHistory({readState:useAnalysisStore.getState,readEngineeringSettings:settings,options:options(),signal:c.signal});if(job.current===c&&!c.signal.aborted){setResult(r);setBusy(false);job.current=null;}
+ }
+ return <section data-testid="pts-exact-source-contact-history" className="p-2 grid gap-2 text-xs">
+ <strong>Exact original source · ideal REST history</strong>
+ <p>Only a reviewed original PTS positive ideal terminal Rest and rigid anchor on a uniform horizontal pipe chain. Source contact law, dimensions and mass are retained. Enter separate hypothetical total strain and upward force stages; not original plant load history, no pressure variation, finite friction spring, source modification or native result publication. Recontact approximated at prior accepted travel.</p>
+ <label>Explicit E (MPa) <input aria-label="Source history modulus MPa" className="ws-input" type="number" value={E} onChange={e=>{clear();setE(e.target.value);}}/></label>
+ <label>Poisson ratio <input aria-label="Source history Poisson" className="ws-input" type="number" step="any" value={nu} onChange={e=>{clear();setNu(e.target.value);}}/></label>
+ <div className="flex gap-2"><button className="ws-btn" onClick={()=>{clear();setStages(exampleSourceHistoryStages());}}>Load hypothetical example path</button><button className="ws-btn" disabled={stages.length>=32} onClick={()=>{clear();setStages(old=>[...old,blank('')]);}}>Add stage</button></div>
+ <table className="w-full"><thead><tr><th>Ordered stage</th><th>Total strain</th><th>Upward force N</th><th/></tr></thead><tbody>{stages.map((r,i)=><tr key={i}><td><input aria-label={'Stage '+(i+1)+' ID'} className="ws-input w-full" value={r.id} onChange={e=>edit(i,'id',e.target.value)}/></td><td><input aria-label={'Stage '+(i+1)+' strain'} type="number" step="any" className="ws-input w-full" value={r.thermalStrain} onChange={e=>edit(i,'thermalStrain',e.target.value)}/></td><td><input aria-label={'Stage '+(i+1)+' upward force N'} type="number" step="any" className="ws-input w-full" value={r.upwardForce_N} onChange={e=>edit(i,'upwardForce_N',e.target.value)}/></td><td><button aria-label={'Remove stage '+(i+1)} disabled={stages.length<=2} className="ws-btn" onClick={()=>{clear();setStages(old=>old.filter((_,j)=>j!==i));}}>×</button></td></tr>)}</tbody></table>
+ <label><input type="checkbox" checked={confirmed} onChange={e=>{clear();setConfirmed(e.target.checked);}}/> Confirm explicit hypothetical source history diagnostic</label>
+ <button className="ws-btn" onClick={()=>{setResult(null);setPreview(prepareExactSourceContactHistory(useAnalysisStore.getState(),options(),settings()));}}>Review exact source contact</button>
+ {preview&&<p role="status" data-testid="source-history-preview">{preview.status} · {preview.message??(preview.memberRows.length+' exact source members · '+preview.contact.id+' · μ '+preview.contact.frictionCoefficient+' · gap '+preview.contact.gapMm+' mm')}</p>}
+ <button className="ws-btn" disabled={preview?.status!=='READY'||busy} onClick={execute}>Run source contact history</button>{busy&&<button onClick={clear}>Cancel</button>}
+ {result&&<section data-testid="source-history-result"><strong>{result.status} · DIAGNOSTIC ONLY</strong>{result.message&&<p>{result.message}</p>}{result.sourceReview&&<><p>Exact source SHA-256: {result.sourceReview.sourceSha256}</p><p>Verified total dissipation {fmt(result.sourceReview.independent.totalWork_Nmm)} N·mm · all {result.sourceReview.independent.rows.length} stages</p><button className="ws-btn" onClick={()=>downloadTextFile('pts-exact-source-contact-history-DIAGNOSTIC.json',JSON.stringify(result,null,2)+'\n','application/json')}>Export verified diagnostic JSON</button><table className="w-full"><thead><tr><th>Stage</th><th>Mode</th><th>Normal N</th><th>Friction XYZ N</th><th>Travel XYZ mm</th><th>Work N·mm</th></tr></thead><tbody>{result.result.results.steps.map(r=>{const frame=r.frame.results,c=frame.contact.records[0],n=frame.nodeResults[result.sourceReview.contact.nodeId];return <tr data-testid={'source-history-stage-'+r.id} key={r.id}><td>{r.id}</td><td>{c.mode}</td><td>{fmt(c.normalReactionN)}</td><td>{c.frictionGlobalN.map(fmt).join(' / ')}</td><td>{n.displacement.slice(0,3).map(fmt).join(' / ')}</td><td>{fmt(r.incrementDissipationNmm)}</td></tr>;})}</tbody></table></>}</section>}
+ </section>;
+}
