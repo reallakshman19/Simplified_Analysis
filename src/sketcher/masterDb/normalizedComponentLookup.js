@@ -1,3 +1,4 @@
+import {APPROVED_FAMILIES,lookupApprovedCatalogue} from './approvedCatalogue.js';
 import {numericNps} from './normalizedFlangeLookup.js';
 const number=v=>typeof v==='number'&&Number.isFinite(v)&&v>0?v:null;
 const tagged=field=>field&&['SOURCE_VALUE','DERIVED_VALUE'].includes(field.basis)?number(field.value):null;
@@ -16,6 +17,7 @@ export function resolveNormalizedComponent(query,dataset){
 }
 const loaders={PIPE:()=>import('./data/PIPE.json'),ELBOW_90:()=>import('./data/ELBOW_90.json'),TEE_STRAIGHT:()=>import('./data/TEE_STRAIGHT.json'),CAP:()=>import('./data/CAP.json'),VALVE_GATE:()=>import('./data/VALVE_GATE.json')};
 export async function lookupNormalizedComponent(query){
+ if(APPROVED_FAMILIES.includes(query.componentType))return lookupApprovedCatalogue(query);
  const loader=loaders[query.componentType];if(!loader)return null;
  const data=(await loader()).default;return resolveNormalizedComponent(query,data);
 }

@@ -1,0 +1,282 @@
+{
+  "schema": "sa-sketcher-catalog-1",
+  "referenceCommit": "622edddc88d560f0228f4f19c3757c55ec352f67",
+  "manifestSha256": "dbfb712adb478d5cdbfe08153cd8584243b4e2e8682ffed2ccc2c049f3536db3",
+  "inputs": {
+    "fittings.json": {
+      "sha256": "d821067a200eabf29de8cb9d3bc1a3fd519cefac64bd3605e70255a34ea33d8b",
+      "count": 3898
+    },
+    "reducers-expanded.json": {
+      "sha256": "8f94ee663417dcbab9254b360693743c9078302a7b67628ce7a003e5a2a2e673",
+      "count": 858
+    },
+    "reducers-sch80-wave1.json": {
+      "sha256": "0d9b6b4dae9a5c0edf0dad9bfcc241adac5276760ec31579261daf684d76205d",
+      "count": 6
+    },
+    "reducers-sch80-wave2.json": {
+      "sha256": "b4ef303f56c8ddecc3ef0d4057254ea20b973efe8637be1f1b462d5f95e1203e",
+      "count": 97
+    },
+    "olets-weldolet.json": {
+      "sha256": "68353dca50fdfccc6d133d25edc1b80dbecefda5c32ede5bfe331b868c823a95",
+      "count": 81
+    },
+    "valves.json": {
+      "sha256": "12be114bdab42c4dace87bd68bacb5fca4e3a93ddd86bd365d8373061ef0e93e",
+      "count": 599
+    },
+    "valves-globe-expanded.json": {
+      "sha256": "06082fdec6a334b12a7acb6eea3e9a26f0e8cac12431816d4b1e4d7a8f9c7fe9",
+      "count": 89
+    }
+  },
+  "families": {
+    "ELBOW_45": {
+      "count": 459,
+      "chunks": [
+        {
+          "file": "ELBOW_45-000.json",
+          "count": 120,
+          "sha256": "bacdcf3e80a63ff19dba6d779d7ff70e4e8690f05ba4a8dcc70dbade728cd62d"
+        },
+        {
+          "file": "ELBOW_45-001.json",
+          "count": 120,
+          "sha256": "3c041a7ae0ab019c418482b4b7f87e5e5b1eef338c5953d507bc3351aea4ff4b"
+        },
+        {
+          "file": "ELBOW_45-002.json",
+          "count": 120,
+          "sha256": "6bde9b7db174e056b6db120c3b390c392964114e6bceae63eb06a1db2eda5504"
+        },
+        {
+          "file": "ELBOW_45-003.json",
+          "count": 99,
+          "sha256": "46cb37456df05cb6caf004458c3c976922fbf11e3613f1246454a88a2e43947c"
+        }
+      ]
+    },
+    "TEE_REDUCING": {
+      "count": 2050,
+      "chunks": [
+        {
+          "file": "TEE_REDUCING-000.json",
+          "count": 120,
+          "sha256": "4b136f0a149097dbcd5f10baa98f8e79aab2ee1ea4f17f4136b13aaa8bfc7b1e"
+        },
+        {
+          "file": "TEE_REDUCING-001.json",
+          "count": 120,
+          "sha256": "be855a9e45b3dc1fe20622953e2fb5e5ee33cd2a4c4448e9833600969df57757"
+        },
+        {
+          "file": "TEE_REDUCING-002.json",
+          "count": 120,
+          "sha256": "5e2bf17a4857d7b8bb125cd8360fdb83e92418245f0a33b2ad18d61b5aa45d56"
+        },
+        {
+          "file": "TEE_REDUCING-003.json",
+          "count": 120,
+          "sha256": "06977acf1fd7d95898510e4330b83c79ee927469de062262d22057752a202bc3"
+        },
+        {
+          "file": "TEE_REDUCING-004.json",
+          "count": 120,
+          "sha256": "9fe9ee5fd169abd2a195dc1d7ae5dc4158d3e63d3efc484041a1f9de8ba9af84"
+        },
+        {
+          "file": "TEE_REDUCING-005.json",
+          "count": 120,
+          "sha256": "1109a4935d2777d7093b95c6b0849e36632aef86f7d4d127dad8c5031fbc3d96"
+        },
+        {
+          "file": "TEE_REDUCING-006.json",
+          "count": 120,
+          "sha256": "ad760ec05da1d6380eee414d48f76177581412c0748a5ce8dcbc2bcf17c93b69"
+        },
+        {
+          "file": "TEE_REDUCING-007.json",
+          "count": 120,
+          "sha256": "a0fc94987bc508bc3621463922b26c77d2afa6d27f87763210c49c9ebe98b272"
+        },
+        {
+          "file": "TEE_REDUCING-008.json",
+          "count": 120,
+          "sha256": "4112cd5ff509bc064eb7f8398e4ac8a3b39397f90aafab28c223a4b08bf41042"
+        },
+        {
+          "file": "TEE_REDUCING-009.json",
+          "count": 120,
+          "sha256": "6b870f643dd646843eae8ae01ef66fa8165eca25d3c308998d2d95710df5b1f6"
+        },
+        {
+          "file": "TEE_REDUCING-010.json",
+          "count": 120,
+          "sha256": "982068fad3939a7d3a8afba23c374c92d3d03c4fe129f982faa2dc02b10f8687"
+        },
+        {
+          "file": "TEE_REDUCING-011.json",
+          "count": 120,
+          "sha256": "5da1d32c337d0c5bd766edabb99816bbc349d75ad75cf4db8119b76909557d3e"
+        },
+        {
+          "file": "TEE_REDUCING-012.json",
+          "count": 120,
+          "sha256": "327306419aa8f06203544109a9de5dc5d66ba7ddac6fd5e994769f30588c630b"
+        },
+        {
+          "file": "TEE_REDUCING-013.json",
+          "count": 120,
+          "sha256": "90a41be87926860e956ec18ba9d5a6b379217015c3d69b4ccb03fb329a407e89"
+        },
+        {
+          "file": "TEE_REDUCING-014.json",
+          "count": 120,
+          "sha256": "e3d3058fea8f363433a0aeaa03299f951b7189944d0da32772766340a6bdf508"
+        },
+        {
+          "file": "TEE_REDUCING-015.json",
+          "count": 120,
+          "sha256": "0c5879c71a4a46d586f028787af6995d1e42e8e9432788550da64e106930b038"
+        },
+        {
+          "file": "TEE_REDUCING-016.json",
+          "count": 120,
+          "sha256": "cb1f05d36e28d269399b67555bd10450605988a9785b1eba2d268dd66f07e773"
+        },
+        {
+          "file": "TEE_REDUCING-017.json",
+          "count": 10,
+          "sha256": "3b8bb720158fe5ca28188d10b172be017e5084130e20088fa4dcec8009fd0e44"
+        }
+      ]
+    },
+    "REDUCER_CONCENTRIC": {
+      "count": 475,
+      "chunks": [
+        {
+          "file": "REDUCER_CONCENTRIC-000.json",
+          "count": 120,
+          "sha256": "06af9a0767662d8e5de73c9fbd040a1e547b2d7f12ff004db7f154519de532bd"
+        },
+        {
+          "file": "REDUCER_CONCENTRIC-001.json",
+          "count": 120,
+          "sha256": "feab726d8457698a3a2e612816afd3f69bdadca825ea5f544906b59e7f8f9d40"
+        },
+        {
+          "file": "REDUCER_CONCENTRIC-002.json",
+          "count": 120,
+          "sha256": "42ef4f7023a016b63bf828ac0af2decc739e47c282416050ad9c78f6d7b61176"
+        },
+        {
+          "file": "REDUCER_CONCENTRIC-003.json",
+          "count": 115,
+          "sha256": "82b654790253b776dc093a739b79969242448243b8975bf29f6ca1ce55f49079"
+        }
+      ]
+    },
+    "REDUCER_ECCENTRIC": {
+      "count": 480,
+      "chunks": [
+        {
+          "file": "REDUCER_ECCENTRIC-000.json",
+          "count": 120,
+          "sha256": "ef1e6bda904fb89acfe8b74ba9c94aecdb7577d1121b384cd2257279f082c01f"
+        },
+        {
+          "file": "REDUCER_ECCENTRIC-001.json",
+          "count": 120,
+          "sha256": "39f78c410816a5f2c60802b2c4ffe057a7a6effc8e91878261e144de1e6ed0bc"
+        },
+        {
+          "file": "REDUCER_ECCENTRIC-002.json",
+          "count": 120,
+          "sha256": "ea76a4ce9ca305e41285edbd05b6a415d5c32c3c1e59749d5c986a024182cf27"
+        },
+        {
+          "file": "REDUCER_ECCENTRIC-003.json",
+          "count": 120,
+          "sha256": "8d916b77d567a30bdd4a3a257145d7616bd7e369456c0418cd93b43cec834f58"
+        }
+      ]
+    },
+    "REDUCER_UNKNOWN": {
+      "count": 6,
+      "chunks": [
+        {
+          "file": "REDUCER_UNKNOWN-000.json",
+          "count": 6,
+          "sha256": "1b5ff0dd8de7d54e347a847e16ceb25b884636a954194d3acaf10dd8d6540c9b"
+        }
+      ]
+    },
+    "OLET_WELDOLET": {
+      "count": 81,
+      "chunks": [
+        {
+          "file": "OLET_WELDOLET-000.json",
+          "count": 81,
+          "sha256": "44dcd04823081b5989f718597e562f134d94f25ef35d06ea8c3a7840db43c888"
+        }
+      ]
+    },
+    "VALVE_BUTTERFLY_WAFER": {
+      "count": 35,
+      "chunks": [
+        {
+          "file": "VALVE_BUTTERFLY_WAFER-000.json",
+          "count": 35,
+          "sha256": "8a21d351cf7131e61d5d62d59eb103cd5e8f0f017d2e65597f42903b46d94519"
+        }
+      ]
+    },
+    "VALVE_CONTROL": {
+      "count": 90,
+      "chunks": [
+        {
+          "file": "VALVE_CONTROL-000.json",
+          "count": 90,
+          "sha256": "ea6d9334d6e5e56cbdb1376b59fde831d8355b9917f6bf21c2ad13071824ac0b"
+        }
+      ]
+    },
+    "VALVE_GLOBE": {
+      "count": 89,
+      "chunks": [
+        {
+          "file": "VALVE_GLOBE-000.json",
+          "count": 89,
+          "sha256": "e4b84c90c4da2d1c334209c1c643c5c998bd9a1a6d899f7b3c4c0c8baaa6f320"
+        }
+      ]
+    },
+    "VALVE_SWING_CHECK": {
+      "count": 133,
+      "chunks": [
+        {
+          "file": "VALVE_SWING_CHECK-000.json",
+          "count": 120,
+          "sha256": "b5f68e2b1c7cbbf01fddb63308788dfb05696723bd6938643c6809dbbf5af4d2"
+        },
+        {
+          "file": "VALVE_SWING_CHECK-001.json",
+          "count": 13,
+          "sha256": "6d554c9b0115ee7dd30769e1aea20926b6fc7155cc397ab7c26f42113c216d1a"
+        }
+      ]
+    },
+    "VALVE_WAFER_CHECK": {
+      "count": 119,
+      "chunks": [
+        {
+          "file": "VALVE_WAFER_CHECK-000.json",
+          "count": 119,
+          "sha256": "3b91be854c6dfd0045e219352a475fb37fbe4caf29e0ffdb22ce1768e1b91428"
+        }
+      ]
+    }
+  }
+}
