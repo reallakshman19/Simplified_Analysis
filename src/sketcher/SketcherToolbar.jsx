@@ -1,3 +1,4 @@
+import {pushSketchToCalc} from './adapters/pushSketchToCalc.js';
 import {RecoveryCheckpoint} from "./RecoveryCheckpoint.jsx";
 import {RepairPreviewPanel} from './RepairPreviewPanel.jsx';
 import {NativeFileLoad} from './NativeFileLoad.jsx';
@@ -91,14 +92,7 @@ export const SketcherToolbar = () => {
 
 
     const handlePushTo3DSimplified = (scope='FULL_MODEL') => {
-        const state=useSketchStore.getState(),input=buildSketchAnalysisInput(state,scope,{verticalAxis:useAppStore.getState().projectFrame.upAxis});
-        if(!input.segments.length){alert(scope==='CONNECTED_SELECTION'?'Select a connected piping system first.':'Sketch is empty — draw at least one pipe segment before pushing.');return;}
-        setSketcherGeometry(input.geometry);
-        useAnalysisStore.getState().importFromSketcher(input.nodes,input.segments,input.settings);
-        if(state.sourceModel?.format)useAnalysisStore.setState({archivedSourceSketch:{
-            scope,document:makeNativeSketch(state,useAppStore.getState().projectFrame),
-        }});
-        setActiveTab('3d-analysis');
+        if(!pushSketchToCalc(scope))alert(scope==='CONNECTED_SELECTION'?'Select a connected piping system first.':'Sketch is empty — draw at least one pipe segment before pushing.');
     };
 
     const handleInsertMasterComponent = (masterDbRowId) => {

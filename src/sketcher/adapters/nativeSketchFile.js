@@ -35,6 +35,7 @@ export function validateArchivedSourceSketch(document){
   if(document?.version!==1||!document.projectFrame)throw Error('Invalid editable source document in this 3D Calc project.');
   validateNativeSketch(document);
   const source=document.sourceModel;
+  if(source===null)return document; // source-independent authored archive
   const schema={uxml:'uxml-source/v1',pcf:'pcf-source/v1',staged:'inputxml-managed-stage/v1'};
   if(!source?.format||!Object.hasOwn(schema,source.format)||source.schema!==schema[source.format]||
     !Array.isArray(source.records)||source.records.some(r=>typeof r?.id!=='string'||!r.id||

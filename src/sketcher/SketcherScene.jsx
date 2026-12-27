@@ -158,7 +158,7 @@ const TeeFitting = ({ nodePos, dirs, pipeR, isSelected }) => {
 };
 
 // ── GraphRenderer ──────────────────────────────────────────────────────
-export const GraphRenderer = React.memo(function GraphRenderer({ is3D, editable = true, onContext, selectedOnlyLabels = false,labelBudget=0,branchId=null,chunkSize=0 }) {
+export const GraphRenderer = React.memo(function GraphRenderer({ is3D, editable = true, onContext, selectedOnlyLabels = false,resultOverlay=false,labelBudget=0,branchId=null,chunkSize=0 }) {
     const allNodes = useSketchStore(s => s.nodes);
     const allSegments = useSketchStore(s => s.segments);
     const source=useSketchStore(s=>s.sourceModel);
@@ -168,7 +168,7 @@ export const GraphRenderer = React.memo(function GraphRenderer({ is3D, editable 
             <BatchedSketchGeometry nodes={nodes} segments={segments} is3D={is3D} editable={editable} onContext={onContext} chunkSize={chunkSize}/>
 
             <LegacyNodeFittings nodes={nodes} allNodes={allNodes} allSegments={allSegments} is3D={is3D}/>
-            <SketcherAnnotations is3D={is3D} selectedOnly={selectedOnlyLabels} labelBudget={labelBudget} visibleGraph={{nodes,segments}} />
+            <SketcherAnnotations is3D={is3D} selectedOnly={selectedOnlyLabels} resultOverlay={resultOverlay} labelBudget={labelBudget} visibleGraph={{nodes,segments}} />
 
             {/* Phantom Drawing Segment */}
             {editable&&<DraftingPhantom visibleNodes={nodes}/>}
