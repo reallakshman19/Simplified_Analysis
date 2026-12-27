@@ -10,21 +10,17 @@
 import React from 'react';
 import { getTabQualificationStatus } from './tabBenchmarkSnapshot';
 
-const STATUS_STYLES = Object.freeze({
-  QUALIFIED: { background: '#052e16', borderColor: '#22c55e', color: '#bbf7d0', label: 'Qualified', shortLabel: 'Q' },
-  FAILED: { background: '#450a0a', borderColor: '#ef4444', color: '#fecaca', label: 'Failed', shortLabel: 'F' },
-  NOT_RUN: { background: '#422006', borderColor: '#f59e0b', color: '#fde68a', label: 'Not Run', shortLabel: 'N' },
-});
+import { softwareQaPresentation } from './qualificationPresentation.js';
 
 export function TabQualificationBadge({ tabId, compact }) {
   const status = getTabQualificationStatus(tabId);
-  const presentation = STATUS_STYLES[status] || STATUS_STYLES.NOT_RUN;
+  const presentation = softwareQaPresentation(status, compact);
   return (
     <span
       data-testid={`tab-qualification-${tabId}`}
       data-status={status}
-      title={`Benchmark qualification: ${presentation.label}`}
-      aria-label={`Benchmark qualification: ${presentation.label}`}
+      title={presentation.description}
+      aria-label={presentation.description}
       style={{
         display: 'inline-flex',
         alignItems: 'center',
@@ -44,7 +40,7 @@ export function TabQualificationBadge({ tabId, compact }) {
         flexShrink: 0,
       }}
     >
-      {compact ? presentation.shortLabel : presentation.label}
+      {presentation.text}
     </span>
   );
 }

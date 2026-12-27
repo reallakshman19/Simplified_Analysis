@@ -16,6 +16,13 @@ async function ready(page,point){
 async function load(page,kind){
  await page.getByTestId('sketcher-native-file-input').setInputFiles({name:'sk11-'+kind+'.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(makeFixture(kind==='support-tag')))});
  await expect(page.getByTestId('sketcher-view-hud')).toContainText('3 nodes / 2 segments');
+ // Warm repeat can have the same node/piece counts as the incoming fixture
+ // while the asynchronous native-file worker still reads/commits it. Wait
+ // for exact fixture geometry BEFORE measuring clicks; never weaken the
+ // measured no-mutation assertion or add retry clicks to reset.
+ const fixture=makeFixture(kind==='support-tag');
+ const basis=g=>({nodes:Object.fromEntries(Object.entries(g.nodes).map(([id,n])=>[id,{pos:n.pos,type:n.type,tag:n.supportTag??null}])),legs:g.segments.map(s=>[s.id,s.startNode,s.endNode])});
+ await expect.poll(async()=>basis(await state(page)),{timeout:15000}).toEqual(basis(fixture));
  await page.getByRole('button',{name:'Select / Edit',exact:true}).click();
  await page.getByTestId('sketcher-view-XY').click();
  await page.getByTestId('sketcher-fit-all').click();

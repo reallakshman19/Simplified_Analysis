@@ -11,7 +11,7 @@
  * Loads are what the pipe puts on each anchor (minus the support reaction): signed, global axes.
  */
 import { runPcdSolver } from '../../core/pcd/pcdApi.js';
-import { frameInput } from './frameSupportLoads.js';
+import { frameInput, invalidSpringMessage } from './frameSupportLoads.js';
 import { memberSections } from './pcdLoadCaseRows.js';
 import { hotReaction } from '../model/materialBasis.js';
 
@@ -47,7 +47,8 @@ export function solveNozzleFrameLoads(model = {}, { verticalAxis = 'Z', params =
   const E_MPa = Number(params.E_psi) * PSI_TO_MPA;
   const thermalStrain = Number(params.alpha_in_in_F) * Number(params.deltaT_F);
   const out = { methodId: NOZZLE_FRAME_METHOD_ID, status: 'UNDEFINED', E_MPa, thermalStrain, anchors: {}, message: null };
-  const { geometry, acceleration, find, missingSection } = frameInput(model, verticalAxis);
+  const { geometry, acceleration, find, missingSection, invalidSprings } = frameInput(model, verticalAxis);
+  if (invalidSprings.length) return {...out,message:invalidSpringMessage(invalidSprings)};
   if (missingSection.length) return { ...out, message: `${missingSection.length} segment(s) have no pipe size, so the frame cannot be built.` };
   if (!(E_MPa > 0) || !Number.isFinite(thermalStrain)) return { ...out, message: 'E, the expansion rate or the temperature change is missing.' };
 

@@ -1,4 +1,5 @@
 import {ReadinessTray} from './ReadinessTray.jsx';
+import {SketchModelDisposition} from './SketchModelDisposition.jsx';
 import {EngineeringTable} from './EngineeringTable.jsx';
 import {ContextActions} from './ContextActions.jsx';
 import {ContextProjection} from './viewport/ContextProjection.jsx';
@@ -201,7 +202,7 @@ export const SketcherTab = () => {
     return (
         <div data-testid="sketcher-workspace" className="flex flex-1 min-h-0 flex-col overflow-hidden bg-[#020617]">
             <header className="flex shrink-0 flex-wrap items-center gap-1 border-b border-slate-700 bg-slate-900 px-2 py-1 text-xs text-slate-200">
-                <span className="font-semibold mr-2">Model workspace</span>
+                <span className="font-semibold mr-2">Model workspace</span><SketchModelDisposition/>
                 <div role="group" aria-label="Interaction mode" className="flex items-center gap-1">
                   <button data-testid="sketcher-mode-view" aria-pressed={readOnly} className={'ws-btn ws-btn-sm '+(readOnly?'ws-btn-primary':'')} onClick={()=>useSketchStore.getState().setInteractionMode('view')}>View</button>
                   <button data-testid="sketcher-mode-edit" aria-pressed={!readOnly} className={'ws-btn ws-btn-sm '+(!readOnly?'ws-btn-primary':'')} onClick={()=>useSketchStore.getState().setInteractionMode('edit')}>Edit</button>

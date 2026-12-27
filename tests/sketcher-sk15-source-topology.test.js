@@ -90,7 +90,12 @@ test('SK15 actual full Calc intake and manual Run refuse 506 geometry-only legs 
  assert.equal(live.segments.filter(m=>m.rawProperties?.componentMechanicsReview==='GEOMETRY_ONLY_UNQUALIFIED').length,506);
  assert.equal(live.importDiagnostics.filter(d=>d.code==='ANALYSIS_AUTHORED_FITTING_REVIEW').length,506);
  assert.equal(live.importPreview,true);assert.equal(live.inputReceipt,null);assert.equal(live.overallResult,null);
- useAnalysisStore.setState({importDiagnostics:[]});assert.equal(authoredMechanicsHolds(useAnalysisStore.getState()).length,506);
+ useAnalysisStore.setState({importDiagnostics:[]});
+ const reasons=authoredMechanicsHolds(useAnalysisStore.getState());
+ assert.equal(reasons.filter(x=>x.includes('reviewed geometry only; mechanical coverage not qualified.')).length,506);
+ assert.equal(reasons.filter(x=>x.includes('source support custody')).length,1331);
+ assert.ok(reasons.includes('Staged source requires reviewed conversion before solving.'));
+ assert.equal(reasons.length,1838);
  useAnalysisStore.getState().runAnalysis({manual:true});
  const held=useAnalysisStore.getState();assert.equal(held.importPreview,true);assert.equal(held.inputReceipt,null);assert.equal(held.overallResult,null);assert.equal(held.legResults.length,0);
  assert.match(held.inputInvalidation,/unresolved mechanics/);

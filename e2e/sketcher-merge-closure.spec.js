@@ -187,23 +187,32 @@ test('MC03: actual ASIM import edit analysis save reopen',async({page},testInfo)
  const runButton=page.getByTestId('3d-simplified-run');
  await expect(runButton).toContainText('Run');
  await runButton.click();
- await expect(page.getByTestId('3d-calc-import-preview')).toBeHidden();
- const feedback=page.getByTestId('3d-calc-run-feedback');
- await expect(feedback).toContainText('No stress or support results',{timeout:30000});
- await expect(feedback).toContainText('disconnected pipe runs');
- await expect(feedback).toContainText('No analysis restraints are assigned.');
- await feedback.getByRole('button',{name:'Review diagnostics'}).click();
+ // Source-critical HOLD is persistent: manual Run must not publish even
+ // an unqualified calculated report from unresolved imported source input.
+ await expect(page.getByTestId('3d-calc-import-preview')).toBeVisible();
+ await expect(page.getByTestId('3d-calc-model-disposition')).toHaveAttribute('data-model-state','HOLD');
+ expect(await page.evaluate(()=>window.useAppStore.getState().activeReportContext??null)).toBeNull();
+ await openChecker.click();
  await expect(checker.getByRole('button',{name:/Disconnected piping systems/i})).toBeVisible();
+ await expect(checker.getByRole('button',{name:/No analysis restraints/i})).toBeVisible();
  await checker.getByRole('button',{name:'Close Error Check'}).click();
  const drawerToggle=results.getByTestId('3d-simplified-results-drawer-toggle');
  if(await drawerToggle.getAttribute('aria-expanded')!=='true')await drawerToggle.click();
  await results.getByTestId('3d-simplified-results-tab-supports').click();
  await expect(results.getByText('No matching results. Missing values are not zero.')).toBeVisible();
- await expect.poll(()=>page.evaluate(()=>window.useAppStore.getState().activeReportContext?.input?.model?.segments?.length),{timeout:120000}).toBe(edited.segments.length);
- const analysis=await page.evaluate(()=>{const c=window.useAppStore.getState().activeReportContext;return {model:c.input.model,status:c.result.status,diagnostics:c.result.diagnostics};});
- expect(Object.keys(analysis.model.nodes)).toHaveLength(Object.keys(edited.nodes).length);
- for(const s of analysis.model.segments){const x=edited.nodes[s.startNode].pos,y=edited.nodes[s.endNode].pos;expect(s.length_mm).toBeCloseTo(Math.hypot(...x.map((v,i)=>v-y[i])),6);}
- expect(typeof analysis.status).toBe('string');expect(analysis.diagnostics.some(d=>d.code==='ANALYSIS_SOURCE_SUPPORT_CUSTODY'||d.code==='SOURCE_SUPPORT_FUNCTION_UNRESOLVED')).toBe(true);
+ const calcDownload=page.waitForEvent('download');await page.getByTestId('3d-simplified-save-project').click();
+ const savedCalc=JSON.parse(readFileSync(await (await calcDownload).path(),'utf8'));
+ expect(savedCalc.awaitingReview).toBe(true);
+ expect(JSON.stringify(savedCalc.editableSource.document.sourceModel)).toBe(sourceBefore);
+ expect(Object.keys(savedCalc.model.nodes)).toHaveLength(Object.keys(edited.nodes).length);
+ expect(savedCalc.model.segments).toHaveLength(edited.segments.length);
+ for(const s of savedCalc.model.segments){
+  const x=edited.nodes[s.startNode].pos,y=edited.nodes[s.endNode].pos;
+  expect(savedCalc.model.nodes[s.startNode].pos).toEqual(x);expect(savedCalc.model.nodes[s.endNode].pos).toEqual(y);
+  expect(Math.hypot(...savedCalc.model.nodes[s.startNode].pos.map((v,i)=>v-savedCalc.model.nodes[s.endNode].pos[i]))).toBeCloseTo(Math.hypot(...x.map((v,i)=>v-y[i])),6);
+ }
+ expect(savedCalc.importDiagnostics.some(d=>d.code==='ANALYSIS_SOURCE_SUPPORT_CUSTODY'||d.code==='SOURCE_SUPPORT_FUNCTION_UNRESOLVED')).toBe(true);
+ const analysis={status:'HOLD',diagnostics:savedCalc.importDiagnostics};
  await testInfo.attach('MC03-analysis',{body:await page.screenshot(),contentType:'image/png'});
  await page.getByTestId('3d-simplified-edit-in-sketcher').click();expect(await readGraph(page)).toEqual(edited);
  const [download]=await Promise.all([page.waitForEvent('download'),page.getByTitle('Save Sketch to JSON').click()]);

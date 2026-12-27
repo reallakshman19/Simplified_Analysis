@@ -32,6 +32,8 @@ test.describe('Simplified Analysis qualified product surface', () => {
       const status = page.getByTestId('tab-qualification-banner').getByTestId(`tab-qualification-${tabId}`);
       await expect(status).toBeVisible();
       await expect(status).toHaveAttribute('data-status', /^(QUALIFIED|FAILED|NOT_RUN)$/);
+      await expect(status).toContainText('Software QA:');
+      await expect(status).toHaveAttribute('aria-label',/Not approval of the current model/);
     }
 
     await page.getByTestId('nav-tab-benchmarks').click();

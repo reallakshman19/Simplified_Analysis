@@ -74,6 +74,9 @@ import { statusWords } from './run/statusWords.js';
 import SolveModeControl from './methods/SolveModeControl.jsx';
 import { equipmentNodeId } from './model/equipmentConfig.js';
 import { supportKind } from './model/supportPresets.js';
+import { authoredMechanicsHolds } from './store/authoredMechanicsHold.js';
+import { ModelDispositionBadge } from '../benchmarking/ModelDispositionBadge.jsx';
+import { calcModelDisposition } from '../benchmarking/qualificationPresentation.js';
 
 const MIN_DOCK_WIDTH = 340;
 const MAX_DOCK_WIDTH = 560;
@@ -95,6 +98,7 @@ function CurrentErrorCheck({ sketchRevision, onLocate, onReturnToSketcher }) {
 export const AnalysisTab = () => {
   const {
     importPreview,
+    nodes, verticalAxis, importDiagnostics, sourceCriticalHolds, sourceCustodyWitness, savedSketcherInput, analysisRevision,
     temperatureBasis,
     setTemperatureBasis,
     runActivity,
@@ -273,14 +277,13 @@ export const AnalysisTab = () => {
     const projection=conversion?accdbProjectionOrientation(initial.verticalAxis,orientation):orientation;
     const source=withSupportProfile(prepareSourceImport(format,payload,{verticalAxis:initial.verticalAxis,orientation:projection}),useAppStore.getState().supportRules);
     const input=buildSketchAnalysisInput(source,'FULL_MODEL',{verticalAxis:initial.verticalAxis});
-    current.importFromSketcher(input.nodes,input.segments,input.settings);
     const projectFrame=useAppStore.getState().projectFrame;
     const designTemperature=useSketchStore.getState().designTemperature;
-    const sourceDocument=makeNativeSketch({...source,designTemperature,sourceModel:{
+    const sourceDocument=makeNativeSketch({...source,designTemperature,sourceModel:source.sourceModel?{
       ...source.sourceModel,initialSketchDesignTemperature:designTemperature,
-    }},projectFrame);
-    useAnalysisStore.setState(({nodes,segments})=>({sourceImportSnapshot:{nodes,segments,source},
-      archivedSourceSketch:{scope:'FULL_MODEL',document:sourceDocument}}));
+    }:null},projectFrame);
+    current.importFromSketcher(input.nodes,input.segments,{...input.settings,archivedSourceSketch:{scope:'FULL_MODEL',document:sourceDocument}});
+    useAnalysisStore.setState(({nodes,segments})=>({sourceImportSnapshot:{nodes,segments,source}}));
     reprojectionTicket.current++;
     setBm3Variant(null);setReprojectionBusy(false);setReprojectionError(null);
     setBm3Upload(conversion?.schema==='bm3-accdb-uxml-audit/v1'&&initial.verticalAxis==='Z'
@@ -289,13 +292,13 @@ export const AnalysisTab = () => {
     setReviewOverrides(matchingProfile?.mechanics??null);
     if(matchingProfile)setBm3ElbowConfig(matchingProfile.elbows);
     useAppStore.getState().consumeSourceOrientation(orientation);
-    const sourceRows=format==='uxml'?source.sourceModel.records.reduce((n,r)=>n+(r.restraintEvidence?.rows.length??0),0):0;
+    const sourceRows=format==='uxml'?(source.sourceModel?.records??[]).reduce((n,r)=>n+(r.restraintEvidence?.rows.length??0),0):0;
     const details=format==='staged'
       ? formatStagedSupportCounts(source.summary.supportRecognition)+'. Source types are shown in Model Browser; solver restraints are not automatically assigned.'
       : format==='uxml'
-        ? source.segments.length+' pieces, '+Object.keys(source.nodes).length+' nodes, '+source.summary.supports+' solver supports, '+sourceRows+' declared source restraint rows.'+(source.sourceModel.axes?.warning?' '+source.sourceModel.axes.warning:'')
+        ? source.segments.length+' pieces, '+Object.keys(source.nodes).length+' nodes, '+(source.summary.supports??'reviewed native')+' solver supports, '+sourceRows+' declared source restraint rows.'+(source.sourceModel?.axes?.warning?' '+source.sourceModel.axes.warning:'')
         : source.segments.length+' PCF pieces. Source support tags are not solver restraints.';
-    setProjectMessage({error:false,text:conversion?'Converted ACCDB to UXML: '+details+' Review source restraint assignments before solving.'+accdbNotes(conversion):'Imported '+file.name+': '+details+(source.sourceModel.coordinateReconciliation?' '+reconciliationNote(source.sourceModel.coordinateReconciliation):'')});
+    setProjectMessage({error:false,text:conversion?'Converted ACCDB to UXML: '+details+' Review source restraint assignments before solving.'+accdbNotes(conversion):'Imported '+file.name+': '+details+(source.sourceModel?.coordinateReconciliation?' '+reconciliationNote(source.sourceModel.coordinateReconciliation):'')});
   };
   const reprojectReviewedCase=async(request)=>{
     if(reprojectionBusy||!bm3SourceJob?.project.sustainedReplay||!bm3Upload.files)return;
@@ -463,6 +466,9 @@ export const AnalysisTab = () => {
   const locateBm3Bend = (node) => locateFinding({kind:'node',id:'N:'+node});
   const headerBadgeStatus = overallResult || (hasGeometry ? 'READY' : 'NOT_RUN');
   const headerWords = overallResult ? statusWords(overallResult) : null; // S3 passes the missing items
+  const sourceHeld=useMemo(()=>hasGeometry&&importPreview&&!upstreamStale&&!reviewAxisStale&&authoredMechanicsHolds(useAnalysisStore.getState()).length>0,
+    [hasGeometry,importPreview,upstreamStale,reviewAxisStale,nodes,segments,verticalAxis,importDiagnostics,archivedSourceSketch,sourceCriticalHolds,sourceCustodyWitness,savedSketcherInput,analysisRevision,sketcherInput,inputNotice]);
+  const modelDisposition=calcModelDisposition({hasGeometry,sourceHeld,upstreamStale,reviewAxisStale,legacyPreview,importPreview,receiptStatus:receipt?.status,runStatus:runActivity?.status,outcome:overallResult});
 
   const propertiesSection = (
     <div ref={propertiesRef}>
@@ -487,6 +493,7 @@ export const AnalysisTab = () => {
           </h2>
           {/* No pass / qualified label here (owner 2026-12-11); the status stays for tests and the report. */}
           <span hidden data-testid="3d-simplified-header-status" title={headerWords?.title || undefined}>{headerWords?.label || headerBadgeStatus}</span>
+          <ModelDispositionBadge disposition={modelDisposition} testId="3d-calc-model-disposition" />
         </div>
 
         <button
@@ -809,7 +816,7 @@ export const AnalysisTab = () => {
               <div className="flex-1 min-h-0 overflow-y-auto p-3 space-y-3 custom-scrollbar">
                 {importPreview ? <>
                   <section className="ws-card p-3 space-y-2 text-xs text-slate-200">
-                    <p role="status" data-testid="3d-calc-import-preview">{upstreamStale?'Results cleared. Re-send the reviewed model from Sketcher.':'Model loaded for review. Use Run to check the model, or return to Sketcher and use Analyze selected connected system.'}</p>
+                    <p role="status" data-testid="3d-calc-import-preview">{upstreamStale?'Results cleared. Re-send the reviewed model from Sketcher.':sourceHeld?'Model HOLD: source mechanics require review. Resolve the source evidence in Sketcher and re-send; engineering results are withheld.':'Model loaded for review. Use Run to check the model, or return to Sketcher and use Analyze selected connected system.'}</p>
                     <GeometryTable />
                   </section>
                   {propertiesSection}

@@ -1,16 +1,39 @@
+import {applyReviewedSupports} from '../../sketcher/commands/supportMapper.js';
+import {sourceCustodyAuthority,projectedCustodyHolds} from '../../sketcher/commands/sourceCustodyAuthority.js';
 import {sourceMechanicsHold} from '../../sketcher/commands/sourceMechanicsHold.js';
 import {multiSupportHold} from '../../sketcher/commands/authoredSupport.js';
 // Persisted authored evidence, independent of transient import diagnostics.
 // A diagnostic clear, local Calc edit or saved-project reopen must not convert
 // unresolved explicit geometry/contact input into a qualified mechanical model.
 export function authoredMechanicsHolds(state){
- const holds=(state.importDiagnostics??[]).filter(d=>['ANALYSIS_AUTHORED_SUPPORT_HOLD','ANALYSIS_AUTHORED_FITTING_REVIEW','ANALYSIS_NEUTRAL_EXCHANGE_HOLD','ANALYSIS_SOURCE_MECHANICS_HOLD'].includes(d.code)).map(d=>d.message);
+ const holds=(state.importDiagnostics??[]).filter(d=>['ANALYSIS_AUTHORED_SUPPORT_HOLD','ANALYSIS_AUTHORED_FITTING_REVIEW','ANALYSIS_NEUTRAL_EXCHANGE_HOLD','ANALYSIS_SOURCE_MECHANICS_HOLD','ANALYSIS_SOURCE_CRITICAL_HOLD'].includes(d.code)).map(d=>d.message);
+ holds.push(...(state.sourceCriticalHolds??[]),...projectedCustodyHolds(state.nodes,state.sourceCustodyWitness));
+ const archive=state.archivedSourceSketch, upstream=state.sketcherInput??state.savedSketcherInput;
+ if(state.sourceArchiveRequired&&!archive?.document?.sourceModel)holds.push('Retained original source archive is missing. Reopen source and resend.');
+ if(archive?.document?.sourceModel){
+  if(archive.document.projectFrame?.upAxis&&state.verticalAxis&&archive.document.projectFrame.upAxis!==state.verticalAxis)holds.push('Source archive orientation differs from Calc orientation. Restore or resend reviewed source.');
+  if(upstream&&upstream.scope!==archive.scope)holds.push('Source analysis scope differs from retained editable source. Review and resend.');
+  if(state.sourceCustodyWitness&&state.sourceCustodyWitness.scope!==archive.scope)holds.push('Source custody scope differs from retained editable source. Review and resend.');
+  const document=archive.document;
+  if(document.sourceModel.format==='staged')holds.push('Staged source requires reviewed conversion before solving.');
+  if(document.sourceModel.coordinateReconciliation||document.sourceModel.bendRoundings)holds.push('Source coordinate or bend reconciliation requires review before solving.');
+  const frame=document.projectFrame?.upAxis??state.verticalAxis;
+  const mapped=applyReviewedSupports(document,frame);
+  const activeNodes=archive.scope==='FULL_MODEL'?mapped.nodes:Object.fromEntries(Object.entries(mapped.nodes).filter(([id])=>Object.hasOwn(state.nodes??{},id)));
+  const activeSegments=archive.scope==='FULL_MODEL'?document.segments:document.segments.filter(s=>activeNodes[s.startNode]&&activeNodes[s.endNode]);
+  const checked=sourceCustodyAuthority({...document,nodes:mapped.nodes},activeNodes,activeSegments,archive.scope,frame);
+  holds.push(...checked.holds,...projectedCustodyHolds(state.nodes,{expected:checked.expected}));
+ }
  for(const m of state.segments??[])if(m.rawProperties?.neutralExchangeHold)holds.push(m.id+': '+m.rawProperties.neutralExchangeHold);
  for(const m of state.segments??[])if(m.rawProperties?.componentMechanicsReview==='GEOMETRY_ONLY_UNQUALIFIED')holds.push(m.id+': reviewed geometry only; mechanical coverage not qualified.');
  for(const [id,n] of Object.entries(state.nodes??{})){
+  if((n.supportType??n.type)==='spring'){
+   const rate=n.spring_N_per_mm,preload=n.spring_preload_N;
+   if((rate!=null&&(!Number.isFinite(rate)||rate<=0))||(preload!=null&&(!Number.isFinite(preload)||preload<0)))holds.push(id+': invalid installed spring input; explicit rate must be finite and positive and preload finite and nonnegative.');
+  }
   // Only Sketcher handoffs have the persisted rawProperties custody marker.
   // Direct legacy UXML import uses node.meta and retains its existing diagnostic contract.
-  for(const h of sourceMechanicsHold(n,n.rawProperties?.sketcherSourceMeta?.uxmlSupportRecords??null))holds.push(h);
+  for(const h of sourceMechanicsHold(n,n.rawProperties?.sketcherSourceMeta?.uxmlSupportRecords??null,{verticalAxis:state.verticalAxis,nodeId:id,nodes:state.nodes,segments:state.segments}))holds.push(h);
   const review=n.rawProperties?.sketcherSourceMeta?.authoredSupport;if(!review)continue;
   if(review.law?.version===2){const reason=multiSupportHold(id,n,state.nodes,state.segments,state.verticalAxis);if(reason)holds.push(id+': '+reason);continue;}
   if(review.status!=='NATIVE_MAPPING'||!review.projection){holds.push(id+': '+(review.reason??'unresolved authored support law'));continue;}
