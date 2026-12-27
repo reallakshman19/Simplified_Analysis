@@ -52,3 +52,9 @@ test('SK16 bulk support preview requires full compound station, exact acceptance
  const leaves=previewBulkSupportReview(s,keys,'leave','Z');assert.ok(leaves.ok);assert.equal(applyReviewedSupports({...s,...commitBulkSupportReview(s,leaves,'Z')},'Z').projected.length,0);
  console.log('SK16_BULK_SUPPORT',JSON.stringify({reviewed:p.changes.length,projectedStations:2,compoundPartialRefused:true,sourceUnchanged:true,leaveNoTransfer:true}));
 });
+test('SK16 fill from exact reviewed working row, source provenance, explicit zero, incompatible section/line and unknown refuse',()=>{
+ const s=graph(),before=structuredClone(s);const r={ids:['Q'],source:'row',sourceId:'P',mode:'fill',values:{temperature_C:'',pressure_barg:''}};
+ const p=previewEngineeringBatch(s,r);assert.ok(p.ok,p.errors);const tx=commitEngineeringBatch(s,p);assert.equal(tx.segments[1].properties.operating.designTemperature_C,77);assert.equal(tx.segments[1].properties.operating.designPressure_barg,0);assert.deepEqual(tx.segments[1].properties.engineeringTableProvenance.pressure_barg,{basis:'REVIEWED_WORKING_ROW',sourceMemberId:'P',pressureBasis:'gauge'});assert.deepEqual(s,before);
+ assert.equal(previewEngineeringBatch(s,{...r,values:{insulation_mm:''}}).ok,false);
+ const changed=structuredClone(s);changed.segments[1].properties.wall_mm=8;assert.equal(previewEngineeringBatch(changed,r).ok,false);assert.equal(commitEngineeringBatch({...s,segments:changed.segments},p),null);
+});
