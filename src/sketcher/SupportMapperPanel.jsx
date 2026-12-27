@@ -37,7 +37,7 @@ export function SupportMapperPanel({onClose,onLocate}){
   const [mode,setMode]=useState('review'),[filter,setFilter]=useState(''),[page,setPage]=useState(0);
   const [selected,select]=useState(''),[draft,setDraft]=useState(null),[notice,setNotice]=useState('');
   const current=rows.find(r=>r.key===selected);
-  const filtered=rows.filter(r=>[r.label,r.recordId,r.kind,title[r.kind],rowStatus(r)].join(' ').toLowerCase().includes(filter.trim().toLowerCase()));
+  const filtered=rows.filter(r=>[r.label,r.recordId,r.kind,title[r.kind],rowStatus(r),r.shoe?'SHOE':''].join(' ').toLowerCase().includes(filter.trim().toLowerCase()));
   const pages=Math.max(1,Math.ceil(filtered.length/pageSize)),p=Math.min(page,pages-1);
   const compound=current?rows.filter(r=>r.nodeId&&r.nodeId===current.nodeId).length:0;
   const confirmed=rows.filter(r=>r.decision&&r.decision.action!=='leave').length;
@@ -66,7 +66,7 @@ export function SupportMapperPanel({onClose,onLocate}){
     </header>
     <div className="flex gap-1"><button type="button" className={'ws-btn ws-btn-sm '+(mode==='review'?'ws-btn-primary':'')} onClick={()=>setMode('review')}>Review matches</button>
       <button type="button" className={'ws-btn ws-btn-sm '+(mode==='rules'?'ws-btn-primary':'')} onClick={()=>setMode('rules')}>Rules</button></div>
-    <p>Rules recognize hardware. Only reviewed assignments are transferred. Blanks do not become defaults.</p>
+    <p>Rules recognize hardware. Filter SHOE for explicit source shoe intent and exact host review. Only reviewed assignments are transferred. Blanks do not become defaults.</p>
     {mode==='rules'?<RuleEditor sourceModel={sourceModel}/>:<>
       <p aria-label="Support review totals">{rows.length} source rows · {ready} ready to review · {confirmed} assignment decisions · {left} left unmapped</p>
       <input className="ws-input" aria-label="Find support mapping row" placeholder="Tag, kind or status" value={filter} onChange={e=>{setFilter(e.target.value);setPage(0);}}/>
@@ -74,7 +74,7 @@ export function SupportMapperPanel({onClose,onLocate}){
       <div className="grid max-h-48 overflow-y-auto gap-1">
         {filtered.slice(p*pageSize,(p+1)*pageSize).map(r=><button type="button" key={r.key} aria-pressed={r.key===selected} className={'ws-btn ws-btn-sm justify-start text-left '+(r.key===selected?'ws-btn-primary':'')}
           onClick={()=>{select(r.key);setDraft(null);setNotice('');if(r.nodeId)onLocate(r.nodeId);}}>
-          {r.label} · row {r.index+1} · {title[r.kind]??'Unknown'} · {rowStatus(r)}
+          {r.label}{r.shoe?' · SHOE':''} · row {r.index+1} · {title[r.kind]??'Unknown'} · {rowStatus(r)}
         </button>)}
       </div>
       {pages>1&&<div className="flex justify-between"><button type="button" disabled={p===0} onClick={()=>setPage(p-1)}>Previous</button><span>{p+1}/{pages}</span><button type="button" disabled={p+1===pages} onClick={()=>setPage(p+1)}>Next</button></div>}
@@ -82,6 +82,7 @@ export function SupportMapperPanel({onClose,onLocate}){
         <div><strong>{current.label} · row {current.index+1}</strong> · {current.location} · {current.recordId}</div>
         <div>Matched: {current.hit?<>{current.hit.field}: <strong>{current.hit.value}</strong> ({current.hit.ruleId})</>:current.conflict?'Conflicting rules':'No rule matched'}</div>
         {current.conflict&&<div className="text-amber-200">{current.matches.map((m,i)=><div key={i}>{m.ruleId} · {m.field}={m.value} → {title[m.kind]??m.kind}</div>)}</div>}
+        {current.shoe&&<div data-testid="source-shoe-review" className="text-amber-200">SHOE · declared intent {current.shoe.kind??'unknown'} · {current.shoe.position?.join(' / ')??'unknown'} mm · {current.shoe.error??'Exact existing pipe station; explicit override required. Clearanced/friction guides need a separate contact law and remain HOLD.'}</div>}
         {current.declared&&<div>Declared: {current.declared.frame??'global'} · {current.declared.direction??'direction not declared'} · {current.sense??'sense not declared'}</div>}
         <div>{fields.map(([k,label])=><div key={k}>{label}: {current.values[k]??'not set'}</div>)}</div>
         {Object.keys(current.rawFields).length>0&&<details><summary>Raw source values (not applied)</summary><pre className="whitespace-pre-wrap">{JSON.stringify(current.rawFields,null,2)}</pre></details>}

@@ -28,7 +28,7 @@ function rawProjection(source,verticalAxis){
  const key=JSON.stringify([source.format,source.rawText,axis,orientation]);
  if(cache.has(key))return cache.get(key);
  const parsed=prepareSourceImport(source.format,source.rawText,{verticalAxis:axis,orientation});
- const result={records:new Map((parsed.sourceModel?.records??[]).map(r=>[r.id,r])),rows:recordRows(parsed.nodes)};
+ const result={records:new Map((parsed.sourceModel?.records??[]).map(r=>[r.id,r])),rows:recordRows(parsed.nodes),supports:parsed.sourceModel?.sourceSupports??[]};
  cache.set(key,result);if(cache.size>3)cache.delete(cache.keys().next().value);
  return result;
 }
@@ -46,11 +46,16 @@ export function sourceCustodyAuthority(state,nodes,segments,scope,verticalAxis){
  try{
   const raw=rawProjection(source,verticalAxis);
   if(raw){
+   const shoeIndex=rows=>{const m=new Map();for(const x of rows)if(String(x.supportKind).toUpperCase()==='SHOE'){const a=m.get(x.componentId)??[];a.push(x);m.set(x.componentId,a);}return m;};
+   const rawShoeIndex=shoeIndex(raw.supports),currentShoeIndex=shoeIndex(source.sourceSupports??[]);
    for(const [id,r] of raw.records){
     if(r.type!=='SUPPORT'&&!r.restraintEvidence)continue;
     const originals=raw.rows.get(id)??[];
     if(!inScope(id,r,originals))continue;
     const current=currentRecords.get(id),hits=live.get(id)??[];
+    const rawShoes=rawShoeIndex.get(id)??[];
+    const currentShoes=currentShoeIndex.get(id)??[];
+    if((rawShoes.length||currentShoes.length)&&stable(rawShoes)!==stable(currentShoes)){holds.push(id+': source SHOE hardware or station record differs from original source.');continue;}
     if(!current||stable(current.restraintEvidence)!==stable(r.restraintEvidence)){
      holds.push(id+': retained source support record differs from original source. Review source custody.');continue;
     }
