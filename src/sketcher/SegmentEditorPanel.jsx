@@ -1,3 +1,4 @@
+import {SourceReducerReviewPanel} from './SourceReducerReviewPanel.jsx';
 import {PhysicalInputScreenPanel} from './diagnostics/PhysicalInputScreenPanel.jsx';
 import {ReviewedWallPanel} from './ReviewedWallPanel.jsx';
 import {DesignationPanel} from './DesignationPanel.jsx';
@@ -126,7 +127,7 @@ export const SegmentEditorPanel = () => {
         {['PIPE','TUBE'].includes(String(props.type??seg.type??'').toUpperCase())&&!props.componentLengthBasis&&<><SplitPipePanel key={'split-'+selectedSegmentId} segmentId={selectedSegmentId} length={length}/><ResizePipePanel key={'length-'+selectedSegmentId} segmentId={selectedSegmentId} length={length}/><ReroutePanel key={selectedSegmentId} segmentId={selectedSegmentId}/></>}
         {props.componentType==='FLANGE_BLIND'&&<BlindBoltPanel key={'blind-'+seg.id} segment={seg} update={properties=>updateSegment(seg.id,{properties})}/>}{supportsRevolvedProfile(seg)&&<AuthoredProfilePanel key={seg.id} segment={seg} length={length} update={properties=>updateSegment(seg.id,{properties})}/>}
         <MaterialLibraryPanel key={'material-'+seg.id} segmentId={seg.id}/>
-        <DesignationPanel key={'designation-'+seg.id} segmentId={seg.id}/><ReviewedWallPanel key={'wall-'+seg.id} segmentId={seg.id}/><PhysicalInputScreenPanel key={'screen-'+seg.id} segmentId={seg.id}/>
+        <DesignationPanel key={'designation-'+seg.id} segmentId={seg.id}/><ReviewedWallPanel key={'wall-'+seg.id} segmentId={seg.id}/><SourceReducerReviewPanel key={'reducer-'+seg.id} segmentId={seg.id}/><PhysicalInputScreenPanel key={'screen-'+seg.id} segmentId={seg.id}/>
         {props.cataloguePorts&&<div className="rounded border border-slate-700 p-2 text-xs"><div className="font-medium">Current component ports</div>{currentCataloguePorts(seg,nodes).map(port=><div key={port.role}>{port.role}: {port.nodeId} · [{port.direction.map(v=>v.toFixed(5)).join(', ')}]</div>)}</div>}
         {props.sourceRigidWitness&&<div data-testid="cii-rigid-witness" className="rounded border border-amber-700 p-2 text-xs">Original CII rigid record {props.sourceRigidWitness.recordId} · {props.sourceRigidWitness.weightN} N / {props.sourceRigidWitness.massKg.toFixed(6)} kg · {props.sourceRigidWitness.lengthMm} mm. Geometry / weight only; mechanical authority HOLD.</div>}
         {props.sourceElbowArc&&<div className="rounded border border-slate-700 p-2 text-xs"><div>Source bend R {props.sourceElbowArc.radius.toFixed(3)} mm; OD {props.sourceElbowArc.od} mm</div><div className={elbowRenderPose(seg,nodes)?'text-sky-300':'text-amber-200'}>{elbowRenderPose(seg,nodes)?'Physical source frame retained':'Port edit changed bend frame; schematic shown until frame is resolved'}</div></div>}

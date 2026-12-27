@@ -1,3 +1,4 @@
+import {reviewedReducerOutlet} from '../sketcher/commands/sourceReducerReview.js';
 import {reviewedWallEvidence} from '../sketcher/commands/reviewedWall.js';
 import { applySupportBatch } from './workspace/batchSupports.js';
 import { segmentTransaction } from './workspace/segmentTransaction.js';
@@ -924,7 +925,7 @@ export const useAnalysisStore = create((set, get) => ({
                   data: segmentLocation,
               });
           }
-          const wallReview=reviewedWallEvidence(props);
+          const wallReview=reviewedWallEvidence(props),outletReview=reviewedReducerOutlet(seg,sketchNodes,sketchSegments);
           const gcSeg = {
               id: segmentId,
               startNode: seg.startNode,
@@ -939,6 +940,7 @@ export const useAnalysisStore = create((set, get) => ({
               od_in,
               wt_in,
               ...(wallReview?.valid?{corrosionAllowance_in:wallReview.corrosion_mm/25.4,millTolerance_pct:wallReview.millTolerance_pct}:{}),
+              ...(outletReview?.valid?{reducerOutlet:{od_mm:outletReview.od_mm,wall_mm:outletReview.wall_mm}}:{}),
 
               // Slice D — 3D Simplified assignable property contract fields
               dn_mm,

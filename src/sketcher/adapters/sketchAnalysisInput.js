@@ -62,7 +62,7 @@ export function buildSketchAnalysisInput(state,scope='FULL_MODEL',{verticalAxis=
    mappedStations:geometry.summary.mappedSupports,
  }:null;
  const designTemperature=format&&state.designTemperature===source.initialSketchDesignTemperature?undefined:state.designTemperature;
- const unqualified=segments.filter(s=>s.properties?.componentMechanicsReview==='GEOMETRY_ONLY_UNQUALIFIED');
+ const unqualified=segments.filter(s=>s.properties?.componentMechanicsReview==='GEOMETRY_ONLY_UNQUALIFIED'||s.properties?.reviewedReducerOutlet);
  for(const s of unqualified)geometry.diagnostics.push({severity:'warn',code:'ANALYSIS_AUTHORED_FITTING_REVIEW',message:s.id+': dimensional geometry only; verify fitting mechanics and source properties before analysis.',data:{segmentId:s.id}});
  const wallHolds=segments.filter(s=>s.properties?.reviewedGc3dWall&&!reviewedWallEvidence(s.properties)?.valid);
  for(const s of wallHolds)geometry.diagnostics.push({severity:'warn',code:'ANALYSIS_REVIEWED_WALL_HOLD',message:s.id+': reviewed GC3D wall section changed; review again.',data:{segmentId:s.id}});
