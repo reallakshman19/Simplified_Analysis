@@ -54,8 +54,27 @@ test('SK15 actual ASIM source audit, three exact-type witnesses, full selected b
  const preReopen=(await snap(page)).rev;const save=page.waitForEvent('download');await page.getByTitle('Save Sketch to JSON').click();const downloaded=await save;const native=await downloaded.path();await page.getByTestId('sketcher-native-file-input').setInputFiles(native);
  await expect.poll(async()=>(await snap(page)).rev,{timeout:90000}).toBeGreaterThan(preReopen);await expect(page.getByText('Model loaded.',{exact:true})).toBeVisible({timeout:90000});expect((await snap(page)).graph).toBe(after.graph);
  await page.getByTestId('sketcher-push-to-3d-simplified').click();
- await expect.poll(()=>page.evaluate(()=>window.useAppStore.getState().activeReportContext?.input?.model?.segments?.length),{timeout:90000}).toBe(4028);
- const calc=await page.evaluate(()=>{const c=window.useAppStore.getState().activeReportContext;return {status:c.result.status,hold:c.result.diagnostics.some(d=>d.code==='ANALYSIS_AUTHORED_FITTING_REVIEW')};});expect(calc.status).toBe('NOT_QUALIFIED');expect(calc.hold).toBe(true);await info.attach('source-geometry-calc-hold',{body:await page.screenshot(),contentType:'image/png'});
+ // The actual held geometry must load without producing a report. The
+ // authored-mechanics guard deliberately refuses even manual Run, rather
+ // than executing a solver and publishing a NOT_QUALIFIED report.
+ const modelBrowser=page.getByRole('complementary',{name:'Model Browser'});
+ await expect(modelBrowser.getByRole('button',{name:/Nodes \(4098\)$/})).toBeVisible({timeout:90000});
+ await expect(modelBrowser.getByRole('button',{name:/Pipes \(4028\)$/})).toBeVisible();
+ const hold=page.getByText('Reviewed authored geometry contains unresolved mechanics. Resolve in Sketcher and resend.',{exact:true});
+ await expect(hold).toBeVisible();await expect(page.getByTestId('3d-calc-import-preview')).toBeVisible();
+ await expect(modelBrowser.getByRole('button',{name:/Results \(0\)$/})).toBeVisible();
+ expect(await page.evaluate(()=>window.useAppStore.getState().activeReportContext??null)).toBeNull();
+ await page.getByTestId('3d-simplified-run').click();
+ await expect(hold).toBeVisible();await expect(page.getByTestId('3d-calc-import-preview')).toBeVisible();
+ await expect(modelBrowser.getByRole('button',{name:/Results \(0\)$/})).toBeVisible();
+ expect(await page.evaluate(()=>window.useAppStore.getState().activeReportContext??null)).toBeNull();
+ // Independently read actual saved Calc project, including persistent
+ // geometry-only evidence; no solver result is manufactured to prove HOLD.
+ const calcSave=page.waitForEvent('download');await page.getByTestId('3d-simplified-save-project').click();const savedCalc=JSON.parse(readFileSync(await (await calcSave).path(),'utf8'));
+ const calc={status:'HOLD_NO_REPORT',hold:savedCalc.awaitingReview===true,heldLegs:savedCalc.model.segments.filter(m=>m.rawProperties?.componentMechanicsReview==='GEOMETRY_ONLY_UNQUALIFIED').length,diagnostics:savedCalc.importDiagnostics.filter(d=>d.code==='ANALYSIS_AUTHORED_FITTING_REVIEW').length,nodes:Object.keys(savedCalc.model.nodes).length,segments:savedCalc.model.segments.length,manualRunRefused:true};
+ expect(calc).toEqual({status:'HOLD_NO_REPORT',hold:true,heldLegs:506,diagnostics:506,nodes:4098,segments:4028,manualRunRefused:true});
+ expect(savedCalc.editableSource.document.sourceModel.topologyRepairs).toHaveLength(215);
+ await info.attach('source-geometry-calc-hold',{body:await page.screenshot(),contentType:'image/png'});
  console.log('SK15_BROWSER_BATCH '+JSON.stringify({before:{nodes:b.nodeCount,segments:b.segments},after:{nodes:after.nodeCount,segments:after.segments,repairs:after.repairs.length},three:three.repairs,rawPreserved:after.raw===b.raw,exactUndoRedoNative:true,calc}));
 });
 test('SK15 actual missing reciprocal and view-mode stale preview refusal',async({page},info)=>{

@@ -78,3 +78,21 @@ test('SK15 Y-up exact source witness and unchanged raw, no orientation guessing'
  const orientation=sourceOrientation('Z','Y'),s=state(raw,orientation),r=stagedSourceReview(s).candidates.find(x=>x.recordId==='B0-C8');assert.ok(r);assert.deepEqual(r.center,mapPoint([133320.992,718875,1925.69],orientation));assert.deepEqual(r.port,mapPoint([133349.992,718875,1925.69],orientation));assert.equal(r.lengthMm,29);
  const p=previewStagedProjection(s,[r.id]),t=commitStagedProjection(s,p);assert.ok(t);assert.equal(rawIdentity(t),rawIdentity(s));
 });
+
+test('SK15 actual full Calc intake and manual Run refuse 506 geometry-only legs even after diagnostics clear',async()=>{
+ const {useAnalysisStore}=await import('../src/3d-analysis/AnalysisStore.js');
+ const {authoredMechanicsHolds}=await import('../src/3d-analysis/store/authoredMechanicsHold.js');
+ const p=previewStagedProjection(frozen,ids),t=commitStagedProjection(frozen,p);
+ const input=buildSketchAnalysisInput({...frozen,...t});const calc=useAnalysisStore.getState();
+ calc.importFromSketcher(input.nodes,input.segments,input.settings);
+ const live=useAnalysisStore.getState();
+ assert.equal(Object.keys(live.nodes).length,4098);assert.equal(live.segments.length,4028);
+ assert.equal(live.segments.filter(m=>m.rawProperties?.componentMechanicsReview==='GEOMETRY_ONLY_UNQUALIFIED').length,506);
+ assert.equal(live.importDiagnostics.filter(d=>d.code==='ANALYSIS_AUTHORED_FITTING_REVIEW').length,506);
+ assert.equal(live.importPreview,true);assert.equal(live.inputReceipt,null);assert.equal(live.overallResult,null);
+ useAnalysisStore.setState({importDiagnostics:[]});assert.equal(authoredMechanicsHolds(useAnalysisStore.getState()).length,506);
+ useAnalysisStore.getState().runAnalysis({manual:true});
+ const held=useAnalysisStore.getState();assert.equal(held.importPreview,true);assert.equal(held.inputReceipt,null);assert.equal(held.overallResult,null);assert.equal(held.legResults.length,0);
+ assert.match(held.inputInvalidation,/unresolved mechanics/);
+ console.log('SK15_CALC_PERSISTED_GUARD',JSON.stringify({nodes:4098,segments:4028,heldLegs:506,manualRunRefused:true,diagnosticsCleared:true,noReceipt:true}));
+});
