@@ -35,3 +35,8 @@ test('context screen anchor clamps and falls back inside viewport',()=>{
  assert.deepEqual(contextDock({x:450,y:280,z:0},480,320,170,100),{x:264,y:164});
  assert.deepEqual(contextDock({x:-1,y:200,z:0},480,320,170,100),{x:8,y:125});
 });
+import {compactContextDock} from '../src/sketcher/commands/routeStation.js';
+test('compact context avoids exact source-style anchor and preview points with deterministic fallback',()=>{
+ const anchor={x:175,y:185,z:0},preview=[{x:205,y:160,z:0},{x:240,y:145,z:0}];for(const width of [375,1000]){const d=compactContextDock(anchor,width,390,320,180,preview);assert.ok(d.x>=6&&d.x+320<=width-6&&d.y>=6&&d.y+180<=384);assert.equal(d.covered,0);}
+ const d=compactContextDock({x:10,y:10,z:0},250,80,238,68,[]);assert.equal(d.x,6);assert.equal(d.y,6);assert.equal(d.covered,1);
+});

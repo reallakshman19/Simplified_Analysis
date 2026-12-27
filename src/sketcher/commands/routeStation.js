@@ -60,3 +60,15 @@ export function contextDock(point,width,height,boxWidth,boxHeight){
  const y=point.y+16+boxHeight<=height-8?point.y+16:point.y-boxHeight-16;
  return {x:Math.max(8,Math.min(width-boxWidth-8,x)),y:Math.max(8,Math.min(height-boxHeight-8,y))};
 }
+// Source-style compact panel placement: deterministic candidate sites are
+// ranked by actual selected/preview point coverage, so the editing panel
+// avoids the physical preview where possible. Fallback is explicit.
+export function compactContextDock(point,width,height,boxWidth,boxHeight,preview=[]){
+ const top=6,bottom=Math.max(top,height-boxHeight-6),right=Math.max(6,width-boxWidth-6);
+ const candidates=[[right,bottom],[6,bottom],[right,top],[6,top]],anchor=point&&point.z>=-1&&point.z<=1&&point.x>=0&&point.x<=width&&point.y>=0&&point.y<=height?point:null;
+ if(anchor){const middle=Math.min(bottom,Math.max(top,anchor.y-boxHeight/2)),center=Math.max(6,Math.min(right,anchor.x-boxWidth/2));candidates.unshift([anchor.x+22,middle],[anchor.x-22-boxWidth,middle],[center,anchor.y-boxHeight-22],[center,anchor.y+22]);}
+ const points=[...(anchor?[anchor]:[]),...preview.filter(p=>p&&Number.isFinite(p.x)&&Number.isFinite(p.y)&&p.z>=-1&&p.z<=1)];
+ const score=([x,y])=>points.filter(p=>p.x>x-14&&p.x<x+boxWidth+14&&p.y>y-14&&p.y<y+boxHeight+14).length;
+ const [x,y]=candidates.filter(([x,y])=>x>=6&&x<=right&&y>=top&&y<=bottom).sort((a,b)=>score(a)-score(b))[0]??[6,6];
+ return {x,y,covered:score([x,y])};
+}

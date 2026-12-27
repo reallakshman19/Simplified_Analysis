@@ -20,3 +20,6 @@ test('read-only allowance is not a source/state replacement; preview cancellatio
 test('node keyboard natural order, boundary clamp and isolation',()=>{
  const nodes={N10:{},N2:{},N1:{},B:{}};assert.equal(nextSketcherNode(nodes,null,'Home'),'B');assert.equal(nextSketcherNode(nodes,null,'End'),'N10');assert.equal(nextSketcherNode(nodes,'N2','PageDown'),'N10');assert.equal(nextSketcherNode(nodes,'N1','PageUp'),'B');assert.equal(nextSketcherNode(nodes,'N10','PageDown'),'N10');assert.equal(nextSketcherNode(nodes,'B','PageDown',['N2','N10']),'N2');assert.equal(nextSketcherNode({},null,'Home'),null);
 });
+test('explicit model-order keyboard matches source non-natural IDs and isolated scope, natural default untouched',()=>{
+ const nodes={N10:{},N1:{},N9:{}};assert.equal(nextSketcherNode(nodes,'N1','Home',null,'MODEL'),'N10');assert.equal(nextSketcherNode(nodes,'N1','End',null,'MODEL'),'N9');assert.equal(nextSketcherNode(nodes,'N1','PageUp',null,'MODEL'),'N10');assert.equal(nextSketcherNode(nodes,'N1','PageDown',null,'MODEL'),'N9');assert.equal(nextSketcherNode(nodes,'N9','PageDown',null,'MODEL'),'N9');assert.equal(nextSketcherNode(nodes,null,'Home',['N9','N10'],'MODEL'),'N10');assert.equal(nextSketcherNode(nodes,null,'Home'),'N1');
+});

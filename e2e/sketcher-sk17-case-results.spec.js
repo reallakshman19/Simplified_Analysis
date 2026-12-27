@@ -61,7 +61,13 @@ test('actual Full Calc → case-specific Sketcher stress, signed reaction/action
  await page.getByTestId('sketcher-fit-all').click();const svgPanel=page.getByTestId('iso02-vector-svg');await svgPanel.locator('summary').click();await svgPanel.getByLabel('SVG view mode').selectOption('current');await svgPanel.getByLabel('Include current committed result lines').check();
  const svgDownload=page.waitForEvent('download');await svgPanel.getByRole('button',{name:'Download SVG'}).click();const svg=fs.readFileSync(await (await svgDownload).path(),'utf8');
  const exported=await page.evaluate(xml=>JSON.parse(new DOMParser().parseFromString(xml,'image/svg+xml').querySelector('metadata').textContent),svg);
- expect(exported.overlay.status).toBe('CURRENT_CASE_RESULTS');expect(exported.overlay.convention).toBe('action');expect(exported.overlay.lines).toBe(6);await svgPanel.locator('summary').click();
+ expect(exported.overlay.status).toBe('CURRENT_CASE_RESULTS');expect(exported.overlay.convention).toBe('action');const rendered=(await graph(page))[0],total=rendered.positions.length/6;expect(exported.overlay.totalLines).toBe(total);expect(total).toBe(6);
+ // Independently clip the actual rendered WebGL line coordinates using the
+ // exported live camera matrix, not a fitted drawing or a fixed line count.
+ const transform=p=>[0,1,2,3].map(i=>[...p,1].reduce((sum,x,j)=>sum+x*exported.camera.matrix[j*4+i],0));
+ const half=v=>[v[3]+v[0],v[3]-v[0],v[3]+v[1],v[3]-v[1],v[3]+v[2],v[3]-v[2],v[3]-1e-10];
+ let visible=0;for(let i=0;i<rendered.positions.length;i+=6){const a=half(transform(rendered.positions.slice(i,i+3).map((x,j)=>x+rendered.origin[j]))),b=half(transform(rendered.positions.slice(i+3,i+6).map((x,j)=>x+rendered.origin[j])));let lo=0,hi=1,ok=true;for(let j=0;j<a.length;j++){if(a[j]<0&&b[j]<0){ok=false;break;}if(a[j]<0)lo=Math.max(lo,a[j]/(a[j]-b[j]));else if(b[j]<0)hi=Math.min(hi,a[j]/(a[j]-b[j]));}if(ok&&lo<=hi)visible++;}
+ expect(exported.overlay.lines).toBe(visible);expect(exported.overlay.lines).toBeGreaterThan(0);expect(exported.overlay.clippedLines).toBe(total-visible);await svgPanel.locator('summary').click();
 
  await mode.selectOption('movement');await pick.selectOption('OPE');const b=tray.locator('[data-testid="sketch-mapped-result-row"][data-result-id="B"]');
  const d=cases.cases.find(c=>c.id==='OPE').nodeDisplacements.B;await expect(b).toContainText('XYZ ('+[d.dx_mm,d.dy_mm,d.dz_mm].map(fmt).join(', ')+') mm');

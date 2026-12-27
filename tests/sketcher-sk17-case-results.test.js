@@ -77,3 +77,8 @@ test('schematic cut-back pipes do not masquerade as physical deformed geometry',
  const [s,c]=await setup();
  const r=runClashReview(clashRequest(s,c,{caseId:'OPE',clearanceMm:0,allowBare:true}));assert.equal(r.drawn.checked,2);assert.equal(r.deformed.checked,0);assert.ok(r.deformed.uncovered.every(x=>x.reason.includes('cut back')));
 });
+test('overlay metadata distinguishes total committed lines from visible clipped lines',async()=>{
+ const [s,c]=await setup(),cam=new THREE.OrthographicCamera(-100,100,100,-100,.1,50000);cam.position.set(0,0,10000);cam.lookAt(0,0,0);cam.updateMatrixWorld();
+ const r=createCurrentViewSvg(s,s,{matrix:new THREE.Matrix4().multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse).toArray(),width:400,height:400,view:'XY'},{calc:c,resultView:{mode:'support',caseId:'OPE',convention:'action'}});
+ assert.equal(r.summary.overlay.totalLines,6);assert.ok(r.summary.overlay.lines>0&&r.summary.overlay.lines<6);assert.equal(r.summary.overlay.clippedLines,6-r.summary.overlay.lines);
+});
