@@ -3,7 +3,7 @@ import {heldDofText} from './commands/nativeEngineeringEvidence.js';
 
 const fmt=v=>v==null||v===''?'—':typeof v==='number'&&!Number.isFinite(v)?'Invalid':typeof v==='object'?JSON.stringify(v):String(v);
 const sense=v=>v==null?'—':v?'One-way':'Two-way';
-const cells=cols=>cols.map(([label,v])=><td key={label} className="px-1" data-evidence-field={label}>{v}</td>);
+const cells=(cols,issueFields=[])=>cols.map(([label,v])=>{const field=({'OD mm':'od_mm','Nominal wall mm':'wall_mm','Material':'material'})[label],marked=field&&issueFields.includes(field);return <td key={label} className={'px-1 '+(marked?'bg-amber-900':'')} data-issue-highlight={marked?'true':undefined} data-evidence-field={label}>{v}</td>;});
 const heads=labels=>labels.map(label=><th key={label} className="px-1">{label}</th>);
 const SECTION=['From','To','DN mm','OD mm','Nominal wall mm','Schedule','Material','Rating','Source pipeline','Section basis / status','Source / catalogue ID'];
 const GROUP_SECTION=['DN mm','OD mm','Nominal wall mm','Schedule','Material'];
@@ -21,11 +21,11 @@ export function EngineeringEvidenceHeads({kind,sheet}){
  if(kind==='support review')return heads(REVIEW);
  return null;
 }
-export function EngineeringEvidenceCells({kind,sheet,row:r}){
+export function EngineeringEvidenceCells({kind,sheet,row:r,issueFields=[]}){
  if(kind==='sections')return cells(GROUP_SECTION.map((label,i)=>[label,fmt(r.section?.[i])]));
  if(kind==='members'&&sheet==='sections'){
   const s=r.engineering.section;
-  return cells(SECTION.map((label,i)=>[label,[fmt(r.ports[0]),fmt(r.ports[1]),...r.section.map(fmt),fmt(s.rating),fmt(s.pipelineRef),fmt(s.basis)+' · '+s.status,fmt(s.sourceOwner)+' / '+fmt(s.catalogueId)][i]]));
+  return cells(SECTION.map((label,i)=>[label,[fmt(r.ports[0]),fmt(r.ports[1]),...r.section.map(fmt),fmt(s.rating),fmt(s.pipelineRef),fmt(s.basis)+' · '+s.status,fmt(s.sourceOwner)+' / '+fmt(s.catalogueId)][i]]),issueFields);
  }
  if(kind==='members'&&sheet==='wall & mass'){
   const {wall:w,mass:m}=r.engineering;

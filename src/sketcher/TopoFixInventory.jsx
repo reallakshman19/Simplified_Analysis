@@ -1,7 +1,7 @@
-import React,{useMemo,useState} from 'react';
+import React,{useMemo,useState,useEffect} from 'react';
 import {useSketchStore} from './SketcherStore.js';
 import {connectivityInventory} from './topology/spatialEndIndex.js';
-export function TopoFixInventory(){const [open,setOpen]=useState(false);return <details onToggle={e=>setOpen(e.currentTarget.open)} className="border rounded border-slate-700"><summary className="p-1">TopoFix · connectivity inventory</summary>{open&&<Inventory/>}</details>;}
+export function TopoFixInventory({issueTarget}){const [open,setOpen]=useState(Boolean(issueTarget));useEffect(()=>{if(issueTarget)setOpen(true);},[issueTarget]);return <details open={open} onToggle={e=>setOpen(e.currentTarget.open)} className="border rounded border-slate-700"><summary className="p-1">TopoFix · connectivity inventory</summary>{open&&<Inventory/>}</details>;}
 function Inventory(){
  const nodes=useSketchStore(s=>s.nodes),segments=useSketchStore(s=>s.segments),sourceModel=useSketchStore(s=>s.sourceModel);
  const [tol,setTol]=useState('1'),[filter,setFilter]=useState(''),[page,setPage]=useState(0),[mode,setMode]=useState('nearby');

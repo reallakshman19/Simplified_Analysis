@@ -1,11 +1,11 @@
 import {previewSourceSupportBatch,commitSourceSupportBatch} from './commands/reviewedSourceRepair.js';
 import {liveSupportCustody} from './commands/liveSupportCustody.js';
 import {uniqueSupportChoices} from './commands/supportReviewChoices.js';
-import React,{useMemo,useState} from 'react';
+import React,{useMemo,useState,useEffect} from 'react';
 import {useSketchStore} from './SketcherStore';
 import {sourceSupportReviewRows,attachSourceSupports} from './commands/attachSourceSupport.js';
-export function SourceSupportReview(){
- const [open,setOpen]=useState(false);
+export function SourceSupportReview({issueTarget}){
+ const [open,setOpen]=useState(Boolean(issueTarget));useEffect(()=>{if(issueTarget)setOpen(true);},[issueTarget]);
  return <section className="border border-slate-700 rounded p-1"><button className="ws-btn ws-btn-sm w-full" aria-expanded={open} onClick={()=>setOpen(v=>!v)}>Review unattached source supports</button>{open&&<Review/>}</section>;
 }
 function Review(){

@@ -1,9 +1,9 @@
 import {previewSourceReference,commitSourceReference} from './commands/reviewedSourceRepair.js';
-import React,{useMemo,useState} from 'react';
+import React,{useMemo,useState,useEffect} from 'react';
 import {useSketchStore} from './SketcherStore';
 import {referenceReviewIndex,referenceEvidence,liveReferenceState,referencePortChoices,reconcileReferencePort} from './commands/sourceReferenceReview.js';
-export function SourceReferenceReview(){
- const [open,setOpen]=useState(false);
+export function SourceReferenceReview({issueTarget}){
+ const [open,setOpen]=useState(Boolean(issueTarget));useEffect(()=>{if(issueTarget)setOpen(true);},[issueTarget]);
  return <section className="border border-slate-700 rounded p-1"><button className="ws-btn ws-btn-sm w-full" aria-expanded={open} onClick={()=>setOpen(v=>!v)}>Reconcile branch references</button>{open&&<Review/>}</section>;
 }
 function Review(){

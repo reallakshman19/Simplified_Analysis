@@ -84,18 +84,20 @@ import { calcModelDisposition } from '../benchmarking/qualificationPresentation.
 const MIN_DOCK_WIDTH = 340;
 const MAX_DOCK_WIDTH = 560;
 
-function CurrentErrorCheck({ sketchRevision, onLocate, onReturnToSketcher }) {
+function CurrentErrorCheck({ sketchRevision, onLocate, onReturnToSketcher, onParams }) {
   const input = useAnalysisStore(useShallow(state => ({
     nodes: state.nodes, segments: state.segments, fittingData: state.fittingData, params: state.params,
     verticalAxis: state.verticalAxis, calcMethod: state.calcMethod, supportLoadMethod: state.supportLoadMethod,
     codeBasis: state.codeBasis, frictionFactor: state.frictionFactor, ignoreShortDrops: state.ignoreShortDrops, weightDefaults: state.weightDefaults,
-    importDiagnostics: state.importDiagnostics, sketcherInput: state.sketcherInput,
+    importDiagnostics: state.importDiagnostics, sketcherInput: state.sketcherInput,savedSketcherInput:state.savedSketcherInput,
+    sourceCriticalHolds:state.sourceCriticalHolds,sourceCustodyWitness:state.sourceCustodyWitness,sourceArchiveRequired:state.sourceArchiveRequired,archivedSourceSketch:state.archivedSourceSketch,
+    inputReceipt:state.inputReceipt,sketcherOutOfDate:state.sketcherOutOfDate,loadCases:state.loadCases,
     runActivity: state.runActivity, analysisRevision: state.analysisRevision, overallResult: state.overallResult,
     solverDiagnostics: state.solverDiagnostics, supportLoads: state.supportLoads,
     codeStress: state.codeStress, flangeChecks: state.flangeChecks,
   })));
   const report = useMemo(() => buildErrorCheck({ ...input, sketchRevision }), [input, sketchRevision]);
-  return <ErrorCheckPanel report={report} onLocate={onLocate} onReturnToSketcher={onReturnToSketcher} />;
+  return <ErrorCheckPanel report={report} onLocate={onLocate} onReturnToSketcher={onReturnToSketcher} onParams={onParams} />;
 }
 
 export const AnalysisTab = () => {
@@ -457,14 +459,16 @@ export const AnalysisTab = () => {
     floatingTrigger.current = event?.currentTarget ?? null;
     setFloating('error-check');
   };
-  const locateFinding = ({ kind, id }) => {
+  const locateFinding = ({ kind, id, field }) => {
     const state = useAnalysisStore.getState();
     if (kind === 'node' && state.nodes[id]) state.setSelectedNode(id);
-    else if (kind === 'segment' && state.segments.some(segment => segment.id === id)) state.toggleSegmentSelection(id, false);
+    else if (kind === 'segment' && state.segments.filter(segment => segment.id === id).length===1) state.toggleSegmentSelection(id, false);
     else return;
     state.setCameraViewMode('selected');
     if (errorCheckOpen) closeFloating();
     scrollToSection(propertiesRef);
+    const selector=({'material':'input[name="material"]','od_in':'#gc3d-segment-od','wt_in':'#gc3d-segment-wall','corrosionAllowance_in':'#gc3d-segment-ca','millTolerance_pct':'#gc3d-segment-mill','spring_N_per_mm':'[data-testid="3d-simplified-support-spring"]','spring_preload_N':'[data-testid="3d-simplified-support-spring-preload"]'})[field];
+    if(selector)requestAnimationFrame(()=>requestAnimationFrame(()=>propertiesRef.current?.querySelector(selector)?.focus()));
   };
   const locateBm3Bend = (node) => locateFinding({kind:'node',id:'N:'+node});
   const headerBadgeStatus = overallResult || (hasGeometry ? 'READY' : 'NOT_RUN');
@@ -896,7 +900,7 @@ export const AnalysisTab = () => {
         <FloatingWindow workspace={workspaceRef} open={errorCheckOpen} onClose={closeFloating}
           id="calc3d-error-check" title="Engineering Error Check" closeLabel="Close Error Check" testId="3d-calc-error-check-panel" width={900} height={600}
           icon={<ClipboardCheck size={14} className="text-sky-400" aria-hidden="true" />}>
-          <CurrentErrorCheck sketchRevision={upstreamStale?currentSketchRevision:sketcherInput?.revision??currentSketchRevision} onLocate={locateFinding}
+          <CurrentErrorCheck sketchRevision={upstreamStale?currentSketchRevision:sketcherInput?.revision??currentSketchRevision} onLocate={locateFinding} onParams={issue=>{setFloating("params");if(issue.field==="loadCases.pressure")setLoadCasesRequest(n=>n+1);}}
             onReturnToSketcher={sketcherInput ? () => useAppStore.getState().setActiveTab('sketcher') : undefined} />
         </FloatingWindow>
       </div>

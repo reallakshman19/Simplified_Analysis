@@ -73,6 +73,7 @@ export const SketcherTab = () => {
     },[mapperRequested,canMap,readOnly]);
     const [scope,setScope]=useState(null);
     const [engineeringOpen,setEngineeringOpen]=useState(false);
+    const [issueTableTarget,setIssueTableTarget]=useState(null),[issueModelTarget,setIssueModelTarget]=useState(null);
     const [readinessOpen,setReadinessOpen]=useState(false),[resultOverlay,setResultOverlay]=useState(false);
     const [resultView,setResultView]=useState({mode:"screen",caseId:"SUS",convention:"action",scale:1});
     const sourceModel=useSketchStore(s=>s.sourceModel);
@@ -80,6 +81,17 @@ export const SketcherTab = () => {
     useEffect(()=>{setScope(old=>scopeAfterTool(old,activeTool));},[activeTool]);
     const changeScope=id=>{if(id)useSketchStore.getState().setActiveTool('select');setScope(id);setRequest({kind:'all'});useSketchStore.setState({selectedNodeId:null,selectedSegmentId:null,selectedItems:{nodes:[],segments:[]},snapNodeId:null});};
     const selectBranch=id=>{setInspector(true);const s=useSketchStore.getState(),selection=branchSelection(branchIndex(s.nodes,s.segments,s.sourceModel),id);if(!selection)return;if(scope&&scope!==id)setScope(null);s.setActiveTool('select');useSketchStore.setState({selectedNodeId:null,selectedSegmentId:null,selectedItems:selection,snapNodeId:null});setRequest({kind:'selection'});};
+    const openIssueOwner=issue=>{
+      const state=useSketchStore.getState();
+      if(issue.revision!==state.modelRevision)return;
+      const e=issue.entity;setScope(null);
+      if(e?.kind==='member'&&state.segments.filter(m=>m.id===e.id).length===1){state.setSelectedItems({nodes:[],segments:[]});state.setSelectedSegmentId(e.id);setInspector(true);setRequest({kind:'selection'});}
+      if(e?.kind==='node'&&state.nodes[e.id]){state.setSelectedItems({nodes:[],segments:[]});state.setSelectedNodeId(e.id);setInspector(true);setRequest({kind:'selection'});}
+      if(issue.owner==='Sketcher TopoFix'||issue.owner==='Sketcher source review'){setModelOpen(true);setScope(null);setIssueModelTarget({...issue});return;}
+      if(issue.table&&e?.kind==='member'){
+        setEngineeringOpen(true);setIssueTableTarget({id:e.id,sheet:issue.table,fields:issue.fields});
+      }
+    };
     const [view, setView] = useState(workingPlane);
     const [request, setRequest] = useState(null);
     const [boxSelect, setBoxSelect] = useState(false);
@@ -222,7 +234,7 @@ export const SketcherTab = () => {
             {!!modeNotice&&<p role="status" className="text-xs text-amber-300 px-2 py-1">{modeNotice}</p>}
             <div className="flex flex-1 min-h-0 min-w-0 overflow-hidden">
             <div className={commandsOpen?'flex min-h-0 shrink-0':'hidden'}>{readOnly?<ReadOnlySketcherToolbar/>:<SketcherToolbar />}</div>
-            {modelOpen&&<aside className="w-[224px] max-[1100px]:w-[168px] resize-x min-w-[148px] max-w-[40%] shrink-0 overflow-hidden bg-[#0f172a] border-r border-slate-700"><ModelExplorer scope={scope} onSelect={selectBranch} onIsolate={changeScope} onShowAll={()=>changeScope(null)}/></aside>}
+            {modelOpen&&<aside className="w-[224px] max-[1100px]:w-[168px] resize-x min-w-[148px] max-w-[40%] shrink-0 overflow-hidden bg-[#0f172a] border-r border-slate-700"><ModelExplorer issueTarget={issueModelTarget} scope={scope} onSelect={selectBranch} onIsolate={changeScope} onShowAll={()=>changeScope(null)}/></aside>}
 
             {/* Main 2D Canvas */}
             <div ref={host} className="flex-1 min-w-0 min-h-0 relative overflow-hidden" onContextMenu={e=>{e.preventDefault();if(e.target.tagName==="CANVAS")setMenu(old=>old??{kind:"background",x:Math.max(0,Math.min(e.clientX-host.current.getBoundingClientRect().left,host.current.clientWidth-180)),y:Math.max(0,Math.min(e.clientY-host.current.getBoundingClientRect().top,host.current.clientHeight-180))});}} onPointerDown={()=>setMenu(null)}>
@@ -345,8 +357,8 @@ export const SketcherTab = () => {
                 </div>
             </aside>
             </div>
-            {readinessOpen&&<ReadinessTray overlay={resultOverlay} setOverlay={setResultOverlay} resultView={resultView} setResultView={setResultView} onFocus={kind=>{if(scope)setScope(null);setInspector(true);fit(kind);}}/>}
-            {engineeringOpen&&<EngineeringTable onFocus={()=>{if(scope)setScope(null);setInspector(true);fit("selection");}}/>}
+            {readinessOpen&&<ReadinessTray overlay={resultOverlay} setOverlay={setResultOverlay} resultView={resultView} setResultView={setResultView} onIssueOwner={openIssueOwner} onFocus={kind=>{if(scope)setScope(null);setInspector(true);fit(kind);}}/>}
+            {engineeringOpen&&<EngineeringTable issueTarget={issueTableTarget} onFocus={()=>{if(scope)setScope(null);setInspector(true);fit("selection");}}/>}
         </div>
     );
 };

@@ -166,7 +166,9 @@ test('MC03: actual ASIM import edit analysis save reopen',async({page},testInfo)
  const invalidSection=sectionGroup.getByRole('button',{name:/Invalid pipe section/i});
  await expect(invalidSection).toBeVisible();
  await invalidSection.click();
- await sectionGroup.getByRole('button',{name:'Locate B0-C0',exact:true}).click();
+ await expect(sectionGroup.getByRole('button',{name:'Locate B0-C0',exact:true})).toBeVisible();
+ await sectionGroup.getByRole('button',{name:'Focus wt_in',exact:true}).click();
+ await expect(page.locator('#gc3d-segment-wall')).toBeFocused();
  await expect(checker).toBeHidden();
  await expect(page.getByTestId('3d-calc-import-preview')).toBeVisible();
  await modelBrowser.getByRole('searchbox').fill('B0-C0');
