@@ -20,6 +20,7 @@ import { resolvePipeDimensions, npsToDn } from '../pipeSchedules.js';
 import { readUxmlSupportEvidence } from './uxmlSupportEvidence.js';
 import { uxmlSupport } from './uxmlSupports.js';
 import {bindPtsGeneratedSpring,verifiedSpringLaw} from './uxmlPtsSpring.js';
+import {ptsPrivateClearanceIssue} from './uxmlPtsClearance.js';
 import { readUxmlAxes } from './uxmlAxes.js';
 import {uxmlProcessProperties,sourcePtsElbowIssue} from './uxmlProcess.js';
 import {bindOriginalPtsRigids} from './uxmlPtsRigid.js';
@@ -425,6 +426,7 @@ export function uxmlToCanonical(text, { verticalAxis = 'Z', graph: parsedGraph }
     if (evidence.invalid) notes.text.push(`Support ${name}: invalid ENGINEERING-RESTRAINTS retained for review.`);
     if (!n) { notes.text.push(`Support ${name} is not on the pipe; it was left out.`); continue; }
     for (const text of evidence.review ?? []) notes.text.push(`Support ${name}: ${text}.`);
+    const privateIssue=ptsPrivateClearanceIssue(evidence);if(privateIssue)notes.text.push(`Support ${name}: HOLD · ${privateIssue}.`);
     if (n.support) { notes.text.push(`Supports ${n.support.name} and ${name} are at one point; ${n.support.name} was kept.`); continue; }
     // The certain host's pipe gives a guide or line stop its direction. Without one, the pipes at the
     // support must all run the same way; at a corner the direction is unknown, not the first pipe's.

@@ -153,3 +153,14 @@ test('original generated vertical PTS spring: source rate, unloaded installation
  const r=await c(),tip=r.rows.find(x=>x.nodeId==='U3'),anchor=r.rows.find(x=>x.nodeId==='U1');
  expect(tip.move_mm.Z).toBeCloseTo(-.08011957084634885,7);expect(anchor.F_N.Z).toBeCloseTo(316.1381989441062,5);expect(anchor.M_Nm.Y).toBeCloseTo(-155.89905725140867,5);
 });
+
+test('original PTS compound guide with private ±3mm side clearances is explicitly held instead of fixed',async({page})=>{
+ test.setTimeout(120000);await page.setViewportSize({width:1440,height:900});await enableE2EMode(page);await openApp(page);await openSketcher(page);
+ const commands=page.getByRole('button',{name:'Commands',exact:true});if(await commands.getAttribute('aria-pressed')!=='true')await commands.click();
+ await page.getByTestId('sketcher-source-import').setInputFiles('tests/fixtures/uxml/source-contact-reference/pts-exact-rest-guide-clearance.uxml');
+ await expect(page.getByTestId('sketcher-view-hud')).toContainText('3 nodes / 2 segments',{timeout:60000});
+ await page.getByTestId('sketcher-push-to-3d-simplified').click();await expect(page.getByTestId('3d-calc-import-preview')).toBeVisible();
+ await expect(page.getByTestId('3d-calc-model-disposition')).toHaveAttribute('data-model-state','HOLD');
+ expect(await page.evaluate(()=>window.useAppStore.getState().activeReportContext??null)).toBeNull();
+ await page.getByTestId('3d-simplified-run').click();await expect(page.getByTestId('3d-calc-import-preview')).toBeVisible();expect(await page.evaluate(()=>window.useAppStore.getState().activeReportContext??null)).toBeNull();
+});

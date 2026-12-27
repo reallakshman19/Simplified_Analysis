@@ -6,6 +6,7 @@ import {DOF_KEYS,resolveRestraint,supportKind,pipeAxesAt,incidentSupportSpans} f
 import {directionsHeld} from '../../vendors/uxml-axes/uxml-axes.mjs';
 import {mapPoint,sourceOrientation} from '../../core/geometry/projectFrame.js';
 import {verifiedSpringLaw} from '../../core/geometry/adapters/uxmlPtsSpring.js';
+import {ptsPrivateClearanceIssue} from '../../core/geometry/adapters/uxmlPtsClearance.js';
 
 const AXES=['X','Y','Z'];
 const finite=v=>typeof v==='number'&&Number.isFinite(v);
@@ -83,6 +84,8 @@ export function sourceLawCompleteness(node,records=node.meta?.uxmlSupportRecords
  const add=(record,rowIndex,code,detail)=>holds.push({code,componentId:record.componentId,rowIndex,reason:record.componentId+': '+detail});
  for(const record of records??[]){
    if(record.invalid){add(record,null,'SOURCE_LAW_INVALID','declared restraint rows are malformed; review the source.');continue;}
+   const clearanceIssue=ptsPrivateClearanceIssue(record);
+   if(clearanceIssue)add(record,null,'SOURCE_LAW_UNREPRESENTED',clearanceIssue);
    if(!record.declared)continue;
    if(!hasExplicitSourceRows(record)){add(record,null,'SOURCE_LAW_UNVERIFIED','declared legacy restraint rows have no verified directional law; review the source.');continue;}
    if(!Array.isArray(record.rows)||!record.rows.length){add(record,null,'SOURCE_LAW_MISSING','declared restraint has no complete source law.');continue;}
