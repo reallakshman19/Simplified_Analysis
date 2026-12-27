@@ -14,7 +14,7 @@ export const PTS_ISO_INPUT_SCHEMA='sa-pts-iso-input/v1';
 export const PTS_ISO_RESULT_SCHEMA='sa-pts-iso-diagnostic-result/v1';
 export const PTS_ISO_DIAGNOSTIC_IDS=Object.freeze(['spatial-frame-3d','contact-history']);
 export const PTS_ISO_UNITS=Object.freeze({length:'mm',force:'N',moment:'Nmm',stress:'MPa',rotation:'rad',mass:'kg',temperature:'degF',acceleration:'mm/s2'});
-const SCOPE_KINDS=['REFERENCE_FIXTURE','INDEPENDENT_DIAGNOSTIC','CALC_WEIGHT_SNAPSHOT'];
+const SCOPE_KINDS=['REFERENCE_FIXTURE','INDEPENDENT_DIAGNOSTIC','CALC_WEIGHT_SNAPSHOT','CALC_CONTACT_SNAPSHOT'];
 const reserved=new Set([...Object.getOwnPropertyNames(Object.prototype),'prototype','forceRun']);
 const finite=v=>typeof v==='number'&&Number.isFinite(v);
 const vector=v=>Array.isArray(v)&&v.length===3&&v.every(finite);
@@ -124,8 +124,9 @@ export function validatePtsIsoDiagnosticRequest(request){
   requireIt(record(request)&&request.schema===PTS_ISO_INPUT_SCHEMA&&exactly(request,['schema','methodId','scope','input']),'PTS_INPUT_SCHEMA','Invalid or unrecognized PTS ISO diagnostic schema.','request');
   requireIt(PTS_ISO_DIAGNOSTIC_IDS.includes(request.methodId),'PTS_METHOD_NOT_ENABLED','Method is not enabled for the SM02 diagnostic bridge.','methodId');
   const {scope,input,methodId}=request;
-  requireIt(record(scope)&&SCOPE_KINDS.includes(scope.kind)&&id(scope.id)&&exactly(scope,scope.kind==='CALC_WEIGHT_SNAPSHOT'?['kind','id','fingerprint','revision','upAxis','sourceScope']:['kind','id']),'PTS_SCOPE_REQUIRED','Provide an explicit diagnostic scope and identity.','scope');
+  requireIt(record(scope)&&SCOPE_KINDS.includes(scope.kind)&&id(scope.id)&&exactly(scope,['CALC_WEIGHT_SNAPSHOT','CALC_CONTACT_SNAPSHOT'].includes(scope.kind)?['kind','id','fingerprint','revision','upAxis','sourceScope']:['kind','id']),'PTS_SCOPE_REQUIRED','Provide an explicit diagnostic scope and identity.','scope');
   if(scope.kind==='CALC_WEIGHT_SNAPSHOT')requireIt(methodId==='spatial-frame-3d'&&Number.isInteger(scope.revision)&&scope.revision>=0&&/^3DC-[0-9a-f]{16}$/.test(scope.fingerprint??'')&&['X','Y','Z'].includes(scope.upAxis)&&['3D_CALC_MODEL','FULL_MODEL','CONNECTED_SELECTION'].includes(scope.sourceScope),'PTS_CALC_SCOPE_REQUIRED','Canonical Calc snapshot identity and reviewed scope are required.','scope');
+  if(scope.kind==='CALC_CONTACT_SNAPSHOT')requireIt(Number.isInteger(scope.revision)&&scope.revision>=0&&/^3DC-[0-9a-f]{16}$/.test(scope.fingerprint??'')&&['Y','Z'].includes(scope.upAxis)&&scope.sourceScope==='FULL_MODEL','PTS_CALC_SCOPE_REQUIRED','Full reviewed source-independent Calc contact snapshot identity required.','scope');
   requireIt(record(input)&&exactly(input,methodId==='spatial-frame-3d'?['geometry','settings']:['geometry','baseSettings','steps']),'PTS_INPUT_FIELDS','Unexpected method input; adaptive history requires its separate review.','input');
   const nodes=checkGeometry(input.geometry);
   if(methodId==='spatial-frame-3d')checkSettings(input.settings,nodes,input.geometry.segments,'input.settings');
@@ -142,12 +143,12 @@ export function validatePtsIsoDiagnosticRequest(request){
  }catch(error){return {ok:false,diagnostics:[{code:error.code??'PTS_INPUT_ERROR',severity:'ERROR',message:error.message,path:error.path??''}]};}
 }
 const sorted=value=>Array.isArray(value)?value.map(sorted):record(value)?Object.fromEntries(Object.keys(value).sort().map(k=>[k,sorted(value[k])])):value;
-async function inputSha(request){
+export async function ptsIsoDiagnosticInputSha(request){
  const bytes=new TextEncoder().encode(JSON.stringify(sorted(request)));
  const hash=await globalThis.crypto.subtle.digest('SHA-256',bytes);
  return [...new Uint8Array(hash)].map(x=>x.toString(16).padStart(2,'0')).join('');
 }
-const receipt=(request,inputSha256,status)=>({schema:'sa-pts-iso-receipt/v1',engine:PTS_ISO_UPSTREAM,methodId:typeof request?.methodId==='string'?request.methodId:null,scope:record(request?.scope)?{kind:typeof request.scope.kind==='string'?request.scope.kind:null,id:typeof request.scope.id==='string'?request.scope.id:null,...(request.scope.kind==='CALC_WEIGHT_SNAPSHOT'?{fingerprint:typeof request.scope.fingerprint==='string'?request.scope.fingerprint:null,revision:Number.isInteger(request.scope.revision)?request.scope.revision:null,upAxis:typeof request.scope.upAxis==='string'?request.scope.upAxis:null,sourceScope:typeof request.scope.sourceScope==='string'?request.scope.sourceScope:null}:{})}:null,scopeBinding:request?.scope?.kind==='CALC_WEIGHT_SNAPSHOT'?'DECLARED_UNVERIFIED_CALC_SCOPE':'DECLARED_DIAGNOSTIC_SCOPE',units:PTS_ISO_UNITS,inputSha256,status,authority:'DIAGNOSTIC_ONLY_NO_ENGINEERING_RELEASE'});
+const receipt=(request,inputSha256,status)=>({schema:'sa-pts-iso-receipt/v1',engine:PTS_ISO_UPSTREAM,methodId:typeof request?.methodId==='string'?request.methodId:null,scope:record(request?.scope)?{kind:typeof request.scope.kind==='string'?request.scope.kind:null,id:typeof request.scope.id==='string'?request.scope.id:null,...(['CALC_WEIGHT_SNAPSHOT','CALC_CONTACT_SNAPSHOT'].includes(request.scope.kind)?{fingerprint:typeof request.scope.fingerprint==='string'?request.scope.fingerprint:null,revision:Number.isInteger(request.scope.revision)?request.scope.revision:null,upAxis:typeof request.scope.upAxis==='string'?request.scope.upAxis:null,sourceScope:typeof request.scope.sourceScope==='string'?request.scope.sourceScope:null}:{})}:null,scopeBinding:['CALC_WEIGHT_SNAPSHOT','CALC_CONTACT_SNAPSHOT'].includes(request?.scope?.kind)?'DECLARED_UNVERIFIED_CALC_SCOPE':'DECLARED_DIAGNOSTIC_SCOPE',units:PTS_ISO_UNITS,inputSha256,status,authority:'DIAGNOSTIC_ONLY_NO_ENGINEERING_RELEASE'});
 const wrap=(request,hash,status,diagnostics,result=null)=>({schema:PTS_ISO_RESULT_SCHEMA,status,receipt:receipt(request,hash,status),diagnostics,result,engineeringQualified:false});
 
 export async function runPtsIsoDiagnostic(request){
@@ -157,7 +158,7 @@ export async function runPtsIsoDiagnostic(request){
  const frozen=structuredClone(request);
  let hash=null;
  try{
-  hash=await inputSha(frozen);
+  hash=await ptsIsoDiagnosticInputSha(frozen);
   const result=(await engine()).runSolver(frozen.methodId,frozen.input);
   return wrap(frozen,hash,result.status,result.diagnostics??[],result);
  }catch(error){
