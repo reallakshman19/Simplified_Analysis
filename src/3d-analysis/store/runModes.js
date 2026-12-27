@@ -1,3 +1,4 @@
+import {authoredMechanicsHolds} from './authoredMechanicsHold.js';
 import {reviewFrameMismatch} from './analysisInputSnapshot.js';
 /**
  * Modes (PCD) for 3D Calc (step S10 of docs/PLAN_3D_ONE_TAB_2026-12-10.md). Runs in the worker
@@ -16,6 +17,7 @@ export const cancelModesRun = () => runner.cancel();
 
 export function startModes({ get, set }) {
   if(get().sketcherOutOfDate||reviewFrameMismatch(get()))return Promise.resolve();
+  const held=authoredMechanicsHolds(get());if(held.length){runner.cancel();set({modesResult:{status:'UNDEFINED',modes:[],warnings:['Review required: unresolved authored mechanics.',...held],revision:get().analysisRevision}});return Promise.resolve();}
   const { nodes, segments, fittingData, modes, weightDefaults, verticalAxis, params = {}, loadCases, analysisRevision } = get();
   const model = segments?.length && Object.keys(nodes || {}).length
     ? build3DSimplifiedModelContract({ nodes, segments, fittingData, params, verticalAxis, source: '3d-analysis-store' }) : null;

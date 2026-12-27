@@ -1,3 +1,4 @@
+import {authoredMechanicsHolds} from './authoredMechanicsHold.js';
 /**
  * The 3D Calc run (step S1 of docs/PLAN_3D_ONE_TAB_2026-12-10.md), moved out of AnalysisStore.js.
  *
@@ -82,7 +83,7 @@ export function createRunAnalysis(set, get) {
     const revision = (get().analysisRevision || 0) + 1;
     get().clearLog();
     // previewOnly (WT-01 import preview) and the #51 compatibility preview both show the model without results.
-    const heldAuthored=get().importDiagnostics?.filter(d=>['ANALYSIS_AUTHORED_SUPPORT_HOLD','ANALYSIS_AUTHORED_FITTING_REVIEW'].includes(d.code))??[];
+    const heldAuthored=authoredMechanicsHolds(get());
     if(heldAuthored.length)previewOnly=true;
     if(previewOnly||get().compatibility?.mode==='preview'){
       // A preview has no run: no receipt, so the input watcher has nothing to invalidate.
