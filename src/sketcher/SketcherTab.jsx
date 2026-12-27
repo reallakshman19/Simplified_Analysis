@@ -1,3 +1,4 @@
+import {ReadinessTray} from './ReadinessTray.jsx';
 import {EngineeringTable} from './EngineeringTable.jsx';
 import {ContextActions} from './ContextActions.jsx';
 import {ContextProjection} from './viewport/ContextProjection.jsx';
@@ -68,6 +69,7 @@ export const SketcherTab = () => {
     },[mapperRequested,canMap,readOnly]);
     const [scope,setScope]=useState(null);
     const [engineeringOpen,setEngineeringOpen]=useState(false);
+    const [readinessOpen,setReadinessOpen]=useState(false),[resultOverlay,setResultOverlay]=useState(false);
     const sourceModel=useSketchStore(s=>s.sourceModel);
     useEffect(()=>{setScope(null);},[sourceModel]);
     useEffect(()=>{setScope(old=>scopeAfterTool(old,activeTool));},[activeTool]);
@@ -184,7 +186,7 @@ export const SketcherTab = () => {
                 </div>
                 <button className={"ws-btn ws-btn-sm "+(commandsOpen?'ws-btn-primary':'')} aria-pressed={commandsOpen} onClick={()=>setCommandsOpen(v=>!v)}>Commands</button>
                 <button className={"ws-btn ws-btn-sm "+(modelOpen?'ws-btn-primary':'')} data-testid="sketcher-model-explorer" aria-pressed={modelOpen} onClick={()=>setModelOpen(v=>!v)}>Model tree</button>
-                <button data-testid="sketcher-engineering-table-toggle" className={"ws-btn ws-btn-sm "+(engineeringOpen?"ws-btn-primary":"")} aria-pressed={engineeringOpen} onClick={()=>setEngineeringOpen(v=>!v)}>Engineering Table</button><button className="ws-btn ws-btn-sm" disabled={readOnly} onClick={undo}>Undo edit</button><button className="ws-btn ws-btn-sm" disabled={readOnly} onClick={redo}>Redo edit</button>
+                <button data-testid="sketcher-readiness-toggle" className={"ws-btn ws-btn-sm "+(readinessOpen?"ws-btn-primary":"")} aria-pressed={readinessOpen} onClick={()=>setReadinessOpen(v=>!v)}>Readiness / results</button><button data-testid="sketcher-engineering-table-toggle" className={"ws-btn ws-btn-sm "+(engineeringOpen?"ws-btn-primary":"")} aria-pressed={engineeringOpen} onClick={()=>setEngineeringOpen(v=>!v)}>Engineering Table</button><button className="ws-btn ws-btn-sm" disabled={readOnly} onClick={undo}>Undo edit</button><button className="ws-btn ws-btn-sm" disabled={readOnly} onClick={redo}>Redo edit</button>
                 {!readOnly&&(view==='ISO'||view==='Perspective')&&activeTool==='select'&&<button className={'ws-btn ws-btn-sm '+(gizmoMode?'ws-btn-primary':'')} aria-pressed={gizmoMode} onClick={toggleGizmo}>Move gizmo</button>}
                 {gizmoMode&&!hasSelection&&<span className="text-slate-400">Select geometry for the move gizmo.</span>}
                 {gizmoMode&&<label className="flex gap-1 items-center"><input type="checkbox" checked={gizmoRigid} onChange={e=>{useSketchStore.setState({transformPreview:null});setGizmoRigid(e.target.checked);}}/>Preserve rigid ports</label>}
@@ -238,7 +240,7 @@ export const SketcherTab = () => {
                         <MarqueeSelection enabled={boxSelect} onComplete={finishBox} branchId={scope}/>
                         <DynamicGrid workingPlane={workingPlane} />
                         {!orbitActive&&!boxSelect&&!gizmoActive&&<InteractivePlane isAltHeld={isAltHeld} />}
-                        <GraphRenderer is3D={!centreline&&(view==='ISO'||view==='Perspective')} editable={!orbitActive&&!boxSelect&&!gizmoActive} onContext={openMenu} selectedOnlyLabels={selectedOnlyLabels} labelBudget={labelBudget===''?0:Number(labelBudget)} branchId={scope} chunkSize={Number(chunkSize)}/>
+                        <GraphRenderer is3D={!centreline&&(view==='ISO'||view==='Perspective')} editable={!orbitActive&&!boxSelect&&!gizmoActive} onContext={openMenu} selectedOnlyLabels={selectedOnlyLabels} resultOverlay={resultOverlay} labelBudget={labelBudget===''?0:Number(labelBudget)} branchId={scope} chunkSize={Number(chunkSize)}/>
                         <SketchSourceRestraintOverlay/>
                         <TransformGhost/>
                         {gizmoActive&&<SelectionMoveGizmo preserveRigid={gizmoRigid}/>}
@@ -318,6 +320,7 @@ export const SketcherTab = () => {
                 </div>
             </aside>
             </div>
+            {readinessOpen&&<ReadinessTray overlay={resultOverlay} setOverlay={setResultOverlay} onFocus={()=>{if(scope)setScope(null);setInspector(true);fit("selection");}}/>}
             {engineeringOpen&&<EngineeringTable onFocus={()=>{if(scope)setScope(null);setInspector(true);fit("selection");}}/>}
         </div>
     );

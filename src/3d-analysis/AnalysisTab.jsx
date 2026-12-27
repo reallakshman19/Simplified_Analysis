@@ -232,7 +232,7 @@ export const AnalysisTab = () => {
   };
   const editInSketcher = (showMapper=false) => {
               const sketch = useSketchStore.getState();
-              if(showMapper&&!useAnalysisStore.getState().sketcherInput&&useAnalysisStore.getState().archivedSourceSketch){openArchivedSource(true);return;}
+              if(!useAnalysisStore.getState().sketcherInput&&useAnalysisStore.getState().archivedSourceSketch){openArchivedSource(true);return;}
               if(useAnalysisStore.getState().sketcherInput){if(showMapper)useAppStore.setState({supportMapperRequested:true});useAppStore.getState().setActiveTab('sketcher');return;}
               if (Object.keys(sketch.nodes).length > 0
                 && !window.confirm('The Sketcher already has geometry. Replace it with the 3D Calc model?')) return;
