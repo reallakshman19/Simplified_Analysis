@@ -1,3 +1,5 @@
+import {incidentEndpointHit,traceCanvasPick,nodePressOwner} from './endpointPick.js';
+import {movedBeyondClick} from '../commands/contextExactEdit.js';
 import {BlindFlangeBodies} from './BlindFlangeBodies.jsx';
 import {ComponentSymbolBodies} from './ComponentSymbolBodies.jsx';
 import {drawnByProtocol,hasCatalogueEnvelope,hasComponentSymbol,hasExactBody,hasWeldNeckBody,pipeOd} from './componentSymbols.js';
@@ -74,6 +76,7 @@ const NodeBatch=React.memo(function NodeBatch({ entries, type, is3D, editable, o
   const selectedSet=useSketchStore(selectLocal);
   const snapped=useSketchStore(s=>localIndex.has(s.snapNodeId)?s.snapNodeId:null);
   const size = is3D ? 100 : 50;
+  const pickIdentity=useMemo(()=>({sketchNodeIds:entries.map(e=>e[0]),sketchNodePickRadius:size}),[entries,size]);
   const ball=useMemo(()=>SUPPORTS.has(type)?supportBall(size*.75):null,[type,size]);useEffect(()=>()=>ball?.dispose(),[ball]);
   const previous=useRef(null);
   useLayoutEffect(()=>{
@@ -95,9 +98,11 @@ const NodeBatch=React.memo(function NodeBatch({ entries, type, is3D, editable, o
   const down=e=>{
     if(e.button!==0)return;
     const id=idAt(e);if(!id)return;e.stopPropagation();
-    const s=useSketchStore.getState();
+    const s=useSketchStore.getState();traceCanvasPick('node-down',e,s);
+    nodePressOwner.clear();
     if(s.activeTool!=='select'){s.handleInteractionClick(e.point,id,e.shiftKey,e.altKey);return;}
     s.setSelectedItems({nodes:[],segments:[]});s.setSelectedNodeId(id);
+    nodePressOwner.begin(e,useSketchStore.getState(),id);
     if(s.interactionMode==='view')return;
     const start=[...s.nodes[id].pos];
     const normal=s.workingPlane==='XY'?[0,0,1]:s.workingPlane==='XZ'?[0,1,0]:[1,0,0];
@@ -105,11 +110,12 @@ const NodeBatch=React.memo(function NodeBatch({ entries, type, is3D, editable, o
     const hit=e.ray.intersectPlane(plane,new THREE.Vector3());
     if(!hit)return;
     useSketchStore.setState({transformPreview:null});
-    drag.current={id,start,normal,plane,offset:hit?new THREE.Vector3(...start).sub(hit):new THREE.Vector3(),base:useSketchStore.getState()};
+    drag.current={id,start,normal,plane,origin:[e.nativeEvent?.clientX??e.clientX,e.nativeEvent?.clientY??e.clientY],moved:false,offset:hit?new THREE.Vector3(...start).sub(hit):new THREE.Vector3(),base:useSketchStore.getState()};
     e.target.setPointerCapture(e.pointerId);
   };
   const move=e=>{
     const d=drag.current;if(!d)return;e.stopPropagation();
+    if(!d.moved&&!movedBeyondClick(d.origin,e.nativeEvent??e))return;d.moved=true;
     const hit=e.ray.intersectPlane(d.plane,new THREE.Vector3());if(!hit){useSketchStore.setState({transformPreview:null});return;}
     const pos=hit.add(d.offset).toArray();const axes=[0,1,2].filter(i=>!d.normal[i]);
     if(e.shiftKey){const [a,b]=axes;if(Math.abs(pos[a]-d.start[a])>=Math.abs(pos[b]-d.start[b]))pos[b]=d.start[b];else pos[a]=d.start[a];}
@@ -120,7 +126,7 @@ const NodeBatch=React.memo(function NodeBatch({ entries, type, is3D, editable, o
     const preview=previewTransform(s,{kind:'translate',delta,preserveRigid:true,source:'node-drag'});
     useSketchStore.setState({transformPreview:preview});
   };
-  const cancel=()=>{drag.current=null;const s=useSketchStore.getState();if(s.transformPreview?.command.source==='node-drag')useSketchStore.setState({transformPreview:null});};
+  const cancel=()=>{nodePressOwner.clear();drag.current=null;const s=useSketchStore.getState();if(s.transformPreview?.command.source==='node-drag')useSketchStore.setState({transformPreview:null});};
   const up=e=>{if(!drag.current)return;e.stopPropagation();move(e);drag.current=null;e.target.releasePointerCapture(e.pointerId);
     const s=useSketchStore.getState(),p=s.transformPreview;
     if(p?.command.source!=='node-drag')return;
@@ -129,8 +135,8 @@ const NodeBatch=React.memo(function NodeBatch({ entries, type, is3D, editable, o
     else useSketchStore.setState({transformPreview:null});
   };
   // The press selects the node; without onClick the release would hand the selection to the pipe behind it.
-  const handlers=editable?{raycast:indexedInstanceRaycast,onClick:e=>{if(useSketchStore.getState().activeTool==='select')e.stopPropagation();},onPointerDown:down,onPointerMove:move,onPointerUp:up,onPointerCancel:cancel,onPointerOver:e=>{const id=idAt(e);if(id){e.stopPropagation();useSketchStore.getState().setSnapNodeId(id);}},onPointerOut:e=>{const s=useSketchStore.getState();if(s.snapNodeId===idAt(e))s.setSnapNodeId(null);},onContextMenu:e=>{const id=idAt(e);if(id){e.stopPropagation();const s=useSketchStore.getState();s.setSelectedItems({nodes:[],segments:[]});s.setSelectedNodeId(id);onContext?.(e,'node');}}}:{raycast:silentRaycast};
-  return <instancedMesh key={entries.length} ref={mesh} args={[undefined,undefined,entries.length]} {...handlers}>
+  const handlers=editable?{raycast:indexedInstanceRaycast,onClick:e=>{const s=useSketchStore.getState(),id=idAt(e);traceCanvasPick('node-click',e,s);if(s.activeTool==='select'&&id){e.stopPropagation();const owned=nodePressOwner.consume(e,s);if(owned)return;if(s.selectedNodeId!==id){s.setSelectedItems({nodes:[],segments:[]});s.setSelectedNodeId(id);}}},onPointerDown:down,onPointerMove:move,onPointerUp:up,onPointerCancel:cancel,onPointerOver:e=>{const id=idAt(e);if(id){e.stopPropagation();useSketchStore.getState().setSnapNodeId(id);}},onPointerOut:e=>{const s=useSketchStore.getState();if(s.snapNodeId===idAt(e))s.setSnapNodeId(null);},onContextMenu:e=>{const id=idAt(e);if(id){e.stopPropagation();const s=useSketchStore.getState();s.setSelectedItems({nodes:[],segments:[]});s.setSelectedNodeId(id);onContext?.(e,'node');}}}:{raycast:silentRaycast};
+  return <instancedMesh key={entries.length} ref={mesh} args={[undefined,undefined,entries.length]} userData={pickIdentity} {...handlers}>
     {SUPPORTS.has(type)?<primitive object={ball} attach="geometry"/>:<octahedronGeometry args={[size,0]}/>}
     <meshBasicMaterial/>
   </instancedMesh>;
@@ -145,6 +151,7 @@ export function segmentVisualRadius(seg,is3D,schematicRadius){
 const PipeBatch=React.memo(function PipeBatch({ entries, nodes, editable, onContext,scope }) {
   const adjacency=useMemo(()=>buildSegmentAdjacency(entries),[entries]);
   const mesh=useRef(null), invalidate=useThree(s=>s.invalidate);
+  const pickIdentity=useMemo(()=>({sketchPipeEntries:entries}),[entries]);
   const localIndex=indexFor(entries,pipeIdFor);
   const selectLocal=useMemo(()=>createLocalSelection(localIndex,'segments'),[localIndex]);
   const selectedSet=useSketchStore(selectLocal);
@@ -166,8 +173,10 @@ const PipeBatch=React.memo(function PipeBatch({ entries, nodes, editable, onCont
     previous.current={mesh:m,entries,nodes,origin,scope};if(slots.length)invalidate();
   },[entries,nodes,adjacency,invalidate,scope]);
   useInstanceColors(mesh,entries,item=>selectedSet.has(item.id)?'#f59e0b':item.fitting?'#32cd32':item.unknownOD?'#b4a284':'#94a3b8',invalidate,selectedSet,null,pipeIdFor,'pipe');
-  const pick=(e,context)=>{const item=entries[e.instanceId],id=item?.id,s=useSketchStore.getState();if(!id||(!context&&s.activeTool!=='select'))return;const a=s.nodes[item.startNode]?.pos,b=s.nodes[item.endNode]?.pos;if(!a||!b||a.every((v,i)=>v===b[i]))return;e.stopPropagation();s.setSelectedItems({nodes:[],segments:[]});s.setSelectedSegmentId(id,e.point?.toArray?.());if(context)onContext?.(e,'segment');};
-  return <instancedMesh key={entries.length} ref={mesh} args={[undefined,undefined,entries.length]} {...(editable?{raycast:indexedPipeInstanceRaycast,onClick:e=>pick(e,false),onContextMenu:e=>pick(e,true)}:{raycast:silentRaycast})}>
+  const pick=(e,context)=>{const item=entries[e.instanceId],id=item?.id,s=useSketchStore.getState();if(!id||(!context&&s.activeTool!=='select'))return;traceCanvasPick('pipe-click',e,s);if(!context&&nodePressOwner.consume(e,s)){e.stopPropagation();return;}const a=s.nodes[item.startNode]?.pos,b=s.nodes[item.endNode]?.pos;if(!a||!b||a.every((v,i)=>v===b[i]))return;e.stopPropagation();s.setSelectedItems({nodes:[],segments:[]});const endpoint=incidentEndpointHit({endpoints:[item.startNode,item.endNode],pipeDistance:e.distance,pipeRadius:item.radius,hits:e.intersections});
+    if(endpoint&&s.nodes[endpoint]){s.setSelectedNodeId(endpoint);if(context)onContext?.(e,'node');return;}
+    s.setSelectedSegmentId(id,e.point?.toArray?.());if(context)onContext?.(e,'segment');};
+  return <instancedMesh key={entries.length} ref={mesh} args={[undefined,undefined,entries.length]} userData={pickIdentity} {...(editable?{raycast:indexedPipeInstanceRaycast,onClick:e=>pick(e,false),onContextMenu:e=>pick(e,true)}:{raycast:silentRaycast})}>
     <cylinderGeometry args={[1,1,1,PIPE_SIDE_COUNT]}/><meshBasicMaterial/>
   </instancedMesh>;
 });

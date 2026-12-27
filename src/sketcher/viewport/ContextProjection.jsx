@@ -1,11 +1,21 @@
-import {useFrame} from '@react-three/fiber';
-import {useMemo} from 'react';
+import {useFrame,useThree} from '@react-three/fiber';
+import {useLayoutEffect,useMemo} from 'react';
 import * as THREE from 'three';
 import {useSketchStore} from '../SketcherStore.js';
 import {connectionIndex} from '../commands/connectionIndex.js';
 import {stationWitness,contextDock} from '../commands/routeStation.js';
 export function ContextProjection({overlayRef}){
  const scratch=useMemo(()=>new THREE.Vector3(),[]);
+ const invalidate=useThree(s=>s.invalidate);
+ const nodeId=useSketchStore(s=>s.selectedNodeId), segmentId=useSketchStore(s=>s.selectedSegmentId),tool=useSketchStore(s=>s.activeTool),mode=useSketchStore(s=>s.interactionMode);
+ // The demand-render canvas must reposition after DOM mount/size change, not only
+ // when an unrelated camera/hover event schedules the next frame.
+ useLayoutEffect(()=>{
+  invalidate();
+  let observer;
+  const frame=requestAnimationFrame(()=>{const el=overlayRef.current;if(!el)return;observer=new ResizeObserver(()=>invalidate());observer.observe(el);invalidate();});
+  return()=>{cancelAnimationFrame(frame);observer?.disconnect();};
+ },[nodeId,segmentId,tool,mode,overlayRef,invalidate]);
  useFrame(({camera,size})=>{
   const el=overlayRef.current;if(!el)return;
   const s=useSketchStore.getState(),n=s.nodes[s.selectedNodeId],span=connectionIndex(s.segments).byId.get(s.selectedSegmentId);
