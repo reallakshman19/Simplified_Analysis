@@ -111,3 +111,16 @@ test('original PTS concentric reducer correct tapered gravity, explicit PARTIAL 
  await expect.poll(async()=> (await result())?.memberProcess?.solverKnownGravityWeight_N,{timeout:30000}).toBeCloseTo(329.1050398959733,5);
  const r=await result(),q=r.memberProcess.sourcePtsReducers[0];expect(r.status).toBe('PARTIAL');expect(q.dryMass_kg).toBe(3);expect(q.outletOdMm).toBe(60.3);expect(q.outletWallMm).toBe(3.91);expect(r.code[0].excludedComponents).toContain('S2');expect(r.code[0].maxRatio).toBeNull();
 });
+
+test('original PTS custom rigid exact link with declared mass, assumed midpoint and code exclusions',async({page})=>{
+ test.setTimeout(120000);await page.setViewportSize({width:1440,height:900});await enableE2EMode(page);await openApp(page);await openSketcher(page);
+ const commands=page.getByRole('button',{name:'Commands',exact:true});if(await commands.getAttribute('aria-pressed')!=='true')await commands.click();
+ await page.getByTestId('sketcher-source-import').setInputFiles('tests/fixtures/uxml/source-contact-reference/pts-exact-custom-rigid.uxml');await expect(page.getByTestId('sketcher-view-hud')).toContainText('4 nodes / 3 segments',{timeout:60000});
+ await page.getByTestId('sketcher-push-to-3d-simplified').click();await expect(page.getByTestId('3d-simplified-analysis-tab')).toBeVisible();
+ await expect.poll(()=>page.evaluate(()=>window.useAppStore.getState().activeReportContext?.result?.supportLoads?.loadCases?.status),{timeout:30000}).toBe('CALCULATED');
+ const install=page.getByTestId('3d-simplified-case-install');if(!await install.isVisible())await page.getByTestId('3d-simplified-params-toggle').click();
+ await page.getByTestId('3d-simplified-case-install-unit').selectOption('C');await install.fill('20');await page.getByTestId('3d-calc-source-member-process').check();
+ const result=()=>page.evaluate(()=>window.useAppStore.getState().activeReportContext?.result?.supportLoads?.loadCases);
+ await expect.poll(async()=> (await result())?.memberProcess?.solverKnownGravityWeight_N,{timeout:30000}).toBeCloseTo(668.1477626251167,5);
+ const r=await result(),q=r.memberProcess.sourcePtsRigids[0],c=r.cases.find(c=>c.id==='SUS');expect(q.dryMass_kg).toBe(40);expect(q.assumedCenterMm).toEqual([1000,0,0]);expect(c.nodeDisplacements[q.startNodeId].ry_rad).toBeCloseTo(c.nodeDisplacements[q.endNodeId].ry_rad,9);expect(r.code[0].excludedComponents).toContain('S2');expect(r.code[0].maxRatio).toBeNull();
+});

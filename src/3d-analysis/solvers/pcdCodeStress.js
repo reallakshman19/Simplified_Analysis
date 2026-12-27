@@ -79,6 +79,7 @@ export function codeSetup(model, input, code) {
   const props = {}, pieceOf = {}, nodes = [...input.geometry.nodes], segments = [];
   for (const s of input.geometry.segments) {
     if (s.type === 'RIGID') {
+      if(s.meta.sourcePtsRigidMass)pieceOf[s.id]={segmentId:s.id,offset_mm:0,zone:'rigid',stiffnessOnly:true,note:'Source exact rigid link; local code stress withheld'};
       segments.push(s);
       continue;
     }

@@ -202,7 +202,7 @@ export function create3DSimplifiedReport({
       })),
     } : {}),
 
-    ...(supportLoads?.loadCases?.memberProcess?.sourcePtsReducers?.length||supportLoads?.loadCases?.memberProcess?.sourceTeeAssemblies?.length||supportLoads?.loadCases?.memberProcess?.elbows?.some(e=>e.massBasis==='EXPLICIT_SOURCE_DRY_BODY')?{sourceComponentMassReceipts:{knownGravityWeight_N:supportLoads.loadCases.memberProcess.solverKnownGravityWeight_N,elbows:supportLoads.loadCases.memberProcess.elbows??[],tees:supportLoads.loadCases.memberProcess.sourceTeeAssemblies??[],reducers:supportLoads.loadCases.memberProcess.sourcePtsReducers??[],physicalGravityLedger:supportLoads.loadCases.memberProcess.physicalGravityLedger??null}}:{}),
+    ...(supportLoads?.loadCases?.memberProcess?.sourcePtsRigids?.length||supportLoads?.loadCases?.memberProcess?.sourcePtsReducers?.length||supportLoads?.loadCases?.memberProcess?.sourceTeeAssemblies?.length||supportLoads?.loadCases?.memberProcess?.elbows?.some(e=>e.massBasis==='EXPLICIT_SOURCE_DRY_BODY')?{sourceComponentMassReceipts:{knownGravityWeight_N:supportLoads.loadCases.memberProcess.solverKnownGravityWeight_N,elbows:supportLoads.loadCases.memberProcess.elbows??[],tees:supportLoads.loadCases.memberProcess.sourceTeeAssemblies??[],reducers:supportLoads.loadCases.memberProcess.sourcePtsReducers??[],rigids:supportLoads.loadCases.memberProcess.sourcePtsRigids??[],physicalGravityLedger:supportLoads.loadCases.memberProcess.physicalGravityLedger??null}}:{}),
     methodIds: unique([
       supportLoads?.methodId,
       modes?.modes?.length ? modes.methodId : null,
@@ -350,6 +350,7 @@ export function create3DSimplifiedReportMarkdown(report = {}) {
     lines.push('## Original source component mass receipts','', 'Known gravity weight N: '+r.knownGravityWeight_N,'');
     for(const t of r.tees){lines.push(t.ownerId+' — '+t.totalDryMass_kg+' kg dry once; '+t.mechanicsBasis,'','| Source port | Dry kg | Fluid kg | Insulation kg | Total kg |','| --- | --- | --- | --- | --- |');for(const a of t.arms)lines.push('| '+[a.sourcePortId,a.dryMass_kg,a.fluidMass_kg,a.insulationMass_kg,a.totalMass_kg].join(' | ')+' |');lines.push('');}
     for(const q of r.reducers??[])lines.push(q.sourceId+' — PARTIAL gravity mechanics; tapered '+q.inletOdMm+' × '+q.inletWallMm+' to '+q.outletOdMm+' × '+q.outletWallMm+' mm; dry '+q.dryMass_kg+' kg; fluid '+q.fluidMass_kg+' kg; total '+q.totalMass_kg+' kg. Taper pressure/local code withheld.','');
+    for(const q of r.rigids??[])lines.push(q.sourceId+' — exact rigid link, dry '+q.dryMass_kg+' kg, assumed centreline midpoint ['+q.assumedCenterMm.join(', ')+'] mm; actual COG, inertia and local code withheld.','');
     for(const e of r.elbows.filter(x=>x.massBasis==='EXPLICIT_SOURCE_DRY_BODY'))lines.push(e.id+' — dry '+e.dryMass_kg+' kg; fluid '+e.fluidMass_kg+' kg; insulation '+e.insulationMass_kg+' kg; total '+e.arcMass_kg+' kg. Source anchors '+(e.sourceTangentAnchors??[]).join(' / ')+'.','');
   }
 
