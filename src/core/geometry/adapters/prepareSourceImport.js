@@ -1,3 +1,4 @@
+import {legacyCiiGeometry,isLegacyMarker} from './legacyCiiGeometry.js';
 import {parseAuthoredUxml} from '../../../sketcher/adapters/exportAuthoredUxml.js';
 import { reconciliationNote } from './accdbNodeCoordinates.js';
 import {sourceOrientation,rotateSourceProjection} from '../projectFrame.js';
@@ -73,15 +74,16 @@ function prepareNativeSource(format,payload,verticalAxis){
   if(format==='uxml'){
     const clean=payload.replace(/^\uFEFF/,'').replace(/^\s*<\?xml[^>]*\?>\s*/i,'').trim();
     const graph=fromUxmlXml(clean);
-    const result=uxmlToCanonical(payload,{verticalAxis,graph});
+    const legacy=legacyCiiGeometry(graph),result=legacy??uxmlToCanonical(payload,{verticalAxis,graph});
+    const legacyCiiUnrepresented=legacy?[]:graph.components.filter(isLegacyMarker).map(c=>c.id);
     const sketch=canonicalGeometryToSketcher(result.geometry);
     const anchors=idsByOwner(graph.anchors,a=>a.componentId,a=>a);
     const ports=idsByOwner(graph.ports,p=>p.componentId,p=>p);
     const supportEvidence=new Map(result.sourceRestraints.map(r=>[r.componentId,r]));
     const pieces=idsByOwner(result.geometry.segments,s=>s.sourceComponentId,s=>s.id);
     return finish(format,{...sketch,summary:result.geometry.summary,
-      diagnostics:result.notes.map(message=>({severity:'warn',code:'UXML_SOURCE_NOTE',message})),
-      sourceModel:{schema:'uxml-source/v1',rawText:payload,notes:result.notes,
+      diagnostics:[...result.notes.map(message=>({severity:'warn',code:'UXML_SOURCE_NOTE',message})),...legacyCiiUnrepresented.map(id=>({severity:'warn',code:'ANALYSIS_SOURCE_CRITICAL_HOLD',message:id+': legacy CII direct body requires specific source topology review.'}))],
+      sourceModel:{schema:'uxml-source/v1',rawText:payload,notes:result.notes,...(legacy?{legacyCiiProjection:legacy.legacyCiiProjection}:{}),...(legacyCiiUnrepresented.length?{legacyCiiUnrepresented}:{}),
         ...(reconciliationNote(graph.header?.accdbCoordinateReconciliation)?{coordinateReconciliation:graph.header.accdbCoordinateReconciliation}:{}),
         ...(graph.components.some(c=>c.rawAttributes?.['ACCDB-BEND-RADIUS-BASIS']==='BOUNDED_SOURCE_TAKEOUT_ROUNDING')?{bendRoundings:true}:{}),
         sourceFrame:{coordinates:graph.units?.coordinates??null,verticalAxis:'Z',orientationBasis:'UXML_CONTRACT'},axes:result.axes,legacyRestraintAxis:verticalAxis,

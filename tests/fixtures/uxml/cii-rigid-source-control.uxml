@@ -1,0 +1,27 @@
+<UXML schemaVersion="uxml-topology-v1" profile="UXML-TOPOLOGY-FULL">
+  <Header data="{}" />
+  <Units data="{&quot;coordinates&quot;:&quot;MM&quot;,&quot;length&quot;:&quot;MM&quot;,&quot;weight&quot;:&quot;KG&quot;,&quot;temperature&quot;:&quot;C&quot;,&quot;pressure&quot;:&quot;kPa&quot;}" />
+  <Adapter data="{}" />
+  <Sources />
+  <Mappings />
+  <Pipelines />
+  <Components>
+    <Item data="{&quot;id&quot;:&quot;pipe&quot;,&quot;type&quot;:&quot;PIPE&quot;,&quot;normalizedType&quot;:&quot;PIPE&quot;,&quot;segmentIds&quot;:[&quot;run&quot;],&quot;rawAttributes&quot;:{&quot;FLUID-DENSITY-KG-M3&quot;:0,&quot;MATERIAL&quot;:&quot;Carbon Steel&quot;},&quot;bore&quot;:100,&quot;anchorIds&quot;:[&quot;root&quot;,&quot;in&quot;],&quot;derived&quot;:{&quot;engineeringGeometry&quot;:{&quot;odMm&quot;:114.3,&quot;wallThicknessMm&quot;:6.0198}}}" />
+    <Item data="{&quot;id&quot;:&quot;body&quot;,&quot;type&quot;:&quot;UNKNOWN&quot;,&quot;normalizedType&quot;:&quot;UNKNOWN&quot;,&quot;anchorIds&quot;:[&quot;in&quot;,&quot;out&quot;],&quot;segmentIds&quot;:[&quot;axis&quot;],&quot;bore&quot;:100,&quot;rawAttributes&quot;:{&quot;SOURCE&quot;:&quot;cii-to-uxml&quot;,&quot;CII-ELEMENT-TYPE&quot;:&quot;RIGID&quot;,&quot;CII-RIGID-TYPE&quot;:0,&quot;CII-RIGID-WEIGHT-N&quot;:130,&quot;WEIGHT&quot;:13.256311,&quot;LENGTH&quot;:86,&quot;FLUID-DENSITY-KG-M3&quot;:0},&quot;derived&quot;:{&quot;engineeringGeometry&quot;:{&quot;odMm&quot;:114.3,&quot;wallThicknessMm&quot;:6.0198}}}" />
+  </Components>
+  <Anchors>
+    <Item data="{&quot;id&quot;:&quot;root&quot;,&quot;componentId&quot;:&quot;pipe&quot;,&quot;point&quot;:{&quot;x&quot;:0,&quot;y&quot;:0,&quot;z&quot;:0},&quot;restraint&quot;:&quot;ANCHOR&quot;}" />
+    <Item data="{&quot;id&quot;:&quot;in&quot;,&quot;componentId&quot;:&quot;body&quot;,&quot;point&quot;:{&quot;x&quot;:1000,&quot;y&quot;:0,&quot;z&quot;:0}}" />
+    <Item data="{&quot;id&quot;:&quot;out&quot;,&quot;componentId&quot;:&quot;body&quot;,&quot;point&quot;:{&quot;x&quot;:1086,&quot;y&quot;:0,&quot;z&quot;:0}}" />
+  </Anchors>
+  <Ports />
+  <Segments>
+    <Item data="{&quot;id&quot;:&quot;run&quot;,&quot;type&quot;:&quot;PIPE_AXIS&quot;,&quot;componentId&quot;:&quot;pipe&quot;,&quot;startAnchorId&quot;:&quot;root&quot;,&quot;endAnchorId&quot;:&quot;in&quot;}" />
+    <Item data="{&quot;id&quot;:&quot;axis&quot;,&quot;type&quot;:&quot;RIGID_AXIS&quot;,&quot;componentId&quot;:&quot;body&quot;,&quot;startAnchorId&quot;:&quot;in&quot;,&quot;endAnchorId&quot;:&quot;out&quot;}" />
+  </Segments>
+  <Supports />
+  <TopologyHints />
+  <RayEvidence />
+  <LossContract />
+  <Diagnostics />
+</UXML>

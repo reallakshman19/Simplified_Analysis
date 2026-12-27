@@ -16,6 +16,7 @@ export function authoredMechanicsHolds(state){
   if(upstream&&upstream.scope!==archive.scope)holds.push('Source analysis scope differs from retained editable source. Review and resend.');
   if(state.sourceCustodyWitness&&state.sourceCustodyWitness.scope!==archive.scope)holds.push('Source custody scope differs from retained editable source. Review and resend.');
   const document=archive.document;
+  if(document.sourceModel.legacyCiiUnrepresented?.length)holds.push('Unrepresented legacy CII rigid bodies require explicit source review.');
   if(document.sourceModel.format==='staged')holds.push('Staged source requires reviewed conversion before solving.');
   if(document.sourceModel.coordinateReconciliation||document.sourceModel.bendRoundings)holds.push('Source coordinate or bend reconciliation requires review before solving.');
   const frame=document.projectFrame?.upAxis??state.verticalAxis;
