@@ -1,3 +1,4 @@
+import {multiSupportHold} from './commands/authoredSupport.js';
 import {SupportPlacementPanel} from './SupportPlacementPanel.jsx';
 import {useAppStore} from '../store/appStore.js';
 import {SupportPortAttachment} from './SupportPortAttachment.jsx';
@@ -36,7 +37,10 @@ export const NodeEditorPanel = () => {
 
   const node = nodes[selectedNodeId];
 
-  const connCount = connectionIndex(segments).byNode.get(selectedNodeId)?.length??0;
+  const incident=connectionIndex(segments).byNode.get(selectedNodeId)??[];
+  const connCount=incident.length,review=node.meta?.authoredSupport;
+  const liveHold=review?.law?.version===2?multiSupportHold(selectedNodeId,node,nodes,segments,projectUp,incident):null;
+  const source=node.meta?.sourceSupportRecords?.length||node.meta?.sourceSupportEvidence?.length||node.meta?.uxmlSupportRecords?.length;
 
   const handleTypeChange = (e) => {
     updateNode(selectedNodeId, { type: e.target.value });
@@ -88,6 +92,7 @@ export const NodeEditorPanel = () => {
           <select
             data-testid="sketcher-node-type"
             value={node.type}
+            disabled={!!review}
             onChange={handleTypeChange}
             className="ws-select w-full"
           >
@@ -95,6 +100,7 @@ export const NodeEditorPanel = () => {
             <option value="anchor">Anchor Node</option>
             <option value="support">Resting Support (+Z)</option>
             <option value="guide">Directional Guide</option>
+            {review&&node.type==='spring'&&<option value="spring">Spring (reviewed)</option>}
             <option value="fitting">Fitting (legacy)</option>
             <option value="elbow">Elbow (needs 2 pipes)</option>
             <option value="tee">Tee (needs 3 pipes)</option>
@@ -126,7 +132,8 @@ export const NodeEditorPanel = () => {
         {!!node.meta?.uxmlSupportRecords?.length&&<details className="border border-slate-700 rounded p-2"><summary>UXML source restraints: {uxmlSourceKinds(node.meta.uxmlSupportRecords).join(' / ')||'Unclassified'}</summary>{node.meta.uxmlSupportRecords.map(record=><div key={record.componentId}><div>{record.name}</div><pre className="whitespace-pre-wrap text-xs">{JSON.stringify(record.invalid?record.attributes['ENGINEERING-RESTRAINTS']:record.rows,null,2)}</pre></div>)}</details>}
         {!!node.meta?.sourceSupportEvidence?.length&&<details className="border border-slate-700 rounded p-2"><summary className="cursor-pointer font-semibold">Source support orientation ({node.meta.sourceSupportEvidence.length})</summary>{node.meta.sourceSupportAttachment&&<div className="text-sky-300">Attachment: {node.meta.sourceSupportAttachment.status}{node.meta.sourceSupportAttachment.sourceSegmentId?' · '+node.meta.sourceSupportAttachment.sourceSegmentId:''}</div>}{node.meta.sourceSupportAttachment?.nearestSameBranchPipe&&<div className="text-amber-200">Nearest same-branch pipe (diagnostic only): {node.meta.sourceSupportAttachment.nearestSameBranchPipe.segmentId} · {node.meta.sourceSupportAttachment.nearestSameBranchPipe.distanceMm.toFixed(3)} mm. Not connected.</div>}<p className="text-amber-200">Source axes are not assigned restraints. Review the actual support function before defining solver constraints.</p>{node.meta.sourceSupportEvidence.map(e=><div key={e.recordId} className="mt-1 border-t border-slate-700 pt-1"><div>{e.recordId} · {e.classification?stagedSupportName(e.classification.kind):e.kind??'Unclassified'}</div><div>{e.orientation??'No orientation'}</div>{e.classification&&<div>Recognition: {e.classification.basis==='CONFLICT'?'conflicting source evidence':e.classification.evidence.map(({field,value})=>field+': '+value).join(' · ')||'no supported source evidence'}</div>}{e.tag&&<div>Tag: {e.tag}</div>}{e.sourceType&&<div>Source type: {e.sourceType}</div>}{e.mapperKind&&<div>Mapper kind: {e.mapperKind}</div>}{e.sourceFunction&&<div>Source function: {e.sourceFunction}</div>}{e.sourceSpecification&&<div>Source specification: {e.sourceSpecification}</div>}{e.frame?['x','y','z'].map(k=><div key={k}>{k.toUpperCase()}: {e.frame[k].map(v=>v.toFixed(5)).join(', ')}</div>):<div>Orientation not resolved</div>}{e.nodeType!=null&&<div>Raw node type {e.nodeType}; gap {e.gap}; stiffness {e.stiffness}; friction {e.friction}</div>}</div>)}</details>}
         {!!node.meta?.sourceSupportRecords?.length&&!connCount&&<><SourceSupportAttachmentPanel key={selectedNodeId} nodeId={selectedNodeId} nodes={nodes} segments={segments}/><SupportPortAttachment key={'port-'+selectedNodeId} nodeId={selectedNodeId} nodes={nodes} segments={segments}/></>}
-        {node.meta?.authoredSupport?<div data-testid="authored-support-receipt" className="rounded border border-sky-700 p-2"><strong>{node.meta.authoredSupport.law.tag} · {node.meta.authoredSupport.status}</strong><pre className="whitespace-pre-wrap">{JSON.stringify(node.meta.authoredSupport.law,null,2)}</pre><p>{node.meta.authoredSupport.reason}</p><p>Undo placement to replace its reviewed law. Legacy controls cannot silently change it.</p></div>:null}
+        {source&&<div data-testid="sk14-source-working-review" className="border border-amber-700 rounded p-2"><strong>Source / working support review</strong><div>Source record owner: {selectedNodeId} · {node.meta?.sourceSupportRecords?.join(', ')||node.meta?.sourceSupportEvidence?.map(x=>x.recordId).join(', ')||node.meta?.uxmlSupportRecords?.map(x=>x.componentId).join(', ')}</div><div>Live pipe members: {incident.map(s=>s.id).join(', ')||'Unattached'}</div><div>Working type: {supportType} · Explicit restraint: {JSON.stringify(node.restraint??{})}</div><p>Source evidence is read-only; review through source-support mapping. Authored rows do not overwrite source restraint records.</p></div>}
+        {review?<div data-testid="authored-support-receipt" className="rounded border border-sky-700 p-2"><strong>{review.law.tag} · {liveHold?'HOLD':review.status}</strong><div data-testid="sk14-support-owner">Owner {selectedNodeId} · XYZ {node.pos.join(' / ')} mm · live members {incident.map(s=>s.id).join(', ')}</div>{review.station&&<div>Reviewed station: {review.station.position?.join(' / ')} mm{review.station.fromStart_mm!=null?' · from start '+review.station.fromStart_mm+' mm':''}</div>}<pre className="whitespace-pre-wrap">{JSON.stringify(review.law,null,2)}</pre><p>{liveHold||review.reason}</p><p>Legacy controls cannot silently change reviewed laws. Revise via atomic review.</p>{!source&&<details><summary>Revise reviewed support rows</summary><SupportPlacementPanel key={selectedNodeId+':'+JSON.stringify(review.law)} target={{nodeId:selectedNodeId,replaceReviewed:true}} initialReview={review}/></details>}</div>:null}
         {!node.meta?.authoredSupport&&node.type==='free'&&connCount>0&&<details><summary>Place reviewed directional support</summary><SupportPlacementPanel key={selectedNodeId} target={{nodeId:selectedNodeId}}/></details>}
         {!node.meta?.authoredSupport&&['support', 'anchor', 'rest', 'guide', 'free'].includes(String(node.type || '').toLowerCase()) && (
           <div
