@@ -95,12 +95,12 @@ test('MC03: actual ASIM import edit analysis save reopen',async({page},testInfo)
  await expect(checker).toBeVisible();
  const workspace=await page.getByTestId('3d-calc-workspace').boundingBox();
  const originalWindow=await checker.boundingBox();
- const resize=checker.getByTestId('3d-calc-error-check-resize');
+ const resize=checker.getByRole('button',{name:'Resize Engineering Error Check',exact:true});
  await dragFrom(page,resize,-100,-90);
  const resizedWindow=await checker.boundingBox();
  expect(resizedWindow.width).toBeLessThan(originalWindow.width-45);
  expect(resizedWindow.height).toBeLessThan(originalWindow.height-40);
- const move=checker.getByTestId('3d-calc-error-check-drag');
+ const move=checker.getByRole('button',{name:'Move Engineering Error Check',exact:true});
  const dx=resizedWindow.x-workspace.x>140?-120:120;
  const dy=resizedWindow.y-workspace.y>105?-80:80;
  await dragFrom(page,move,dx,dy);
@@ -170,7 +170,7 @@ test('MC03: actual ASIM import edit analysis save reopen',async({page},testInfo)
  await page.mouse.move(canvasBounds.x+canvasBounds.width*0.3,canvasBounds.y+canvasBounds.height*0.3);
  await page.mouse.down();
  await page.mouse.move(canvasBounds.x+canvasBounds.width*0.7,canvasBounds.y+canvasBounds.height*0.7,{steps:4});
- const marquee=page.getByTestId('3d-calc-marquee-overlay');
+ const marquee=viewport.getByTestId('3d-calc-box-overlay');
  await expect(marquee).toBeVisible();
  await page.mouse.up();
  await expect(marquee).toBeHidden();

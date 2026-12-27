@@ -1,5 +1,6 @@
 import {test,expect} from '@playwright/test';
 import path from 'node:path';
+import {copyFile} from 'node:fs/promises';
 import {openApp,openSketcher,open3DAnalysis} from './helpers/appNavigation.js';
 
 const asim = path.resolve('benchmarks/ATTRIBUTE-AML_ASIM-1835_managed_stage_enriched_stage.json');
@@ -23,7 +24,7 @@ test('reads ASIM staged JSON in Sketcher and passes support recognition to 3D Ca
   await page.getByTestId('sketcher-push-to-3d-simplified').click();
   await checkBrowser(page);
 });
-test('opens staged JSON in 3D Calc and preserves recognition after native save and reopen',async({page})=>{
+test('opens staged JSON in 3D Calc and preserves recognition after native save and reopen',async({page},testInfo)=>{
   test.setTimeout(150000);
   await openApp(page);await open3DAnalysis(page);
   const input=page.getByTestId('3d-simplified-open-project-input');
@@ -34,7 +35,10 @@ test('opens staged JSON in 3D Calc and preserves recognition after native save a
   await page.getByTestId('3d-simplified-save-project').click();
   const saved=await save;
   const location=await saved.path();
-  await input.setInputFiles({name:'reopened-asim.json',mimeType:'application/json',buffer:await (await import('node:fs/promises')).readFile(location)});
+  // Preserve the actual downloaded bytes without Playwright's 50 MB Buffer limit.
+  const reopened=testInfo.outputPath('reopened-asim.json');
+  await copyFile(location,reopened);
+  await input.setInputFiles(reopened);
   await expect(page.getByText('Opened reopened-asim.json.',{exact:false})).toBeVisible({timeout:90000});
   await page.getByRole('searchbox',{name:'Search model'}).clear();
   await checkBrowser(page);
