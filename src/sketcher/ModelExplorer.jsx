@@ -1,3 +1,4 @@
+import {TopoFixInventory} from "./TopoFixInventory.jsx";
 import {SourceReferenceReview} from './SourceReferenceReview.jsx';
 import React,{useMemo,useState} from 'react';
 import {useSketchStore} from './SketcherStore';
@@ -13,6 +14,7 @@ export function ModelExplorer({scope,onSelect,onIsolate,onShowAll}){
   return <section className="h-full flex flex-col min-h-0 gap-2 p-2 text-xs text-slate-200" aria-label="Model explorer">
     <div className="font-semibold text-sm">Model explorer</div>
     <div data-testid="sketcher-branch-count">{index.size} {[...index.keys()].every(k=>k.startsWith("line:"))&&index.size?"lines":"source branches"} · {segments.length} segments</div>
+    <TopoFixInventory/>
     <SourceSupportReview/>
     <SourceReferenceReview/>
     <input aria-label="Search branches" className="ws-input w-full" placeholder="Branch ID or name" value={query} onChange={e=>{setQuery(e.target.value);setPage(0);}}/>
