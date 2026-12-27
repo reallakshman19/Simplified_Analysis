@@ -1,0 +1,1061 @@
+[
+  {
+    "a": 0,
+    "status": "CALCULATED",
+    "results": {
+      "N1": {
+        "pointMm": [
+          0,
+          0,
+          0
+        ],
+        "displacement": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "reaction": [
+          0,
+          0,
+          595.4716757960049,
+          0,
+          -476377.340636804,
+          0
+        ],
+        "fixed": [
+          "x",
+          "y",
+          "z",
+          "rx",
+          "ry",
+          "rz"
+        ],
+        "auxiliarySupport": null,
+        "springs": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "contacts": []
+      },
+      "N2": {
+        "pointMm": [
+          2000,
+          0,
+          0
+        ],
+        "displacement": [
+          0,
+          0,
+          -0.5185088478201877,
+          0,
+          0.00012962721195504696,
+          0
+        ],
+        "reaction": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "fixed": [],
+        "auxiliarySupport": null,
+        "springs": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "contacts": []
+      },
+      "N3": {
+        "pointMm": [
+          4000,
+          0,
+          0
+        ],
+        "displacement": [
+          0,
+          0,
+          0,
+          0,
+          -0.0005185088478201879,
+          0
+        ],
+        "reaction": [
+          0,
+          0,
+          357.28300547760284,
+          0,
+          0,
+          0
+        ],
+        "fixed": [],
+        "auxiliarySupport": null,
+        "springs": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "contacts": [
+          {
+            "id": "N3:Z:-1",
+            "nodeId": "N3",
+            "normal": [
+              0,
+              0,
+              1
+            ],
+            "referenceDisplacementMm": [
+              0,
+              0,
+              0
+            ],
+            "mode": "NORMAL",
+            "active": true,
+            "normalReactionN": 357.28300547760284,
+            "clearanceMm": 0,
+            "frictionN": [
+              0,
+              0
+            ],
+            "slipGlobalMm": [
+              0,
+              0,
+              0
+            ],
+            "frictionGlobalN": [
+              0,
+              0,
+              0
+            ],
+            "frictionLimitN": 0,
+            "slipMm": [
+              0,
+              0
+            ],
+            "normalStiffnessNPerMm": null,
+            "normalSpringEnergyNmm": 0
+          },
+          {
+            "id": "N3:Y:-1",
+            "nodeId": "N3",
+            "normal": [
+              0,
+              1,
+              0
+            ],
+            "referenceDisplacementMm": [
+              0,
+              0,
+              0
+            ],
+            "mode": "OPEN",
+            "active": false,
+            "normalReactionN": 0,
+            "clearanceMm": 3,
+            "frictionN": [
+              0,
+              0
+            ],
+            "slipGlobalMm": [
+              0,
+              0,
+              0
+            ],
+            "frictionGlobalN": [
+              0,
+              0,
+              0
+            ],
+            "frictionLimitN": 0,
+            "slipMm": [
+              0,
+              0
+            ],
+            "normalStiffnessNPerMm": null,
+            "normalSpringEnergyNmm": 0
+          },
+          {
+            "id": "N3:Y:1",
+            "nodeId": "N3",
+            "normal": [
+              0,
+              -1,
+              0
+            ],
+            "referenceDisplacementMm": [
+              0,
+              0,
+              0
+            ],
+            "mode": "OPEN",
+            "active": false,
+            "normalReactionN": 0,
+            "clearanceMm": 3,
+            "frictionN": [
+              0,
+              0
+            ],
+            "slipGlobalMm": [
+              0,
+              0,
+              0
+            ],
+            "frictionGlobalN": [
+              0,
+              0,
+              0
+            ],
+            "frictionLimitN": 0,
+            "slipMm": [
+              0,
+              0
+            ],
+            "normalStiffnessNPerMm": null,
+            "normalSpringEnergyNmm": 0
+          }
+        ]
+      }
+    },
+    "states": [
+      {
+        "id": "N3:Z:-1",
+        "nodeId": "N3",
+        "normal": [
+          0,
+          0,
+          1
+        ],
+        "referenceDisplacementMm": [
+          0,
+          0,
+          0
+        ],
+        "mode": "NORMAL",
+        "active": true,
+        "normalReactionN": 357.28300547760284,
+        "clearanceMm": 0,
+        "frictionN": [
+          0,
+          0
+        ],
+        "slipGlobalMm": [
+          0,
+          0,
+          0
+        ],
+        "frictionGlobalN": [
+          0,
+          0,
+          0
+        ],
+        "frictionLimitN": 0,
+        "slipMm": [
+          0,
+          0
+        ],
+        "normalStiffnessNPerMm": null,
+        "normalSpringEnergyNmm": 0
+      },
+      {
+        "id": "N3:Y:-1",
+        "nodeId": "N3",
+        "normal": [
+          0,
+          1,
+          0
+        ],
+        "referenceDisplacementMm": [
+          0,
+          0,
+          0
+        ],
+        "mode": "OPEN",
+        "active": false,
+        "normalReactionN": 0,
+        "clearanceMm": 3,
+        "frictionN": [
+          0,
+          0
+        ],
+        "slipGlobalMm": [
+          0,
+          0,
+          0
+        ],
+        "frictionGlobalN": [
+          0,
+          0,
+          0
+        ],
+        "frictionLimitN": 0,
+        "slipMm": [
+          0,
+          0
+        ],
+        "normalStiffnessNPerMm": null,
+        "normalSpringEnergyNmm": 0
+      },
+      {
+        "id": "N3:Y:1",
+        "nodeId": "N3",
+        "normal": [
+          0,
+          -1,
+          0
+        ],
+        "referenceDisplacementMm": [
+          0,
+          0,
+          0
+        ],
+        "mode": "OPEN",
+        "active": false,
+        "normalReactionN": 0,
+        "clearanceMm": 3,
+        "frictionN": [
+          0,
+          0
+        ],
+        "slipGlobalMm": [
+          0,
+          0,
+          0
+        ],
+        "frictionGlobalN": [
+          0,
+          0,
+          0
+        ],
+        "frictionLimitN": 0,
+        "slipMm": [
+          0,
+          0
+        ],
+        "normalStiffnessNPerMm": null,
+        "normalSpringEnergyNmm": 0
+      }
+    ],
+    "modulus": 203452.12050263502
+  },
+  {
+    "a": -9.80665,
+    "status": "CALCULATED",
+    "results": {
+      "N1": {
+        "pointMm": [
+          0,
+          0,
+          0
+        ],
+        "displacement": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "reaction": [
+          0,
+          681.6040067532342,
+          595.4716757960049,
+          0,
+          -476377.340636804,
+          820906.6644657229
+        ],
+        "fixed": [
+          "x",
+          "y",
+          "z",
+          "rx",
+          "ry",
+          "rz"
+        ],
+        "auxiliarySupport": null,
+        "springs": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "contacts": []
+      },
+      "N2": {
+        "pointMm": [
+          2000,
+          0,
+          0
+        ],
+        "displacement": [
+          0,
+          -1.4560088478201867,
+          -0.5185088478201877,
+          0,
+          0.00012962721195504696,
+          -0.0009733772119550466
+        ],
+        "reaction": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "fixed": [],
+        "auxiliarySupport": null,
+        "springs": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "contacts": []
+      },
+      "N3": {
+        "pointMm": [
+          4000,
+          0,
+          0
+        ],
+        "displacement": [
+          0,
+          -3,
+          0,
+          0,
+          -0.0005185088478201879,
+          -0.0006064911521798138
+        ],
+        "reaction": [
+          0,
+          271.15067452037346,
+          357.28300547760284,
+          0,
+          0,
+          0
+        ],
+        "fixed": [],
+        "auxiliarySupport": null,
+        "springs": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "contacts": [
+          {
+            "id": "N3:Z:-1",
+            "nodeId": "N3",
+            "normal": [
+              0,
+              0,
+              1
+            ],
+            "referenceDisplacementMm": [
+              0,
+              0,
+              0
+            ],
+            "mode": "NORMAL",
+            "active": true,
+            "normalReactionN": 357.28300547760284,
+            "clearanceMm": 0,
+            "frictionN": [
+              0,
+              0
+            ],
+            "slipGlobalMm": [
+              0,
+              -3,
+              0
+            ],
+            "frictionGlobalN": [
+              0,
+              0,
+              0
+            ],
+            "frictionLimitN": 0,
+            "slipMm": [
+              0,
+              -3
+            ],
+            "normalStiffnessNPerMm": null,
+            "normalSpringEnergyNmm": 0
+          },
+          {
+            "id": "N3:Y:-1",
+            "nodeId": "N3",
+            "normal": [
+              0,
+              1,
+              0
+            ],
+            "referenceDisplacementMm": [
+              0,
+              0,
+              0
+            ],
+            "mode": "NORMAL",
+            "active": true,
+            "normalReactionN": 271.15067452037346,
+            "clearanceMm": 0,
+            "frictionN": [
+              0,
+              0
+            ],
+            "slipGlobalMm": [
+              0,
+              0,
+              0
+            ],
+            "frictionGlobalN": [
+              0,
+              0,
+              0
+            ],
+            "frictionLimitN": 0,
+            "slipMm": [
+              0,
+              0
+            ],
+            "normalStiffnessNPerMm": null,
+            "normalSpringEnergyNmm": 0
+          },
+          {
+            "id": "N3:Y:1",
+            "nodeId": "N3",
+            "normal": [
+              0,
+              -1,
+              0
+            ],
+            "referenceDisplacementMm": [
+              0,
+              0,
+              0
+            ],
+            "mode": "OPEN",
+            "active": false,
+            "normalReactionN": 0,
+            "clearanceMm": 6,
+            "frictionN": [
+              0,
+              0
+            ],
+            "slipGlobalMm": [
+              0,
+              0,
+              0
+            ],
+            "frictionGlobalN": [
+              0,
+              0,
+              0
+            ],
+            "frictionLimitN": 0,
+            "slipMm": [
+              0,
+              0
+            ],
+            "normalStiffnessNPerMm": null,
+            "normalSpringEnergyNmm": 0
+          }
+        ]
+      }
+    },
+    "states": [
+      {
+        "id": "N3:Z:-1",
+        "nodeId": "N3",
+        "normal": [
+          0,
+          0,
+          1
+        ],
+        "referenceDisplacementMm": [
+          0,
+          0,
+          0
+        ],
+        "mode": "NORMAL",
+        "active": true,
+        "normalReactionN": 357.28300547760284,
+        "clearanceMm": 0,
+        "frictionN": [
+          0,
+          0
+        ],
+        "slipGlobalMm": [
+          0,
+          -3,
+          0
+        ],
+        "frictionGlobalN": [
+          0,
+          0,
+          0
+        ],
+        "frictionLimitN": 0,
+        "slipMm": [
+          0,
+          -3
+        ],
+        "normalStiffnessNPerMm": null,
+        "normalSpringEnergyNmm": 0
+      },
+      {
+        "id": "N3:Y:-1",
+        "nodeId": "N3",
+        "normal": [
+          0,
+          1,
+          0
+        ],
+        "referenceDisplacementMm": [
+          0,
+          0,
+          0
+        ],
+        "mode": "NORMAL",
+        "active": true,
+        "normalReactionN": 271.15067452037346,
+        "clearanceMm": 0,
+        "frictionN": [
+          0,
+          0
+        ],
+        "slipGlobalMm": [
+          0,
+          0,
+          0
+        ],
+        "frictionGlobalN": [
+          0,
+          0,
+          0
+        ],
+        "frictionLimitN": 0,
+        "slipMm": [
+          0,
+          0
+        ],
+        "normalStiffnessNPerMm": null,
+        "normalSpringEnergyNmm": 0
+      },
+      {
+        "id": "N3:Y:1",
+        "nodeId": "N3",
+        "normal": [
+          0,
+          -1,
+          0
+        ],
+        "referenceDisplacementMm": [
+          0,
+          0,
+          0
+        ],
+        "mode": "OPEN",
+        "active": false,
+        "normalReactionN": 0,
+        "clearanceMm": 6,
+        "frictionN": [
+          0,
+          0
+        ],
+        "slipGlobalMm": [
+          0,
+          0,
+          0
+        ],
+        "frictionGlobalN": [
+          0,
+          0,
+          0
+        ],
+        "frictionLimitN": 0,
+        "slipMm": [
+          0,
+          0
+        ],
+        "normalStiffnessNPerMm": null,
+        "normalSpringEnergyNmm": 0
+      }
+    ],
+    "modulus": 203452.12050263502
+  },
+  {
+    "a": 9.80665,
+    "status": "CALCULATED",
+    "results": {
+      "N1": {
+        "pointMm": [
+          0,
+          0,
+          0
+        ],
+        "displacement": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "reaction": [
+          0,
+          -681.6040067532342,
+          595.4716757960049,
+          0,
+          -476377.340636804,
+          -820906.6644657229
+        ],
+        "fixed": [
+          "x",
+          "y",
+          "z",
+          "rx",
+          "ry",
+          "rz"
+        ],
+        "auxiliarySupport": null,
+        "springs": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "contacts": []
+      },
+      "N2": {
+        "pointMm": [
+          2000,
+          0,
+          0
+        ],
+        "displacement": [
+          0,
+          1.4560088478201867,
+          -0.5185088478201877,
+          0,
+          0.00012962721195504696,
+          0.0009733772119550466
+        ],
+        "reaction": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "fixed": [],
+        "auxiliarySupport": null,
+        "springs": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "contacts": []
+      },
+      "N3": {
+        "pointMm": [
+          4000,
+          0,
+          0
+        ],
+        "displacement": [
+          0,
+          3,
+          0,
+          0,
+          -0.0005185088478201879,
+          0.0006064911521798138
+        ],
+        "reaction": [
+          0,
+          -271.15067452037346,
+          357.28300547760284,
+          0,
+          0,
+          0
+        ],
+        "fixed": [],
+        "auxiliarySupport": null,
+        "springs": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "contacts": [
+          {
+            "id": "N3:Z:-1",
+            "nodeId": "N3",
+            "normal": [
+              0,
+              0,
+              1
+            ],
+            "referenceDisplacementMm": [
+              0,
+              0,
+              0
+            ],
+            "mode": "NORMAL",
+            "active": true,
+            "normalReactionN": 357.28300547760284,
+            "clearanceMm": 0,
+            "frictionN": [
+              0,
+              0
+            ],
+            "slipGlobalMm": [
+              0,
+              3,
+              0
+            ],
+            "frictionGlobalN": [
+              0,
+              0,
+              0
+            ],
+            "frictionLimitN": 0,
+            "slipMm": [
+              0,
+              3
+            ],
+            "normalStiffnessNPerMm": null,
+            "normalSpringEnergyNmm": 0
+          },
+          {
+            "id": "N3:Y:-1",
+            "nodeId": "N3",
+            "normal": [
+              0,
+              1,
+              0
+            ],
+            "referenceDisplacementMm": [
+              0,
+              0,
+              0
+            ],
+            "mode": "OPEN",
+            "active": false,
+            "normalReactionN": 0,
+            "clearanceMm": 6,
+            "frictionN": [
+              0,
+              0
+            ],
+            "slipGlobalMm": [
+              0,
+              0,
+              0
+            ],
+            "frictionGlobalN": [
+              0,
+              0,
+              0
+            ],
+            "frictionLimitN": 0,
+            "slipMm": [
+              0,
+              0
+            ],
+            "normalStiffnessNPerMm": null,
+            "normalSpringEnergyNmm": 0
+          },
+          {
+            "id": "N3:Y:1",
+            "nodeId": "N3",
+            "normal": [
+              0,
+              -1,
+              0
+            ],
+            "referenceDisplacementMm": [
+              0,
+              0,
+              0
+            ],
+            "mode": "NORMAL",
+            "active": true,
+            "normalReactionN": 271.15067452037346,
+            "clearanceMm": 0,
+            "frictionN": [
+              0,
+              0
+            ],
+            "slipGlobalMm": [
+              0,
+              0,
+              0
+            ],
+            "frictionGlobalN": [
+              0,
+              0,
+              0
+            ],
+            "frictionLimitN": 0,
+            "slipMm": [
+              0,
+              0
+            ],
+            "normalStiffnessNPerMm": null,
+            "normalSpringEnergyNmm": 0
+          }
+        ]
+      }
+    },
+    "states": [
+      {
+        "id": "N3:Z:-1",
+        "nodeId": "N3",
+        "normal": [
+          0,
+          0,
+          1
+        ],
+        "referenceDisplacementMm": [
+          0,
+          0,
+          0
+        ],
+        "mode": "NORMAL",
+        "active": true,
+        "normalReactionN": 357.28300547760284,
+        "clearanceMm": 0,
+        "frictionN": [
+          0,
+          0
+        ],
+        "slipGlobalMm": [
+          0,
+          3,
+          0
+        ],
+        "frictionGlobalN": [
+          0,
+          0,
+          0
+        ],
+        "frictionLimitN": 0,
+        "slipMm": [
+          0,
+          3
+        ],
+        "normalStiffnessNPerMm": null,
+        "normalSpringEnergyNmm": 0
+      },
+      {
+        "id": "N3:Y:-1",
+        "nodeId": "N3",
+        "normal": [
+          0,
+          1,
+          0
+        ],
+        "referenceDisplacementMm": [
+          0,
+          0,
+          0
+        ],
+        "mode": "OPEN",
+        "active": false,
+        "normalReactionN": 0,
+        "clearanceMm": 6,
+        "frictionN": [
+          0,
+          0
+        ],
+        "slipGlobalMm": [
+          0,
+          0,
+          0
+        ],
+        "frictionGlobalN": [
+          0,
+          0,
+          0
+        ],
+        "frictionLimitN": 0,
+        "slipMm": [
+          0,
+          0
+        ],
+        "normalStiffnessNPerMm": null,
+        "normalSpringEnergyNmm": 0
+      },
+      {
+        "id": "N3:Y:1",
+        "nodeId": "N3",
+        "normal": [
+          0,
+          -1,
+          0
+        ],
+        "referenceDisplacementMm": [
+          0,
+          0,
+          0
+        ],
+        "mode": "NORMAL",
+        "active": true,
+        "normalReactionN": 271.15067452037346,
+        "clearanceMm": 0,
+        "frictionN": [
+          0,
+          0
+        ],
+        "slipGlobalMm": [
+          0,
+          0,
+          0
+        ],
+        "frictionGlobalN": [
+          0,
+          0,
+          0
+        ],
+        "frictionLimitN": 0,
+        "slipMm": [
+          0,
+          0
+        ],
+        "normalStiffnessNPerMm": null,
+        "normalSpringEnergyNmm": 0
+      }
+    ],
+    "modulus": 203452.12050263502
+  }
+]
