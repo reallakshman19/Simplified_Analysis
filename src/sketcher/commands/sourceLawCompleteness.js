@@ -5,6 +5,7 @@
 import {DOF_KEYS,resolveRestraint,supportKind,pipeAxesAt,incidentSupportSpans} from '../../3d-analysis/model/supportPresets.js';
 import {directionsHeld} from '../../vendors/uxml-axes/uxml-axes.mjs';
 import {mapPoint,sourceOrientation} from '../../core/geometry/projectFrame.js';
+import {verifiedSpringLaw} from '../../core/geometry/adapters/uxmlPtsSpring.js';
 
 const AXES=['X','Y','Z'];
 const finite=v=>typeof v==='number'&&Number.isFinite(v);
@@ -92,7 +93,9 @@ export function sourceLawCompleteness(node,records=node.meta?.uxmlSupportRecords
      if(row&&nonempty(row.gap)&&(!finite(row.gap)||row.gap<0))reasons.push('invalid clearance');
      // Generic stiffness units are not established by the contract; a source
      // number cannot be silently treated as a hard constraint (including 0).
-     if(nonempty(row?.stiffness))reasons.push('declared finite/explicit stiffness has no verified native law');
+     const springLaw=kind==='SPRING'?verifiedSpringLaw(record,up):null;
+     if(nonempty(row?.stiffness)&&springLaw?.basis!=='PTS_ISO_GENERATED_VERTICAL_SPRING')reasons.push('declared finite/explicit stiffness has no verified native law');
+     if(springLaw&&(field(node,'spring_N_per_mm')!==springLaw.rate||field(node,'spring_preload_N')!==springLaw.preload))reasons.push('native spring rate or installed preload differs from the verified source law');
      for(const k of unsupportedFields)if(nonempty(row?.[k]))reasons.push(k+' is not represented');
      if(nonempty(row?.springRateNPerMm)&&(kind!=='SPRING'||!finite(row.springRateNPerMm)||row.springRateNPerMm<=0||field(node,'spring_N_per_mm')!==row.springRateNPerMm))reasons.push('declared spring rate differs from reviewed native rate');
      if(nonempty(row?.coldLoadN)&&(kind!=='SPRING'||!finite(row.coldLoadN)||row.coldLoadN<0||field(node,'spring_preload_N')!==row.coldLoadN))reasons.push('declared cold load differs from reviewed native preload');

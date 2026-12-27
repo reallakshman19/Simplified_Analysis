@@ -1,0 +1,130 @@
+{
+  "sourceRepo": "reallakshman19/PipingTools_Analysis",
+  "sourceCommit": "622edddc88d560f0228f4f19c3757c55ec352f67",
+  "sourceTree": "74b54e021315f6a65b61b3b6855358417e53706c",
+  "fixtureSha256": "e71c01fb9855987384ae73b7cd098ccac787af32d999b16a291b01ba03a5aec9",
+  "method": "spatial-frame-3d",
+  "status": "CALCULATED",
+  "modulusMPa": 203452.12050263502,
+  "sourceSpringRateNPerMm": 2000,
+  "sourceLaw": "Generated PTS spring uses displacement relative to installed zero, no preload input in source support law.",
+  "nodeResults": {
+    "N1": {
+      "pointMm": [
+        0,
+        0,
+        0
+      ],
+      "displacement": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "reaction": [
+        0,
+        0,
+        316.1381989441062,
+        0,
+        -155899.05725140867,
+        0
+      ],
+      "fixed": [
+        "x",
+        "y",
+        "z",
+        "rx",
+        "ry",
+        "rz"
+      ],
+      "auxiliarySupport": null,
+      "springs": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "contacts": []
+    },
+    "N2": {
+      "pointMm": [
+        1000,
+        0,
+        0
+      ],
+      "displacement": [
+        0,
+        0,
+        -0.057444168878245744,
+        0,
+        0.00006127066009545212,
+        0
+      ],
+      "reaction": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "fixed": [],
+      "auxiliarySupport": null,
+      "springs": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "contacts": []
+    },
+    "N3": {
+      "pointMm": [
+        2000,
+        0,
+        0
+      ],
+      "displacement": [
+        0,
+        0,
+        -0.08011957084634885,
+        0,
+        -0.000004723927842761827,
+        0
+      ],
+      "reaction": [
+        0,
+        0,
+        160.2391416926977,
+        0,
+        0,
+        0
+      ],
+      "fixed": [],
+      "auxiliarySupport": null,
+      "springs": [
+        0,
+        0,
+        2000,
+        0,
+        0,
+        0
+      ],
+      "contacts": []
+    }
+  },
+  "knownMassKg": 48.576969774265834,
+  "diagnostics": [
+    "Linear elastic 3D Euler-Bernoulli members; contact/friction is quasi-static (single increment or explicitly selected load path); no piping code stress checks.",
+    "S1: Repository material transcription used only for screening; null cells and out-of-range values remain unavailable; code edition/source reconciliation outstanding.",
+    "S1: Poisson ratio 0.3 screening convention; editable in Properties.",
+    "S2: Repository material transcription used only for screening; null cells and out-of-range values remain unavailable; code edition/source reconciliation outstanding.",
+    "S2: Poisson ratio 0.3 screening convention; editable in Properties."
+  ]
+}

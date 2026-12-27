@@ -38,7 +38,10 @@ export function authoredMechanicsHolds(state){
    if((rate!=null&&(!Number.isFinite(rate)||rate<=0))||(preload!=null&&(!Number.isFinite(preload)||preload<0)))holds.push(id+': invalid installed spring input; explicit rate must be finite and positive and preload finite and nonnegative.');
   }
   // Only Sketcher handoffs have the persisted rawProperties custody marker.
-  // Direct legacy UXML import uses node.meta and retains its existing diagnostic contract.
+  // Direct legacy UXML import retains its existing contract except an
+  // explicitly declared spring must not silently become a rigid support.
+  const directSprings=(n.meta?.uxmlSupportRecords??[]).filter(r=>r.rows?.some(row=>row.kind==='SPRING'));
+  if(!n.rawProperties?.sketcherSourceMeta&&directSprings.length)for(const h of sourceMechanicsHold(n,directSprings,{verticalAxis:state.verticalAxis,nodeId:id,nodes:state.nodes,segments:state.segments}))holds.push(h);
   for(const h of sourceMechanicsHold(n,n.rawProperties?.sketcherSourceMeta?.uxmlSupportRecords??null,{verticalAxis:state.verticalAxis,nodeId:id,nodes:state.nodes,segments:state.segments}))holds.push(h);
   const review=n.rawProperties?.sketcherSourceMeta?.authoredSupport;if(!review)continue;
   if(review.law?.version===2){const reason=multiSupportHold(id,n,state.nodes,state.segments,state.verticalAxis);if(reason)holds.push(id+': '+reason);continue;}

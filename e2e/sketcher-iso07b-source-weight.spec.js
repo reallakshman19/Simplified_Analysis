@@ -137,3 +137,19 @@ for(const [type,mass,W] of [['valve',25,513.165676550113],['flange',10,397.59527
  await expect.poll(async()=> (await result())?.memberProcess?.solverKnownGravityWeight_N,{timeout:30000}).toBeCloseTo(W,5);
  const r=await result(),q=r.memberProcess.sourcePtsRigids[0];expect(q.dryMass_kg).toBe(mass);expect(q.catalogueId).toBe(type.toUpperCase()+'4-M'+mass);expect(r.code[0].excludedComponents).toContain('S2');expect(r.code[0].maxRatio).toBeNull();
 });
+
+test('original generated vertical PTS spring: source rate, unloaded installation, native signed reaction',async({page})=>{
+ test.setTimeout(120000);await page.setViewportSize({width:1440,height:900});await enableE2EMode(page);await openApp(page);await openSketcher(page);
+ const commands=page.getByRole('button',{name:'Commands',exact:true});if(await commands.getAttribute('aria-pressed')!=='true')await commands.click();
+ await page.getByTestId('sketcher-source-import').setInputFiles('tests/fixtures/uxml/source-contact-reference/pts-exact-tip-spring.uxml');
+ await expect(page.getByTestId('sketcher-view-hud')).toContainText('3 nodes / 2 segments',{timeout:60000});
+ expect(await page.evaluate(()=>{const n=window.__SIMPLIFIED_ANALYSIS_SKETCHER_STORE__.getState().nodes.U3;return [n.spring_N_per_mm,n.spring_preload_N]})).toEqual([2000,0]);
+ await page.getByTestId('sketcher-push-to-3d-simplified').click();await expect(page.getByTestId('3d-simplified-analysis-tab')).toBeVisible();
+ await expect.poll(()=>page.evaluate(()=>window.useAppStore.getState().activeReportContext?.result?.supportLoads?.loadCases?.status),{timeout:30000}).toBe('CALCULATED');
+ const install=page.getByTestId('3d-simplified-case-install');if(!await install.isVisible())await page.getByTestId('3d-simplified-params-toggle').click();
+ await page.getByTestId('3d-simplified-case-install-unit').selectOption('C');await install.fill('20');await page.getByTestId('3d-calc-source-member-process').check();await page.getByTestId('3d-calc-pts-grade-curves').check();
+ const c=()=>page.evaluate(()=>window.useAppStore.getState().activeReportContext?.result?.supportLoads?.loadCases?.cases?.find(x=>x.id==='SUS'));
+ await expect.poll(async()=>(await c())?.rows?.find(x=>x.nodeId==='U3')?.F_N?.Z,{timeout:30000}).toBeCloseTo(160.2391416926977,5);
+ const r=await c(),tip=r.rows.find(x=>x.nodeId==='U3'),anchor=r.rows.find(x=>x.nodeId==='U1');
+ expect(tip.move_mm.Z).toBeCloseTo(-.08011957084634885,7);expect(anchor.F_N.Z).toBeCloseTo(316.1381989441062,5);expect(anchor.M_Nm.Y).toBeCloseTo(-155.89905725140867,5);
+});

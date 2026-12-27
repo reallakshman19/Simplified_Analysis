@@ -19,6 +19,7 @@ import { fromUxmlXml } from '../../pcd/pcdApi.js';
 import { resolvePipeDimensions, npsToDn } from '../pipeSchedules.js';
 import { readUxmlSupportEvidence } from './uxmlSupportEvidence.js';
 import { uxmlSupport } from './uxmlSupports.js';
+import {bindPtsGeneratedSpring,verifiedSpringLaw} from './uxmlPtsSpring.js';
 import { readUxmlAxes } from './uxmlAxes.js';
 import {uxmlProcessProperties,sourcePtsElbowIssue} from './uxmlProcess.js';
 import {bindOriginalPtsRigids} from './uxmlPtsRigid.js';
@@ -406,6 +407,7 @@ export function uxmlToCanonical(text, { verticalAxis = 'Z', graph: parsedGraph }
   // 3. Supports on the nodes they cut.
   const supportExtras = {};
   const sourceRestraints = [];
+  let springIndices;
   const v = String(verticalAxis).toLowerCase();
   const nodeOf = (s) => explicitTopology?explicitNodes.get(s.sourceAt):nodes.find((x) => dist(x.p, s.at) <= TOL_MM);
   // Only one support is kept at a point; the others there may hold the weight a guide does not.
@@ -444,7 +446,17 @@ export function uxmlToCanonical(text, { verticalAxis = 'Z', graph: parsedGraph }
     if (m.levelGap) notes.levelGaps.push(name);
     const oneWay = evidence.contract ? evidence.rows.filter((r) => r.kind === 'RESTRAINT' && (r.unilateral || r.direction === 'CUSTOM')).map((r) => r.direction) : [];
     if (m.kind && oneWay.length) notes.text.push(`Support ${name}: its ${oneWay.join(', ')} hold is not assigned in 3D Calc (one-way or at an angle).`);
-    if (m.note) notes.text.push(!m.kind && evidence.rows.length && m.sketcherType === 'free' ? `Support ${name}: ${evidence.rows.length} source restraint row(s) retained; no solver restraint assigned from those rows.` : m.note);
+    // An explicitly hosted single spring only. No generic stiffness or
+    // unreviewed preload is silently converted to a native fixed support.
+    const exactSpringHost=m.kind==='SPRING'&&supportsAt.get(n)?.length===1&&
+      Boolean(own?.EP1&&own?.EP2&&onPiece(s.at,own.EP1,own.EP2)!==null);
+    if(exactSpringHost){
+      springIndices??={anchors:new Map(graph.anchors.map(a=>[a.id,a])),segments:new Map(graph.segments.map(s=>[s.id,s]))};
+      bindPtsGeneratedSpring(graph,s.c,record,evidence,true,springIndices);
+    }
+    const springLaw=exactSpringHost?verifiedSpringLaw(evidence,v.toUpperCase()):null;
+    const springFields=springLaw?{spring_N_per_mm:springLaw.rate,spring_preload_N:springLaw.preload}:{};
+    if (m.note&&!springLaw) notes.text.push(!m.kind && evidence.rows.length && m.sketcherType === 'free' ? `Support ${name}: ${evidence.rows.length} source restraint row(s) retained; no solver restraint assigned from those rows.` : m.note);
     // A uniquely declared original one-way global vertical rest can carry an
     // explicit friction coefficient. Positive friction requires the original
     // PTS reviewed ideal-rest mapping with an exact matching clearance.
@@ -467,8 +479,9 @@ export function uxmlToCanonical(text, { verticalAxis = 'Z', graph: parsedGraph }
       Number.isFinite(sole.frictionCoefficient)&&sole.frictionCoefficient>=0&&sole.frictionCoefficient<=1&&
       (sole.frictionCoefficient===0&&privateClearance==null||reviewedIdealRest)&&Number.isFinite(sole.gap)&&sole.gap>=0&&sole.stiffness==null&&
       Object.keys(sole).every(k=>['kind','frame','direction','unilateral','gap','stiffness','frictionCoefficient'].includes(k));
-    n.support = { name, ...m, ...(explicitRestFriction?{frictionFactor:sole.frictionCoefficient}:{}) };
-    if (m.gap_mm !== null || explicitRestFriction) supportExtras[n.id] = {
+    n.support = { name, ...m, ...springFields, ...(explicitRestFriction?{frictionFactor:sole.frictionCoefficient}:{}) };
+    if (m.gap_mm !== null || explicitRestFriction || springLaw) supportExtras[n.id] = {
+      ...(springLaw?{supportType:'spring',...springFields}:{}),
       ...(m.gap_mm!==null?{gap_mm:m.gap_mm}:{}),...(explicitRestFriction?{frictionFactor:sole.frictionCoefficient}:{})
     };
   }
@@ -483,7 +496,7 @@ export function uxmlToCanonical(text, { verticalAxis = 'Z', graph: parsedGraph }
       ...(n.bendRadius_mm ? { bendRadius_mm: n.bendRadius_mm } : {}),
       ...(n.uxmlElbows?{uxmlElbows:n.uxmlElbows}:{}),
       ...(n.uxmlSupportRecords ? {uxmlSupportRecords:n.uxmlSupportRecords} : {}),
-      ...(n.support ? { sketcherSupport: { supportType: n.support.sketcherType, supportTag: n.support.name, restraint: n.support.lineStopOnly?{x:false,y:false,z:false,...n.support.flags}:n.support.flags, ...(n.support.gap_mm!==null?{gap_mm:n.support.gap_mm}:{}), ...(Number.isFinite(n.support.frictionFactor)?{frictionFactor:n.support.frictionFactor}:{}) }, supportComponentUids: [n.support.name] } : {}),
+      ...(n.support ? { sketcherSupport: { supportType: n.support.sketcherType, supportTag: n.support.name, restraint: n.support.lineStopOnly?{x:false,y:false,z:false,...n.support.flags}:n.support.flags, ...(n.support.gap_mm!==null?{gap_mm:n.support.gap_mm}:{}), ...(Number.isFinite(n.support.frictionFactor)?{frictionFactor:n.support.frictionFactor}:{}), ...(Number.isFinite(n.support.spring_N_per_mm)?{spring_N_per_mm:n.support.spring_N_per_mm,spring_preload_N:n.support.spring_preload_N}:{}) }, supportComponentUids: [n.support.name] } : {}),
     },
   }));
   const out = axes.warning ? [axes.warning] : [];
