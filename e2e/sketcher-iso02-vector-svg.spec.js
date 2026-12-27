@@ -1,0 +1,6 @@
+import {test,expect} from '@playwright/test';import fs from 'node:fs';import {openApp,openSketcher} from './helpers/appNavigation.js';import {enableE2EMode} from './helpers/sketcherActions.js';
+test('ISO02B actual native vector SVG download, current geometry independent of solver',async({page})=>{
+ test.setTimeout(120000);await page.setViewportSize({width:1440,height:900});await enableE2EMode(page);await openApp(page);await openSketcher(page);
+ const command=page.getByRole('button',{name:'Commands',exact:true});if(await command.getAttribute('aria-pressed')!=='true')await command.click();await page.getByTestId('sketcher-source-import').setInputFiles('tests/fixtures/uxml/editor-wt01-c2.uxml');await expect(page.getByTestId('sketcher-view-hud')).toContainText('35 nodes / 34 segments',{timeout:60000});
+ const panel=page.getByTestId('iso02-vector-svg');await panel.locator('summary').click();const pending=page.waitForEvent('download');await panel.getByRole('button',{name:'Download SVG'}).click();const text=fs.readFileSync(await (await pending).path(),'utf8');expect(text.startsWith('<svg')).toBe(true);expect((text.match(/data-member-id=/g)??[]).length).toBe(34);expect(text.includes('<image')).toBe(false);await expect(panel.getByRole('status')).toContainText('34 members, 4 unresolved');
+});

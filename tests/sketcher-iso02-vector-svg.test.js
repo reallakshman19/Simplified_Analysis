@@ -1,0 +1,8 @@
+import test from 'node:test';import assert from 'node:assert/strict';import fs from 'node:fs';import {prepareSourceImport} from '../src/core/geometry/adapters/prepareSourceImport.js';import {previewUxmlPhysicalProjection} from '../src/sketcher/adapters/reviewUxmlPhysicalProjection.js';import {createVectorModelSvg} from '../src/sketcher/svg/vectorModel.js';
+test('ISO02B actual same-source reviewed WT01 vector export 39 members, 4 curves, 11 support markers and phase bound',()=>{
+ const s=prepareSourceImport('uxml',fs.readFileSync('tests/fixtures/uxml/editor-wt01-c2.uxml','utf8')),p=previewUxmlPhysicalProjection({...s,interactionMode:'edit'}),before=JSON.stringify(p.nodes),r=createVectorModelSvg(p);
+ assert.equal(r.summary.members,39);assert.equal(r.summary.nodes,40);assert.equal(r.summary.issues.length,0);assert.equal((r.svg.match(/data-member-id=/g)??[]).length,39);assert.equal((r.svg.match(/data-type="ELBOW"/g)??[]).length,4);assert.equal((r.svg.match(/data-support-node=/g)??[]).length,11);assert.ok(!r.svg.includes('<image'));assert.equal(JSON.stringify(p.nodes),before);assert.notEqual(r.svg,createVectorModelSvg(p,{quadrant:'SW',labels:false}).svg);
+});
+test('ISO02B invalid source arc visibly dashed; XML labels escaped, illegal ports refuse',()=>{
+ const m={nodes:{A:{pos:[0,0,0]},B:{pos:[1000,0,0],label:'<script>'}},segments:[{id:'X"bad',startNode:'A',endNode:'B',properties:{type:'ELBOW'}}]};const r=createVectorModelSvg(m);assert.equal(r.summary.issues.length,1);assert.match(r.svg,/stroke-dasharray/);assert.match(r.svg,/&lt;script&gt;/);assert.ok(!r.svg.includes('<script>'));assert.throws(()=>createVectorModelSvg({...m,nodes:{A:m.nodes.A}}),/missing port/);
+});
