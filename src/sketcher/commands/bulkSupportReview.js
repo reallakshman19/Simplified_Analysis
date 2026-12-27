@@ -6,7 +6,7 @@ export function previewBulkSupportReview(s,keys,action,up){
  const decisions={...mapping.decisions},changes=[];let target=null;
  try{
  for(const key of keys){target=key;const r=rows.get(key);if(!r||r.stale||r.decision)throw Error('Missing, stale or previously reviewed row: '+key);
- const d=createSupportDecision(r,action);decisions[key]=d;changes.push({key,label:r.label,nodeId:r.nodeId,kind:r.kind,action,binding:r.binding});}
+ const d=createSupportDecision(r,action);decisions[key]=d;changes.push({key,label:r.label,recordId:r.recordId,rowIndex:r.index,nodeId:r.nodeId,kind:r.kind,action,binding:r.binding});}
  const sourceModel={...s.sourceModel,supportMapping:{...mapping,decisions}};
  if(action==='accept'){
  const projection=applyReviewedSupports({...s,sourceModel},up);

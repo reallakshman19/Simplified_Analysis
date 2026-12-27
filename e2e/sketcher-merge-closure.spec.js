@@ -9,6 +9,13 @@ const readGraph=page=>page.evaluate(()=>{const s=window.__SIMPLIFIED_ANALYSIS_SK
 const readRevision=page=>page.evaluate(()=>window.__SIMPLIFIED_ANALYSIS_SKETCHER_STORE__.getState().modelRevision);
 const project=(page,point)=>page.evaluate(p=>window.__SKETCHER_PROJECT_POINT__(p),point);
 const frames=page=>page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
+async function renderedNodeReady(page,id,pos){
+ // Native history is synchronous, while the demand-rendered instance buffer
+ // can restore on the next React/frame commit. Wait for the actual visible
+ // node at its restored XYZ, not a sleep, click retry or relaxed tolerance.
+ await page.waitForFunction(({id,pos})=>{const points=window.__SKETCHER_NODE_RENDER_WITNESS__?.(id);return points?.length===1&&points[0].every((v,i)=>Math.abs(v-pos[i])<1e-6);},{id,pos});
+ await frames(page);
+}
 const setup=async page=>{await page.setViewportSize({width:1920,height:1080});await enableE2EMode(page);await openApp(page);await openSketcher(page);};
 async function dragFrom(page,handle,dx,dy){
  await expect(handle).toBeVisible();
@@ -51,11 +58,18 @@ test('MC02: 20 pointer edits and 100 native undo/redo cycles',async({page},testI
   await exactHistory(page,before,after,5);
  }
  for(let i=0;i<10;i++){
-  const target=[0,200+i*60,0],a=await project(page,[0,0,0]),b=await project(page,target);
-  await page.mouse.move(a.x,a.y);await page.mouse.down();await page.mouse.move(b.x,b.y,{steps:8});await page.mouse.up();
+  const target=[0,200+i*60,0];await renderedNodeReady(page,'B',before.nodes.B.pos);
+  const a=await project(page,[0,0,0]),b=await project(page,target);
+  const startWitness=await page.evaluate(({x,y})=>{window.__SKETCHER_PICK_TRACE__=[];return {position:window.__SKETCHER_NODE_RENDER_WITNESS__('B'),element:document.elementFromPoint(x,y)?.outerHTML?.slice(0,240)};},a);
+  expect(startWitness.element,JSON.stringify({i,target,a,b,startWitness})).toMatch(/^<canvas/i);
+  await page.mouse.move(a.x,a.y);await page.mouse.down();
+  const press=await page.evaluate(()=>({selected:window.__SIMPLIFIED_ANALYSIS_SKETCHER_STORE__.getState().selectedNodeId,trace:window.__SKETCHER_PICK_TRACE__??[]}));
+  expect(press.selected,JSON.stringify({i,target,startWitness,press})).toBe('B');expect(press.trace.some(e=>e.phase==='node-down'&&e.hit.some(h=>h.node==='B')),JSON.stringify({i,target,startWitness,press})).toBe(true);
+  await page.mouse.move(b.x,b.y,{steps:8});await page.mouse.up();await frames(page);
   const after=await readGraph(page);expect(after.segments).toEqual(before.segments);expect(after.nodes.A).toEqual(before.nodes.A);expect(after.nodes.C).toEqual(before.nodes.C);
   const actual=after.nodes.B.pos,scale=Math.abs((await project(page,[0,1000,0])).y-a.y)/1000;
-  expect(Math.abs(actual[1]-target[1])).toBeLessThanOrEqual(2/scale);expect(Math.abs(actual[0])).toBeLessThanOrEqual(2/scale);expect(actual[2]).toBe(0);
+  const trace=await page.evaluate(()=>window.__SKETCHER_PICK_TRACE__??[]),diagnostic=JSON.stringify({i,target,actual,a,b,scale,startWitness,press,trace});
+  expect(Math.abs(actual[1]-target[1]),diagnostic).toBeLessThanOrEqual(2/scale);expect(Math.abs(actual[0]),diagnostic).toBeLessThanOrEqual(2/scale);expect(actual[2],diagnostic).toBe(0);
   evidence.push({kind:'node-drag',target,actual,cycles:5});
   if(i===0||i===9)await testInfo.attach('MC02-drag-'+i,{body:await page.screenshot(),contentType:'image/png'});
   await exactHistory(page,before,after,5);

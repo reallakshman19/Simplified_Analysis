@@ -159,3 +159,10 @@ export function engineeringRangeSelection(visible,checked,anchor,target,include,
  const next=new Set(checked);for(const id of ids){if(include)next.add(id);else next.delete(id);}
  return [...next];
 }
+
+// Capture the previous anchor before enqueueing a React functional updater.
+// Updating the ref before the updater runs must not collapse a deferred range.
+export function captureEngineeringRange(visible,anchor,id,include,range){
+ const from=anchor.current;anchor.current=id;
+ return old=>engineeringRangeSelection(visible,old,from,id,include,range);
+}
