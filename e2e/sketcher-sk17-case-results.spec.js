@@ -7,6 +7,7 @@ const fixture={version:1,projectFrame:{upAxis:'Z',lengthUnit:'mm'},nodes:{A:{pos
 const graph=page=>page.evaluate(()=>window.__SKETCHER_RESULT_GRAPHICS__?.()??[]);
 const fmt=n=>Number.isFinite(n)?Number(n.toPrecision(5)).toString():'unknown';
 test('actual Full Calc → case-specific Sketcher stress, signed reaction/action arrows, nodal chords, stale refusal',async({page},info)=>{
+ test.setTimeout(120000);
  await page.setViewportSize({width:1440,height:900});await enableE2EMode(page);await openApp(page);
  await page.getByTestId('nav-tab-3d-analysis').click();await chooseSolveMode(page,'FULL');
  await openSketcher(page);await page.getByTestId('sketcher-native-file-input').setInputFiles({name:'sk17.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(fixture))});
@@ -14,17 +15,36 @@ test('actual Full Calc → case-specific Sketcher stress, signed reaction/action
  await page.getByTestId('sketcher-readiness-toggle').click();let tray=page.getByTestId('sketch-readiness-tray');
  await tray.getByRole('button',{name:'Send reviewed input to 3D Calc'}).click();await expect(page.getByTestId('3d-simplified-analysis-tab')).toBeVisible();
  await expect.poll(()=>page.evaluate(()=>window.useAppStore.getState().activeReportContext?.result?.supportLoads?.loadCases?.status),{timeout:30000}).toBe('CALCULATED');
- const cases=await page.evaluate(()=>window.useAppStore.getState().activeReportContext.result.supportLoads.loadCases);
+ let cases=await page.evaluate(()=>window.useAppStore.getState().activeReportContext.result.supportLoads.loadCases);
  await page.getByTestId('nav-tab-sketcher').click();if(await page.getByTestId('sketcher-readiness-toggle').getAttribute('aria-pressed')!=='true')await page.getByTestId('sketcher-readiness-toggle').click();
  tray=page.getByTestId('sketch-readiness-tray');await tray.getByRole('button',{name:/Mapped results/}).click();await tray.getByLabel('Canvas method-result labels').check();
  const mode=tray.getByLabel('Sketch result type'),pick=tray.getByLabel('Sketch result case');
  await mode.selectOption('stress');await expect(tray).toContainText('CURRENT_CASE_RESULTS');await pick.selectOption('EXP');
- const row=tray.getByTestId('sketch-mapped-result-row').filter({has:tray.getByRole('button',{name:'P',exact:true})});
- const expected=cases.code.find(c=>c.id==='EXP').rows.find(r=>r.segmentId==='P');
+ let row=tray.locator('[data-testid="sketch-mapped-result-row"][data-result-id="P"]');
+ let expected=cases.code.find(c=>c.id==='EXP').rows.find(r=>r.segmentId==='P');
+ await expect(row).toHaveAttribute('data-result-case','EXP');expect(expected.ratio).toBeNull();await expect(row).toContainText('Ratio unavailable');
+ await expect.poll(async()=> (await graph(page))[0]?.positions.length).toBe(12);
+ await info.attach('EXP-no-allowable-source-grey',{body:await page.screenshot(),contentType:'image/png'});
+ // A test-only explicit source, as in the existing Calc qualification tests.
+ // A changed Calc-only basis must not display through the previous handoff.
+ await page.getByTestId('nav-tab-3d-analysis').click();await page.getByRole('button',{name:'Params',exact:true}).click();
+ await page.getByTestId('3d-simplified-code-source').fill('Test basis [SIMULATED]');
+ await expect(page.getByTestId('3d-simplified-code-status')).toContainText('Code ratios are on');
+ await expect.poll(()=>page.evaluate(()=>window.useAppStore.getState().activeReportContext?.result?.supportLoads?.loadCases?.code?.find(c=>c.id==='EXP')?.rows.find(r=>r.segmentId==='P')?.ratio),{timeout:30000}).toBeGreaterThan(0);
+ await page.getByTestId('nav-tab-sketcher').click();if(await page.getByTestId('sketcher-readiness-toggle').getAttribute('aria-pressed')!=='true')await page.getByTestId('sketcher-readiness-toggle').click();
+ tray=page.getByTestId('sketch-readiness-tray');await tray.getByRole('button',{name:/Mapped results/}).click();await tray.getByLabel('Sketch result type').selectOption('stress');
+ await expect(tray).toContainText(/CALC_ONLY_INPUT_CHANGED|STALE_OR_HELD/);
+ await tray.getByRole('button',{name:'Send reviewed input to 3D Calc'}).click();
+ await expect.poll(()=>page.evaluate(()=>window.useAppStore.getState().activeReportContext?.result?.supportLoads?.loadCases?.code?.find(c=>c.id==='EXP')?.rows.find(r=>r.segmentId==='P')?.ratio),{timeout:30000}).toBeGreaterThan(0);
+ cases=await page.evaluate(()=>window.useAppStore.getState().activeReportContext.result.supportLoads.loadCases);
+ await page.getByTestId('nav-tab-sketcher').click();if(await page.getByTestId('sketcher-readiness-toggle').getAttribute('aria-pressed')!=='true')await page.getByTestId('sketcher-readiness-toggle').click();
+ tray=page.getByTestId('sketch-readiness-tray');await tray.getByRole('button',{name:/Mapped results/}).click();await tray.getByLabel('Canvas method-result labels').check();
+ await mode.selectOption('stress');await pick.selectOption('EXP');row=tray.locator('[data-testid="sketch-mapped-result-row"][data-result-id="P"]');
+ expected=cases.code.find(c=>c.id==='EXP').rows.find(r=>r.segmentId==='P');expect(expected.ratio).toBeGreaterThan(0);
  await expect(row).toHaveAttribute('data-result-case','EXP');await expect(row).toContainText('Ratio '+fmt(expected.ratio));await expect(row).toContainText(fmt(expected.position_mm)+' mm');
  await row.getByRole('button',{name:'P',exact:true}).click();await expect.poll(()=>page.evaluate(()=>window.__SIMPLIFIED_ANALYSIS_SKETCHER_STORE__.getState().selectedSegmentId)).toBe('P');
  await expect.poll(async()=> (await graph(page))[0]?.positions.length).toBe(12);await info.attach('EXP-overlay',{body:await page.screenshot(),contentType:'image/png'});
- await mode.selectOption('support');await pick.selectOption('OPE');await tray.getByLabel('Sketch support convention').selectOption('reaction');const a=tray.getByTestId('sketch-mapped-result-row').filter({has:tray.getByRole('button',{name:'A',exact:true})});
+ await mode.selectOption('support');await pick.selectOption('OPE');await tray.getByLabel('Sketch support convention').selectOption('reaction');const a=tray.locator('[data-testid="sketch-mapped-result-row"][data-result-id="A"]');
  const raw=cases.cases.find(c=>c.id==='OPE').rows.find(r=>r.nodeId==='A'),vals=Object.values(raw.F_N);
  await expect(a).toContainText('F XYZ ('+vals.map(fmt).join(', ')+') N');await expect.poll(async()=> (await graph(page))[0]?.mode).toBe('support');
  const reaction=(await graph(page))[0];await tray.getByLabel('Sketch support convention').selectOption('action');
@@ -32,10 +52,10 @@ test('actual Full Calc → case-specific Sketcher stress, signed reaction/action
  await expect.poll(async()=> (await graph(page))[0]?.positions.join(',')).not.toBe(reaction.positions.join(','));
  const action=(await graph(page))[0];for(let i=0;i<3;i++)expect(action.positions[3+i]-action.positions[i]).toBeCloseTo(-(reaction.positions[3+i]-reaction.positions[i]),2);
  await info.attach('OPE-load-on-support',{body:await page.screenshot(),contentType:'image/png'});
- await mode.selectOption('movement');await pick.selectOption('OPE');const b=tray.getByTestId('sketch-mapped-result-row').filter({has:tray.getByRole('button',{name:'B',exact:true})});
+ await mode.selectOption('movement');await pick.selectOption('OPE');const b=tray.locator('[data-testid="sketch-mapped-result-row"][data-result-id="B"]');
  const d=cases.cases.find(c=>c.id==='OPE').nodeDisplacements.B;await expect(b).toContainText('XYZ ('+[d.dx_mm,d.dy_mm,d.dz_mm].map(fmt).join(', ')+') mm');
  await tray.getByLabel('Sketch movement scale').selectOption('100');await expect.poll(async()=> (await graph(page))[0]?.mode).toBe('movement');
- await expect(tray).toContainText('Displayed ×100');await b.getByRole('button',{name:'B',exact:true}).click();await info.attach('OPE-displacement-chords',{body:await page.screenshot(),contentType:'image/png'});
+ await expect(tray).toContainText('Displayed ×100');await b.getByRole('button',{name:'B',exact:true}).click();await expect.poll(async()=>{const g=(await graph(page))[0];return g?.positions[3];}).toBeCloseTo(3000+100*d.dx_mm,2);await info.attach('OPE-displacement-chords',{body:await page.screenshot(),contentType:'image/png'});
  await pick.selectOption('OCC');await expect(tray).toContainText('CASE_UNAVAILABLE');await expect.poll(()=>graph(page)).toEqual([]);
  await pick.selectOption('OPE');await page.getByLabel('Node X coordinate mm').fill('3100');await page.getByRole('button',{name:'Apply XYZ'}).click();await expect(tray).toContainText('STALE_OR_HELD');await expect.poll(()=>graph(page)).toEqual([]);
 });
