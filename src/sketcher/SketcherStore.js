@@ -1,3 +1,4 @@
+import {withSketchEditGuard,requireSketchEdit} from './commands/sketchEditGuard.js';
 import {deleteGraphSelection} from './commands/multiSpanTransaction.js';
 import {createNativeFileActions} from './adapters/createNativeFileActions.js';
 import {createMasterDbActions} from './commands/createMasterDbActions.js';
@@ -68,9 +69,15 @@ function buildInitialSketchDefaults(settings = useAppStore.getState().getResolve
   };
 }
 
-export const useSketchStore = create((set, get) => ({
+export const useSketchStore = create(withSketchEditGuard((set, get) => ({
   ...createHistoryActions(set,get,{sketchGraph,sketchSettings,cloneJson}),
 
+  interactionMode:'edit', // preserve established authoring entry; View is explicit
+  interactionEpoch:0,
+  modeNotice:'',
+  showEditRequired:()=>set({modeNotice:'View mode is read-only. Enter Edit to change the model.'}),
+  cancelActiveOperation:()=>set(s=>({activeTool:'select',draftingState:{isDrawing:false,startNodeId:null,currentPos:null},transformPreview:null,repairPreview:null,snapNodeId:null,interactionEpoch:s.interactionEpoch+1})),
+  setInteractionMode:mode=>{if(!['view','edit'].includes(mode))return false;get().cancelActiveOperation();set({interactionMode:mode,modeNotice:''});return true;},
   nodes: {},
   segments: [],
   sourceModel: null,
@@ -146,6 +153,7 @@ export const useSketchStore = create((set, get) => ({
   selectedNodeId: null,
   setSelectedNodeId: (id) => set({ selectedNodeId: id, selectedSegmentId: null }),
   updateNode: (id, updates, skipSnapshot = false) => {
+      if(!requireSketchEdit(get()))return false;
       if(!validNodeUpdate(get().nodes[id],updates))return false;
       set(s=>({
           nodes:recordNodeChanges(s.nodes,{...s.nodes,[id]:{...s.nodes[id],...updates,...(updates.pos?{pos:[...updates.pos]}:{})}},[id]),
@@ -154,28 +162,31 @@ export const useSketchStore = create((set, get) => ({
       return true;
   },
 
-  deleteNode: id => {const next=deleteGraphSelection(get(),[id],[]);if(next)set(next);return !!next;},
-  deleteSelection: () => {const s=get(),next=deleteGraphSelection(s,[s.selectedNodeId,...s.selectedItems.nodes].filter(Boolean),[s.selectedSegmentId,...s.selectedItems.segments].filter(Boolean));if(next)set(next);return !!next;},
+  deleteNode: id => {if(!requireSketchEdit(get()))return false;const next=deleteGraphSelection(get(),[id],[]);if(next)set(next);return !!next;},
+  deleteSelection: () => {if(!requireSketchEdit(get()))return false;const s=get(),next=deleteGraphSelection(s,[s.selectedNodeId,...s.selectedItems.nodes].filter(Boolean),[s.selectedSegmentId,...s.selectedItems.segments].filter(Boolean));if(next)set(next);return !!next;},
 
   selectedSegmentId: null,
   setSelectedSegmentId: (id) => set({ selectedSegmentId: id, selectedNodeId: null }),
   updateSegment: (id, updates) => {
+      if(!requireSketchEdit(get()))return false;
       const next=updateSegmentTransaction(get(),id,updates);
       if(!next)return false;
       set(next);return true;
   },
   /** WT-01 SP-07: set one field on several segments (Temp, Press, material, schedule, insulation); one undo step. */
   updateSegmentsBulk: (ids, field, value) => {
+      if(!requireSketchEdit(get()))return 0;
       const result=bulkSegmentEditTransaction(get(),ids,field,value);
       if(!result)return 0;
       set(result.patch);return result.count;
   },
   fillProcessFromFile: (options = {}) => {
+      if(!requireSketchEdit(get()))return 0;
       const result=fillProcessFromFileTransaction(get(),options);
       if(!result)return 0;
       set(result.patch);return result.count;
   },
-  deleteSegment: id => {const next=deleteGraphSelection(get(),[],[id]);if(next)set(next);return !!next;},
+  deleteSegment: id => {if(!requireSketchEdit(get()))return false;const next=deleteGraphSelection(get(),[],[id]);if(next)set(next);return !!next;},
 
   ...createMasterDbActions(set,get),
 
@@ -187,6 +198,7 @@ export const useSketchStore = create((set, get) => ({
   },
 
   importFromViewerComponents: (components, options = {}) => {
+    if(!requireSketchEdit(get()))return false;
       get().saveSnapshot();
       const result = convertViewerComponentsToSketcher(components, {
           source: options.source || 'viewer-components',
@@ -210,6 +222,7 @@ export const useSketchStore = create((set, get) => ({
   },
 
   importFromCanonicalGeometry: (geometry) => {
+    if(!requireSketchEdit(get()))return false;
       get().saveSnapshot();
       const { nodes, segments, warnings } = canonicalGeometryToSketcher(geometry);
       set({ nodes, segments, sourceModel:null, selectedNodeId: null, selectedSegmentId: null, selectedItems: {nodes: [], segments: []}, importWarnings: warnings || [], ...(Number.isFinite(geometry?.summary?.designTemperature_F) ? { designTemperature: geometry.summary.designTemperature_F } : {}) });
@@ -228,6 +241,7 @@ export const useSketchStore = create((set, get) => ({
 
   // Geometric Actions
   createNode: (pos, type = 'free') => {
+    if(!requireSketchEdit(get()))return false;
       get().saveSnapshot();
       const { nodes } = get();
 
@@ -247,6 +261,7 @@ export const useSketchStore = create((set, get) => ({
   },
 
   createSegment: (startNodeId, endNodeId, properties = {}) => {
+    if(!requireSketchEdit(get()))return false;
       get().saveSnapshot();
       const { segments, defaultMaterial } = get();
 
@@ -288,6 +303,7 @@ export const useSketchStore = create((set, get) => ({
   },
   
   clearSketch: () => {
+    if(!requireSketchEdit(get()))return false;
       get().saveSnapshot();
       set({ nodes: {}, segments: [],sourceModel:null,draftingState:{isDrawing:false,startNodeId:null,currentPos:null} });
   },
@@ -295,6 +311,7 @@ export const useSketchStore = create((set, get) => ({
   ...createNativeFileActions(set,get,{cloneJson,sketchSettings}),
 
   commitRoutePoint: (pos,targetId=null) => {
+    if(!requireSketchEdit(get()))return false;
       const state=get(),next=routeHistoryTransaction(state,pos,targetId);
       if(!next)return false;
       set(next);return true;
@@ -324,10 +341,12 @@ export const useSketchStore = create((set, get) => ({
   },
 
   autoConnectPipes: (toleranceMm = 1.0) => {
+    if(!requireSketchEdit(get()))return false;
     const state=get(),result=autoConnectPipesCmd({...state,toleranceMm});
     set({...draftingCommandCommit(state,result),repairPreview:result.plan});
   },
   applyRepairPreview:selectedIds=>{
+    if(!requireSketchEdit(get()))return false;
     const state=get(),result=commitAutoConnect(state,state.repairPreview,selectedIds);
     set({...draftingCommandCommit(state,result),repairPreview:null});
     return result.ok;
@@ -355,6 +374,7 @@ export const useSketchStore = create((set, get) => ({
 
   // Replace the graph and edit history only after the complete file has validated.
   importFromPCFXText: (text) => {
+    if(!requireSketchEdit(get()))return {ok:false,diagnostics:[{severity:'error',message:'Enter Edit to import.'}]};
     const parsed = parsePCFXText(text);
     const result = parsed.ok ? importPCFXToSketchGraph(parsed.pcfx) : { ok: false, diagnostics: [{ severity: 'error', ...parsed.diagnostic }] };
     const diagnosticState = {
@@ -427,7 +447,7 @@ export const useSketchStore = create((set, get) => ({
       }
       else if (activeTool === 'draw_pipe') state.commitRoutePoint(pt3D,targetId);
   }
-}));
+})));
 
 // E2E hook — only exposed when window.__SIMPLIFIED_ANALYSIS_E2E__ is true
 if (typeof window !== 'undefined' && window.__SIMPLIFIED_ANALYSIS_E2E__) {

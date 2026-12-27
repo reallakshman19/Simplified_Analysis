@@ -1,3 +1,4 @@
+import {requireSketchEdit} from '../commands/sketchEditGuard.js';
 import {withSupportProfile} from '../commands/supportMapper.js';
 import {useAppStore} from '../../store/appStore.js';
 import {makeNativeSketch,validateNativeSketch} from './nativeSketchFile.js';
@@ -31,6 +32,7 @@ export function createNativeFileActions(set,get,{cloneJson,sketchSettings}){retu
   },
 
   applyNativeDocument: data => {
+      if(!requireSketchEdit(get()))return false;
       try {
           const nativeSettings=validateNativeSketch(data);
           const prefs=data.draftingPreferences??{};
@@ -60,6 +62,7 @@ export function createNativeFileActions(set,get,{cloneJson,sketchSettings}){retu
   importStaged: data => importWithFrame(get,'staged',data),
   applyStagedImport: result => get().applySourceImport(result),
   applySourceImport: input => {
+      if(!requireSketchEdit(get()))return false;
       const result=withSupportProfile(input,input.sourceModel?.supportMapping?.rules??useAppStore.getState().supportRules);
       get().saveSnapshot();
       set({nodes:result.nodes,segments:result.segments,sourceModel:{...result.sourceModel,initialSketchDesignTemperature:get().designTemperature},
@@ -73,6 +76,7 @@ export function createNativeFileActions(set,get,{cloneJson,sketchSettings}){retu
 
 });}
 function importWithFrame(get,format,payload){
+  if(!requireSketchEdit(get()))return false;
   const app=useAppStore.getState(),orientation=app.nextSourceOrientation;
   const result=get().applySourceImport(prepareSourceImport(format,payload,{verticalAxis:app.projectFrame.upAxis,orientation}));
   if(result)app.consumeSourceOrientation(orientation);

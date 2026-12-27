@@ -9,7 +9,7 @@ export function NativeFileLoad({className}){
  const load=e=>{
   const file=e.target.files?.[0];e.target.value='';if(!file)return;stop();setBusy(true);setMessage('Reading model…');
   const initial=useSketchStore.getState(),{projectFrame,nextSourceOrientation}=useAppStore.getState();
-  const unchanged=()=>{const s=useSketchStore.getState();return s.modelRevision===initial.modelRevision&&s.nodes===initial.nodes&&s.segments===initial.segments&&s.sourceModel===initial.sourceModel;};
+  const unchanged=()=>{const s=useSketchStore.getState();return s.interactionMode==='edit'&&s.interactionEpoch===initial.interactionEpoch&&s.modelRevision===initial.modelRevision&&s.nodes===initial.nodes&&s.segments===initial.segments&&s.sourceModel===initial.sourceModel;};
   try{
    const worker=new Worker(new URL('./adapters/nativeImport.worker.js',import.meta.url),{type:'module'});active.current=worker;
    const finish=msg=>{if(active.current!==worker)return;stop();setBusy(false);setMessage(msg);};

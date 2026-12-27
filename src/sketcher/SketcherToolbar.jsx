@@ -1,6 +1,6 @@
 import {RepairPreviewPanel} from './RepairPreviewPanel.jsx';
 import {NativeFileLoad} from './NativeFileLoad.jsx';
-import React, { useEffect } from 'react';
+import React from 'react';
 import { SourceImport } from './SourceImport';
 import {useShallow} from 'zustand/react/shallow';
 import { useAppStore } from '../store/appStore';
@@ -38,20 +38,6 @@ export const SketcherToolbar = () => {
     const setSimplifiedGeometry = useAppStore(s => s.setSimplifiedGeometry);
     const setAnalysisPayload = useAppStore(s => s.setAnalysisPayload);
     const setActiveTab = useAppStore(s => s.setActiveTab);
-
-    useEffect(() => {
-        if (typeof window === 'undefined') return;
-
-        if (window.__SIMPLIFIED_ANALYSIS_E2E__) {
-            window.__SIMPLIFIED_ANALYSIS_SKETCHER_STORE__ = useSketchStore;
-        }
-
-        return () => {
-            if (window.__SIMPLIFIED_ANALYSIS_E2E__) {
-                delete window.__SIMPLIFIED_ANALYSIS_SKETCHER_STORE__;
-            }
-        };
-    }, []);
 
     const handleImport = () => {
         if (canonicalGeometry?.valid === false) {
@@ -144,13 +130,13 @@ export const SketcherToolbar = () => {
     };
 
     const toolBtn = (active) =>
-        `ws-btn ws-btn-sm w-full justify-start ${active ? 'ws-btn-primary' : ''}`;
+        `ws-btn ws-btn-sm w-full min-w-0 justify-start whitespace-normal text-left ${active ? 'ws-btn-primary' : ''}`;
 
     const compactBtn = 'ws-btn ws-btn-sm w-full justify-center text-[11px] px-1.5 py-1';
 
     return (
         <aside
-          className="w-[196px] shrink-0 bg-[#0f172a] border-r border-slate-700/90 flex flex-col p-2 gap-1.5 overflow-y-auto min-h-0 custom-scrollbar text-xs"
+          className="w-[196px] max-[1100px]:w-[160px] shrink-0 [&_button]:whitespace-normal [&_button]:break-words bg-[#0f172a] border-r border-slate-700/90 flex flex-col p-2 gap-1.5 overflow-y-auto min-h-0 custom-scrollbar text-xs"
         >
             <span className="text-[10px] uppercase tracking-wider font-bold text-slate-400">File and source</span>
             <SourceImport/>
