@@ -31,7 +31,7 @@ export function EngineeringEvidenceCells({kind,sheet,row:r,issueFields=[]}){
   const {wall:w,mass:m}=r.engineering;
   return cells(WALL.map((label,i)=>[label,[
    fmt(w.sourceCorrosion_mm)+' · '+fmt(w.sourceFormat)+' case '+fmt(w.sourceCase),
-   '— / — / — · '+w.basis,fmt(m.workingComponentWeight_kg),fmt(m.storedMass_kg),fmt(m.sourceRecordedWeight_kg),
+   [fmt(w.corrosion_mm),fmt(w.millTolerance_pct),fmt(w.effectiveWall_mm)].join(' / ')+' · '+w.basis,fmt(m.workingComponentWeight_kg),fmt(m.storedMass_kg),fmt(m.sourceRecordedWeight_kg),
    [fmt(m.bodyBasis),fmt(m.splitBasis),fmt(m.groupId),m.note].join(' · '),
   ][i]]));
  }
