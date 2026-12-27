@@ -98,6 +98,7 @@ const NodeBatch=React.memo(function NodeBatch({ entries, type, is3D, editable, o
     const s=useSketchStore.getState();
     if(s.activeTool!=='select'){s.handleInteractionClick(e.point,id,e.shiftKey,e.altKey);return;}
     s.setSelectedItems({nodes:[],segments:[]});s.setSelectedNodeId(id);
+    if(s.interactionMode==='view')return;
     const start=[...s.nodes[id].pos];
     const normal=s.workingPlane==='XY'?[0,0,1]:s.workingPlane==='XZ'?[0,1,0]:[1,0,0];
     const plane=new THREE.Plane().setFromNormalAndCoplanarPoint(new THREE.Vector3(...normal),new THREE.Vector3(...start));
@@ -113,7 +114,7 @@ const NodeBatch=React.memo(function NodeBatch({ entries, type, is3D, editable, o
     const pos=hit.add(d.offset).toArray();const axes=[0,1,2].filter(i=>!d.normal[i]);
     if(e.shiftKey){const [a,b]=axes;if(Math.abs(pos[a]-d.start[a])>=Math.abs(pos[b]-d.start[b]))pos[b]=d.start[b];else pos[a]=d.start[a];}
     const s=useSketchStore.getState();
-    if(s.nodes!==d.base.nodes||s.segments!==d.base.segments||s.selectedNodeId!==d.id){cancel();return;}
+    if(s.interactionMode==='view'||s.interactionEpoch!==d.base.interactionEpoch||s.nodes!==d.base.nodes||s.segments!==d.base.segments||s.selectedNodeId!==d.id){cancel();return;}
     const delta=pos.map((v,i)=>v-d.start[i]);
     // Direct graphical drag is one connected transaction; do not stretch a rigid port.
     const preview=previewTransform(s,{kind:'translate',delta,preserveRigid:true,source:'node-drag'});

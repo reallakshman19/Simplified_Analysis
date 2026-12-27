@@ -1,3 +1,5 @@
+import {ReadOnlySketcherToolbar} from './ReadOnlySketcherToolbar.jsx';
+import {nextSketcherNode,isSketcherNodeKey,isTextEditing} from './commands/sketcherKeyboard.js';
 import {SupportMapperPanel} from './SupportMapperPanel.jsx';
 import {useAppStore} from '../store/appStore.js';
 import {ProjectFramePanel} from '../components/ProjectFramePanel.jsx';
@@ -29,6 +31,7 @@ import { ModelExplorer } from './ModelExplorer';
 import { branchIndex,branchSelection,scopeAfterTool } from './modelBranchIndex.js';
 import {TransformGhost} from './viewport/TransformGhost.jsx';
 export const SketcherTab = () => {
+    const mode=useSketchStore(s=>s.interactionMode),modeNotice=useSketchStore(s=>s.modeNotice),readOnly=mode==='view';
     const sourceFrame=useSketchStore(s=>s.sourceModel?.sourceFrame),appliedOrientation=useSketchStore(s=>s.sourceModel?.appliedOrientation);
     const projectUp=useAppStore(s=>s.projectFrame.upAxis);
     const workingPlane = useSketchStore(s => s.workingPlane);
@@ -55,9 +58,9 @@ export const SketcherTab = () => {
     const canMap=useSketchStore(s=>Boolean(s.sourceModel?.records?.length));
     useEffect(()=>{
       if(!mapperRequested)return;
-      if(canMap)setMapperOpen(true);
+      if(canMap&&!readOnly)setMapperOpen(true);
       useAppStore.setState({supportMapperRequested:false});
-    },[mapperRequested,canMap]);
+    },[mapperRequested,canMap,readOnly]);
     const [scope,setScope]=useState(null);
     const sourceModel=useSketchStore(s=>s.sourceModel);
     useEffect(()=>{setScope(null);},[sourceModel]);
@@ -74,7 +77,7 @@ export const SketcherTab = () => {
     const [gizmoMode,setGizmoMode]=useState(false),[gizmoRigid,setGizmoRigid]=useState(true);
     const gizmoPreview=useSketchStore(s=>s.transformPreview?.command.source==='gizmo'?s.transformPreview:null);
     const hasSelection=useSketchStore(s=>!!(s.selectedNodeId||s.selectedSegmentId||s.selectedItems.nodes.length||s.selectedItems.segments.length));
-    const gizmoActive=gizmoMode&&hasSelection&&activeTool==='select'&&(view==='ISO'||view==='Perspective')&&!orbitActive&&!boxSelect;
+    const gizmoActive=!readOnly&&gizmoMode&&hasSelection&&activeTool==='select'&&(view==='ISO'||view==='Perspective')&&!orbitActive&&!boxSelect;
     const toggleGizmo=()=>{useSketchStore.setState({transformPreview:null});setGizmoMode(v=>!v);};
     const applyGizmo=()=>{const s=useSketchStore.getState(),next=commitTransform(s,s.transformPreview);if(next)useSketchStore.setState(next);else useSketchStore.setState({transformPreview:null});setGizmoMode(false);};
     const historyLimit=useSketchStore(s=>s.historyLimit);
@@ -104,27 +107,36 @@ export const SketcherTab = () => {
     const invoke = fn => {fn();setMenu(null);};
     const insertAtContext=()=>{const state=useSketchStore.getState();if(state.nodes!==menu.baseNodes||state.segments!==menu.baseSegments)return;const distance=splitDistanceAtPoint(state,menu.segmentId,menu.point),next=distance!==null?splitStraightPipe(state,menu.segmentId,distance):null;if(next){useSketchStore.setState(next);setInspector(true);}};
     const canSplitContext=menu?.kind==='segment'&&splitDistanceAtPoint(useSketchStore.getState(),menu.segmentId,menu.point)!==null;
-    const cancelMenu = e => {if(e.key==='Escape'){setMenu(null);setBoxSelect(false);setGizmoMode(false);useSketchStore.setState({transformPreview:null});}};
-    useEffect(()=>{window.addEventListener('keydown',cancelMenu);return()=>window.removeEventListener('keydown',cancelMenu);},[]);
+    const cancelOperation=()=>{setMenu(null);setBoxSelect(false);setGizmoMode(false);setMapperOpen(false);setIsAltHeld(false);setSpaceOrbit(false);useSketchStore.getState().cancelActiveOperation();};
+    useEffect(()=>{if(readOnly){setMenu(null);setGizmoMode(false);setMapperOpen(false);}},[readOnly]);
 
 
     useEffect(() => {
         const handleKeyDown = (e) => {
-            if (e.target?.matches?.('input, textarea, select, [contenteditable=true]')) return;
+            if(e.key==='Escape'){e.preventDefault();cancelOperation();return;}
+            if (isTextEditing(e)||e.isComposing) return;
+            if(!e.ctrlKey&&!e.metaKey&&!e.altKey&&!e.shiftKey&&isSketcherNodeKey(e.key)){
+                e.preventDefault();const s=useSketchStore.getState();
+                const scopeIds=scope?branchSelection(branchIndex(s.nodes,s.segments,s.sourceModel),scope)?.nodes:null;
+                const id=nextSketcherNode(s.nodes,s.selectedNodeId,e.key,scopeIds);
+                if(id){s.setActiveTool('select');s.setSelectedItems({nodes:[],segments:[]});s.setSelectedNodeId(id);setRequest({kind:'support',nodeId:id});setInspector(true);}
+                return;
+            }
             if (e.code==='Space'&&!e.target?.closest?.('button, [role=button], a')) { e.preventDefault();setSpaceOrbit(true); }
             if (e.key === 'Alt') {
                 e.preventDefault(); // prevent browser menu stealing
                 setIsAltHeld(true);
             }
-            if (e.ctrlKey && !e.shiftKey && e.key.toLowerCase() === 'z') {
+            if (!readOnly && e.ctrlKey && !e.shiftKey && e.key.toLowerCase() === 'z') {
                 e.preventDefault();
                 undo();
             }
-            if ((e.ctrlKey && e.key.toLowerCase() === 'y') || (e.ctrlKey && e.shiftKey && e.key.toLowerCase() === 'z')) {
+            if (!readOnly && ((e.ctrlKey && e.key.toLowerCase() === 'y') || (e.ctrlKey && e.shiftKey && e.key.toLowerCase() === 'z'))) {
                 e.preventDefault();
                 redo();
             }
-            if ((e.key === 'Delete' || e.key === 'Backspace') && (useSketchStore.getState().selectedNodeId||useSketchStore.getState().selectedSegmentId||useSketchStore.getState().selectedItems.nodes.length||useSketchStore.getState().selectedItems.segments.length)) {
+            if (readOnly&&(e.key==='Delete'||e.key==='Backspace')){e.preventDefault();useSketchStore.getState().showEditRequired();return;}
+            if (!readOnly && (e.key === 'Delete' || e.key === 'Backspace') && (useSketchStore.getState().selectedNodeId||useSketchStore.getState().selectedSegmentId||useSketchStore.getState().selectedItems.nodes.length||useSketchStore.getState().selectedItems.segments.length)) {
                 // If focus is in an input, don't delete node
                 if (document.activeElement.tagName === 'INPUT' || document.activeElement.tagName === 'SELECT') {
                     return;
@@ -153,37 +165,42 @@ export const SketcherTab = () => {
             window.removeEventListener('keyup', handleKeyUp);
             window.removeEventListener('blur', handleBlur);
         };
-    }, [undo, redo, selectedNodeId, deleteNode]);
+    }, [undo, redo, selectedNodeId, deleteNode,readOnly,scope]);
 
     return (
-        <div className="flex flex-1 min-h-0 flex-col overflow-hidden bg-[#020617]">
+        <div data-testid="sketcher-workspace" className="flex flex-1 min-h-0 flex-col overflow-hidden bg-[#020617]">
             <header className="flex shrink-0 flex-wrap items-center gap-1 border-b border-slate-700 bg-slate-900 px-2 py-1 text-xs text-slate-200">
                 <span className="font-semibold mr-2">Model workspace</span>
+                <div role="group" aria-label="Interaction mode" className="flex items-center gap-1">
+                  <button data-testid="sketcher-mode-view" aria-pressed={readOnly} className={'ws-btn ws-btn-sm '+(readOnly?'ws-btn-primary':'')} onClick={()=>useSketchStore.getState().setInteractionMode('view')}>View</button>
+                  <button data-testid="sketcher-mode-edit" aria-pressed={!readOnly} className={'ws-btn ws-btn-sm '+(!readOnly?'ws-btn-primary':'')} onClick={()=>useSketchStore.getState().setInteractionMode('edit')}>Edit</button>
+                </div>
                 <button className={"ws-btn ws-btn-sm "+(commandsOpen?'ws-btn-primary':'')} aria-pressed={commandsOpen} onClick={()=>setCommandsOpen(v=>!v)}>Commands</button>
                 <button className={"ws-btn ws-btn-sm "+(modelOpen?'ws-btn-primary':'')} data-testid="sketcher-model-explorer" aria-pressed={modelOpen} onClick={()=>setModelOpen(v=>!v)}>Model tree</button>
-                <button className="ws-btn ws-btn-sm" onClick={undo}>Undo edit</button><button className="ws-btn ws-btn-sm" onClick={redo}>Redo edit</button>
-                {(view==='ISO'||view==='Perspective')&&activeTool==='select'&&<button className={'ws-btn ws-btn-sm '+(gizmoMode?'ws-btn-primary':'')} aria-pressed={gizmoMode} onClick={toggleGizmo}>Move gizmo</button>}
+                <button className="ws-btn ws-btn-sm" disabled={readOnly} onClick={undo}>Undo edit</button><button className="ws-btn ws-btn-sm" disabled={readOnly} onClick={redo}>Redo edit</button>
+                {!readOnly&&(view==='ISO'||view==='Perspective')&&activeTool==='select'&&<button className={'ws-btn ws-btn-sm '+(gizmoMode?'ws-btn-primary':'')} aria-pressed={gizmoMode} onClick={toggleGizmo}>Move gizmo</button>}
                 {gizmoMode&&!hasSelection&&<span className="text-slate-400">Select geometry for the move gizmo.</span>}
                 {gizmoMode&&<label className="flex gap-1 items-center"><input type="checkbox" checked={gizmoRigid} onChange={e=>{useSketchStore.setState({transformPreview:null});setGizmoRigid(e.target.checked);}}/>Preserve rigid ports</label>}
                 {gizmoPreview&&<><span className="text-sky-300">Δ {gizmoPreview.command.delta.map(v=>v.toFixed(2)).join(', ')} mm · {gizmoPreview.result.moved} nodes</span>{!!gizmoPreview.rigidChanges.length&&<span className="text-amber-200">{gizmoPreview.rigidChanges.length} rigid spans changed</span>}{!!gizmoPreview.supportIds.length&&<span className="text-amber-200">{gizmoPreview.supportIds.length} support locations move</span>}<button className="ws-btn ws-btn-sm ws-btn-primary" onClick={applyGizmo}>Apply gizmo</button><button className="ws-btn ws-btn-sm" onClick={toggleGizmo}>Cancel gizmo</button></>}
                 {scope&&<button className="ws-btn ws-btn-sm" onClick={()=>changeScope(null)}>Exit isolation</button>}
                 {scope&&<span className="text-amber-200">Drafting opens full model</span>}
-                <span className="flex-1"/><label className="flex items-center gap-1" title="Blank retains all editing history">History <input aria-label="History entries limit" className="ws-input w-20" type="number" min="1" step="1" placeholder="All" value={historyDraft} onChange={e=>setHistoryDraft(e.target.value)} onBlur={applyHistoryLimit} onKeyDown={e=>{if(e.key==='Enter')e.currentTarget.blur();}}/></label><button className="ws-btn ws-btn-sm" aria-pressed={inspector} onClick={()=>setInspector(v=>!v)}>Properties</button>
+                <span className="flex-1"/><label className="flex items-center gap-1" title="Blank retains all editing history">History <input disabled={readOnly} aria-label="History entries limit" className="ws-input w-20" type="number" min="1" step="1" placeholder="All" value={historyDraft} onChange={e=>setHistoryDraft(e.target.value)} onBlur={applyHistoryLimit} onKeyDown={e=>{if(e.key==='Enter')e.currentTarget.blur();}}/></label><button className="ws-btn ws-btn-sm" aria-pressed={inspector} onClick={()=>setInspector(v=>!v)}>Properties</button>
             </header>
             <WorkspaceRibbon/>
+            {!!modeNotice&&<p role="status" className="text-xs text-amber-300 px-2 py-1">{modeNotice}</p>}
             <div className="flex flex-1 min-h-0 min-w-0 overflow-hidden">
-            <div className={commandsOpen?'flex min-h-0 shrink-0':'hidden'}><SketcherToolbar /></div>
-            {modelOpen&&<aside className="w-[224px] resize-x min-w-[168px] max-w-[40%] shrink-0 overflow-hidden bg-[#0f172a] border-r border-slate-700"><ModelExplorer scope={scope} onSelect={selectBranch} onIsolate={changeScope} onShowAll={()=>changeScope(null)}/></aside>}
+            <div className={commandsOpen?'flex min-h-0 shrink-0':'hidden'}>{readOnly?<ReadOnlySketcherToolbar/>:<SketcherToolbar />}</div>
+            {modelOpen&&<aside className="w-[224px] max-[1100px]:w-[168px] resize-x min-w-[148px] max-w-[40%] shrink-0 overflow-hidden bg-[#0f172a] border-r border-slate-700"><ModelExplorer scope={scope} onSelect={selectBranch} onIsolate={changeScope} onShowAll={()=>changeScope(null)}/></aside>}
 
             {/* Main 2D Canvas */}
             <div ref={host} className="flex-1 min-w-0 min-h-0 relative overflow-hidden" onContextMenu={e=>{e.preventDefault();if(e.target.tagName==="CANVAS")setMenu(old=>old??{kind:"background",x:Math.max(0,Math.min(e.clientX-host.current.getBoundingClientRect().left,host.current.clientWidth-180)),y:Math.max(0,Math.min(e.clientY-host.current.getBoundingClientRect().top,host.current.clientHeight-180))});}} onPointerDown={()=>setMenu(null)}>
                 {/* Mode Indicator */}
                 <div
-                    className={(boxSelect?"hidden ":"")+"absolute top-3 left-3 z-30 rounded-md bg-slate-900/90 backdrop-blur-md px-3 py-1.5 border border-slate-700/90 text-slate-100 text-xs font-semibold"}
+                    className={(boxSelect?"hidden ":"")+"absolute top-3 left-3 max-w-[calc(100%-24px)] z-30 rounded-md bg-slate-900/90 backdrop-blur-md px-3 py-1.5 border border-slate-700/90 text-slate-100 text-xs font-semibold"}
                     style={{ boxShadow: 'var(--ws-shadow-hud)' }}
                 >
-                    <div className="flex gap-1 flex-wrap items-center" aria-label="Sketcher viewport controls"><ProjectFramePanel left sourceFrame={sourceFrame} appliedOrientation={appliedOrientation} onOpenSupportMapper={canMap?()=>setMapperOpen(true):null}/>{['XY','XZ','YZ','ISO','Perspective'].map(v=><button key={v} data-testid={'sketcher-view-'+v} className={'ws-btn ws-btn-sm '+(v===view?'ws-btn-primary':'')} onClick={()=>chooseView(v)}>{v}</button>)}<button className="ws-btn ws-btn-sm" data-testid="sketcher-fit-all" onClick={()=>fit('all')}>Fit all</button><button className="ws-btn ws-btn-sm" data-testid="sketcher-fit-selection" onClick={()=>fit('selection')}>Fit selection</button><button className={'ws-btn ws-btn-sm '+(boxSelect?'ws-btn-primary':'')} onClick={()=>{useSketchStore.getState().setActiveTool("select");setOrbitMode(false);setBoxSelect(v=>!v);}} data-testid="sketcher-box-select">Box select</button>{(view==='ISO'||view==='Perspective')&&<button data-testid="sketcher-orbit-mode" className={'ws-btn ws-btn-sm '+(orbitMode?'ws-btn-primary':'')} onClick={()=>{setBoxSelect(false);setOrbitMode(v=>!v);}}>Orbit</button>}<button className="ws-btn ws-btn-sm" aria-pressed={selectedOnlyLabels} onClick={()=>setSelectedOnlyLabels(v=>!v)}>{selectedOnlyLabels?'Labels: selected':'Labels: all'}</button><button className="ws-btn ws-btn-sm" aria-pressed={centreline} title="Schematic display only; engineering geometry unchanged" onClick={()=>setCentreline(v=>!v)}>{centreline?'Display: schematic':'Display: physical'}</button><label title="Viewport label budget; zero means unlimited" className="flex items-center gap-1">Label limit <input aria-label="Viewport label limit" type="number" min="0" className="ws-input w-16" value={labelBudget} onChange={e=>setLabelBudget(e.target.value)} /></label><label title="Maximum instances per spatial batch; zero uses a single batch" className="flex items-center gap-1">Batch size <input aria-label="Viewport spatial batch size" type="number" min="0" step="1" className="ws-input w-20" value={chunkSize} onChange={e=>setChunkSize(e.target.value)}/></label></div>
-                    <div className="flex items-center gap-2 mt-1"><label className="flex items-center gap-1">Plane offset (mm) <input data-testid="sketcher-plane-offset" className="ws-input w-24" value={elevationText} onChange={e=>setElevationText(e.target.value)} onBlur={setElevation} onKeyDown={e=>{if(e.key==='Enter')setElevation();}}/></label><button className="ws-btn ws-btn-sm" onClick={planeAtSelection} disabled={!selectedNodeId&&!selectedSegmentId}>Plane at selection</button></div>
+                    <div className="flex gap-1 flex-wrap items-center" aria-label="Sketcher viewport controls">{readOnly?<span className="ws-btn ws-btn-sm">Project · {projectUp} up</span>:<ProjectFramePanel left sourceFrame={sourceFrame} appliedOrientation={appliedOrientation} onOpenSupportMapper={canMap?()=>setMapperOpen(true):null}/>}{['XY','XZ','YZ','ISO','Perspective'].map(v=><button key={v} data-testid={'sketcher-view-'+v} className={'ws-btn ws-btn-sm '+(v===view?'ws-btn-primary':'')} onClick={()=>chooseView(v)}>{v}</button>)}<button className="ws-btn ws-btn-sm" data-testid="sketcher-fit-all" onClick={()=>fit('all')}>Fit all</button><button className="ws-btn ws-btn-sm" data-testid="sketcher-fit-selection" onClick={()=>fit('selection')}>Fit selection</button><button className={'ws-btn ws-btn-sm '+(boxSelect?'ws-btn-primary':'')} onClick={()=>{useSketchStore.getState().setActiveTool("select");setOrbitMode(false);setBoxSelect(v=>!v);}} data-testid="sketcher-box-select">Box select</button>{(view==='ISO'||view==='Perspective')&&<button data-testid="sketcher-orbit-mode" className={'ws-btn ws-btn-sm '+(orbitMode?'ws-btn-primary':'')} onClick={()=>{setBoxSelect(false);setOrbitMode(v=>!v);}}>Orbit</button>}<button className="ws-btn ws-btn-sm" aria-pressed={selectedOnlyLabels} onClick={()=>setSelectedOnlyLabels(v=>!v)}>{selectedOnlyLabels?'Labels: selected':'Labels: all'}</button><button className="ws-btn ws-btn-sm" aria-pressed={centreline} title="Schematic display only; engineering geometry unchanged" onClick={()=>setCentreline(v=>!v)}>{centreline?'Display: schematic':'Display: physical'}</button><label title="Viewport label budget; zero means unlimited" className="flex items-center gap-1">Label limit <input aria-label="Viewport label limit" type="number" min="0" className="ws-input w-16" value={labelBudget} onChange={e=>setLabelBudget(e.target.value)} /></label><label title="Maximum instances per spatial batch; zero uses a single batch" className="flex items-center gap-1">Batch size <input aria-label="Viewport spatial batch size" type="number" min="0" step="1" className="ws-input w-20" value={chunkSize} onChange={e=>setChunkSize(e.target.value)}/></label></div>
+                    <div className="flex items-center gap-2 mt-1"><label className="flex items-center gap-1">Plane offset (mm) <input disabled={readOnly} data-testid="sketcher-plane-offset" className="ws-input w-24" value={elevationText} onChange={e=>setElevationText(e.target.value)} onBlur={setElevation} onKeyDown={e=>{if(e.key==='Enter')setElevation();}}/></label><button className="ws-btn ws-btn-sm" onClick={planeAtSelection} disabled={!selectedNodeId&&!selectedSegmentId}>Plane at selection</button></div>
                 </div>
 
                 {boxSelect&&<button className="absolute right-3 top-3 z-20 ws-btn ws-btn-sm ws-btn-primary" onClick={()=>setBoxSelect(false)}>Cancel box selection (Esc)</button>}
@@ -220,21 +237,21 @@ export const SketcherTab = () => {
                         {gizmoActive&&<SelectionMoveGizmo preserveRigid={gizmoRigid}/>}
                     </Canvas>
                 </ErrorBoundary>
-                {!boxSelect&&<DraftingHUD/>}
+                {!readOnly&&!boxSelect&&<DraftingHUD/>}
                 {menu&&<div role="menu" data-testid="sketcher-context-menu" className="absolute z-40 rounded border border-slate-600 bg-slate-900 p-1 shadow-xl text-xs w-44" style={{left:menu.x,top:menu.y}} onPointerDown={e=>e.stopPropagation()}>
                     <div className="text-slate-400 px-2 py-1">{menu.kind==='node'?'Node':menu.kind==='segment'?'Pipe / component':'Workspace'}</div>
-                    {(menu.kind==='node'?[['Show properties',()=>{setInspector(true);useSketchStore.getState().setActiveTool('select');}],['Convert to bend',()=>useSketchStore.getState().convertSelectedToBend()],['Convert to tee',()=>useSketchStore.getState().convertSelectedToTee()],['Delete node',()=>useSketchStore.getState().deleteNode(useSketchStore.getState().selectedNodeId)]]:menu.kind==='segment'?[['Show properties',()=>{setInspector(true);useSketchStore.getState().setActiveTool('select');}],['Fit selection',()=>fit('selection')],...(canSplitContext?[['Insert connection point here',insertAtContext]]:[]),['Draw pipe',()=>useSketchStore.getState().setActiveTool('draw_pipe')]]:[['Draw pipe',()=>useSketchStore.getState().setActiveTool('draw_pipe')],['Fit all',()=>fit('all')],['Box select',()=>{setOrbitMode(false);setBoxSelect(true)}],['Undo',undo],['Redo',redo]]).map(([label,fn])=><button key={label} role="menuitem" className="block text-left text-slate-100 w-full rounded px-2 py-1.5 hover:bg-slate-700" onClick={()=>invoke(fn)}>{label}</button>)}
+                    {(menu.kind==='node'?[['Show properties',()=>{setInspector(true);useSketchStore.getState().setActiveTool('select');}],['Convert to bend',()=>useSketchStore.getState().convertSelectedToBend()],['Convert to tee',()=>useSketchStore.getState().convertSelectedToTee()],['Delete node',()=>useSketchStore.getState().deleteNode(useSketchStore.getState().selectedNodeId)]]:menu.kind==='segment'?[['Show properties',()=>{setInspector(true);useSketchStore.getState().setActiveTool('select');}],['Fit selection',()=>fit('selection')],...(canSplitContext?[['Insert connection point here',insertAtContext]]:[]),['Draw pipe',()=>useSketchStore.getState().setActiveTool('draw_pipe')]]:[['Draw pipe',()=>useSketchStore.getState().setActiveTool('draw_pipe')],['Fit all',()=>fit('all')],['Box select',()=>{setOrbitMode(false);setBoxSelect(true)}],['Undo',undo],['Redo',redo]]).filter(([label])=>!readOnly||['Show properties','Fit selection','Fit all','Box select'].includes(label)).map(([label,fn])=><button key={label} role="menuitem" className="block text-left text-slate-100 w-full rounded px-2 py-1.5 hover:bg-slate-700" onClick={()=>invoke(fn)}>{label}</button>)}
                 </div>}
                 <div className="absolute bottom-2 left-2 z-20 text-xs rounded bg-slate-900/90 border border-slate-700 px-2 py-1 text-slate-200" data-testid="sketcher-view-hud" style={{pointerEvents:"none"}}>{view} · Plane {workingPlane} · Gravity −{projectUp} · {activeTool.replaceAll('_',' ')} · {nodeCount} nodes / {segmentCount} segments · {selectedItems.nodes.length+selectedItems.segments.length+(selectedNodeId||selectedSegmentId?1:0)} selected{boxSelect?' · Drag right for window, left for crossing':orbitActive?' · Drag to orbit':' · Hold Space to orbit in 3D · Middle drag to pan · Wheel to zoom'}</div>
             </div>
 
             {/* Right Dock: 3D Verification Preview + Node/Segment Properties (Zero PiP Overlap) */}
-            {mapperOpen&&<SupportMapperPanel onClose={()=>setMapperOpen(false)} onLocate={id=>{
+            {!readOnly&&mapperOpen&&<SupportMapperPanel onClose={()=>setMapperOpen(false)} onLocate={id=>{
               if(scope)setScope(null);
               useSketchStore.setState({activeTool:'select',selectedNodeId:id,selectedSegmentId:null,selectedItems:{nodes:[],segments:[]},snapNodeId:null});
               setRequest({kind:'support',nodeId:id});
             }}/>}
-            <aside className={(inspector&&!mapperOpen?'flex':'hidden')+" w-[296px] xl:w-[316px] min-w-[220px] max-w-[42%] resize-x shrink-0 flex-col min-h-0 bg-[#0f172a] border-l border-slate-700/90 overflow-hidden"}>
+            <aside className={(inspector&&!mapperOpen?'flex':'hidden')+" w-[296px] xl:w-[316px] max-[1100px]:w-[220px] min-w-[180px] max-w-[42%] resize-x shrink-0 flex-col min-h-0 bg-[#0f172a] border-l border-slate-700/90 overflow-hidden"}>
                 {/* Collapsible 3D Verification View */}
                 <div className="border-b border-slate-700/90 shrink-0 bg-[#091020]">
                     <div
@@ -270,7 +287,7 @@ export const SketcherTab = () => {
                 </div>
 
                 {/* Scrollable Selection Inspector */}
-                <div className="flex-1 min-h-0 overflow-y-auto p-3 space-y-3 custom-scrollbar">
+                <div className="flex-1 min-h-0 overflow-y-auto p-3 space-y-3 custom-scrollbar"><fieldset disabled={readOnly} aria-label={readOnly?'Read-only entity properties':'Entity properties'} className="space-y-3 min-w-0">
                     {hasSelection&&<div className="ws-card p-2 space-y-1 text-xs"><div className="font-semibold text-slate-200">Selection editing</div><GroupTranslationPanel/></div>}
                     <NodeEditorPanel />
                     <BulkSegmentEditor />
@@ -289,6 +306,7 @@ export const SketcherTab = () => {
                             </div>
                         </div>
                     )}
+                    </fieldset>
                 </div>
             </aside>
             </div>

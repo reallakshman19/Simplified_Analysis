@@ -15,7 +15,7 @@ export function SelectionMoveGizmo({preserveRigid}){
  const begin=()=>{if(!target.current)return;const state=useSketchStore.getState();gesture.current={state,start:[...center]};useSketchStore.setState({transformPreview:null});};
  const change=()=>{
    const g=gesture.current;if(!g||!target.current)return;const state=useSketchStore.getState();
-   if(state.nodes!==g.state.nodes||state.segments!==g.state.segments)return;
+   if(state.interactionMode==='view'||state.interactionEpoch!==g.state.interactionEpoch||state.nodes!==g.state.nodes||state.segments!==g.state.segments)return;
    const delta=target.current.position.toArray().map((v,i)=>v-g.start[i]);
    const p=previewTransform(g.state,{kind:'translate',delta,preserveRigid,source:'gizmo'});
    useSketchStore.setState({transformPreview:p});
