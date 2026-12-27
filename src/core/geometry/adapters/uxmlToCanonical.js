@@ -430,8 +430,21 @@ export function uxmlToCanonical(text, { verticalAxis = 'Z', graph: parsedGraph }
     const oneWay = evidence.contract ? evidence.rows.filter((r) => r.kind === 'RESTRAINT' && (r.unilateral || r.direction === 'CUSTOM')).map((r) => r.direction) : [];
     if (m.kind && oneWay.length) notes.text.push(`Support ${name}: its ${oneWay.join(', ')} hold is not assigned in 3D Calc (one-way or at an angle).`);
     if (m.note) notes.text.push(!m.kind && evidence.rows.length && m.sketcherType === 'free' ? `Support ${name}: ${evidence.rows.length} source restraint row(s) retained; no solver restraint assigned from those rows.` : m.note);
-    n.support = { name, ...m };
-    if (m.gap_mm !== null) supportExtras[n.id] = { gap_mm: m.gap_mm };
+    // A uniquely declared original one-way global vertical rest can carry an
+    // explicit zero friction coefficient. Do not substitute the native
+    // friction default, and do not infer a law for compound or ambiguous rows.
+    const sole=evidence.rows?.[0],attrs=s.c.rawAttributes??{};
+    const explicitFrictionlessRest=evidence.contract===true&&!evidence.invalid&&!evidence.review?.length&&
+      supportsAt.get(n)?.length===1&&evidence.rows.length===1&&
+      !Object.hasOwn(attrs,'ENGINEERING-RESTRAINTS')&&m.kind==='REST'&&m.sketcherType==='support'&&
+      String(record?.supportKind??attrs['SUPPORT-KIND']).toUpperCase()==='REST'&&
+      sole.kind==='REST'&&sole.frame==='GLOBAL'&&sole.direction===v.toUpperCase()&&sole.unilateral===true&&
+      sole.frictionCoefficient===0&&Number.isFinite(sole.gap)&&sole.gap>=0&&sole.stiffness==null&&
+      Object.keys(sole).every(k=>['kind','frame','direction','unilateral','gap','stiffness','frictionCoefficient'].includes(k));
+    n.support = { name, ...m, ...(explicitFrictionlessRest?{frictionFactor:0}:{}) };
+    if (m.gap_mm !== null || explicitFrictionlessRest) supportExtras[n.id] = {
+      ...(m.gap_mm!==null?{gap_mm:m.gap_mm}:{}),...(explicitFrictionlessRest?{frictionFactor:0}:{})
+    };
   }
 
   const canonicalNodes = nodes.map((n) => ({
@@ -444,7 +457,7 @@ export function uxmlToCanonical(text, { verticalAxis = 'Z', graph: parsedGraph }
       ...(n.bendRadius_mm ? { bendRadius_mm: n.bendRadius_mm } : {}),
       ...(n.uxmlElbows?{uxmlElbows:n.uxmlElbows}:{}),
       ...(n.uxmlSupportRecords ? {uxmlSupportRecords:n.uxmlSupportRecords} : {}),
-      ...(n.support ? { sketcherSupport: { supportType: n.support.sketcherType, supportTag: n.support.name, restraint: n.support.lineStopOnly?{x:false,y:false,z:false,...n.support.flags}:n.support.flags, ...(n.support.gap_mm!==null?{gap_mm:n.support.gap_mm}:{}) }, supportComponentUids: [n.support.name] } : {}),
+      ...(n.support ? { sketcherSupport: { supportType: n.support.sketcherType, supportTag: n.support.name, restraint: n.support.lineStopOnly?{x:false,y:false,z:false,...n.support.flags}:n.support.flags, ...(n.support.gap_mm!==null?{gap_mm:n.support.gap_mm}:{}), ...(n.support.frictionFactor===0?{frictionFactor:0}:{}) }, supportComponentUids: [n.support.name] } : {}),
     },
   }));
   const out = axes.warning ? [axes.warning] : [];

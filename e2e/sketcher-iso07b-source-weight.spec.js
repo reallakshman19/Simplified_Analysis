@@ -8,3 +8,16 @@ test('actual source-writer UXML exact source gravity diagnostic stays separate',
  await p.getByLabel('Source weight modulus MPa').fill('200000');await p.getByLabel('Source weight Poisson').fill('.3');await p.getByLabel('Confirm gravity-only source diagnostic').check();await p.getByRole('button',{name:'Review exact source projection'}).click();await expect(p.getByTestId('source-weight-preview')).toContainText('READY · 2 exact source members');
  await p.getByRole('button',{name:'Run source weight diagnostic'}).click();await expect(p.getByTestId('source-weight-result')).toContainText('CALCULATED · DIAGNOSTIC ONLY',{timeout:30000});await expect(p.getByTestId('source-weight-result')).toContainText('48.57697 kg');await expect(p.getByTestId('source-weight-result')).toContainText('476.3773');
 });
+for(const [gapFile,gap,sourceR,sourceTip,mode] of [['0p25',.25,121.23597423888012,-.25,'NORMAL'],['1',1,0,-.7779803940793205,'OPEN']]){
+ test('original source frictionless REST gap '+gap+' mm preserves exact native contact mode',async({page})=>{
+  test.setTimeout(120000);await page.setViewportSize({width:1440,height:900});await enableE2EMode(page);await openApp(page);await openSketcher(page);
+  const commands=page.getByRole('button',{name:'Commands',exact:true});if(await commands.getAttribute('aria-pressed')!=='true')await commands.click();
+  await page.getByTestId('sketcher-source-import').setInputFiles('tests/fixtures/uxml/source-contact-reference/pts-exact-tip-rest-gap-'+gapFile+'.uxml');
+  await expect(page.getByTestId('sketcher-view-hud')).toContainText('3 nodes / 2 segments',{timeout:60000});
+  expect(await page.evaluate(()=>window.__SIMPLIFIED_ANALYSIS_SKETCHER_STORE__.getState().nodes.U3.frictionFactor)).toBe(0);
+  await page.getByTestId('sketcher-push-to-3d-simplified').click();await expect(page.getByTestId('3d-simplified-analysis-tab')).toBeVisible();
+  await expect.poll(()=>page.evaluate(()=>window.useAppStore.getState().activeReportContext?.result?.supportLoads?.loadCases?.status),{timeout:30000}).toBe('CALCULATED');
+  const sus=await page.evaluate(()=>window.useAppStore.getState().activeReportContext.result.supportLoads.loadCases.cases.find(c=>c.id==='SUS'));
+  const r=sus.rows.find(x=>x.nodeId==='U3');expect(sus.contactConverged).toBe(true);expect(sus.contact.states.find(c=>c.nodeId==='U3').mode).toBe(mode);expect(r.gap_mm).toBe(gap);expect(r.frictionLimit_N).toBe(0);expect(r.F_N.Z).toBeCloseTo(sourceR,6);expect(r.move_mm.Z).toBeCloseTo(sourceTip,8);
+ });
+}
