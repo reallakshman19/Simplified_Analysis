@@ -42,6 +42,13 @@ test('SK20 exact WT01 native Sketcher intake: missing spring and explicit guide 
  assert.ok(holds.some(h=>h.message.includes('S-06')&&h.message.includes('preload')));
  useAnalysisStore.getState().importFromSketcher(read.input.nodes,read.input.segments,read.input.settings);
  assert.equal(useAnalysisStore.getState().importPreview,true);
+ // Direct Calc's current file UI uses the same buildSketchAnalysisInput/importFromSketcher path.
+ // Retain the legacy three-axis projection test; projection is NOT a solved reaction.
+ const before=useAnalysisStore.getState();
+ assert.ok(before.importDiagnostics.some(d=>/1 guide\(s\) have no rest in the file, so they hold the pipe sideways only and carry no weight: S-08\./.test(d.message)));
+ const supports=build3DSimplifiedModelContract({...before,source:'SK20 held source projection'}).supports;
+ const fixed=id=>Object.entries(supports.find(s=>s.id===id).restraint).filter(([k,v])=>['x','y','z'].includes(k)&&v).map(([k])=>k);
+ assert.deepEqual(fixed('S-08'),['y']);assert.deepEqual(fixed('S-05'),['y','z']);
  useAnalysisStore.setState({importDiagnostics:[]});
  const live=useAnalysisStore.getState();assert.equal(authoredMechanicsHolds(live).length,2);
  useAnalysisStore.getState().runAnalysis({manual:true});
