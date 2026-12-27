@@ -151,7 +151,8 @@ export const useSketchStore = create(withSketchEditGuard((set, get) => ({
   setMeasureMode: (measureMode) => set({ measureMode }),
 
   selectedNodeId: null,
-  setSelectedNodeId: (id) => set({ selectedNodeId: id, selectedSegmentId: null }),
+  selectedStation:null,
+  setSelectedNodeId: (id) => set({ selectedNodeId: id, selectedSegmentId: null,selectedStation:null }),
   updateNode: (id, updates, skipSnapshot = false) => {
       if(!requireSketchEdit(get()))return false;
       if(!validNodeUpdate(get().nodes[id],updates))return false;
@@ -166,7 +167,7 @@ export const useSketchStore = create(withSketchEditGuard((set, get) => ({
   deleteSelection: () => {if(!requireSketchEdit(get()))return false;const s=get(),next=deleteGraphSelection(s,[s.selectedNodeId,...s.selectedItems.nodes].filter(Boolean),[s.selectedSegmentId,...s.selectedItems.segments].filter(Boolean));if(next)set(next);return !!next;},
 
   selectedSegmentId: null,
-  setSelectedSegmentId: (id) => set({ selectedSegmentId: id, selectedNodeId: null }),
+  setSelectedSegmentId: (id,hit=null) => set({ selectedSegmentId: id, selectedNodeId: null,selectedStation:hit?{segmentId:id,hit}:null }),
   updateSegment: (id, updates) => {
       if(!requireSketchEdit(get()))return false;
       const next=updateSegmentTransaction(get(),id,updates);
@@ -459,7 +460,7 @@ useSketchStore.subscribe((state, previous) => {
   if(state.sourceModel!==previous.sourceModel&&Array.isArray(rules))useAppStore.getState().setSupportRules(rules);
   if(state.transformPreview&&(state.nodes!==previous.nodes||state.segments!==previous.segments||state.selectedItems!==previous.selectedItems||state.selectedNodeId!==previous.selectedNodeId||state.selectedSegmentId!==previous.selectedSegmentId||state.activeTool!==previous.activeTool))useSketchStore.setState({transformPreview:null});
   if (state.nodes === previous.nodes && state.segments === previous.segments && state.designTemperature === previous.designTemperature && state.sourceModel===previous.sourceModel) return;
-  useSketchStore.setState({modelRevision:(state.modelRevision??0)+1,repairPreview:null});
+  useSketchStore.setState({modelRevision:(state.modelRevision??0)+1,repairPreview:null,selectedStation:null});
   const app = useAppStore.getState();
   if(app.activeReportContext?.moduleId!=='3d-guided-cantilever')app.markResultsStale();
   if(app.analysisPayload?.source==='sketcher'){

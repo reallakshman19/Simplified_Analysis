@@ -1,3 +1,5 @@
+import {ContextActions} from './ContextActions.jsx';
+import {ContextProjection} from './viewport/ContextProjection.jsx';
 import {ReadOnlySketcherToolbar} from './ReadOnlySketcherToolbar.jsx';
 import {nextSketcherNode,isSketcherNodeKey,isTextEditing} from './commands/sketcherKeyboard.js';
 import {SupportMapperPanel} from './SupportMapperPanel.jsx';
@@ -92,7 +94,8 @@ export const SketcherTab = () => {
     const [chunkSize,setChunkSize]=useState('1024');
     const [centreline,setCentreline]=useState(false);
     const [menu, setMenu] = useState(null);
-    const host = useRef(null);
+    const host = useRef(null),contextOverlay=useRef(null);
+    const inspectContext=kind=>{setInspector(true);requestAnimationFrame(()=>document.querySelector(kind==='fitting'?'[data-testid="sketcher-catalogue-panel"]':'[data-testid="sketcher-support-editor"]')?.scrollIntoView({block:'nearest'}));};
     const selectedItems = useSketchStore(s => s.selectedItems);
     const workingElevation = useSketchStore(s=>s.workingElevation);
     const [elevationText,setElevationText] = useState(String(workingElevation));
@@ -229,7 +232,7 @@ export const SketcherTab = () => {
 
                 <ErrorBoundary>
                     <Canvas frameloop="demand" tabIndex={0} data-testid="sketcher-main-canvas" style={{ cursor: activeTool !== 'select' || boxSelect ? 'crosshair' : 'default' }}>
-                        <SketchViewportCamera view={view} request={request} selectionMode={boxSelect} orbitMode={orbitActive} branchId={scope}/><ViewportWitness/>
+                        <SketchViewportCamera view={view} request={request} selectionMode={boxSelect} orbitMode={orbitActive} branchId={scope}/><ViewportWitness/><ContextProjection overlayRef={contextOverlay}/>
                         <MarqueeSelection enabled={boxSelect} onComplete={finishBox} branchId={scope}/>
                         <DynamicGrid workingPlane={workingPlane} />
                         {!orbitActive&&!boxSelect&&!gizmoActive&&<InteractivePlane isAltHeld={isAltHeld} />}
@@ -240,6 +243,7 @@ export const SketcherTab = () => {
                     </Canvas>
                 </ErrorBoundary>
                 {!readOnly&&!boxSelect&&<DraftingHUD/>}
+                {!readOnly&&!boxSelect&&!orbitActive&&!gizmoActive&&<ContextActions overlayRef={contextOverlay} inspect={inspectContext}/>}
                 {menu&&<div role="menu" data-testid="sketcher-context-menu" className="absolute z-40 rounded border border-slate-600 bg-slate-900 p-1 shadow-xl text-xs w-44" style={{left:menu.x,top:menu.y}} onPointerDown={e=>e.stopPropagation()}>
                     <div className="text-slate-400 px-2 py-1">{menu.kind==='node'?'Node':menu.kind==='segment'?'Pipe / component':'Workspace'}</div>
                     {(menu.kind==='node'?[['Show properties',()=>{setInspector(true);useSketchStore.getState().setActiveTool('select');}],['Convert to bend',()=>useSketchStore.getState().convertSelectedToBend()],['Convert to tee',()=>useSketchStore.getState().convertSelectedToTee()],['Delete node',()=>useSketchStore.getState().deleteNode(useSketchStore.getState().selectedNodeId)]]:menu.kind==='segment'?[['Show properties',()=>{setInspector(true);useSketchStore.getState().setActiveTool('select');}],['Fit selection',()=>fit('selection')],...(canSplitContext?[['Insert connection point here',insertAtContext]]:[]),['Draw pipe',()=>useSketchStore.getState().setActiveTool('draw_pipe')]]:[['Draw pipe',()=>useSketchStore.getState().setActiveTool('draw_pipe')],['Fit all',()=>fit('all')],['Box select',()=>{setOrbitMode(false);setBoxSelect(true)}],['Undo',undo],['Redo',redo]]).filter(([label])=>!readOnly||['Show properties','Fit selection','Fit all','Box select'].includes(label)).map(([label,fn])=><button key={label} role="menuitem" className="block text-left text-slate-100 w-full rounded px-2 py-1.5 hover:bg-slate-700" onClick={()=>invoke(fn)}>{label}</button>)}

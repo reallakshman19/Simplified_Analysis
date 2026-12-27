@@ -11,9 +11,10 @@ export function routePipe(state,pos,targetId){
   const id=existing||nextId(Object.keys(nodes),'N'),nextNodes=existing?nodes:recordNodeChanges(nodes,{...nodes,[id]:{pos:[...pos],type:'free'}},[id]);
   if(d.isDrawing){
     const start=nodes[d.startNodeId];if(!start||start.pos.every((v,i)=>v===pos[i]))return null;
+    if(existing&&(nodes[id].meta?.internalPort||nodes[id].meta?.catalogueTeeGroup||segments.some(s=>s.startNode===d.startNodeId&&s.endNode===id||s.endNode===d.startNodeId&&s.startNode===id)))return null;
     const sid=nextId(segments.map(s=>s.id),'S');
     const props={type:'PIPE',material:state.defaultMaterial,...(Number.isFinite(state.routeBore)&&state.routeBore>0?{bore:state.routeBore}:{})};
-    return {nodes:nextNodes,segments:[...segments,{id:sid,startNode:d.startNodeId,endNode:id,...props}],draftingState:{...d,startNodeId:id,currentPos:{x:pos[0],y:pos[1],z:pos[2]}}};
+    return {nodes:nextNodes,segments:[...segments,{id:sid,startNode:d.startNodeId,endNode:id,...props}],draftingState:{...d,lastSegmentId:sid,startNodeId:id,currentPos:{x:pos[0],y:pos[1],z:pos[2]}}};
   }
   return {nodes:nextNodes,segments,draftingState:{...d,isDrawing:true,startNodeId:id,currentPos:{x:pos[0],y:pos[1],z:pos[2]}}};
 }
