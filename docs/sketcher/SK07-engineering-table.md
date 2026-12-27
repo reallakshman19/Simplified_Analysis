@@ -1,0 +1,4 @@
+# SK07 Engineering Table
+Persistent model-centred bottom dock: exact stable member/line/node/support/source record rows, physical lengths (arc vs chord), search/sort/pagination/selection scope and row-to-viewport focus. Source and working fields remain distinct.
+Stage selected line/member fields together, preview old/new values, explicit fill blanks or overwrite, gauge pressure and SI field units, source file process (MPa gauge → barg), preserve explicit zero and manual locks. Unverified schedule, OD mismatch, known total mass, source-owned material/section, missing explicit material density, missing member, stale graph or any invalid field block the entire batch, with no partial commit; one Undo. No default solver changes.
+Five grouped targeted tests cover >12 adverse and positive cases plus three inherited tests; production browser line fill and one undo in strict gate. No engineering qualification implied.
