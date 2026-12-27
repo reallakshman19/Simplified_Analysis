@@ -1,9 +1,10 @@
+import {reviewBenchmarkVectors} from './benchmarkComparison.js';
 import React,{useState,useRef,useEffect} from 'react';
 import {useSketchStore} from '../SketcherStore.js';
 import {useAnalysisStore} from '../../3d-analysis/AnalysisStore.js';
 import {useAppStore} from '../../store/appStore.js';
 import {reviewNodeLimits,reviewElbowPeaks,reviewGaps,reviewLiftOff,clashRequest,reviewCsv} from './sketchReview.js';
-const tabs=[['limits','Node limits'],['elbows','Elbow movement'],['lift','Lift-off'],['gaps','Support gaps'],['clashes','3D clearance']];
+const tabs=[['limits','Node limits'],['elbows','Elbow movement'],['lift','Lift-off'],['gaps','Support gaps'],['clashes','3D clearance'],['benchmark','Signed benchmark']];
 const axes=['X','Y','Z'],cases=['SUS','OPE','OCC'];
 const blank=()=>Object.fromEntries(axes.map(a=>[a,{threshold:'',mode:'magnitude'}]));
 const finiteNumber=s=>s.trim()!==''&&Number.isFinite(Number(s))?Number(s):NaN;
@@ -13,6 +14,7 @@ export function ResultsReviewPanel({up,onFocus}){
  const revision=useSketchStore(s=>s.modelRevision),nodes=useSketchStore(s=>s.nodes),segments=useSketchStore(s=>s.segments);
  const calc=useAnalysisStore();
  const [mode,setMode]=useState('limits'),[caseId,setCaseId]=useState('OPE'),[reference,setReference]=useState('SUS'),[plane,setPlane]=useState('elbow'),[limits,setLimits]=useState(blank),[clearance,setClearance]=useState(''),[bare,setBare]=useState(false);
+ const [benchmark,setBenchmark]=useState(''),[pointTol,setPointTol]=useState(''),[relTol,setRelTol]=useState(''),[absTol,setAbsTol]=useState('');
  const [result,setResult]=useState(null),[running,setRunning]=useState(false),[page,setPage]=useState(0),[query,setQuery]=useState('');
  const run=useRef(null),seq=useRef(0),bound=useRef(null);
  const reset=()=>{seq.current++;run.current?.terminate();run.current=null;bound.current=null;setResult(null);setRunning(false);setPage(0);};
@@ -35,7 +37,7 @@ export function ResultsReviewPanel({up,onFocus}){
     worker.onerror=e=>publish({status:'NOT_ASSESSED',rows:[],reason:e.message||'Clearance worker error.'},expected,id);
     worker.postMessage({id,request});return;
    }
-   const r=mode==='limits'?reviewNodeLimits(s,c,caseId,limits):mode==='elbows'?reviewElbowPeaks(s,c,caseId,plane):mode==='lift'?reviewLiftOff(s,c,caseId,reference):reviewGaps(s,up);
+   const r=mode==='benchmark'?reviewBenchmarkVectors(s,c,caseId,JSON.parse(benchmark),finiteNumber(pointTol),finiteNumber(relTol),finiteNumber(absTol)):mode==='limits'?reviewNodeLimits(s,c,caseId,limits):mode==='elbows'?reviewElbowPeaks(s,c,caseId,plane):mode==='lift'?reviewLiftOff(s,c,caseId,reference):reviewGaps(s,up);
    publish(r,expected,id);
   }catch(e){publish({status:'NOT_ASSESSED',rows:[],reason:String(e.message??e)},expected,id);}
  };
@@ -53,6 +55,7 @@ export function ResultsReviewPanel({up,onFocus}){
   const url=URL.createObjectURL(new Blob([reviewCsv(result)],{type:'text/csv;charset=utf-8'}));
   const a=document.createElement('a');a.href=url;a.download='sketch-review-'+mode+'.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
  };
+ const benchmarkDownload=()=>{if(!result?.comparison||!matches(bound.current,snapshot(useSketchStore.getState(),useAnalysisStore.getState())))return;const url=URL.createObjectURL(new Blob([JSON.stringify(result,null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='signed-benchmark-receipt.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);};
  const view=live?result:null,rows=(view?.rows??[]).filter(r=>[r.id,r.nodeId,r.state,r.detail].join(' ').toLowerCase().includes(query.toLowerCase())),pages=Math.max(1,Math.ceil(rows.length/20)),at=Math.min(page,pages-1);
  const coverage=(name,c)=>c&&<details><summary>{name}: {c.checked}/{c.total} pieces covered · {c.insulationAssumed.length} bare OD assumptions</summary>{c.uncovered.map((r,i)=><div key={i}>{r.id} · {r.reason}</div>)}</details>;
  const caseChoices=mode==='clashes'?['DRAWN',...cases]:cases;
@@ -63,14 +66,15 @@ export function ResultsReviewPanel({up,onFocus}){
  {mode==='limits'&&axes.map(a=><label key={a}>{a} limit mm <input aria-label={a+' limit mm'} type="number" min="0" step="any" className="ws-input w-20" value={limits[a].threshold} onChange={e=>change(setLimits,{...limits,[a]:{...limits[a],threshold:e.target.value}})}/><select aria-label={a+' limit direction'} value={limits[a].mode} onChange={e=>change(setLimits,{...limits,[a]:{...limits[a],mode:e.target.value}})}>{['magnitude','positive','negative'].map(x=><option key={x}>{x}</option>)}</select></label>)}
  {mode==='elbows'&&<label>Plane <select aria-label="Review elbow plane" value={plane} onChange={e=>change(setPlane,e.target.value)}>{['elbow','XY','XZ','YZ'].map(x=><option key={x}>{x}</option>)}</select></label>}
  {mode==='lift'&&<label>Reference case <select aria-label="Review reference case" value={reference} onChange={e=>change(setReference,e.target.value)}>{cases.map(x=><option key={x}>{x}</option>)}</select></label>}
+ {mode==='benchmark'&&<div className="w-full grid gap-1"><p>Independent reference JSON: source, caseId, metric movement/force/moment, unit mm/N/N m, frame GLOBAL_XYZ, upAxis, convention translation/reaction/action, rows [{'{id, pointMm:[x,y,z], value:[x,y,z]}'}]. All reference locations are critical. Set comparison tolerances before running.</p><textarea className="ws-input w-full" aria-label="Benchmark reference JSON" value={benchmark} onChange={e=>change(setBenchmark,e.target.value)}/>{[['Point tolerance mm',pointTol,setPointTol],['Relative tolerance fraction',relTol,setRelTol],['Absolute tolerance in reference unit',absTol,setAbsTol]].map(([label,value,setter])=><label key={label}>{label}<input aria-label={label} className="ws-input w-24" type="number" min="0" step="any" value={value} onChange={e=>change(setter,e.target.value)}/></label>)}</div>}
  {mode==='clashes'&&<><label>Required clearance mm <input aria-label="Required clearance mm" type="number" min="0" step="any" value={clearance} onChange={e=>change(setClearance,e.target.value)}/></label><label><input type="checkbox" checked={bare} onChange={e=>change(setBare,e.target.checked)}/> Explicit bare OD screen if insulation missing</label></>}
  <button className="ws-btn ws-btn-sm" disabled={running} onClick={apply}>Apply review</button>{running&&<button className="ws-btn ws-btn-sm" onClick={reset}>Cancel review</button>}
- <button className="ws-btn ws-btn-sm" disabled={!view?.rows?.length} onClick={download}>Review CSV</button><input aria-label="Filter review rows" className="ws-input" value={query} onChange={e=>{setQuery(e.target.value);setPage(0);}}/>
+ <button className="ws-btn ws-btn-sm" disabled={!view?.rows?.length} onClick={download}>Review CSV</button>{mode==='benchmark'&&<button className="ws-btn ws-btn-sm" disabled={!view?.comparison} onClick={benchmarkDownload}>Benchmark JSON</button>}<input aria-label="Filter review rows" className="ws-input" value={query} onChange={e=>{setQuery(e.target.value);setPage(0);}}/>
  </div>
  {running&&<div role="status">Checking current model envelope…</div>}
  {!running&&!view&&<div>Apply review to current inputs. Previous or changed results are withheld.</div>}
  {view&&<div data-testid="review-status" role="status">{view.status} · {view.reason??view.basis} {view.total!=null?' · '+view.evaluated+'/'+view.total+' evaluated; '+view.missing+' unavailable':''}</div>}
- <div className="flex-1 min-h-0 overflow-auto">{view&&<>{coverage('As drawn',view.drawn)}{coverage('Deformed 1×',view.deformed)}{rows.slice(at*20,(at+1)*20).map(r=><div key={r.id} data-testid="review-row" data-review-id={r.nodeId??r.id}><button className="ws-btn ws-btn-sm" onClick={()=>focus(r)}>{r.nodeId??r.name??r.id}</button> {r.detail}</div>)}</>}</div>
+ <div className="flex-1 min-h-0 overflow-auto">{view&&<>{view.comparison&&<div>RMS {view.comparison.rmsError??'unknown'} · normalized RMS {view.comparison.normalizedRmsError??'unknown'} · peak {view.comparison.peak?.passed?'within tolerance':'not verified'}{view.comparison.issues.map((x,i)=><p key={i}>{x.type} · {x.referenceId??x.side??''}</p>)}</div>}{coverage('As drawn',view.drawn)}{coverage('Deformed 1×',view.deformed)}{rows.slice(at*20,(at+1)*20).map(r=><div key={r.id} data-testid="review-row" data-review-id={r.nodeId??r.id}><button className="ws-btn ws-btn-sm" onClick={()=>focus(r)}>{r.nodeId??r.name??r.id}</button> {r.detail}</div>)}</>}</div>
  {pages>1&&<div><button disabled={at===0} onClick={()=>setPage(at-1)}>Previous review page</button> {at+1}/{pages} <button disabled={at+1>=pages} onClick={()=>setPage(at+1)}>Next review page</button></div>}
  </section>;
 }
