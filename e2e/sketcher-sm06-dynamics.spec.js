@@ -1,0 +1,25 @@
+import {test,expect} from '@playwright/test';
+import {openApp,openSketcher} from './helpers/appNavigation.js';
+import {enableE2EMode} from './helpers/sketcherActions.js';
+test('full authored archive directional PTS diagnostic, visible evidence and stale suppression',async({page})=>{
+ test.setTimeout(120000);
+ await page.setViewportSize({width:1440,height:900});await enableE2EMode(page);await openApp(page);await openSketcher(page);
+ const p={type:'PIPE',od_mm:114.3,wall_mm:6.02,material:'A106-B',materialDensity_kg_m3:7850,contents:{fluidDensity_kg_m3:0},insulation:{thickness_mm:0},operating:{designTemperature_C:20,designPressure_barg:0,pressure_barg:0,temperature_C:20}};
+ const fixture={version:1,projectFrame:{upAxis:'Z',lengthUnit:'mm'},nodes:{A:{pos:[0,0,0],type:'anchor'},B:{pos:[3000,0,0],type:'free'}},segments:[{id:'P',startNode:'A',endNode:'B',properties:p}],sourceModel:null};
+ await page.getByTestId('sketcher-native-file-input').setInputFiles({name:'SM06-authored.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(fixture))});
+ await expect(page.getByText('Model loaded.',{exact:true})).toBeVisible({timeout:20000});await expect(page.getByTestId('sketcher-view-hud')).toContainText('2 nodes / 1 segments');
+ await page.getByTestId('sketcher-push-to-3d-simplified').click();
+ await expect(page.getByTestId('3d-simplified-analysis-tab')).toBeVisible();
+ await page.getByRole('button',{name:'Dynamic diagnostic',exact:true}).click();
+ const panel=page.getByTestId('pts-dynamic-panel');
+ await panel.locator('summary').click();
+ const id=k=>page.getByTestId('pts-dynamic-'+k);
+ await id('methodId').selectOption('response-spectrum-3d');
+ await id('modulus').fill('200000');await id('poisson').fill('.3');await id('count').fill('6');await id('algorithm').selectOption('dense');
+ await id('unloadedBasis').check();await id('massComplete').check();await id('masses').fill('B,10');
+ await id('axis').selectOption('X');await id('combination').selectOption('CQC');await id('damping').fill('.05');await id('source').fill('Analytical constant curve');
+ await id('points').fill('0,1000\n10,1000');await id('run').click();
+ await expect(id('result')).toContainText('CALCULATED — DIAGNOSTIC ONLY',{timeout:30000});
+ await expect(id('result')).toContainText('Total mass');await expect(id('result')).toContainText('Rayleigh');await expect(id('result')).toContainText('Covered modes 6');
+ await id('damping').fill('');await expect(id('result')).toHaveCount(0);await id('run').click();await expect(id('result')).toContainText('NOT_QUALIFIED');
+});
