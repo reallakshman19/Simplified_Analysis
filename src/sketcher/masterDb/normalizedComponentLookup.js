@@ -1,4 +1,5 @@
 import {APPROVED_FAMILIES,lookupApprovedCatalogue} from './approvedCatalogue.js';
+import {lookupSk13Catalogue,SK13_FAMILIES} from './sk13Catalogue.js';
 import {numericNps} from './normalizedFlangeLookup.js';
 const number=v=>typeof v==='number'&&Number.isFinite(v)&&v>0?v:null;
 const tagged=field=>field&&['SOURCE_VALUE','DERIVED_VALUE'].includes(field.basis)?number(field.value):null;
@@ -18,6 +19,11 @@ export function resolveNormalizedComponent(query,dataset){
 const loaders={PIPE:()=>import('./data/PIPE.json'),ELBOW_90:()=>import('./data/ELBOW_90.json'),TEE_STRAIGHT:()=>import('./data/TEE_STRAIGHT.json'),CAP:()=>import('./data/CAP.json'),VALVE_GATE:()=>import('./data/VALVE_GATE.json')};
 export async function lookupNormalizedComponent(query){
  if(APPROVED_FAMILIES.includes(query.componentType))return lookupApprovedCatalogue(query);
- const loader=loaders[query.componentType];if(!loader)return null;
- const data=(await loader()).default;return resolveNormalizedComponent(query,data);
+ const loader=loaders[query.componentType];
+ if(loader){
+  const data=(await loader()).default,hit=resolveNormalizedComponent(query,data);if(hit)return hit;
+  // Supplement contains only missing keys; an ambiguous legacy key is never
+  // rescued by a newer row. Legacy pipe/fitting behaviour is unchanged.
+ }
+ return SK13_FAMILIES.includes(query.componentType)?lookupSk13Catalogue(query):null;
 }
