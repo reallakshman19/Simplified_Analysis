@@ -34,3 +34,29 @@ test('offset reroute keeps endpoints and requires review on same fields; exact f
  const tx=applyContextExact(s,r,f,p);assert.equal(tx.next.segments.length,6);assert.deepEqual(tx.next.nodes.A.pos,[0,0,0]);assert.deepEqual(tx.next.nodes.B.pos,[5000,0,0]);assert.equal(tx.next.history.past.length,1);
  assert.equal(previewContextExact(s,r,{...f,axis:'X'}),null);
 });
+
+import {incidentEndpointHit} from '../src/sketcher/viewport/endpointPick.js';
+const hit=(id,distance,radius=50)=>({object:{userData:{sketchNodeIds:[id],sketchNodePickRadius:radius}},instanceId:0,distance});
+test('near incident physical node triangle wins over a pipe cap, only when unambiguous',()=>{
+ const p={endpoints:['A','B'],pipeDistance:1000,pipeRadius:40};
+ assert.equal(incidentEndpointHit({...p,hits:[hit('B',1005)]}),'B');
+ assert.equal(incidentEndpointHit({...p,hits:[hit('B',998),hit('B',1005)]}),'B');
+ assert.equal(incidentEndpointHit({...p,hits:[hit('C',1001)]}),null);
+ assert.equal(incidentEndpointHit({...p,hits:[hit('A',999),hit('B',1002)]}),null);
+ assert.equal(incidentEndpointHit({...p,hits:[hit('B',1051)]}),null);
+ assert.equal(incidentEndpointHit({...p,hits:[]}),null);
+});
+
+import * as THREE from 'three';
+test('actual orthographic subpixel endpoint overlap returns near node without widening triangles',()=>{
+ const material=new THREE.MeshBasicMaterial();
+ const node=new THREE.InstancedMesh(new THREE.OctahedronGeometry(50,0),material,1);
+ node.setMatrixAt(0,new THREE.Matrix4().makeTranslation(5000,0,0));node.userData={sketchNodeIds:['C'],sketchNodePickRadius:50};node.updateMatrixWorld(true);
+ const pipe=new THREE.Mesh(new THREE.CylinderGeometry(40,40,5000,8),material);
+ pipe.position.set(2500,0,0);pipe.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),new THREE.Vector3(1,0,0));pipe.updateMatrixWorld(true);
+ const ray=new THREE.Raycaster(new THREE.Vector3(4991.4,6.4,10000),new THREE.Vector3(0,0,-1));
+ const ph=ray.intersectObject(pipe,false)[0],nh=ray.intersectObject(node,false)[0];
+ assert.ok(ph&&nh);assert.ok(ph.distance<nh.distance);
+ assert.equal(incidentEndpointHit({endpoints:['B','C'],pipeDistance:ph.distance,pipeRadius:40,hits:[ph,nh]}),'C');
+ assert.equal(incidentEndpointHit({endpoints:['A','B'],pipeDistance:ph.distance,pipeRadius:40,hits:[ph,nh]}),null);
+});

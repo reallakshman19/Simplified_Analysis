@@ -1,3 +1,4 @@
+import {incidentEndpointHit} from './endpointPick.js';
 import {movedBeyondClick} from '../commands/contextExactEdit.js';
 import {BlindFlangeBodies} from './BlindFlangeBodies.jsx';
 import {ComponentSymbolBodies} from './ComponentSymbolBodies.jsx';
@@ -75,6 +76,7 @@ const NodeBatch=React.memo(function NodeBatch({ entries, type, is3D, editable, o
   const selectedSet=useSketchStore(selectLocal);
   const snapped=useSketchStore(s=>localIndex.has(s.snapNodeId)?s.snapNodeId:null);
   const size = is3D ? 100 : 50;
+  const pickIdentity=useMemo(()=>({sketchNodeIds:entries.map(e=>e[0]),sketchNodePickRadius:size}),[entries,size]);
   const ball=useMemo(()=>SUPPORTS.has(type)?supportBall(size*.75):null,[type,size]);useEffect(()=>()=>ball?.dispose(),[ball]);
   const previous=useRef(null);
   useLayoutEffect(()=>{
@@ -131,8 +133,8 @@ const NodeBatch=React.memo(function NodeBatch({ entries, type, is3D, editable, o
     else useSketchStore.setState({transformPreview:null});
   };
   // The press selects the node; without onClick the release would hand the selection to the pipe behind it.
-  const handlers=editable?{raycast:indexedInstanceRaycast,onClick:e=>{if(useSketchStore.getState().activeTool==='select')e.stopPropagation();},onPointerDown:down,onPointerMove:move,onPointerUp:up,onPointerCancel:cancel,onPointerOver:e=>{const id=idAt(e);if(id){e.stopPropagation();useSketchStore.getState().setSnapNodeId(id);}},onPointerOut:e=>{const s=useSketchStore.getState();if(s.snapNodeId===idAt(e))s.setSnapNodeId(null);},onContextMenu:e=>{const id=idAt(e);if(id){e.stopPropagation();const s=useSketchStore.getState();s.setSelectedItems({nodes:[],segments:[]});s.setSelectedNodeId(id);onContext?.(e,'node');}}}:{raycast:silentRaycast};
-  return <instancedMesh key={entries.length} ref={mesh} args={[undefined,undefined,entries.length]} {...handlers}>
+  const handlers=editable?{raycast:indexedInstanceRaycast,onClick:e=>{const s=useSketchStore.getState(),id=idAt(e);if(s.activeTool==='select'&&id){e.stopPropagation();if(s.selectedNodeId!==id){s.setSelectedItems({nodes:[],segments:[]});s.setSelectedNodeId(id);}}},onPointerDown:down,onPointerMove:move,onPointerUp:up,onPointerCancel:cancel,onPointerOver:e=>{const id=idAt(e);if(id){e.stopPropagation();useSketchStore.getState().setSnapNodeId(id);}},onPointerOut:e=>{const s=useSketchStore.getState();if(s.snapNodeId===idAt(e))s.setSnapNodeId(null);},onContextMenu:e=>{const id=idAt(e);if(id){e.stopPropagation();const s=useSketchStore.getState();s.setSelectedItems({nodes:[],segments:[]});s.setSelectedNodeId(id);onContext?.(e,'node');}}}:{raycast:silentRaycast};
+  return <instancedMesh key={entries.length} ref={mesh} args={[undefined,undefined,entries.length]} userData={pickIdentity} {...handlers}>
     {SUPPORTS.has(type)?<primitive object={ball} attach="geometry"/>:<octahedronGeometry args={[size,0]}/>}
     <meshBasicMaterial/>
   </instancedMesh>;
@@ -168,7 +170,9 @@ const PipeBatch=React.memo(function PipeBatch({ entries, nodes, editable, onCont
     previous.current={mesh:m,entries,nodes,origin,scope};if(slots.length)invalidate();
   },[entries,nodes,adjacency,invalidate,scope]);
   useInstanceColors(mesh,entries,item=>selectedSet.has(item.id)?'#f59e0b':item.fitting?'#32cd32':item.unknownOD?'#b4a284':'#94a3b8',invalidate,selectedSet,null,pipeIdFor,'pipe');
-  const pick=(e,context)=>{const item=entries[e.instanceId],id=item?.id,s=useSketchStore.getState();if(!id||(!context&&s.activeTool!=='select'))return;const a=s.nodes[item.startNode]?.pos,b=s.nodes[item.endNode]?.pos;if(!a||!b||a.every((v,i)=>v===b[i]))return;e.stopPropagation();s.setSelectedItems({nodes:[],segments:[]});s.setSelectedSegmentId(id,e.point?.toArray?.());if(context)onContext?.(e,'segment');};
+  const pick=(e,context)=>{const item=entries[e.instanceId],id=item?.id,s=useSketchStore.getState();if(!id||(!context&&s.activeTool!=='select'))return;const a=s.nodes[item.startNode]?.pos,b=s.nodes[item.endNode]?.pos;if(!a||!b||a.every((v,i)=>v===b[i]))return;e.stopPropagation();s.setSelectedItems({nodes:[],segments:[]});const endpoint=incidentEndpointHit({endpoints:[item.startNode,item.endNode],pipeDistance:e.distance,pipeRadius:item.radius,hits:e.intersections});
+    if(endpoint&&s.nodes[endpoint]){s.setSelectedNodeId(endpoint);if(context)onContext?.(e,'node');return;}
+    s.setSelectedSegmentId(id,e.point?.toArray?.());if(context)onContext?.(e,'segment');};
   return <instancedMesh key={entries.length} ref={mesh} args={[undefined,undefined,entries.length]} {...(editable?{raycast:indexedPipeInstanceRaycast,onClick:e=>pick(e,false),onContextMenu:e=>pick(e,true)}:{raycast:silentRaycast})}>
     <cylinderGeometry args={[1,1,1,PIPE_SIDE_COUNT]}/><meshBasicMaterial/>
   </instancedMesh>;

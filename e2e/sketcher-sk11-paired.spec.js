@@ -31,7 +31,7 @@ async function pick(page,point,selector,witness){
  await page.mouse.click(p.x,p.y);
  const selected=async()=>{const s=await state(page);return s[selector[0]]===selector[1];};
  try{await expect.poll(selected,{timeout:900,intervals:[50,100,200]}).toBe(true);}
- catch{witness.recovered++;const q=await ready(page,point);await page.mouse.click(q.x,q.y);await expect.poll(selected,{timeout:3000}).toBe(true);}
+ catch{witness.recovered++;const missed=await state(page);console.log('SK11_PICK_RECOVERY '+JSON.stringify({point,expected:selector,node:missed.node,segment:missed.segment,start:missed.start}));const q=await ready(page,point);await page.mouse.click(q.x,q.y);await expect.poll(selected,{timeout:3000}).toBe(true);}
  const after=await state(page);
  expect(graph(after)).toEqual(graph(prior));expect(after.history).toBe(prior.history);expect(after.revision).toBe(prior.revision);
 }
@@ -119,6 +119,7 @@ test('paired baseline and candidate SK11 six exact paths, first and warm repeat'
  console.log('SK11_TOTAL '+JSON.stringify({total,reduction:change,target:.30,met:change>=.30}));
  await info.attach('SK11 paired real events',{body:JSON.stringify({rows,total,reduction:change,target:.30,met:change>=.30},null,2),contentType:'application/json'});
  expect(rows).toHaveLength(24);
+ expect(total.candidate.recovered,'No recovered canvas picks across six first and warm-repeat journeys').toBe(0);
  // The measured target is a reportable acceptance outcome, not a reason to conceal
  // a missed click target or modify the baseline. Exact geometry and undo are mandatory.
 });
