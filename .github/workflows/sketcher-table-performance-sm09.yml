@@ -26,7 +26,7 @@ jobs:
           path: .sm09-baseline
       - uses: actions/checkout@v4
         with:
-          ref: 7f6bed545539a4264d1b2afb5dcf3ffcd3fa8307
+          ref: 78f732303482238cd75a6f1373cd1f48f3682ceb
           path: .sm09-candidate
       - uses: actions/setup-node@v4
         with:
@@ -44,8 +44,8 @@ jobs:
           git -C .sm09-candidate rev-parse HEAD HEAD^{tree} | tee candidate-identity.txt
           test "$(git -C .sm09-baseline rev-parse HEAD)" = 24d1772fa2b3617e22765231794471311567c1fe
           test "$(git -C .sm09-baseline rev-parse HEAD^{tree})" = 7b5d16b76121c46f5c2c4a3b2be5e605b2bba5a0
-          test "$(git -C .sm09-candidate rev-parse HEAD)" = 7f6bed545539a4264d1b2afb5dcf3ffcd3fa8307
-          test "$(git -C .sm09-candidate rev-parse HEAD^{tree})" = 1c578fc733e153e46d507bdbca35baa7e18cca9a
+          test "$(git -C .sm09-candidate rev-parse HEAD)" = 78f732303482238cd75a6f1373cd1f48f3682ceb
+          test "$(git -C .sm09-candidate rev-parse HEAD^{tree})" = 3f7475c3eb11dc7a8887e8e3b15e30a4b40a784c
           uname -a > runner.txt
           lscpu >> runner.txt
           free -b >> runner.txt
