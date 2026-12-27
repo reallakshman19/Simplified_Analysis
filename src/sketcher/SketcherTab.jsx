@@ -31,6 +31,8 @@ import { ModelExplorer } from './ModelExplorer';
 import { branchIndex,branchSelection,scopeAfterTool } from './modelBranchIndex.js';
 import {TransformGhost} from './viewport/TransformGhost.jsx';
 export const SketcherTab = () => {
+    // The E2E witness belongs to the persistent workspace, not one mode's toolbar.
+    useEffect(()=>{if(!window.__SIMPLIFIED_ANALYSIS_E2E__)return;window.__SIMPLIFIED_ANALYSIS_SKETCHER_STORE__=useSketchStore;return()=>{if(window.__SIMPLIFIED_ANALYSIS_SKETCHER_STORE__===useSketchStore)delete window.__SIMPLIFIED_ANALYSIS_SKETCHER_STORE__;};},[]);
     const mode=useSketchStore(s=>s.interactionMode),modeNotice=useSketchStore(s=>s.modeNotice),readOnly=mode==='view';
     const sourceFrame=useSketchStore(s=>s.sourceModel?.sourceFrame),appliedOrientation=useSketchStore(s=>s.sourceModel?.appliedOrientation);
     const projectUp=useAppStore(s=>s.projectFrame.upAxis);

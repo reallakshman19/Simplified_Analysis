@@ -1,6 +1,6 @@
 import {RepairPreviewPanel} from './RepairPreviewPanel.jsx';
 import {NativeFileLoad} from './NativeFileLoad.jsx';
-import React, { useEffect } from 'react';
+import React from 'react';
 import { SourceImport } from './SourceImport';
 import {useShallow} from 'zustand/react/shallow';
 import { useAppStore } from '../store/appStore';
@@ -38,20 +38,6 @@ export const SketcherToolbar = () => {
     const setSimplifiedGeometry = useAppStore(s => s.setSimplifiedGeometry);
     const setAnalysisPayload = useAppStore(s => s.setAnalysisPayload);
     const setActiveTab = useAppStore(s => s.setActiveTab);
-
-    useEffect(() => {
-        if (typeof window === 'undefined') return;
-
-        if (window.__SIMPLIFIED_ANALYSIS_E2E__) {
-            window.__SIMPLIFIED_ANALYSIS_SKETCHER_STORE__ = useSketchStore;
-        }
-
-        return () => {
-            if (window.__SIMPLIFIED_ANALYSIS_E2E__) {
-                delete window.__SIMPLIFIED_ANALYSIS_SKETCHER_STORE__;
-            }
-        };
-    }, []);
 
     const handleImport = () => {
         if (canonicalGeometry?.valid === false) {
