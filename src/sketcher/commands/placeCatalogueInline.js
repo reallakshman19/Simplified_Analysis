@@ -1,3 +1,4 @@
+import {sk13Conflict} from '../masterDb/sk13Catalogue.js';
 import {retainedPipeProperties} from './pipeMassCustody.js';
 import {makeValveDimensionFrame} from './valveDimensionFrame.js';
 import {connectionIndex,rigidSpan} from './connectionIndex.js';
@@ -70,7 +71,7 @@ function planInline(state,id,length,station,details){
 // explicit stations are millimetres from the selected pipe's live start node.
 export function placeCatalogueInline(state,id,result,station,facePort,valveEnvelope){
   const seg=state.segments.find(s=>s.id===id),row=result?.row,q=result?.query;
-  if(!seg||!row||!q||typeof result.source!=='string'||!result.source.trim()||row.dataStatus&&!['READY','PARTIAL'].includes(row.dataStatus)||row.componentType&&row.componentType!==q.componentType)return null;
+  if(!seg||!row||row.referenceOnly||!q||sk13Conflict(q)||typeof result.source!=='string'||!result.source.trim()||row.dataStatus&&!['READY','PARTIAL'].includes(row.dataStatus)||row.componentType&&row.componentType!==q.componentType)return null;
   const isValve=valveFamilies.has(q.componentType);
   if(!isValve&&!flangeFamilies.has(q.componentType))return null;
   const nps=numericNps(seg.properties?.pipe?.nps??seg.properties?.nps??seg.nps);
@@ -90,7 +91,7 @@ export function placeCatalogueInline(state,id,result,station,facePort,valveEnvel
   return planInline(state,id,length,station,{type:isValve?'VALVE':'FLANGE',weight:row.componentWeight_kg,properties:axis=>{
     const section=Number.isFinite(row.od_mm)&&row.od_mm>0?{...seg.properties?.pipe,od_mm:row.od_mm,...(Number.isFinite(row.wall_mm)&&row.wall_mm>0?{wall_mm:row.wall_mm}:{})}:null;
     const valve=isValve?makeValveDimensionFrame(row,valveEnvelope,axis):null;
-    return {componentType:q.componentType,...(q.componentType!=='VALVE_GATE'&&q.componentType!=='FLANGE_WN'?{componentMechanicsReview:'GEOMETRY_ONLY_UNQUALIFIED'}:{}),componentLengthBasis:isValve?'CATALOGUE_FACE_TO_FACE':wn?'CATALOGUE_WN_LENGTH':'CATALOGUE_DISK_THICKNESS_ONLY',...(wn?{flangeFacePort:facePort}:{}),...(valve?{valveDisplayEnvelope:valve}:{}),...(section?{pipe:section,od_mm:section.od_mm,...(section.wall_mm?{wall_mm:section.wall_mm}:{})}:{}),propertySource:result.source,catalogueRecord:row,catalogueQuery:q,ratingClass:q.rating};
+    return {componentType:q.componentType,...(row.sk13GeometryOnly||q.componentType!=='VALVE_GATE'&&q.componentType!=='FLANGE_WN'?{componentMechanicsReview:'GEOMETRY_ONLY_UNQUALIFIED'}:{}),componentLengthBasis:isValve?'CATALOGUE_FACE_TO_FACE':wn?'CATALOGUE_WN_LENGTH':'CATALOGUE_DISK_THICKNESS_ONLY',...(wn?{flangeFacePort:facePort}:{}),...(valve?{valveDisplayEnvelope:valve}:{}),...(section?{pipe:section,od_mm:section.od_mm,...(section.wall_mm?{wall_mm:section.wall_mm}:{})}:{}),propertySource:result.source,catalogueRecord:row,catalogueQuery:q,ratingClass:q.rating};
   }});
 }
 
