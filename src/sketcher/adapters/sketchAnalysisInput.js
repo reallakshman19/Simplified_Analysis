@@ -1,3 +1,4 @@
+import {sourceMechanicsHold} from '../commands/sourceMechanicsHold.js';
 import {authoredSupportHolds} from '../commands/authoredSupport.js';
 import {applyReviewedSupports} from '../commands/supportMapper.js';
 import {liveSupportCustody} from '../commands/liveSupportCustody.js';
@@ -63,13 +64,15 @@ export function buildSketchAnalysisInput(state,scope='FULL_MODEL',{verticalAxis=
  for(const s of unqualified)geometry.diagnostics.push({severity:'warn',code:'ANALYSIS_AUTHORED_FITTING_REVIEW',message:s.id+': dimensional geometry only; verify fitting mechanics and source properties before analysis.',data:{segmentId:s.id}});
  const neutralHolds=segments.filter(s=>s.properties?.neutralExchangeHold);
  for(const s of neutralHolds)geometry.diagnostics.push({severity:'warn',code:'ANALYSIS_NEUTRAL_EXCHANGE_HOLD',message:s.id+': '+s.properties.neutralExchangeHold,data:{segmentId:s.id}});
+ const sourceLawHolds=Object.entries(nodes).flatMap(([id,n])=>sourceMechanicsHold(n).map(reason=>({id,reason})));
+ for(const h of sourceLawHolds)geometry.diagnostics.push({severity:'warn',code:'ANALYSIS_SOURCE_MECHANICS_HOLD',message:h.reason,data:{nodeId:h.id}});
  const supportHolds=authoredSupportHolds(nodes,verticalAxis,segments);
  for(const h of supportHolds)geometry.diagnostics.push({severity:'warn',code:'ANALYSIS_AUTHORED_SUPPORT_HOLD',message:h.id+': '+h.reason,data:{nodeId:h.id}});
- const sourceDiagnostics=geometry.diagnostics.filter(d=>['ANALYSIS_SOURCE_REFERENCE_UNRESOLVED','ANALYSIS_SOURCE_SUPPORT_CUSTODY','ANALYSIS_AUTHORED_FITTING_REVIEW','ANALYSIS_AUTHORED_SUPPORT_HOLD','ANALYSIS_NEUTRAL_EXCHANGE_HOLD'].includes(d.code)||d.code.startsWith('SUPPORT_MAPPING_'));
+ const sourceDiagnostics=geometry.diagnostics.filter(d=>['ANALYSIS_SOURCE_REFERENCE_UNRESOLVED','ANALYSIS_SOURCE_SUPPORT_CUSTODY','ANALYSIS_AUTHORED_FITTING_REVIEW','ANALYSIS_AUTHORED_SUPPORT_HOLD','ANALYSIS_NEUTRAL_EXCHANGE_HOLD','ANALYSIS_SOURCE_MECHANICS_HOLD'].includes(d.code)||d.code.startsWith('SUPPORT_MAPPING_'));
  if(format&&scope==='FULL_MODEL')sourceDiagnostics.push(...(state.lastImportDiagnostics??state.diagnostics??[]).filter(d=>d.severity!=='info'));
  const settings={designTemperature,...(state.sketchCaseProfile?{sketchCaseProfile:state.sketchCaseProfile}:{}),sourceModelRevision:state.modelRevision??null,analysisScope:scope,sourceDiagnostics,supportReviewReceipt:reviewReceipt,
    ...(format?{sourceFormat:format,sourceOrientationReceipt:{sourceFrame:source.sourceFrame,appliedOrientation:source.appliedOrientation??null},deferRun:format==='staged'||pendingUxml||pendingPcf||Boolean(source.coordinateReconciliation||source.bendRoundings)}:{}),
-   ...(unqualified.length||supportHolds.length||neutralHolds.length?{deferRun:true}:{}),
+   ...(unqualified.length||supportHolds.length||neutralHolds.length||sourceLawHolds.length?{deferRun:true}:{}),
  };
  const input={nodes,segments,geometry,settings};
  if(scopeSeeds?.length&&bindScope)settings.scopeWitness={seeds:scopeSeeds,key:scopeInputKey(input)};
