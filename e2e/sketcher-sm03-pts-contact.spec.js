@@ -13,6 +13,7 @@ test.beforeEach(async({page})=>{page.on('dialog',d=>/^Replace (current Sketcher 
 test('SM03 actual separate contact diagnostic, reviewed face signs and native HOLD retained',async({page},info)=>{
  test.setTimeout(120000);await page.setViewportSize({width:1440,height:900});await enableE2EMode(page);await openApp(page);await openSketcher(page);
  await page.getByTestId('sketcher-native-file-input').setInputFiles({name:'SM03-authored.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(fixture()))});
+ await expect(page.getByText('Model loaded.',{exact:true})).toBeVisible({timeout:20000});await expect(page.getByTestId('sketcher-view-hud')).toContainText('2 nodes / 1 segments');
  await expect(page.getByTestId('sketcher-model-disposition')).toHaveAttribute('data-model-state','HOLD');
  await page.getByTestId('sketcher-push-to-3d-simplified').click();
  await expect(page.getByTestId('3d-calc-model-disposition')).toHaveAttribute('data-model-state','HOLD');
