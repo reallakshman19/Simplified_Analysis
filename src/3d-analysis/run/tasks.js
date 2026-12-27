@@ -6,6 +6,10 @@
  */
 export const TASKS = Object.freeze({
   // Explicit isolated migration diagnostic; never selected by native method defaults.
+  'pts-iso-physical-component-diagnostic': async () => {
+    const {runPtsPhysicalComponents}=await import('../../core/ptsIso3d/ptsPhysicalComponents.js');
+    return runPtsPhysicalComponents;
+  },
   'pts-iso-native-physical-arc-diagnostic': async () => {
     const {runPtsPhysicalArc}=await import('../../core/ptsIso3d/ptsIsoPhysicalArc.js');
     return runPtsPhysicalArc;

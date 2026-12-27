@@ -50,6 +50,7 @@ import { ModelIntakeGuide } from './workspace/ModelIntakeGuide.jsx';
 import { FloatingWindow } from './workspace/FloatingWindow.jsx';
 import PtsContactDiagnosticPanel from './PtsContactDiagnosticPanel.jsx';
 import {PtsNativeArcDiagnosticPanel} from './PtsNativeArcDiagnosticPanel.jsx';
+import {PtsPhysicalComponentDiagnosticPanel} from './PtsPhysicalComponentDiagnosticPanel.jsx';
 import { ModelScreening } from './workspace/ModelScreening.jsx';
 import { RigidsPanel } from './workspace/RigidsPanel.jsx';
 import { CatalogRigidPicker } from './workspace/CatalogRigidPicker.jsx';
@@ -800,6 +801,7 @@ export const AnalysisTab = () => {
                   ['Console', () => { setConsoleOpen(true); scrollToSection(consoleRef); }],
                   ['Contact diagnostic', event => openFloating(event, 'pts-contact')],
                   ['Native arc diagnostic', event => openFloating(event, 'pts-native-arc')],
+                  ['Physical fitting diagnostic', event => openFloating(event, 'pts-physical-components')],
                   ['Dynamic diagnostic', event => openFloating(event, 'pts-dynamic')],
                   ['Named-case diagnostic', event => openFloating(event, 'pts-named-cases')],
                 ].map(([label, activate]) => {
@@ -902,6 +904,10 @@ export const AnalysisTab = () => {
         <FloatingWindow workspace={workspaceRef} open={floating === 'pts-named-cases'} onClose={closeFloating}
           id="calc3d-pts-named-cases" title="PTS named-case diagnostic" closeLabel="Close named-case diagnostic" width={660} height={690}>
           {floating==='pts-named-cases'&&<PtsLoadCaseDiagnosticPanel/>}
+        </FloatingWindow>
+        <FloatingWindow workspace={workspaceRef} open={floating === 'pts-physical-components'} onClose={closeFloating}
+          id="calc3d-pts-physical-components" title="PTS physical fitting diagnostic" closeLabel="Close physical fitting diagnostic" width={650} height={700}>
+          {floating==='pts-physical-components'&&<PtsPhysicalComponentDiagnosticPanel/>}
         </FloatingWindow>
         <FloatingWindow workspace={workspaceRef} open={errorCheckOpen} onClose={closeFloating}
           id="calc3d-error-check" title="Engineering Error Check" closeLabel="Close Error Check" testId="3d-calc-error-check-panel" width={900} height={600}
