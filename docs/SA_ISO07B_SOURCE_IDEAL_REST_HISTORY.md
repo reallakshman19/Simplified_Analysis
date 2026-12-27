@@ -1,0 +1,22 @@
+# ISO07B.5 — original source ideal REST sequential history, separately qualified diagnostic
+
+Source PipingTools_Analysis pin 622edddc88d560f0228f4f19c3757c55ec352f67, original PTS writer fixture `pts-exact-tip-rest-positive.uxml`, SHA-256 5e3ffc5a7d771d803929bf990434a3e0a733443ae47cf178078a3234ffd39b1a, sole reviewed ideal positive vertical REST at terminal of uniform horizontal two 1000mm pipe chain, fixed anchor at opposite end. Source law mu=.3, clearance .25mm, positive free side, no tangential or normal stiffness. New separate Calc diagnostic checks full raw source, exact archive/source rows and live model topology/section/material/densities, existing native HOLD, verified anchor/rest host, direction and law; no native publication, no override of source or existing source-independent/gravity diagnostic gates. New worker scope binds verified raw source SHA and current Calc fingerprint; worker itself declares scope unverified until host checks equality plus full receipt, identity, source revision, current input, independently computed stage and all-node displacement/wrench/work coverage.
+
+Original source writer UXML is **isothermal and zero pressure**. Explicit hypothetical total-load stages, not original operating input or a plant path: user enters E, Poisson, ordered explicit strain and signed vertical N; source gravity, law and mass retained. Scope: one horizontal uniform straight chain with terminal ideal REST, Y/Z up, no branches, loops, source bends, pressure variation, finite spring friction, equipment or conflicting/missing source evidence. Initial stage cold gravity; 2–32 stages. Recontact approximation is the actual source kernel quasi-static reference at prior displacement, no exact dynamic/event-location claim.
+
+Original source reproduction: fromIsoUxmlXml(original fixture), compileIsoToGeometry(doc,{modulusMPa:203395.340148456,poisson:.3,accelerationMmS2:[0,0,-9806.65]}), then original solveContactHistoryKernel({geometry,baseSettings,steps: rows.map(({id,thermalStrain,upwardForce_N})=>({id,settings:{thermalEnabled:true,thermalStrain,nodeOverrides:{N3:{loads:{z:upwardForce_N}}}}}))}). Results replayed through actual native 3D Calc separate worker, verified against independent exact analytical control. Z-up original results:
+
+| Step | Strain | Up N | Mode | Normal N | Signed axial friction N | Tip axial mm | Tip up mm | Step work Nmm |
+|---|---:|---:|---|---:|---:|---:|---:|---:|
+| COLD | 0 | 0 | STICK | 121.235974 | 0 | 0 | -.25 | 0 |
+| HOT | .001 | 0 | SLIP | 121.235974 | -36.370792 | 1.999825359 | -.25 | 72.735232698 |
+| HOLD | .001 | 0 | STICK | 121.235974 | -36.370792 | 1.999825359 | -.25 | 0 |
+| COOL | 0 | 0 | SLIP | 121.235974 | +36.370792 | .000174641 | -.25 | 72.728880853 |
+| REVERSE | -.001 | 0 | SLIP | 121.235974 | +36.370792 | -1.999825359 | -.25 | 72.741584543 |
+| LIFT | -.001 | 600 | OPEN | 0 | 0 | -2 | 1.835008353 | 0 |
+| RECONTACT | -.001 | 0 | STICK | 121.235974 | 0 | -2 | -.25 | 0 |
+| REHEAT | .001 | 0 | SLIP | 121.235974 | -36.370792 | 1.999825359 | -.25 | 145.476817241 |
+
+Total dissipation 363.68251533564927 Nmm, all eight original source stages converged; native worker and independent reference agree. Independent formula: W from exact annulus and declared densities, free vertical displacement -wL^4/(8EI) + P/Kz, Kz=3EI/L^3, R=max(0,Kz*(-gap-free)), limit mu R; trial axial friction K*(previous accepted displacement - free strain*L), K=EA/L, clamped to ±mu R, with zero friction in OPEN. Stage dissipative work max(0,-F*slip). Independent per-node axial x*s/L and cantilever uniform-gravity plus terminal-load deflection, signed support/anchor wrench, clearance, reference, mass and stage dissipation checked at each stage (no omissions). Y-up same raw SHA with mapped physical normal, independently tested. Native supportLoads unmodified, original source weight and authored-source-independent contact diagnostic refuse source contact input as before. Tampered station/section/friction, invalid stage, stale revision and corrupted worker stage withheld. JSON export contains actual signed worker stage results, reviewed stage input, source SHA and independent verification. Browser actual source import, worker, modes and downloadable receipt test added, hosted pending. Not code/plant qualification or solver-default change.
+
+Final local 33/33 focused actual worker, custody, prior gravity/authored history and isolated worker gates; unchanged PCD gate 18/18; prebuild legacy workflows 1017/1017 and production Vite build 34.23s (existing large chunk warning).

@@ -56,3 +56,17 @@ test('original PTS source two distinct T/P members: explicit grade curve opt-in 
  await expect.poll(legacy,{timeout:30000}).toBeCloseTo(3.14429245845065,7);
  await expect.poll(()=>page.evaluate(()=>window.useAppStore.getState().activeReportContext?.result?.supportLoads?.loadCases?.memberProcess?.caseInputs?.OPE?.map(r=>[r.pressure_MPa,r.thermalStrain,r.pressureAxialBasis])),{timeout:30000}).toEqual([[.5,.0009246666666666666,'CLOSED_END_EXTENSION'],[1.5,.0022029999999999997,'CLOSED_END_EXTENSION']]);
 });
+
+test('original PTS ideal REST exact source history: actual worker, sequential slip/lift/recontact and export',async({page})=>{
+ test.setTimeout(120000);await page.setViewportSize({width:1440,height:900});await enableE2EMode(page);await openApp(page);await openSketcher(page);
+ const commands=page.getByRole('button',{name:'Commands',exact:true});if(await commands.getAttribute('aria-pressed')!=='true')await commands.click();
+ await page.getByTestId('sketcher-source-import').setInputFiles('tests/fixtures/uxml/source-contact-reference/pts-exact-tip-rest-positive.uxml');await expect(page.getByTestId('sketcher-view-hud')).toContainText('3 nodes / 2 segments',{timeout:60000});
+ await page.getByTestId('sketcher-push-to-3d-simplified').click();await expect(page.getByTestId('3d-simplified-analysis-tab')).toBeVisible();
+ await expect.poll(()=>page.evaluate(()=>window.useAppStore.getState().activeReportContext?.result?.supportLoads?.loadCases?.status),{timeout:30000}).toBe('CALCULATED');
+ await page.getByRole('button',{name:'Exact source contact history',exact:true}).click();const panel=page.getByTestId('pts-exact-source-contact-history');
+ await panel.getByLabel('Source history modulus MPa').fill('203395.340148456');await panel.getByLabel('Source history Poisson').fill('.3');await panel.getByRole('button',{name:'Load hypothetical example path'}).click();await panel.getByLabel('Confirm explicit hypothetical source history diagnostic').check();
+ await panel.getByRole('button',{name:'Review exact source contact'}).click();await expect(panel.getByTestId('source-history-preview')).toContainText('READY · 2 exact source members');
+ await panel.getByRole('button',{name:'Run source contact history'}).click();const result=panel.getByTestId('source-history-result');await expect(result).toContainText('CALCULATED · DIAGNOSTIC ONLY',{timeout:30000});
+ await expect(result).toContainText('363.6825');await expect(result.getByTestId('source-history-stage-LIFT')).toContainText('OPEN');await expect(result.getByTestId('source-history-stage-RECONTACT')).toContainText('STICK');await expect(result.getByTestId('source-history-stage-COOL')).toContainText('36.37079');
+ const download=page.waitForEvent('download',{timeout:30000});await panel.getByRole('button',{name:'Export verified diagnostic JSON'}).click();expect((await download).suggestedFilename()).toBe('pts-exact-source-contact-history-DIAGNOSTIC.json');
+});
