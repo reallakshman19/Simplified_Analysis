@@ -1,3 +1,4 @@
+import {reviewedWallEvidence} from '../sketcher/commands/reviewedWall.js';
 import { applySupportBatch } from './workspace/batchSupports.js';
 import { segmentTransaction } from './workspace/segmentTransaction.js';
 import { installHistory } from './store/history.js';
@@ -923,6 +924,7 @@ export const useAnalysisStore = create((set, get) => ({
                   data: segmentLocation,
               });
           }
+          const wallReview=reviewedWallEvidence(props);
           const gcSeg = {
               id: segmentId,
               startNode: seg.startNode,
@@ -936,6 +938,7 @@ export const useAnalysisStore = create((set, get) => ({
               length_mm,
               od_in,
               wt_in,
+              ...(wallReview?.valid?{corrosionAllowance_in:wallReview.corrosion_mm/25.4,millTolerance_pct:wallReview.millTolerance_pct}:{}),
 
               // Slice D — 3D Simplified assignable property contract fields
               dn_mm,

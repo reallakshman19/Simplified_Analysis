@@ -1,3 +1,4 @@
+import {reviewedWallEvidence} from '../commands/reviewedWall.js';
 import {sourceCustodyAuthority} from '../commands/sourceCustodyAuthority.js';
 import {sourceMechanicsHold} from '../commands/sourceMechanicsHold.js';
 import {authoredSupportHolds} from '../commands/authoredSupport.js';
@@ -63,6 +64,8 @@ export function buildSketchAnalysisInput(state,scope='FULL_MODEL',{verticalAxis=
  const designTemperature=format&&state.designTemperature===source.initialSketchDesignTemperature?undefined:state.designTemperature;
  const unqualified=segments.filter(s=>s.properties?.componentMechanicsReview==='GEOMETRY_ONLY_UNQUALIFIED');
  for(const s of unqualified)geometry.diagnostics.push({severity:'warn',code:'ANALYSIS_AUTHORED_FITTING_REVIEW',message:s.id+': dimensional geometry only; verify fitting mechanics and source properties before analysis.',data:{segmentId:s.id}});
+ const wallHolds=segments.filter(s=>s.properties?.reviewedGc3dWall&&!reviewedWallEvidence(s.properties)?.valid);
+ for(const s of wallHolds)geometry.diagnostics.push({severity:'warn',code:'ANALYSIS_REVIEWED_WALL_HOLD',message:s.id+': reviewed GC3D wall section changed; review again.',data:{segmentId:s.id}});
  const neutralHolds=segments.filter(s=>s.properties?.neutralExchangeHold);
  for(const s of neutralHolds)geometry.diagnostics.push({severity:'warn',code:'ANALYSIS_NEUTRAL_EXCHANGE_HOLD',message:s.id+': '+s.properties.neutralExchangeHold,data:{segmentId:s.id}});
  const sourceLawHolds=Object.entries(nodes).flatMap(([id,n])=>sourceMechanicsHold(n,undefined,{verticalAxis,nodeId:id,nodes,segments}).map(reason=>({id,reason})));
@@ -75,11 +78,11 @@ export function buildSketchAnalysisInput(state,scope='FULL_MODEL',{verticalAxis=
  if(pendingUxml||pendingPcf)sourceCriticalHolds.push('Source support restraints are not fully assigned; review original source before solving.');
  if(source?.coordinateReconciliation||source?.bendRoundings)sourceCriticalHolds.push('Source coordinate or bend reconciliation requires review before solving.');
  if(sourceCriticalHolds.length)for(const message of new Set(sourceCriticalHolds))geometry.diagnostics.push({severity:'warn',code:'ANALYSIS_SOURCE_CRITICAL_HOLD',message});
- const sourceDiagnostics=geometry.diagnostics.filter(d=>['ANALYSIS_SOURCE_REFERENCE_UNRESOLVED','ANALYSIS_SOURCE_SUPPORT_CUSTODY','ANALYSIS_AUTHORED_FITTING_REVIEW','ANALYSIS_AUTHORED_SUPPORT_HOLD','ANALYSIS_NEUTRAL_EXCHANGE_HOLD','ANALYSIS_SOURCE_MECHANICS_HOLD','ANALYSIS_SOURCE_CRITICAL_HOLD'].includes(d.code)||d.code.startsWith('SUPPORT_MAPPING_'));
+ const sourceDiagnostics=geometry.diagnostics.filter(d=>['ANALYSIS_SOURCE_REFERENCE_UNRESOLVED','ANALYSIS_SOURCE_SUPPORT_CUSTODY','ANALYSIS_AUTHORED_FITTING_REVIEW','ANALYSIS_AUTHORED_SUPPORT_HOLD','ANALYSIS_NEUTRAL_EXCHANGE_HOLD','ANALYSIS_SOURCE_MECHANICS_HOLD','ANALYSIS_SOURCE_CRITICAL_HOLD','ANALYSIS_REVIEWED_WALL_HOLD'].includes(d.code)||d.code.startsWith('SUPPORT_MAPPING_'));
  if(format&&scope==='FULL_MODEL')sourceDiagnostics.push(...(state.lastImportDiagnostics??state.diagnostics??[]).filter(d=>d.severity!=='info'));
  const settings={designTemperature,...(state.sketchCaseProfile?{sketchCaseProfile:state.sketchCaseProfile}:{}),sourceModelRevision:state.modelRevision??null,analysisScope:scope,sourceDiagnostics,supportReviewReceipt:reviewReceipt,...(format?{sourceCustodyWitness:{scope,expected:custodyAuthority.expected},sourceCriticalHolds:[...new Set(sourceCriticalHolds)]}:{}),
    ...(format?{sourceFormat:format,sourceOrientationReceipt:{sourceFrame:source.sourceFrame,appliedOrientation:source.appliedOrientation??null},deferRun:format==='staged'||pendingUxml||pendingPcf||Boolean(source.coordinateReconciliation||source.bendRoundings)}:{}),
-   ...(unqualified.length||supportHolds.length||neutralHolds.length||sourceLawHolds.length||sourceCriticalHolds.length?{deferRun:true}:{}),
+   ...(unqualified.length||wallHolds.length||supportHolds.length||neutralHolds.length||sourceLawHolds.length||sourceCriticalHolds.length?{deferRun:true}:{}),
  };
  const input={nodes,segments,geometry,settings};
  if(scopeSeeds?.length&&bindScope)settings.scopeWitness={seeds:scopeSeeds,key:scopeInputKey(input)};
