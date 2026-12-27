@@ -1,3 +1,4 @@
+import {RecoveryCheckpoint} from "./RecoveryCheckpoint.jsx";
 import {RepairPreviewPanel} from './RepairPreviewPanel.jsx';
 import {NativeFileLoad} from './NativeFileLoad.jsx';
 import React from 'react';
@@ -200,6 +201,7 @@ export const SketcherToolbar = () => {
                     <span>Save</span>
                 </button>
                 <NativeFileLoad className={compactBtn}/>
+                <RecoveryCheckpoint/>
             </div>
 
             <div className="flex flex-col gap-1 w-full">

@@ -33,6 +33,7 @@ export function SourceImport({readOnly=false}){
         if(!unchanged()){finish('Model changed during import; source not applied. Reopen source to replace current model.');return;}
         try{const r=useSketchStore.getState().applySourceImport(data.result);if(!r){finish('Enter Edit to import; saved model unchanged.');return;}useAppStore.getState().consumeSourceOrientation(nextSourceOrientation);
           if(data.conversion){finish('Converted ACCDB to UXML: '+r.segments.length+' spans, '+Object.keys(r.nodes).length+' nodes, '+data.conversion.restraintRows+' source restraint rows. Review in Support Mapper before solving.'+accdbNotes(data.conversion));return;}
+          if(r.summary.sourceFormat==='authored-uxml'){finish('Reopened authored UXML: '+r.segments.length+' spans; '+r.diagnostics.length+' review notes. Source-independent editable graph.');return;}
           if(r.summary.sourceFormat==='uxml'){finish('Imported '+r.segments.length+' UXML pieces; '+r.diagnostics.length+' notes'+(r.sourceModel.axes?.warning?'. '+r.sourceModel.axes.warning:'')+(r.sourceModel.coordinateReconciliation?'. '+reconciliationNote(r.sourceModel.coordinateReconciliation):''));return;}
           if(r.summary.sourceFormat==='pcf'){finish('Imported '+r.segments.length+' PCF pieces; '+r.summary.unrepresented+' source records without a segment or support attachment');return;}
           finish(r.summary.records+' source records / '+r.summary.branches+' branches; '+r.summary.represented+' represented; '+r.summary.unrepresented+' retained without geometry; '+r.summary.unresolvedLinks+' unresolved links; '+r.summary.supportRecords+' supports; '+r.summary.supportTopology.attachedInterior+' exact interior attachments; '+formatStagedSupportCounts(r.summary.supportRecognition));}
@@ -41,6 +42,7 @@ export function SourceImport({readOnly=false}){
       w.onerror=e=>finish('Import worker error: '+e.message);w.onmessageerror=()=>finish('Import worker response could not be decoded.');w.postMessage({file,verticalAxis:projectFrame.upAxis,orientation:nextSourceOrientation});
     }catch(err){finish('Import error: '+err.message);}
   };
+  const exportAuthored=async()=>{try{const {exportAuthoredUxml}=await import('./adapters/exportAuthoredUxml.js');const r=exportAuthoredUxml(useSketchStore.getState(),useAppStore.getState().projectFrame);downloadTextFile('authored-sketch.uxml',r.text,'application/xml');setMessage('Authored UXML: '+r.components+' physical component records, '+r.segments+' members, '+r.supports+' supports; '+r.loss.length+' review entries in file.');}catch(e){setMessage('Authored UXML refused: '+e.message);}};
   const exportUxml=async(createFile)=>{
     const {exportEditedUxml}=await import('./adapters/exportEditedUxml.js');
     const {sourceModel,nodes,segments}=useSketchStore.getState();
@@ -61,7 +63,7 @@ export function SourceImport({readOnly=false}){
     }
     setAudit({sourceModel,nodes,segments,report});
   };
-  return <div className="space-y-1">{!readOnly&&<><label className="ws-btn ws-btn-sm h-auto w-full cursor-pointer whitespace-normal text-center">Import PCF / staged JSON / UXML / ACCDB<input data-testid="sketcher-source-import" type="file" accept=".pcf,.uxml,.xml,.json,.accdb" className="hidden" onChange={load}/></label><AccdbToUxmlButton className="w-full" onMessage={({text})=>setMessage(text)}/>{segments.some(s=>s.properties?.sourceProcess)&&<FileProcessFill segments={segments}/>}</>}{uxmlLoaded&&<><UxmlSupportLocator/><button type="button" className="ws-btn ws-btn-sm w-full" onClick={()=>exportUxml(true)} disabled={busy} title="Export pipe OD, wall and supported straight-run position edits">Export UXML</button>
+  return <div className="space-y-1">{!readOnly&&<><label className="ws-btn ws-btn-sm h-auto w-full cursor-pointer whitespace-normal text-center">Import PCF / staged JSON / UXML / ACCDB<input data-testid="sketcher-source-import" type="file" accept=".pcf,.uxml,.xml,.json,.accdb" className="hidden" onChange={load}/></label><AccdbToUxmlButton className="w-full" onMessage={({text})=>setMessage(text)}/>{segments.some(s=>s.properties?.sourceProcess)&&<FileProcessFill segments={segments}/>}</>}{!sourceModel&&segments.length>0&&<button data-testid="sketcher-export-authored-uxml" className="ws-btn ws-btn-sm w-full" onClick={exportAuthored}>Export authored UXML</button>}{uxmlLoaded&&<><UxmlSupportLocator/><button type="button" className="ws-btn ws-btn-sm w-full" onClick={()=>exportUxml(true)} disabled={busy} title="Export pipe OD, wall and supported straight-run position edits">Export UXML</button>
     <button type="button" className="ws-btn ws-btn-sm w-full" disabled={busy} onClick={()=>exportUxml(false)}>Check UXML export</button></>}
     {sourceFormat&&<details className="text-xs text-slate-300"><summary className="cursor-pointer">What gets saved?</summary>
       <p>Sketcher Save preserves the editable drawing, source evidence, review decisions and project settings.</p>

@@ -1,3 +1,4 @@
+import {AUTHORED_SCHEMA,parseAuthoredUxml} from '../../../sketcher/adapters/exportAuthoredUxml.js';
 import { reconciliationNote } from './accdbNodeCoordinates.js';
 import {sourceOrientation,rotateSourceProjection} from '../projectFrame.js';
 import {fromUxmlXml} from '../../pcd/pcdApi.js';
@@ -37,6 +38,12 @@ function idsByOwner(list,key,id){
  * The raw input uses its format's coordinate basis; only the editable projection is in mm.
  */
 export function prepareSourceImport(format,payload,{verticalAxis='Z',orientation:requested=null}={}){
+  // Authored contract restores its explicit native frame and reconstructs
+  // graph from independently checked neutral anchor/port/segment witnesses.
+  if(format==='uxml'&&typeof payload==='string'&&payload.includes(AUTHORED_SCHEMA)){
+    const {native,loss}=parseAuthoredUxml(payload);
+    return {...native,authoredDocument:native,sourceModel:null,summary:{sourceFormat:'authored-uxml'},diagnostics:loss.map(x=>({severity:'warn',code:'AUTHORED_UXML_REVIEW',message:x.entity+': '+x.message}))};
+  }
   // A UXML states its own axes (always Z up); the other formats do not, so the user declares them.
   const uxml=format==='uxml',orientation=uxml?uxmlOrientation(verticalAxis,requested):requested;
   const mapping=orientation?sourceOrientation(orientation.sourceUpAxis,verticalAxis):null;
