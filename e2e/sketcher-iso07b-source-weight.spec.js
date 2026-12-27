@@ -1,0 +1,10 @@
+import {test,expect} from '@playwright/test';import {openApp,openSketcher} from './helpers/appNavigation.js';import {enableE2EMode} from './helpers/sketcherActions.js';
+test('actual source-writer UXML exact source gravity diagnostic stays separate',async({page})=>{
+ test.setTimeout(120000);await page.setViewportSize({width:1440,height:900});await enableE2EMode(page);await openApp(page);await openSketcher(page);
+ const commands=page.getByRole('button',{name:'Commands',exact:true});if(await commands.getAttribute('aria-pressed')!=='true')await commands.click();
+ await page.getByTestId('sketcher-source-import').setInputFiles('tests/fixtures/uxml/pts-exact-source-weight-control.uxml');await expect(page.getByTestId('sketcher-view-hud')).toContainText('3 nodes / 2 segments',{timeout:60000});
+ await page.getByTestId('sketcher-push-to-3d-simplified').click();await expect(page.getByTestId('3d-simplified-analysis-tab')).toBeVisible();
+ await page.getByRole('button',{name:'Exact source weight diagnostic',exact:true}).click();const p=page.getByTestId('pts-exact-source-weight');
+ await p.getByLabel('Source weight modulus MPa').fill('200000');await p.getByLabel('Source weight Poisson').fill('.3');await p.getByLabel('Confirm gravity-only source diagnostic').check();await p.getByRole('button',{name:'Review exact source projection'}).click();await expect(p.getByTestId('source-weight-preview')).toContainText('READY · 2 exact source members');
+ await p.getByRole('button',{name:'Run source weight diagnostic'}).click();await expect(p.getByTestId('source-weight-result')).toContainText('CALCULATED · DIAGNOSTIC ONLY',{timeout:30000});await expect(p.getByTestId('source-weight-result')).toContainText('48.57697 kg');await expect(p.getByTestId('source-weight-result')).toContainText('476.3773');
+});
