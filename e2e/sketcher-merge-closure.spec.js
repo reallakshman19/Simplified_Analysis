@@ -3,6 +3,7 @@ import path from 'node:path';
 import {readFileSync} from 'node:fs';
 import {openApp,openSketcher} from './helpers/appNavigation.js';
 import {enableE2EMode} from './helpers/sketcherActions.js';
+import {openToolGroup} from './calc3d-viewport-helpers.js';
 const readGraph=page=>page.evaluate(()=>{const s=window.__SIMPLIFIED_ANALYSIS_SKETCHER_STORE__.getState();return {nodes:s.nodes,segments:s.segments};});
 const readRevision=page=>page.evaluate(()=>window.__SIMPLIFIED_ANALYSIS_SKETCHER_STORE__.getState().modelRevision);
 const project=(page,point)=>page.evaluate(p=>window.__SKETCHER_PROJECT_POINT__(p),point);
@@ -80,8 +81,8 @@ test('MC03: actual ASIM import edit analysis save reopen',async({page},testInfo)
  await expect(page.getByTestId('3d-simplified-analysis-tab')).toBeVisible({timeout:120000});
  await expect(page.getByTestId('3d-sketcher-revision')).toContainText('Sketch revision '+revision+' · FULL_MODEL');
  await expect(page.getByTestId('3d-calc-import-preview')).toBeVisible();
- const viewport=page.getByTestId('3d-calc-viewport');
- await expect(viewport).toHaveAttribute('data-batched','true');
+ await expect(page.getByTestId('3d-calc-viewport')).toHaveAttribute('data-batched','true');
+ const viewport=page.getByTestId('3d-simplified-viewport');
  const modelBrowser=page.getByTestId('3d-simplified-model-browser');
  await expect(modelBrowser.getByRole('button',{name:/Nodes \(3955\)$/})).toBeVisible();
  await expect(modelBrowser.getByRole('button',{name:/Pipes \(3670\)$/})).toBeVisible();
@@ -152,6 +153,7 @@ test('MC03: actual ASIM import edit analysis save reopen',async({page},testInfo)
  await expect(flange).toContainText('FLANGE');
  await flange.click();
  await expect(flange).toHaveAttribute('aria-pressed','true');
+ await openToolGroup(page,'camera');
  await viewport.getByRole('button',{name:'Persp',exact:true}).click();
  await viewport.getByRole('button',{name:'Top',exact:true}).click();
  await viewport.getByRole('button',{name:'Ortho',exact:true}).click();
@@ -162,7 +164,8 @@ test('MC03: actual ASIM import edit analysis save reopen',async({page},testInfo)
  await geometryTable.getByRole('button',{name:'Next geometry page'}).click();
  await expect(geometryTable.getByText(/101–200 of /)).toBeVisible();
  await geometryTable.locator('summary').click();
- await viewport.getByRole('button',{name:'Marquee',exact:true}).click();
+ await openToolGroup(page,'camera');
+ await viewport.getByTestId('3d-simplified-tool-box-zoom').click();
  const canvasBounds=await viewport.locator('canvas').boundingBox();
  await page.mouse.move(canvasBounds.x+canvasBounds.width*0.3,canvasBounds.y+canvasBounds.height*0.3);
  await page.mouse.down();
