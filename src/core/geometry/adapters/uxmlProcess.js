@@ -68,6 +68,13 @@ export function uxmlProcessProperties(component,singlePiece,verifiedGenericRigid
     else bad.push('PRESSURE-AXIAL-BASIS');
   }
   if(attrs.SOURCE==='pipetools-iso3d'){source.sourceWriter='PIPETOOLS_ISO3D';if(typeof attrs.MATERIAL==='string'&&attrs.MATERIAL.trim())source.sourceMaterial=attrs.MATERIAL.trim();}
+  if(source.sourceWriter==='PIPETOOLS_ISO3D'&&component.type==='ELBOW'){
+    const hasMass=Object.hasOwn(attrs,'PIPETOOLS-COMPONENT-MASS-KG'),hasRadius=Object.hasOwn(attrs,'BEND-RADIUS-MM');
+    const mass=hasMass?positiveOrZero(attrs['PIPETOOLS-COMPONENT-MASS-KG']):null,radius=hasRadius?positiveOrZero(attrs['BEND-RADIUS-MM']):null;
+    const catalogueId=typeof attrs['CATALOGUE-RECORD-ID']==='string'&&attrs['CATALOGUE-RECORD-ID'].trim()?attrs['CATALOGUE-RECORD-ID'].trim():null;
+    const invalidMass=hasMass&&(!(mass>0)||Object.hasOwn(attrs,'DRY-MASS-KG'));
+    source.ptsElbow={catalogueId,declaredRadius_mm:radius,radiusInvalid:hasRadius&&!(radius>0),dryMass_kg:invalidMass?null:mass,massBasis:invalidMass?'INVALID':hasMass?'EXPLICIT_SOURCE_DRY_BODY':catalogueId?'CATALOGUE_MASS_UNKNOWN':'GEOMETRIC_TUBE',bendFactorMethod:attrs['BEND-FACTOR-METHOD']??null,bendPressureCorrection:attrs['BEND-PRESSURE-CORRECTION']??null};
+  }
   const processBasisErrors=bad.filter(k=>['INSTALLATION-TEMPERATURE','EXTERNAL-PRESSURE','PRESSURE-AXIAL-BASIS'].includes(k));
   if(processBasisErrors.length)source.processBasisErrors=processBasisErrors;
   const dryApproved=singlePiece&&(['VALVE','FLANGE'].includes(component.type)||verifiedGenericRigid?.basis==='CAESAR_ACCDB_UNSPECIFIED')&&source.dryMass_kg!=null;
@@ -100,5 +107,25 @@ export function sourceProcessPressureIssue(p){
  if(p?.processBasisErrors!=null&&(!Array.isArray(p.processBasisErrors)||p.processBasisErrors.some(k=>k==='EXTERNAL-PRESSURE'||k==='PRESSURE-AXIAL-BASIS')))return 'invalid declared source pressure basis';
  if(p?.externalPressure_MPa!==undefined&&p.externalPressure_MPa!==0)return 'nonzero or invalid declared external pressure is outside this native source case';
  if(p?.pressureAxialBasis!==undefined&&p.pressureAxialBasis!=='CLOSED_END_EXTENSION')return 'declared source axial pressure basis '+p.pressureAxialBasis+' is outside the native closed-end extension case';
+ return null;
+}
+
+// Original PTS writer rounds its radius hint to the nearest whole mm.
+// A materially conflicting hint is a source-review issue, not a new arc.
+export function sourcePtsElbowIssue(source,corner,tangents){
+ const e=source?.ptsElbow;if(!e)return null;
+ if(e.massBasis==='INVALID')return 'invalid or conflicting original PTS elbow dry body mass';
+ if(e.massBasis==='CATALOGUE_MASS_UNKNOWN')return 'original PTS catalogue elbow dry mass is not declared; tube substitution is not the source mass';
+ if(e.bendFactorMethod!=null&&e.bendFactorMethod!=='B31J2017_UNFLANGED_90')return 'declared PTS bend factor method is not represented by the bounded native source elbow';
+ if(source.pressure_MPa!==0)return 'nonzero original PTS elbow pressure requires separate bend pressure/correction review';
+ if(e.radiusInvalid)return 'invalid declared original PTS elbow radius';
+ if(e.declaredRadius_mm!=null){
+  const valid=v=>Array.isArray(v)&&v.length===3&&v.every(Number.isFinite);
+  if(!valid(corner)||!Array.isArray(tangents)||tangents.length!==2||!tangents.every(valid))return 'original PTS radius has no verified tangent geometry';
+  const [a,b]=tangents.map(v=>v.map((x,i)=>x-corner[i])),la=Math.hypot(...a),lb=Math.hypot(...b);
+  const theta=Math.PI-Math.acos(Math.max(-1,Math.min(1,a.reduce((sum,x,i)=>sum+x*b[i],0)/(la*lb))));
+  const r=(la+lb)/(2*Math.tan(theta/2));
+  if(!Number.isFinite(r)||r<=0||Math.abs(la-lb)>.002||Math.abs(r-e.declaredRadius_mm)>.500001)return 'original PTS declared radius '+e.declaredRadius_mm+' mm conflicts with tangent-derived radius '+(Number.isFinite(r)?r.toFixed(3):'unavailable')+' mm';
+ }
  return null;
 }

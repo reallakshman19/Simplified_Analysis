@@ -20,7 +20,7 @@ import { resolvePipeDimensions, npsToDn } from '../pipeSchedules.js';
 import { readUxmlSupportEvidence } from './uxmlSupportEvidence.js';
 import { uxmlSupport } from './uxmlSupports.js';
 import { readUxmlAxes } from './uxmlAxes.js';
-import {uxmlProcessProperties} from './uxmlProcess.js';
+import {uxmlProcessProperties,sourcePtsElbowIssue} from './uxmlProcess.js';
 import {uxmlStiffness} from './uxmlStiffness.js';
 
 // Preserve a co-located source junction declaration; do not apply an isolated
@@ -139,13 +139,15 @@ export function uxmlToCanonical(text, { verticalAxis = 'Z', graph: parsedGraph }
   const scale = SCALE[unitKey];
   if (!scale) throw new Error(`UXML coordinates are in "${unitKey}", which 3D Calc does not read (mm, cm, m, in, ft).`);
   const notes = { missingSchedule: new Set(), missingSize: new Set(), overlaidElbows: 0, unused: new Map(), loneGuides: [], weightGuides: [], twoWayRests: [], levelGaps: [], text: [] };
-  const points = new Map(); // componentId -> { role: [x, y, z] mm }
+  const points = new Map(),anchorRoles=new Map(); // componentId -> { role: [x, y, z] mm }
+  const ptsElbows=new Set((graph.components??[]).filter(c=>c.type==='ELBOW'&&c.rawAttributes?.SOURCE==='pipetools-iso3d').map(c=>c.id));
   for (const a of graph.anchors || []) {
     if (!a.point) continue;
     const p = [a.point.x, a.point.y, a.point.z].map((v) => Number(v) * scale);
     if (!p.every(Number.isFinite)) continue;
     if (!points.has(a.componentId)) points.set(a.componentId, {});
     points.get(a.componentId)[a.role] = p;
+    if(ptsElbows.has(a.componentId)&&['EP1','EP2'].includes(a.role)){if(!anchorRoles.has(a.componentId))anchorRoles.set(a.componentId,new Map());const byRole=anchorRoles.get(a.componentId);byRole.set(a.role,[...(byRole.get(a.role)??[]),a.id]);}
   }
   const byId = new Map((graph.components || []).map((c) => [c.id, c]));
   const declaredNodeById = new Map();
@@ -383,6 +385,13 @@ export function uxmlToCanonical(text, { verticalAxis = 'Z', graph: parsedGraph }
   for (const b of bendAt) { const n = nodes.find((x) => dist(x.p, b.point) <= TOL_MM); if (n && b.radius_mm > 0) n.bendRadius_mm = b.radius_mm; }
 
   for(const elbow of overlaidElbows){
+    if(elbow.process?.ptsElbow){
+      const roles=anchorRoles.get(elbow.sourceId),ep1=roles?.get('EP1'),ep2=roles?.get('EP2');
+      if(ep1?.length===1&&ep2?.length===1&&typeof ep1[0]==='string'&&typeof ep2[0]==='string'&&ep1[0]!==ep2[0])elbow.sourceTangentAnchors=[ep1[0],ep2[0]];
+      const issue=sourcePtsElbowIssue(elbow.process,elbow.corner,elbow.tangents);
+      if(issue)notes.text.push(elbow.sourceId+': '+issue+'; source member case requires review.');
+      else if(elbow.process.ptsElbow.massBasis==='EXPLICIT_SOURCE_DRY_BODY')notes.text.push(elbow.sourceId+': original PTS dry elbow mass '+elbow.process.ptsElbow.dryMass_kg+' kg; applied in imported member process arc case, not the drawable corner.');
+    }
     const n=explicitTopology?explicitNodes.get(elbow.sourceAt):nodes.find(x=>dist(x.p,elbow.corner)<=TOL_MM);
     if(explicitTopology&&!n)notes.text.push(elbow.sourceId+': referenced source node is not an endpoint of the route.');
     if(n)(n.uxmlElbows??=[]).push(elbow);

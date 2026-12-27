@@ -31,7 +31,7 @@ import { elbowArcs } from './pcdArcs.js';
 import {bindDirectedReducer} from './pcdDirectedReducer.js';
 import { caseRows, displacements, flangeMemberGroups, memberSections } from './pcdLoadCaseRows.js';
 import { solveEquipmentFromCases } from './equipmentFromCases.js';
-import {sourceProcessPressureIssue} from '../../core/geometry/adapters/uxmlProcess.js';
+import {sourceProcessPressureIssue,sourcePtsElbowIssue} from '../../core/geometry/adapters/uxmlProcess.js';
 import {ptsSourceGradeCurves,ptsStraightSourceRoute,PTS_GRADE_CURVE_SOURCE} from './ptsSourceProcessBasis.js';
 import { DOF_KEYS } from '../model/supportPresets.js';
 
@@ -147,6 +147,7 @@ export function loadCaseInput(model = {}, { verticalAxis = 'Z', params = {}, mov
         !Number.isFinite(pressure_MPa)||pressure_MPa<0){processMissing.push(s.id);return s;}
       const issue=sourceProcessPressureIssue(source);
       if(issue)processBasisIssues.push(s.id+': '+issue);
+      if(source.ptsElbow)processBasisIssues.push(s.id+': original PTS elbow has no recovered overlay arc; its mass and factor ownership cannot be inferred from a split chord.');
       if(Number.isFinite(source.temperatureInstall_C)&&Math.abs(params.installTemp_F-(source.temperatureInstall_C*9/5+32))>1e-6)
         notes.push(s.id+': project installation temperature differs from retained source '+source.temperatureInstall_C+' °C; selected project basis used.');
       const elastic=sourceMemberElastic?.get(s.id);
@@ -175,7 +176,7 @@ export function loadCaseInput(model = {}, { verticalAxis = 'Z', params = {}, mov
   }
   if(useMemberProcess){
     for(const group of sourceElbows.values())for(const record of group){
-      const issue=sourceProcessPressureIssue(record.process);
+      const issue=sourceProcessPressureIssue(record.process)??sourcePtsElbowIssue(record.process,record.corner,record.tangents);
       if(issue)processBasisIssues.push(record.sourceId+': '+issue);
     }
     if(usePtsSourceGradeCurves&&(sourceElbows.size||!ptsStraightSourceRoute(geometry)))processBasisIssues.push('PTS grade-screening option supports only a connected straight source PIPE chain, without source elbows.');
@@ -190,6 +191,10 @@ export function loadCaseInput(model = {}, { verticalAxis = 'Z', params = {}, mov
     if(useMemberProcess&&sourceElbows.size===0)notes.push('No declared elbow tangents loaded. The source member case keeps sharp corners; reimport UXML to recover any available elbow evidence.');
     ({ geometry, corners } = arcs);
     notes.push(...arcs.notes);
+  }
+  if(useMemberProcess)for(const group of sourceElbows.values())for(const record of group){
+    if(record.process?.ptsElbow?.massBasis==='EXPLICIT_SOURCE_DRY_BODY'&&!geometry.segments.some(s=>s.meta.elbow?.sourceElbowId===record.sourceId&&s.meta.sourceElbowDryMass_kg===record.process.ptsElbow.dryMass_kg))
+      processBasisIssues.push(record.sourceId+': declared source elbow body mass has no verified physical arc; do not replace it with a corner.');
   }
   if(useMemberProcess&&solverId==='piping-load-cases'){
     const members=new Map((model.segments??[]).map(s=>[s.id,s]));
@@ -370,6 +375,8 @@ export function solvePcdLoadCases(model = {}, options = {}) {
       .map(s=>({id:s.meta.elbow.sourceElbowId,solverMemberId:s.id,radius_mm:s.meta.elbow.radius_mm,
         angle_deg:s.meta.elbow.angle_deg,tangentNodeIds:[s.startNodeId,s.endNodeId],pressure_MPa:s.meta.pressure.internalMPa,
         operating_F:s.meta.tOperate,arcMass_kg:s.meta.massKg,
+        ...(s.meta.sourceElbowMassBasis?{dryMass_kg:s.meta.sourceElbowDryMass_kg,massBasis:s.meta.sourceElbowMassBasis,fluidMass_kg:s.meta.sourceElbowFluidMass_kg,insulationMass_kg:s.meta.sourceElbowInsulationMass_kg}:{}),
+        ...(s.meta.elbow.sourceTangentAnchors?{sourceTangentAnchors:s.meta.elbow.sourceTangentAnchors}:{}),
       }));
     if(out.memberProcess.elbows.length)
       out.notes.push('Support-load weight rows show the original route pieces. The PCD frame removes tangent cutbacks and uses each physical source arc; the exported result lists its actual known gravity weight separately.');

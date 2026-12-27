@@ -70,3 +70,17 @@ test('original PTS ideal REST exact source history: actual worker, sequential sl
  await expect(result).toContainText('363.6825');await expect(result.getByTestId('source-history-stage-LIFT')).toContainText('OPEN');await expect(result.getByTestId('source-history-stage-RECONTACT')).toContainText('STICK');await expect(result.getByTestId('source-history-stage-COOL')).toContainText('36.37079');
  const download=page.waitForEvent('download',{timeout:30000});await panel.getByRole('button',{name:'Export verified diagnostic JSON'}).click();expect((await download).suggestedFilename()).toBe('pts-exact-source-contact-history-DIAGNOSTIC.json');
 });
+
+test('original PTS catalogue elbow dry body mass counted once in native source arc and tangent stations',async({page})=>{
+ test.setTimeout(120000);await page.setViewportSize({width:1440,height:900});await enableE2EMode(page);await openApp(page);await openSketcher(page);
+ const commands=page.getByRole('button',{name:'Commands',exact:true});if(await commands.getAttribute('aria-pressed')!=='true')await commands.click();
+ await page.getByTestId('sketcher-source-import').setInputFiles('tests/fixtures/uxml/source-contact-reference/pts-exact-elbow-mass.uxml');await expect(page.getByTestId('sketcher-view-hud')).toContainText('3 nodes / 2 segments',{timeout:60000});
+ await page.getByTestId('sketcher-push-to-3d-simplified').click();await expect(page.getByTestId('3d-simplified-analysis-tab')).toBeVisible();
+ await expect.poll(()=>page.evaluate(()=>window.useAppStore.getState().activeReportContext?.result?.supportLoads?.loadCases?.status),{timeout:30000}).toBe('CALCULATED');
+ const install=page.getByTestId('3d-simplified-case-install');if(!await install.isVisible())await page.getByTestId('3d-simplified-params-toggle').click();
+ await page.getByTestId('3d-simplified-case-install-unit').selectOption('C');await install.fill('20');await page.getByTestId('3d-calc-source-member-process').check();
+ const result=()=>page.evaluate(()=>window.useAppStore.getState().activeReportContext?.result?.supportLoads?.loadCases);
+ await expect.poll(async()=> (await result())?.memberProcess?.solverKnownGravityWeight_N,{timeout:30000}).toBeCloseTo(491.7048695209228,5);
+ const r=await result(),arc=r.cases.find(c=>c.id==='SUS').reviewArcStations.rows[0];expect(r.memberProcess.elbows[0].dryMass_kg).toBe(7);expect(r.memberProcess.elbows[0].arcMass_kg).toBeCloseTo(8.966103164400456,7);expect(arc.stations).toHaveLength(19);expect(arc.stations[0].sourceAnchorId).toBe('ELB_S3:a1');expect(arc.stations.at(-1).sourceAnchorId).toBe('ELB_S3:a3');
+ await page.getByTestId('3d-simplified-case-elbows').selectOption('CHORDS');await expect.poll(async()=> (await result())?.message,{timeout:30000}).toContain('no verified physical arc');
+});
