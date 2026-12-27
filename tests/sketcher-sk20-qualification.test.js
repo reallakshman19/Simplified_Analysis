@@ -55,3 +55,17 @@ test('SK20 exact WT01 native Sketcher intake: missing spring and explicit guide 
  assert.equal(authoredMechanicsHolds(exported).length,2);
  console.log('SK20_WT01_HOLD',JSON.stringify(holds));
 });
+test('SK20 scope: direct legacy UXML diagnostic import remains distinct from Sketcher qualification handoff',async()=>{
+ const {authoredMechanicsHolds}=await import('../src/3d-analysis/store/authoredMechanicsHold.js');
+ const {uxmlToCanonical}=await import('../src/core/geometry/adapters/uxmlToCanonical.js');
+ const r=uxmlToCanonical(wt);
+ useAnalysisStore.getState().importFromUxmlResult(r);
+ const live=useAnalysisStore.getState();
+ assert.ok(Object.values(live.nodes).some(n=>n.meta?.uxmlSupportRecords?.some(r=>r.componentId==='S-05')));
+ assert.equal(authoredMechanicsHolds(live).length,0);
+ assert.equal(Object.keys(live.nodes).length,35);
+ assert.equal(live.segments.length,34);
+ // Legacy direct path is diagnostic only; it is NOT the qualified WT01 solve.
+ assert.ok(r.notes.some(d=>d.includes('S-08')));
+ assert.equal(live.importPreview,false);assert.ok(live.overallResult);
+});

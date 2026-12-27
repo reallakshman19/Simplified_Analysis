@@ -8,7 +8,9 @@ export function authoredMechanicsHolds(state){
  for(const m of state.segments??[])if(m.rawProperties?.neutralExchangeHold)holds.push(m.id+': '+m.rawProperties.neutralExchangeHold);
  for(const m of state.segments??[])if(m.rawProperties?.componentMechanicsReview==='GEOMETRY_ONLY_UNQUALIFIED')holds.push(m.id+': reviewed geometry only; mechanical coverage not qualified.');
  for(const [id,n] of Object.entries(state.nodes??{})){
-  for(const h of sourceMechanicsHold(n,n.rawProperties?.sketcherSourceMeta?.uxmlSupportRecords))holds.push(h);
+  // Only Sketcher handoffs have the persisted rawProperties custody marker.
+  // Direct legacy UXML import uses node.meta and retains its existing diagnostic contract.
+  for(const h of sourceMechanicsHold(n,n.rawProperties?.sketcherSourceMeta?.uxmlSupportRecords??null))holds.push(h);
   const review=n.rawProperties?.sketcherSourceMeta?.authoredSupport;if(!review)continue;
   if(review.law?.version===2){const reason=multiSupportHold(id,n,state.nodes,state.segments,state.verticalAxis);if(reason)holds.push(id+': '+reason);continue;}
   if(review.status!=='NATIVE_MAPPING'||!review.projection){holds.push(id+': '+(review.reason??'unresolved authored support law'));continue;}
