@@ -73,6 +73,7 @@ export function authoredUxmlGraph(state,projectFrame,{schema=AUTHORED_SCHEMA}={}
    }
    if(type==='OLET'&&finite(s.properties?.hostCentreToSurface_mm)){const aa=nodes[s.startNode].pos,bb=nodes[s.endNode].pos,f=s.properties.hostCentreToSurface_mm/len.chordMm,base=id(owner,'OLET_BASE');doc.anchors.push({id:base,componentId:owner,role:'EP1',point:toStored(asPoint(aa.map((x,j)=>x+(bb[j]-x)*f)),up),confidence:'EXPLICIT_ENGINEERING'});anchorIds.push(base);sec.geometry.hostCentreToSurfaceMm=s.properties.hostCentreToSurface_mm;sec.geometry.physicalBodyHeightMm=s.properties.physicalBodyHeight_mm;}
    const seg={id:id('S',s.id),componentId:owner,type, startAnchorId:a,endAnchorId:b,bore:sx.bore,length:len.materialLengthMm,lengthUnit:'MM',authoredMemberId:s.id,authoredMemberOrder:memberOrder.get(s.id),authoredMemberFields:nativeSpan(s),diagnostics:[]};doc.segments.push(seg);segmentIds.push(seg.id);
+   if(s.properties?.reviewedMaterialCases)loss(s.id,'reviewedMaterialCases','Provisional material case evidence only; edition authority and solver compilation unverified.');
    if(s.properties?.reviewedWaterDensity)loss(s.id,'reviewedWaterDensity','IF97 fixed-density state and all-cases confirmation retained as authored metadata; peer state-law semantics unverified.');
    if(s.properties?.reviewedGc3dWall)loss(s.id,'reviewedGc3dWall','GC3D local wall screening inputs retained as authored metadata only; peer wall-law semantics not verified.');
    if(s.properties?.neutralExchangeHold)loss(s.id,'neutralExchangeHold',s.properties.neutralExchangeHold);

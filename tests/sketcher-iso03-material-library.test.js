@@ -33,3 +33,17 @@ test('ISO03 raw source identity aliases conflict and unknown source owner do not
  const conflicted={sourceModel:{records:[{id:'C',raw:{rawAttributes:{MATERIAL:'A106-B','MATERIAL-NUMBER':'106','MAT-NO':'107'}}}]}};
  assert.equal(materialIdentityForMember(conflicted,member).status,'CONFLICT');
 });
+import {previewMaterialCases,commitMaterialCases,materialCaseReviewCurrent} from '../src/sketcher/material/materialCaseReview.js';
+test('explicit three-state provisional material evidence persists without solver property override, stale guard',()=>{
+ const frame={upAxis:'Z',lengthUnit:'mm'},doc={version:1,projectFrame:frame,nodes:{A:{pos:[0,0,0],type:'anchor'},B:{pos:[1000,0,0],type:'free'}},segments:[{id:'P',startNode:'A',endNode:'B',properties:{type:'PIPE',pipe:{od_mm:114.3,wall_mm:6.02,material:'A106-B',materialDensity_kg_m3:7850}}}],sourceModel:null};
+ assert.ok(useSketchStore.getState().applyNativeDocument(doc));useSketchStore.getState().setSelectedSegmentId('P');const s=useSketchStore.getState(),p=previewMaterialCases(s,'P',pack,'3',[21,204,260],'User supplied reference','B31.3 edition to verify');assert.ok(p);const tx=commitMaterialCases(s,p,pack);assert.ok(tx);useSketchStore.setState(tx);
+ const live=useSketchStore.getState(),r=materialCaseReviewCurrent(live,live.segments[0]);assert.ok(r.valid);near(r.scenarios.INSTALL.allowableMPa,137.895);near(r.scenarios.OPE1.allowableMPa,137.206);near(r.scenarios.OPE2.allowableMPa,131);assert.equal(r.editionVerified,false);assert.equal(live.segments[0].properties.pipe.materialDensity_kg_m3,7850);assert.equal(live.segments[0].properties.allowableMPa,undefined);
+ const reopen=parseAuthoredUxml(exportAuthoredUxml(live,frame).text).native;assert.deepEqual(reopen.segments[0].properties.reviewedMaterialCases,r.valid?tx.segments[0].properties.reviewedMaterialCases:null);
+ assert.equal(materialCaseReviewCurrent(live,{...live.segments[0],properties:{...live.segments[0].properties,pipe:{...live.segments[0].properties.pipe,material:'A53-A'}}}).valid,false);
+});
+import {prepareSourceImport} from '../src/core/geometry/adapters/prepareSourceImport.js';
+test('actual WT01 source material review retains original owner and detects altered source record',()=>{
+ const raw=readFileSync(new URL('./fixtures/uxml/editor-wt01-c2.uxml',import.meta.url),'utf8'),s={...prepareSourceImport('uxml',raw),interactionMode:'edit',modelRevision:1,interactionEpoch:1,history:{past:[],future:[]}},id=s.segments[0].id;s.selectedSegmentId=id;
+ const p=previewMaterialCases(s,id,pack,'3',[21,204,260],'Provisional source reference','Edition unresolved');assert.ok(p);const tx=commitMaterialCases(s,p,pack);assert.ok(tx);const live={...s,...tx};assert.equal(live.sourceModel.rawText,raw);assert.ok(materialCaseReviewCurrent(live,live.segments[0]).valid);
+ const bad=structuredClone(live),owner=bad.segments[0].properties.sourceComponentUid??bad.segments[0].sourceComponentUid;bad.sourceModel.records.find(r=>r.id===owner).raw.rawAttributes.MATERIAL='A53-A';assert.equal(materialCaseReviewCurrent(bad,bad.segments[0]).valid,false);
+});

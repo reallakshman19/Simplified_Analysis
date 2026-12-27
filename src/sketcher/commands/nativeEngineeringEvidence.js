@@ -1,6 +1,7 @@
 // Existing native inputs/evidence only. Nothing here stages or changes a
 // calculation field; the eight strict Engineering Table batch keys are the
 // sole editable member fields. Unknown evidence stays null, never an inferred 0.
+import {reviewedWaterEvidence} from '../diagnostics/reviewedWaterAssignment.js';
 import {reviewedWallEvidence} from './reviewedWall.js';
 import {connectionIndex} from './connectionIndex.js';
 import {DOF_KEYS,explicitFlags,pipeAxesAt,resolveRestraint} from '../../3d-analysis/model/supportPresets.js';
@@ -10,19 +11,19 @@ const value=v=>v??null;
 export function memberEngineeringEvidence(p,a,section,sourceOwned,memberSourceUid){
  const [dn_mm,od_mm,wall_mm]=section;
  const valid=Number.isFinite(od_mm)&&Number.isFinite(wall_mm)&&od_mm>2*wall_mm&&wall_mm>0;
- const source=p.sourceProcess,review=reviewedWallEvidence(p);
+ const source=p.sourceProcess,review=reviewedWallEvidence(p),water=reviewedWaterEvidence(p),materialCases=p.reviewedMaterialCases;
  return {
   section:{dn_mm:value(dn_mm),od_mm:value(od_mm),wall_mm:value(wall_mm),
    status:valid?'Dimensions present (not a code check)':'Missing or invalid dimensions',
    basis:p.sectionSource??p.pipeSectionSource??p.propertySource??(p.source?'Stored '+p.source+' dimensions':'Working dimensions; basis not declared'),
    sourceOwner:memberSourceUid??p.sourceComponentUid??null,pipelineRef:p.pipelineRef??null,rating:a.ratingClass??null,
-   catalogueId:p.masterDbRowId??p.catalogueRowId??p.catalogueGroupId??null},
+   catalogueId:p.masterDbRowId??p.catalogueRowId??p.catalogueGroupId??null,materialCases:materialCases?{identity:materialCases.identity,temperatures:materialCases.temperatures_C,allowables:['INSTALL','OPE1','OPE2'].map(k=>materialCases.scenarios?.[k]?.allowableMPa??null),declaredEdition:materialCases.declaredEdition,status:'Stored provisional evidence; selected member review verifies custody'}:null},
   wall:{sourceCorrosion_mm:finite(source?.corrosion_mm),sourceFormat:source?.format??null,sourceCase:source?.caseIndex??null,
    // Sketcher has no bound native corrosion/mill-tolerance editor or
    // method-specific effective-wall receipt. Raw source is not that receipt.
    effectiveWall_mm:review?.effectiveWall_mm??null,millTolerance_pct:review?.millTolerance_pct??null,corrosion_mm:review?.corrosion_mm??null,basis:review?(review.valid?'Reviewed GC3D screening input only':'HOLD · stale review'):'Unbound here · review Calc wall/solver basis'},
   process:{workingTemperatureBasis:p.engineeringTableProvenance?.temperature_C?.basis??null,workingPressureBasis:p.engineeringTableProvenance?.pressure_barg?.basis??null},
-  mass:{workingComponentWeight_kg:finite(a.componentWeight_kg),storedMass_kg:finite(p.massKg),sourceRecordedWeight_kg:finite(p.weight_kg),
+  mass:{fluidDensity_kg_m3:finite(a.fluidDensity_kg_m3),waterBasis:water?(water.valid?'Explicit fixed water-state density':'HOLD · stale water review'):null,workingComponentWeight_kg:finite(a.componentWeight_kg),storedMass_kg:finite(p.massKg),sourceRecordedWeight_kg:finite(p.weight_kg),
    bodyBasis:p.massBasis??null,splitBasis:p.sourceSplitMassBasis??null,groupId:p.catalogueGroupId??null,
    note:'Separate declared quantities · not summed or an effective solver mass'},
   sourceOwned,
