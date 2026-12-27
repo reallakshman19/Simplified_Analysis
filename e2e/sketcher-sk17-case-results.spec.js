@@ -1,3 +1,4 @@
+import fs from 'node:fs';
 import {test,expect} from '@playwright/test';
 import {openApp,openSketcher} from './helpers/appNavigation.js';
 import {enableE2EMode} from './helpers/sketcherActions.js';
@@ -55,6 +56,13 @@ test('actual Full Calc → case-specific Sketcher stress, signed reaction/action
  await expect.poll(async()=> (await graph(page))[0]?.positions.join(',')).not.toBe(reaction.positions.join(','));
  const action=(await graph(page))[0];for(let i=0;i<3;i++)expect(action.positions[3+i]-action.positions[i]).toBeCloseTo(-(reaction.positions[3+i]-reaction.positions[i]),2);
  await info.attach('OPE-load-on-support',{body:await page.screenshot(),contentType:'image/png'});
+ // Actual current-view vector export of the same committed signed action lines.
+ const commands=page.getByRole('button',{name:'Commands',exact:true});if(await commands.getAttribute('aria-pressed')!=='true')await commands.click();
+ await page.getByTestId('sketcher-fit-all').click();const svgPanel=page.getByTestId('iso02-vector-svg');await svgPanel.locator('summary').click();await svgPanel.getByLabel('SVG view mode').selectOption('current');await svgPanel.getByLabel('Include current committed result lines').check();
+ const svgDownload=page.waitForEvent('download');await svgPanel.getByRole('button',{name:'Download SVG'}).click();const svg=fs.readFileSync(await (await svgDownload).path(),'utf8');
+ const exported=await page.evaluate(xml=>JSON.parse(new DOMParser().parseFromString(xml,'image/svg+xml').querySelector('metadata').textContent),svg);
+ expect(exported.overlay.status).toBe('CURRENT_CASE_RESULTS');expect(exported.overlay.convention).toBe('action');expect(exported.overlay.lines).toBe(6);await svgPanel.locator('summary').click();
+
  await mode.selectOption('movement');await pick.selectOption('OPE');const b=tray.locator('[data-testid="sketch-mapped-result-row"][data-result-id="B"]');
  const d=cases.cases.find(c=>c.id==='OPE').nodeDisplacements.B;await expect(b).toContainText('XYZ ('+[d.dx_mm,d.dy_mm,d.dz_mm].map(fmt).join(', ')+') mm');
  await tray.getByLabel('Sketch movement scale').selectOption('100');await expect.poll(async()=> (await graph(page))[0]?.mode).toBe('movement');

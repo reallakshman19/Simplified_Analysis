@@ -51,3 +51,11 @@ test('unknown ratio is grey; no chord without both exact endpoints',()=>{
  assert.equal(ratioColor(null),'#64748b');assert.equal(ratioColor(1.001),'#ef4444');assert.notEqual(ratioColor(1),'#ef4444');
  assert.deepEqual(displacedChords(fixture().segments,[{id:'A',anchor:[0,0,0],delta:[1,2,3],status:'CALCULATED'}]),[]);
 });
+import * as THREE from 'three';
+import {createCurrentViewSvg} from '../src/sketcher/svg/currentViewVector.js';
+test('actual current native Calc support and movement lines exported, revised result withheld',async()=>{
+ const [s,c]=await setup(),cam=new THREE.OrthographicCamera(-6000,6000,4500,-4500,.1,50000);
+ cam.position.set(1500,1500,10000);cam.lookAt(1500,1500,0);cam.updateMatrixWorld();const camera={matrix:new THREE.Matrix4().multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse).toArray(),width:800,height:600,view:'XY'};
+ for(const [mode,lines] of [['support',6],['movement',2],['stress',2]]){const r=createCurrentViewSvg(s,s,camera,{calc:c,resultView:{mode,caseId:mode==='stress'?'SUS':'OPE',convention:'reaction',scale:1}});assert.equal(r.summary.overlay.status,'CURRENT_CASE_RESULTS');assert.equal(r.summary.overlay.lines,lines);assert.equal((r.svg.match(/data-result-id=/g)??[]).length,lines);}
+ const stale=createCurrentViewSvg({...s,modelRevision:s.modelRevision+1},s,camera,{calc:c,resultView:{mode:'support',caseId:'OPE'}});assert.equal(stale.summary.overlay.lines,0);assert.equal(stale.summary.overlay.status,'STALE_OR_HELD');
+});
