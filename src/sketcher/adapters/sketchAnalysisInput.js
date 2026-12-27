@@ -58,10 +58,13 @@ export function buildSketchAnalysisInput(state,scope='FULL_MODEL',{verticalAxis=
    mappedStations:geometry.summary.mappedSupports,
  }:null;
  const designTemperature=format&&state.designTemperature===source.initialSketchDesignTemperature?undefined:state.designTemperature;
- const sourceDiagnostics=geometry.diagnostics.filter(d=>['ANALYSIS_SOURCE_REFERENCE_UNRESOLVED','ANALYSIS_SOURCE_SUPPORT_CUSTODY'].includes(d.code)||d.code.startsWith('SUPPORT_MAPPING_'));
+ const unqualified=segments.filter(s=>s.properties?.componentMechanicsReview==='GEOMETRY_ONLY_UNQUALIFIED');
+ for(const s of unqualified)geometry.diagnostics.push({severity:'warn',code:'ANALYSIS_AUTHORED_FITTING_REVIEW',message:s.id+': dimensional geometry only; verify fitting mechanics and source properties before analysis.',data:{segmentId:s.id}});
+ const sourceDiagnostics=geometry.diagnostics.filter(d=>['ANALYSIS_SOURCE_REFERENCE_UNRESOLVED','ANALYSIS_SOURCE_SUPPORT_CUSTODY','ANALYSIS_AUTHORED_FITTING_REVIEW'].includes(d.code)||d.code.startsWith('SUPPORT_MAPPING_'));
  if(format&&scope==='FULL_MODEL')sourceDiagnostics.push(...(state.lastImportDiagnostics??state.diagnostics??[]).filter(d=>d.severity!=='info'));
  const settings={designTemperature,sourceModelRevision:state.modelRevision??null,analysisScope:scope,sourceDiagnostics,supportReviewReceipt:reviewReceipt,
    ...(format?{sourceFormat:format,sourceOrientationReceipt:{sourceFrame:source.sourceFrame,appliedOrientation:source.appliedOrientation??null},deferRun:format==='staged'||pendingUxml||pendingPcf||Boolean(source.coordinateReconciliation||source.bendRoundings)}:{}),
+   ...(unqualified.length?{deferRun:true}:{}),
  };
  const input={nodes,segments,geometry,settings};
  if(scopeSeeds?.length&&bindScope)settings.scopeWitness={seeds:scopeSeeds,key:scopeInputKey(input)};

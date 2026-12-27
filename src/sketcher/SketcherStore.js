@@ -9,7 +9,7 @@ import {fillProcessFromFileTransaction} from './commands/fileProcessFill.js';
 import {createHistoryActions} from './commands/createHistoryActions.js';
 import {appendHistory,normalizeHistoryLimit} from './commands/historyRetention.js';
 import { create } from 'zustand';
-import { routeHistoryTransaction } from './commands/routeTransaction.js';
+import {routeWithElbow} from './commands/routeWithElbow.js';
 import {captureNodePatch,validNodeUpdate} from './commands/nodePatchHistory.js';
 import { resolveDraftingTarget as resolveDraftTarget } from './commands/draftingCoordinates.js';
 import { useAppStore } from '../store/appStore.js';
@@ -82,6 +82,8 @@ export const useSketchStore = create(withSketchEditGuard((set, get) => ({
   segments: [],
   sourceModel: null,
   modelRevision: 0,
+  routeElbowChoice:null,
+  setRouteElbowChoice:choice=>{if(!requireSketchEdit(get()))return false;return set({routeElbowChoice:choice??null});},
   routeBore: 100, // existing drafting bore, now exposed as a setting
   setRouteBore: value => set({routeBore:value}),
   workingPlane: 'XY', // 'XY', 'XZ', 'YZ'
@@ -313,7 +315,7 @@ export const useSketchStore = create(withSketchEditGuard((set, get) => ({
 
   commitRoutePoint: (pos,targetId=null) => {
     if(!requireSketchEdit(get()))return false;
-      const state=get(),next=routeHistoryTransaction(state,pos,targetId);
+      const state=get(),next=routeWithElbow(state,pos,targetId);
       if(!next)return false;
       set(next);return true;
   },

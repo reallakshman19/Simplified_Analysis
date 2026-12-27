@@ -4,7 +4,7 @@ import {exactRouteTarget,routeDirection} from './commands/routeStation.js';
 export function DraftingHUD(){
   const draft=useSketchStore(s=>s.draftingState),tool=useSketchStore(s=>s.activeTool);
   const start=useSketchStore(s=>s.nodes[draft.startNodeId]?.pos);
-  const bore=useSketchStore(s=>s.routeBore);
+  const bore=useSketchStore(s=>s.routeBore),autoElbow=useSketchStore(s=>s.routeElbowChoice);
   const [mode,setMode]=useState('xyz'),[axis,setAxis]=useState('X'),[units,setUnits]=useState('mm'),[text,setText]=useState(''),[message,setMessage]=useState('');
   if(tool!=='draw_pipe')return null;
   const p=draft.currentPos?[draft.currentPos.x,draft.currentPos.y,draft.currentPos.z]:null;
@@ -14,10 +14,11 @@ export function DraftingHUD(){
   const submit=e=>{e.preventDefault();const pos=resolve();
     if(!pos){setMessage('Enter a valid XYZ triple or signed axis length.');return;}
     const s=useSketchStore.getState();
-    if(s.commitRoutePoint(pos)){setText('');setMessage('Point committed');}else setMessage('Point unchanged or invalid start.');};
+    if(s.commitRoutePoint(pos)){setText('');setMessage('Point committed');}else setMessage(autoElbow?'Route refused: exact elbow angle, dimensional compatibility or clearance invalid. No geometry changed.':'Point unchanged or invalid start.');};
   return <div data-testid="sketcher-drafting-hud" className="absolute bottom-10 left-2 max-w-[calc(100%-16px)] z-20 rounded border border-slate-700 bg-slate-900/95 px-3 py-2 text-xs text-slate-100">
     {p&&<div>XYZ: {p.map(v=>v.toFixed(2)).join(' / ')} mm</div>}
     {d&&<div>ΔXYZ: {d.map(v=>v.toFixed(2)).join(' / ')} mm · Length {Math.hypot(...d).toFixed(2)} mm</div>}
+    {autoElbow?<div className="text-amber-200">Exact auto elbow: {autoElbow.query.componentType} · {autoElbow.row.id}<button className="ws-btn ws-btn-sm ml-1" onClick={()=>useSketchStore.getState().setRouteElbowChoice(null)}>Turn auto elbow off</button></div>:<div className="text-slate-400">Auto elbow off · use an exact catalogue row to opt in</div>}
     <form className="flex flex-wrap gap-1 items-center" onSubmit={submit}>
       <select aria-label="Drafting input mode" value={mode} onChange={e=>setMode(e.target.value)} className="ws-input"><option value="xyz">Absolute XYZ</option><option value="axis">Signed axis length</option></select>
       {mode==='axis'&&<select aria-label="Drafting axis" value={axis} onChange={e=>setAxis(e.target.value)} className="ws-input">{['X','Y','Z','-X','-Y','-Z','AUTO'].map(a=><option key={a} value={a}>{a==='AUTO'?'Auto tangent':a}</option>)}</select>}
