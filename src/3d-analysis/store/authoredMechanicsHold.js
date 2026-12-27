@@ -1,3 +1,4 @@
+import {calcWaterDensityHold} from '../../sketcher/diagnostics/reviewedWaterAssignment.js';
 import {calcReviewedWallHold} from '../../sketcher/commands/reviewedWall.js';
 import {applyReviewedSupports} from '../../sketcher/commands/supportMapper.js';
 import {sourceCustodyAuthority,projectedCustodyHolds} from '../../sketcher/commands/sourceCustodyAuthority.js';
@@ -7,7 +8,7 @@ import {multiSupportHold} from '../../sketcher/commands/authoredSupport.js';
 // A diagnostic clear, local Calc edit or saved-project reopen must not convert
 // unresolved explicit geometry/contact input into a qualified mechanical model.
 export function authoredMechanicsHolds(state){
- const holds=(state.importDiagnostics??[]).filter(d=>['ANALYSIS_AUTHORED_SUPPORT_HOLD','ANALYSIS_AUTHORED_FITTING_REVIEW','ANALYSIS_NEUTRAL_EXCHANGE_HOLD','ANALYSIS_SOURCE_MECHANICS_HOLD','ANALYSIS_SOURCE_CRITICAL_HOLD','ANALYSIS_REVIEWED_WALL_HOLD'].includes(d.code)).map(d=>d.message);
+ const holds=(state.importDiagnostics??[]).filter(d=>['ANALYSIS_AUTHORED_SUPPORT_HOLD','ANALYSIS_AUTHORED_FITTING_REVIEW','ANALYSIS_NEUTRAL_EXCHANGE_HOLD','ANALYSIS_SOURCE_MECHANICS_HOLD','ANALYSIS_SOURCE_CRITICAL_HOLD','ANALYSIS_REVIEWED_WALL_HOLD','ANALYSIS_REVIEWED_WATER_HOLD'].includes(d.code)).map(d=>d.message);
  holds.push(...(state.sourceCriticalHolds??[]),...projectedCustodyHolds(state.nodes,state.sourceCustodyWitness));
  const archive=state.archivedSourceSketch, upstream=state.sketcherInput??state.savedSketcherInput;
  if(state.sourceArchiveRequired&&!archive?.document?.sourceModel)holds.push('Retained original source archive is missing. Reopen source and resend.');
@@ -26,6 +27,8 @@ export function authoredMechanicsHolds(state){
   const checked=sourceCustodyAuthority({...document,nodes:mapped.nodes},activeNodes,activeSegments,archive.scope,frame);
   holds.push(...checked.holds,...projectedCustodyHolds(state.nodes,{expected:checked.expected}));
  }
+ const archivedWater=new Map((archive?.document?.segments??[]).filter(s=>s.properties?.reviewedWaterDensity).map(s=>[s.id,s.properties.reviewedWaterDensity]));
+ for(const m of state.segments??[]){const h=calcWaterDensityHold(m,archivedWater.get(m.id));if(h)holds.push(h);}
  for(const m of state.segments??[]){const h=calcReviewedWallHold(m,state.calcMethod);if(h)holds.push(h);}
  for(const m of state.segments??[])if(m.rawProperties?.neutralExchangeHold)holds.push(m.id+': '+m.rawProperties.neutralExchangeHold);
  for(const m of state.segments??[])if(m.rawProperties?.componentMechanicsReview==='GEOMETRY_ONLY_UNQUALIFIED'||m.rawProperties?.reviewedReducerOutlet)holds.push(m.id+': reviewed geometry only; mechanical coverage not qualified.');

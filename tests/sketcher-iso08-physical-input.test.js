@@ -17,3 +17,17 @@ test('ISO08 exact pinned source pressure equation, independent nominal/effective
  for(const x of [{...inputs,allowableMPa:''},{...inputs,pressureMPa:50},{...inputs,zeroExternal:false},{...inputs,edition:''}])assert.equal(reviewStraightPressure(m,x).status,'HOLD');
  assert.equal(reviewStraightPressure({...m,properties:{...m.properties,type:'ELBOW'}},inputs).status,'HOLD');
 });
+import {previewWaterAssignment,commitWaterAssignment,reviewedWaterEvidence,calcWaterDensityHold} from '../src/sketcher/diagnostics/reviewedWaterAssignment.js';
+import {buildSketchAnalysisInput} from '../src/sketcher/adapters/sketchAnalysisInput.js';
+import {useAnalysisStore} from '../src/3d-analysis/AnalysisStore.js';
+import {withRunsPaused} from '../src/3d-analysis/store/runAnalysis.js';
+import {build3DSimplifiedModelContract} from '../src/3d-analysis/model/3dSimplifiedModelContract.js';
+import {segmentMass} from '../src/3d-analysis/solvers/segmentMass.js';
+test('explicit pure water fixed density matches exact member T/P and native Calc mass; changes stale',()=>{
+ const state={interactionMode:'edit',selectedSegmentId:'P',modelRevision:1,interactionEpoch:1,history:{past:[],future:[]},nodes:{A:{pos:[0,0,0],type:'anchor'},B:{pos:[1000,0,0],type:'free'}},segments:[{...m,startNode:'A',endNode:'B',properties:{...m.properties,material:'A106-B',materialDensity_kg_m3:7850,operating:{designTemperature_C:26.85,designPressure_barg:29},contents:{fluidDensity_kg_m3:1000},insulationThickness_mm:0}}]};
+ const inp={pureWater:true,temperatureC:26.85,absoluteMPa:3,source:'IAPWS table control'},p=previewWaterAssignment(state,'P',inp,.1,true);assert.ok(p);near(p.after,1/.00100215168);assert.equal(previewWaterAssignment(state,'P',inp,.2,true),null);assert.equal(previewWaterAssignment(state,'P',inp,.1,false),null);assert.equal(commitWaterAssignment({...state,modelRevision:2},p),null);
+ const tx=commitWaterAssignment(state,p),live={...state,...tx},e=reviewedWaterEvidence(tx.segments[0].properties);assert.ok(e.valid);assert.equal(tx.history.past.length,1);
+ const h=buildSketchAnalysisInput(live);withRunsPaused(()=>useAnalysisStore.getState().importFromSketcher(h.nodes,h.segments,{...h.settings,deferRun:true}));const calc=useAnalysisStore.getState(),seg=calc.segments.find(s=>s.id==='P');assert.equal(calcWaterDensityHold(seg),null);
+ const mass=segmentMass(build3DSimplifiedModelContract(calc).segments.find(s=>s.id==='P'));near(mass.masses.fluidMass_kg,Math.PI*(114.3-2*6.02)**2/4*1000*1e-9*p.after);
+ assert.ok(calcWaterDensityHold({...seg,designTemperature_C:27}));const bad=structuredClone(live);bad.segments[0].properties.operating.designTemperature_C=27;assert.equal(buildSketchAnalysisInput(bad).settings.deferRun,true);
+});
