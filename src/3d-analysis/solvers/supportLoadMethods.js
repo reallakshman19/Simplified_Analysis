@@ -41,9 +41,9 @@ export function solveSupportLoads(model = {}, { method = DEFAULT_SUPPORT_LOAD_ME
 }
 
 /** Weight defaults around any support-load solve (shared with the worker task). */
-export function withWeightDefaults(solve, model, { verticalAxis = 'Z', weightDefaults = null } = {}) {
+export function withWeightDefaults(solve, model, { verticalAxis = 'Z', weightDefaults = null, respectPtsSourceBodies=false } = {}) {
   if (!weightDefaults?.enabled) return { ...solve(model, verticalAxis), defaultsUsed: [] };
-  const filled = applyWeightDefaults(model, weightDefaults);
+  const filled = applyWeightDefaults(model, {...weightDefaults,respectPtsSourceBodies});
   const result = solve(filled.model, verticalAxis);
   return { ...result, defaultsUsed: filled.defaultsUsed, diagnostics: [...filled.diagnostics, ...result.diagnostics] };
 }
