@@ -70,7 +70,7 @@ export function uxmlSupport(component, support, pipeAxis, verticalAxis = 'z', de
   else if (!kind && !stop) note = `Support ${name} has kind "${raw || 'none'}", which 3D Calc does not know; it was kept as a free point.`;
   else if (!kind) note = `Support ${name} is a line stop only; it holds the pipe axis (${pipeAxis ?? 'unknown'}) and nothing else.`;
   else if (stop && !pipeAxis) note = `Support ${name}: the line stop's pipe axis is not clear; only its ${kind.toLowerCase()} part was kept.`;
-  if (kind === 'SPRING') note = `Support ${name} is a spring; enter its rate in the support editor (the UXML file carries none).`;
+  if (kind === 'SPRING') note = `Support ${name} is a spring; enter its rate and installed preload in the support editor unless the source law establishes both.`;
   const guideGap = finitePositive(additional.find((r) => String(r?.kind).toUpperCase() === 'GUIDE' && finitePositive(r?.gap) > 0)?.gap);
   if (kind === 'GUIDE' && guideGap) note = `Support ${name}: guide lateral gap ${guideGap} mm is in the source rows; the 3D Calc guide is modelled without a lateral gap.`;
   const levelGap = level.length > 0 && declared.some((r) => r?.kind === 'RESTRAINT' && r.gap > 0);
