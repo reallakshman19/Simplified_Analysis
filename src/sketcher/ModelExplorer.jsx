@@ -11,7 +11,7 @@ export function ModelExplorer({scope,onSelect,onIsolate,onShowAll}){
   const [query,setQuery]=useState(''),[page,setPage]=useState(0);
   const index=useMemo(()=>branchIndex(nodes,segments,source),[nodes,segments,source]);
   const filtered=useMemo(()=>[...index.values()].filter(b=>(b.id+' '+b.name).toLowerCase().includes(query.trim().toLowerCase())),[index,query]);
-  const links=useMemo(()=>{const m=new Map(),review=referenceReviewIndex(nodes,segments);for(const l of source?.links||[]){const live=liveReferenceState(nodes,segments,l,review);if(live.status.startsWith('CONNECTED_'))continue;const a=m.get(l.branchId)||[];a.push({...l,liveStatus:live.status});m.set(l.branchId,a);}return m;},[source,nodes,segments]);
+  const links=useMemo(()=>{const m=new Map();if(!source?.links?.length)return m;const review=referenceReviewIndex(nodes,segments);for(const l of source.links){const live=liveReferenceState(nodes,segments,l,review);if(live.status.startsWith('CONNECTED_'))continue;const a=m.get(l.branchId)||[];a.push({...l,liveStatus:live.status});m.set(l.branchId,a);}return m;},[source,nodes,segments]);
   const pageSize=20, pageCount=Math.max(1,Math.ceil(filtered.length/pageSize)),current=Math.min(page,pageCount-1);
   return <section className="h-full flex flex-col min-h-0 gap-2 p-2 text-xs text-slate-200" aria-label="Model explorer">
     <div className="font-semibold text-sm">Model explorer</div>

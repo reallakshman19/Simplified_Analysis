@@ -1,3 +1,4 @@
+import {nodeGraphToken,nodeTransitionInfo} from '../commands/nodeChanges.js';
 // Shared membership per immutable selection array; each spatial batch returns
 // the same local Set when unrelated selection/snap/preview state changes.
 const memberships=new WeakMap();
@@ -16,5 +17,5 @@ export function createLocalSelection(index,kind){
   previous=next;return next;
  };
 }
-const counts=new WeakMap();
-export function cachedNodeCount(nodes){let count=counts.get(nodes);if(count===undefined){count=Object.keys(nodes).length;counts.set(nodes,count);}return count;}
+const counts=new WeakMap(),byToken=new WeakMap();
+export function cachedNodeCount(nodes){let count=counts.get(nodes);if(count===undefined){const change=nodeTransitionInfo(nodes);count=change?.nodeIdsStable?byToken.get(change.parent):undefined;if(count===undefined)count=Object.keys(nodes).length;counts.set(nodes,count);byToken.set(nodeGraphToken(nodes),count);}return count;}

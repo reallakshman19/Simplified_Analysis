@@ -9,9 +9,11 @@ export function ViewportWitness(){
   window.__SKETCHER_PROJECT_POINT__=project;
   const resultGraphics=()=>{const out=[];get().scene.traverse(o=>{if(!o.userData.sketchCaseGraphics)return;out.push({mode:o.userData.sketchCaseGraphics,origin:o.position.toArray(),positions:Array.from(o.geometry.attributes.position.array),colors:Array.from(o.geometry.attributes.color.array)});});return out;};
   window.__SKETCHER_RESULT_GRAPHICS__=resultGraphics;
-  const pipeColors=()=>{const colors={};get().scene.traverse(o=>{if(!o.userData.sketchPipeEntries||!o.instanceColor)return;const c=new THREE.Color();for(const [i,e] of o.userData.sketchPipeEntries.entries()){o.getColorAt(i,c);colors[e.id]='#'+c.getHexString();}});return colors;};
+  const pipeColors=()=>{const colors={};get().scene.traverseVisible(o=>{if(!o.userData.sketchPipeEntries||!o.instanceColor)return;const c=new THREE.Color();for(const [i,e] of o.userData.sketchPipeEntries.entries()){o.getColorAt(i,c);colors[e.id]='#'+c.getHexString();}});return colors;};
   window.__SKETCHER_PIPE_COLORS__=pipeColors;
-  return ()=>{if(window.__SKETCHER_PROJECT_POINT__===project)delete window.__SKETCHER_PROJECT_POINT__;if(window.__SKETCHER_RESULT_GRAPHICS__===resultGraphics)delete window.__SKETCHER_RESULT_GRAPHICS__;if(window.__SKETCHER_PIPE_COLORS__===pipeColors)delete window.__SKETCHER_PIPE_COLORS__;};
+  const layers=(pipeId=null)=>{const out=[];get().scene.traverse(layer=>{if(!layer.userData.sketchFullLayer&&!layer.userData.sketchIsolatedLayer)return;const row={kind:layer.userData.sketchFullLayer?'full':'isolated',uuid:layer.uuid,visible:layer.visible,meshes:[],pipe:null};layer.traverse(o=>{if(!o.userData.sketchPipeEntries)return;row.meshes.push({uuid:o.uuid,count:o.count});if(pipeId!=null){const slot=o.userData.sketchPipeEntries.findIndex(e=>e.id===pipeId);if(slot>=0){const matrix=new THREE.Matrix4();o.getMatrixAt(slot,matrix);row.pipe={id:pipeId,center:new THREE.Vector3().setFromMatrixPosition(matrix).applyMatrix4(o.matrixWorld).toArray(),uuid:o.uuid};}}});out.push(row);});return out;};
+  window.__SKETCHER_LAYER_WITNESS__=layers;
+  return ()=>{if(window.__SKETCHER_PROJECT_POINT__===project)delete window.__SKETCHER_PROJECT_POINT__;if(window.__SKETCHER_RESULT_GRAPHICS__===resultGraphics)delete window.__SKETCHER_RESULT_GRAPHICS__;if(window.__SKETCHER_PIPE_COLORS__===pipeColors)delete window.__SKETCHER_PIPE_COLORS__;if(window.__SKETCHER_LAYER_WITNESS__===layers)delete window.__SKETCHER_LAYER_WITNESS__;};
  },[get]);
  return null;
 }

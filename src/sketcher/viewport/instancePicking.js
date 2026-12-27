@@ -3,17 +3,17 @@ import {createInstanceAabbIndex} from './instanceAabbIndex.js';
 const indexes=new WeakMap();
 // A drawn shape may carry a larger one to click on, centred on the same point: geometry.userData.pick.
 const pickShape=mesh=>mesh.geometry.userData.pick??mesh.geometry;
-function boundsFor(mesh,slot){
+function boundsFor(mesh,slot,scratch){
   const shape=pickShape(mesh);if(!shape.boundingBox)shape.computeBoundingBox();
-  const matrix=new THREE.Matrix4();mesh.getMatrixAt(slot,matrix);
+  const {matrix,box}=scratch;mesh.getMatrixAt(slot,matrix);
   if(matrix.determinant()===0)return null;
-  const b=shape.boundingBox.clone().applyMatrix4(matrix);
+  const b=box.copy(shape.boundingBox).applyMatrix4(matrix);
   return [...b.min.toArray(),...b.max.toArray()];
 }
 export function refreshInstanceIndex(mesh,slots,full){
-  let index=indexes.get(mesh);
-  if(full||!index){index=createInstanceAabbIndex(Array.from({length:mesh.count},(_,i)=>boundsFor(mesh,i)));indexes.set(mesh,index);}
-  else index.refitMany(slots.map(i=>[i,boundsFor(mesh,i)]));
+  let index=indexes.get(mesh);const scratch={matrix:new THREE.Matrix4(),box:new THREE.Box3()};
+  if(full||!index){index=createInstanceAabbIndex(Array.from({length:mesh.count},(_,i)=>boundsFor(mesh,i,scratch)));indexes.set(mesh,index);}
+  else index.refitMany(slots.map(i=>[i,boundsFor(mesh,i,scratch)]));
 }
 // Preserve Three's exact triangle intersection, distance and original instanceId.
 export function indexedInstanceRaycast(raycaster,intersections){

@@ -20,7 +20,8 @@ export function createInstanceAabbIndex(bounds){
     if(!slots.length)return null;
     const node={parent,depth};
     if(slots.length===1){node.slot=slots[0];node.bounds=bounds[node.slot];leaves.set(node.slot,node);return node;}
-    const envelope=slots.map(i=>bounds[i]).reduce(unionBounds,null);
+    let envelope=null;
+    for(const slot of slots){const b=bounds[slot];if(!b)continue;if(!envelope){envelope=b.slice();continue;}for(let k=0;k<3;k++){envelope[k]=Math.min(envelope[k],b[k]);envelope[k+3]=Math.max(envelope[k+3],b[k+3]);}}
     let axis=0;if(envelope)for(let i=1;i<3;i++)if(envelope[i+3]-envelope[i]>envelope[axis+3]-envelope[axis])axis=i;
     const center=i=>bounds[i]?bounds[i][axis]+bounds[i][axis+3]:0;
     slots.sort((a,b)=>center(a)-center(b)||a-b);

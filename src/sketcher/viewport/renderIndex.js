@@ -57,3 +57,29 @@ export function groupNodeEntries(nodes,previous){
   }
   return {nodes,groups,slots};
 }
+
+// Geometry slots stay stable across display-only changes. Refuse to reuse any
+// layout if members, endpoints or order differ. Field changes are exact slots.
+export function reusePipeRenderEntries(previous,next){
+ if(!previous||previous.length!==next.length)return next;
+ const dirty=[];
+ for(let i=0;i<next.length;i++){
+  const a=previous[i],b=next[i];
+  if(a.id!==b.id||a.startNode!==b.startNode||a.endNode!==b.endNode)return next;
+  if(a.radius!==b.radius||a.unknownOD!==b.unknownOD||a.fitting!==b.fitting)dirty.push(i);
+ }
+ if(!dirty.length)return previous;
+ const out=previous.slice();for(const i of dirty)out[i]=next[i];recordEntryTransition(previous,out,dirty);return out;
+}
+
+const legacyFitting=n=>!!n&&(n.type==='elbow'||n.type==='tee')&&!n.meta?.catalogueTeeGroup;
+// Exact current node refs, but no full scan for coordinate-only transitions
+// that cannot add/remove an elbow or tee marker.
+export function legacyFittingEntries(nodes,previous){
+ const changed=previous?knownNodeChanges(previous.nodes,nodes):null;
+ if(changed!==null&&changed.every(id=>legacyFitting(previous.nodes[id])===legacyFitting(nodes[id]))){
+  const dirty=new Set(changed);const entries=previous.entries.map(e=>dirty.has(e[0])?[e[0],nodes[e[0]]]:e);
+  return {nodes,entries};
+ }
+ return {nodes,entries:Object.entries(nodes).filter(([,n])=>legacyFitting(n))};
+}
