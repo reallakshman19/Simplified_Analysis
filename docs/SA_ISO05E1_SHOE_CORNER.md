@@ -1,0 +1,6 @@
+# ISO05E1 — reviewed source SHOE elbow corner
+Source pin: PipingTools_Analysis 622edddc88d560f0228f4f19c3757c55ec352f67, gates/ui-iso3d-shoes.gate.test.js (exact 90-degree elbow, inlet/midpoint/outlet offsets). Target control is an explicitly modified WT01 UXML with S-01 declared SHOE ANCHOR and moved to the original first elbow CP, [3000,0,1000] mm. It is not the same source gate model.
+- Exact source custody, authored tangent links, declared 250 mm radius, no competing laws or masses; explicit attachment choice. Preserve anchor and raw row. Two 45-degree arcs when midpoint, one 90-degree arc otherwise. Total physical arc length 392.699081699 mm.
+- Independently computed offset lengths: 250, 250*(sqrt(2)-1)=103.553390593, 250 mm. Calc import and native mass contract give zero offset gravity mass, no missing terms.
+- Conflict, geometry mutation, stale preview and removal of editable hold markers tested. Original raw source always imposes SHOE corner mechanics hold. Native save retains evidence. Edited UXML export refuses this reviewed derivative.
+- Geometry and mass accounting only; not a solver transfer of elbow flexibility or rigid-arm kinematics, no claim of stress/contact parity. Hosted browser journey added to cumulative gate. No merge, release, deployment or default changes.
