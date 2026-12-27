@@ -225,3 +225,34 @@ test('support-reviewed frozen WT01 native project retains 40 nodes and 39 member
  await expect(panel.getByTestId('native-project-case-SUS')).toContainText('1423.637101');await expect(panel.getByTestId('native-project-case-OPE1')).toContainText('-3841.613659');await expect(panel.getByTestId('native-project-case-SUS')).toContainText('UNKNOWN');
  await expect(page.getByTestId('3d-calc-model-disposition')).toHaveAttribute('data-model-state','HOLD');expect(await page.evaluate(()=>window.useAppStore.getState().activeReportContext??null)).toBeNull();
 });
+
+test('WT01 reviewed catalogue owners preserve explicit RF valve mass once and zero numerical OLET offset',async({page})=>{
+ test.setTimeout(120000);await page.setViewportSize({width:1440,height:900});await enableE2EMode(page);await openApp(page);await openSketcher(page);
+ const commands=page.getByRole('button',{name:'Commands',exact:true});if(await commands.getAttribute('aria-pressed')!=='true')await commands.click();
+ await page.getByTestId('sketcher-source-import').setInputFiles('tests/fixtures/uxml/pts-wt01-provisional/reviewed-owners-project.uxml');
+ await expect(page.getByTestId('sketcher-view-hud')).toContainText('40 nodes / 39 segments',{timeout:60000});await page.getByTestId('sketcher-push-to-3d-simplified').click();
+ await page.getByRole('button',{name:'Native project comparison',exact:true}).click();const panel=page.getByTestId('native-pts-project-cases');
+ await panel.getByLabel('Use frozen support-reviewed WT01 provisional project (not WT02)').check();
+ await panel.getByLabel('Use explicit eight-row source catalogue snapshot (three dry owners and duplicated OLET owner still need review)').check();
+ await panel.getByLabel('Use separately frozen reviewed owner project (RF valve and massless numerical OLET radial offset)').check();
+ await panel.getByLabel('Confirm partial known-load comparison only').check();await panel.getByRole('button',{name:'Review original project cases'}).click();await expect(panel.getByTestId('native-project-preview')).toContainText('READY');
+ await panel.getByRole('button',{name:'Run native project comparison'}).click();await expect(panel.getByTestId('native-project-result')).toContainText('PARTIAL_KNOWN_LOADS',{timeout:30000});
+ const sus=panel.getByTestId('native-project-case-SUS');await expect(sus).toContainText('1603.833837');await expect(sus.getByRole('row').filter({hasText:'member:S19'})).toContainText('144.000000');await expect(sus.getByRole('row').filter({hasText:'member:S27'})).toContainText('0.000000');
+ await expect(page.getByTestId('3d-calc-model-disposition')).toHaveAttribute('data-model-state','HOLD');expect(await page.evaluate(()=>window.useAppStore.getState().activeReportContext??null)).toBeNull();
+});
+
+test('WT01 separate all-dry catalogue mock preserves 28 kg and 16 kg tee owners without treating unknown fluid/insulation as complete',async({page})=>{
+ test.setTimeout(120000);await page.setViewportSize({width:1440,height:900});await enableE2EMode(page);await openApp(page);await openSketcher(page);
+ const commands=page.getByRole('button',{name:'Commands',exact:true});if(await commands.getAttribute('aria-pressed')!=='true')await commands.click();
+ await page.getByTestId('sketcher-source-import').setInputFiles('tests/fixtures/uxml/pts-wt01-provisional/all-dry-reviewed-project.uxml');
+ await expect(page.getByTestId('sketcher-view-hud')).toContainText('40 nodes / 39 segments',{timeout:60000});await page.getByTestId('sketcher-push-to-3d-simplified').click();
+ await page.getByRole('button',{name:'Native project comparison',exact:true}).click();const panel=page.getByTestId('native-pts-project-cases');
+ await panel.getByLabel('Use frozen support-reviewed WT01 provisional project (not WT02)').check();
+ await panel.getByLabel('Use explicit eight-row source catalogue snapshot (three dry owners and duplicated OLET owner still need review)').check();
+ await panel.getByLabel('Use separately frozen reviewed owner project (RF valve and massless numerical OLET radial offset)').check();
+ await panel.getByLabel('Use dimension-matched approximate tee dry weights 28 kg and 16 kg (separate mock)').check();
+ await panel.getByLabel('Confirm partial known-load comparison only').check();await panel.getByRole('button',{name:'Review original project cases'}).click();await expect(panel.getByTestId('native-project-preview')).toContainText('READY');
+ await panel.getByRole('button',{name:'Run native project comparison'}).click();await expect(panel.getByTestId('native-project-result')).toContainText('PARTIAL_KNOWN_LOADS',{timeout:30000});
+ const sus=panel.getByTestId('native-project-case-SUS');await expect(sus).toContainText('1647.833837');await expect(sus.getByRole('row').filter({hasText:'T1'})).toContainText('28.000000');await expect(sus.getByRole('row').filter({hasText:'T2'})).toContainText('16.000000');
+ await expect(sus).toContainText('UNKNOWN');await expect(page.getByTestId('3d-calc-model-disposition')).toHaveAttribute('data-model-state','HOLD');expect(await page.evaluate(()=>window.useAppStore.getState().activeReportContext??null)).toBeNull();
+});
