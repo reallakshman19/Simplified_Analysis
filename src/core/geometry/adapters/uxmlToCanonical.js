@@ -21,6 +21,7 @@ import { readUxmlSupportEvidence } from './uxmlSupportEvidence.js';
 import { uxmlSupport } from './uxmlSupports.js';
 import { readUxmlAxes } from './uxmlAxes.js';
 import {uxmlProcessProperties,sourcePtsElbowIssue} from './uxmlProcess.js';
+import {bindOriginalPtsRigids} from './uxmlPtsRigid.js';
 import {bindOriginalPtsReducers} from './uxmlPtsReducer.js';
 import {bindOriginalPtsTeePorts} from './uxmlPtsTee.js';
 import {uxmlStiffness} from './uxmlStiffness.js';
@@ -371,6 +372,7 @@ export function uxmlToCanonical(text, { verticalAxis = 'Z', graph: parsedGraph }
   }
   bindOriginalPtsTeePorts(graph,segments,points,sourceNodes,notes);
   bindOriginalPtsReducers(graph,segments,points,sourceNodes,notes);
+  bindOriginalPtsRigids(graph,segments,points,sourceNodes,notes);
   // WT-01 SP-08: a corner turned into a bend in the Sketcher (SKETCHER-BEND, written by
   // exportEditedUxml on the two pieces that meet there) reopens as an elbow node.
   const bendAt = [];

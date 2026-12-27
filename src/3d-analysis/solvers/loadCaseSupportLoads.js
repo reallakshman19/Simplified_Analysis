@@ -45,7 +45,7 @@ export function solveLoadCaseSupportLoads(model = {}, { verticalAxis = 'Z', case
   const rowOf = new Map((sus?.rows || []).map((r) => [r.supportId, r]));
   const masses = new Map((model.segments || []).map((s) => [s.id, segmentMass(s)]));
   const sourcePhysical=run.memberProcess?.physicalGravityLedger;
-  const sourceBodyRows=[...(run.memberProcess?.sourceTeeAssemblies??[]).flatMap(t=>t.arms),...(run.memberProcess?.sourcePtsReducers??[])];
+  const sourceBodyRows=[...(run.memberProcess?.sourceTeeAssemblies??[]).flatMap(t=>t.arms),...(run.memberProcess?.sourcePtsReducers??[]),...(run.memberProcess?.sourcePtsRigids??[])];
   // Same physical IDs for original tee arms/reducer; restore exact dry share
   // and contents instead of the earlier tube-only drawing row.
   for(const a of sourceBodyRows)if(masses.has(a.memberId)&&[a.dryMass_kg,a.fluidMass_kg,a.insulationMass_kg,a.totalMass_kg].every(Number.isFinite))masses.set(a.memberId,{masses:{metalMass_kg:0,componentMass_kg:a.dryMass_kg,fluidMass_kg:a.fluidMass_kg,insulationMass_kg:a.insulationMass_kg},missingMassTerms:[],incomplete:false,knownMass_kg:a.totalMass_kg,knownWeight_N:a.totalMass_kg*GRAVITY_M_S2});
