@@ -69,10 +69,15 @@ test('SK20 scope: direct legacy UXML diagnostic import remains distinct from Ske
  useAnalysisStore.getState().importFromUxmlResult(r);
  const live=useAnalysisStore.getState();
  assert.ok(Object.values(live.nodes).some(n=>n.meta?.uxmlSupportRecords?.some(r=>r.componentId==='S-05')));
- assert.equal(authoredMechanicsHolds(live).length,0);
+ const holds=authoredMechanicsHolds(live);
+ assert.ok(holds.some(x=>x.includes('S-06')&&x.includes('declared spring')));
+ assert.equal(live.archivedSourceSketch,null);
+ assert.equal(live.sourceArchiveRequired,false);
  assert.equal(Object.keys(live.nodes).length,35);
  assert.equal(live.segments.length,34);
- // Legacy direct path is diagnostic only; it is NOT the qualified WT01 solve.
+ // Legacy direct path can inspect geometry without a retained Sketcher
+ // archive, but unresolved source springs can no longer publish a result.
+ // Keep the same exact geometry, and require the stronger mechanical HOLD.
  assert.ok(r.notes.some(d=>d.includes('S-08')));
- assert.equal(live.importPreview,false);assert.ok(live.overallResult);
+ assert.equal(live.importPreview,true);assert.equal(live.overallResult,null);assert.equal(live.supportLoads,null);
 });
