@@ -21,3 +21,21 @@ for(const [gapFile,gap,sourceR,sourceTip,mode] of [['0p25',.25,121.2359742388801
   const r=sus.rows.find(x=>x.nodeId==='U3');expect(sus.contactConverged).toBe(true);expect(sus.contact.states.find(c=>c.nodeId==='U3').mode).toBe(mode);expect(r.gap_mm).toBe(gap);expect(r.frictionLimit_N).toBe(0);expect(r.F_N.Z).toBeCloseTo(sourceR,6);expect(r.move_mm.Z).toBeCloseTo(sourceTip,8);
  });
 }
+
+test('original PTS reviewed ideal positive REST preserves signed native load-case contact',async({page})=>{
+ test.setTimeout(120000);await page.setViewportSize({width:1440,height:900});await enableE2EMode(page);await openApp(page);await openSketcher(page);
+ const commands=page.getByRole('button',{name:'Commands',exact:true});if(await commands.getAttribute('aria-pressed')!=='true')await commands.click();
+ await page.getByTestId('sketcher-source-import').setInputFiles('tests/fixtures/uxml/source-contact-reference/pts-exact-tip-rest-positive.uxml');
+ await expect(page.getByTestId('sketcher-view-hud')).toContainText('3 nodes / 2 segments',{timeout:60000});
+ expect(await page.evaluate(()=>window.__SIMPLIFIED_ANALYSIS_SKETCHER_STORE__.getState().nodes.U3.frictionFactor)).toBe(.3);
+ await page.getByTestId('sketcher-push-to-3d-simplified').click();await expect(page.getByTestId('3d-simplified-analysis-tab')).toBeVisible();
+ await expect.poll(()=>page.evaluate(()=>window.useAppStore.getState().activeReportContext?.result?.supportLoads?.loadCases?.status),{timeout:30000}).toBe('CALCULATED');
+ const install=page.getByTestId('3d-simplified-case-install');if(!await install.isVisible())await page.getByTestId('3d-simplified-params-toggle').click();
+ await page.getByTestId('3d-simplified-case-install-unit').selectOption('F');await page.getByTestId('3d-simplified-case-operating-unit').selectOption('F');await install.fill('70');
+ const state=()=>page.evaluate(()=>window.useAppStore.getState().activeReportContext?.result?.supportLoads?.loadCases?.cases?.find(c=>c.id==='OPE'));
+ for(const [T,mode,F,X] of [[70,'STICK',0,0],[450,'SLIP',-36.37079227166404,5.266492025289587],[20,'SLIP',36.37079227166404,-.5898253586229187]]){
+  await page.getByTestId('3d-simplified-case-operating').fill(String(T));
+  await expect.poll(async()=> (await state())?.rows?.find(r=>r.nodeId==='U3')?.move_mm?.X,{timeout:30000}).toBeCloseTo(X,7);
+  const c=await state(),r=c.rows.find(r=>r.nodeId==='U3'),contact=c.contact.states.find(x=>x.nodeId==='U3');expect(c.contactConverged).toBe(true);expect(contact.mode).toBe(mode);expect(contact.frictionLimit_N).toBeCloseTo(36.37079227166404,6);expect(contact.friction_N[0]).toBeCloseTo(F,6);expect(r.F_N.Z).toBeCloseTo(121.23597423888012,6);
+ }
+});
