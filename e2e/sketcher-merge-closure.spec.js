@@ -1,7 +1,8 @@
 import {test,expect} from '@playwright/test';
 import path from 'node:path';
 import {readFileSync} from 'node:fs';
-import {openApp,openSketcher} from './helpers/appNavigation.js';
+import {openApp,openSketcher,open3DAnalysis} from './helpers/appNavigation.js';
+import {chooseSolveMode} from './helpers/solveMode.js';
 import {enableE2EMode} from './helpers/sketcherActions.js';
 import {openToolGroup} from './calc3d-viewport-helpers.js';
 const readGraph=page=>page.evaluate(()=>{const s=window.__SIMPLIFIED_ANALYSIS_SKETCHER_STORE__.getState();return {nodes:s.nodes,segments:s.segments};});
@@ -65,6 +66,13 @@ test('MC02: 20 pointer edits and 100 native undo/redo cycles',async({page},testI
 });
 test('MC03: actual ASIM import edit analysis save reopen',async({page},testInfo)=>{
  test.setTimeout(600000);await setup(page);const errors=[];page.on('pageerror',e=>errors.push(e.message));
+ // MC03's original error/refusal contract is for the per-leg connected-route method.
+ // The inherited default Full analysis permits separate systems at the frame stage,
+ // so explicitly select Quick check on the empty Calc before transferring the model.
+ await open3DAnalysis(page);
+ await chooseSolveMode(page,'QUICK');
+ await expect(page.getByTestId('3d-simplified-calc-method')).toHaveValue('PER_LEG');
+ await openSketcher(page);
  await page.getByTestId('sketcher-source-import').setInputFiles(path.resolve('benchmarks/ATTRIBUTE-AML_ASIM-1835_managed_stage_enriched_stage.json'));
  await expect(page.getByTestId('sketcher-import-summary')).toContainText('4608 source records / 276 branches',{timeout:90000});
  const before=await readGraph(page);
@@ -81,6 +89,7 @@ test('MC03: actual ASIM import edit analysis save reopen',async({page},testInfo)
  await expect(page.getByTestId('3d-simplified-analysis-tab')).toBeVisible({timeout:120000});
  await expect(page.getByTestId('3d-sketcher-revision')).toContainText('Sketch revision '+revision+' · FULL_MODEL');
  await expect(page.getByTestId('3d-calc-import-preview')).toBeVisible();
+ await expect(page.getByTestId('3d-simplified-calc-method')).toHaveValue('PER_LEG');
  await expect(page.getByTestId('3d-calc-viewport')).toHaveAttribute('data-batched','true');
  const viewport=page.getByTestId('3d-simplified-viewport');
  const modelBrowser=page.getByTestId('3d-simplified-model-browser');
@@ -175,7 +184,9 @@ test('MC03: actual ASIM import edit analysis save reopen',async({page},testInfo)
  await page.mouse.up();
  await expect(marquee).toBeHidden();
  await expect(page.getByText('Application panel error',{exact:true})).toHaveCount(0);
- await page.getByTestId('3d-simplified-analysis-tab').getByRole('button',{name:'Run',exact:true}).click();
+ const runButton=page.getByTestId('3d-simplified-run');
+ await expect(runButton).toContainText('Run');
+ await runButton.click();
  await expect(page.getByTestId('3d-calc-import-preview')).toBeHidden();
  const feedback=page.getByTestId('3d-calc-run-feedback');
  await expect(feedback).toContainText('No stress or support results',{timeout:30000});
