@@ -18,6 +18,9 @@ export function swapNodePatch(nodes, entry) {
 }
 export function validNodeUpdate(node, updates) {
   if(!node||!updates||typeof updates!=='object')return false;
+  // A reviewed support is replaced only by the explicit atomic review command.
+  // Coordinate edits remain possible and invalidate the live station witness.
+  if(node.meta?.authoredSupport&&Object.keys(updates).some(key=>!['pos','label'].includes(key)))return false;
   if(Object.hasOwn(updates,'pos')&&(!Array.isArray(updates.pos)||updates.pos.length!==3||!updates.pos.every(Number.isFinite)))return false;
   return Object.entries(updates).some(([key,value])=>key==='pos'? !Array.isArray(node.pos)||value.some((v,i)=>v!==node.pos[i]):value!==node[key]);
 }

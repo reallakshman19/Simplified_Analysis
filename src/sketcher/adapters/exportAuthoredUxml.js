@@ -1,3 +1,4 @@
+import {multiSupportHold} from '../commands/authoredSupport.js';
 import {toUxmlXml,fromUxmlXml} from '../../core/pcd/pcdApi.js';
 import {axesBlock,toStored,fromStored} from '../../vendors/uxml-axes/uxml-axes.mjs';
 import {physicalMemberLength} from './physicalMemberLength.js';
@@ -66,9 +67,28 @@ export function authoredUxmlGraph(state,projectFrame){
   const law=n.meta?.authoredSupport,kind=law?.law?.kind??String(n.supportType??n.type).toUpperCase();
   if(!law&&!['ANCHOR','REST','SUPPORT','GUIDE','SPRING','LINE_STOP','HOLD_DOWN'].includes(kind))continue;
   const owner=id('SUP',nodeId),a=anchor(owner,nodeId,'SUPPORT_POINT'),hostCandidates=(idx.byNode.get(nodeId)||[]).filter(s=>['PIPE','TUBE'].includes(String(s.properties?.type??s.type).toUpperCase())).map(s=>({componentId:id('C',s.properties?.catalogueGroupId??s.id),segmentId:id('S',s.id),stationMm:s.startNode===nodeId?0:physicalMemberLength(s,nodes).materialLengthMm,distanceMm:0,confidence:'EXPLICIT_ENGINEERING'}));
-  const l=law?.law,externalKind=kind==='SUPPORT'?'REST':kind==='LINE_STOP'?'LINESTOP':kind;
+  const l=law?.law,externalKind=l?.version===2?'SKETCHER_MULTI_REVIEW':kind==='SUPPORT'?'REST':kind==='LINE_STOP'?'LINESTOP':kind;
   let rows=[];
-  if(l){const axis=l.axis?toStored(asPoint(['X','Y','Z'].map(x=>Number(x===l.axis))),up):null,direction=axis?['X','Y','Z'][arr(axis).findIndex(Boolean)]:null,sign=axis?arr(axis).find(Boolean):1;
+  if(l?.version===2){
+   // The shared neutral contract does not encode independent general signed
+   // contact/spring stacks. Retain distinct custom review rows and native
+   // witness; do not label them as standard REST/GUIDE that peers could infer.
+   for(const r of l.rows){
+    const vector=r.axis?arr(toStored(asPoint(['X','Y','Z'].map(x=>Number(x===r.axis))),up)):null;
+    const direction=vector?['X','Y','Z'][vector.findIndex(Boolean)]:null,sign=vector?vector.find(Boolean):1;
+    const core={kind:'SKETCHER_MULTI_REVIEW',authoredKind:r.kind,authoredRowId:r.id,frame:'GLOBAL',projectAxis:r.axis??null,frictionCoefficient:r.frictionCoefficient};
+    if(r.kind==='ANCHOR')rows.push({...core,direction:null,unilateral:false});
+    else if(r.kind==='SPRING')rows.push({...core,direction,unilateral:false,stiffness:r.springRate_N_per_mm,preload_N:r.preload_N});
+    else{
+     const faces=[[1,r.positiveGap_mm],[-1,r.negativeGap_mm]];
+     for(const [face,gap] of faces)if(gap!==null)rows.push({...core,direction:direction+(sign*face<0?'+':'-'),unilateral:true,gap,movementFace:face>0?'+':'-',storedMovementDirection:direction+(sign*face>0?'+':'-')});
+     if(faces.every(([,gap])=>gap===null))rows.push({...core,direction,unilateral:false,gap:null,undeclaredFaces:true});
+    }
+   }
+   loss(nodeId,'supportLaw','Independent signed support rows retained as authored-review extension; neutral peer mechanical interpretation is unqualified.');
+   const why=multiSupportHold(nodeId,n,nodes,segments,frame.upAxis);
+   if(why)loss(nodeId,'supportStationReview',why);
+  }else if(l){const axis=l.axis?toStored(asPoint(['X','Y','Z'].map(x=>Number(x===l.axis))),up):null,direction=axis?['X','Y','Z'][arr(axis).findIndex(Boolean)]:null,sign=axis?arr(axis).find(Boolean):1;
    if(l.kind==='ANCHOR')rows=[{kind:'ANCHOR',frame:'GLOBAL',unilateral:false}];
    else if(l.kind==='SPRING')rows=[{kind:'SPRING',frame:'GLOBAL',direction,unilateral:false,stiffness:l.springRate_N_per_mm,preload_N:l.preload_N}];
    else for(const [face,gap] of [[1,l.positiveGap_mm],[-1,l.negativeGap_mm]])if(gap!==null)rows.push({kind:externalKind,frame:'GLOBAL',direction:direction+(sign*face>0?'+':'-'),unilateral:true,gap,frictionCoefficient:l.frictionCoefficient});
