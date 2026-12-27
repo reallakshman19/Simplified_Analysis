@@ -1,8 +1,7 @@
 // PTS original writer source evidence. No material authority beyond a
 // repository screening table. Do not change legacy source or global defaults.
 import {sourceProcessPressureIssue} from '../../core/geometry/adapters/uxmlProcess.js';
-import {MATERIAL_MODULUS,MATERIAL_EXPANSION} from '../../vendors/pcd/src/engine/props/materialCurves.js';
-import {interpolateMaterialTable} from '../../vendors/pcd/src/engine/props/materialProps.js';
+import {PCD_MATERIAL_MODULUS as MATERIAL_MODULUS,PCD_MATERIAL_EXPANSION as MATERIAL_EXPANSION,interpolateMaterialTable} from '../../core/pcd/pcdApi.js';
 const modulusKey='Carbon steels, C ≤ 0.3%';
 const expansionKey='Carbon Steel Carbon-Moly-Low-Chrome (Through 3Cr-Mo)';
 export const PTS_GRADE_CURVE_SOURCE='PipingTools_Analysis 622eddd · A106-B repository screening curves (edition not qualified)';
