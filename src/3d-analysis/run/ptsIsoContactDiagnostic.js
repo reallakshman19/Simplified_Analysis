@@ -9,6 +9,8 @@ import {supportKind,resolveRestraint} from '../model/supportPresets.js';
 import {GRAVITY_M_S2} from '../solvers/segmentMass.js';
 import {runInWorker,isCancelled} from './runInWorker.js';
 import {PTS_ISO_INPUT_SCHEMA,PTS_ISO_RESULT_SCHEMA,PTS_ISO_UNITS,PTS_ISO_UPSTREAM,validatePtsIsoDiagnosticRequest,ptsIsoDiagnosticInputSha} from '../../core/ptsIso3d/ptsIso3dApi.js';
+import {compilePtsContactHistoryPlan} from './ptsIsoHistoryPlan.js';
+import {projectPtsHistoryReceipt} from './ptsIsoHistoryReceipt.js';
 const finite=v=>typeof v==='number'&&Number.isFinite(v);
 const vector=(v,n)=>Array.isArray(v)&&v.length===n&&v.every(finite);
 const axes=['X','Y','Z'],dofs=['x','y','z','rx','ry','rz'],norm=v=>Math.hypot(...v),dot=(a,b)=>a.reduce((v,x,i)=>v+x*b[i],0);
@@ -152,13 +154,23 @@ function prepare(state,options,engineeringSettings){
    finite(p.od_mm)&&finite(p.wall_mm)&&p.od_mm>2*p.wall_mm&&p.wall_mm>0&&finite(p.materialDensity_kg_m3)&&p.materialDensity_kg_m3>0&&finite(rho)&&rho>=0&&finite(i.thickness_mm)&&i.thickness_mm>=0&&(i.thickness_mm===0||finite(i.density_kg_m3)&&i.density_kg_m3>0),s.id+': explicit straight pipe section/weight required; unsupported member effects cannot be dropped.');
   return {id:s.id,startNodeId:s.startNode,endNodeId:s.endNode,type:'PIPE',diameter:p.od_mm,thickness:p.wall_mm,material:p.material,meta:{pipe:{od_mm:p.od_mm,wall_mm:p.wall_mm},densityKgM3:p.materialDensity_kg_m3,fluidDensityKgM3:rho,insulationMm:i.thickness_mm,...(i.thickness_mm>0?{insulationDensityKgM3:i.density_kg_m3}:{}),sourceComponentId:s.id}};
  });
- requireIt(['INDEPENDENT','HISTORY'].includes(options.path)&&Array.isArray(options.stages)&&options.stages.length>=1&&options.stages.length<=32&&(options.path==='HISTORY'||options.stages.length===1),'Choose one independent case or 1–32 explicit history stages.');
+ requireIt(['INDEPENDENT','HISTORY','ADAPTIVE_HISTORY'].includes(options.path)&&Array.isArray(options.stages)&&options.stages.length>=1&&options.stages.length<=32&&(options.path==='HISTORY'||options.path==='ADAPTIVE_HISTORY'&&options.stages.length===2||options.stages.length===1),'Choose one independent case or 1–32 explicit history stages.');
  const ids=new Set(),steps=options.stages.map(stage=>{requireIt(!ids.has(stage.id),'Duplicate history stage ID.');ids.add(stage.id);return {id:stage.id,category:'OPERATING',settingsBasis:'RESOLVED',settings:caseSettings({...options,upAxis:state.verticalAxis},compiled.contacts,stage)};});
- const methodId=options.path==='HISTORY'?'contact-history':'spatial-frame-3d',geometry={unit:'mm',nodes:compiled.nodes,segments};
+ const methodId=options.path!=='INDEPENDENT'?'contact-history':'spatial-frame-3d',geometry={unit:'mm',nodes:compiled.nodes,segments};
  const scope={kind:'CALC_CONTACT_SNAPSHOT',id:snapshot.receipt.fingerprint,fingerprint:snapshot.receipt.fingerprint,revision,upAxis:state.verticalAxis,sourceScope:'FULL_MODEL'};
- const request={schema:PTS_ISO_INPUT_SCHEMA,methodId,scope,input:methodId==='contact-history'?{geometry,baseSettings:steps[0].settings,steps}:{geometry,settings:steps[0].settings}};
+ let request={schema:PTS_ISO_INPUT_SCHEMA,methodId,scope,input:methodId==='contact-history'?{geometry,baseSettings:steps[0].settings,steps}:{geometry,settings:steps[0].settings}};
+ let historyPlan=null;
+ if(options.path==='ADAPTIVE_HISTORY'){
+  const [cold,hot]=steps;
+  requireIt(cold&&hot&&cold.settings.thermalEnabled===false&&hot.settings.thermalEnabled===true,'Adaptive thermal history needs ordered cold and hot stages.');
+  // Canonicalize absent rows to explicit zero on only the union of declared load nodes.
+  const loadedIds=new Set([...Object.keys(cold.settings.nodeOverrides),...Object.keys(hot.settings.nodeOverrides)]);
+  for(const step of [cold,hot])for(const id of loadedIds)if(!Object.hasOwn(step.settings.nodeOverrides,id))step.settings.nodeOverrides[id]={loads:Object.fromEntries(dofs.map(k=>[k,0]))};
+  const built=compilePtsContactHistoryPlan({scope,geometry,baseSettings:cold.settings,cold:{...cold,category:'SUSTAINED'},hot,controls:options.historyControls});
+  requireIt(built.ok,built.issues.join('; '));historyPlan=built.plan;request=historyPlan.request;
+ }
  const validation=validatePtsIsoDiagnosticRequest(request);requireIt(validation.ok,validation.diagnostics.map(d=>d.message).join('; '));
- return {request,snapshot,archiveKey,steps,faceMap:compiled.faceMap};
+ return {request,snapshot,archiveKey,steps,historyPlan,faceMap:compiled.faceMap};
 }
 export function previewPtsCalcContactDiagnostic(state,options,engineeringSettings=null){
  try{return {status:'READY',...prepare(state,options,engineeringSettings)};}catch(error){return invalid(state,'NOT_QUALIFIED',[String(error?.message??error)]);}
@@ -222,6 +234,30 @@ export async function runPtsCalcContactDiagnostic({readState,readEngineeringSett
    return invalid(state,'STALE',['Model, authored station or diagnostic input changed during run.'],'PTS_CONTACT_STALE');
   if(out.receipt?.inputSha256!==requestHash||!same(out.receipt?.scope,prepared.request.scope)||!same(out.receipt?.engine,PTS_ISO_UPSTREAM)||out.receipt?.methodId!==prepared.request.methodId||out.receipt?.status!==out.status||out.engineeringQualified!==false)
    return invalid(state,'UNDEFINED',['Worker receipt does not bind the exact diagnostic request.'],'PTS_CONTACT_RECEIPT_MISMATCH');
+  if(prepared.historyPlan){
+   if(out.result?.status!==out.status)return invalid(state,'UNDEFINED',['Adaptive result status does not match the worker receipt.'],'PTS_CONTACT_RECEIPT_MISMATCH');
+   const history=projectPtsHistoryReceipt(prepared.historyPlan,out.result);
+   // Verify accepted physical frames only. A rejected final frame remains
+   // trial evidence, never a result or predecessor. Preserve the usable prefix.
+   let work=0,usable=true;
+   const rawById=new Map((out.result?.results?.steps??[]).map(s=>[s.id,s]));
+   for(const stage of history.acceptedStages){
+    const raw=rawById.get(stage.id);
+    const check=usable&&stage.usableForReplay&&raw?stageReceipt(raw,prepared.faceMap,work,prepared.request.input.geometry.nodes.map(n=>n.id).sort()):null;
+    if(!check?.accepted){
+     usable=false;stage.usableForReplay=false;
+     history.issues.push(...(check?.issues??[stage.id+': incomplete or unverified accepted increment.']));
+    }else work=check.totalDissipationNmm;
+   }
+   const usableIds=new Set(history.acceptedStages.filter(s=>s.usableForReplay).map(s=>s.id));
+   history.lastVerifiedAcceptedStep=history.acceptedStages.filter(s=>s.usableForReplay).at(-1)?.id??null;
+   for(const c of history.checkpoints)if(!usableIds.has(c.id)&&Object.hasOwn(history.checkpointFrames,c.id)){
+    delete history.checkpointFrames[c.id];c.status='UNAVAILABLE';c.reason='Physical frame or preceding increment verification failed.';
+   }
+   if(history.verified&&history.checkpoints.some(c=>c.status!=='CALCULATED_DIAGNOSTIC'))history.status=usableIds.size?'PARTIAL_DIAGNOSTIC':'NO_ACCEPTED_HISTORY';
+   const status=history.verified?history.status==='COMPLETE_DIAGNOSTIC'?'CALCULATED':'PARTIAL':'UNDEFINED';
+   return {...out,status,result:{history,faceMap:prepared.faceMap},receipt:{...out.receipt,status,scopeBinding:'HOST_CHECKED_DIAGNOSTIC_SNAPSHOT'},engineeringQualified:false};
+  }
   const projected=project(out,prepared);
   return {...projected,receipt:{...projected.receipt,scopeBinding:'HOST_CHECKED_DIAGNOSTIC_SNAPSHOT'},engineeringQualified:false};
  }catch(error){return invalid(state,isCancelled(error)?'CANCELLED':'UNDEFINED',[String(error?.message??error)],'PTS_CONTACT_WORKER_ERROR');}

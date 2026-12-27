@@ -135,3 +135,36 @@ test('SM03 one positive-only hold-down and zero-gap bilateral guide retain signs
   const bad=previewPtsCalcContactDiagnostic(store(),options);assert.equal(bad.status,'NOT_QUALIFIED');assert.match(bad.diagnostics[0].message,/bilateral zero clearance cannot use finite/);
  }
 });
+
+test('SM04 real authored Calc worker adaptive and manual thermal diagnostic, source/authority held',async()=>{
+ const options=authored(fixtures[0]);options.path='ADAPTIVE_HISTORY';
+ options.stages=[{id:'SUS',thermalMode:'OFF',thermalStrain:0,loads:{B:{z:-500,y:1000}}},{id:'OPE',thermalMode:'UNIFORM_STRAIN',thermalStrain:.0003,loads:{B:{z:-500,y:1000}}}];
+ options.historyControls={operatingIncrements:null,rampSustained:true,warmStart:true,maxIterations:100,forceToleranceN:1e-6,gapToleranceMm:1e-7,thermalSubsteps:1,refine:true,reverseThermalFactor:-.5,sustainedFriction:true};
+ const original=store();
+ for(const count of [null,3]){
+  options.historyControls.operatingIncrements=count;
+  const p=previewPtsCalcContactDiagnostic(original,options);assert.equal(p.status,'READY',JSON.stringify(p.diagnostics));
+  const result=await runPtsCalcContactDiagnostic({readState:store,options,workerFactory});
+  assert.equal(result.status,'CALCULATED',JSON.stringify(result.result?.history?.issues??result.diagnostics));assert.equal(result.engineeringQualified,false);
+  assert.equal(result.result.history.verified,true);assert.equal(result.result.history.checkpoints.length,5);assert.equal(Object.keys(result.result.history.checkpointFrames).length,5);
+  assert.equal(store().overallResult,original.overallResult);assert.equal(store().inputReceipt,original.inputReceipt);
+ }
+ const bad=structuredClone(options);bad.stages[1].loads.B.z=-501;assert.equal(previewPtsCalcContactDiagnostic(original,bad).status,'NOT_QUALIFIED');
+});
+
+test('SM04 rejected final stage does not erase accepted physical prefix or expose rejected frame',async()=>{
+ const options=authored(fixtures.find(f=>f.id==='GAP-Z'));options.path='ADAPTIVE_HISTORY';
+ options.stages=[{id:'SUS',thermalMode:'OFF',thermalStrain:0,loads:{B:{z:-500,y:1000}}},{id:'OPE',thermalMode:'UNIFORM_STRAIN',thermalStrain:.0003,loads:{B:{z:-500,y:1000}}}];
+ options.historyControls={operatingIncrements:1,rampSustained:false,warmStart:false,maxIterations:100,forceToleranceN:1e-6,gapToleranceMm:1e-7,thermalSubsteps:1,refine:false,reverseThermalFactor:null,sustainedFriction:true};
+ // Controlled falsifier: replace a real successful final trial with a rejected
+ // terminal attempt and remove its accepted-work authority. Earlier real frame
+ // remains unchanged and must independently verify.
+ const result=await runPtsCalcContactDiagnostic({readState:store,options,run:async(t,i)=>{
+  const out=await runTaskInline(t,i),r=out.result.results;
+  const last=r.steps.at(-1);last.frame.results.contact.converged=false;last.frame.results.contactConverged=false;last.frame.status='REVIEW';last.status='REVIEW';last.incrementDissipationNmm=null;last.totalDissipationNmm=null;
+  r.convergence.at(-1).accepted=false;if(r.attempts.length)r.attempts.at(-1).converged=false;r.totalDissipationNmm=r.steps[0].totalDissipationNmm;r.lastConvergedStep=r.steps[0].id;
+  out.status=out.receipt.status=out.result.status='PARTIAL';return out;
+ }});
+ assert.equal(result.status,'PARTIAL',JSON.stringify(result.result?.history?.issues??result.diagnostics));const h=result.result.history;
+ assert.equal(h.verified,true);assert.equal(h.lastVerifiedAcceptedStep,'SUS');assert.ok(h.checkpointFrames.SUS);assert.equal(h.checkpointFrames.OPE,undefined);assert.equal(h.acceptedStages.length,1);assert.ok(h.trials.some(x=>x.id==='OPE'&&!x.accepted));assert.equal(h.trials.at(-1).frame,undefined);
+});
