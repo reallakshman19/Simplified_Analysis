@@ -1,4 +1,4 @@
-import React, {useState} from 'react';
+import React, {useState,useLayoutEffect,useRef} from 'react';
 import { useSketchStore } from './SketcherStore';
 import {exactRouteTarget,routeDirection} from './commands/routeStation.js';
 export function DraftingHUD(){
@@ -6,6 +6,11 @@ export function DraftingHUD(){
   const start=useSketchStore(s=>s.nodes[draft.startNodeId]?.pos);
   const bore=useSketchStore(s=>s.routeBore),autoElbow=useSketchStore(s=>s.routeElbowChoice);
   const [mode,setMode]=useState('xyz'),[axis,setAxis]=useState('X'),[units,setUnits]=useState('mm'),[text,setText]=useState(''),[message,setMessage]=useState('');
+  const coordinate=useRef(null),focusedRoute=useRef(false);
+  useLayoutEffect(()=>{
+    if(tool!=='draw_pipe'){focusedRoute.current=false;return;}
+    if(draft.startNodeId&&!focusedRoute.current){coordinate.current?.focus({preventScroll:true});focusedRoute.current=true;}
+  },[tool,draft.startNodeId]);
   if(tool!=='draw_pipe')return null;
   const p=draft.currentPos?[draft.currentPos.x,draft.currentPos.y,draft.currentPos.z]:null;
   const d=p&&start?p.map((v,i)=>v-start[i]):null;
@@ -23,7 +28,7 @@ export function DraftingHUD(){
       <select aria-label="Drafting input mode" value={mode} onChange={e=>setMode(e.target.value)} className="ws-input"><option value="xyz">Absolute XYZ</option><option value="axis">Signed axis length</option></select>
       {mode==='axis'&&<select aria-label="Drafting axis" value={axis} onChange={e=>setAxis(e.target.value)} className="ws-input">{['X','Y','Z','-X','-Y','-Z','AUTO'].map(a=><option key={a} value={a}>{a==='AUTO'?'Auto tangent':a}</option>)}</select>}
       <select aria-label="Drafting length units" value={units} onChange={e=>setUnits(e.target.value)} className="ws-input">{['mm','m','in'].map(u=><option key={u}>{u}</option>)}</select>
-      <input data-testid="sketcher-typed-coordinate" aria-label="Drafting coordinate mm" className="ws-input w-36" value={text} placeholder={mode==='xyz'?'X, Y, Z ('+units+')':'Length ('+units+')'} onChange={e=>setText(e.target.value)}/>
+      <input ref={coordinate} data-testid="sketcher-typed-coordinate" aria-label="Drafting coordinate mm" className="ws-input w-36" value={text} placeholder={mode==='xyz'?'X, Y, Z ('+units+')':'Length ('+units+')'} onChange={e=>setText(e.target.value)}/>
       <button className="ws-btn ws-btn-sm" type="submit" disabled={!typed}>Commit point</button><button className="ws-btn ws-btn-sm" type="button" onClick={()=>useSketchStore.getState().cancelActiveOperation()}>Cancel route</button>
       <label>DN <input aria-label="Drafting nominal bore mm" type="number" min="0" value={bore??''} className="ws-input w-16" onChange={e=>useSketchStore.getState().setRouteBore(e.target.value===''?null:Number(e.target.value))}/></label>
     </form>{typed&&<div data-testid="typed-route-preview">Preview XYZ {typed.map(v=>v.toFixed(3)).join(" / ")} mm{start?" · length "+Math.hypot(...typed.map((v,i)=>v-start[i])).toFixed(3)+" mm":""}</div>}<div role="status">{message}</div>

@@ -99,7 +99,12 @@ export const SketcherTab = () => {
     const [centreline,setCentreline]=useState(false);
     const [menu, setMenu] = useState(null);
     const host = useRef(null),contextOverlay=useRef(null);
-    const inspectContext=kind=>{setInspector(true);requestAnimationFrame(()=>document.querySelector(kind==='fitting'?'[data-testid="sketcher-catalogue-panel"]':'[data-testid="sketcher-support-editor"]')?.scrollIntoView({block:'nearest'}));};
+    const inspectContext=kind=>{setInspector(true);requestAnimationFrame(()=>{
+      const panel=document.querySelector(kind==='fitting'?'[data-testid="sketcher-catalogue-panel"]':'[data-testid="sketcher-support-editor"]');
+      panel?.scrollIntoView({block:'nearest'});
+      // This only focuses existing support data; it never creates a restraint.
+      if(kind==='support')panel?.querySelector('[data-testid="sketcher-node-support-tag"]')?.focus({preventScroll:true});
+    });};
     const selectedItems = useSketchStore(s => s.selectedItems);
     const workingElevation = useSketchStore(s=>s.workingElevation);
     const [elevationText,setElevationText] = useState(String(workingElevation));
@@ -124,6 +129,9 @@ export const SketcherTab = () => {
         const handleKeyDown = (e) => {
             if(e.key==='Escape'){e.preventDefault();cancelOperation();return;}
             if (isTextEditing(e)||e.isComposing) return;
+            if((e.key==='ContextMenu'||e.shiftKey&&e.key==='F10')&&!readOnly&&useSketchStore.getState().activeTool==='select'&&contextOverlay.current){
+                e.preventDefault();contextOverlay.current.querySelector('button')?.focus({preventScroll:true});return;
+            }
             if(!e.ctrlKey&&!e.metaKey&&!e.altKey&&!e.shiftKey&&isSketcherNodeKey(e.key)){
                 e.preventDefault();const s=useSketchStore.getState();
                 const scopeIds=scope?branchSelection(branchIndex(s.nodes,s.segments,s.sourceModel),scope)?.nodes:null;

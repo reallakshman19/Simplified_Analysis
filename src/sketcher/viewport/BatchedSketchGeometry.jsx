@@ -1,3 +1,4 @@
+import {movedBeyondClick} from '../commands/contextExactEdit.js';
 import {BlindFlangeBodies} from './BlindFlangeBodies.jsx';
 import {ComponentSymbolBodies} from './ComponentSymbolBodies.jsx';
 import {drawnByProtocol,hasCatalogueEnvelope,hasComponentSymbol,hasExactBody,hasWeldNeckBody,pipeOd} from './componentSymbols.js';
@@ -105,11 +106,12 @@ const NodeBatch=React.memo(function NodeBatch({ entries, type, is3D, editable, o
     const hit=e.ray.intersectPlane(plane,new THREE.Vector3());
     if(!hit)return;
     useSketchStore.setState({transformPreview:null});
-    drag.current={id,start,normal,plane,offset:hit?new THREE.Vector3(...start).sub(hit):new THREE.Vector3(),base:useSketchStore.getState()};
+    drag.current={id,start,normal,plane,origin:[e.nativeEvent?.clientX??e.clientX,e.nativeEvent?.clientY??e.clientY],moved:false,offset:hit?new THREE.Vector3(...start).sub(hit):new THREE.Vector3(),base:useSketchStore.getState()};
     e.target.setPointerCapture(e.pointerId);
   };
   const move=e=>{
     const d=drag.current;if(!d)return;e.stopPropagation();
+    if(!d.moved&&!movedBeyondClick(d.origin,e.nativeEvent??e))return;d.moved=true;
     const hit=e.ray.intersectPlane(d.plane,new THREE.Vector3());if(!hit){useSketchStore.setState({transformPreview:null});return;}
     const pos=hit.add(d.offset).toArray();const axes=[0,1,2].filter(i=>!d.normal[i]);
     if(e.shiftKey){const [a,b]=axes;if(Math.abs(pos[a]-d.start[a])>=Math.abs(pos[b]-d.start[b]))pos[b]=d.start[b];else pos[a]=d.start[a];}

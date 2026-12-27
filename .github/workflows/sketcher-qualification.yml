@@ -156,7 +156,7 @@ jobs:
           npm --prefix .qualification-baseline run dev -- --host 127.0.0.1 --port 5174 --strictPort > baseline-server.log 2>&1 &
           trap 'kill $! 2>/dev/null || true' EXIT
           for i in {1..60}; do curl -fsS http://127.0.0.1:5174/ >/dev/null && break; sleep 1; done
-          SKETCHER_BASELINE_URL=http://127.0.0.1:5174/ npm run check:e2e -- e2e/sketcher-sk10-desktop.spec.js --project=chromium --workers=1 --retries=0
+          SKETCHER_BASELINE_URL=http://127.0.0.1:5174/ npm run check:e2e -- e2e/sketcher-sk10-desktop.spec.js e2e/sketcher-sk11-paired.spec.js --project=chromium --workers=1 --retries=0
       - uses: actions/upload-artifact@v4
         if: always()
         with:
