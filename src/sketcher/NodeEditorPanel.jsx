@@ -1,3 +1,4 @@
+import {NodeNameReview} from './DesignationPanel.jsx';
 import {multiSupportHold} from './commands/authoredSupport.js';
 import {SupportPlacementPanel} from './SupportPlacementPanel.jsx';
 import {useAppStore} from '../store/appStore.js';
@@ -86,6 +87,7 @@ export const NodeEditorPanel = () => {
 
       <div className="p-3 space-y-2.5">
         <NodeCoordinateEditor key={selectedNodeId} nodeId={selectedNodeId} position={node.pos}/>
+        <NodeNameReview key={'node-name-'+selectedNodeId} nodeId={selectedNodeId}/>
 
         <label className="grid gap-1">
           <span className="ws-label">Node Type</span>

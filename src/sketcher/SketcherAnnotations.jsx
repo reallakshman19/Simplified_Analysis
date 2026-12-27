@@ -122,9 +122,10 @@ export const SketcherAnnotations = ({ is3D, selectedOnly = false,resultOverlay=f
             {visibleResultLabels.map(r=><SpriteLabel key={'result-'+r.kind+'-'+r.id} position={r.anchor??nodes[r.id].pos} priority={true} text={r.id+' · '+(r.caseId?r.caseId+' · ':'')+r.label} pixelHeight={labelPixels} color={r.color??(String(r.status).toUpperCase().startsWith('FAIL')?'#f87171':r.ratio>.95?'#fbbf24':'#7dd3fc')} bgAlpha={.9}/>)}
             {/* ── Node Labels ─────────────────────────────────── */}
             {showNodeLabels && limited.nodes.map(([id, node]) => {
+                const nodeTitle=node.meta?.nodeName? id+' · '+node.meta.nodeName:id;
                 const labelStr = showNodeCoordinates
-                    ? `${id} (${Math.round(node.pos[0])}, ${Math.round(node.pos[1])}, ${Math.round(node.pos[2])})`
-                    : id;
+                    ? `${nodeTitle} (${Math.round(node.pos[0])}, ${Math.round(node.pos[1])}, ${Math.round(node.pos[2])})`
+                    : nodeTitle;
                 return (
                     <SpriteLabel
                         key={`label-${id}`}
