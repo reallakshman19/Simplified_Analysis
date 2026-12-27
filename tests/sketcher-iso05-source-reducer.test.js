@@ -12,3 +12,7 @@ test('ISO05D1 source record tamper, mismatch outlet neighbor and stale preview r
  const forged=structuredClone(s);forged.sourceModel.records.find(x=>x.id==='RED1').raw.derived.engineeringGeometry.reducerSmallOdMm=200;assert.equal(previewSourceReducer(forged,'RED1'),null);
  const changed=structuredClone(s);const m=changed.segments.find(x=>x.id==='RED1');const down=changed.segments.find(x=>x.id!==m.id&&[x.startNode,x.endNode].includes(m.endNode));down.properties.od_mm=170;assert.equal(previewSourceReducer(changed,'RED1'),null);
 });
+import {reviewDoc} from '../src/sketcher/review/sketchReview.js';
+test('ISO01B actual WT01 reviewed reducer outside taper available only after explicit geometric review',()=>{
+ const s=state();assert.ok(reviewDoc(s,{allowBare:true}).uncovered.some(x=>x.id==='RED1'));const tx=commitSourceReducer(s,previewSourceReducer(s,'RED1')),r=reviewDoc({...s,...tx},{allowBare:true}),m=r.segments.find(x=>x.id==='RED1');assert.equal(m.meta.outletOdMm,168.3);assert.ok(!r.uncovered.some(x=>x.id==='RED1'));
+});

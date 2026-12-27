@@ -85,8 +85,8 @@ export function SupportMapperPanel({onClose,onLocate}){
         <div>Matched: {current.hit?<>{current.hit.field}: <strong>{current.hit.value}</strong> ({current.hit.ruleId})</>:current.conflict?'Conflicting rules':'No rule matched'}</div>
         {current.conflict&&<div className="text-amber-200">{current.matches.map((m,i)=><div key={i}>{m.ruleId} · {m.field}={m.value} → {title[m.kind]??m.kind}</div>)}</div>}
         {current.shoe&&<div data-testid="source-shoe-review" className="text-amber-200">SHOE · declared intent {current.shoe.kind??'unknown'} · {current.shoe.position?.join(' / ')??'unknown'} mm · {current.shoe.error??'Exact existing pipe station; explicit override required. Clearanced/friction guides need a separate contact law and remain HOLD.'}</div>}
-        {current.shoe&&<SourceShoeCornerReviewPanel key={current.recordId} row={current}/>}
-        {current.shoe&&<SourceShoeFacesPanel key={current.recordId} row={current}/>}
+        {current.shoe&&<SourceShoeCornerReviewPanel key={'corner-'+current.recordId} row={current}/>}
+        {current.shoe&&<SourceShoeFacesPanel key={'faces-'+current.recordId} row={current}/>}
         {current.declared&&<div>Declared: {current.declared.frame??'global'} · {current.declared.direction??'direction not declared'} · {current.sense??'sense not declared'}</div>}
         <div>{fields.map(([k,label])=><div key={k}>{label}: {current.values[k]??'not set'}</div>)}</div>
         {Object.keys(current.rawFields).length>0&&<details><summary>Raw source values (not applied)</summary><pre className="whitespace-pre-wrap">{JSON.stringify(current.rawFields,null,2)}</pre></details>}

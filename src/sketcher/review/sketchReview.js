@@ -5,6 +5,10 @@ import {isoReviewElbows} from './source/isoReviewElbows.js';
 import {isoArcPoint} from './source/isoArcGeometry.js';
 import {analysisProperties} from '../adapters/analysisProperties.js';
 import {projectCaseResults} from '../adapters/sketchCaseResults.js';
+import {reviewedReducerOutlet} from '../commands/sourceReducerReview.js';
+import {weldNeckEnvelope} from '../masterDb/weldNeckEnvelope.js';
+import {numericNps} from '../masterDb/normalizedFlangeLookup.js';
+import {previewSourceShoeFaces} from '../commands/sourceShoeFaces.js';
 import {supportEngineeringEvidence} from '../commands/nativeEngineeringEvidence.js';
 
 const axes=['X','Y','Z'], finite=Number.isFinite, point=isoReviewVector;
@@ -29,6 +33,14 @@ export function reviewDoc(sketch,{allowBare=false}={}){
   const od=p.pipe?.od_mm??p.od_mm??a.od_mm,ins=p.insulation?.thickness_mm??p.insulationThickness_mm??a.insulationThickness_mm;
   const hasIns=finite(ins)&&ins>=0;
   const meta={od_mm:od,sectionSource:p.sectionSource??p.propertySource??null,...(hasIns?{insulationMm:ins}:{})};
+  // A source-backed flange maximum OD cylinder is a conservative screening
+  // envelope, not a detailed hub/bolt solid. No nominal pipe bore substitution.
+  const row=p.catalogueRecord,raw=row?.rawCatalogueRow,q=p.catalogueQuery,L=point(start)&&point(end)?Math.hypot(...sub(start,end)):NaN;
+  const flangeDim=type==='FLANGE'&&raw?.id===row?.id&&q?.componentType===p.componentType&&q?.componentType==='FLANGE_'+raw?.subtype&&numericNps(q.nps)===numericNps(raw.nps)&&Number(q.rating)===Number(raw.classRating)&&q.facing===raw.facing&&raw.valueBasis?.flangeOdMm==='SOURCE_VALUE'&&positive(raw.flangeOdMm)&&typeof p.propertySource==='string'&&p.propertySource.trim()&&(raw.sourceRow!=null&&raw.source||row.sourceRow!=null&&row.upstreamSha256)?(p.componentType==='FLANGE_BLIND'&&p.componentLengthBasis==='CATALOGUE_BLIND_DISK_THICKNESS'&&raw.valueBasis.blindThicknessMm==='SOURCE_VALUE'?raw.blindThicknessMm:p.componentType==='FLANGE_WN'&&p.componentLengthBasis==='CATALOGUE_WN_LENGTH'&&['start','end'].includes(p.flangeFacePort)?weldNeckEnvelope(raw)?.length:null):null;
+  const hasFlange=positive(flangeDim)&&Math.abs(L-flangeDim)<1e-5&&p.componentLength_mm===flangeDim;
+  if(hasFlange){meta.envelopeOdMm=raw.flangeOdMm;meta.envelopeSource=p.propertySource;meta.rigid=true;meta.deformedReviewHold='Flange body kinematics not qualified';}
+  const reducer=type==='REDUCER'?reviewedReducerOutlet(s,sketch.nodes,sketch.segments):null;
+  if(reducer?.valid){meta.outletOdMm=reducer.od_mm;meta.deformedReviewHold='Reducer body kinematics not qualified';}
   let arc=null;
   if(['ELBOW','BEND'].includes(type)){
    const x=p.editedElbowArc??p.sourceElbowArc;
@@ -44,11 +56,11 @@ export function reviewDoc(sketch,{allowBare=false}={}){
   // The envelope source does not know target-specific fitting bodies or outlet authority.
   // Those are explicitly excluded rather than inventing larger/smaller diameter.
   const reason=!point(start)||!point(end)||Math.hypot(...sub(start,end))<=1e-8?'Invalid endpoints':
-   !['PIPE','ELBOW','BEND'].includes(type)?'Component outside reviewed pipe/circular bend scope':
-   !positive(od)?'Exact OD unavailable':
+   !['PIPE','ELBOW','BEND'].includes(type)&&!hasFlange&&!reducer?.valid?'Component outside reviewed pipe/bend/verified flange or reducer envelope scope':
+   !positive(od)&&!hasFlange?'Exact OD unavailable':
    !hasIns&&ins!=null?'Invalid explicit insulation thickness':
    !hasIns&&!allowBare?'Insulation unspecified; bare OD screening not selected':
-   type!=='PIPE'&&!arc?'Exact circular bend pose unavailable':null;
+   ['ELBOW','BEND'].includes(type)&&!arc?'Exact circular bend pose unavailable':null;
   if(reason)uncovered.push({id:s.id,reason});
   segments.push(piece);
  }
@@ -72,20 +84,54 @@ export function reviewNodeLimits(sketch,calc,caseId,limits){
  const v=isoReviewNodeLimits(doc,result,rules);
  return {status:'REVIEW_DIAGNOSTIC',...v,total:doc.nodes.length,rows:v.rows.map(row=>({...row,kind:'node',detail:'u XYZ (mm): '+row.vector.join(' / ')+' · '+row.matches.map(m=>m.axis+' '+m.mode+' > '+m.limit+' mm').join('; ')})),basis:'Physical nodes only; interior solver stations not available in this native projection.',fingerprint:r.receipt.fingerprint,caseId};
 }
+// Match native recovered arc owner to an exact live explicit bend OR a native
+// generated corner with two verified pipe tangents. Source corner data is
+// required for a source-bound route; assumed LR corners are labeled as such.
+function nativeArcReview(sketch,calc,r,scoped,result,doc,caseId){
+ const c=unique(calc.supportLoads?.loadCases?.cases??[],x=>x.id===caseId);
+ if(!c||c.contactConverged===false||c.status!=='CALCULATED')return {pieces:[],nodes:[],focus:new Map()};
+ const recovered=c.reviewArcStations?.rows??[],pieces=[],nodes=[],focus=new Map(),matches=new Set(),ids=new Set(doc.segments.map(x=>x.id));
+ for(const a of recovered){
+  if(!a||matches.has(a.id)||!point(a.start)||!point(a.end)||!point(a.center)||!point(a.normal)||!positive(a.radius)||!positive(a.lengthMm)||!(a.sweep>0&&a.sweep<Math.PI)||Math.abs(a.lengthMm-a.radius*a.sweep)>1e-5||!Array.isArray(a.stations)||a.stations.length<3)continue;
+  matches.add(a.id);
+  const explicit=doc.segments.find(x=>x.id===a.id&&x.meta?.arc),corner=a.cornerId,cn=sketch.nodes[corner];
+  let piece,id,kind,sourceBasis;
+  if(explicit&&!corner&&Object.hasOwn(scoped,explicit.startNodeId)&&Object.hasOwn(scoped,explicit.endNodeId)&&close(sketch.nodes[explicit.startNodeId]?.pos,a.start)&&close(sketch.nodes[explicit.endNodeId]?.pos,a.end)&&close(explicit.meta.arc.centerMm,a.center)&&close(explicit.meta.arc.normal,a.normal)&&Math.abs(explicit.meta.arc.sweepRad-a.sweep)<1e-9){
+   piece=explicit;id=explicit.id;kind='member';sourceBasis='Exact explicit curved member';
+  }else if(corner&&cn&&Object.hasOwn(scoped,corner)&&close(cn.pos,calc.nodes[corner]?.pos)&&!ids.has(a.id)){
+   const incident=sketch.segments.filter(x=>x.startNode===corner||x.endNode===corner),tangents=[a.start,a.end],raw=cn.meta?.uxmlElbows;
+   if(incident.length!==2||incident.some(x=>String(x.properties?.type??'PIPE').toUpperCase()!=='PIPE'))continue;
+   const directions=incident.map(s=>sketch.nodes[s.startNode===corner?s.endNode:s.startNode]?.pos).map(p=>point(p)?sub(p,cn.pos):null);
+   const indices=tangents.map(t=>{const v=sub(t,cn.pos),u=unit(v);return directions.findIndex(d=>d&&u&&Math.hypot(...d)>Math.hypot(...v)&&close(unit(d),u));});
+   if(indices.includes(-1)||indices[0]===indices[1])continue;
+   if(sketch.sourceModel){if(raw?.length!==1||raw[0].sourceId!==a.sourceId||!raw[0].tangents?.every(t=>tangents.some(u=>close(t,u))))continue;}
+   else if(a.sourceId)continue;
+   id=a.id;kind='node';sourceBasis=a.sourceId?'Exact original source corner':'Native assumed LR corner idealization';
+   piece={id,type:'ELBOW',startNodeId:a.startNodeId,endNodeId:a.endNodeId,meta:{arc:{centerMm:a.center,normal:a.normal,sweepRad:a.sweep}}};
+  }else continue;
+  const expected=t=>isoArcPoint(piece,a.start,t),stations=a.stations;
+  if(stations[0].id!==a.startNodeId||stations.at(-1).id!==a.endNodeId||stations[0].t!==0||Math.abs(stations.at(-1).t-1)>1e-8||new Set(stations.map(q=>q.id)).size!==stations.length||stations.some((q,i)=>!finite(q.t)||q.t<0||q.t>1||i&&q.t<=stations[i-1].t||!finite(q.mm)||Math.abs(q.mm-q.t*a.lengthMm)>1e-5||!close(q.point,expected(q.t))||!Array.isArray(q.displacement)||q.displacement.length!==6||!q.displacement.every(finite)))continue;
+  // Isolate solver mesh IDs from real sketch node IDs. No vector overwrites.
+  result.reviewStations[id]=stations.map((q,i)=>{const key=JSON.stringify(['solved-arc',id,i]);result.reviewDisplacements[key]=q.displacement.slice(0,3);result.reviewRotations[key]=q.displacement.slice(3);return {id:key,t:q.t,mm:q.mm,point:q.point,solverNodeId:q.id};});
+  pieces.push(piece);nodes.push({id:piece.startNodeId,x:a.start[0],y:a.start[1],z:a.start[2]},{id:piece.endNodeId,x:a.end[0],y:a.end[1],z:a.end[2]});
+  focus.set(id,{kind,...(kind==='node'?{nodeId:corner}:{}),sourceBasis,solverOwner:a.id,stations:stations.length});
+ }
+ return {pieces,nodes,focus};
+}
 export function reviewElbowPeaks(sketch,calc,caseId,plane){
  if(!['elbow','XY','XZ','YZ'].includes(plane))return refusal('Choose an explicit review plane.');
  const {r,scoped,result}=movement(sketch,calc,caseId);
  if(!current(r))return refusal('No current, settled mapped movement receipt for this case.');
- const doc=reviewDoc(sketch,{allowBare:true});
- const bends=doc.segments.filter(s=>s.type==='ELBOW'&&Object.hasOwn(scoped,s.startNodeId)&&Object.hasOwn(scoped,s.endNodeId));
- const v=isoReviewElbows({nodes:doc.nodes,segments:bends},result,plane);
- return {status:'REVIEW_DIAGNOSTIC',...v,total:bends.length,evaluated:v.rows.length,rows:v.rows.map(row=>({...row,kind:'member',detail:'Planar '+row.planarMm.toPrecision(5)+' mm · normal '+row.normalMm.toPrecision(5)+' mm · '+row.basis+'; interior not assessed'})),basis:'Endpoint envelope only, not a recovered interior peak. Unknown centerline/plane or movement withheld.',fingerprint:r.receipt.fingerprint,caseId};
+ const doc=reviewDoc(sketch,{allowBare:true}),recovered=nativeArcReview(sketch,calc,r,scoped,result,doc,caseId);
+ const bends=doc.segments.filter(s=>s.type==='ELBOW'&&Object.hasOwn(scoped,s.startNodeId)&&Object.hasOwn(scoped,s.endNodeId)&&!recovered.focus.has(s.id));
+ const all=[...bends,...recovered.pieces],v=isoReviewElbows({nodes:[...doc.nodes,...recovered.nodes],segments:all},result,plane);
+ return {status:'REVIEW_DIAGNOSTIC',...v,total:all.length,evaluated:v.rows.length,rows:v.rows.map(row=>{const f=recovered.focus.get(row.id);return {...row,...(f??{kind:'member'}),detail:'Planar '+row.planarMm.toPrecision(5)+' mm · normal '+row.normalMm.toPrecision(5)+' mm · '+(f?f.sourceBasis+' · '+f.stations+' actual solved stations (sampled, not continuous extremum)':'Ends only; interior not assessed')};}),basis:'Actual validated mesh stations when present; otherwise endpoint envelope only. Sampled peaks, not continuous extrema; no inferred curved-geometry result.',fingerprint:r.receipt.fingerprint,caseId};
 }
 export function reviewGaps(sketch,up){
  const rows=[];let supports=0;
  for(const [id,n] of Object.entries(sketch.nodes)){
   const e=supportEngineeringEvidence({...sketch,verticalAxis:up},id,n);
-  const has=e.authoredRows.length||e.sourceLaws.length||e.unresolvedSource.length||n.supportType&&n.supportType!=='free'||['anchor','rest','support','guide','spring'].includes(n.type);
+  const has=n.meta?.reviewedShoeFaces||e.authoredRows.length||e.sourceLaws.length||e.unresolvedSource.length||n.supportType&&n.supportType!=='free'||['anchor','rest','support','guide','spring'].includes(n.type);
   if(!has)continue;supports++;
   for(const a of e.authoredRows){
    if(!axes.includes(a.axis))continue;
@@ -97,6 +143,12 @@ export function reviewGaps(sketch,up){
   for(const a of e.sourceLaws){
    const key=finite(a.gap)?a.gap+' mm (declared; side not inferred)':'Unset';
    rows.push({id:JSON.stringify([id,'source',a.id,a.index]),kind:'node',nodeId:id,detail:[a.kind,a.frame,a.direction,key,'raw source, not compiled'].join(' · '),key,source:'Source raw',rowId:a.id,gapMm:finite(a.gap)?a.gap:null});
+  }
+  const signed=n.meta?.reviewedShoeFaces;
+  if(signed){
+   const p=previewSourceShoeFaces({...sketch,interactionMode:'edit'},signed.recordId,up,signed.faces?.[0]?.gapMm,signed.faces?.[1]?.gapMm,signed.faces?.[0]?.frictionCoefficient);
+   const valid=p&&JSON.stringify(p.receipt)===JSON.stringify(signed)&&JSON.stringify(sketch.sourceModel?.shoeFaceReviews?.[signed.recordId])===JSON.stringify(signed);
+   for(const f of signed.faces??[])rows.push({id:JSON.stringify([id,'source-signed',f.side]),kind:'node',nodeId:id,detail:valid?'Reviewed source SHOE '+signed.axis+' '+f.side+' · '+f.gapMm+' mm · μ '+f.frictionCoefficient+' · input only / HOLD':'Stale signed SHOE input; review again',key:valid?'Reviewed INPUT ONLY':'Stale',source:'Source signed review',rowId:signed.recordId,gapMm:valid?f.gapMm:null});
   }
   if(!e.authoredRows.length&&!e.sourceLaws.length)rows.push({id:JSON.stringify([id,'working']),kind:'node',nodeId:id,detail:'Working scalar gap '+(finite(e.gap_mm)?e.gap_mm+' mm':'unset')+'; no independent signed face inferred',key:finite(e.gap_mm)?'Working scalar':'Unset',source:'Working',gapMm:finite(e.gap_mm)?e.gap_mm:null});
  }
@@ -131,6 +183,13 @@ export function clashRequest(sketch,calc,{caseId='DRAWN',allowBare=false,clearan
   const m=movement(sketch,calc,caseId);
   if(!current(m.r))throw Error('No current settled movement receipt for selected case.');
   result=m.result;fingerprint=m.r.receipt.fingerprint;
+  nativeArcReview(sketch,calc,m.r,m.scoped,result,full,caseId);
+  // A schematic pipe endpoint at an analytical cut-back corner is not the
+  // actual tangent station. Withhold this deformed envelope instead of using
+  // the native corner's averaged translation as a physical station.
+  const c=unique(calc.supportLoads?.loadCases?.cases??[],x=>x.id===caseId);
+  const corners=new Set((c?.reviewArcStations?.rows??[]).map(x=>x.cornerId).filter(Boolean));
+  for(const s of doc.segments)if(corners.has(s.startNodeId)||corners.has(s.endNodeId))s.meta.deformedReviewHold='Schematic corner cut back in actual solver; physical tangent mapping required';
  }
  if(!doc.segments.length)throw Error('No reviewed pipe/circular bend envelope in scope.');
  return {doc,result,clearanceMm,uncovered:full.uncovered,total:full.segments.length,caseId,fingerprint,allowBare};

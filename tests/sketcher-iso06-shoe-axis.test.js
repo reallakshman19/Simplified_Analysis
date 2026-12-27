@@ -50,3 +50,10 @@ test('signed guide evidence reaches Calc without native restraint',()=>{
  assert.deepEqual(n.rawProperties.sketcherSourceMeta.reviewedShoeFaces.faces,tx.sourceModel.shoeFaceReviews['S-01'].faces);
  assert.equal(n.type,'free');assert.ok(authoredMechanicsHolds(calc).some(x=>x.includes('Signed source SHOE')));
 });
+import {reviewGaps} from '../src/sketcher/review/sketchReview.js';
+test('signed source SHOE gap inventory explicitly shows both verified input faces and stale state',()=>{
+ const s={...shoe('GUIDE'),interactionMode:'edit',modelRevision:1,interactionEpoch:1,history:{past:[],future:[]}},tx=commitSourceShoeFaces(s,previewSourceShoeFaces(s,'S-01','Z',2.5,3,.15)),m={...s,...tx};
+ const rows=reviewGaps(m,'Z').rows.filter(r=>r.source==='Source signed review');assert.deepEqual(rows.map(r=>r.gapMm),[2.5,3]);assert.ok(rows.every(r=>r.detail.includes('HOLD')));
+ const q=structuredClone(m);q.nodes[tx.sourceModel.shoeFaceReviews['S-01'].nodeId].pos[0]+=.1;
+ assert.ok(reviewGaps(q,'Z').rows.filter(r=>r.source==='Source signed review').every(r=>r.gapMm===null));
+});

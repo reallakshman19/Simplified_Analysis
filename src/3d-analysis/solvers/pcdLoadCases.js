@@ -23,6 +23,7 @@ import { frameInput, invalidSpringMessage, invalidSpringSupports } from './frame
 import { loadOnAnchor } from './nozzleFrameLoads.js';
 import { hotReaction, meanAlpha_in_in_F } from '../model/materialBasis.js';
 import { codeSetup, codeResults } from './pcdCodeStress.js';
+import {arcMovementStations} from './pcdArcMovementStations.js';
 import {pcdStationAudit} from './pcdStationAudit.js';
 import {applySourceMechanics} from './pcdSourceMechanics.js';
 import {bindSourceStiffness,sourceStiffnessCases} from './pcdSourceStiffness.js';
@@ -310,7 +311,8 @@ export function solvePcdLoadCases(model = {}, options = {}) {
       ...(c.friction?{friction:c.friction}:{}),
       ...(frame.results.elasticResidualRefinement?{equilibrium:{...frame.results.elasticResidualRefinement,wrench:frame.results.equilibriumWrench}}:{}),
       rows:settled?caseRows(model,input,frame):[],
-      nodeDisplacements:settled?displacements(model,input,frame):{},...sections,
+      nodeDisplacements:settled?displacements(model,input,frame):{},
+      ...(settled&&input.geometry.segments.some(s=>s.meta?.arc)?{reviewArcStations:arcMovementStations(input,frame)}:{}),...sections,
     });
   }
   // WT-01 SP-06: per spring, installed (cold) load, operating (hot) load and the load variation
