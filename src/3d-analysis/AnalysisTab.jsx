@@ -48,6 +48,7 @@ import { WorkspacePrefs } from './workspace/WorkspacePrefs.jsx';
 import { ModelSamples } from './workspace/ModelSamples.jsx';
 import { ModelIntakeGuide } from './workspace/ModelIntakeGuide.jsx';
 import { FloatingWindow } from './workspace/FloatingWindow.jsx';
+import PtsContactDiagnosticPanel from './PtsContactDiagnosticPanel.jsx';
 import { ModelScreening } from './workspace/ModelScreening.jsx';
 import { RigidsPanel } from './workspace/RigidsPanel.jsx';
 import { CatalogRigidPicker } from './workspace/CatalogRigidPicker.jsx';
@@ -790,6 +791,7 @@ export const AnalysisTab = () => {
                   ['Properties', () => scrollToSection(propertiesRef)],
                   ['Export', () => scrollToSection(reportRef)],
                   ['Console', () => { setConsoleOpen(true); scrollToSection(consoleRef); }],
+                  ['Contact diagnostic', event => openFloating(event, 'pts-contact')],
                 ].map(([label, activate]) => {
                   const active = label === 'Rigids' ? rigidsOpen
                     : label === 'Properties' && (selectedSegmentIds.size > 0 || Boolean(selectedNodeId));
@@ -874,6 +876,10 @@ export const AnalysisTab = () => {
             closeFloating();
             scrollToSection(propertiesRef);
           }} />
+        </FloatingWindow>
+        <FloatingWindow workspace={workspaceRef} open={floating === 'pts-contact'} onClose={closeFloating}
+          id="calc3d-pts-contact" title="PTS contact diagnostic" closeLabel="Close contact diagnostic" width={600} height={650}>
+          {floating==='pts-contact'&&<PtsContactDiagnosticPanel/>}
         </FloatingWindow>
         <FloatingWindow workspace={workspaceRef} open={errorCheckOpen} onClose={closeFloating}
           id="calc3d-error-check" title="Engineering Error Check" closeLabel="Close Error Check" testId="3d-calc-error-check-panel" width={900} height={600}
