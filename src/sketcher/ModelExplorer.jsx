@@ -1,3 +1,4 @@
+import {UxmlPhysicalProjectionReview} from './UxmlPhysicalProjectionReview.jsx';
 import {StagedSourceTopologyReview} from './StagedSourceTopologyReview.jsx';
 import {TopoFixInventory} from "./TopoFixInventory.jsx";
 import {SourceReferenceReview} from './SourceReferenceReview.jsx';
@@ -18,7 +19,7 @@ export function ModelExplorer({issueTarget,scope,onSelect,onIsolate,onShowAll}){
     <div data-testid="sketcher-branch-count">{index.size} {[...index.keys()].every(k=>k.startsWith("line:"))&&index.size?"lines":"source branches"} · {segments.length} segments</div>
     <TopoFixInventory issueTarget={issueTarget?.owner==="Sketcher TopoFix"?issueTarget:null}/>
     <SourceSupportReview issueTarget={issueTarget?.code==="ANALYSIS_SOURCE_SUPPORT_CUSTODY"?issueTarget:null}/>
-    <StagedSourceTopologyReview/><SourceReferenceReview issueTarget={issueTarget?.code==="ANALYSIS_SOURCE_REFERENCE_UNRESOLVED"?issueTarget:null}/>
+    <UxmlPhysicalProjectionReview/><StagedSourceTopologyReview/><SourceReferenceReview issueTarget={issueTarget?.code==="ANALYSIS_SOURCE_REFERENCE_UNRESOLVED"?issueTarget:null}/>
     <input aria-label="Search branches" className="ws-input w-full" placeholder="Branch ID or name" value={query} onChange={e=>{setQuery(e.target.value);setPage(0);}}/>
     <button className="ws-btn ws-btn-sm" onClick={onShowAll} data-testid="sketcher-show-all-branches">Show all branches</button>
     {scope&&<div className="text-sky-300 break-words" role="status">Isolated: {index.get(scope)?.name??scope}</div>}
