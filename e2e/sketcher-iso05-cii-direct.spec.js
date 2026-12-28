@@ -91,3 +91,22 @@ test('EF11 selected converter rest gap preview, cancel, apply, and Undo preserve
  await mapper.getByRole('button',{name:'Preview selected converter gaps (1)'}).click();await mapper.getByRole('button',{name:'Apply selected converter gap decisions'}).click();await expect(mapper.getByLabel('Support review totals')).toContainText('1 assignment decisions');await expect(witness).toContainText('Original engineering gap: Missing');await expect(mapper.getByTestId('cii14-support-review-hold')).toContainText('BLOCKED');
  await mapper.getByRole('button',{name:'Close Support Mapper'}).click();await page.getByRole('button',{name:'Undo edit',exact:true}).click();await page.getByTestId('project-frame').locator('summary').click();await page.getByRole('button',{name:'Support Mapper',exact:true}).click();await expect(mapper.getByLabel('Support review totals')).toContainText('0 assignment decisions');await expect(page.getByTestId('sketcher-model-disposition')).toHaveAttribute('data-model-state','HOLD');
 });
+
+test('EF12 long Support Mapper list remains pointer-accessible and exact rigid junction remains held',async({page},info)=>{
+ test.setTimeout(120000);await page.setViewportSize({width:1440,height:900});await openApp(page);await openSketcher(page);
+ const edit=page.getByTestId('sketcher-mode-edit');if(await edit.getAttribute('aria-pressed')!=='true')await edit.click();const cmd=page.getByRole('button',{name:'Commands',exact:true});if(await cmd.getAttribute('aria-pressed')!=='true')await cmd.click();
+ await page.getByTestId('sketcher-source-import').setInputFiles('tests/fixtures/uxml/cii14-host-review-control.uxml');await expect(page.getByTestId('sketcher-view-hud')).toContainText('6 nodes / 4 segments',{timeout:30000});
+ await page.getByTestId('project-frame').locator('summary').click();await page.getByRole('button',{name:'Support Mapper',exact:true}).click();
+ const mapper=page.getByRole('complementary',{name:'Support Mapper'});await mapper.getByLabel('Filter contact gaps').selectOption('positive');
+ await mapper.getByRole('button',{name:/SUP · row 1 · Rest/}).click();
+ const witness=mapper.getByTestId('cii14-blocked-host-witness');await expect(witness).toContainText('Rigid joint');await expect(witness).toContainText('Live incident members (2)');await expect(witness).toContainText('R1:SEG · RIGID_AXIS');await expect(witness).toContainText('P2:SEG · RIGID_AXIS');await expect(witness).toContainText('EXPLICIT_ENGINEERING');await expect(mapper.getByRole('button',{name:'Accept source mapping'})).toBeDisabled();
+ const r1=mapper.getByRole('button',{name:/Review01 · row 1 · Rest/});const r2=mapper.getByRole('button',{name:/Review02 · row 1 · Rest/});
+ // Genuine mouse pointer clicks, not force or dispatchEvent, with selected
+ // evidence open and the list constrained to the scrollable panel.
+ await r1.click();await expect(r1).toHaveAttribute('aria-pressed','true');
+ await r2.click();await expect(r2).toHaveAttribute('aria-pressed','true');
+ await page.setViewportSize({width:1280,height:720});await r1.click();await expect(r1).toHaveAttribute('aria-pressed','true');
+ await mapper.getByRole('button',{name:/SUP · row 1 · Rest/}).click();await expect(witness).toContainText('No restraint transfer or solve release');
+ await expect(mapper.getByLabel('Support review totals')).toContainText('0 assignment decisions');await expect(mapper.getByTestId('cii14-support-review-hold')).toContainText('BLOCKED');
+ await info.attach('held-rigid-host-review',{body:await page.screenshot(),contentType:'image/png'});
+});

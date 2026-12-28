@@ -127,7 +127,12 @@ export function buildSupportReview({sourceModel,nodes,segments},upAxis='Z'){
   if(!format)return [];
   const mapping=sourceModel.supportMapping;
   const byNode=connectionIndex(segments).byNode,owners=supportOwners(nodes),out=[],shoes=new Map();
-  for(const item of sourceModel.sourceSupports??[])if(upper(item.supportKind)==='SHOE'){const list=shoes.get(item.componentId)??[];list.push(item);shoes.set(item.componentId,list);}
+  const sourceSegments=new Map((sourceModel.cii14GeometryReview?sourceModel.sourceSegments??[]:[]).map(s=>[s.id,s]));
+  const sourceAttachments=new Map();
+  for(const item of sourceModel.sourceSupports??[]){
+    if(upper(item.supportKind)==='SHOE'){const list=shoes.get(item.componentId)??[];list.push(item);shoes.set(item.componentId,list);}
+    if(sourceModel.cii14GeometryReview){const list=sourceAttachments.get(item.componentId)??[];list.push(item);sourceAttachments.set(item.componentId,list);}
+  }
   for(const record of sourceModel.records.filter(isStation)){
     const all=[...(owners.get(record.id)??[])],id=all.length===1?all[0]:null;
     const incident=byNode.get(id)??[],hosts=pipeHosts(id,nodes,incident);
@@ -153,7 +158,22 @@ export function buildSupportReview({sourceModel,nodes,segments},upAxis='Z'){
         values:declared?{gap:declared.gap??null,friction:declared.frictionCoefficient??declared.friction??null,stiffness:declared.stiffness??null}:{},frictionConflict,
         rawFields:declared?{}:Object.fromEntries(Object.entries(sourceAttrs).filter(([k])=>['NODEGAP','NODEFRICTION','NODESTIFF','SUPPORTDIRECTION','ORI'].includes(fieldKey(k)))),
         location:all.length>1?'Multiple owners':!id?'No live attachment':!live?'Off pipe':id};
-      if(sourceModel.cii14GeometryReview){const evidence=cii14ContactGapEvidence(record,item.raw,upAxis);if(evidence)row.cii14ContactGap={...evidence,workingGap:nodeGap(nodes[id],item.working)};}
+      if(sourceModel.cii14GeometryReview){
+        const evidence=cii14ContactGapEvidence(record,item.raw,upAxis);
+        if(evidence){
+          row.cii14ContactGap={...evidence,workingGap:nodeGap(nodes[id],item.working)};
+          if(!hosts.length){
+            const candidates=(sourceAttachments.get(record.id)??[]).flatMap(s=>(s.hostCandidates??[]).map(h=>({
+              segmentId:h.segmentId??null,componentId:h.componentId??null,stationMm:h.stationMm??null,
+              confidence:h.confidence??null,sourceType:sourceSegments.get(h.segmentId)?.type??null
+            })));
+            const liveIncident=incident.map(s=>({id:s.id,memberType:s.properties?.type??s.type??null,
+              sourceType:sourceSegments.get(s.id)?.type??null,otherNode:s.startNode===id?s.endNode:s.startNode}));
+            row.blockedHostReview={nodeId:id??null,liveIncident,candidates,
+              classification:!id?'NO_UNIQUE_STATION':!incident.length?'NO_LIVE_INCIDENT':liveIncident.length>=2&&liveIncident.every(s=>s.sourceType==='RIGID_AXIS')?'RIGID_JUNCTION':'NO_ELIGIBLE_PIPE_HOST'};
+          }
+        }
+      }
       row.binding=JSON.stringify([format,key,id,nodes[id]?.pos,upAxis,hosts,kind,conflict,hit,matches,item.working,row.manual,row.rawFields,...(shoe?[shoe]:[]),...(declared?.frictionCoefficient!=null?[['SOURCE_FRICTION_ALIAS_V2',declared.frictionCoefficient,frictionConflict]]:[]),...(row.cii14ContactGap?[['CII14_CONTACT_GAP_V1',row.cii14ContactGap]]:[])]);
       const saved=mapping?.decisions?.[key];
       row.decision=saved?.binding===row.binding?saved:null;
