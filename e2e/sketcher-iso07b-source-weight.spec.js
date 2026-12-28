@@ -331,3 +331,16 @@ test('reviewed general source spring and compound contact preserves actual named
  for(const [id,expected] of [['OPE1','N3:Y:1 · N3 · OPEN · 0.000000 N'],['OPE2','N3:Y:1 · N3 · NORMAL · 2496.875794 N']]){const c=panel.getByTestId('native-project-case-'+id);await c.getByText('Source contact faces',{exact:true}).click();await expect(c).toContainText(expected);}
  await expect(page.getByTestId('3d-calc-model-disposition')).toHaveAttribute('data-model-state','HOLD');expect(await page.evaluate(()=>window.useAppStore.getState().activeReportContext??null)).toBeNull();
 });
+
+test('original explicit standalone valve named case insulation weight changes in native snapshots, no ordinary qualification',async({page})=>{
+ test.setTimeout(120000);await page.setViewportSize({width:1440,height:900});await enableE2EMode(page);await openApp(page);await openSketcher(page);
+ const cmd=page.getByRole('button',{name:'Commands',exact:true});if(await cmd.getAttribute('aria-pressed')!=='true')await cmd.click();
+ await page.getByTestId('sketcher-source-import').setInputFiles('tests/fixtures/uxml/pts-rigid-named-cases/source-project.uxml');
+ await expect(page.getByTestId('sketcher-view-hud')).toContainText('4 nodes / 3 segments',{timeout:60000});await page.getByTestId('sketcher-push-to-3d-simplified').click();
+ await page.getByRole('button',{name:'Native project comparison',exact:true}).click();const panel=page.getByTestId('native-pts-project-cases');
+ await panel.getByLabel('Review original explicit rigid body named case snapshots (signed ranges only)').check();await panel.getByLabel('Confirm reviewed original rigid body case snapshots only').check();
+ await panel.getByRole('button',{name:'Review original project cases'}).click();await expect(panel.getByTestId('native-project-preview')).toContainText('case-dependent rigid weight snapshots');
+ await panel.getByRole('button',{name:'Run native project comparison'}).click();await expect(panel.getByTestId('native-project-result')).toContainText('CALCULATED_CASE_SNAPSHOTS_SIGNED_RANGES_ONLY',{timeout:30000});
+ await expect(panel.getByTestId('native-rigid-route-case-OPE1')).toContainText('insulation 0.854513 kg');await expect(panel.getByTestId('native-rigid-route-case-OPE2')).toContainText('insulation 2.533380 kg');
+ await expect(panel.getByTestId('native-rigid-route-range-EXP2')).toContainText('code ratio HOLD');await expect(page.getByTestId('3d-calc-model-disposition')).toHaveAttribute('data-model-state','HOLD');
+});
