@@ -86,6 +86,29 @@ function NativeTopologyEvidence({native}){
  </div>}{w&&!w.ok&&<p>{w.reason}</p>}{status&&<p role="status">{status}</p>}
  </details>;
 }
+function NativeMemberInputEvidence({native}){
+ const data=native.memberInputs,source=useSketchStore(s=>s.sourceModel),nodes=useSketchStore(s=>s.nodes),segments=useSketchStore(s=>s.segments);
+ const [element,setElement]=useState(''),[code,setCode]=useState(''),[candidate,setCandidate]=useState(null),[busy,setBusy]=useState(false),request=useRef(0);
+ useEffect(()=>{request.current++;setElement('');setCode('');setCandidate(null);setBusy(false);},[source?.rawText]);
+ if(data?.status!=='NATIVE_FIELDS_REVIEWED')return <p>Native member inputs unavailable: {data?.message}</p>;
+ const r=data.rows.find(x=>String(x.element)===element),missingE=data.rows.filter(x=>x.coldModulusMPa===null).length,missingRho=data.rows.filter(x=>x.pipeDensityKgM3===null).length,tiny=data.rows.filter(x=>x.pipeDensityStatus==='TINY_EXPLICIT_REVIEW_REQUIRED').length;
+ function select(e){request.current++;setBusy(false);setElement(e.target.value);const q=data.rows.find(x=>String(x.element)===e.target.value);setCode(q?.explicitCodeId==null?'':String(q.explicitCodeId));setCandidate(null);}
+ async function match(){const g=++request.current;setBusy(true);setCandidate(null);try{const {loadMaterialPack}=await import('./material/materialPackLoader.js');const pack=await loadMaterialPack(code);const matches=pack.materials.filter(x=>x.number===r.materialId);if(g===request.current)setCandidate({status:matches.length===1?'EXACT_NUMERIC_SHARD_CANDIDATE_ONLY':matches.length?'AMBIGUOUS':'NO_EXACT_MATERIAL_RECORD',rows:matches,code});}catch(e){if(g===request.current)setCandidate({status:'HOLD',message:e.message,rows:[],code});}finally{if(g===request.current)setBusy(false);}}
+ function focus(){if(!r)return;const s=useSketchStore.getState(),ids=Object.entries(nodes).filter(([,n])=>[r.from,r.to].includes(Number(n.meta?.sourceNodeId))).map(([id])=>id),records=source.records.filter(x=>Number(x.raw?.rawAttributes?.['CII-ELEMENT'])===r.element),members=records.flatMap(x=>x.entityIds).filter(id=>segments.some(v=>v.id===id));s.setSelectedNodeId(null);s.setSelectedSegmentId(null);s.setSelectedItems({nodes:ids,segments:[...new Set(members)]});}
+ return <details data-testid="cii14-native-member-inputs" className="border border-slate-700 p-1"><summary>Original native member inputs</summary>
+ <p>{data.rows.length} native element property rows. {missingE} unspecified cold modulus; {missingRho} unspecified pipe density; {tiny} tiny explicit pipe densities require review.</p><p>Native pressure {data.units.pressureUnit} × {data.units.pressureToMPa} = MPa; modulus {data.units.modulusUnit} × {data.units.modulusToMPa} = MPa; density kg/cm³ → kg/m³.</p>
+ <select aria-label="Native member input record" className="ws-input w-full" value={element} onChange={select}><option value="">Select native element</option>{data.rows.map(x=><option key={x.element} value={String(x.element)}>E{x.element}: {x.from} → {x.to} · material #{x.materialId}</option>)}</select>
+ {r&&<div data-testid="cii14-native-member-detail"><p>E{r.element} · native line {r.sourceLine} · OD {r.odMm} mm · wall {r.wallMm} mm · insulation {r.insulationMm} mm · corrosion {r.corrosionMm} mm</p>
+ <p>Raw T/expansion ordinals: {r.temperatureOrExpansionRaw.join(' / ')}. Native thermal coefficient/temperature basis not inferred.</p><p>Pressure vectors (MPa): {r.pressureVectorsMPa.map(eng).join(' / ')} · Hydro {eng(r.hydroPressureMPa)} MPa.</p>
+ <p>Cold E {eng(r.coldModulusMPa)} MPa (raw {eng(r.coldModulusRawMPa)}) · Poisson {fmt(r.poisson)} · hot E raw MPa {r.hotModulusRawMPa.map(eng).join(' / ')}</p>
+ <p>Pipe density {eng(r.pipeDensityKgM3)} kg/m³ · {r.pipeDensityStatus}; insulation / fluid raw {eng(r.insulationDensityRawKgM3)} / {eng(r.fluidDensityRawKgM3)} kg/m³.</p>
+ <p>Material ID {r.materialId}; allowable auxiliary pointer {r.allowablePointer}; explicit native code {fmt(r.explicitCodeId)}. Zero/absent pointer not a code assignment.</p>
+ <button className="ws-btn ws-btn-sm" onClick={focus}>Focus original member evidence</button>
+ <label>Compare material data shard (review only) <input aria-label="Native material data shard" className="ws-input" value={code} onChange={e=>{request.current++;setBusy(false);setCode(e.target.value);setCandidate(null);}}/></label><button className="ws-btn ws-btn-sm" disabled={busy||!code.trim()} onClick={match}>Check exact material ID in shard</button>
+ {candidate&&<div data-testid="cii14-native-material-candidate"><p>{candidate.status} · shard {candidate.code} {candidate.code!==String(r.explicitCodeId)?'(not native code; comparison only)':'(native numeric code; edition not established)'}</p>{candidate.rows.map(x=><p key={x.ordinal}>{x.name} #{x.number} · E {x.coldModulusMPa} MPa · density {x.densityKgM3} kg/m³ · ν {x.poisson} · no assignment.</p>)}{candidate.message&&<p>{candidate.message}</p>}</div>}
+ <p>Source data only. No guessed material grade, propagation, operating vector combination or solver transfer.</p></div>}
+ </details>;
+}
 function NativeAuxEvidence({native}){
  const [category,setCategory]=useState('BILINEAR'),[pick,setPick]=useState('');
  const b=native.rows.filter(r=>r.bilinear),misc=native.misc,groups=category==='BILINEAR'?b:category==='TRANSLATION'?native.rows.filter(r=>r.translation):category==='FORCE'?native.forces.rows:category==='DISPLACEMENT'?native.displacements.rows:[],row=groups.find(x=>x.id===pick);
@@ -99,6 +122,7 @@ function NativeAuxEvidence({native}){
   {misc.hangers?.map(h=><div data-testid="cii14-native-hanger" key={h.node}><p>Station {h.node} · native line {h.line} · {h.designStatus}</p><p>Rate {fmt(h.rateNPerMm)} N/mm · theoretical cold load {h.coldLoadN} N · constant effort {h.constantEffortN} N · permitted variation {h.allowedVariationPct}%.</p><p>{h.designStatus==='DESIGN_REQUIRED_NOT_PREDEFINED'?'Original input requests hanger design, not a zero-stiffness support.':'Recorded input requires review before transfer.'}</p></div>)}
   <NativeHangerDesignInput native={native}/>
   <NativeTopologyEvidence native={native}/>
+  <NativeMemberInputEvidence native={native}/>
   {[native.forces,native.displacements,misc,native.allowables].filter(x=>x.status==='HOLD').map((x,i)=><p key={i}>HOLD: {x.message}</p>)}
   <label>Native auxiliary kind <select className="ws-input w-full" aria-label="Native auxiliary kind" value={category} onChange={e=>{setCategory(e.target.value);setPick('');}}><option value="BILINEAR">Bilinear restraint</option><option value="TRANSLATION">Translational restraint</option><option value="FORCE">Force / moment</option><option value="DISPLACEMENT">Displacement</option></select></label>
   <select className="ws-input w-full" aria-label="Native auxiliary record" value={pick} onChange={e=>setPick(e.target.value)}><option value="">Select native record</option>{groups.map(x=><option key={x.id} value={x.id}>Station {x.node} · {x.bilinear?.typeName??x.translation?.typeName??category} · native line {x.line}</option>)}</select>

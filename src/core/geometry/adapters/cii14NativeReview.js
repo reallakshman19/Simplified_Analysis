@@ -1,3 +1,4 @@
+import {decodeCii14NativeMemberInputs} from './cii14MemberInputReview.js';
 // Read-only CII14 neutral evidence. Verify the source envelope exactly as
 // serialized by the converter, not a normalized working model. Integrity is
 // not authorship/engineering release. No source payload is emitted by this API.
@@ -150,7 +151,8 @@ function parse(text){
    // here these are recorded source numbers, not new approved source laws.
    gapMm:interpretable?v4:null,frictionCoefficient:interpretable?v5:null,classification:cnode!==0?'CONNECTED_NODE':kind?'KNOWN_SOURCE_TYPE':'TYPE_NOT_INTERPRETED_BY_REVIEW'});
  }
- return {version:14,lengthUnit:'mm',forceUnit:'N',upAxis:c2[5]?'Z':'Y',elementCount:c0[0],hangerCount:c0[2],displacementRecordCount:c1[4],forceRecordCount:c1[5],restraintBlocks:c1[3],rows,stiffnessUnits:stiffness,misc:nativeMisc(s,c0,stiffness),displacements:nativeVectors(s,'DISPLMNT',c1[4],f[1]),forces:nativeVectors(s,'FORCMNT',c1[5],f[1]),allowables:nativeAllowables(s,c2[3]),geometry:nativeGeometry(s,c0[0],rows)};
+ const misc=nativeMisc(s,c0,stiffness),allowables=nativeAllowables(s,c2[3]);
+ return {version:14,lengthUnit:'mm',forceUnit:'N',upAxis:c2[5]?'Z':'Y',elementCount:c0[0],hangerCount:c0[2],displacementRecordCount:c1[4],forceRecordCount:c1[5],restraintBlocks:c1[3],rows,stiffnessUnits:stiffness,misc,displacements:nativeVectors(s,'DISPLMNT',c1[4],f[1]),forces:nativeVectors(s,'FORCMNT',c1[5],f[1]),allowables,geometry:nativeGeometry(s,c0[0],rows),memberInputs:decodeCii14NativeMemberInputs(s,fields,c0[0],misc.materials,allowables.rows)};
 }
 export async function verifyCii14NativeReview(rawText){
  try{
