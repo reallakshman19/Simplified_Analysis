@@ -1,0 +1,10 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {createIso3dEngine} from '../src/vendors/pts-iso3d/src/iso3d/solvers/isoSolverRegistry.js';import {runBilinearWReference} from '../src/sketcher/adapters/cii14BilinearWReferenceRun.js';import {ptsIsoDiagnosticInputSha as ciiPeerInputSha} from '../src/core/ptsIso3d/ptsIso3dApi.js';
+const geometry={unit:'mm',nodes:[{id:'A',x:0,y:0,z:0,restraint:'ANCHOR'},{id:'B',x:1000,y:0,z:0,restraint:'FREE'}],segments:[{id:'P',startNodeId:'A',endNodeId:'B',type:'PIPE',diameter:100,thickness:5,material:'Explicit',meta:{densityKgM3:7850,fluidDensityKgM3:0,insulationMm:0}}]};
+const input={geometry,settings:{modulusMPa:200000,poisson:.3,accelerationMmS2:[0,0,0],thermalEnabled:false,contacts:[],nodeOverrides:{B:{loads:{x:1000}}}},laws:[{id:'L',nodeId:'B',direction:'DOUBLE_ACTING',sourceCosines:[1,0,0],k1NPerMm:1000,k2NPerMm:100,fyN:500}]};
+test('isolated monotonic W reference checks canonical SHA, actual solver and rejected-physical withholding',async()=>{
+ const ref={schema:'cii14-W-monotonic-source-reference/v1',scope:'ACTUAL_SOURCE_W_BILINEAR_MONOTONIC_REFERENCE',engineeringQualified:false,sourceRelease:'BLOCKED',input,inputSha256:await ciiPeerInputSha(input),sourceSha256:'synthetic'};
+ const a=await runBilinearWReference(ref,createIso3dEngine());assert.equal(a.status,'REFERENCE_CALCULATED',a.reason);assert.equal(a.accepted.lawChecks.length,1);assert.equal(a.sourceRelease,'BLOCKED');
+ const b=await runBilinearWReference(ref,{runSolver(){const r=createIso3dEngine().runSolver('spatial-frame-3d',{geometry,settings:{...input.settings,contacts:[{id:'L',nodeId:'B',normal:[1,0,0],bilateral:true,gapMm:0,normalStiffnessNPerMm:1000,frictionCoefficient:0}]}});r.results.freeResidualMax=1e12;return r;}});
+ assert.equal(b.status,'REFERENCE_REJECTED');assert.equal(b.accepted,null);assert.equal(b.trials[0].freeResidualMax,1e12);assert.ok(b.trials[0].rawResultSha256);assert.ok(!Object.hasOwn(b,'result'));
+ await assert.rejects(()=>runBilinearWReference({...ref,inputSha256:'tampered'},createIso3dEngine()),/exact source-bound/i);
+});
