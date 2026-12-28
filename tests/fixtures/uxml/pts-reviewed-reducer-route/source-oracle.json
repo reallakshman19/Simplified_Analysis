@@ -629,6 +629,528 @@
           "Local-cylinder tapered pressure extension screen; conical shell stresses and junction loads not established."
         ]
       },
+      "reducerRecovery": {
+        "basis": "LOCAL_CYLINDER_SAMPLED_VM",
+        "status": "PARTIAL",
+        "peak": {
+          "positionMm": 0,
+          "side": "RIGHT",
+          "odMm": 219.1,
+          "effectiveWallMm": 8.18,
+          "result": {
+            "fibers": [
+              {
+                "surface": "INNER",
+                "fiber": -1,
+                "axialMPa": 7.074024224791789,
+                "hoopMPa": 20.65889884205047,
+                "radialMPa": -1.5999999999999996,
+                "torsionMPa": 0,
+                "vonMisesMPa": 19.432525469937637
+              },
+              {
+                "surface": "INNER",
+                "fiber": 1,
+                "axialMPa": 11.827366618551252,
+                "hoopMPa": 20.65889884205047,
+                "radialMPa": -1.5999999999999996,
+                "torsionMPa": 0,
+                "vonMisesMPa": 19.413252089543438
+              },
+              {
+                "surface": "OUTER",
+                "fiber": -1,
+                "axialMPa": 6.882239965242848,
+                "hoopMPa": 19.05889884205047,
+                "radialMPa": 0,
+                "torsionMPa": 0,
+                "vonMisesMPa": 16.7164271513508
+              },
+              {
+                "surface": "OUTER",
+                "fiber": 1,
+                "axialMPa": 12.019150878100193,
+                "hoopMPa": 19.05889884205047,
+                "radialMPa": 0,
+                "torsionMPa": 0,
+                "vonMisesMPa": 16.692208725899512
+              }
+            ],
+            "governing": {
+              "surface": "INNER",
+              "fiber": -1,
+              "axialMPa": 7.074024224791789,
+              "hoopMPa": 20.65889884205047,
+              "radialMPa": -1.5999999999999996,
+              "torsionMPa": 0,
+              "vonMisesMPa": 19.432525469937637
+            },
+            "basis": "CIRCULAR_CYLINDER_PLUS_FRAME_AXIAL_BENDING_TORSION"
+          }
+        },
+        "count": 65,
+        "membrane": null,
+        "warnings": [
+          "Local cylinder screen. Junction, eccentricity and shell bending remain unassessed."
+        ]
+      },
+      "reducerStations": [
+        {
+          "positionMm": 0,
+          "side": "RIGHT",
+          "axialN": -426.8679581911965,
+          "bendingResultantNmm": 707748.3359313069,
+          "torsionNmm": 0
+        },
+        {
+          "positionMm": 2.375,
+          "side": "INTERIOR",
+          "axialN": -426.8679581911965,
+          "bendingResultantNmm": 704743.7704693985,
+          "torsionNmm": 0
+        },
+        {
+          "positionMm": 4.75,
+          "side": "INTERIOR",
+          "axialN": -426.8679581911965,
+          "bendingResultantNmm": 701743.0707468711,
+          "torsionNmm": 0
+        },
+        {
+          "positionMm": 7.125,
+          "side": "INTERIOR",
+          "axialN": -426.8679581911965,
+          "bendingResultantNmm": 698746.2123223104,
+          "torsionNmm": 0
+        },
+        {
+          "positionMm": 9.5,
+          "side": "INTERIOR",
+          "axialN": -426.8679581911965,
+          "bendingResultantNmm": 695753.1708299288,
+          "torsionNmm": 0
+        },
+        {
+          "positionMm": 11.875,
+          "side": "INTERIOR",
+          "axialN": -426.8679581911965,
+          "bendingResultantNmm": 692763.9219795654,
+          "torsionNmm": 0
+        },
+        {
+          "positionMm": 14.25,
+          "side": "INTERIOR",
+          "axialN": -426.8679581911965,
+          "bendingResultantNmm": 689778.4415566861,
+          "torsionNmm": 0
+        },
+        {
+          "positionMm": 16.625,
+          "side": "INTERIOR",
+          "axialN": -426.8679581911965,
+          "bendingResultantNmm": 686796.7054223834,
+          "torsionNmm": 0
+        },
+        {
+          "positionMm": 19,
+          "side": "INTERIOR",
+          "axialN": -426.8679581911965,
+          "bendingResultantNmm": 683818.6895133766,
+          "torsionNmm": 0
+        },
+        {
+          "positionMm": 21.375,
+          "side": "INTERIOR",
+          "axialN": -426.8679581911965,
+          "bendingResultantNmm": 680844.3698420117,
+          "torsionNmm": 0
+        },
+        {
+          "positionMm": 23.75,
+          "side": "INTERIOR",
+          "axialN": -426.8679581911965,
+          "bendingResultantNmm": 677873.7224962616,
+          "torsionNmm": 0
+        },
+        {
+          "positionMm": 26.125,
+          "side": "INTERIOR",
+          "axialN": -426.8679581911965,
+          "bendingResultantNmm": 674906.7236397257,
+          "torsionNmm": 0
+        },
+        {
+          "positionMm": 28.5,
+          "side": "INTERIOR",
+          "axialN": -426.8679581911965,
+          "bendingResultantNmm": 671943.3495116301,
+          "torsionNmm": 0
+        },
+        {
+          "positionMm": 30.875,
+          "side": "INTERIOR",
+          "axialN": -426.8679581911965,
+          "bendingResultantNmm": 668983.5764268278,
+          "torsionNmm": 0
+        },
+        {
+          "positionMm": 33.25,
+          "side": "INTERIOR",
+          "axialN": -426.8679581911965,
+          "bendingResultantNmm": 666027.3807757985,
+          "torsionNmm": 0
+        },
+        {
+          "positionMm": 35.625,
+          "side": "INTERIOR",
+          "axialN": -426.8679581911965,
+          "bendingResultantNmm": 663074.7390246483,
+          "torsionNmm": 0
+        },
+        {
+          "positionMm": 38,
+          "side": "INTERIOR",
+          "axialN": -426.8679581911965,
+          "bendingResultantNmm": 660125.6277151105,
+          "torsionNmm": 0
+        },
+        {
+          "positionMm": 40.375,
+          "side": "INTERIOR",
+          "axialN": -426.8679581911965,
+          "bendingResultantNmm": 657180.023464545,
+          "torsionNmm": 0
+        },
+        {
+          "positionMm": 42.75,
+          "side": "INTERIOR",
+          "axialN": -426.8679581911965,
+          "bendingResultantNmm": 654237.9029659382,
+          "torsionNmm": 0
+        },
+        {
+          "positionMm": 45.125,
+          "side": "INTERIOR",
+          "axialN": -426.8679581911965,
+          "bendingResultantNmm": 651299.2429879033,
+          "torsionNmm": 0
+        },
+        {
+          "positionMm": 47.5,
+          "side": "INTERIOR",
+          "axialN": -426.8679581911965,
+          "bendingResultantNmm": 648364.0203746804,
+          "torsionNmm": 0
+        },
+        {
+          "positionMm": 49.875,
+          "side": "INTERIOR",
+          "axialN": -426.8679581911965,
+          "bendingResultantNmm": 645432.2120461361,
+          "torsionNmm": 0
+        },
+        {
+          "positionMm": 52.25,
+          "side": "INTERIOR",
+          "axialN": -426.8679581911965,
+          "bendingResultantNmm": 642503.794997764,
+          "torsionNmm": 0
+        },
+        {
+          "positionMm": 54.625,
+          "side": "INTERIOR",
+          "axialN": -426.8679581911965,
+          "bendingResultantNmm": 639578.7463006842,
+          "torsionNmm": 0
+        },
+        {
+          "positionMm": 57,
+          "side": "INTERIOR",
+          "axialN": -426.8679581911965,
+          "bendingResultantNmm": 636657.0431016434,
+          "torsionNmm": 0
+        },
+        {
+          "positionMm": 59.375,
+          "side": "INTERIOR",
+          "axialN": -426.8679581911965,
+          "bendingResultantNmm": 633738.6626230153,
+          "torsionNmm": 0
+        },
+        {
+          "positionMm": 61.75,
+          "side": "INTERIOR",
+          "axialN": -426.8679581911965,
+          "bendingResultantNmm": 630823.5821628005,
+          "torsionNmm": 0
+        },
+        {
+          "positionMm": 64.125,
+          "side": "INTERIOR",
+          "axialN": -426.8679581911965,
+          "bendingResultantNmm": 627911.7790946256,
+          "torsionNmm": 0
+        },
+        {
+          "positionMm": 66.5,
+          "side": "INTERIOR",
+          "axialN": -426.8679581911965,
+          "bendingResultantNmm": 625003.2308677447,
+          "torsionNmm": 0
+        },
+        {
+          "positionMm": 68.875,
+          "side": "INTERIOR",
+          "axialN": -426.8679581911965,
+          "bendingResultantNmm": 622097.9150070382,
+          "torsionNmm": 0
+        },
+        {
+          "positionMm": 71.25,
+          "side": "INTERIOR",
+          "axialN": -426.8679581911965,
+          "bendingResultantNmm": 619195.8091130132,
+          "torsionNmm": 0
+        },
+        {
+          "positionMm": 73.625,
+          "side": "INTERIOR",
+          "axialN": -426.8679581911965,
+          "bendingResultantNmm": 616296.8908618039,
+          "torsionNmm": 0
+        },
+        {
+          "positionMm": 76,
+          "side": "INTERIOR",
+          "axialN": -426.8679581911965,
+          "bendingResultantNmm": 613401.1380051707,
+          "torsionNmm": 0
+        },
+        {
+          "positionMm": 78.375,
+          "side": "INTERIOR",
+          "axialN": -426.8679581911965,
+          "bendingResultantNmm": 610508.5283705012,
+          "torsionNmm": 0
+        },
+        {
+          "positionMm": 80.75,
+          "side": "INTERIOR",
+          "axialN": -426.8679581911965,
+          "bendingResultantNmm": 607619.0398608095,
+          "torsionNmm": 0
+        },
+        {
+          "positionMm": 83.125,
+          "side": "INTERIOR",
+          "axialN": -426.8679581911965,
+          "bendingResultantNmm": 604732.6504547362,
+          "torsionNmm": 0
+        },
+        {
+          "positionMm": 85.5,
+          "side": "INTERIOR",
+          "axialN": -426.8679581911965,
+          "bendingResultantNmm": 601849.3382065492,
+          "torsionNmm": 0
+        },
+        {
+          "positionMm": 87.875,
+          "side": "INTERIOR",
+          "axialN": -426.8679581911965,
+          "bendingResultantNmm": 598969.0812461426,
+          "torsionNmm": 0
+        },
+        {
+          "positionMm": 90.25,
+          "side": "INTERIOR",
+          "axialN": -426.8679581911965,
+          "bendingResultantNmm": 596091.8577790374,
+          "torsionNmm": 0
+        },
+        {
+          "positionMm": 92.625,
+          "side": "INTERIOR",
+          "axialN": -426.8679581911965,
+          "bendingResultantNmm": 593217.6460863815,
+          "torsionNmm": 0
+        },
+        {
+          "positionMm": 95,
+          "side": "INTERIOR",
+          "axialN": -426.8679581911965,
+          "bendingResultantNmm": 590346.4245249492,
+          "torsionNmm": 0
+        },
+        {
+          "positionMm": 97.375,
+          "side": "INTERIOR",
+          "axialN": -426.8679581911965,
+          "bendingResultantNmm": 587478.1715271417,
+          "torsionNmm": 0
+        },
+        {
+          "positionMm": 99.75,
+          "side": "INTERIOR",
+          "axialN": -426.8679581911965,
+          "bendingResultantNmm": 584612.8656009871,
+          "torsionNmm": 0
+        },
+        {
+          "positionMm": 102.125,
+          "side": "INTERIOR",
+          "axialN": -426.8679581911965,
+          "bendingResultantNmm": 581750.4853301398,
+          "torsionNmm": 0
+        },
+        {
+          "positionMm": 104.5,
+          "side": "INTERIOR",
+          "axialN": -426.8679581911965,
+          "bendingResultantNmm": 578891.0093738812,
+          "torsionNmm": 0
+        },
+        {
+          "positionMm": 106.875,
+          "side": "INTERIOR",
+          "axialN": -426.8679581911965,
+          "bendingResultantNmm": 576034.4164671195,
+          "torsionNmm": 0
+        },
+        {
+          "positionMm": 109.25,
+          "side": "INTERIOR",
+          "axialN": -426.8679581911965,
+          "bendingResultantNmm": 573180.6854203893,
+          "torsionNmm": 0
+        },
+        {
+          "positionMm": 111.625,
+          "side": "INTERIOR",
+          "axialN": -426.8679581911965,
+          "bendingResultantNmm": 570329.7951198524,
+          "torsionNmm": 0
+        },
+        {
+          "positionMm": 114,
+          "side": "INTERIOR",
+          "axialN": -426.8679581911965,
+          "bendingResultantNmm": 567481.7245272968,
+          "torsionNmm": 0
+        },
+        {
+          "positionMm": 116.375,
+          "side": "INTERIOR",
+          "axialN": -426.8679581911965,
+          "bendingResultantNmm": 564636.4526801377,
+          "torsionNmm": 0
+        },
+        {
+          "positionMm": 118.75,
+          "side": "INTERIOR",
+          "axialN": -426.8679581911965,
+          "bendingResultantNmm": 561793.9586914167,
+          "torsionNmm": 0
+        },
+        {
+          "positionMm": 121.125,
+          "side": "INTERIOR",
+          "axialN": -426.8679581911965,
+          "bendingResultantNmm": 558954.2217498021,
+          "torsionNmm": 0
+        },
+        {
+          "positionMm": 123.5,
+          "side": "INTERIOR",
+          "axialN": -426.8679581911965,
+          "bendingResultantNmm": 556117.2211195893,
+          "torsionNmm": 0
+        },
+        {
+          "positionMm": 125.875,
+          "side": "INTERIOR",
+          "axialN": -426.8679581911965,
+          "bendingResultantNmm": 553282.9361406999,
+          "torsionNmm": 0
+        },
+        {
+          "positionMm": 128.25,
+          "side": "INTERIOR",
+          "axialN": -426.8679581911965,
+          "bendingResultantNmm": 550451.3462286827,
+          "torsionNmm": 0
+        },
+        {
+          "positionMm": 130.625,
+          "side": "INTERIOR",
+          "axialN": -426.8679581911965,
+          "bendingResultantNmm": 547622.430874713,
+          "torsionNmm": 0
+        },
+        {
+          "positionMm": 133,
+          "side": "INTERIOR",
+          "axialN": -426.8679581911965,
+          "bendingResultantNmm": 544796.1696455927,
+          "torsionNmm": 0
+        },
+        {
+          "positionMm": 135.375,
+          "side": "INTERIOR",
+          "axialN": -426.8679581911965,
+          "bendingResultantNmm": 541972.5421837508,
+          "torsionNmm": 0
+        },
+        {
+          "positionMm": 137.75,
+          "side": "INTERIOR",
+          "axialN": -426.8679581911965,
+          "bendingResultantNmm": 539151.5282072425,
+          "torsionNmm": 0
+        },
+        {
+          "positionMm": 140.125,
+          "side": "INTERIOR",
+          "axialN": -426.8679581911965,
+          "bendingResultantNmm": 536333.1075097503,
+          "torsionNmm": 0
+        },
+        {
+          "positionMm": 142.5,
+          "side": "INTERIOR",
+          "axialN": -426.8679581911965,
+          "bendingResultantNmm": 533517.259960583,
+          "torsionNmm": 0
+        },
+        {
+          "positionMm": 144.875,
+          "side": "INTERIOR",
+          "axialN": -426.8679581911965,
+          "bendingResultantNmm": 530703.9655046762,
+          "torsionNmm": 0
+        },
+        {
+          "positionMm": 147.25,
+          "side": "INTERIOR",
+          "axialN": -426.8679581911965,
+          "bendingResultantNmm": 527893.2041625924,
+          "torsionNmm": 0
+        },
+        {
+          "positionMm": 149.625,
+          "side": "INTERIOR",
+          "axialN": -426.8679581911965,
+          "bendingResultantNmm": 525084.9560305207,
+          "torsionNmm": 0
+        },
+        {
+          "positionMm": 152,
+          "side": "LEFT",
+          "axialN": -426.8679581911965,
+          "bendingResultantNmm": 522279.201280277,
+          "torsionNmm": 0
+        }
+      ],
       "warnings": [
         "S2: tapered stiffness and nonuniform loading integrated using force-based section flexibility; local beam section stress (not shell stress).",
         "S2: Local-cylinder tapered pressure extension screen; conical shell stresses and junction loads not established."
@@ -1260,6 +1782,528 @@
           "Local-cylinder tapered pressure extension screen; conical shell stresses and junction loads not established."
         ]
       },
+      "reducerRecovery": {
+        "basis": "LOCAL_CYLINDER_SAMPLED_VM",
+        "status": "PARTIAL",
+        "peak": {
+          "positionMm": 0,
+          "side": "RIGHT",
+          "odMm": 219.1,
+          "effectiveWallMm": 8.18,
+          "result": {
+            "fibers": [
+              {
+                "surface": "INNER",
+                "fiber": -1,
+                "axialMPa": 6.933984073663789,
+                "hoopMPa": 20.65889884205047,
+                "radialMPa": -1.5999999999999996,
+                "torsionMPa": 0,
+                "vonMisesMPa": 19.450716532169988
+              },
+              {
+                "surface": "INNER",
+                "fiber": 1,
+                "axialMPa": 11.621615250262064,
+                "hoopMPa": 20.65889884205047,
+                "radialMPa": -1.5999999999999996,
+                "torsionMPa": 0,
+                "vonMisesMPa": 19.38997398405947
+              },
+              {
+                "surface": "OUTER",
+                "fiber": -1,
+                "axialMPa": 6.744851080546625,
+                "hoopMPa": 19.05889884205047,
+                "radialMPa": 0,
+                "torsionMPa": 0,
+                "vonMisesMPa": 16.738733725148712
+              },
+              {
+                "surface": "OUTER",
+                "fiber": 1,
+                "axialMPa": 11.81074824337923,
+                "hoopMPa": 19.05889884205047,
+                "radialMPa": 0,
+                "torsionMPa": 0,
+                "vonMisesMPa": 16.662399080579853
+              }
+            ],
+            "governing": {
+              "surface": "INNER",
+              "fiber": -1,
+              "axialMPa": 6.933984073663789,
+              "hoopMPa": 20.65889884205047,
+              "radialMPa": -1.5999999999999996,
+              "torsionMPa": 0,
+              "vonMisesMPa": 19.450716532169988
+            },
+            "basis": "CIRCULAR_CYLINDER_PLUS_FRAME_AXIAL_BENDING_TORSION"
+          }
+        },
+        "count": 65,
+        "membrane": null,
+        "warnings": [
+          "Local cylinder screen. Junction, eccentricity and shell bending remain unassessed."
+        ]
+      },
+      "reducerStations": [
+        {
+          "positionMm": 0,
+          "side": "RIGHT",
+          "axialN": -1364.0096974347252,
+          "bendingResultantNmm": 697964.272267198,
+          "torsionNmm": 0
+        },
+        {
+          "positionMm": 2.375,
+          "side": "INTERIOR",
+          "axialN": -1364.0096974347252,
+          "bendingResultantNmm": 700968.8377296054,
+          "torsionNmm": 0
+        },
+        {
+          "positionMm": 4.75,
+          "side": "INTERIOR",
+          "axialN": -1364.0096974347252,
+          "bendingResultantNmm": 703969.5374526319,
+          "torsionNmm": 0
+        },
+        {
+          "positionMm": 7.125,
+          "side": "INTERIOR",
+          "axialN": -1364.0096974347252,
+          "bendingResultantNmm": 706966.3958776917,
+          "torsionNmm": 0
+        },
+        {
+          "positionMm": 9.5,
+          "side": "INTERIOR",
+          "axialN": -1364.0096974347252,
+          "bendingResultantNmm": 709959.4373705724,
+          "torsionNmm": 0
+        },
+        {
+          "positionMm": 11.875,
+          "side": "INTERIOR",
+          "axialN": -1364.0096974347252,
+          "bendingResultantNmm": 712948.6862214349,
+          "torsionNmm": 0
+        },
+        {
+          "positionMm": 14.25,
+          "side": "INTERIOR",
+          "axialN": -1364.0096974347252,
+          "bendingResultantNmm": 715934.1666448133,
+          "torsionNmm": 0
+        },
+        {
+          "positionMm": 16.625,
+          "side": "INTERIOR",
+          "axialN": -1364.0096974347252,
+          "bendingResultantNmm": 718915.902779615,
+          "torsionNmm": 0
+        },
+        {
+          "positionMm": 19,
+          "side": "INTERIOR",
+          "axialN": -1364.0096974347252,
+          "bendingResultantNmm": 721893.9186891208,
+          "torsionNmm": 0
+        },
+        {
+          "positionMm": 21.375,
+          "side": "INTERIOR",
+          "axialN": -1364.0096974347252,
+          "bendingResultantNmm": 724868.2383609847,
+          "torsionNmm": 0
+        },
+        {
+          "positionMm": 23.75,
+          "side": "INTERIOR",
+          "axialN": -1364.0096974347252,
+          "bendingResultantNmm": 727838.8857072338,
+          "torsionNmm": 0
+        },
+        {
+          "positionMm": 26.125,
+          "side": "INTERIOR",
+          "axialN": -1364.0096974347252,
+          "bendingResultantNmm": 730805.8845642689,
+          "torsionNmm": 0
+        },
+        {
+          "positionMm": 28.5,
+          "side": "INTERIOR",
+          "axialN": -1364.0096974347252,
+          "bendingResultantNmm": 733769.2586928635,
+          "torsionNmm": 0
+        },
+        {
+          "positionMm": 30.875,
+          "side": "INTERIOR",
+          "axialN": -1364.0096974347252,
+          "bendingResultantNmm": 736729.0317781649,
+          "torsionNmm": 0
+        },
+        {
+          "positionMm": 33.25,
+          "side": "INTERIOR",
+          "axialN": -1364.0096974347252,
+          "bendingResultantNmm": 739685.2274296933,
+          "torsionNmm": 0
+        },
+        {
+          "positionMm": 35.625,
+          "side": "INTERIOR",
+          "axialN": -1364.0096974347252,
+          "bendingResultantNmm": 742637.8691813424,
+          "torsionNmm": 0
+        },
+        {
+          "positionMm": 38,
+          "side": "INTERIOR",
+          "axialN": -1364.0096974347252,
+          "bendingResultantNmm": 745586.9804913793,
+          "torsionNmm": 0
+        },
+        {
+          "positionMm": 40.375,
+          "side": "INTERIOR",
+          "axialN": -1364.0096974347252,
+          "bendingResultantNmm": 748532.5847424439,
+          "torsionNmm": 0
+        },
+        {
+          "positionMm": 42.75,
+          "side": "INTERIOR",
+          "axialN": -1364.0096974347252,
+          "bendingResultantNmm": 751474.7052415498,
+          "torsionNmm": 0
+        },
+        {
+          "positionMm": 45.125,
+          "side": "INTERIOR",
+          "axialN": -1364.0096974347252,
+          "bendingResultantNmm": 754413.3652200837,
+          "torsionNmm": 0
+        },
+        {
+          "positionMm": 47.5,
+          "side": "INTERIOR",
+          "axialN": -1364.0096974347252,
+          "bendingResultantNmm": 757348.5878338057,
+          "torsionNmm": 0
+        },
+        {
+          "positionMm": 49.875,
+          "side": "INTERIOR",
+          "axialN": -1364.0096974347252,
+          "bendingResultantNmm": 760280.3961628489,
+          "torsionNmm": 0
+        },
+        {
+          "positionMm": 52.25,
+          "side": "INTERIOR",
+          "axialN": -1364.0096974347252,
+          "bendingResultantNmm": 763208.8132117202,
+          "torsionNmm": 0
+        },
+        {
+          "positionMm": 54.625,
+          "side": "INTERIOR",
+          "axialN": -1364.0096974347252,
+          "bendingResultantNmm": 766133.861909299,
+          "torsionNmm": 0
+        },
+        {
+          "positionMm": 57,
+          "side": "INTERIOR",
+          "axialN": -1364.0096974347252,
+          "bendingResultantNmm": 769055.5651088388,
+          "torsionNmm": 0
+        },
+        {
+          "positionMm": 59.375,
+          "side": "INTERIOR",
+          "axialN": -1364.0096974347252,
+          "bendingResultantNmm": 771973.9455879659,
+          "torsionNmm": 0
+        },
+        {
+          "positionMm": 61.75,
+          "side": "INTERIOR",
+          "axialN": -1364.0096974347252,
+          "bendingResultantNmm": 774889.02604868,
+          "torsionNmm": 0
+        },
+        {
+          "positionMm": 64.125,
+          "side": "INTERIOR",
+          "axialN": -1364.0096974347252,
+          "bendingResultantNmm": 777800.8291173538,
+          "torsionNmm": 0
+        },
+        {
+          "positionMm": 66.5,
+          "side": "INTERIOR",
+          "axialN": -1364.0096974347252,
+          "bendingResultantNmm": 780709.3773447338,
+          "torsionNmm": 0
+        },
+        {
+          "positionMm": 68.875,
+          "side": "INTERIOR",
+          "axialN": -1364.0096974347252,
+          "bendingResultantNmm": 783614.6932059394,
+          "torsionNmm": 0
+        },
+        {
+          "positionMm": 71.25,
+          "side": "INTERIOR",
+          "axialN": -1364.0096974347252,
+          "bendingResultantNmm": 786516.7991004634,
+          "torsionNmm": 0
+        },
+        {
+          "positionMm": 73.625,
+          "side": "INTERIOR",
+          "axialN": -1364.0096974347252,
+          "bendingResultantNmm": 789415.7173521719,
+          "torsionNmm": 0
+        },
+        {
+          "positionMm": 76,
+          "side": "INTERIOR",
+          "axialN": -1364.0096974347252,
+          "bendingResultantNmm": 792311.470209304,
+          "torsionNmm": 0
+        },
+        {
+          "positionMm": 78.375,
+          "side": "INTERIOR",
+          "axialN": -1364.0096974347252,
+          "bendingResultantNmm": 795204.0798444726,
+          "torsionNmm": 0
+        },
+        {
+          "positionMm": 80.75,
+          "side": "INTERIOR",
+          "axialN": -1364.0096974347252,
+          "bendingResultantNmm": 798093.5683546634,
+          "torsionNmm": 0
+        },
+        {
+          "positionMm": 83.125,
+          "side": "INTERIOR",
+          "axialN": -1364.0096974347252,
+          "bendingResultantNmm": 800979.9577612357,
+          "torsionNmm": 0
+        },
+        {
+          "positionMm": 85.5,
+          "side": "INTERIOR",
+          "axialN": -1364.0096974347252,
+          "bendingResultantNmm": 803863.2700099217,
+          "torsionNmm": 0
+        },
+        {
+          "positionMm": 87.875,
+          "side": "INTERIOR",
+          "axialN": -1364.0096974347252,
+          "bendingResultantNmm": 806743.5269708275,
+          "torsionNmm": 0
+        },
+        {
+          "positionMm": 90.25,
+          "side": "INTERIOR",
+          "axialN": -1364.0096974347252,
+          "bendingResultantNmm": 809620.7504384316,
+          "torsionNmm": 0
+        },
+        {
+          "positionMm": 92.625,
+          "side": "INTERIOR",
+          "axialN": -1364.0096974347252,
+          "bendingResultantNmm": 812494.9621315866,
+          "torsionNmm": 0
+        },
+        {
+          "positionMm": 95,
+          "side": "INTERIOR",
+          "axialN": -1364.0096974347252,
+          "bendingResultantNmm": 815366.1836935179,
+          "torsionNmm": 0
+        },
+        {
+          "positionMm": 97.375,
+          "side": "INTERIOR",
+          "axialN": -1364.0096974347252,
+          "bendingResultantNmm": 818234.4366918245,
+          "torsionNmm": 0
+        },
+        {
+          "positionMm": 99.75,
+          "side": "INTERIOR",
+          "axialN": -1364.0096974347252,
+          "bendingResultantNmm": 821099.7426184783,
+          "torsionNmm": 0
+        },
+        {
+          "positionMm": 102.125,
+          "side": "INTERIOR",
+          "axialN": -1364.0096974347252,
+          "bendingResultantNmm": 823962.1228898247,
+          "torsionNmm": 0
+        },
+        {
+          "positionMm": 104.5,
+          "side": "INTERIOR",
+          "axialN": -1364.0096974347252,
+          "bendingResultantNmm": 826821.5988465822,
+          "torsionNmm": 0
+        },
+        {
+          "positionMm": 106.875,
+          "side": "INTERIOR",
+          "axialN": -1364.0096974347252,
+          "bendingResultantNmm": 829678.1917538431,
+          "torsionNmm": 0
+        },
+        {
+          "positionMm": 109.25,
+          "side": "INTERIOR",
+          "axialN": -1364.0096974347252,
+          "bendingResultantNmm": 832531.9228010722,
+          "torsionNmm": 0
+        },
+        {
+          "positionMm": 111.625,
+          "side": "INTERIOR",
+          "axialN": -1364.0096974347252,
+          "bendingResultantNmm": 835382.8131021082,
+          "torsionNmm": 0
+        },
+        {
+          "positionMm": 114,
+          "side": "INTERIOR",
+          "axialN": -1364.0096974347252,
+          "bendingResultantNmm": 838230.8836951628,
+          "torsionNmm": 0
+        },
+        {
+          "positionMm": 116.375,
+          "side": "INTERIOR",
+          "axialN": -1364.0096974347252,
+          "bendingResultantNmm": 841076.155542821,
+          "torsionNmm": 0
+        },
+        {
+          "positionMm": 118.75,
+          "side": "INTERIOR",
+          "axialN": -1364.0096974347252,
+          "bendingResultantNmm": 843918.649532041,
+          "torsionNmm": 0
+        },
+        {
+          "positionMm": 121.125,
+          "side": "INTERIOR",
+          "axialN": -1364.0096974347252,
+          "bendingResultantNmm": 846758.3864741547,
+          "torsionNmm": 0
+        },
+        {
+          "positionMm": 123.5,
+          "side": "INTERIOR",
+          "axialN": -1364.0096974347252,
+          "bendingResultantNmm": 849595.3871048667,
+          "torsionNmm": 0
+        },
+        {
+          "positionMm": 125.875,
+          "side": "INTERIOR",
+          "axialN": -1364.0096974347252,
+          "bendingResultantNmm": 852429.672084255,
+          "torsionNmm": 0
+        },
+        {
+          "positionMm": 128.25,
+          "side": "INTERIOR",
+          "axialN": -1364.0096974347252,
+          "bendingResultantNmm": 855261.2619967713,
+          "torsionNmm": 0
+        },
+        {
+          "positionMm": 130.625,
+          "side": "INTERIOR",
+          "axialN": -1364.0096974347252,
+          "bendingResultantNmm": 858090.1773512401,
+          "torsionNmm": 0
+        },
+        {
+          "positionMm": 133,
+          "side": "INTERIOR",
+          "axialN": -1364.0096974347252,
+          "bendingResultantNmm": 860916.4385808595,
+          "torsionNmm": 0
+        },
+        {
+          "positionMm": 135.375,
+          "side": "INTERIOR",
+          "axialN": -1364.0096974347252,
+          "bendingResultantNmm": 863740.0660432004,
+          "torsionNmm": 0
+        },
+        {
+          "positionMm": 137.75,
+          "side": "INTERIOR",
+          "axialN": -1364.0096974347252,
+          "bendingResultantNmm": 866561.0800202077,
+          "torsionNmm": 0
+        },
+        {
+          "positionMm": 140.125,
+          "side": "INTERIOR",
+          "axialN": -1364.0096974347252,
+          "bendingResultantNmm": 869379.5007181991,
+          "torsionNmm": 0
+        },
+        {
+          "positionMm": 142.5,
+          "side": "INTERIOR",
+          "axialN": -1364.0096974347252,
+          "bendingResultantNmm": 872195.3482678654,
+          "torsionNmm": 0
+        },
+        {
+          "positionMm": 144.875,
+          "side": "INTERIOR",
+          "axialN": -1364.0096974347252,
+          "bendingResultantNmm": 875008.6427242712,
+          "torsionNmm": 0
+        },
+        {
+          "positionMm": 147.25,
+          "side": "INTERIOR",
+          "axialN": -1364.0096974347252,
+          "bendingResultantNmm": 877819.404066854,
+          "torsionNmm": 0
+        },
+        {
+          "positionMm": 149.625,
+          "side": "INTERIOR",
+          "axialN": -1364.0096974347252,
+          "bendingResultantNmm": 880627.6521994248,
+          "torsionNmm": 0
+        },
+        {
+          "positionMm": 152,
+          "side": "LEFT",
+          "axialN": -1364.0096974347252,
+          "bendingResultantNmm": 883433.4069501676,
+          "torsionNmm": 0
+        }
+      ],
       "warnings": [
         "S2: tapered stiffness and nonuniform loading integrated using force-based section flexibility; local beam section stress (not shell stress).",
         "S2: Local-cylinder tapered pressure extension screen; conical shell stresses and junction loads not established."
@@ -1891,6 +2935,528 @@
           "Local-cylinder tapered pressure extension screen; conical shell stresses and junction loads not established."
         ]
       },
+      "reducerRecovery": {
+        "basis": "LOCAL_CYLINDER_SAMPLED_VM",
+        "status": "PARTIAL",
+        "peak": {
+          "positionMm": 0,
+          "side": "RIGHT",
+          "odMm": 219.1,
+          "effectiveWallMm": 8.18,
+          "result": {
+            "fibers": [
+              {
+                "surface": "INNER",
+                "fiber": -1,
+                "axialMPa": 10.123717692728713,
+                "hoopMPa": 30.98834826307571,
+                "radialMPa": -2.400000000000002,
+                "torsionMPa": 0,
+                "vonMisesMPa": 29.21436387653046
+              },
+              {
+                "surface": "INNER",
+                "fiber": 1,
+                "axialMPa": 17.836693525775047,
+                "hoopMPa": 30.98834826307571,
+                "radialMPa": -2.400000000000002,
+                "torsionMPa": 0,
+                "vonMisesMPa": 29.131354130230022
+              },
+              {
+                "surface": "OUTER",
+                "fiber": -1,
+                "axialMPa": 9.812520384282827,
+                "hoopMPa": 28.58834826307571,
+                "radialMPa": -1.7763568394002505e-15,
+                "torsionMPa": 0,
+                "vonMisesMPa": 25.16059344726318
+              },
+              {
+                "surface": "OUTER",
+                "fiber": 1,
+                "axialMPa": 18.147890834220934,
+                "hoopMPa": 28.58834826307571,
+                "radialMPa": -1.7763568394002505e-15,
+                "torsionMPa": 0,
+                "vonMisesMPa": 25.05636395674194
+              }
+            ],
+            "governing": {
+              "surface": "INNER",
+              "fiber": -1,
+              "axialMPa": 10.123717692728713,
+              "hoopMPa": 30.98834826307571,
+              "radialMPa": -2.400000000000002,
+              "torsionMPa": 0,
+              "vonMisesMPa": 29.21436387653046
+            },
+            "basis": "CIRCULAR_CYLINDER_PLUS_FRAME_AXIAL_BENDING_TORSION"
+          }
+        },
+        "count": 65,
+        "membrane": null,
+        "warnings": [
+          "Local cylinder screen. Junction, eccentricity and shell bending remain unassessed."
+        ]
+      },
+      "reducerStations": [
+        {
+          "positionMm": 0,
+          "side": "RIGHT",
+          "axialN": -1701.7942345070187,
+          "bendingResultantNmm": 1148422.595873528,
+          "torsionNmm": 0
+        },
+        {
+          "positionMm": 2.375,
+          "side": "INTERIOR",
+          "axialN": -1701.7942345070187,
+          "bendingResultantNmm": 1151552.9150929162,
+          "torsionNmm": 0
+        },
+        {
+          "positionMm": 4.75,
+          "side": "INTERIOR",
+          "axialN": -1701.7942345070187,
+          "bendingResultantNmm": 1154679.1913360003,
+          "torsionNmm": 0
+        },
+        {
+          "positionMm": 7.125,
+          "side": "INTERIOR",
+          "axialN": -1701.7942345070187,
+          "bendingResultantNmm": 1157801.4503760263,
+          "torsionNmm": 0
+        },
+        {
+          "positionMm": 9.5,
+          "side": "INTERIOR",
+          "axialN": -1701.7942345070187,
+          "bendingResultantNmm": 1160919.717905591,
+          "torsionNmm": 0
+        },
+        {
+          "positionMm": 11.875,
+          "side": "INTERIOR",
+          "axialN": -1701.7942345070187,
+          "bendingResultantNmm": 1164034.0195366412,
+          "torsionNmm": 0
+        },
+        {
+          "positionMm": 14.25,
+          "side": "INTERIOR",
+          "axialN": -1701.7942345070187,
+          "bendingResultantNmm": 1167144.380800475,
+          "torsionNmm": 0
+        },
+        {
+          "positionMm": 16.625,
+          "side": "INTERIOR",
+          "axialN": -1701.7942345070187,
+          "bendingResultantNmm": 1170250.8271477395,
+          "torsionNmm": 0
+        },
+        {
+          "positionMm": 19,
+          "side": "INTERIOR",
+          "axialN": -1701.7942345070187,
+          "bendingResultantNmm": 1173353.3839484337,
+          "torsionNmm": 0
+        },
+        {
+          "positionMm": 21.375,
+          "side": "INTERIOR",
+          "axialN": -1701.7942345070187,
+          "bendingResultantNmm": 1176452.0764919058,
+          "torsionNmm": 0
+        },
+        {
+          "positionMm": 23.75,
+          "side": "INTERIOR",
+          "axialN": -1701.7942345070187,
+          "bendingResultantNmm": 1179546.9299868552,
+          "torsionNmm": 0
+        },
+        {
+          "positionMm": 26.125,
+          "side": "INTERIOR",
+          "axialN": -1701.7942345070187,
+          "bendingResultantNmm": 1182637.9695613314,
+          "torsionNmm": 0
+        },
+        {
+          "positionMm": 28.5,
+          "side": "INTERIOR",
+          "axialN": -1701.7942345070187,
+          "bendingResultantNmm": 1185725.2202627342,
+          "torsionNmm": 0
+        },
+        {
+          "positionMm": 30.875,
+          "side": "INTERIOR",
+          "axialN": -1701.7942345070187,
+          "bendingResultantNmm": 1188808.7070578139,
+          "torsionNmm": 0
+        },
+        {
+          "positionMm": 33.25,
+          "side": "INTERIOR",
+          "axialN": -1701.7942345070187,
+          "bendingResultantNmm": 1191888.4548326712,
+          "torsionNmm": 0
+        },
+        {
+          "positionMm": 35.625,
+          "side": "INTERIOR",
+          "axialN": -1701.7942345070187,
+          "bendingResultantNmm": 1194964.4883927575,
+          "torsionNmm": 0
+        },
+        {
+          "positionMm": 38,
+          "side": "INTERIOR",
+          "axialN": -1701.7942345070187,
+          "bendingResultantNmm": 1198036.832462874,
+          "torsionNmm": 0
+        },
+        {
+          "positionMm": 40.375,
+          "side": "INTERIOR",
+          "axialN": -1701.7942345070187,
+          "bendingResultantNmm": 1201105.511687173,
+          "torsionNmm": 0
+        },
+        {
+          "positionMm": 42.75,
+          "side": "INTERIOR",
+          "axialN": -1701.7942345070187,
+          "bendingResultantNmm": 1204170.5506291564,
+          "torsionNmm": 0
+        },
+        {
+          "positionMm": 45.125,
+          "side": "INTERIOR",
+          "axialN": -1701.7942345070187,
+          "bendingResultantNmm": 1207231.9737716774,
+          "torsionNmm": 0
+        },
+        {
+          "positionMm": 47.5,
+          "side": "INTERIOR",
+          "axialN": -1701.7942345070187,
+          "bendingResultantNmm": 1210289.805516939,
+          "torsionNmm": 0
+        },
+        {
+          "positionMm": 49.875,
+          "side": "INTERIOR",
+          "axialN": -1701.7942345070187,
+          "bendingResultantNmm": 1213344.0701864944,
+          "torsionNmm": 0
+        },
+        {
+          "positionMm": 52.25,
+          "side": "INTERIOR",
+          "axialN": -1701.7942345070187,
+          "bendingResultantNmm": 1216394.792021248,
+          "torsionNmm": 0
+        },
+        {
+          "positionMm": 54.625,
+          "side": "INTERIOR",
+          "axialN": -1701.7942345070187,
+          "bendingResultantNmm": 1219441.995181454,
+          "torsionNmm": 0
+        },
+        {
+          "positionMm": 57,
+          "side": "INTERIOR",
+          "axialN": -1701.7942345070187,
+          "bendingResultantNmm": 1222485.7037467174,
+          "torsionNmm": 0
+        },
+        {
+          "positionMm": 59.375,
+          "side": "INTERIOR",
+          "axialN": -1701.7942345070187,
+          "bendingResultantNmm": 1225525.9417159932,
+          "torsionNmm": 0
+        },
+        {
+          "positionMm": 61.75,
+          "side": "INTERIOR",
+          "axialN": -1701.7942345070187,
+          "bendingResultantNmm": 1228562.733007587,
+          "torsionNmm": 0
+        },
+        {
+          "positionMm": 64.125,
+          "side": "INTERIOR",
+          "axialN": -1701.7942345070187,
+          "bendingResultantNmm": 1231596.1014591546,
+          "torsionNmm": 0
+        },
+        {
+          "positionMm": 66.5,
+          "side": "INTERIOR",
+          "axialN": -1701.7942345070187,
+          "bendingResultantNmm": 1234626.0708277025,
+          "torsionNmm": 0
+        },
+        {
+          "positionMm": 68.875,
+          "side": "INTERIOR",
+          "axialN": -1701.7942345070187,
+          "bendingResultantNmm": 1237652.6647895877,
+          "torsionNmm": 0
+        },
+        {
+          "positionMm": 71.25,
+          "side": "INTERIOR",
+          "axialN": -1701.7942345070187,
+          "bendingResultantNmm": 1240675.9069405175,
+          "torsionNmm": 0
+        },
+        {
+          "positionMm": 73.625,
+          "side": "INTERIOR",
+          "axialN": -1701.7942345070187,
+          "bendingResultantNmm": 1243695.820795549,
+          "torsionNmm": 0
+        },
+        {
+          "positionMm": 76,
+          "side": "INTERIOR",
+          "axialN": -1701.7942345070187,
+          "bendingResultantNmm": 1246712.4297890905,
+          "torsionNmm": 0
+        },
+        {
+          "positionMm": 78.375,
+          "side": "INTERIOR",
+          "axialN": -1701.7942345070187,
+          "bendingResultantNmm": 1249725.7572749006,
+          "torsionNmm": 0
+        },
+        {
+          "positionMm": 80.75,
+          "side": "INTERIOR",
+          "axialN": -1701.7942345070187,
+          "bendingResultantNmm": 1252735.8265260877,
+          "torsionNmm": 0
+        },
+        {
+          "positionMm": 83.125,
+          "side": "INTERIOR",
+          "axialN": -1701.7942345070187,
+          "bendingResultantNmm": 1255742.6607351115,
+          "torsionNmm": 0
+        },
+        {
+          "positionMm": 85.5,
+          "side": "INTERIOR",
+          "axialN": -1701.7942345070187,
+          "bendingResultantNmm": 1258746.2830137813,
+          "torsionNmm": 0
+        },
+        {
+          "positionMm": 87.875,
+          "side": "INTERIOR",
+          "axialN": -1701.7942345070187,
+          "bendingResultantNmm": 1261746.7163932573,
+          "torsionNmm": 0
+        },
+        {
+          "positionMm": 90.25,
+          "side": "INTERIOR",
+          "axialN": -1701.7942345070187,
+          "bendingResultantNmm": 1264743.9838240498,
+          "torsionNmm": 0
+        },
+        {
+          "positionMm": 92.625,
+          "side": "INTERIOR",
+          "axialN": -1701.7942345070187,
+          "bendingResultantNmm": 1267738.1081760197,
+          "torsionNmm": 0
+        },
+        {
+          "positionMm": 95,
+          "side": "INTERIOR",
+          "axialN": -1701.7942345070187,
+          "bendingResultantNmm": 1270729.1122383783,
+          "torsionNmm": 0
+        },
+        {
+          "positionMm": 97.375,
+          "side": "INTERIOR",
+          "axialN": -1701.7942345070187,
+          "bendingResultantNmm": 1273717.0187196874,
+          "torsionNmm": 0
+        },
+        {
+          "positionMm": 99.75,
+          "side": "INTERIOR",
+          "axialN": -1701.7942345070187,
+          "bendingResultantNmm": 1276701.8502478588,
+          "torsionNmm": 0
+        },
+        {
+          "positionMm": 102.125,
+          "side": "INTERIOR",
+          "axialN": -1701.7942345070187,
+          "bendingResultantNmm": 1279683.629370155,
+          "torsionNmm": 0
+        },
+        {
+          "positionMm": 104.5,
+          "side": "INTERIOR",
+          "axialN": -1701.7942345070187,
+          "bendingResultantNmm": 1282662.378553189,
+          "torsionNmm": 0
+        },
+        {
+          "positionMm": 106.875,
+          "side": "INTERIOR",
+          "axialN": -1701.7942345070187,
+          "bendingResultantNmm": 1285638.120182924,
+          "torsionNmm": 0
+        },
+        {
+          "positionMm": 109.25,
+          "side": "INTERIOR",
+          "axialN": -1701.7942345070187,
+          "bendingResultantNmm": 1288610.8765646738,
+          "torsionNmm": 0
+        },
+        {
+          "positionMm": 111.625,
+          "side": "INTERIOR",
+          "axialN": -1701.7942345070187,
+          "bendingResultantNmm": 1291580.6699231025,
+          "torsionNmm": 0
+        },
+        {
+          "positionMm": 114,
+          "side": "INTERIOR",
+          "axialN": -1701.7942345070187,
+          "bendingResultantNmm": 1294547.5224022244,
+          "torsionNmm": 0
+        },
+        {
+          "positionMm": 116.375,
+          "side": "INTERIOR",
+          "axialN": -1701.7942345070187,
+          "bendingResultantNmm": 1297511.4560654042,
+          "torsionNmm": 0
+        },
+        {
+          "positionMm": 118.75,
+          "side": "INTERIOR",
+          "axialN": -1701.7942345070187,
+          "bendingResultantNmm": 1300472.4928953578,
+          "torsionNmm": 0
+        },
+        {
+          "positionMm": 121.125,
+          "side": "INTERIOR",
+          "axialN": -1701.7942345070187,
+          "bendingResultantNmm": 1303430.6547941505,
+          "torsionNmm": 0
+        },
+        {
+          "positionMm": 123.5,
+          "side": "INTERIOR",
+          "axialN": -1701.7942345070187,
+          "bendingResultantNmm": 1306385.9635831986,
+          "torsionNmm": 0
+        },
+        {
+          "positionMm": 125.875,
+          "side": "INTERIOR",
+          "axialN": -1701.7942345070187,
+          "bendingResultantNmm": 1309338.4410032686,
+          "torsionNmm": 0
+        },
+        {
+          "positionMm": 128.25,
+          "side": "INTERIOR",
+          "axialN": -1701.7942345070187,
+          "bendingResultantNmm": 1312288.1087144772,
+          "torsionNmm": 0
+        },
+        {
+          "positionMm": 130.625,
+          "side": "INTERIOR",
+          "axialN": -1701.7942345070187,
+          "bendingResultantNmm": 1315234.9882962918,
+          "torsionNmm": 0
+        },
+        {
+          "positionMm": 133,
+          "side": "INTERIOR",
+          "axialN": -1701.7942345070187,
+          "bendingResultantNmm": 1318179.1012475304,
+          "torsionNmm": 0
+        },
+        {
+          "positionMm": 135.375,
+          "side": "INTERIOR",
+          "axialN": -1701.7942345070187,
+          "bendingResultantNmm": 1321120.4689863608,
+          "torsionNmm": 0
+        },
+        {
+          "positionMm": 137.75,
+          "side": "INTERIOR",
+          "axialN": -1701.7942345070187,
+          "bendingResultantNmm": 1324059.112850302,
+          "torsionNmm": 0
+        },
+        {
+          "positionMm": 140.125,
+          "side": "INTERIOR",
+          "axialN": -1701.7942345070187,
+          "bendingResultantNmm": 1326995.0540962222,
+          "torsionNmm": 0
+        },
+        {
+          "positionMm": 142.5,
+          "side": "INTERIOR",
+          "axialN": -1701.7942345070187,
+          "bendingResultantNmm": 1329928.3139003413,
+          "torsionNmm": 0
+        },
+        {
+          "positionMm": 144.875,
+          "side": "INTERIOR",
+          "axialN": -1701.7942345070187,
+          "bendingResultantNmm": 1332858.913358229,
+          "torsionNmm": 0
+        },
+        {
+          "positionMm": 147.25,
+          "side": "INTERIOR",
+          "axialN": -1701.7942345070187,
+          "bendingResultantNmm": 1335786.8734848055,
+          "torsionNmm": 0
+        },
+        {
+          "positionMm": 149.625,
+          "side": "INTERIOR",
+          "axialN": -1701.7942345070187,
+          "bendingResultantNmm": 1338712.215214341,
+          "torsionNmm": 0
+        },
+        {
+          "positionMm": 152,
+          "side": "LEFT",
+          "axialN": -1701.7942345070187,
+          "bendingResultantNmm": 1341634.9594004569,
+          "torsionNmm": 0
+        }
+      ],
       "warnings": [
         "S2: tapered stiffness and nonuniform loading integrated using force-based section flexibility; local beam section stress (not shell stress).",
         "S2: Local-cylinder tapered pressure extension screen; conical shell stresses and junction loads not established."
@@ -2522,6 +4088,528 @@
           "Local-cylinder tapered pressure extension screen; conical shell stresses and junction loads not established."
         ]
       },
+      "reducerRecovery": {
+        "basis": "LOCAL_CYLINDER_SAMPLED_VM",
+        "status": "PARTIAL",
+        "peak": {
+          "positionMm": 0,
+          "side": "RIGHT",
+          "odMm": 219.1,
+          "effectiveWallMm": 8.18,
+          "result": {
+            "fibers": [
+              {
+                "surface": "INNER",
+                "fiber": -1,
+                "axialMPa": 11.760978343864888,
+                "hoopMPa": 30.98834826307571,
+                "radialMPa": -2.400000000000002,
+                "torsionMPa": 0,
+                "vonMisesMPa": 29.02590964467793
+              },
+              {
+                "surface": "INNER",
+                "fiber": 1,
+                "axialMPa": 16.66142050091875,
+                "hoopMPa": 30.98834826307571,
+                "radialMPa": -2.400000000000002,
+                "torsionMPa": 0,
+                "vonMisesMPa": 29.01189764864874
+              },
+              {
+                "surface": "OUTER",
+                "fiber": -1,
+                "axialMPa": 11.56325901445431,
+                "hoopMPa": 28.58834826307571,
+                "radialMPa": -1.7763568394002505e-15,
+                "torsionMPa": 0,
+                "vonMisesMPa": 24.908394964045623
+              },
+              {
+                "surface": "OUTER",
+                "fiber": 1,
+                "axialMPa": 16.85913983032933,
+                "hoopMPa": 28.58834826307571,
+                "radialMPa": -1.7763568394002505e-15,
+                "torsionMPa": 0,
+                "vonMisesMPa": 24.89074710297292
+              }
+            ],
+            "governing": {
+              "surface": "INNER",
+              "fiber": -1,
+              "axialMPa": 11.760978343864888,
+              "hoopMPa": 30.98834826307571,
+              "radialMPa": -2.400000000000002,
+              "torsionMPa": 0,
+              "vonMisesMPa": 29.02590964467793
+            },
+            "basis": "CIRCULAR_CYLINDER_PLUS_FRAME_AXIAL_BENDING_TORSION"
+          }
+        },
+        "count": 65,
+        "membrane": null,
+        "warnings": [
+          "Local cylinder screen. Junction, eccentricity and shell bending remain unassessed."
+        ]
+      },
+      "reducerStations": [
+        {
+          "positionMm": 0,
+          "side": "RIGHT",
+          "axialN": -449.7453458280215,
+          "bendingResultantNmm": 729650.7372445773,
+          "torsionNmm": 0
+        },
+        {
+          "positionMm": 2.375,
+          "side": "INTERIOR",
+          "axialN": -449.7453458280215,
+          "bendingResultantNmm": 726520.4180250373,
+          "torsionNmm": 0
+        },
+        {
+          "positionMm": 4.75,
+          "side": "INTERIOR",
+          "axialN": -449.7453458280215,
+          "bendingResultantNmm": 723394.1417818016,
+          "torsionNmm": 0
+        },
+        {
+          "positionMm": 7.125,
+          "side": "INTERIOR",
+          "axialN": -449.7453458280215,
+          "bendingResultantNmm": 720271.8827416239,
+          "torsionNmm": 0
+        },
+        {
+          "positionMm": 9.5,
+          "side": "INTERIOR",
+          "axialN": -449.7453458280215,
+          "bendingResultantNmm": 717153.6152119077,
+          "torsionNmm": 0
+        },
+        {
+          "positionMm": 11.875,
+          "side": "INTERIOR",
+          "axialN": -449.7453458280215,
+          "bendingResultantNmm": 714039.3135807057,
+          "torsionNmm": 0
+        },
+        {
+          "positionMm": 14.25,
+          "side": "INTERIOR",
+          "axialN": -449.7453458280215,
+          "bendingResultantNmm": 710928.9523167204,
+          "torsionNmm": 0
+        },
+        {
+          "positionMm": 16.625,
+          "side": "INTERIOR",
+          "axialN": -449.7453458280215,
+          "bendingResultantNmm": 707822.505969304,
+          "torsionNmm": 0
+        },
+        {
+          "positionMm": 19,
+          "side": "INTERIOR",
+          "axialN": -449.7453458280215,
+          "bendingResultantNmm": 704719.9491684583,
+          "torsionNmm": 0
+        },
+        {
+          "positionMm": 21.375,
+          "side": "INTERIOR",
+          "axialN": -449.7453458280215,
+          "bendingResultantNmm": 701621.2566248345,
+          "torsionNmm": 0
+        },
+        {
+          "positionMm": 23.75,
+          "side": "INTERIOR",
+          "axialN": -449.7453458280215,
+          "bendingResultantNmm": 698526.4031297334,
+          "torsionNmm": 0
+        },
+        {
+          "positionMm": 26.125,
+          "side": "INTERIOR",
+          "axialN": -449.7453458280215,
+          "bendingResultantNmm": 695435.3635551056,
+          "torsionNmm": 0
+        },
+        {
+          "positionMm": 28.5,
+          "side": "INTERIOR",
+          "axialN": -449.7453458280215,
+          "bendingResultantNmm": 692348.1128535512,
+          "torsionNmm": 0
+        },
+        {
+          "positionMm": 30.875,
+          "side": "INTERIOR",
+          "axialN": -449.7453458280215,
+          "bendingResultantNmm": 689264.6260583198,
+          "torsionNmm": 0
+        },
+        {
+          "positionMm": 33.25,
+          "side": "INTERIOR",
+          "axialN": -449.7453458280215,
+          "bendingResultantNmm": 686184.8782833108,
+          "torsionNmm": 0
+        },
+        {
+          "positionMm": 35.625,
+          "side": "INTERIOR",
+          "axialN": -449.7453458280215,
+          "bendingResultantNmm": 683108.8447230728,
+          "torsionNmm": 0
+        },
+        {
+          "positionMm": 38,
+          "side": "INTERIOR",
+          "axialN": -449.7453458280215,
+          "bendingResultantNmm": 680036.5006528046,
+          "torsionNmm": 0
+        },
+        {
+          "positionMm": 40.375,
+          "side": "INTERIOR",
+          "axialN": -449.7453458280215,
+          "bendingResultantNmm": 676967.8214283541,
+          "torsionNmm": 0
+        },
+        {
+          "positionMm": 42.75,
+          "side": "INTERIOR",
+          "axialN": -449.7453458280215,
+          "bendingResultantNmm": 673902.7824862188,
+          "torsionNmm": 0
+        },
+        {
+          "positionMm": 45.125,
+          "side": "INTERIOR",
+          "axialN": -449.7453458280215,
+          "bendingResultantNmm": 670841.3593435463,
+          "torsionNmm": 0
+        },
+        {
+          "positionMm": 47.5,
+          "side": "INTERIOR",
+          "axialN": -449.7453458280215,
+          "bendingResultantNmm": 667783.5275981332,
+          "torsionNmm": 0
+        },
+        {
+          "positionMm": 49.875,
+          "side": "INTERIOR",
+          "axialN": -449.7453458280215,
+          "bendingResultantNmm": 664729.2629284259,
+          "torsionNmm": 0
+        },
+        {
+          "positionMm": 52.25,
+          "side": "INTERIOR",
+          "axialN": -449.7453458280215,
+          "bendingResultantNmm": 661678.5410935206,
+          "torsionNmm": 0
+        },
+        {
+          "positionMm": 54.625,
+          "side": "INTERIOR",
+          "axialN": -449.7453458280215,
+          "bendingResultantNmm": 658631.3379331629,
+          "torsionNmm": 0
+        },
+        {
+          "positionMm": 57,
+          "side": "INTERIOR",
+          "axialN": -449.7453458280215,
+          "bendingResultantNmm": 655587.6293677479,
+          "torsionNmm": 0
+        },
+        {
+          "positionMm": 59.375,
+          "side": "INTERIOR",
+          "axialN": -449.7453458280215,
+          "bendingResultantNmm": 652547.3913983206,
+          "torsionNmm": 0
+        },
+        {
+          "positionMm": 61.75,
+          "side": "INTERIOR",
+          "axialN": -449.7453458280215,
+          "bendingResultantNmm": 649510.6001065752,
+          "torsionNmm": 0
+        },
+        {
+          "positionMm": 64.125,
+          "side": "INTERIOR",
+          "axialN": -449.7453458280215,
+          "bendingResultantNmm": 646477.2316548559,
+          "torsionNmm": 0
+        },
+        {
+          "positionMm": 66.5,
+          "side": "INTERIOR",
+          "axialN": -449.7453458280215,
+          "bendingResultantNmm": 643447.2622861562,
+          "torsionNmm": 0
+        },
+        {
+          "positionMm": 68.875,
+          "side": "INTERIOR",
+          "axialN": -449.7453458280215,
+          "bendingResultantNmm": 640420.6683241193,
+          "torsionNmm": 0
+        },
+        {
+          "positionMm": 71.25,
+          "side": "INTERIOR",
+          "axialN": -449.7453458280215,
+          "bendingResultantNmm": 637397.4261730381,
+          "torsionNmm": 0
+        },
+        {
+          "positionMm": 73.625,
+          "side": "INTERIOR",
+          "axialN": -449.7453458280215,
+          "bendingResultantNmm": 634377.5123178549,
+          "torsionNmm": 0
+        },
+        {
+          "positionMm": 76,
+          "side": "INTERIOR",
+          "axialN": -449.7453458280215,
+          "bendingResultantNmm": 631360.9033241617,
+          "torsionNmm": 0
+        },
+        {
+          "positionMm": 78.375,
+          "side": "INTERIOR",
+          "axialN": -449.7453458280215,
+          "bendingResultantNmm": 628347.5758381999,
+          "torsionNmm": 0
+        },
+        {
+          "positionMm": 80.75,
+          "side": "INTERIOR",
+          "axialN": -449.7453458280215,
+          "bendingResultantNmm": 625337.5065868611,
+          "torsionNmm": 0
+        },
+        {
+          "positionMm": 83.125,
+          "side": "INTERIOR",
+          "axialN": -449.7453458280215,
+          "bendingResultantNmm": 622330.6723776858,
+          "torsionNmm": 0
+        },
+        {
+          "positionMm": 85.5,
+          "side": "INTERIOR",
+          "axialN": -449.7453458280215,
+          "bendingResultantNmm": 619327.0500988644,
+          "torsionNmm": 0
+        },
+        {
+          "positionMm": 87.875,
+          "side": "INTERIOR",
+          "axialN": -449.7453458280215,
+          "bendingResultantNmm": 616326.6167192367,
+          "torsionNmm": 0
+        },
+        {
+          "positionMm": 90.25,
+          "side": "INTERIOR",
+          "axialN": -449.7453458280215,
+          "bendingResultantNmm": 613329.3492882925,
+          "torsionNmm": 0
+        },
+        {
+          "positionMm": 92.625,
+          "side": "INTERIOR",
+          "axialN": -449.7453458280215,
+          "bendingResultantNmm": 610335.2249361709,
+          "torsionNmm": 0
+        },
+        {
+          "positionMm": 95,
+          "side": "INTERIOR",
+          "axialN": -449.7453458280215,
+          "bendingResultantNmm": 607344.2208736606,
+          "torsionNmm": 0
+        },
+        {
+          "positionMm": 97.375,
+          "side": "INTERIOR",
+          "axialN": -449.7453458280215,
+          "bendingResultantNmm": 604356.3143922,
+          "torsionNmm": 0
+        },
+        {
+          "positionMm": 99.75,
+          "side": "INTERIOR",
+          "axialN": -449.7453458280215,
+          "bendingResultantNmm": 601371.4828638769,
+          "torsionNmm": 0
+        },
+        {
+          "positionMm": 102.125,
+          "side": "INTERIOR",
+          "axialN": -449.7453458280215,
+          "bendingResultantNmm": 598389.7037414289,
+          "torsionNmm": 0
+        },
+        {
+          "positionMm": 104.5,
+          "side": "INTERIOR",
+          "axialN": -449.7453458280215,
+          "bendingResultantNmm": 595410.9545582433,
+          "torsionNmm": 0
+        },
+        {
+          "positionMm": 106.875,
+          "side": "INTERIOR",
+          "axialN": -449.7453458280215,
+          "bendingResultantNmm": 592435.2129283566,
+          "torsionNmm": 0
+        },
+        {
+          "positionMm": 109.25,
+          "side": "INTERIOR",
+          "axialN": -449.7453458280215,
+          "bendingResultantNmm": 589462.4565464552,
+          "torsionNmm": 0
+        },
+        {
+          "positionMm": 111.625,
+          "side": "INTERIOR",
+          "axialN": -449.7453458280215,
+          "bendingResultantNmm": 586492.663187875,
+          "torsionNmm": 0
+        },
+        {
+          "positionMm": 114,
+          "side": "INTERIOR",
+          "axialN": -449.7453458280215,
+          "bendingResultantNmm": 583525.8107086014,
+          "torsionNmm": 0
+        },
+        {
+          "positionMm": 116.375,
+          "side": "INTERIOR",
+          "axialN": -449.7453458280215,
+          "bendingResultantNmm": 580561.8770452697,
+          "torsionNmm": 0
+        },
+        {
+          "positionMm": 118.75,
+          "side": "INTERIOR",
+          "axialN": -449.7453458280215,
+          "bendingResultantNmm": 577600.8402151645,
+          "torsionNmm": 0
+        },
+        {
+          "positionMm": 121.125,
+          "side": "INTERIOR",
+          "axialN": -449.7453458280215,
+          "bendingResultantNmm": 574642.6783162201,
+          "torsionNmm": 0
+        },
+        {
+          "positionMm": 123.5,
+          "side": "INTERIOR",
+          "axialN": -449.7453458280215,
+          "bendingResultantNmm": 571687.3695270204,
+          "torsionNmm": 0
+        },
+        {
+          "positionMm": 125.875,
+          "side": "INTERIOR",
+          "axialN": -449.7453458280215,
+          "bendingResultantNmm": 568734.8921067988,
+          "torsionNmm": 0
+        },
+        {
+          "positionMm": 128.25,
+          "side": "INTERIOR",
+          "axialN": -449.7453458280215,
+          "bendingResultantNmm": 565785.2243954386,
+          "torsionNmm": 0
+        },
+        {
+          "positionMm": 130.625,
+          "side": "INTERIOR",
+          "axialN": -449.7453458280215,
+          "bendingResultantNmm": 562838.3448134721,
+          "torsionNmm": 0
+        },
+        {
+          "positionMm": 133,
+          "side": "INTERIOR",
+          "axialN": -449.7453458280215,
+          "bendingResultantNmm": 559894.231862082,
+          "torsionNmm": 0
+        },
+        {
+          "positionMm": 135.375,
+          "side": "INTERIOR",
+          "axialN": -449.7453458280215,
+          "bendingResultantNmm": 556952.8641231,
+          "torsionNmm": 0
+        },
+        {
+          "positionMm": 137.75,
+          "side": "INTERIOR",
+          "axialN": -449.7453458280215,
+          "bendingResultantNmm": 554014.2202590073,
+          "torsionNmm": 0
+        },
+        {
+          "positionMm": 140.125,
+          "side": "INTERIOR",
+          "axialN": -449.7453458280215,
+          "bendingResultantNmm": 551078.2790129352,
+          "torsionNmm": 0
+        },
+        {
+          "positionMm": 142.5,
+          "side": "INTERIOR",
+          "axialN": -449.7453458280215,
+          "bendingResultantNmm": 548145.0192086645,
+          "torsionNmm": 0
+        },
+        {
+          "positionMm": 144.875,
+          "side": "INTERIOR",
+          "axialN": -449.7453458280215,
+          "bendingResultantNmm": 545214.4197506252,
+          "torsionNmm": 0
+        },
+        {
+          "positionMm": 147.25,
+          "side": "INTERIOR",
+          "axialN": -449.7453458280215,
+          "bendingResultantNmm": 542286.4596238971,
+          "torsionNmm": 0
+        },
+        {
+          "positionMm": 149.625,
+          "side": "INTERIOR",
+          "axialN": -449.7453458280215,
+          "bendingResultantNmm": 539361.1178942098,
+          "torsionNmm": 0
+        },
+        {
+          "positionMm": 152,
+          "side": "LEFT",
+          "axialN": -449.7453458280215,
+          "bendingResultantNmm": 536438.3737079422,
+          "torsionNmm": 0
+        }
+      ],
       "warnings": [
         "S2: tapered stiffness and nonuniform loading integrated using force-based section flexibility; local beam section stress (not shell stress).",
         "S2: Local-cylinder tapered pressure extension screen; conical shell stresses and junction loads not established."
@@ -3153,6 +5241,528 @@
           "Local-cylinder tapered pressure extension screen; conical shell stresses and junction loads not established."
         ]
       },
+      "reducerRecovery": {
+        "basis": "LOCAL_CYLINDER_SAMPLED_VM",
+        "status": "PARTIAL",
+        "peak": {
+          "positionMm": 0,
+          "side": "RIGHT",
+          "odMm": 219.1,
+          "effectiveWallMm": 8.18,
+          "result": {
+            "fibers": [
+              {
+                "surface": "INNER",
+                "fiber": -1,
+                "axialMPa": 15.25148163700581,
+                "hoopMPa": 38.73543532884463,
+                "radialMPa": -3.0000000000000036,
+                "torsionMPa": 0,
+                "vonMisesMPa": 36.23851007584724
+              },
+              {
+                "surface": "INNER",
+                "fiber": 1,
+                "axialMPa": 20.309963549466147,
+                "hoopMPa": 38.73543532884463,
+                "radialMPa": -3.0000000000000036,
+                "torsionMPa": 0,
+                "vonMisesMPa": 36.226364522666955
+              },
+              {
+                "surface": "OUTER",
+                "fiber": -1,
+                "axialMPa": 15.047385839215906,
+                "hoopMPa": 35.73543532884463,
+                "radialMPa": -3.552713678800501e-15,
+                "torsionMPa": 0,
+                "vonMisesMPa": 31.07604021124313
+              },
+              {
+                "surface": "OUTER",
+                "fiber": 1,
+                "axialMPa": 20.51405934725605,
+                "hoopMPa": 35.73543532884463,
+                "radialMPa": -3.552713678800501e-15,
+                "torsionMPa": 0,
+                "vonMisesMPa": 31.06073289394233
+              }
+            ],
+            "governing": {
+              "surface": "INNER",
+              "fiber": -1,
+              "axialMPa": 15.25148163700581,
+              "hoopMPa": 38.73543532884463,
+              "radialMPa": -3.0000000000000036,
+              "torsionMPa": 0,
+              "vonMisesMPa": 36.23851007584724
+            },
+            "basis": "CIRCULAR_CYLINDER_PLUS_FRAME_AXIAL_BENDING_TORSION"
+          }
+        },
+        "count": 65,
+        "membrane": null,
+        "warnings": [
+          "Local cylinder screen. Junction, eccentricity and shell bending remain unassessed."
+        ]
+      },
+      "reducerStations": [
+        {
+          "positionMm": 0,
+          "side": "RIGHT",
+          "axialN": -471.53679450893105,
+          "bendingResultantNmm": 753182.0473489724,
+          "torsionNmm": 0
+        },
+        {
+          "positionMm": 2.375,
+          "side": "INTERIOR",
+          "axialN": -471.53679450893105,
+          "bendingResultantNmm": 749925.9743709783,
+          "torsionNmm": 0
+        },
+        {
+          "positionMm": 4.75,
+          "side": "INTERIOR",
+          "axialN": -471.53679450893105,
+          "bendingResultantNmm": 746674.1216062118,
+          "torsionNmm": 0
+        },
+        {
+          "positionMm": 7.125,
+          "side": "INTERIOR",
+          "axialN": -471.53679450893105,
+          "bendingResultantNmm": 743426.4619495947,
+          "torsionNmm": 0
+        },
+        {
+          "positionMm": 9.5,
+          "side": "INTERIOR",
+          "axialN": -471.53679450893105,
+          "bendingResultantNmm": 740182.9683817212,
+          "torsionNmm": 0
+        },
+        {
+          "positionMm": 11.875,
+          "side": "INTERIOR",
+          "axialN": -471.53679450893105,
+          "bendingResultantNmm": 736943.6139688579,
+          "torsionNmm": 0
+        },
+        {
+          "positionMm": 14.25,
+          "side": "INTERIOR",
+          "axialN": -471.53679450893105,
+          "bendingResultantNmm": 733708.3718629443,
+          "torsionNmm": 0
+        },
+        {
+          "positionMm": 16.625,
+          "side": "INTERIOR",
+          "axialN": -471.53679450893105,
+          "bendingResultantNmm": 730477.2153015918,
+          "torsionNmm": 0
+        },
+        {
+          "positionMm": 19,
+          "side": "INTERIOR",
+          "axialN": -471.53679450893105,
+          "bendingResultantNmm": 727250.1176080845,
+          "torsionNmm": 0
+        },
+        {
+          "positionMm": 21.375,
+          "side": "INTERIOR",
+          "axialN": -471.53679450893105,
+          "bendingResultantNmm": 724027.052191379,
+          "torsionNmm": 0
+        },
+        {
+          "positionMm": 23.75,
+          "side": "INTERIOR",
+          "axialN": -471.53679450893105,
+          "bendingResultantNmm": 720807.9925461045,
+          "torsionNmm": 0
+        },
+        {
+          "positionMm": 26.125,
+          "side": "INTERIOR",
+          "axialN": -471.53679450893105,
+          "bendingResultantNmm": 717592.9122525624,
+          "torsionNmm": 0
+        },
+        {
+          "positionMm": 28.5,
+          "side": "INTERIOR",
+          "axialN": -471.53679450893105,
+          "bendingResultantNmm": 714381.7849767265,
+          "torsionNmm": 0
+        },
+        {
+          "positionMm": 30.875,
+          "side": "INTERIOR",
+          "axialN": -471.53679450893105,
+          "bendingResultantNmm": 711174.5844702435,
+          "torsionNmm": 0
+        },
+        {
+          "positionMm": 33.25,
+          "side": "INTERIOR",
+          "axialN": -471.53679450893105,
+          "bendingResultantNmm": 707971.2845704323,
+          "torsionNmm": 0
+        },
+        {
+          "positionMm": 35.625,
+          "side": "INTERIOR",
+          "axialN": -471.53679450893105,
+          "bendingResultantNmm": 704771.859200284,
+          "torsionNmm": 0
+        },
+        {
+          "positionMm": 38,
+          "side": "INTERIOR",
+          "axialN": -471.53679450893105,
+          "bendingResultantNmm": 701576.2823684628,
+          "torsionNmm": 0
+        },
+        {
+          "positionMm": 40.375,
+          "side": "INTERIOR",
+          "axialN": -471.53679450893105,
+          "bendingResultantNmm": 698384.5281693047,
+          "torsionNmm": 0
+        },
+        {
+          "positionMm": 42.75,
+          "side": "INTERIOR",
+          "axialN": -471.53679450893105,
+          "bendingResultantNmm": 695196.5707828186,
+          "torsionNmm": 0
+        },
+        {
+          "positionMm": 45.125,
+          "side": "INTERIOR",
+          "axialN": -471.53679450893105,
+          "bendingResultantNmm": 692012.3844746858,
+          "torsionNmm": 0
+        },
+        {
+          "positionMm": 47.5,
+          "side": "INTERIOR",
+          "axialN": -471.53679450893105,
+          "bendingResultantNmm": 688831.9435962599,
+          "torsionNmm": 0
+        },
+        {
+          "positionMm": 49.875,
+          "side": "INTERIOR",
+          "axialN": -471.53679450893105,
+          "bendingResultantNmm": 685655.222584567,
+          "torsionNmm": 0
+        },
+        {
+          "positionMm": 52.25,
+          "side": "INTERIOR",
+          "axialN": -471.53679450893105,
+          "bendingResultantNmm": 682482.1959623061,
+          "torsionNmm": 0
+        },
+        {
+          "positionMm": 54.625,
+          "side": "INTERIOR",
+          "axialN": -471.53679450893105,
+          "bendingResultantNmm": 679312.838337848,
+          "torsionNmm": 0
+        },
+        {
+          "positionMm": 57,
+          "side": "INTERIOR",
+          "axialN": -471.53679450893105,
+          "bendingResultantNmm": 676147.1244052362,
+          "torsionNmm": 0
+        },
+        {
+          "positionMm": 59.375,
+          "side": "INTERIOR",
+          "axialN": -471.53679450893105,
+          "bendingResultantNmm": 672985.0289441869,
+          "torsionNmm": 0
+        },
+        {
+          "positionMm": 61.75,
+          "side": "INTERIOR",
+          "axialN": -471.53679450893105,
+          "bendingResultantNmm": 669826.5268200885,
+          "torsionNmm": 0
+        },
+        {
+          "positionMm": 64.125,
+          "side": "INTERIOR",
+          "axialN": -471.53679450893105,
+          "bendingResultantNmm": 666671.5929840022,
+          "torsionNmm": 0
+        },
+        {
+          "positionMm": 66.5,
+          "side": "INTERIOR",
+          "axialN": -471.53679450893105,
+          "bendingResultantNmm": 663520.2024726612,
+          "torsionNmm": 0
+        },
+        {
+          "positionMm": 68.875,
+          "side": "INTERIOR",
+          "axialN": -471.53679450893105,
+          "bendingResultantNmm": 660372.3304084714,
+          "torsionNmm": 0
+        },
+        {
+          "positionMm": 71.25,
+          "side": "INTERIOR",
+          "axialN": -471.53679450893105,
+          "bendingResultantNmm": 657227.9519995113,
+          "torsionNmm": 0
+        },
+        {
+          "positionMm": 73.625,
+          "side": "INTERIOR",
+          "axialN": -471.53679450893105,
+          "bendingResultantNmm": 654087.0425395317,
+          "torsionNmm": 0
+        },
+        {
+          "positionMm": 76,
+          "side": "INTERIOR",
+          "axialN": -471.53679450893105,
+          "bendingResultantNmm": 650949.5774079559,
+          "torsionNmm": 0
+        },
+        {
+          "positionMm": 78.375,
+          "side": "INTERIOR",
+          "axialN": -471.53679450893105,
+          "bendingResultantNmm": 647815.5320698796,
+          "torsionNmm": 0
+        },
+        {
+          "positionMm": 80.75,
+          "side": "INTERIOR",
+          "axialN": -471.53679450893105,
+          "bendingResultantNmm": 644684.882076071,
+          "torsionNmm": 0
+        },
+        {
+          "positionMm": 83.125,
+          "side": "INTERIOR",
+          "axialN": -471.53679450893105,
+          "bendingResultantNmm": 641557.603062971,
+          "torsionNmm": 0
+        },
+        {
+          "positionMm": 85.5,
+          "side": "INTERIOR",
+          "axialN": -471.53679450893105,
+          "bendingResultantNmm": 638433.6707526925,
+          "torsionNmm": 0
+        },
+        {
+          "positionMm": 87.875,
+          "side": "INTERIOR",
+          "axialN": -471.53679450893105,
+          "bendingResultantNmm": 635313.0609530214,
+          "torsionNmm": 0
+        },
+        {
+          "positionMm": 90.25,
+          "side": "INTERIOR",
+          "axialN": -471.53679450893105,
+          "bendingResultantNmm": 632195.7495574156,
+          "torsionNmm": 0
+        },
+        {
+          "positionMm": 92.625,
+          "side": "INTERIOR",
+          "axialN": -471.53679450893105,
+          "bendingResultantNmm": 629081.7125450058,
+          "torsionNmm": 0
+        },
+        {
+          "positionMm": 95,
+          "side": "INTERIOR",
+          "axialN": -471.53679450893105,
+          "bendingResultantNmm": 625970.9259805949,
+          "torsionNmm": 0
+        },
+        {
+          "positionMm": 97.375,
+          "side": "INTERIOR",
+          "axialN": -471.53679450893105,
+          "bendingResultantNmm": 622863.3660146585,
+          "torsionNmm": 0
+        },
+        {
+          "positionMm": 99.75,
+          "side": "INTERIOR",
+          "axialN": -471.53679450893105,
+          "bendingResultantNmm": 619759.0088833446,
+          "torsionNmm": 0
+        },
+        {
+          "positionMm": 102.125,
+          "side": "INTERIOR",
+          "axialN": -471.53679450893105,
+          "bendingResultantNmm": 616657.8309084735,
+          "torsionNmm": 0
+        },
+        {
+          "positionMm": 104.5,
+          "side": "INTERIOR",
+          "axialN": -471.53679450893105,
+          "bendingResultantNmm": 613559.8084975381,
+          "torsionNmm": 0
+        },
+        {
+          "positionMm": 106.875,
+          "side": "INTERIOR",
+          "axialN": -471.53679450893105,
+          "bendingResultantNmm": 610464.9181437038,
+          "torsionNmm": 0
+        },
+        {
+          "positionMm": 109.25,
+          "side": "INTERIOR",
+          "axialN": -471.53679450893105,
+          "bendingResultantNmm": 607373.1364258085,
+          "torsionNmm": 0
+        },
+        {
+          "positionMm": 111.625,
+          "side": "INTERIOR",
+          "axialN": -471.53679450893105,
+          "bendingResultantNmm": 604284.4400083625,
+          "torsionNmm": 0
+        },
+        {
+          "positionMm": 114,
+          "side": "INTERIOR",
+          "axialN": -471.53679450893105,
+          "bendingResultantNmm": 601198.8056415485,
+          "torsionNmm": 0
+        },
+        {
+          "positionMm": 116.375,
+          "side": "INTERIOR",
+          "axialN": -471.53679450893105,
+          "bendingResultantNmm": 598116.2101612217,
+          "torsionNmm": 0
+        },
+        {
+          "positionMm": 118.75,
+          "side": "INTERIOR",
+          "axialN": -471.53679450893105,
+          "bendingResultantNmm": 595036.6304889098,
+          "torsionNmm": 0
+        },
+        {
+          "positionMm": 121.125,
+          "side": "INTERIOR",
+          "axialN": -471.53679450893105,
+          "bendingResultantNmm": 591960.0436318129,
+          "torsionNmm": 0
+        },
+        {
+          "positionMm": 123.5,
+          "side": "INTERIOR",
+          "axialN": -471.53679450893105,
+          "bendingResultantNmm": 588886.4266828038,
+          "torsionNmm": 0
+        },
+        {
+          "positionMm": 125.875,
+          "side": "INTERIOR",
+          "axialN": -471.53679450893105,
+          "bendingResultantNmm": 585815.7568204276,
+          "torsionNmm": 0
+        },
+        {
+          "positionMm": 128.25,
+          "side": "INTERIOR",
+          "axialN": -471.53679450893105,
+          "bendingResultantNmm": 582748.0113089017,
+          "torsionNmm": 0
+        },
+        {
+          "positionMm": 130.625,
+          "side": "INTERIOR",
+          "axialN": -471.53679450893105,
+          "bendingResultantNmm": 579683.1674981161,
+          "torsionNmm": 0
+        },
+        {
+          "positionMm": 133,
+          "side": "INTERIOR",
+          "axialN": -471.53679450893105,
+          "bendingResultantNmm": 576621.2028236336,
+          "torsionNmm": 0
+        },
+        {
+          "positionMm": 135.375,
+          "side": "INTERIOR",
+          "axialN": -471.53679450893105,
+          "bendingResultantNmm": 573562.0948066887,
+          "torsionNmm": 0
+        },
+        {
+          "positionMm": 137.75,
+          "side": "INTERIOR",
+          "axialN": -471.53679450893105,
+          "bendingResultantNmm": 570505.8210541892,
+          "torsionNmm": 0
+        },
+        {
+          "positionMm": 140.125,
+          "side": "INTERIOR",
+          "axialN": -471.53679450893105,
+          "bendingResultantNmm": 567452.3592587148,
+          "torsionNmm": 0
+        },
+        {
+          "positionMm": 142.5,
+          "side": "INTERIOR",
+          "axialN": -471.53679450893105,
+          "bendingResultantNmm": 564401.687198518,
+          "torsionNmm": 0
+        },
+        {
+          "positionMm": 144.875,
+          "side": "INTERIOR",
+          "axialN": -471.53679450893105,
+          "bendingResultantNmm": 561353.7827375236,
+          "torsionNmm": 0
+        },
+        {
+          "positionMm": 147.25,
+          "side": "INTERIOR",
+          "axialN": -471.53679450893105,
+          "bendingResultantNmm": 558308.6238253287,
+          "torsionNmm": 0
+        },
+        {
+          "positionMm": 149.625,
+          "side": "INTERIOR",
+          "axialN": -471.53679450893105,
+          "bendingResultantNmm": 555266.1884972032,
+          "torsionNmm": 0
+        },
+        {
+          "positionMm": 152,
+          "side": "LEFT",
+          "axialN": -471.53679450893105,
+          "bendingResultantNmm": 552226.4548740892,
+          "torsionNmm": 0
+        }
+      ],
       "warnings": [
         "S2: tapered stiffness and nonuniform loading integrated using force-based section flexibility; local beam section stress (not shell stress).",
         "S2: Local-cylinder tapered pressure extension screen; conical shell stresses and junction loads not established."
