@@ -8,6 +8,7 @@ import {captureAnalysisInput} from '../store/analysisInputSnapshot.js';
 import {runInWorker,isCancelled} from './runInWorker.js';
 import {compilePtsNativeNamedCases} from './ptsNativeNamedCaseInputs.js';
 import {prepareNativeRigidNamedCases} from './ptsNativeRigidNamedCases.js';
+import {recoverReviewedRigidRoot} from './ptsNativeRigidRootReview.js';
 import {reviewedNativeSupport} from './ptsNativeReviewedSupports.js';
 const sort=x=>Array.isArray(x)?x.map(sort):x&&typeof x==='object'?Object.fromEntries(Object.keys(x).sort().map(k=>[k,sort(x[k])])):x,same=(a,b)=>JSON.stringify(sort(a))===JSON.stringify(sort(b)),need=(ok,m)=>{if(!ok)throw Error(m);},hold=(status,message)=>({status,message,result:null,engineeringQualified:false});
 const hash=async x=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(x))),v=>v.toString(16).padStart(2,'0')).join('');
@@ -15,7 +16,7 @@ const metaFields=['tOperate','tInstall','fluidDensityKgM3','insulationMm','insul
 const rawFields=[...metaFields,'od_mm','wall_mm','pipe','internalMPa','externalMPa','axialBasis','sourceComponentId','teeSectionVerified'];
 export function preparePtsNativeRigidRoute(state,options,settings=null){
  try{
-  need(options?.confirmed===true&&Object.keys(options).every(k=>['confirmed','ownerReview'].includes(k)),'Confirm reviewed rigid source case snapshots only.');
+  need(options?.confirmed===true&&Object.keys(options).every(k=>['confirmed','ownerReview','rootReview'].includes(k)),'Confirm reviewed rigid source case snapshots only.');
   const archive=state.archivedSourceSketch,doc=archive?.document,src=doc?.sourceModel,binding=state.sketcherInput??state.savedSketcherInput;
   need(state.verticalAxis==='Z'&&doc?.projectFrame?.upAxis==='Z'&&!state.sketcherOutOfDate&&archive?.scope==='FULL_MODEL'&&binding?.scope==='FULL_MODEL'&&binding.revision===doc.savedModelRevision&&src?.ptsNativeProject&&typeof src.rawText==='string'&&src.rawText.length<2e6&&!state.equipmentConfig?.connections?.length,'Current full native source archive required');
   const raw=prepareSourceImport('uxml',src.rawText),g=fromUxmlXml(src.rawText),original=g.adapter?.isoDocState;
@@ -44,7 +45,7 @@ export function preparePtsNativeRigidRoute(state,options,settings=null){
   for(const s of geometry.segments)for(const k of ['internalMPa','externalMPa','axialBasis'])delete s.meta[k];
   const review=options.ownerReview;
   need(teeOwners.size?review&&Object.keys(review).every(k=>['sourceSha256','sharedOwnerReviews','caseSharedOwnerReviews'].includes(k))&&/^[a-f0-9]{64}$/.test(review.sourceSha256)&&Array.isArray(review.sharedOwnerReviews)&&review.caseSharedOwnerReviews&&typeof review.caseSharedOwnerReviews==='object':review==null,'Shared tee requires separate explicit baseline and achieved-case physical allocation review bound to this exact UXML.');
-  const request={geometry,cases:profile.cases,ranges:profile.ranges,baseSettings:{caseResultSharing:false,elasticResidualTolerance:1e-6},...(review?{sharedOwnerReviews:review.sharedOwnerReviews,caseSharedOwnerReviews:review.caseSharedOwnerReviews}:{})};
+  const request={geometry,cases:profile.cases,ranges:profile.ranges,baseSettings:{caseResultSharing:false,elasticResidualTolerance:1e-6},...(review?{sharedOwnerReviews:review.sharedOwnerReviews,caseSharedOwnerReviews:review.caseSharedOwnerReviews}:{}),...(options.rootReview!==undefined?{rootReview:options.rootReview}:{})};
   prepareNativeRigidNamedCases(request);
   return {status:'READY',snapshot:snap,rawText:src.rawText,request,sharedReview:review??null,nodeCount:geometry.nodes.length,memberCount:geometry.segments.length};
  }catch(e){return hold('NOT_QUALIFIED',e.message);}
@@ -52,14 +53,20 @@ export function preparePtsNativeRigidRoute(state,options,settings=null){
 export async function runPtsNativeRigidRoute({readState,readEngineeringSettings=()=>null,options,signal,workerFactory,run=runInWorker}){
  const state=readState(),frozen=structuredClone(options),p=preparePtsNativeRigidRoute(state,frozen,readEngineeringSettings());if(p.status!=='READY')return p;
  try{
-  const sourceSha256=await hash(p.rawText);need(!p.sharedReview||sourceSha256===p.sharedReview.sourceSha256,'Physical owner review SHA-256 does not bind this original source.');const inputSha256=await hash(JSON.stringify(sort(p.request))),r=await run('native-explicit-rigid-named-cases',p.request,{signal,workerFactory});
+  const sourceSha256=await hash(p.rawText);need(!p.sharedReview||sourceSha256===p.sharedReview.sourceSha256,'Physical owner review SHA-256 does not bind this original source.');need(!p.request.rootReview||sourceSha256===p.request.rootReview.sourceSha256,'Root section review SHA-256 does not bind this original source.');const inputSha256=await hash(JSON.stringify(sort(p.request))),r=await run('native-explicit-rigid-named-cases',p.request,{signal,workerFactory});
   if(signal?.aborted)return hold('CANCELLED','Cancelled.');
   const now=readState(),again=preparePtsNativeRigidRoute(now,frozen,readEngineeringSettings());if(again.status!=='READY'||!p.snapshot.matches(now,readEngineeringSettings())||now.analysisRevision!==state.analysisRevision||again.rawText!==p.rawText||!same(again.request,p.request))return hold('STALE','Current source or native Calc changed.');
   need(r.inputSha256===inputSha256&&same(r.engine,PCD_UPSTREAM)&&r.status==='CALCULATED_CASE_SNAPSHOTS_SIGNED_RANGES_ONLY'&&r.engineeringQualified===false,'Native case receipt mismatch');
   const prepared=prepareNativeRigidNamedCases(p.request),bodyIds=prepared.bodyIds.slice().sort(),nodeIds=p.request.geometry.nodes.map(n=>n.id).sort(),memberIds=p.request.geometry.segments.filter(s=>!bodyIds.includes(s.id)).map(s=>s.id).sort(),keys=x=>Object.keys(x??{}).sort(),vec=(v,n)=>Array.isArray(v)&&v.length===n&&v.every(Number.isFinite);
   need(same(keys(r.cases),p.request.cases.map(c=>c.id).sort())&&same(keys(r.ranges),p.request.ranges.map(c=>c.id).sort()),'Missing case or signed range receipt');
   for(const c of Object.values(r.cases))need(Number.isFinite(c.knownMassKg)&&same(keys(c.bodies),bodyIds)&&same(keys(c.nodes),nodeIds)&&same(keys(c.members),memberIds)&&Object.values(c.nodes).every(n=>vec(n.reaction,6)&&vec(n.displacement,6))&&Object.values(c.members).every(v=>vec(v,12))&&Object.values(c.bodies).every(b=>[b.dryKg,b.fluidKg,b.insulationKg,b.totalKg].every(Number.isFinite)&&vec(b.centerMm,3)&&vec(b.forceAtRootN,3)&&vec(b.momentAtRootNmm,3)),'Incomplete native case result receipt');
+  for(const [id,c] of Object.entries(r.cases)){
+   const q=p.request.rootReview;
+   if(q?.caseId!==id){need(!c.rootWitness&&!c.rootScreen,'Unexpected root result');continue;}
+   const compiled=prepared.compiled.find(x=>x.id===id),s=compiled.geometry.segments.find(x=>x.id===q.memberId),a=compiled.geometry.nodes.find(x=>x.id===s.startNodeId),b=compiled.geometry.nodes.find(x=>x.id===s.endNodeId),w=c.rootWitness,body=c.bodies[s.id];
+   need(w?.startNodeId===a.id&&w.endNodeId===b.id&&same(w.startPointMm,[a.x,a.y,a.z])&&same(w.endPointMm,[b.x,b.y,b.z])&&same(w.pressure,s.meta.pressure)&&same(w.forceAtRootN,body.forceAtRootN)&&same(w.momentAtRootNmm,body.momentAtRootNmm)&&same(c.rootScreen,recoverReviewedRigidRoot(q,w)),'Root review receipt mismatch');
+  }
   for(const q of p.request.ranges){const r0=r.ranges[q.id];need(r0.from===q.from&&r0.to===q.to&&r0.status==='SIGNED_ENDPOINT_DIFFERENCES_ONLY'&&r0.codeRatio===null&&same(keys(r0.bodies),bodyIds)&&same(keys(r0.nodes),nodeIds)&&same(keys(r0.members),memberIds)&&Object.values(r0.members).every(v=>vec(v,12))&&Object.values(r0.nodes).every(n=>vec(n.reaction,6)&&vec(n.displacement,6))&&Object.values(r0.bodies).every(b=>vec(b.forceAtRootN,3)&&vec(b.momentAtRootNmm,3)),'Invalid signed range receipt');}
-  return {status:r.status,engineeringQualified:false,result:{cases:r.cases,ranges:r.ranges},receipt:{scope:'Exact retained original reviewed rigid owner; case-specific physical mass, independent native static snapshots and signed endpoint differences only. No local body/code or ordinary Calc qualification.',...(p.sharedReview?{sharedReviewSha256:await hash(JSON.stringify(sort(p.sharedReview)))}:{}),sourceSha256,inputSha256,engine:PCD_UPSTREAM,calc:p.snapshot.receipt}};
+  return {status:r.status,engineeringQualified:false,result:{cases:r.cases,ranges:r.ranges},receipt:{scope:'Exact retained original reviewed rigid owner; case-specific physical mass, independent native static snapshots and signed endpoint differences only. Optional explicit annular root and supplied hotspot reference screens only; no local body/code or ordinary Calc qualification.',...(p.sharedReview?{sharedReviewSha256:await hash(JSON.stringify(sort(p.sharedReview)))}:{}),...(p.request.rootReview?{rootReviewSha256:await hash(JSON.stringify(sort(p.request.rootReview)))}:{}),sourceSha256,inputSha256,engine:PCD_UPSTREAM,calc:p.snapshot.receipt}};
  }catch(e){return hold(isCancelled(e)?'CANCELLED':'NOT_QUALIFIED',e.message);}
 }

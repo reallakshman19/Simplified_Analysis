@@ -2,6 +2,7 @@
 // Source named case overrides of insulation cannot be applied to computedArmMass
 // by the native case-member whitelist. Materialize each physical case first,
 // then solve it independently; signed differences are not a code stress range.
+import {validateRigidRootReview,recoverReviewedRigidRoot} from './ptsNativeRigidRootReview.js';
 import {compileExplicitRigidMassSnapshot} from './ptsNativeRigidMass.js';
 import {PCD_UPSTREAM,runPcdSolver} from '../../core/pcd/pcdApi.js';
 const finite=Number.isFinite,ok=(q,m)=>{if(!q)throw Error(m);},record=x=>x&&typeof x==='object'&&!Array.isArray(x),only=(x,keys)=>record(x)&&Object.keys(x).every(k=>keys.includes(k)),nn=x=>finite(x)&&x>=0,vec=(x,n)=>Array.isArray(x)&&x.length===n&&x.every(finite);
@@ -14,8 +15,8 @@ const validPatch=p=>only(p,overrides)&&Object.entries(p).every(([k,v])=>k==='pre
 const isBody=s=>['VALVE','FLANGE','RIGID','TEE'].includes(s.type)&&s.meta.rigid===true;
 const near=(a,b)=>finite(a)&&Math.abs(a-b)<=1e-7*Math.max(1,Math.abs(b));
 export function prepareNativeRigidNamedCases(request){
- const {geometry,cases,ranges=[],baseSettings={},sharedOwnerReviews=[],caseSharedOwnerReviews={}}=request;
- ok(only(request,['geometry','cases','ranges','baseSettings','sharedOwnerReviews','caseSharedOwnerReviews'])&&only(geometry,['unit','nodes','segments'])&&geometry.unit==='mm'&&Array.isArray(geometry.nodes)&&geometry.nodes.length>=2&&geometry.nodes.length<=101&&Array.isArray(geometry.segments)&&geometry.segments.length===geometry.nodes.length-1,'Explicit bounded connected static source route required');
+ const {geometry,cases,ranges=[],baseSettings={},sharedOwnerReviews=[],caseSharedOwnerReviews={},rootReview}=request;
+ ok(only(request,['geometry','cases','ranges','baseSettings','sharedOwnerReviews','caseSharedOwnerReviews','rootReview'])&&only(geometry,['unit','nodes','segments'])&&geometry.unit==='mm'&&Array.isArray(geometry.nodes)&&geometry.nodes.length>=2&&geometry.nodes.length<=101&&Array.isArray(geometry.segments)&&geometry.segments.length===geometry.nodes.length-1,'Explicit bounded connected static source route required');
  ok(only(baseSettings,['accelerationMmS2','elasticResidualTolerance','caseResultSharing'])&&(baseSettings.accelerationMmS2===undefined||vec(baseSettings.accelerationMmS2,3))&&(baseSettings.elasticResidualTolerance===undefined||baseSettings.elasticResidualTolerance===1e-6)&&baseSettings.caseResultSharing!==true,'Unsupported base controls');
  const ns=new Map(geometry.nodes.map(n=>[n.id,n])),ms=new Map(geometry.segments.map(m=>[m.id,m])),incident=new Map(geometry.nodes.map(n=>[n.id,[]]));
  ok(ns.size===geometry.nodes.length&&ms.size===geometry.segments.length&&geometry.nodes.every(n=>only(n,['id','x','y','z','restraint'])&&validId(n.id)&&vec([n.x,n.y,n.z],3)&&['ANCHOR','FREE'].includes(n.restraint))&&geometry.nodes.filter(n=>n.restraint==='ANCHOR').length===1,'Explicit anchor/free route only');
@@ -64,6 +65,7 @@ export function prepareNativeRigidNamedCases(request){
  });
  const validRange={EXP:['SUS','OPE1'],EXP2:[cases.some(c=>c.id==='SUS2')?'SUS2':'SUS','OPE2'],EXP12:['OPE1','OPE2']};
  ok(Array.isArray(ranges)&&new Set(ranges.map(r=>r.id)).size===ranges.length&&ranges.every(r=>only(r,['id','category','from','to'])&&r.category==='DISPLACEMENT_RANGE'&&validRange[r.id]?.[0]===r.from&&validRange[r.id]?.[1]===r.to&&cases.some(c=>c.id===r.from)&&cases.some(c=>c.id===r.to)),'Invalid signed range endpoints');
+ if(rootReview!==undefined){validateRigidRootReview(rootReview);const c=compiled.find(c=>c.id===rootReview.caseId),s=c?.geometry.segments.find(s=>s.id===rootReview.memberId);ok(s&&bodyIds.includes(s.id)&&!teeIds.has(s.id)&&s.meta.rigid===true,'Select an actual standalone rigid body and physical case');}
  return {compiled,bodyIds};
 }
 export async function runNativeRigidNamedCaseWorker(request){
@@ -74,9 +76,16 @@ export async function runNativeRigidNamedCaseWorker(request){
   const length=s=>{const a=c.geometry.nodes.find(n=>n.id===s.startNodeId),b=c.geometry.nodes.find(n=>n.id===s.endNodeId);return Math.hypot(b.x-a.x,b.y-a.y,b.z-a.z);};
   const bodies=Object.fromEntries(bodyIds.map(id=>{const m=f.rigidResults?.[id],b=c.basis.find(r=>r.id===id),owner=c.geometry.segments.find(s=>s.id===id),dry=owner.type==='TEE'?owner.meta.massKg*length(owner)/c.geometry.segments.filter(s=>s.meta?.massOwnerId===owner.meta.massOwnerId).reduce((sum,s)=>sum+length(s),0):owner.meta.massKg;ok(m?.mass&&!m.mass.generatedRigidArm&&near(m.mass.steelKg,dry)&&near(m.mass.fluidKg,b.fluidKg)&&near(m.mass.insKg,b.insulationKg)&&vec(m.mass.centerMm,3)&&vec(m.forceAtRootN,3)&&vec(m.momentAtRootNmm,3),'Incomplete rigid body recovery '+id);return [id,{dryKg:m.mass.steelKg,fluidKg:m.mass.fluidKg,insulationKg:m.mass.insKg,totalKg:m.mass.totalKg,centerMm:m.mass.centerMm,forceAtRootN:m.forceAtRootN,momentAtRootNmm:m.momentAtRootNmm}];}));
   for(const ownerId of new Set(c.basis.filter(r=>r.sharedOwnerBasis).map(r=>r.owner))){const arms=c.basis.filter(r=>r.owner===ownerId),rows=f.massProperties.rows.filter(r=>r.memberIds?.length===arms.length&&arms.every(a=>r.memberIds.includes(a.id)));const sum=k=>arms.reduce((v,r)=>v+bodies[r.id][k],0);ok(rows.length===1&&['component:'+ownerId,'member:'+ownerId,ownerId].includes(rows[0].id)&&rows[0].count===1&&near(rows[0].knownDryKg,sum('dryKg'))&&near(rows[0].fluidKg,sum('fluidKg'))&&near(rows[0].insulationKg,sum('insulationKg'))&&near(rows[0].knownMassKg,sum('totalKg')),'Shared owner was not counted exactly once '+ownerId);}
+  let rootWitness,rootScreen;
+  if(request.rootReview?.caseId===c.id){
+   const id=request.rootReview.memberId,m=f.rigidResults[id],s=c.geometry.segments.find(s=>s.id===id),a=c.geometry.nodes.find(n=>n.id===s.startNodeId),b=c.geometry.nodes.find(n=>n.id===s.endNodeId);
+   ok(m?.basis==='RIGID_SUBTREE_RESULTANT_AT_START'&&!m.mass?.generatedRigidArm&&!m.kinematicOnly&&m.startNodeId===a.id&&m.endNodeId===b.id&&vec(m.startPointMm,3)&&vec(m.endPointMm,3)&&m.startPointMm.every((x,i)=>near(x,[a.x,a.y,a.z][i]))&&m.endPointMm.every((x,i)=>near(x,[b.x,b.y,b.z][i]))&&(f.caseMechanicalFactor??1)===1,'Unverified native signed root orientation or load factor');
+   rootWitness={basis:m.basis,startNodeId:m.startNodeId,endNodeId:m.endNodeId,startPointMm:m.startPointMm,endPointMm:m.endPointMm,forceAtRootN:m.forceAtRootN,momentAtRootNmm:m.momentAtRootNmm,pressure:s.meta.pressure};
+   rootScreen=recoverReviewedRigidRoot(request.rootReview,rootWitness);
+  }
   const nodes=Object.fromEntries(c.geometry.nodes.map(n=>{const v=f.nodeResults[n.id];ok(vec(v?.reaction,6)&&vec(v?.displacement,6),'Missing node '+n.id);return [n.id,{reaction:v.reaction,displacement:v.displacement}];}));
   const members=Object.fromEntries(c.geometry.segments.filter(s=>!bodyIds.includes(s.id)).map(s=>{const e=f.elementResults[s.id];ok(vec(e?.localEndForces,12),'Missing member '+s.id);return [s.id,e.localEndForces];}));
-  out[c.id]={frameStatus:v.frame.status,caseStatus:v.status,knownMassKg:f.totalMassKg,bodies,nodes,members,ownerMass:f.massProperties.rows.map(r=>({id:r.id,knownDryKg:r.knownDryKg,fluidKg:r.fluidKg,insulationKg:r.insulationKg,knownMassKg:r.knownMassKg})),equilibrium:w};
+  out[c.id]={frameStatus:v.frame.status,caseStatus:v.status,knownMassKg:f.totalMassKg,bodies,nodes,members,ownerMass:f.massProperties.rows.map(r=>({id:r.id,knownDryKg:r.knownDryKg,fluidKg:r.fluidKg,insulationKg:r.insulationKg,knownMassKg:r.knownMassKg})),equilibrium:w,...(rootScreen?{rootWitness,rootScreen}:{})};
  }
  const ranges=Object.fromEntries((request.ranges??[]).map(r=>{const a=out[r.from],b=out[r.to];return [r.id,{from:r.from,to:r.to,status:'SIGNED_ENDPOINT_DIFFERENCES_ONLY',codeRatio:null,members:Object.fromEntries(Object.keys(a.members).map(id=>[id,vecdiff(a.members[id],b.members[id])])),nodes:Object.fromEntries(Object.keys(a.nodes).map(id=>[id,{reaction:vecdiff(a.nodes[id].reaction,b.nodes[id].reaction),displacement:vecdiff(a.nodes[id].displacement,b.nodes[id].displacement)}])),bodies:Object.fromEntries(bodyIds.map(id=>[id,{forceAtRootN:vecdiff(a.bodies[id].forceAtRootN,b.bodies[id].forceAtRootN),momentAtRootNmm:vecdiff(a.bodies[id].momentAtRootNmm,b.bodies[id].momentAtRootNmm)}]))}];}));
  return {engine:PCD_UPSTREAM,inputSha256:await digest(request),status:'CALCULATED_CASE_SNAPSHOTS_SIGNED_RANGES_ONLY',engineeringQualified:false,cases:out,ranges};
