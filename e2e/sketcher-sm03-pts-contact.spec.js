@@ -129,3 +129,18 @@ test('actual custom original UXML explicit reviewed source friction history, acc
  await p.getByLabel('Confirm exact original source history and screening basis').check();await p.getByRole('button',{name:'Review source friction inputs'}).click();await expect(p.getByTestId('pts-reviewed-friction-preview')).toContainText('7 nodes · 6 pipes · 3 exact contacts');
  await p.getByRole('button',{name:'Run reviewed source friction history'}).click();const result=p.getByTestId('pts-reviewed-friction-result');await expect(result).toContainText('CALCULATED_REVIEWED_SOURCE_HISTORY',{timeout:60000});await expect(result).toContainText('Last accepted OPE · 7 accepted');await expect(result).toContainText('10990.14 Nmm');await result.getByTestId('pts-reviewed-friction-stage-OPE').locator('summary').click();await expect(result.getByTestId('pts-reviewed-friction-stage-OPE')).toContainText('N2:rest · SLIP');await expect(page.getByTestId('3d-calc-model-disposition')).toHaveAttribute('data-model-state','HOLD');
 });
+
+test('actual modern upper finite friction shoe source history presents signed force and spring energy',async({page})=>{
+ test.setTimeout(120000);await page.setViewportSize({width:1440,height:900});await enableE2EMode(page);await openApp(page);await openSketcher(page);
+ const edit=page.getByTestId('sketcher-mode-edit');if(await edit.getAttribute('aria-pressed')!=='true')await edit.click();
+ const cmd=page.getByRole('button',{name:'Commands',exact:true});if(await cmd.getAttribute('aria-pressed')!=='true')await cmd.click();
+ await page.getByTestId('sketcher-source-import').setInputFiles('tests/fixtures/uxml/pts-reviewed-source-shoe/source-project.uxml');
+ await expect(page.getByTestId('sketcher-view-hud')).toContainText('4 nodes / 3 segments',{timeout:60000});await page.getByTestId('sketcher-push-to-3d-simplified').click();
+ await expect(page.getByTestId('3d-calc-model-disposition')).toHaveAttribute('data-model-state','HOLD');
+ await page.getByRole('button',{name:'Contact diagnostic',exact:true}).click();const p=page.getByTestId('pts-reviewed-source-friction');await p.locator('summary').click();
+ await p.getByLabel('Confirm exact original source history and screening basis').check();await p.getByRole('button',{name:'Review source friction inputs'}).click();await expect(p.getByTestId('pts-reviewed-friction-preview')).toContainText('4 nodes · 3 pipes · 2 exact contacts');await expect(p.getByTestId('pts-reviewed-friction-law-preview')).toContainText('N3 · upper (-Z) finite shoe');await expect(p.getByTestId('pts-reviewed-friction-law-preview')).toContainText('z=3000.000 N / x=200.0000 N');
+ await p.getByRole('button',{name:'Run reviewed source friction history'}).click();const result=p.getByTestId('pts-reviewed-friction-result');await expect(result).toContainText('CALCULATED_REVIEWED_SOURCE_HISTORY',{timeout:60000});await expect(result).toContainText('Last accepted OPE · 7 accepted');await expect(result).toContainText('4240.233 Nmm');
+ const sus=result.getByTestId('pts-reviewed-friction-stage-SUS');await sus.locator('summary').click();await expect(sus).toContainText('N3:shoe · STICK');
+ const ope=result.getByTestId('pts-reviewed-friction-stage-OPE');await ope.locator('summary').click();const f=ope.getByText('N3:shoe · SLIP',{exact:false});await expect(f).toContainText('signed XYZ -603.6574 / 0.000000 / -2012.191 N');await expect(f).toContainText('kn 1800.000 N/mm · kt 1100.000 N/mm');await expect(f).toContainText('normal energy 1124.698 Nmm · friction spring energy 165.6374 Nmm');
+ await expect(page.getByTestId('3d-calc-model-disposition')).toHaveAttribute('data-model-state','HOLD');
+});
