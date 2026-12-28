@@ -1,3 +1,5 @@
+import {nativeContactLawEvidence,contactOwnersFromSketch} from './cii14ContactLawReview.js';
+import {previewCii14ReducerReview,commitCii14ReducerReview} from './cii14ReducerReview.js';
 import {previewCii14RigidSpanRepair,commitCii14RigidSpanRepair} from './cii14RigidSpanRepair.js';
 import {reconcileCii14DisplayClosure} from './cii14DisplayClosureReview.js';
 import {reviewCii14MaterialCandidates} from './cii14MaterialReview.js';
@@ -47,7 +49,7 @@ function matchPhysicalGraph(g,state){
   const a=map.get(m.startNode),b=map.get(m.endNode),p=m.properties,arc=p.sourceElbowArc;
   const matches=g.segments.filter(s=>s.meta?.sourceComponentId===p.sourceRecordId&&s.type===p.type&&([s.startAnchorId,s.endAnchorId].includes(a)&&[s.startAnchorId,s.endAnchorId].includes(b))&&near(s.diameter,p.od_mm)&&near(s.thickness,p.wall_mm));
   need(matches.length===1&&!members.has(matches[0].id),'native member ownership, type, section or ports differ on '+m.id);
-  const s=matches[0];if(arc){
+  const s=matches[0];if(p.ciiNativeReducerReview)need(s.startAnchorId===a&&s.endAnchorId===b&&near(s.meta?.outletOdMm,p.outletOdMm)&&near(s.meta?.outletWallMm,p.outletWallMm),'directed native reducer section differs on '+m.id);if(arc){
    need(s.meta?.arc&&Array.isArray(s.meta.arc.centerMm)&&distance(s.meta.arc.centerMm,arc.center)<=1e-6&&near(s.meta.bendRadiusMm,arc.radius)&&near(Math.abs(s.meta.arc.sweepRad),Math.abs(arc.sweep??Math.PI/2),1e-8),'native physical arc differs on '+m.id);
   }else need(!s.meta?.arc,'unexpected source arc on '+m.id);
   members.add(s.id);memberMap.set(m.id,s.id);
@@ -112,6 +114,17 @@ export async function prepareCii14ReviewedExchange(text,{verticalAxis='Z',orient
   const p=await previewCii14RigidWeights(s,true);need(p.ok,'native rigid owner review not reproducible: '+p.reason);
   need(p.receipt.rows.length===review.rigidReviews.length&&p.receipt.rows.every(r=>review.rigidReviews.some(x=>x.element===r.element&&x.sourceSha256===native.sourceSha256&&x.record===r.record&&x.sourceRecordId===r.recordId&&x.rawWeightN===r.weightN&&x.typeCode===r.typeCode&&x.authority==='EXPLICIT_NATIVE_DRY_BODY_WEIGHT_ONLY')),'source native rigid review receipts differ.');
   s={...s,...commitCii14RigidWeights(s,p)};
+ }
+ if(review.reducerReview){
+  const p=await previewCii14ReducerReview(s,true);need(p.ok,'native reducer receipt not reproducible: '+p.reason);
+  const keys=['element','sourceLine','sourceSha256','from','to','sourceRecordId','oldFrom','oldTo','oldOdMm','oldWallMm','reverse','inletOdMm','inletWallMm','outletOdMm','outletWallMm','alphaRawDegrees','authority'];
+  need(review.reducerReview.rows.length===p.receipt.rows.length&&p.receipt.rows.every(x=>review.reducerReview.rows.some(y=>keys.every(k=>same(x[k],y[k])))),'source directed reducer receipt differs.');
+  s={...s,...commitCii14ReducerReview(s,p)};
+ }
+ if(review.contactLawReview){
+  const p=nativeContactLawEvidence(native,contactOwnersFromSketch(s.sourceModel));
+  need(p.ok&&same(p.receipt,review.contactLawReview),'source native contact law receipt differs.');
+  s={...s,sourceModel:{...s.sourceModel,cii14GeometryReview:{...s.sourceModel.cii14GeometryReview,contactLawReview:p.receipt}}};
  }
  if(review.materialReview){
   const loader=materialPackLoader??(await import('../material/materialPackLoader.js')).loadMaterialPack;
