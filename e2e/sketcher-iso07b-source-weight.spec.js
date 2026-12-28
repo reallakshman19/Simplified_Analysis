@@ -318,3 +318,16 @@ test('reviewed source concentric reducer explicit taper pressure screen retains 
  const range=panel.getByTestId('native-project-range-EXP2');await range.locator('summary').click();await expect(range).toContainText('mechanical range 13.836716 MPa');await expect(range).toContainText('ISO Draw-style pressure/mechanical envelope 29.214364 MPa');await expect(range).toContainText('not a pure displacement range or code ratio; PARTIAL');
  await expect(page.getByTestId('3d-calc-model-disposition')).toHaveAttribute('data-model-state','HOLD');expect(await page.evaluate(()=>window.useAppStore.getState().activeReportContext??null)).toBeNull();
 });
+
+test('reviewed general source spring and compound contact preserves actual named equilibrium without granting ordinary run',async({page})=>{
+ test.setTimeout(120000);await page.setViewportSize({width:1440,height:900});await enableE2EMode(page);await openApp(page);await openSketcher(page);
+ const commands=page.getByRole('button',{name:'Commands',exact:true});if(await commands.getAttribute('aria-pressed')!=='true')await commands.click();
+ await page.getByTestId('sketcher-source-import').setInputFiles('tests/fixtures/uxml/pts-reviewed-contact-route/source-project.uxml');
+ await expect(page.getByTestId('sketcher-view-hud')).toContainText('4 nodes / 3 segments',{timeout:60000});await page.getByTestId('sketcher-push-to-3d-simplified').click();
+ await page.getByRole('button',{name:'Native project comparison',exact:true}).click();const panel=page.getByTestId('native-pts-project-cases');
+ await panel.getByLabel('Review original explicitly specified flexible source route (not fixed Sample Loop)').check();await panel.getByLabel('Confirm reviewed original flexible source case comparison only').check();
+ await panel.getByRole('button',{name:'Review original project cases'}).click();await expect(panel.getByTestId('native-project-preview')).toContainText('3 frictionless contact faces');
+ await panel.getByRole('button',{name:'Run native project comparison'}).click();await expect(panel.getByTestId('native-project-result')).toContainText('CALCULATED_REVIEWED_ROUTE_FRAMES_ONLY',{timeout:30000});
+ for(const [id,expected] of [['OPE1','N3:Y:1 · N3 · OPEN · 0.000000 N'],['OPE2','N3:Y:1 · N3 · NORMAL · 2496.875794 N']]){const c=panel.getByTestId('native-project-case-'+id);await c.getByText('Source contact faces',{exact:true}).click();await expect(c).toContainText(expected);}
+ await expect(page.getByTestId('3d-calc-model-disposition')).toHaveAttribute('data-model-state','HOLD');expect(await page.evaluate(()=>window.useAppStore.getState().activeReportContext??null)).toBeNull();
+});

@@ -81,7 +81,7 @@ export function readPtsNativeProject(g,rawText){
    need(held&&Object.keys(held).length>0&&Object.entries(held).every(([k,v])=>['x','y','z'].includes(k)&&v===true)&&Array.isArray(cs)&&cs.length===Object.keys(held).length&&cs.every(x=>x.role==='guide'&&x.neg===0&&x.pos===0&&held[x.axis.toLowerCase()]===true),'invalid explicit guide axes '+s.id);fix(Object.keys(held));
   }else if(kind==='FREE'&&['REST','REST_GUIDE'].includes(preset)){
    type=preset==='REST'?'support':'guide';kinds=preset==='REST'?['REST']:['REST','GUIDE'];const contacts=s.contacts;
-   need(unique(contacts)&&contacts.length===(preset==='REST'?1:3)&&contacts.every(q=>q.nodeId===a.id&&['x','y','z'].includes(q.axis)&&[1,-1].includes(q.sign)&&finite(q.gapMm)&&q.gapMm>=0&&q.frictionCoefficient===0)&&contacts.some(q=>q.axis==='z'&&q.sign===1&&q.gapMm===0),'unsupported original contact faces '+s.id);
+   need(unique(contacts)&&contacts.length===(preset==='REST'?1:3)&&contacts.every(q=>q.nodeId===a.id&&['x','y','z'].includes(q.axis)&&[1,-1].includes(q.sign)&&finite(q.gapMm)&&q.gapMm>=0&&q.frictionCoefficient===0)&&contacts.some(q=>q.axis==='z'&&q.sign===1),'unsupported original contact faces '+s.id);
    if(preset==='REST_GUIDE'){const q=contacts.filter(q=>q.axis!=='z');need(q.length===2&&q[0].axis===q[1].axis&&q[0].sign===-q[1].sign,'unrepresented opposed guide faces '+s.id);}
    // Working support flags are display only; original unilateral / clearance
    // rows remain in the immutable source anchor, not flattened into a solve.
