@@ -9,6 +9,7 @@ import {reviewedReducerOutlet} from '../commands/sourceReducerReview.js';
 import {weldNeckEnvelope} from '../masterDb/weldNeckEnvelope.js';
 import {numericNps} from '../masterDb/normalizedFlangeLookup.js';
 import {previewSourceShoeFaces} from '../commands/sourceShoeFaces.js';
+import {currentRigidEnvelopeReview,hasRigidMovementEvidence} from './rigidEnvelopeReview.js';
 import {supportEngineeringEvidence} from '../commands/nativeEngineeringEvidence.js';
 
 const axes=['X','Y','Z'], finite=Number.isFinite, point=isoReviewVector;
@@ -21,9 +22,9 @@ const count=(rows,owned)=>({rows,missing:owned-rows.length,evaluated:rows.length
 const refusal=reason=>({status:'NOT_ASSESSED',reason,rows:[],missing:null,evaluated:0,total:null});
 const current=r=>r.status==='CURRENT_CASE_RESULTS'||r.status==='NO_MAPPED_RESULTS'&&r.method&&r.receipt?.status==='current';
 
-export function reviewDoc(sketch,{allowBare=false}={}){
+export function reviewDoc(sketch,{allowBare=false,rigidEnvelopeReviews=[]}={}){
  const nodes=Object.entries(sketch.nodes).map(([id,n])=>({id,x:n.pos?.[0],y:n.pos?.[1],z:n.pos?.[2]}));
- const ids=new Set();const uncovered=[],segments=[];
+ const ids=new Set();const uncovered=[],segments=[];const reviews=new Map();for(const r of rigidEnvelopeReviews){if(reviews.has(r?.memberId))throw Error('Duplicate rigid envelope review.');reviews.set(r.memberId,r);}
  for(const s of sketch.segments){
   if(typeof s.id!=='string'||ids.has(s.id))throw Error('Duplicate or invalid member ID; review topology first.');
   ids.add(s.id);const p=s.properties??{},a=analysisProperties(p),type=String(p.type??s.type??'PIPE').toUpperCase();
@@ -39,6 +40,8 @@ export function reviewDoc(sketch,{allowBare=false}={}){
   const flangeDim=type==='FLANGE'&&raw?.id===row?.id&&q?.componentType===p.componentType&&q?.componentType==='FLANGE_'+raw?.subtype&&numericNps(q.nps)===numericNps(raw.nps)&&Number(q.rating)===Number(raw.classRating)&&q.facing===raw.facing&&raw.valueBasis?.flangeOdMm==='SOURCE_VALUE'&&positive(raw.flangeOdMm)&&typeof p.propertySource==='string'&&p.propertySource.trim()&&(raw.sourceRow!=null&&raw.source||row.sourceRow!=null&&row.upstreamSha256)?(p.componentType==='FLANGE_BLIND'&&p.componentLengthBasis==='CATALOGUE_BLIND_DISK_THICKNESS'&&raw.valueBasis.blindThicknessMm==='SOURCE_VALUE'?raw.blindThicknessMm:p.componentType==='FLANGE_WN'&&p.componentLengthBasis==='CATALOGUE_WN_LENGTH'&&['start','end'].includes(p.flangeFacePort)?weldNeckEnvelope(raw)?.length:null):null;
   const hasFlange=positive(flangeDim)&&Math.abs(L-flangeDim)<1e-5&&p.componentLength_mm===flangeDim;
   if(hasFlange){meta.envelopeOdMm=raw.flangeOdMm;meta.envelopeSource=p.propertySource;meta.rigid=true;meta.deformedReviewHold='Flange body kinematics not qualified';}
+  const envelope=currentRigidEnvelopeReview(sketch,reviews.get(s.id));
+  if(envelope){meta.envelopeOdMm=envelope.odMm;meta.envelopeSource=envelope.reference;meta.rigidEnvelopeReview=envelope;meta.rigid=true;meta.deformedReviewHold='Exact native source body kinematics not qualified';}
   const reducer=type==='REDUCER'?reviewedReducerOutlet(s,sketch.nodes,sketch.segments):null;
   if(reducer?.valid){meta.outletOdMm=reducer.od_mm;meta.deformedReviewHold='Reducer body kinematics not qualified';}
   let arc=null;
@@ -55,15 +58,16 @@ export function reviewDoc(sketch,{allowBare=false}={}){
   const piece={id:s.id,type:type==='BEND'?'ELBOW':type,startNodeId:s.startNode,endNodeId:s.endNode,diameter:od,meta:{...meta,...(arc?{arc}:{})}};
   // The envelope source does not know target-specific fitting bodies or outlet authority.
   // Those are explicitly excluded rather than inventing larger/smaller diameter.
-  const reason=!point(start)||!point(end)||Math.hypot(...sub(start,end))<=1e-8?'Invalid endpoints':
-   !['PIPE','ELBOW','BEND'].includes(type)&&!hasFlange&&!reducer?.valid?'Component outside reviewed pipe/bend/verified flange or reducer envelope scope':
-   !positive(od)&&!hasFlange?'Exact OD unavailable':
+  const reason=reviews.has(s.id)&&!envelope?'Stale or invalid explicit source body envelope review':!point(start)||!point(end)||Math.hypot(...sub(start,end))<=1e-8?'Invalid endpoints':
+   !['PIPE','ELBOW','BEND'].includes(type)&&!hasFlange&&!envelope&&!reducer?.valid?'Component outside reviewed pipe/bend/verified flange or reducer envelope scope':
+   !positive(od)&&!hasFlange&&!envelope?'Exact OD unavailable':
    !hasIns&&ins!=null?'Invalid explicit insulation thickness':
    !hasIns&&!allowBare?'Insulation unspecified; bare OD screening not selected':
    ['ELBOW','BEND'].includes(type)&&!arc?'Exact circular bend pose unavailable':null;
   if(reason)uncovered.push({id:s.id,reason});
   segments.push(piece);
  }
+ for(const id of reviews.keys())if(!ids.has(id))throw Error('Explicit rigid envelope review references a missing member: '+id);
  return {nodes,segments,uncovered};
 }
 function movement(sketch,calc,caseId){
@@ -175,9 +179,9 @@ export function reviewLiftOff(sketch,calc,caseId,reference){
  }
  return {status:'REVIEW_DIAGNOSTIC',rows,missing,evaluated:rows.length,total:result.rows.length,caseId,fingerprint:result.receipt.fingerprint,basis:'Native explicitly converged reported contact state, vertical one-way bearing only; native gap tolerance not exported, no reclassification from guessed tolerance.'};
 }
-export function clashRequest(sketch,calc,{caseId='DRAWN',allowBare=false,clearanceMm}){
+export function clashRequest(sketch,calc,{caseId='DRAWN',allowBare=false,clearanceMm,rigidEnvelopeReviews=[]}){
  if(!finite(clearanceMm)||clearanceMm<0)throw Error('Explicit finite nonnegative clearance required.');
- const full=reviewDoc(sketch,{allowBare});
+ const full=reviewDoc(sketch,{allowBare,rigidEnvelopeReviews});
  const bad=new Set(full.uncovered.map(x=>x.id));
  const doc={nodes:full.nodes,segments:full.segments.filter(s=>!bad.has(s.id))};
  let result=null,fingerprint=null;
@@ -190,6 +194,10 @@ export function clashRequest(sketch,calc,{caseId='DRAWN',allowBare=false,clearan
   // actual tangent station. Withhold this deformed envelope instead of using
   // the native corner's averaged translation as a physical station.
   const c=unique(calc.supportLoads?.loadCases?.cases??[],x=>x.id===caseId);
+  // Only the actual selected native load-case movement, never code-case DOFs
+  // or a geometric assumption, can unlock an explicit rigid body envelope.
+  const motions=m.r.method!=='CODE_PCD'?c?.reviewRigidStations?.rows??[]:[];
+  for(const s of doc.segments)if(s.meta.rigid&&s.meta.envelopeOdMm&&hasRigidMovementEvidence(s,sketch,result,unique(motions,x=>x.id===s.id)))delete s.meta.deformedReviewHold;
   const corners=new Set((c?.reviewArcStations?.rows??[]).map(x=>x.cornerId).filter(Boolean));
   for(const s of doc.segments)if(corners.has(s.startNodeId)||corners.has(s.endNodeId))s.meta.deformedReviewHold='Schematic corner cut back in actual solver; physical tangent mapping required';
  }

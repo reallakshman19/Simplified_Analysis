@@ -21,11 +21,11 @@ test('approved 45 degree elbow exact catalogue geometry preview, apply and undo'
 });
 
 test('row elbow warning focuses exact corner, Skip/Reopen keeps geometry, line owner required before exact fit',async({page})=>{
- const data=structuredClone(fixture);for(const [i,s] of data.segments.entries())Object.assign(s.properties,{material:'Carbon Steel',lineId:i?'RUN-B':'RUN-A'});data.nodes.A.type='anchor';
+ const data=structuredClone(fixture);data.segments=data.segments.map((s,i)=>({...s,properties:{...s.properties,material:'Carbon Steel',lineId:i?'RUN-B':'RUN-A'}}));data.nodes.A.type='anchor';
  await page.setViewportSize({width:1440,height:900});await enableE2EMode(page);await openApp(page);await openSketcher(page);
  await page.getByTestId('sketcher-native-file-input').setInputFiles({name:'row-elbow.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(data))});await expect(page.getByTestId('sketcher-view-hud')).toContainText('3 nodes / 2 segments');
  if(await page.getByTestId('sketcher-readiness-toggle').getAttribute('aria-pressed')!=='true')await page.getByTestId('sketcher-readiness-toggle').click();const tray=page.getByTestId('sketch-readiness-tray');await tray.getByRole('button',{name:'Sketcher Fitting review',exact:true}).click();
- const table=page.getByTestId('engineering-table');await expect(table.getByLabel('Engineering table kind')).toHaveValue('fittings');const row=table.getByTestId('fitting-row-B');await expect(row).toContainText('Local fitting stress unassessed');
+ const table=page.getByTestId('engineering-table');await expect(table.getByLabel('Engineering table kind')).toHaveValue('fittings');const row=table.getByTestId('fitting-row-B');await expect(row).toContainText('Local fitting stress unassessed');await expect(row).toContainText('RUN-A / RUN-B');
  const before=await read(page);await row.getByRole('button',{name:'Skip B'}).click();await table.getByLabel('Keep corner reason').fill('Reviewed routing only');expect(await read(page)).toEqual(before);await table.getByRole('button',{name:'Apply fitting review'}).click();
  await expect(row).toContainText('KEPT AS DRAWN');const kept=await read(page);expect(kept.segments).toEqual(before.segments);expect(kept.nodes.B.pos).toEqual(before.nodes.B.pos);
  await row.getByRole('button',{name:'Reopen B'}).click();await table.getByRole('button',{name:'Apply fitting review'}).click();await expect(row).toContainText('NEEDS REVIEW');
