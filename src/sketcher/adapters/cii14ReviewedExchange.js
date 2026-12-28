@@ -48,7 +48,7 @@ function matchPhysicalGraph(g,state){
   const matches=g.segments.filter(s=>s.meta?.sourceComponentId===p.sourceRecordId&&s.type===p.type&&([s.startAnchorId,s.endAnchorId].includes(a)&&[s.startAnchorId,s.endAnchorId].includes(b))&&near(s.diameter,p.od_mm)&&near(s.thickness,p.wall_mm));
   need(matches.length===1&&!members.has(matches[0].id),'native member ownership, type, section or ports differ on '+m.id);
   const s=matches[0];if(arc){
-   need(s.meta?.arc&&Array.isArray(s.meta.arc.centerMm)&&distance(s.meta.arc.centerMm,arc.center)<=1e-6&&near(s.meta.bendRadiusMm,arc.radius)&&near(Math.abs(s.meta.arc.sweepRad),Math.PI/2,1e-8),'native physical arc differs on '+m.id);
+   need(s.meta?.arc&&Array.isArray(s.meta.arc.centerMm)&&distance(s.meta.arc.centerMm,arc.center)<=1e-6&&near(s.meta.bendRadiusMm,arc.radius)&&near(Math.abs(s.meta.arc.sweepRad),Math.abs(arc.sweep??Math.PI/2),1e-8),'native physical arc differs on '+m.id);
   }else need(!s.meta?.arc,'unexpected source arc on '+m.id);
   members.add(s.id);memberMap.set(m.id,s.id);
  }
@@ -80,13 +80,24 @@ export async function prepareCii14ReviewedExchange(text,{verticalAxis='Z',orient
   need(same(expected,review.displayClosureReview),'source displayed closure evidence differs from verified original coordinates.');
   s={...s,sourceModel:{...s.sourceModel,cii14GeometryReview:{...s.sourceModel.cii14GeometryReview,displayClosureReview:expected}}};
  }
- const fittings=cii14FittingRows(s).filter(r=>['ELBOW','BEND'].includes(r.type));
+ const allFittings=cii14FittingRows(s).filter(r=>['ELBOW','BEND'].includes(r.type));
+ const group=review.exactBendGroup,selected=group?.selected??allFittings.map(r=>r.recordId),fittings=allFittings.filter(r=>selected.includes(r.recordId));
+ need(fittings.length===selected.length,'source exact bend selection unknown.');
  need(Array.isArray(review.farTangentReviews)&&Array.isArray(review.rigidReviews),'source review receipts missing.');
  if(fittings.length){
-  const p=previewCii14FittingGroup(s,fittings.map(r=>r.recordId),{relocateFarSupports:review.farTangentReviews.length>0});
+  const p=previewCii14FittingGroup(s,fittings.map(r=>r.recordId),{relocateFarSupports:review.farTangentReviews.length>0,native:group?native:null,retainNativeStations:group?.retainNativeStations===true,relocateRoundingStations:group?.rounding===true||(review.exactElbowReviews??[]).some(x=>x.roundingStationMoves?.length)});
   need(p.ok,'source exact elbow geometry not reproducible: '+p.reason);
   const exact=review.exactElbowReviews??[];need(exact.length===p.receipts.length&&p.receipts.every(r=>exact.some(x=>x.recordId===r.recordId&&x.sourceSha256===native.sourceSha256&&x.authority==='EXPLICIT_SOURCE_TANGENT_ROUNDING_REVIEW'&&near(x.exactRadiusMm,r.radiusMm)&&x.points?.length===2&&r.tangentPorts.every(t=>x.points.some(q=>distance(q.after,t)<=1e-6)))),'source exact elbow-port receipts must cover every reviewed original elbow.');
   need(p.moved.length===review.farTangentReviews.length&&p.moved.every(m=>review.farTangentReviews.some(r=>String(r.station)===m.station&&r.sourceSha256===native.sourceSha256&&distance(r.originalCorner,m.originalCorner)<=1e-6&&distance(r.farTangent,m.farTangent)<=1e-6)),'protected far tangent source receipts differ.');
+  if(group){
+   need(group.authority==='EXPLICIT_NATIVE_RADIUS_GROUP_REVIEW'&&group.analysisRelease==='BLOCKED'&&group.sourceSha256===native.sourceSha256,'invalid source exact bend group authority.');
+   const short=p.changes.filter(x=>!x.consumed&&x.newLengthMm<=.002);
+   need(group.shortSpans?.length===short.length&&short.every(x=>group.shortSpans.some(y=>near(y.lengthMm,x.newLengthMm,1e-8)&&y.authority==='RETAINED_DISPLAY_ROUNDING_MICRO_SPAN_HOLD')),'source micro-span evidence differs.');
+   const nativeRows=p.nativeStations??[],keys=['recordId','station','aliasOnly','records','authority'];
+   need(group.nativeStations?.length===nativeRows.length&&nativeRows.every(x=>group.nativeStations.some(y=>keys.every(k=>same(x[k],y[k]))&&distance(x.sourceCorner,y.sourceCorner)<=1e-6&&distance(x.farTangent,y.farTangent)<=1e-6)),'source native bend-end force/restraint evidence differs.');
+   const roundKeys=['recordId','station','nativeStationEvidence','nativeCarrierLengthMm','authority'];
+   need(group.roundingMoves?.length===p.roundingMoves.length&&p.roundingMoves.every(x=>group.roundingMoves.some(y=>roundKeys.every(k=>same(x[k]??null,y[k]??null))&&distance(x.before,y.before)<=1e-6&&distance(x.after,y.after)<=1e-6&&near(x.correctionMm,y.correctionMm,1e-6))),'source protected/free station rounding evidence differs.');
+  }
   s={...s,...commitCii14FittingGroup(s,p)};
  }
  for(const r of review.rigidSpanReviews??[]){
