@@ -289,7 +289,7 @@ export const SketcherTab = () => {
                         {!nativePeakFocus&&gizmoActive&&<SelectionMoveGizmo preserveRigid={gizmoRigid}/>}
                     </Canvas>
                 </ErrorBoundary>
-                {nativePeakFocus&&<div className="absolute top-20 right-3 z-20 rounded border border-amber-500 bg-slate-950 p-1 text-xs">Read-only solved peak review <button className="ws-btn ws-btn-sm" onClick={()=>setNativePeakFocus(null)}>Clear peak focus</button></div>}{!nativePeakFocus&&!readOnly&&!boxSelect&&<DraftingHUD/>}
+                {!nativePeakFocus&&!readOnly&&!boxSelect&&<DraftingHUD/>}
                 {!nativePeakFocus&&!readOnly&&!boxSelect&&!orbitActive&&!gizmoActive&&<ContextActions key={String(compactContext)} overlayRef={contextOverlay} inspect={inspectContext} compact={compactContext} onGhost={setCatalogueGhost}/>}
                 {menu&&<div role="menu" data-testid="sketcher-context-menu" className="absolute z-40 rounded border border-slate-600 bg-slate-900 p-1 shadow-xl text-xs w-44" style={{left:menu.x,top:menu.y}} onPointerDown={e=>e.stopPropagation()}>
                     <div className="text-slate-400 px-2 py-1">{menu.kind==='node'?'Node':menu.kind==='segment'?'Pipe / component':'Workspace'}</div>
@@ -364,7 +364,7 @@ export const SketcherTab = () => {
                 </div>
             </aside>
             </div>
-            {readinessOpen&&<ReadinessTray onPeakFocus={focusNativePeak} overlay={resultOverlay} setOverlay={setResultOverlay} resultView={resultView} setResultView={setResultView} onIssueOwner={openIssueOwner} onFocus={kind=>{if(scope)setScope(null);setInspector(true);fit(kind);}}/>}
+            {readinessOpen&&<ReadinessTray peakFocused={!!nativePeakFocus} onPeakFocus={focusNativePeak} overlay={resultOverlay} setOverlay={setResultOverlay} resultView={resultView} setResultView={setResultView} onIssueOwner={openIssueOwner} onFocus={kind=>{if(scope)setScope(null);setInspector(true);fit(kind);}}/>}
             {engineeringOpen&&<EngineeringTable issueTarget={issueTableTarget} onFocus={()=>{if(scope)setScope(null);setInspector(true);fit("selection");}}/>}
         </div>
     );
