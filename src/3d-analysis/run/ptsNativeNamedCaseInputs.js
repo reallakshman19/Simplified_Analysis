@@ -19,7 +19,7 @@ function memberPatch(raw,context){
  }
  return out;
 }
-export function compilePtsNativeNamedCases(geometry,sourceCaseInputs,{reviewedFrictionlessSupport=false,reviewedStandaloneRigidMass=false}={}){
+export function compilePtsNativeNamedCases(geometry,sourceCaseInputs,{reviewedFrictionlessSupport=false,reviewedStandaloneRigidMass=false,referenceHot2=false}={}){
  const g=geometry,raw=sourceCaseInputs;
  need(allowed(raw,['OPE2','hydrotest','operatingRange']),'Unsupported source case registry or profile (code authority withheld)');
  need(Array.isArray(g.nodes)&&Array.isArray(g.segments)&&g.nodes.length>1&&g.segments.length>0,'Current source geometry required');
@@ -53,7 +53,7 @@ export function compilePtsNativeNamedCases(geometry,sourceCaseInputs,{reviewedFr
   const settings={nodeOverrides:node,memberCaseOverrides};
   // Original source uses distinct sustained state if mechanical inputs differ,
   // any per-member override is present, or a signed load changes.
-  const separate=!!p.axialBasis||Object.values(per).some(x=>Object.keys(x).length)||Object.values(node).some(x=>x.loads)||Object.keys(p).filter(k=>k!=='axialBasis').some(k=>g.segments.some(s=>s.meta?.[k]!==p[k]))||g.segments.some(s=>s.meta?.hot2AllowableMPa>0);
+  const separate=!!p.axialBasis||Object.values(per).some(x=>Object.keys(x).length)||Object.values(node).some(x=>x.loads)||Object.keys(p).filter(k=>k!=='axialBasis').some(k=>g.segments.some(s=>s.meta?.[k]!==p[k]))||g.segments.some(s=>s.meta?.hot2AllowableMPa>0)||referenceHot2;
   cases.push({id:'OPE2',category:'OPERATING',settings});
   if(separate)cases.push({id:'SUS2',category:'SUSTAINED',settings:{...settings,caseThermalFactor:0}});
   ranges.push({id:'EXP2',category:'DISPLACEMENT_RANGE',from:separate?'SUS2':'SUS',to:'OPE2'});

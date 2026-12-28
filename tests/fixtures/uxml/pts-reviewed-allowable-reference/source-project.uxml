@@ -1,0 +1,31 @@
+<UXML schemaVersion="uxml-topology-v1" profile="UXML-TOPOLOGY-FULL">
+  <Header data="{&quot;schemaVersion&quot;:&quot;uxml-topology-v1&quot;,&quot;profile&quot;:&quot;UXML-TOPOLOGY-FULL&quot;,&quot;source&quot;:&quot;pipetools-iso3d-sketch/v1&quot;,&quot;unit&quot;:&quot;mm&quot;}" />
+  <Units data="{&quot;coordinates&quot;:&quot;MM&quot;,&quot;bore&quot;:&quot;MM&quot;,&quot;length&quot;:&quot;MM&quot;,&quot;weight&quot;:&quot;KG&quot;,&quot;pressure&quot;:&quot;kPa&quot;,&quot;temperature&quot;:&quot;C&quot;,&quot;rotation&quot;:&quot;DEGREES&quot;}" />
+  <Adapter data="{&quot;kind&quot;:&quot;ISO3D_ROUNDTRIP_ADAPTER&quot;,&quot;idNamespace&quot;:&quot;iso3d&quot;,&quot;isoDocState&quot;:{&quot;schema&quot;:&quot;pipetools-iso3d-sketch/v1&quot;,&quot;unit&quot;:&quot;mm&quot;,&quot;nextNodeSeq&quot;:3,&quot;nextSegSeq&quot;:2,&quot;activeNodeId&quot;:&quot;N1&quot;,&quot;selectedNodeId&quot;:&quot;N1&quot;,&quot;selectedSegmentId&quot;:&quot;S1&quot;,&quot;caseInputs&quot;:{&quot;registry&quot;:{&quot;schema&quot;:&quot;engineering-material-data/v1&quot;,&quot;revision&quot;:&quot;test-1&quot;,&quot;sources&quot;:[{&quot;id&quot;:&quot;T&quot;,&quot;title&quot;:&quot;Fixture source&quot;,&quot;edition&quot;:&quot;test&quot;,&quot;reference&quot;:&quot;fixture&quot;,&quot;accessBasis&quot;:&quot;USER_AUTHORIZED&quot;}],&quot;materials&quot;:[{&quot;id&quot;:&quot;FIXTURE-A&quot;,&quot;specification&quot;:&quot;Fixture&quot;,&quot;specificationEdition&quot;:&quot;test&quot;,&quot;grade&quot;:&quot;A&quot;,&quot;productForm&quot;:&quot;Pipe&quot;,&quot;condition&quot;:&quot;Fixture exact condition&quot;,&quot;applicability&quot;:{&quot;memberTypes&quot;:[&quot;PIPE&quot;],&quot;wallRangeMm&quot;:[7,9]},&quot;properties&quot;:{&quot;basicAllowable&quot;:{&quot;unit&quot;:&quot;MPa&quot;,&quot;codeEdition&quot;:&quot;test&quot;,&quot;sourceId&quot;:&quot;T&quot;,&quot;locator&quot;:&quot;fixture points&quot;,&quot;points&quot;:[[60,110],[80,90],[120,null]]}}}]},&quot;OPE2&quot;:{&quot;enabled&quot;:true,&quot;tOperate&quot;:180,&quot;internalMPa&quot;:1.1,&quot;fluidDensityKgM3&quot;:910,&quot;memberOverrides&quot;:{&quot;S1&quot;:{&quot;internalMPa&quot;:0,&quot;fluidDensityKgM3&quot;:700}}},&quot;hydrotest&quot;:{&quot;fluidDensityKgM3&quot;:1000,&quot;internalMPa&quot;:2},&quot;operatingRange&quot;:true},&quot;activeDefaults&quot;:{&quot;diameter&quot;:null,&quot;thickness&quot;:null,&quot;schedule&quot;:null,&quot;catalogRowId&quot;:null,&quot;material&quot;:null,&quot;process&quot;:{}}}}" />
+  <Sources />
+  <Mappings />
+  <Pipelines>
+    <Item data="{&quot;id&quot;:&quot;ISO3D_MAIN&quot;,&quot;segmentIds&quot;:[&quot;S1&quot;]}" />
+  </Pipelines>
+  <Components>
+    <Item data="{&quot;id&quot;:&quot;S1&quot;,&quot;type&quot;:&quot;PIPE&quot;,&quot;normalizedType&quot;:&quot;PIPE&quot;,&quot;normalized&quot;:&quot;PIPE&quot;,&quot;diameter&quot;:120,&quot;thickness&quot;:8,&quot;material&quot;:&quot;Carbon Steel&quot;,&quot;derived&quot;:{&quot;dimensions&quot;:{&quot;odMm&quot;:120,&quot;wallMm&quot;:8}},&quot;meta&quot;:{&quot;od_mm&quot;:120,&quot;wall_mm&quot;:8,&quot;pipe&quot;:{&quot;od_mm&quot;:120,&quot;wall_mm&quot;:8},&quot;tOperate&quot;:70,&quot;tInstall&quot;:70,&quot;internalMPa&quot;:0,&quot;externalMPa&quot;:0,&quot;axialBasis&quot;:&quot;CLOSED_END_EXTENSION&quot;,&quot;densityKgM3&quot;:7850,&quot;fluidDensityKgM3&quot;:800,&quot;insulationMm&quot;:0,&quot;scMaterialId&quot;:&quot;FIXTURE-A&quot;,&quot;scMaterialBasis&quot;:&quot;Carbon Steel&quot;,&quot;hotAllowableMPa&quot;:80,&quot;caseAllowableSource&quot;:&quot;Fixture hot basis&quot;}}" />
+  </Components>
+  <Anchors>
+    <Item data="{&quot;id&quot;:&quot;N1&quot;,&quot;componentId&quot;:&quot;ISO3D_NODE:N1&quot;,&quot;role&quot;:&quot;SUPPORT_POINT&quot;,&quot;point&quot;:[0,0,0],&quot;restraint&quot;:&quot;ANCHOR&quot;,&quot;meta&quot;:{&quot;isoSupport&quot;:{&quot;preset&quot;:&quot;ANCHOR&quot;,&quot;tag&quot;:&quot;ANCHOR&quot;,&quot;tangentAxis&quot;:&quot;X&quot;,&quot;supportCatalogId&quot;:null,&quot;supportLabel&quot;:null}}}" />
+    <Item data="{&quot;id&quot;:&quot;N2&quot;,&quot;componentId&quot;:&quot;ISO3D_NODE:N2&quot;,&quot;role&quot;:&quot;CP&quot;,&quot;point&quot;:[2000,0,0],&quot;meta&quot;:{}}" />
+  </Anchors>
+  <Ports>
+    <Item data="{&quot;id&quot;:&quot;S1:EP1&quot;,&quot;componentId&quot;:&quot;S1&quot;,&quot;anchorId&quot;:&quot;N1&quot;,&quot;role&quot;:&quot;EP1&quot;,&quot;connectsTo&quot;:&quot;N1&quot;}" />
+    <Item data="{&quot;id&quot;:&quot;S1:EP2&quot;,&quot;componentId&quot;:&quot;S1&quot;,&quot;anchorId&quot;:&quot;N2&quot;,&quot;role&quot;:&quot;EP2&quot;,&quot;connectsTo&quot;:&quot;N2&quot;}" />
+  </Ports>
+  <Segments>
+    <Item data="{&quot;id&quot;:&quot;S1&quot;,&quot;componentId&quot;:&quot;S1&quot;,&quot;type&quot;:&quot;PIPE&quot;,&quot;startAnchorId&quot;:&quot;N1&quot;,&quot;endAnchorId&quot;:&quot;N2&quot;,&quot;diameter&quot;:120,&quot;thickness&quot;:8,&quot;material&quot;:&quot;Carbon Steel&quot;,&quot;meta&quot;:{&quot;od_mm&quot;:120,&quot;wall_mm&quot;:8,&quot;pipe&quot;:{&quot;od_mm&quot;:120,&quot;wall_mm&quot;:8},&quot;tOperate&quot;:70,&quot;tInstall&quot;:70,&quot;internalMPa&quot;:0,&quot;externalMPa&quot;:0,&quot;axialBasis&quot;:&quot;CLOSED_END_EXTENSION&quot;,&quot;densityKgM3&quot;:7850,&quot;fluidDensityKgM3&quot;:800,&quot;insulationMm&quot;:0,&quot;scMaterialId&quot;:&quot;FIXTURE-A&quot;,&quot;scMaterialBasis&quot;:&quot;Carbon Steel&quot;,&quot;hotAllowableMPa&quot;:80,&quot;caseAllowableSource&quot;:&quot;Fixture hot basis&quot;}}" />
+  </Segments>
+  <Supports>
+    <Item data="{&quot;id&quot;:&quot;SUP:N1&quot;,&quot;componentId&quot;:&quot;ISO3D_SUP:N1&quot;,&quot;supportAnchorId&quot;:&quot;N1&quot;,&quot;supportKind&quot;:&quot;ANCHOR&quot;,&quot;restraint&quot;:&quot;ANCHOR&quot;,&quot;meta&quot;:{&quot;nodeId&quot;:&quot;N1&quot;,&quot;isoSupport&quot;:{&quot;preset&quot;:&quot;ANCHOR&quot;,&quot;tag&quot;:&quot;ANCHOR&quot;,&quot;tangentAxis&quot;:&quot;X&quot;,&quot;supportCatalogId&quot;:null,&quot;supportLabel&quot;:null}}}" />
+  </Supports>
+  <TopologyHints />
+  <RayEvidence />
+  <LossContract />
+  <Diagnostics />
+</UXML>

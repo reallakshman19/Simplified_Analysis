@@ -38,6 +38,7 @@ export { resolveFlangePressureBasis } from '../../vendors/pcd/src/engine/props/c
 export { fromFrameMemberEnd } from '../../vendors/pcd/src/engine/equipment/memberEndWrench.js';
 
 export { createPipeDataDb, fromCsv, enrichWithPipeData, resolveConnectivity, toCanonicalGeometry, fromUxmlXml, toUxmlXml };
+export {escapeXml as escapeUxmlAttribute,unescapeXml as unescapeUxmlAttribute} from '../../vendors/pcd/src/uxml/xmlEscapes.js';
 
 export const PCD_UPSTREAM = Object.freeze({ repo: 'reallakshman19/PipeComponentData', commit: '1cd0a91ee33e0b48cade8ce398b3bac1bc701e19' });
 

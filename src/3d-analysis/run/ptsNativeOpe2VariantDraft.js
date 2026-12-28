@@ -1,7 +1,6 @@
 // Persist a reviewed group blank-fill as a separately named UXML variant and
 // a source-bound replay draft. Neither modifies the archived original model.
-import {fromUxmlXml} from '../../core/pcd/pcdApi.js';
-import {escapeXml,unescapeXml} from '../../vendors/pcd/src/uxml/xmlEscapes.js';
+import {fromUxmlXml,escapeUxmlAttribute as escapeXml,unescapeUxmlAttribute as unescapeXml} from '../../core/pcd/pcdApi.js';
 import {prepareSourceImport} from '../../core/geometry/adapters/prepareSourceImport.js';
 import {preparePtsNativeProjectCases} from './ptsNativeProjectCases.js';
 import {localSolidInputHash as digest} from './ptsNativeLocalSolidReview.js';
