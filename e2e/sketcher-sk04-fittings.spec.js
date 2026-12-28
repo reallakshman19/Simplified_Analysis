@@ -19,3 +19,17 @@ test('approved 45 degree elbow exact catalogue geometry preview, apply and undo'
  await info.attach('physical-45-elbow',{body:await page.screenshot(),contentType:'image/png'});
  await page.getByRole('button',{name:'Undo edit'}).click();expect(await read(page)).toEqual(before);
 });
+
+test('row elbow warning focuses exact corner, Skip/Reopen keeps geometry, line owner required before exact fit',async({page})=>{
+ const data=structuredClone(fixture);for(const [i,s] of data.segments.entries())Object.assign(s.properties,{material:'Carbon Steel',lineId:i?'RUN-B':'RUN-A'});data.nodes.A.type='anchor';
+ await page.setViewportSize({width:1440,height:900});await enableE2EMode(page);await openApp(page);await openSketcher(page);
+ await page.getByTestId('sketcher-native-file-input').setInputFiles({name:'row-elbow.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(data))});await expect(page.getByTestId('sketcher-view-hud')).toContainText('3 nodes / 2 segments');
+ if(await page.getByTestId('sketcher-readiness-toggle').getAttribute('aria-pressed')!=='true')await page.getByTestId('sketcher-readiness-toggle').click();const tray=page.getByTestId('sketch-readiness-tray');await tray.getByRole('button',{name:'Sketcher Fitting review',exact:true}).click();
+ const table=page.getByTestId('engineering-table');await expect(table.getByLabel('Engineering table kind')).toHaveValue('fittings');const row=table.getByTestId('fitting-row-B');await expect(row).toContainText('Local fitting stress unassessed');
+ const before=await read(page);await row.getByRole('button',{name:'Skip B'}).click();await table.getByLabel('Keep corner reason').fill('Reviewed routing only');expect(await read(page)).toEqual(before);await table.getByRole('button',{name:'Apply fitting review'}).click();
+ await expect(row).toContainText('KEPT AS DRAWN');const kept=await read(page);expect(kept.segments).toEqual(before.segments);expect(kept.nodes.B.pos).toEqual(before.nodes.B.pos);
+ await row.getByRole('button',{name:'Reopen B'}).click();await table.getByRole('button',{name:'Apply fitting review'}).click();await expect(row).toContainText('NEEDS REVIEW');
+ await row.getByRole('button',{name:'Fit elbow at B'}).click();await table.getByRole('button',{name:'Preview exact elbow'}).click();await expect(table.getByRole('status')).toContainText('Line No changes');await table.getByLabel('Elbow Line No. owner').selectOption('Q');await table.getByRole('button',{name:'Preview exact elbow'}).click();await expect(table.getByTestId('fitting-row-preview')).toContainText('takeout 64.000 mm');expect((await read(page)).segments).toEqual(before.segments);
+ await table.getByRole('button',{name:'Apply fitting review'}).click();const r=await read(page),bend=r.segments.find(x=>x.properties.type==='ELBOW');expect(bend.properties.lineId).toBe('RUN-B');expect(bend.properties.cornerLineOwnerId).toBe('Q');expect(r.segments.find(x=>x.id==='P').properties.lineId).toBe('RUN-A');
+ await page.getByRole('button',{name:'Undo edit'}).click();expect((await read(page)).segments).toEqual(before.segments);await expect(row).toContainText('NEEDS REVIEW');
+});

@@ -8,6 +8,7 @@ function ownerFor(code,surface,evidence){
  if(SOURCE_HOLD_CODES.has(code)||code==='ANALYSIS_SOURCE_SUPPORT_CUSTODY'||code==='ANALYSIS_SOURCE_REFERENCE_UNRESOLVED'||code.startsWith('SUPPORT_MAPPING_'))return rule('Sketcher source review',[],null);
  if(topology.has(code))return rule('Sketcher TopoFix',[],null);
  if(surface==='Sketcher'){
+  if(code==='FITTING_CORNER_REVIEW')return rule('Sketcher Fitting review',[],'fittings');
   if(section.has(code))return rule('Sketcher Engineering Table',['od_mm','wall_mm'],'sections');
   if(code==='MATERIAL_REVIEW')return rule('Sketcher Engineering Table',['material'],'process');
   if(code==='OPERATING_REVIEW')return rule('Sketcher Engineering Table',['temperature_C','pressure_barg'],'process');

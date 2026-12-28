@@ -39,7 +39,7 @@ function memberDetail(s,{member:m,...summary}){
  return {...summary,length:physicalMemberLength(m,s.nodes),sourceOwned:owned,fields:Object.fromEntries(ENGINEERING_FIELDS.map(k=>[k,value(k)])),sourceProcess:fileProcessValues(m),processPaintReview:p.processPaintReview??null,effective:effectiveProcess(m,s.sketchCaseProfile),section,engineering:memberEngineeringEvidence(p,a,section,owned,m.sourceComponentUid)};
 }
 function engineeringSummaries(s,kind){
- if(kind==='cases/settings')return [];
+ if(['cases/settings','fittings'].includes(kind))return [];
  if(kind==='members')return s.segments.map(memberSummary);
  if(kind==='nodes'||kind==='supports')return Object.entries(s.nodes).filter(([,n])=>kind==='nodes'||n.meta?.authoredSupport||n.supportType&&n.supportType!=='free'||['anchor','rest','support','guide','spring'].includes(n.type)||n.meta?.sourceSupportRecords?.length||n.meta?.uxmlSupportRecords?.length).map(([id,n])=>({id,kind:'node',type:n.supportType??n.type,position:n.pos,tag:n.supportTag,sourceRecords:n.meta?.sourceSupportRecords??n.meta?.uxmlSupportRecords?.map(r=>r.componentId),law:n.meta?.authoredSupport?.status,...(kind==='supports'?{supportNode:n}:{})}));
  if(kind==='support review')return buildSupportReview(s,s.verticalAxis??'Z').map(r=>({id:r.key,kind:'support review',type:r.kind??'Unknown',tag:r.label,line:r.recordId,ports:r.nodeId?[r.nodeId]:[],position:r.nodeId?s.nodes[r.nodeId]?.pos:null,status:r.stale?'STALE':r.decision?.action??(r.live?'PENDING · '+r.location:r.location),sourceOwned:true,review:r}));
