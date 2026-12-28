@@ -1,3 +1,4 @@
+import Cii14OperatingVectorPanel from './Cii14OperatingVectorPanel.jsx';
 import Cii14BilinearWReferencePanel from './Cii14BilinearWReferencePanel.jsx';
 import Cii14ConsumedCarrierReviewPanel from './Cii14ConsumedCarrierReviewPanel.jsx';
 import Cii14AnchorGroupReviewPanel from './Cii14AnchorGroupReviewPanel.jsx';
@@ -197,6 +198,7 @@ function NativeAuxEvidence({native}){
   <NativeHangerDesignInput native={native}/>
   <NativeTopologyEvidence native={native}/>
   <NativeMemberInputEvidence native={native}/>
+  <Cii14OperatingVectorPanel native={native}/>
   <Cii14DisplayClosurePanel/>
   <Cii14MaterialReviewPanel/>
   <Cii14ConsumedCarrierReviewPanel/>
