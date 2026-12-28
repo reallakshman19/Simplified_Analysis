@@ -5,6 +5,7 @@ import {liveCii14IssueWitness} from '../core/geometry/adapters/cii14SourceIssues
 import {previewCii14HangerDesign,commitCii14HangerDesign} from './adapters/cii14HangerDesignReview.js';
 import {nativeClosureCandidate,nativeCnodeWitness,previewCii14Cnode,commitCii14Cnode} from './adapters/cii14NativeTopologyReview.js';
 import {nativeRigidWitness,previewCii14RigidWeights,commitCii14RigidWeights} from './adapters/cii14RigidWeightReview.js';
+import {previewCii14WeightHangerCase,commitCii14WeightHangerCase} from './adapters/cii14WeightHangerCaseReview.js';
 const fmt=v=>v==null?'Missing':String(v);
 const eng=v=>v==null?'Missing':String(Number(v.toPrecision(12)));
 export function useCii14NativeReview(rawText){
@@ -132,6 +133,25 @@ function NativeRigidWeightEvidence({native}){
  {receipt&&<p data-testid="cii14-native-rigid-receipt">{receipt.rows.length} reviewed rigid weights · {eng(receipt.totalWeightN)} N dry body weight only; mechanical solve remains HOLD.</p>}{status&&<p role="status">{status}</p>}
  </details>;
 }
+function NativeWeightHangerCaseEvidence({native}){
+ const source=useSketchStore(s=>s.sourceModel),nodes=useSketchStore(s=>s.nodes),segments=useSketchStore(s=>s.segments),revision=useSketchStore(s=>s.modelRevision),mode=useSketchStore(s=>s.interactionMode);
+ const [confirmed,setConfirmed]=useState(false),[preview,setPreview]=useState(null),[busy,setBusy]=useState(false),[status,setStatus]=useState('');
+ useEffect(()=>{setConfirmed(false);setPreview(null);setStatus('');},[source?.rawText]);
+ if(!native.misc?.hangers?.length)return null;
+ const current=preview?.baseSource===source&&preview?.revision===revision&&preview?.baseNodes===nodes&&preview?.baseSegments===segments,receipt=source?.cii14GeometryReview?.weightHangerCaseReview;
+ async function prepare(){setBusy(true);setPreview(null);const r=await previewCii14WeightHangerCase(useSketchStore.getState(),confirmed);setBusy(false);if(r.ok){setPreview(r);setStatus('Preview only; no physical solve.');}else setStatus(r.reason);}
+ function apply(){const s=useSketchStore.getState(),tx=commitCii14WeightHangerCase(s,preview);if(tx){useSketchStore.setState(tx);setStatus('W+H input review recorded.');}else setStatus('Stale preview: no change.');setPreview(null);}
+ const show=preview?.receipt;
+ return <details data-testid="cii14-native-wh-case" className="border border-slate-700 p-1"><summary>W+H mechanical reference case (ideal zero-gap)</summary>
+ <p>Explicit reference only: gravity and the reviewed constant-effort H force. Native high stiffness restraints treated as ideal, exact duplicate constraints combined; original raw rows retained. Positive friction, finite stiffness, gaps, CNodes and unresolved source direction are refused. No temperature, pressure, code stress or engineering release.</p>
+ <label><input type="checkbox" checked={confirmed} onChange={e=>{setConfirmed(e.target.checked);setPreview(null);}}/> Confirm ideal zero-gap W+H reference basis</label>
+ <button className="ws-btn ws-btn-sm" disabled={busy||!confirmed||!!receipt||mode!=='edit'} onClick={prepare}>Preview W+H reference inputs</button>
+ {current&&<div data-testid="cii14-wh-preview"><p>{show.restraints.rows.length} original restraint slots · {show.restraints.groups.length} independent groups · {show.restraints.duplicateCount} exact duplicate · {show.restraints.anchors.length} anchors · {show.restraints.faces.length} contact/restraint faces.</p><p>H station {show.hanger.station} · force {show.hanger.forceN.join(' / ')} N · gravity {show.gravityMmS2.join(' / ')} mm/s².</p>
+ <div className="max-h-64 overflow-auto">{show.restraints.rows.map(r=><p key={r.line}>Station {r.station} · line {r.line} · {r.kind} {r.normal?.join(' / ')??'six DOFs'} · raw K {r.rawK} {r.rawUnit}{r.duplicate?' · exact duplicate, combined for reference':''}{r.relocatedFarTangent?' · reviewed physical far tangent':''}</p>)}</div>
+ <button className="ws-btn ws-btn-primary" onClick={apply}>Accept W+H reference inputs</button><button className="ws-btn" onClick={()=>setPreview(null)}>Cancel W+H preview</button></div>}
+ {receipt&&<p data-testid="cii14-wh-receipt">{receipt.restraints.rows.length} native slots reviewed · H {receipt.hanger.forceN.join(' / ')} N · mechanical solve still HOLD.</p>}{status&&<p role="status">{status}</p>}
+ </details>;
+}
 function NativeAuxEvidence({native}){
  const [category,setCategory]=useState('BILINEAR'),[pick,setPick]=useState('');
  const b=native.rows.filter(r=>r.bilinear),misc=native.misc,groups=category==='BILINEAR'?b:category==='TRANSLATION'?native.rows.filter(r=>r.translation):category==='FORCE'?native.forces.rows:category==='DISPLACEMENT'?native.displacements.rows:[],row=groups.find(x=>x.id===pick);
@@ -147,6 +167,7 @@ function NativeAuxEvidence({native}){
   <NativeTopologyEvidence native={native}/>
   <NativeMemberInputEvidence native={native}/>
   <NativeRigidWeightEvidence native={native}/>
+  <NativeWeightHangerCaseEvidence native={native}/>
   {[native.forces,native.displacements,misc,native.allowables].filter(x=>x.status==='HOLD').map((x,i)=><p key={i}>HOLD: {x.message}</p>)}
   <label>Native auxiliary kind <select className="ws-input w-full" aria-label="Native auxiliary kind" value={category} onChange={e=>{setCategory(e.target.value);setPick('');}}><option value="BILINEAR">Bilinear restraint</option><option value="TRANSLATION">Translational restraint</option><option value="FORCE">Force / moment</option><option value="DISPLACEMENT">Displacement</option></select></label>
   <select className="ws-input w-full" aria-label="Native auxiliary record" value={pick} onChange={e=>setPick(e.target.value)}><option value="">Select native record</option>{groups.map(x=><option key={x.id} value={x.id}>Station {x.node} · {x.bilinear?.typeName??x.translation?.typeName??category} · native line {x.line}</option>)}</select>
