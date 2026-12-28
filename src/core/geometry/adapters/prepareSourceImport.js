@@ -41,6 +41,7 @@ function idsByOwner(list,key,id){
  * The raw input uses its format's coordinate basis; only the editable projection is in mm.
  */
 export function prepareSourceImport(format,payload,{verticalAxis='Z',orientation:requested=null}={}){
+  if(format==='uxml'&&typeof payload==='string'&&/^\s*(?:<\?xml[^>]*\?>\s*)?<UXML\b[^>]*\bschemaVersion=["']uxml-topology-v1-cii14-review["']/.test(payload))throw Error('Open the versioned CII14 reviewed exchange through the verified source-import path.');
   // Authored contract restores its explicit native frame and reconstructs
   // graph from independently checked neutral anchor/port/segment witnesses.
   if(format==='uxml'&&typeof payload==='string'&&payload.includes('sketcher-authored-uxml/')){

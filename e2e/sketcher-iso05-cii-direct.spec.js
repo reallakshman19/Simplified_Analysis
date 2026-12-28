@@ -269,3 +269,12 @@ test('EF24 reviewed W plus H physical reference runs and exports exact input; he
  await testInfo.attach('wh-reference.json',{body:bytes,contentType:'application/json'});expect(r.status).toBe('REFERENCE_CALCULATED');expect(r.engineeringQualified).toBe(false);expect(r.sourceRelease).toBe('BLOCKED');expect(r.inputSha256).toMatch(/^[a-f0-9]{64}$/);expect(Math.abs(r.netReactionZ-r.expectedReactionZ)).toBeLessThan(1e-6);
  await page.getByRole('button',{name:'Undo edit',exact:true}).click();await expect(b.getByTestId('cii14-wh-benchmark-result')).toHaveCount(0);await page.getByTestId('sketcher-push-to-3d-simplified').click();await expect(page.getByTestId('3d-calc-model-disposition')).toHaveAttribute('data-model-state','HOLD',{timeout:30000});
 });
+
+test('EF25 versioned peer reviewed UXML imports exact geometry and exports unchanged bytes with Calc HOLD',async({page},testInfo)=>{
+ test.setTimeout(180000);await page.setViewportSize({width:1440,height:900});await openApp(page);await openSketcher(page);
+ const edit=page.getByTestId('sketcher-mode-edit');if(await edit.getAttribute('aria-pressed')!=='true')await edit.click();const cmd=page.getByRole('button',{name:'Commands',exact:true});if(await cmd.getAttribute('aria-pressed')!=='true')await cmd.click();
+ const fs=await import('node:fs/promises'),file='tests/fixtures/uxml/cii14-reviewed-pts-roundtrip-control.uxml',raw=await fs.readFile(file,'utf8');
+ await page.getByTestId('sketcher-source-import').setInputFiles(file);await expect(page.getByTestId('sketcher-import-summary')).toContainText('Reopened verified CII14 review exchange',{timeout:60000});await expect(page.getByTestId('sketcher-view-hud')).toContainText('4 nodes / 3 segments');await page.evaluate(()=>{const create=URL.createObjectURL.bind(URL);URL.createObjectURL=blob=>{if(blob.type==='application/xml')window.__ciiReviewExport=blob.text();return create(blob);};});
+ const pending=page.waitForEvent('download');await page.getByRole('button',{name:'Export reviewed UXML (unchanged)'}).click();const dl=await pending;expect(dl.suggestedFilename()).toBe('cii14-reviewed-roundtrip.uxml');const bytes=await page.evaluate(()=>window.__ciiReviewExport);expect(bytes).toBe(raw);if(process.env.CI)expect(await fs.readFile(await dl.path(),'utf8')).toBe(raw);await testInfo.attach('reviewed-roundtrip.uxml',{body:bytes,contentType:'application/xml'});
+ await page.getByTestId('sketcher-push-to-3d-simplified').click();await expect(page.getByTestId('3d-calc-model-disposition')).toHaveAttribute('data-model-state','HOLD',{timeout:30000});
+});

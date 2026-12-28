@@ -76,7 +76,7 @@ export function createNativeFileActions(set,get,{cloneJson,sketchSettings}){retu
           topologyDiagnostics:result.diagnostics,lastImportLossContract:result.lossContract??[],lastDraftingCommand:result.summary?.sourceFormat==='uxml'?'IMPORT_UXML':result.summary?.sourceFormat==='pcf'?'IMPORT_PCF':'IMPORT_MANAGED_STAGE'});
       get().triggerAutoCenter();return result;
   },
-  importUxmlText: async text => importWithFrame(get,'uxml',text),
+  importUxmlText: async text => {const {isCii14ReviewedExchange,prepareCii14ReviewedExchange}=await import('./cii14ReviewedExchange.js');if(!isCii14ReviewedExchange(text))return importWithFrame(get,'uxml',text);if(!requireSketchEdit(get()))return false;const app=useAppStore.getState(),before=get(),r=await prepareCii14ReviewedExchange(text,{verticalAxis:app.projectFrame.upAxis,orientation:app.nextSourceOrientation});if(get().nodes!==before.nodes||get().segments!==before.segments||get().sourceModel!==before.sourceModel)return false;return get().applySourceImport(r);},
 
 });}
 function importWithFrame(get,format,payload){
