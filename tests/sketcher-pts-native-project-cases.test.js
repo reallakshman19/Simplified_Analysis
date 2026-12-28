@@ -140,3 +140,17 @@ test('reviewed reducer local screen refuses missing selection, nonconcentric or 
  }
  const changed={...s,segments:s.segments.map(x=>x.id==='S2'?{...x,reducerOutlet:{od_mm:170,wall_mm:7.11}}:x)};assert.equal(preparePtsNativeProjectCases(changed,opts).status,'NOT_QUALIFIED');
 });
+
+test('reviewed general source contact and spring route matches original ISO Draw achieved frictionless equilibrium in all named cases',async()=>{
+ const dir='tests/fixtures/uxml/pts-reviewed-contact-route/',raw=fs.readFileSync(dir+'source-project.uxml','utf8'),oracle=JSON.parse(fs.readFileSync(dir+'source-oracle.json','utf8')),s=await setup(raw),opts={confirmed:true,reviewedFlexibleSource:true};
+ const p=preparePtsNativeProjectCases(s,opts);assert.equal(p.status,'READY',p.message);assert.equal(p.request.baseSettings.contacts.length,3);assert.equal(p.request.geometry.nodes.find(x=>x.id==='N2').meta.springs.z,250);
+ const r=await runPtsNativeProjectCases({readState:useAnalysisStore.getState,options:opts,workerFactory:worker});assert.equal(r.status,'CALCULATED_REVIEWED_ROUTE_FRAMES_ONLY',r.message);assert.equal(r.receipt.sourceSha256,oracle.nativeSha256);assert.equal(r.engineeringQualified,false);
+ let comparisons=0,faces=0,rangeCount=0,lawCount=0;
+ for(const c of r.result.cases){const o=oracle.cases[c.id];assert.equal(c.frameStatus,o.frameStatus);near(c.knownMassKg,o.massKg,1e-7);near(c.nodes.N2.reaction[2],-250*c.nodes.N2.displacement[2],1e-7);lawCount++;
+ for(const [id,a] of Object.entries(o.nodes)){const b=c.nodes[id];a[0].forEach((v,i)=>{near(b.reaction[i],v,i<3?1e-5:.01);comparisons++;});a[1].forEach((v,i)=>{near(b.displacement[i],v,i<3?1e-7:1e-8);comparisons++;});}
+ for(const [id,a] of Object.entries(o.members)){const b=c.recovered[id];assert.equal(a[0],b.sourceMemberId);a[1].forEach((v,i)=>{near(b.localEndForces[i],v,i%6<3?1e-5:.01);comparisons++;});for(const [i,k] of ['nominalMaxEquivalentStressMPa','intensifiedMaxEquivalentStressMPa','thermalStrain','pressureStrain'].entries()){near(b[k],a[i+2],i<2?1e-6:1e-9);comparisons++;}}
+ for(const [id,node,mode,normalReactionN,clearanceMm] of o.faces){const b=c.faces.find(x=>x.id===id);assert.equal(b.nodeId,node);assert.equal(b.mode,mode);near(b.normalReactionN,normalReactionN,1e-5);near(b.clearanceMm,clearanceMm,1e-7);const q=p.request.baseSettings.contacts.find(x=>x.id===id),u=c.nodes[node].displacement[['x','y','z'].indexOf(q.axis)];near(b.clearanceMm,q.gapMm+q.sign*u,1e-7);lawCount++;faces+=2;}
+ }
+ for(const [id,z] of Object.entries(oracle.ranges)){const a=r.result.ranges[id];for(const [mid,v] of Object.entries(z.members)){near(a.members[mid],v,1e-6);rangeCount++;const lo=oracle.cases[z.from].members[mid][1],hi=oracle.cases[z.to].members[mid][1];hi.forEach((x,i)=>{near(a.localEndForceRanges[mid][i],x-lo[i],i%6<3?1e-5:.01);rangeCount++;});}}
+ assert.equal(comparisons,480);assert.equal(faces,30);assert.equal(rangeCount,117);assert.equal(lawCount,20);assert.equal(r.result.cases.find(c=>c.id==='OPE1').faces.find(x=>x.id==='N3:Y:1').mode,'OPEN');assert.equal(r.result.cases.find(c=>c.id==='OPE2').faces.find(x=>x.id==='N3:Y:1').mode,'NORMAL');assert.equal(preparePtsNativeProjectCases({...s,nodes:{...s.nodes,N2:{...s.nodes.N2,spring_N_per_mm:350}}},opts).status,'NOT_QUALIFIED');assert.equal(useAnalysisStore.getState().overallResult,null);assert.ok(authoredMechanicsHolds(useAnalysisStore.getState()).length);
+});

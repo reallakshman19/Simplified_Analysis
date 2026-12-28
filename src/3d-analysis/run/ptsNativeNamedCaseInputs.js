@@ -19,15 +19,15 @@ function memberPatch(raw,context){
  }
  return out;
 }
-export function compilePtsNativeNamedCases(geometry,sourceCaseInputs){
+export function compilePtsNativeNamedCases(geometry,sourceCaseInputs,{reviewedFrictionlessSupport=false}={}){
  const g=geometry,raw=sourceCaseInputs;
  need(allowed(raw,['OPE2','hydrotest','operatingRange']),'Unsupported source case registry or profile (code authority withheld)');
  need(Array.isArray(g.nodes)&&Array.isArray(g.segments)&&g.nodes.length>1&&g.segments.length>0,'Current source geometry required');
  const members=new Map(g.segments.map(s=>[s.id,s])),nodes=new Set(g.nodes.map(n=>n.id));
  need(members.size===g.segments.length&&nodes.size===g.nodes.length,'Duplicate source ID');
- // Initial bounded use: independently solved known linear flexible members,
- // no contact history or rigid-body mass case override silently applied.
- need(g.segments.every(s=>['PIPE','ELBOW','BEND','REDUCER'].includes(s.type)&&(s.type!=='REDUCER'||s.meta?.taperPressureModel==='LOCAL_CYLINDER_SCREEN')&&!s.meta?.rigid&&!s.meta?.generatedRigidArm&&!s.meta?.computedArmMass)&&g.nodes.every(n=>!n.meta?.contacts?.length&&!n.meta?.springs),'Named-case profile requires reviewed flexible frame without source contact history or rigid mass override');
+ // Independently solved flexible members, with explicitly reviewed frictionless
+ // support equilibrium only; no path-dependent contact history or rigid mass override.
+ need(g.segments.every(s=>['PIPE','ELBOW','BEND','REDUCER'].includes(s.type)&&(s.type!=='REDUCER'||s.meta?.taperPressureModel==='LOCAL_CYLINDER_SCREEN')&&!s.meta?.rigid&&!s.meta?.generatedRigidArm&&!s.meta?.computedArmMass)&&g.nodes.every(n=>reviewedFrictionlessSupport?(n.meta?.contacts??[]).every(c=>c.frictionCoefficient===0):!n.meta?.contacts?.length&&!n.meta?.springs),'Named-case profile requires reviewed flexible frame without source contact history or rigid mass override');
  const op=raw.OPE2;
  need(op==null||allowed(op,['enabled','nodeOverrides','memberOverrides',...fields])&&typeof op.enabled==='boolean','Invalid OPE2 source profile');
  need(raw.operatingRange==null||typeof raw.operatingRange==='boolean','Invalid source operating range switch');
