@@ -180,3 +180,15 @@ test('EF17 owner constant-effort report preview apply and Undo maintain original
  await page.getByRole('button',{name:'Undo edit',exact:true}).click();await expect(h.getByTestId('cii14-hanger-design-receipt')).toHaveCount(0);
  await page.getByTestId('sketcher-push-to-3d-simplified').click();await expect(page.getByTestId('3d-calc-model-disposition')).toHaveAttribute('data-model-state','HOLD');
 });
+
+test('EF18 user runs independent native-law bilinear reference without solving held source model',async({page})=>{
+ test.setTimeout(180000);await page.setViewportSize({width:1440,height:900});await openApp(page);await openSketcher(page);
+ const {auxiliaryEnvelope}=await import('../tests/fixtures/uxml/cii14-native-auxiliary-control.mjs');
+ const cmd=page.getByRole('button',{name:'Commands',exact:true});if(await cmd.getAttribute('aria-pressed')!=='true')await cmd.click();
+ await page.getByTestId('sketcher-source-import').setInputFiles({name:'native-bilinear-review.uxml',mimeType:'text/xml',buffer:Buffer.from(await auxiliaryEnvelope())});
+ const review=page.getByTestId('cii14-original-issue-review');if(!await review.isVisible())await page.getByTestId('sketcher-model-explorer').click();await review.locator('summary').click();await review.getByRole('button',{name:'Verify embedded CII restraints'}).click();
+ const aux=review.getByTestId('cii14-native-auxiliary-review');await aux.getByLabel('Native auxiliary record').selectOption('native:0:3');
+ const witness=aux.getByTestId('cii14-bilinear-reference');await witness.getByRole('button',{name:'Run independent bilinear reference'}).click();
+ const r=witness.getByTestId('cii14-bilinear-reference-result');await expect(r).toContainText('REFERENCE_VERIFIED');await expect(r).toContainText('YIELD_NEGATIVE');await expect(r).toContainText('YIELD_POSITIVE');await expect(r).toContainText('Current source model remains HOLD');
+ await expect(page.getByTestId('sketcher-model-disposition')).toHaveAttribute('data-model-state','HOLD');
+});
