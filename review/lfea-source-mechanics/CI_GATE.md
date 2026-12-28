@@ -1,0 +1,5 @@
+# Review evidence gate
+
+Run node --test review/lfea-source-mechanics/review.test.mjs in each PR checkout. Dedicated workflow runs the isolated public controls, no private inputs, never deploys. Local synthetic gate: 12/12 each. Prior and candidate numerical truth are separate from hosted status; report hosted status as pending until verified. Author private rerun used all 22 sealed inputs and actual original projections; source and target full JSON SHA match for 12 named cases and ten Auto histories. Both private evidence and source authority still need independent reviewer verification.
+
+The generic private station-map and station-recovery scripts were re-run against the authorized source: 4/4 station maps and 12/12 per-case ledgers exactly value-equal to the previous private evidence. The differential strain helper reproduced both prior reviewed material curve points exactly. The public CLI replay was explicitly exercised on one named case in each app checkout. See local-verification.json (sanitized).

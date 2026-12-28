@@ -1,0 +1,24 @@
+name: LFEA source mechanics isolated review
+on:
+  pull_request:
+    paths:
+      - 'review/lfea-source-mechanics/**'
+      - '.github/workflows/lfea-source-mechanics-review.yml'
+  push:
+    branches:
+      - 'dot/lfea-source-mechanics-review'
+    paths:
+      - 'review/lfea-source-mechanics/**'
+      - '.github/workflows/lfea-source-mechanics-review.yml'
+permissions:
+  contents: read
+jobs:
+  sealed-review-controls:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: node --test review/lfea-source-mechanics/review.test.mjs
+      - run: python -m py_compile review/lfea-source-mechanics/stations/map-source-stations.py

@@ -1,0 +1,218 @@
+--- a/src/iso3d/solvers/engine/frame/branchEndCondition.js
++++ b/src/iso3d/solvers/engine/frame/branchEndCondition.js
+@@ -0,0 +1,59 @@
++import {cross,dot,matrix,matMul,mv,transpose} from './stiffness3d.js';
++const unit=v=>{const n=Math.hypot(...v);return v.map(x=>x/n);};
++const scale=(v,f)=>v.map(x=>x*f);
++export function branchEndGeometry(member,delta){
++ const d=member.meta?.sourceTeeEnd;if(!d)return null;
++ const vec=v=>Array.isArray(v)&&v.length===3&&v.every(Number.isFinite);
++ const rot=d.rotationalSprings_NmmPerRad;
++ if(rot!==undefined&&(!rot||typeof rot!=='object'||Array.isArray(rot)||d.spring_NmmPerRad!==null||
++   Object.entries(rot).some(([k,v])=>!['RX','RY','RZ'].includes(k)||!Number.isFinite(v)||v<=0)))throw Error(member.id+': invalid declared rotational spring set.');
++ if(member.type!=='PIPE'||!['START','END'].includes(d.end)||!vec(d.offsetMm)||!vec(d.referenceY)||
++   (d.spring_NmmPerRad!==null&&(!Number.isFinite(d.spring_NmmPerRad)||d.spring_NmmPerRad<=0)))throw Error(member.id+': invalid source tee end condition.');
++ const axis=unit(delta),sign=d.end==='START'?1:-1,offset=sign*dot(d.offsetMm,axis);
++ if(!((offset>0||d.reviewedCenterline===true&&offset===0)&&offset<Math.hypot(...delta)-1e-5)||Math.hypot(...cross(axis,d.offsetMm))>1e-6||
++   Math.hypot(...cross(axis,d.referenceY))<1e-9)throw Error(member.id+': source tee offset or local spring axis does not fit the branch span.');
++ return {d,base:d.end==='START'?0:6,offset:sign*offset,length:Math.hypot(...delta)-offset,planeNormal:cross(axis,d.referenceY)};
++}
++// LFEA static condensation specialized to the single declared RY spring.
++// Preserve the centerline joint DOFs; the local elastic end moves to the
++// surface. Apply H^T K H and H^T f only after condensation.
++export function compileBranchEnd(g,K,mechanical,full,runStrain){
++ const {base,offset}=g,rot=g.d.rotationalSprings_NmmPerRad;
++ const rates=rot??(g.d.spring_NmmPerRad===null?{}:{RY:g.d.spring_NmmPerRad});
++ let k=K;const operations=[];
++ // Independent end springs share a condensed elastic operator; eliminate
++ // one at a time using the current Schur complement and the same load order.
++ for(const [j,key] of ['RX','RY','RZ'].entries()){
++  const rate=rates[key];if(rate===undefined)continue;
++  const i=base+3+j,col=k.map(row=>row[i]),denom=k[i][i]+rate;
++  operations.push({i,col,denom});
++  k=k.map((row,m)=>row.map((v,n)=>v-col[m]*col[n]/denom));
++ }
++ const condense=f=>operations.reduce((v,{i,col,denom})=>v.map((x,j)=>x-col[j]*v[i]/denom),[...f]);
++ const H=matrix(12);for(let j=0;j<12;j++)H[j][j]=1;
++ H[base+1][base+5]=offset;H[base+2][base+4]=-offset;
++ const HT=transpose(H),free=Array(12).fill(0);free[base]=offset*runStrain;
++ const thermalOffset=mv(k,free);
++ const atSurface=condense(full).map((v,j)=>v-thermalOffset[j]);
++ return {kl:matMul(matMul(HT,k),H),pm:mv(HT,condense(mechanical)),pl:mv(HT,atSurface),
++   length:g.length,base,offset,d:g.d,thermalLengthMm:g.length+Math.abs(offset),H,K,operations,rawMechanical:[...mechanical],rawFull:[...full],runStrain,achievedM:1,achievedT:1};
++}
++export function branchSurfaceWrench(joint,g){
++ const at=[...joint],i=g.base;
++ const lever=cross([g.offset,0,0],joint.slice(i,i+3));for(let j=0;j<3;j++)at[i+3+j]-=lever[j];
++ return at;
++}
++
++export function branchEnergy(e,local){
++ const g=e.endCondition,raw=g.rawMechanical.map((v,i)=>v*g.achievedM+(g.rawFull[i]-v)*g.achievedT);
++ const v=mv(g.H,local);v[g.base]+=g.offset*g.runStrain*g.achievedT;
++ const loads=[];let f=raw;
++ for(const op of g.operations){loads.push(f[op.i]);f=f.map((x,j)=>x-op.col[j]*f[op.i]/op.denom);}
++ let spring=0;const rates=g.d.rotationalSprings_NmmPerRad??(g.d.spring_NmmPerRad==null?{}:{RY:g.d.spring_NmmPerRad});
++ for(let j=g.operations.length-1;j>=0;j--){
++   const op=g.operations[j],delta=(loads[j]-dot(op.col,v))/op.denom;
++   v[op.i]+=delta;spring+=(rates[['RX','RY','RZ'][op.i-g.base-3]]??0)*delta**2/2;
++ }
++ v[6]-=g.length*e.strain;
++ return dot(v,mv(g.K,v))/2+spring;
++}
+--- a/src/iso3d/solvers/engine/frame/solveSpatialFrame.js
++++ b/src/iso3d/solvers/engine/frame/solveSpatialFrame.js
+@@ -1,3 +1,4 @@
++import {branchEndGeometry,compileBranchEnd,branchEnergy} from './branchEndCondition.js';
+ import {memberMatrices,assembleMemberContribution} from './memberCaseReuse.js';
+ import {nativeArcMatrices,nativeArcDistributed} from './nativeArcElement.js';
+ import {auditGlobalWrench} from './wrenchAudit.js'; import {compatibleThermalLift} from './compatibleThermalLift.js';
+@@ -61,29 +62,39 @@
+       const m=rigidWeight(s,a,b,g,settings);if(M){addPointMass(M,6*ib,m.totalKg,s.meta?.inertiaKgMm2??[0,0,0],m.centerMm.map((v,i)=>v-[b.x,b.y,b.z][i]),true);if(m.totalKg>0&&!s.meta?.inertiaKgMm2)warnings.push(s.id+': rigid COG point mass only; rotational inertia unavailable.');}rigids.push(s);rigidMass[s.id]=m;massKg+=m.totalKg;warnings.push(...m.warnings);
+       [...m.force,...m.moment].forEach((v,j)=>{rhs[6*ib+j]+=v;mechanical[6*ib+j]+=v;});continue;
+     }
+-    const mech = resolveSegmentMechanics(s, L, memberSettings);
++    const branch=settings.reviewedSourceMechanics===true&&settings.reviewedSourceTeeEnds===true?branchEndGeometry(s,delta):null,elasticLength=branch?.length??L;
++    if(branch&&(settings.modalAnalysis||settings.responseSpectrum||settings.wind||s.meta.wind||s.meta.nativeArc||s.meta.arc||s.meta.componentStiffnessSelect||s.meta.massCenter!=null||s.meta.rigidEndOffsetsMm?.some(v=>v)||branch.d.branchId!==s.id||branch.d.nodeId!== (branch.d.end==='START'?s.startNodeId:s.endNodeId)||!Number.isFinite(branch.d.runFreeThermalStrain)))throw Error(s.id+': unsupported or unbound reviewed tee mechanics');
++    const mech = resolveSegmentMechanics(s, elasticLength, memberSettings);
+     if(mech.missingThermal)missingThermalMembers.push(s.id);
+     if(s.type==='REDUCER')warnings.push(s.id+': tapered stiffness and nonuniform loading integrated using force-based section flexibility; local beam section stress (not shell stress).');
+     warnings.push(...mech.materialWarnings.map(message => `${s.id}: ${message}`),...mech.pressureWarnings.map(w=>s.id+': '+w));incompletePressure ||= mech.pressureIncomplete;
+     if(mech.pressureIncomplete)incompletePressureElements.push(s.meta?.sourceMemberId??s.id);
+-    const mat=s.meta?.nativeArc?nativeArcMatrices(s,a,b,delta,L,mech):memberMatrices(delta,s.meta?.localPlaneNormal,L,mech,factorSession?.memberReuse,settings),{R,T,TT,kl}=mat;
++    let mat=s.meta?.nativeArc?nativeArcMatrices(s,a,b,delta,L,mech):memberMatrices(delta,branch?.planeNormal??s.meta?.localPlaneNormal,elasticLength,mech,branch?null:factorSession?.memberReuse,settings);const {R,T,TT}=mat;let {kl}=mat;
+     massKg += mech.mass.totalKg;
+     const wind=distributedWindLoad(s,delta,settings);warnings.push(...wind.warnings);incompleteWind ||= wind.incomplete===true;
+-    const q = mv(R, g.map((v,i) => (v * mech.mass.totalKg) / (1000 * L)+mf*wind.globalNPerMm[i]));
++    const q = mv(R, g.map((v,i) => (v * mech.mass.totalKg) / (1000 * elasticLength)+mf*wind.globalNPerMm[i]));
+     const localG=mv(R,g),localWindVariation=mv(R,wind.globalVariationNPerMm??[0,0,0]);
+-    const variation=[0,1,2].map(i=>mech.mass.massVariationKg.map((v,j)=>localG[i]*v/(1000*L)+(j===0?mf*localWindVariation[i]:0)));
+-    const distributed=mat.native?nativeArcDistributed(mat.native,q):memberDistributedLoads(L,q,variation,mech);
++    const variation=[0,1,2].map(i=>mech.mass.massVariationKg.map((v,j)=>localG[i]*v/(1000*elasticLength)+(j===0?mf*localWindVariation[i]:0)));
++    const distributed=mat.native?nativeArcDistributed(mat.native,q):memberDistributedLoads(elasticLength,q,variation,mech);
+     const eigenstrainNodal=mat.native?.eigenstrainNodal??zeros(12).map((_,i)=>i===0?-mech.EA:i===6?mech.EA:0);
+-    const pl=distributed.map((v,i)=>v+eigenstrainNodal[i]*mech.strain);
+-    const pg = mv(TT, pl);
+-    const pmLocal=distributed.map((v,i)=>v+eigenstrainNodal[i]*mech.pressureStrain),pm=mv(TT,pmLocal);
++    let pl=distributed.map((v,i)=>v+eigenstrainNodal[i]*mech.strain);
++    let pmLocal=distributed.map((v,i)=>v+eigenstrainNodal[i]*mech.pressureStrain),endCondition=null;
++    if(branch){
++      const runStrain=(memberSettings.thermalEnabled===false?0:branch.d.runFreeThermalStrain*(memberSettings.caseThermalFactor??1));
++      endCondition=compileBranchEnd(branch,kl,pmLocal,pl,runStrain);
++      ({kl,pl,pm:pmLocal}=endCondition);
++      const kg=matMul(matMul(TT,kl),T),entries=[];
++      for(let i=0;i<12;i++)for(let j=0;j<12;j++)if(kg[i][j]!==0)entries.push([i,j,kg[i][j]]);
++      mat={...mat,kl,kg,entries};
++    }
++    const pg=mv(TT,pl),pm=mv(TT,pmLocal);
+     const ix = [...Array.from({ length: 6 }, (_, i) => 6 * ia + i), ...Array.from({ length: 6 }, (_, i) => 6 * ib + i)];
+     if(M){const nom=mech.sec.nominalSection,ml=beamConsistentMass(L,mech.mass.totalKg,nom.polarInertia/nom.area),mg=matMul(matMul(TT,ml),T);for(let i=0;i<12;i++)for(let j=0;j<12;j++)addSparse(M,ix[i],ix[j],mg[i][j]);if(s.type==='REDUCER')warnings.push(s.id+': modal mass uses uniformly distributed equivalent tapered mass.');}
+     assembleMemberContribution({K,rhs,mechanical,ix,pg,pm,mat,useSparse});
+-    els.push({ s, ix, T, kl, pl, L, native:mat.native,eigenstrainNodal,effectiveEIy:mech.directional?.EIy??mech.EI,effectiveEIz:mech.directional?.EIz??mech.EI,sec: mech.sec, mass: mech.mass, E: mech.E, G: mech.G, strain: mech.strain,pressure:mech.pressure,pressureStrain:mech.pressureStrain,thermalStrain:mech.thermalStrain, flex: mech.flex, propertyTrace:mech.trace,materialBasis: mech.materialBasis,modulusBasis:mech.modulusBasis,expansionBasis:mech.expansionBasis,resolvedStrain:mech.resolvedStrain, distributed: q,variation,distributedNodal:distributed,mechanicalNodal:mech.thermalStrain!==0?pmLocal:undefined,
++    els.push({ s, ix, T, kl, pl, L, endCondition,native:mat.native,eigenstrainNodal,effectiveEIy:mech.directional?.EIy??mech.EI,effectiveEIz:mech.directional?.EIz??mech.EI,sec: mech.sec, mass: mech.mass, E: mech.E, G: mech.G, strain: mech.strain,pressure:mech.pressure,pressureStrain:mech.pressureStrain,thermalStrain:mech.thermalStrain, flex: mech.flex, propertyTrace:mech.trace,materialBasis: mech.materialBasis,modulusBasis:mech.modulusBasis,expansionBasis:mech.expansionBasis,resolvedStrain:mech.resolvedStrain, distributed: q,variation,distributedNodal:distributed,mechanicalNodal:endCondition||mech.thermalStrain!==0?pmLocal:undefined,
+       appliedFlexibility:mech.appliedFlexibility });
+   }
+-  if(missingThermalMembers.length){warnings.push('Thermal loading omitted from entire mechanical-only solution; missing strain on '+missingThermalMembers.join(', '));for(const e of els){const next=e.distributedNodal.map((v,i)=>v+e.eigenstrainNodal[i]*e.pressureStrain),diff=mv(transpose(e.T),next.map((v,i)=>v-e.pl[i]));e.ix.forEach((d,i)=>rhs[d]+=diff[i]);e.pl=next;e.strain=e.pressureStrain;e.thermalStrain=0;}}
++  if(missingThermalMembers.length){warnings.push('Thermal loading omitted from entire mechanical-only solution; missing strain on '+missingThermalMembers.join(', '));for(const e of els){const next=e.endCondition?e.mechanicalNodal:e.distributedNodal.map((v,i)=>v+e.eigenstrainNodal[i]*e.pressureStrain),diff=mv(transpose(e.T),next.map((v,i)=>v-e.pl[i]));e.ix.forEach((d,i)=>rhs[d]+=diff[i]);e.pl=next;e.strain=e.pressureStrain;e.thermalStrain=0;if(e.endCondition){e.endCondition.rawFull=[...e.endCondition.rawMechanical];e.endCondition.runStrain=0;}}}
+   const junctions=assembleJunctions(geometry,index,K,useSparse,addSparse);warnings.push(...junctions.warnings);
+   nodes.forEach((n, i) => {
+     const meta = n.meta || {};
+@@ -115,7 +126,7 @@
+       }
+     });
+   });
+-  const explicit=appendExplicitRigidLinks(rigids,nodes,settings.rigidLinks??geometry.rigidLinks??[]);warnings.push(...explicit.warnings); const thermalLift=compatibleThermalLift({nodes,els,rigids:explicit.links,fixed,spring,settings,hasJunctions:Boolean(geometry.junctions?.length)});
++  const explicit=appendExplicitRigidLinks(rigids,nodes,settings.rigidLinks??geometry.rigidLinks??[]);warnings.push(...explicit.warnings); const thermalLift=els.some(e=>e.endCondition)?null:compatibleThermalLift({nodes,els,rigids:explicit.links,fixed,spring,settings,hasJunctions:Boolean(geometry.junctions?.length)});
+   const solveSettings={...settings,constraints:(settings.constraints??[]).map(c=>({...c,value:(c.value??0)*mf}))};
+   settings.inspectFrameInput?.({nodes,els,links:explicit.links,fixed,spring,rhs,mechanical,thermalLift,constraints:solveSettings.constraints});
+   if(profile)profile.assemblyMs=performance.now()-profile.start;
+@@ -130,7 +141,7 @@
+   const modal=modalOptions?(M&&solved.modalBasis?solveFrameModes({K:modalK,M,spring,useSparse,massSparse:true,basis:solved.modalBasis,nodes,contact,options:modalOptions}):{status:'PARTIAL',modes:[],warnings:['Modal physical DOF limit exceeded or constraint basis unavailable; static solution retained.']}):null;
+   const spectrum=settings.responseSpectrum?evaluateResponseSpectrum({modal,nodes,elements:els,spectrum:settings.responseSpectrum}):null;
+   const junctionResults=recoverJunctions(junctions.elements,u);
+-  const workDone=contact.records.reduce((sum,c)=>sum+(c.normalSpringEnergyNmm??0),0)+Object.values(junctionResults).reduce((s,j)=>s+j.energyNmm,0)+els.reduce((total,e)=>{const local=mv(e.T,e.ix.map(i=>elasticU[i])),elastic=dot(local,mv(e.kl,local))/2,strain=thermalLift?e.pressureStrain:e.strain;
++  const workDone=contact.records.reduce((sum,c)=>sum+(c.normalSpringEnergyNmm??0),0)+Object.values(junctionResults).reduce((s,j)=>s+j.energyNmm,0)+els.reduce((total,e)=>{const local=mv(e.T,e.ix.map(i=>elasticU[i]));if(e.endCondition)return total+branchEnergy(e,local);const elastic=dot(local,mv(e.kl,local))/2,strain=thermalLift?e.pressureStrain:e.strain;
+     const thermal=strain*dot(local,e.eigenstrainNodal),initial=e.eigenstrainNodal[6]*e.L*strain*strain/2;
+     return total+elastic-thermal+initial;},0)+spring.reduce((s,k,i)=>s+k*u[i]*u[i]/2,0);
+   const contactsByNode=new Map();for(const c of contact.records){if(!contactsByNode.has(c.nodeId))contactsByNode.set(c.nodeId,[]);contactsByNode.get(c.nodeId).push(c);}
+--- a/src/iso3d/solvers/engine/frame/achievedLoadStage.js
++++ b/src/iso3d/solvers/engine/frame/achievedLoadStage.js
+@@ -9,7 +9,7 @@
+   e.distributed=e.distributed.map(v=>v*m);e.variation=e.variation.map(row=>row.map(v=>v*m));
+   e.distributedNodal=e.distributedNodal.map(v=>v*m);
+   e.pressure=pressureAtLoadFactor(e.pressure,m);e.pressureStrain*=m;e.thermalStrain*=t;e.strain=e.pressureStrain+e.thermalStrain;
+-  const EA=e.kl[0][0]*e.L;e.pl=e.distributedNodal.map((v,i)=>v+(i===0?-EA*e.strain:i===6?EA*e.strain:0));
++  if(e.endCondition){e.pl=e.pl.map((v,i)=>m*e.mechanicalNodal[i]+t*(v-e.mechanicalNodal[i]));e.endCondition.achievedM=m;e.endCondition.achievedT=t;}else{const EA=e.kl[0][0]*e.L;e.pl=e.distributedNodal.map((v,i)=>v+(i===0?-EA*e.strain:i===6?EA*e.strain:0));}
+  }
+  for(const mass of Object.values(rigidMass)){mass.force=mass.force.map(v=>v*m);mass.moment=mass.moment.map(v=>v*m);}
+  const thrustRecords=m===1?thrust.records:resolvePressureThrusts({...settings,caseMechanicalFactor:mf*m},index,3,settings.pressureGeometry??geometry).records;
+--- a/src/iso3d/solvers/engine/frame/frameMemberResults.js
++++ b/src/iso3d/solvers/engine/frame/frameMemberResults.js
+@@ -1,3 +1,4 @@
++import {branchSurfaceWrench} from './branchEndCondition.js';
+ import {recoverPressureCombined} from './pressureStress.js';
+ import {mv} from './stiffness3d.js';
+ import {compensatedRow} from './linearRefinement.js';
+@@ -8,10 +9,11 @@
+     const pl=thermalLifted?(e.mechanicalNodal??e.pl):e.pl;
+     const local=mv(e.T,e.ix.map(i=>u[i])),q=e.kl.map((row,i)=>compensatedRow(row,local,false,-pl[i]));
+     const curveRecord=e.native?nativeArcRecord(e,q,mv(e.T,e.ix.map(i=>achievedU[i])).slice(0,6)):null;
+-    const recoveryInput={lengthMm:e.L,endForces:q,distributedLoad:e.distributed,distributedVariation:e.variation,offsetMm:0,pointLoads:[]};
++    const recoveryLength=e.endCondition?.length??e.L,elasticEndForces=e.endCondition?branchSurfaceWrench(q,e.endCondition):q;
++    const recoveryInput={lengthMm:recoveryLength,endForces:elasticEndForces,distributedLoad:e.distributed,distributedVariation:e.variation,offsetMm:0,pointLoads:[]};
+     const recoverySection={...e.sec,A:e.sec.recoveryArea??e.sec.A};
+     const recoveryOptions={
+-      lengthMm: e.L, endForces: q, distributedLoad: e.distributed,distributedVariation:e.variation, section: recoverySection,taperSamples:settings.taperRecoverySamples??64,
++      lengthMm: recoveryLength, endForces: elasticEndForces, distributedLoad: e.distributed,distributedVariation:e.variation, section: recoverySection,taperSamples:settings.taperRecoverySamples??64,
+       bendingStressFactor: e.s.meta?.bendingStressFactor ?? settings.bendingStressFactors?.[e.s.type] ?? 1,
+       bendingFactors:e.s.meta?.bendFactors?{y:e.s.meta.bendFactors.sifOutOfPlane??e.s.meta.bendingStressFactor??1,z:e.s.meta.bendFactors.sifInPlane??e.s.meta.bendingStressFactor??1}:null,
+     };
+@@ -25,8 +27,8 @@
+       resolvedFittingStressMPa:e.s.meta?.fittingResolution?.stressFactors?sectionRecovery.governingIntensified.intensifiedEquivalentStressMPa:null,
+       intensifiedMaxEquivalentStressMPa:sectionRecovery.governingIntensified.intensifiedEquivalentStressMPa,
+       intensifiedGoverningPositionMm:sectionRecovery.governingIntensified.positionMm,
+-      id:e.s.id,type: e.s.type, lengthMm: e.L,physicalLengthMm:e.s.meta?.physicalLengthMm??e.L, startNodeId:e.s.startNodeId,endNodeId:e.s.endNodeId,localAxes:e.T.slice(0,3).map(row=>row.slice(0,3)),localEndForces: q,distributedLoad:e.distributed,distributedVariation:e.variation,recoverySection:{A:e.sec.recoveryArea??e.sec.A,Z:e.sec.Z,odMm:e.sec.nominalOD,wallMm:e.sec.effectiveWall,nominalWallMm:e.sec.nominalWall,taper:e.sec.taper},
+-      areaMm2: e.sec.A, inertiaMm4: e.sec.I, EI:e.native?e.effectiveEIz:e.kl[5][5]*e.L/4,EIy:e.native?e.effectiveEIy:e.kl[4][4]*e.L/4,EIz:e.native?e.effectiveEIz:e.kl[5][5]*e.L/4,mass: e.mass, E_MPa: e.E, G_MPa: e.G, strain: e.strain, resolvedThermalStrain:e.resolvedStrain,propertyTrace:e.propertyTrace,materialBasis:e.materialBasis,modulusBasis:e.modulusBasis,expansionBasis:e.expansionBasis,
++      id:e.s.id,type: e.s.type, lengthMm: e.L,physicalLengthMm:e.s.meta?.physicalLengthMm??e.L, startNodeId:e.s.startNodeId,endNodeId:e.s.endNodeId,localAxes:e.T.slice(0,3).map(row=>row.slice(0,3)),localEndForces: q,...(e.endCondition?{sourceTeeEnd:e.endCondition.d,elasticEndForces,elasticLengthMm:recoveryLength,sourceTeeOffsetSignedMm:e.endCondition.offset}:{}),distributedLoad:e.distributed,distributedVariation:e.variation,recoverySection:{A:e.sec.recoveryArea??e.sec.A,Z:e.sec.Z,odMm:e.sec.nominalOD,wallMm:e.sec.effectiveWall,nominalWallMm:e.sec.nominalWall,taper:e.sec.taper},
++      areaMm2: e.sec.A, inertiaMm4: e.sec.I, EI:e.native||e.endCondition?e.effectiveEIz:e.kl[5][5]*e.L/4,EIy:e.native||e.endCondition?e.effectiveEIy:e.kl[4][4]*e.L/4,EIz:e.native||e.endCondition?e.effectiveEIz:e.kl[5][5]*e.L/4,mass: e.mass, E_MPa: e.E, G_MPa: e.G, strain: e.strain, resolvedThermalStrain:e.resolvedStrain,propertyTrace:e.propertyTrace,materialBasis:e.materialBasis,modulusBasis:e.modulusBasis,expansionBasis:e.expansionBasis,
+     }];
+   }));
+ }
+--- a/src/iso3d/solvers/engine/frame/physicalResultProjection.js
++++ b/src/iso3d/solvers/engine/frame/physicalResultProjection.js
+@@ -8,16 +8,20 @@
+  const stations=map.stations??[],sections=[],coverage=[];
+  for(const station of stations){
+   const e=result.elementResults[station.childId],rigid=result.rigidResults?.[station.childId];
+-  const interval={...station,status:e?'RECOVERED_ELASTIC':rigid?'RIGID_NO_SECTION_STRESS':'UNAVAILABLE'};
++  const off=e?.sourceTeeOffsetSignedMm??0;
++  const elasticStation=off>0?{...station,startMm:station.startMm+off}:off<0?{...station,endMm:station.endMm+off}:station;
++  if(off>0)coverage.push({...station,endMm:elasticStation.startMm,status:'RIGID_NO_SECTION_STRESS'});
++  const interval={...elasticStation,status:e?'RECOVERED_ELASTIC':rigid?'RIGID_NO_SECTION_STRESS':'UNAVAILABLE'};
+   coverage.push(interval);
+   if(!e?.sectionRecovery?.sections?.length)continue;
+-  const length=station.endMm-station.startMm;
++  const length=elasticStation.endMm-elasticStation.startMm;
+   for(const row of e.sectionRecovery.sections){
+-   const fraction=row.positionMm/e.lengthMm;
+-   const positionMm=station.startMm+length*(station.reversed?1-fraction:fraction);
++   const fraction=row.positionMm/(e.elasticLengthMm??e.lengthMm);
++   const positionMm=elasticStation.startMm+length*(station.reversed?1-fraction:fraction);
+    const side=station.reversed?({LEFT:'RIGHT',RIGHT:'LEFT'}[row.side]??row.side):row.side;
+    sections.push({...row,positionMm,side,childId:station.childId,childPositionMm:row.positionMm,localAxes:row.localAxes??e.localAxes});
+   }
++  if(off<0)coverage.push({...station,startMm:elasticStation.endMm,status:'RIGID_NO_SECTION_STRESS'});
+  }
+  sections.sort((a,b)=>a.positionMm-b.positionMm||({LEFT:0,INTERIOR:1,RIGHT:2}[a.side]??1)-({LEFT:0,INTERIOR:1,RIGHT:2}[b.side]??1));
+  const governing=best(sections,'nominalEquivalentStressMPa'),governingIntensified=best(sections,'intensifiedEquivalentStressMPa');
+--- a/src/iso3d/solvers/engine/frame/appliedMassProperties.js
++++ b/src/iso3d/solvers/engine/frame/appliedMassProperties.js
+@@ -17,7 +17,7 @@
+  };
+  for(const s of prepared.geometry.segments){const key=owner(children.get(s.id)??s.id)??'mesh:'+s.id,e=result.elementResults[s.id],rigid=result.rigidResults?.[s.id]?.mass;
+   if(rigid){push(key,'PHYSICAL_COMPONENT',rigid,rigid.centerMm);continue;}if(!e?.mass)continue;
+-  const m=e.mass,a=xyz(nodes.get(s.startNodeId)),b=xyz(nodes.get(s.endNodeId)),[l,q]=m.massVariationKg??[0,0],f=m.totalKg>0?.5+(l+q)/(12*m.totalKg):.5;
++  const m=e.mass,fullA=xyz(nodes.get(s.startNodeId)),fullB=xyz(nodes.get(s.endNodeId)),off=e.sourceTeeOffsetSignedMm??0,axis=fullB.map((x,i)=>(x-fullA[i])/e.lengthMm),a=off>0?add(fullA,mul(axis,off)):fullA,b=off<0?add(fullB,mul(axis,off)):fullB,[l,q]=m.massVariationKg??[0,0],f=m.totalKg>0?.5+(l+q)/(12*m.totalKg):.5;
+   const curve=e.curveRecord?physicalRecoveryBasis(e.curveRecord):null;
+   const center=curve?add(a,mul(curve.el.path.integral(curve.el.path.L),1/curve.el.path.L)):a.map((x,i)=>x+(b[i]-x)*f);
+   push(key,'PHYSICAL_COMPONENT',m,center);

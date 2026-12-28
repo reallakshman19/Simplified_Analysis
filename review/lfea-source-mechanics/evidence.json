@@ -1,0 +1,640 @@
+{
+  "schema": "lfea-source-review-evidence/v1",
+  "classification": "Sanitized derived aggregate and cryptographic receipts only. Raw owner project inputs, report, station rows and source identities are withheld from public repositories.",
+  "scope": "12 previously replayed named load cases; 10 constructed Auto histories (duplicate cases omitted); not licensed CAESAR rerun or production UI approval.",
+  "sealedCases": [
+    {
+      "id": "A-L2",
+      "method": "piping-load-cases",
+      "inputSha256": "0f75e1e8f247f0e72d3467d82513b0170e07de39b123124889aea9a53e81e232",
+      "resultSha256": "bff320df41f21f79fd50ac9fa7aeb1f34d27da94753ddc5cb17217eabc1661d5",
+      "sourceTargetIdentical": true,
+      "priorTrialFlagOffSha256": "37e077d76e33af486d624e15a703c4108d77487edb118d5899baff40369bc8d3",
+      "sourceTeeCount": 5,
+      "sourceTranslationBourdonArcChildren": 66
+    },
+    {
+      "id": "B-L1",
+      "method": "piping-load-cases",
+      "inputSha256": "c556212a37f39f675343cf5a29491a47af146ed142c51df16b36940a54617ffb",
+      "resultSha256": "42dbaa036abdc2934de22b1b692359b380b342474a8e0e281e30af4d386c4a91",
+      "sourceTargetIdentical": true,
+      "priorTrialFlagOffSha256": "05d50042e8f1b525d4fb082d5e35ba458c7869fbf766995323a39dd677e77157",
+      "sourceTeeCount": 5,
+      "sourceTranslationBourdonArcChildren": 0
+    },
+    {
+      "id": "B-L2",
+      "method": "piping-load-cases",
+      "inputSha256": "ecdedb46e9352c3d37a382d26608306aaf6502a72946c3c4b4db0993789626db",
+      "resultSha256": "58b9eaaefeb57e81c164fb27a4ddcc1b635823f7d2e26d860efd1003c32eccf4",
+      "sourceTargetIdentical": true,
+      "priorTrialFlagOffSha256": "2c3e709a7d1c762e4521cf0a2c285eca6687043deccf05047958a7d4c5371a17",
+      "sourceTeeCount": 5,
+      "sourceTranslationBourdonArcChildren": 0
+    },
+    {
+      "id": "B-L3",
+      "method": "piping-load-cases",
+      "inputSha256": "1b17c254575c3680d35f597586a92504b465d1723fbc280d962b80cbc2bc042a",
+      "resultSha256": "5cda7b5e9041d26f8fb8fd782e5e72875761e1ee71d4af70fc2d23172206a3f2",
+      "sourceTargetIdentical": true,
+      "priorTrialFlagOffSha256": "d86f7d2b9e8e3b56e6c2a6f7f2973bf761be7a32d2d427b6ca217af0c5f92e58",
+      "sourceTeeCount": 5,
+      "sourceTranslationBourdonArcChildren": 0
+    },
+    {
+      "id": "B-L4",
+      "method": "piping-load-cases",
+      "inputSha256": "c876ad50d2fe6af0cf28fe2f36cc73a5b9c5c3a4fa8a45988aea75fba7fe50a9",
+      "resultSha256": "41edbb05389e2bb581423df33e4ef981cda1f99a7c3cb01f833c2815471d0997",
+      "sourceTargetIdentical": true,
+      "priorTrialFlagOffSha256": "fd41a3c4b5bb561bb3edb728e8c4709d84e27324fbfb2f1a71dcaa0ded2cb24b",
+      "sourceTeeCount": 5,
+      "sourceTranslationBourdonArcChildren": 0
+    },
+    {
+      "id": "C-L4",
+      "method": "piping-load-cases",
+      "inputSha256": "48e079df52b425348bb9c5d4c4dacb705d321e15fdb6ceeaef9c2d8584f57c8e",
+      "resultSha256": "06cc8d2b6cd116f4c061474da28fc2dc5fb991a9c58f50df4e61cc4cb3bf7752",
+      "sourceTargetIdentical": true,
+      "priorTrialFlagOffSha256": "06cc8d2b6cd116f4c061474da28fc2dc5fb991a9c58f50df4e61cc4cb3bf7752",
+      "sourceTeeCount": 0,
+      "sourceTranslationBourdonArcChildren": 0
+    },
+    {
+      "id": "C-L5",
+      "method": "piping-load-cases",
+      "inputSha256": "9fbbc0f0af33616c72e7475dc90f5419889a117186e45a745de4f0755d18db8a",
+      "resultSha256": "8597a09719f21611bb0aeecebdb7d87f497b352c0ba799a238009ccf5d9b31d9",
+      "sourceTargetIdentical": true,
+      "priorTrialFlagOffSha256": "8597a09719f21611bb0aeecebdb7d87f497b352c0ba799a238009ccf5d9b31d9",
+      "sourceTeeCount": 0,
+      "sourceTranslationBourdonArcChildren": 0
+    },
+    {
+      "id": "C-L6",
+      "method": "piping-load-cases",
+      "inputSha256": "a89538030ccd2e11e5dfde0ede8da0ebcfb794cce6dc66cc6500d09ee6c30291",
+      "resultSha256": "3c76e004728ac6bb1bf0860b9f099bbaea535b6f939933189cf5e54160494f7c",
+      "sourceTargetIdentical": true,
+      "priorTrialFlagOffSha256": "3c76e004728ac6bb1bf0860b9f099bbaea535b6f939933189cf5e54160494f7c",
+      "sourceTeeCount": 0,
+      "sourceTranslationBourdonArcChildren": 0
+    },
+    {
+      "id": "D-L3",
+      "method": "piping-load-cases",
+      "inputSha256": "f3a0ddf515c6ec4972394264124be8db5e239b3734c862daa3d877152a8cd444",
+      "resultSha256": "14b2405c55025048f2ca7e0757f5c652babce1bd9094c1e9841505d269857e7e",
+      "sourceTargetIdentical": true,
+      "priorTrialFlagOffSha256": "14b2405c55025048f2ca7e0757f5c652babce1bd9094c1e9841505d269857e7e",
+      "sourceTeeCount": 0,
+      "sourceTranslationBourdonArcChildren": 0
+    },
+    {
+      "id": "D-L4",
+      "method": "piping-load-cases",
+      "inputSha256": "adaf3bd115eda9d30b06cc7fc26b0830894c7604056aab770a0e5fda42baca35",
+      "resultSha256": "2707dbcc1f3671f65bbd3cb388cfd71a6ccc76c735b45acd96ef649505ae8d74",
+      "sourceTargetIdentical": true,
+      "priorTrialFlagOffSha256": "2707dbcc1f3671f65bbd3cb388cfd71a6ccc76c735b45acd96ef649505ae8d74",
+      "sourceTeeCount": 0,
+      "sourceTranslationBourdonArcChildren": 0
+    },
+    {
+      "id": "D-L6",
+      "method": "piping-load-cases",
+      "inputSha256": "8a939e2ebca422a190eb26778b30ac45a8710f25dc62b5df7f354266748782f5",
+      "resultSha256": "915f5b9e72e1d03a15950aef7769824dc0a8933d170213066a9916cf5299b091",
+      "sourceTargetIdentical": true,
+      "priorTrialFlagOffSha256": "915f5b9e72e1d03a15950aef7769824dc0a8933d170213066a9916cf5299b091",
+      "sourceTeeCount": 0,
+      "sourceTranslationBourdonArcChildren": 0
+    },
+    {
+      "id": "D-L7",
+      "method": "piping-load-cases",
+      "inputSha256": "3279c6c627540660a0843c6ce1c071405340d6453a55abf09a488ff36164eee2",
+      "resultSha256": "4bd68825cca565d673c8a247b7102242415ef9ca15d3132a5cacfaa178727284",
+      "sourceTargetIdentical": true,
+      "priorTrialFlagOffSha256": "4bd68825cca565d673c8a247b7102242415ef9ca15d3132a5cacfaa178727284",
+      "sourceTeeCount": 0,
+      "sourceTranslationBourdonArcChildren": 0
+    },
+    {
+      "id": "A-L2-AUTO",
+      "method": "contact-history",
+      "inputSha256": "5e0a595456d257a70947d958b37374a3f78daafa87b72d29fb3884229079a40a",
+      "resultSha256": "a6e856d311b1eb78c11cd97b31bb22c57d2c0551cee0d692843db13d6feeab23",
+      "sourceTargetIdentical": true
+    },
+    {
+      "id": "B-L2-AUTO",
+      "method": "contact-history",
+      "inputSha256": "71d7de278af1c874399ddd7ccbdb37a127f5be96dcf3004d2b58f8aa69781332",
+      "resultSha256": "a2c91ef3cd8e0968e5f345e2a7b4db89fa103d27b9edc802ee91357253a73de7",
+      "sourceTargetIdentical": true
+    },
+    {
+      "id": "C-L6-AUTO",
+      "method": "contact-history",
+      "inputSha256": "dadd391ad5673252743d80d62653b1c43816b0eac8e06b4eec10e8216d71bf74",
+      "resultSha256": "76739dd5b25d95b4c4f2b75fea5859a30cde12a5b102dd2dc5169cf0e4ac47ef",
+      "sourceTargetIdentical": true
+    },
+    {
+      "id": "B-L1-AUTO",
+      "method": "contact-history",
+      "inputSha256": "2789b933c6a651bb7fe3330752be029e1e5716d03b810289ad42874483aa3390",
+      "resultSha256": "229807cf3fc37cb4929fe64c099f73a329a30a67609e989f75d1218b2663a2e4",
+      "sourceTargetIdentical": true
+    },
+    {
+      "id": "C-L4-AUTO",
+      "method": "contact-history",
+      "inputSha256": "3e6df5315a519c82738b7c8f28b703ccdce1184a7014ca962ef05aa55e8069a4",
+      "resultSha256": "feea3a9c941510e902e38b058e258dfbca17d8fe57c3c8f9930219029dfe4754",
+      "sourceTargetIdentical": true
+    },
+    {
+      "id": "C-L5-AUTO",
+      "method": "contact-history",
+      "inputSha256": "bf24b247aa6e49910e3198808f7a00010d13eb57d38af6af753aaa1c8d9407f6",
+      "resultSha256": "bf3b2fefa089e426bd1f4665276a363897a9593f0f197095f97fff756a3a920c",
+      "sourceTargetIdentical": true
+    },
+    {
+      "id": "D-L4-AUTO",
+      "method": "contact-history",
+      "inputSha256": "f47bf779116f0dd2062342fbfb2773676645b8d4b23b1524f985d47c34c601c4",
+      "resultSha256": "803daf0812d374476910b04a4c3f0b86b787c434c554e3c2f296177251bedeab",
+      "sourceTargetIdentical": true
+    },
+    {
+      "id": "D-L3-AUTO",
+      "method": "contact-history",
+      "inputSha256": "2b0dec9b7d286b96eecc25f2f662205c38410d0be2b4b92c69bbfc6934320c31",
+      "resultSha256": "502f1cb7625e86082a4438e4d2f509b5a5359322183577025647027a2ae5ff2d",
+      "sourceTargetIdentical": true
+    },
+    {
+      "id": "D-L6-AUTO",
+      "method": "contact-history",
+      "inputSha256": "27c2365b16dd24303e59af75f19aa7e3bf795522f6f1f621a5326d93789cf1ae",
+      "resultSha256": "763cd655f7e1a7d427b033588ff56f082465f775322cfbed624e0bd71c8aff41",
+      "sourceTargetIdentical": true
+    },
+    {
+      "id": "D-L7-AUTO",
+      "method": "contact-history",
+      "inputSha256": "0f73b28581b6385b33e68c04607f8c6fe218db77160db9c05085869e7004f80e",
+      "resultSha256": "2a5e1b48286af9b4d3dca41ee557ba65421fff35310b7d14b2393e9ddf8e488c",
+      "sourceTargetIdentical": true
+    }
+  ],
+  "caseMetrics": [
+    {
+      "id": "A-L2",
+      "caseCategory": "SUS",
+      "sourceTranslationRows": 61,
+      "directTranslationRows": 56,
+      "teeSurfaceTranslationDiagnostics": 5,
+      "peakNormalizedDisplacementPercent": 0.1413501865032343,
+      "maxDisplacementVectorDifferenceMm": 0.007087597093577465,
+      "maxForceVectorPercent": 0.8168002293593207,
+      "maxMomentVectorPercent": 1.045020654564937,
+      "forceVectorsPassing": 5,
+      "momentVectorsPassing": 5,
+      "supportVectorsEach": 5,
+      "stressEnds": 122,
+      "stressStatusCounts": {
+        "NOT_APPLICABLE": 22,
+        "COMPARED": 73,
+        "DIAGNOSTIC": 16,
+        "HOLD": 11
+      },
+      "maxRecoveredStressPercent": 4.5533613375341355,
+      "maxReferenceFactorDiagnosticPercent": 6.977823101699823,
+      "maxReferenceFactorDiagnosticAbsMPa": 0.07952591232831807,
+      "referenceFactorDiagnosticRows": 11
+    },
+    {
+      "id": "B-L1",
+      "caseCategory": "OPE",
+      "sourceTranslationRows": 61,
+      "directTranslationRows": 56,
+      "teeSurfaceTranslationDiagnostics": 5,
+      "peakNormalizedDisplacementPercent": 1.3349283650786923,
+      "maxDisplacementVectorDifferenceMm": 0.24022088175979722,
+      "maxForceVectorPercent": 1.2128083217294783,
+      "maxMomentVectorPercent": 1.2057598163396601,
+      "forceVectorsPassing": 5,
+      "momentVectorsPassing": 5,
+      "supportVectorsEach": 5,
+      "stressEnds": 122,
+      "stressStatusCounts": {
+        "NOT_APPLICABLE": 22,
+        "DIAGNOSTIC": 88,
+        "HOLD": 12
+      },
+      "maxRecoveredStressPercent": 2.759896681815011,
+      "maxReferenceFactorDiagnosticPercent": 6.977959466552544,
+      "maxReferenceFactorDiagnosticAbsMPa": 1.4684936824206574,
+      "referenceFactorDiagnosticRows": 12
+    },
+    {
+      "id": "B-L2",
+      "caseCategory": "SUS",
+      "sourceTranslationRows": 61,
+      "directTranslationRows": 56,
+      "teeSurfaceTranslationDiagnostics": 5,
+      "peakNormalizedDisplacementPercent": 0.13092559311076163,
+      "maxDisplacementVectorDifferenceMm": 0.007517461037019017,
+      "maxForceVectorPercent": 0.821961680841302,
+      "maxMomentVectorPercent": 1.05927277076974,
+      "forceVectorsPassing": 5,
+      "momentVectorsPassing": 5,
+      "supportVectorsEach": 5,
+      "stressEnds": 122,
+      "stressStatusCounts": {
+        "NOT_APPLICABLE": 22,
+        "COMPARED": 73,
+        "DIAGNOSTIC": 19,
+        "HOLD": 8
+      },
+      "maxRecoveredStressPercent": 4.553391655924606,
+      "maxReferenceFactorDiagnosticPercent": 6.977860566114111,
+      "maxReferenceFactorDiagnosticAbsMPa": 0.04645555967747583,
+      "referenceFactorDiagnosticRows": 8
+    },
+    {
+      "id": "B-L3",
+      "caseCategory": "OPE",
+      "sourceTranslationRows": 61,
+      "directTranslationRows": 56,
+      "teeSurfaceTranslationDiagnostics": 5,
+      "peakNormalizedDisplacementPercent": 1.3349283650786923,
+      "maxDisplacementVectorDifferenceMm": 0.24022088175979722,
+      "maxForceVectorPercent": 1.2128083217294783,
+      "maxMomentVectorPercent": 1.2057598163396601,
+      "forceVectorsPassing": 5,
+      "momentVectorsPassing": 5,
+      "supportVectorsEach": 5,
+      "stressEnds": 122,
+      "stressStatusCounts": {
+        "NOT_APPLICABLE": 22,
+        "DIAGNOSTIC": 88,
+        "HOLD": 12
+      },
+      "maxRecoveredStressPercent": 2.759896681815011,
+      "maxReferenceFactorDiagnosticPercent": 6.977959466552544,
+      "maxReferenceFactorDiagnosticAbsMPa": 1.4684936824206574,
+      "referenceFactorDiagnosticRows": 12
+    },
+    {
+      "id": "B-L4",
+      "caseCategory": "SUS",
+      "sourceTranslationRows": 61,
+      "directTranslationRows": 56,
+      "teeSurfaceTranslationDiagnostics": 5,
+      "peakNormalizedDisplacementPercent": 0.13092559311076163,
+      "maxDisplacementVectorDifferenceMm": 0.007517461037019017,
+      "maxForceVectorPercent": 0.821961680841302,
+      "maxMomentVectorPercent": 1.05927277076974,
+      "forceVectorsPassing": 5,
+      "momentVectorsPassing": 5,
+      "supportVectorsEach": 5,
+      "stressEnds": 122,
+      "stressStatusCounts": {
+        "NOT_APPLICABLE": 22,
+        "COMPARED": 73,
+        "DIAGNOSTIC": 19,
+        "HOLD": 8
+      },
+      "maxRecoveredStressPercent": 4.553391655924606,
+      "maxReferenceFactorDiagnosticPercent": 6.977860566114111,
+      "maxReferenceFactorDiagnosticAbsMPa": 0.04645555967747583,
+      "referenceFactorDiagnosticRows": 8
+    },
+    {
+      "id": "C-L4",
+      "caseCategory": "OPE",
+      "sourceTranslationRows": 35,
+      "directTranslationRows": 35,
+      "teeSurfaceTranslationDiagnostics": 0,
+      "peakNormalizedDisplacementPercent": 1.1598346995360531,
+      "maxDisplacementVectorDifferenceMm": 0.37875438528464606,
+      "maxForceVectorPercent": 1.762847990606483,
+      "maxMomentVectorPercent": 0.8506161863390491,
+      "forceVectorsPassing": 8,
+      "momentVectorsPassing": 8,
+      "supportVectorsEach": 8,
+      "stressEnds": 68,
+      "stressStatusCounts": {
+        "NOT_APPLICABLE": 12,
+        "DIAGNOSTIC": 9,
+        "COMPARED": 47
+      },
+      "maxRecoveredStressPercent": 4.647550769648875,
+      "maxReferenceFactorDiagnosticPercent": null,
+      "maxReferenceFactorDiagnosticAbsMPa": null,
+      "referenceFactorDiagnosticRows": 0
+    },
+    {
+      "id": "C-L5",
+      "caseCategory": "OPE",
+      "sourceTranslationRows": 35,
+      "directTranslationRows": 35,
+      "teeSurfaceTranslationDiagnostics": 0,
+      "peakNormalizedDisplacementPercent": 1.1598346995360531,
+      "maxDisplacementVectorDifferenceMm": 0.37875438528464606,
+      "maxForceVectorPercent": 1.762847990606483,
+      "maxMomentVectorPercent": 0.8506161863390491,
+      "forceVectorsPassing": 8,
+      "momentVectorsPassing": 8,
+      "supportVectorsEach": 8,
+      "stressEnds": 68,
+      "stressStatusCounts": {
+        "NOT_APPLICABLE": 12,
+        "DIAGNOSTIC": 9,
+        "COMPARED": 47
+      },
+      "maxRecoveredStressPercent": 3.2099750163191985,
+      "maxReferenceFactorDiagnosticPercent": null,
+      "maxReferenceFactorDiagnosticAbsMPa": null,
+      "referenceFactorDiagnosticRows": 0
+    },
+    {
+      "id": "C-L6",
+      "caseCategory": "SUS",
+      "sourceTranslationRows": 35,
+      "directTranslationRows": 35,
+      "teeSurfaceTranslationDiagnostics": 0,
+      "peakNormalizedDisplacementPercent": 0.09277219967839881,
+      "maxDisplacementVectorDifferenceMm": 0.0202068348015247,
+      "maxForceVectorPercent": 0.5729555737070231,
+      "maxMomentVectorPercent": 1.1674530405309382,
+      "forceVectorsPassing": 8,
+      "momentVectorsPassing": 8,
+      "supportVectorsEach": 8,
+      "stressEnds": 68,
+      "stressStatusCounts": {
+        "NOT_APPLICABLE": 12,
+        "DIAGNOSTIC": 9,
+        "COMPARED": 47
+      },
+      "maxRecoveredStressPercent": 0.2984283844298531,
+      "maxReferenceFactorDiagnosticPercent": null,
+      "maxReferenceFactorDiagnosticAbsMPa": null,
+      "referenceFactorDiagnosticRows": 0
+    },
+    {
+      "id": "D-L3",
+      "caseCategory": "OPE",
+      "sourceTranslationRows": 25,
+      "directTranslationRows": 25,
+      "teeSurfaceTranslationDiagnostics": 0,
+      "peakNormalizedDisplacementPercent": 0.03733258773395462,
+      "maxDisplacementVectorDifferenceMm": 0.11366972558465259,
+      "maxForceVectorPercent": 0.6656525077022921,
+      "maxMomentVectorPercent": 0.13059103431813682,
+      "forceVectorsPassing": 5,
+      "momentVectorsPassing": 5,
+      "supportVectorsEach": 5,
+      "stressEnds": 48,
+      "stressStatusCounts": {
+        "NOT_APPLICABLE": 10,
+        "COMPARED": 34,
+        "DIAGNOSTIC": 4
+      },
+      "maxRecoveredStressPercent": 0.13757635328964904,
+      "maxReferenceFactorDiagnosticPercent": null,
+      "maxReferenceFactorDiagnosticAbsMPa": null,
+      "referenceFactorDiagnosticRows": 0
+    },
+    {
+      "id": "D-L4",
+      "caseCategory": "SUS",
+      "sourceTranslationRows": 25,
+      "directTranslationRows": 25,
+      "teeSurfaceTranslationDiagnostics": 0,
+      "peakNormalizedDisplacementPercent": 0.03346843733819141,
+      "maxDisplacementVectorDifferenceMm": 0.1215073381606806,
+      "maxForceVectorPercent": 0.2794634128061927,
+      "maxMomentVectorPercent": 0.11929573595233374,
+      "forceVectorsPassing": 5,
+      "momentVectorsPassing": 5,
+      "supportVectorsEach": 5,
+      "stressEnds": 48,
+      "stressStatusCounts": {
+        "NOT_APPLICABLE": 10,
+        "COMPARED": 34,
+        "DIAGNOSTIC": 4
+      },
+      "maxRecoveredStressPercent": 0.11786063539750609,
+      "maxReferenceFactorDiagnosticPercent": null,
+      "maxReferenceFactorDiagnosticAbsMPa": null,
+      "referenceFactorDiagnosticRows": 0
+    },
+    {
+      "id": "D-L6",
+      "caseCategory": "OPE",
+      "sourceTranslationRows": 25,
+      "directTranslationRows": 25,
+      "teeSurfaceTranslationDiagnostics": 0,
+      "peakNormalizedDisplacementPercent": 0.03346843733819141,
+      "maxDisplacementVectorDifferenceMm": 0.1215073381606806,
+      "maxForceVectorPercent": 0.2794634128061927,
+      "maxMomentVectorPercent": 0.11929573595233374,
+      "forceVectorsPassing": 5,
+      "momentVectorsPassing": 5,
+      "supportVectorsEach": 5,
+      "stressEnds": 48,
+      "stressStatusCounts": {
+        "NOT_APPLICABLE": 10,
+        "COMPARED": 34,
+        "DIAGNOSTIC": 4
+      },
+      "maxRecoveredStressPercent": 0.12829968763185537,
+      "maxReferenceFactorDiagnosticPercent": null,
+      "maxReferenceFactorDiagnosticAbsMPa": null,
+      "referenceFactorDiagnosticRows": 0
+    },
+    {
+      "id": "D-L7",
+      "caseCategory": "OPE",
+      "sourceTranslationRows": 25,
+      "directTranslationRows": 25,
+      "teeSurfaceTranslationDiagnostics": 0,
+      "peakNormalizedDisplacementPercent": 0.10955384315342202,
+      "maxDisplacementVectorDifferenceMm": 0.17334833023292548,
+      "maxForceVectorPercent": 0.05393623806859284,
+      "maxMomentVectorPercent": 0.029426274831540297,
+      "forceVectorsPassing": 5,
+      "momentVectorsPassing": 5,
+      "supportVectorsEach": 5,
+      "stressEnds": 48,
+      "stressStatusCounts": {
+        "NOT_APPLICABLE": 10,
+        "COMPARED": 34,
+        "DIAGNOSTIC": 4
+      },
+      "maxRecoveredStressPercent": 0.039295472573371626,
+      "maxReferenceFactorDiagnosticPercent": null,
+      "maxReferenceFactorDiagnosticAbsMPa": null,
+      "referenceFactorDiagnosticRows": 0
+    }
+  ],
+  "autoMetrics": [
+    {
+      "id": "A-L2-AUTO",
+      "constructedHistory": true,
+      "increments": 10,
+      "contactConverged": 10,
+      "strictPassed": 10,
+      "strictFailed": 0,
+      "positiveSourceFriction": 0,
+      "failedWrenchAxes": {},
+      "maxFailedResidualByAxis": {}
+    },
+    {
+      "id": "B-L2-AUTO",
+      "constructedHistory": true,
+      "increments": 10,
+      "contactConverged": 10,
+      "strictPassed": 8,
+      "strictFailed": 2,
+      "positiveSourceFriction": 0,
+      "failedWrenchAxes": {
+        "force_X": 2
+      },
+      "maxFailedResidualByAxis": {
+        "force_X": 0.00022349364011402942
+      }
+    },
+    {
+      "id": "C-L6-AUTO",
+      "constructedHistory": true,
+      "increments": 10,
+      "contactConverged": 10,
+      "strictPassed": 10,
+      "strictFailed": 0,
+      "positiveSourceFriction": 0,
+      "failedWrenchAxes": {},
+      "maxFailedResidualByAxis": {}
+    },
+    {
+      "id": "B-L1-AUTO",
+      "constructedHistory": true,
+      "increments": 18,
+      "contactConverged": 18,
+      "strictPassed": 16,
+      "strictFailed": 2,
+      "positiveSourceFriction": 0,
+      "failedWrenchAxes": {
+        "force_X": 2
+      },
+      "maxFailedResidualByAxis": {
+        "force_X": 0.00022349364011402942
+      }
+    },
+    {
+      "id": "C-L4-AUTO",
+      "constructedHistory": true,
+      "increments": 18,
+      "contactConverged": 18,
+      "strictPassed": 18,
+      "strictFailed": 0,
+      "positiveSourceFriction": 0,
+      "failedWrenchAxes": {},
+      "maxFailedResidualByAxis": {}
+    },
+    {
+      "id": "C-L5-AUTO",
+      "constructedHistory": true,
+      "increments": 18,
+      "contactConverged": 18,
+      "strictPassed": 18,
+      "strictFailed": 0,
+      "positiveSourceFriction": 0,
+      "failedWrenchAxes": {},
+      "maxFailedResidualByAxis": {}
+    },
+    {
+      "id": "D-L4-AUTO",
+      "constructedHistory": true,
+      "increments": 18,
+      "contactConverged": 18,
+      "strictPassed": 5,
+      "strictFailed": 13,
+      "positiveSourceFriction": 0,
+      "failedWrenchAxes": {
+        "moment_Z": 13
+      },
+      "maxFailedResidualByAxis": {
+        "moment_Z": 0.06448165785246504
+      }
+    },
+    {
+      "id": "D-L3-AUTO",
+      "constructedHistory": true,
+      "increments": 18,
+      "contactConverged": 18,
+      "strictPassed": 9,
+      "strictFailed": 9,
+      "positiveSourceFriction": 0,
+      "failedWrenchAxes": {
+        "moment_Z": 9
+      },
+      "maxFailedResidualByAxis": {
+        "moment_Z": 0.041759369726249364
+      }
+    },
+    {
+      "id": "D-L6-AUTO",
+      "constructedHistory": true,
+      "increments": 18,
+      "contactConverged": 18,
+      "strictPassed": 5,
+      "strictFailed": 13,
+      "positiveSourceFriction": 0,
+      "failedWrenchAxes": {
+        "moment_Z": 13
+      },
+      "maxFailedResidualByAxis": {
+        "moment_Z": 0.06448165785246504
+      }
+    },
+    {
+      "id": "D-L7-AUTO",
+      "constructedHistory": true,
+      "increments": 10,
+      "contactConverged": 10,
+      "strictPassed": 4,
+      "strictFailed": 6,
+      "positiveSourceFriction": 0,
+      "failedWrenchAxes": {
+        "moment_Z": 6
+      },
+      "maxFailedResidualByAxis": {
+        "moment_Z": 0.04255411947814208
+      }
+    }
+  ],
+  "totals": {
+    "translations": 510,
+    "reactionVectorsPassed": 138,
+    "stressCompared": 496,
+    "stressProvisional": 273,
+    "stressReferenceFactorOnly": 51,
+    "stressNotApplicable": 186,
+    "autoIncrements": 148,
+    "autoStrictPassed": 103
+  },
+  "privateEvidenceArchiveSha256": "8fbbeeac90c2d48e1ef3e9f911b832bc783a4f064d1a492fa7c53872edf8cb16",
+  "priorPrivateArchiveSha256": "070f9d97f5556af0d1fd8492e136e12fa636b1beb0d9d83b31e8b71625ddc0ac",
+  "engineeringQualified": false,
+  "release": "HOLD"
+}
