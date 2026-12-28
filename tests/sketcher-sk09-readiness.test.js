@@ -4,7 +4,8 @@ import {authorWt01} from './helpers/authorWt01.js';import {validateArchivedSourc
 const p={type:'PIPE',od_mm:114.3,wall_mm:6.02,material:'A106-B',bore:100,operating:{designTemperature_C:100,designPressure_barg:1}};
 const fixture=()=>({version:1,projectFrame:{upAxis:'Z',lengthUnit:'mm'},nodes:{A:{pos:[0,0,0],type:'anchor'},B:{pos:[3000,0,0],type:'free'},C:{pos:[3000,3000,0],type:'anchor'}},segments:[{id:'P',startNode:'A',endNode:'B',properties:p},{id:'Q',startNode:'B',endNode:'C',properties:p}],sourceModel:null});
 test('readiness distinguishes valid geometry, missing properties and held scaled WT01 mechanics',()=>{
- const s=fixture();let r=sketchReadiness(s);assert.equal(r.geometryStatus,'GEOMETRY_READY');assert.equal(r.analysisStatus,'INPUT_READY');
+ const s=fixture();let r=sketchReadiness(s);assert.equal(r.geometryStatus,'GEOMETRY_READY');assert.equal(r.analysisStatus,'REVIEW');assert.ok(r.issues.some(x=>x.code==='FITTING_CORNER_REVIEW'&&x.id==='B'));
+ const straight={...s,nodes:{...s.nodes,C:{...s.nodes.C,pos:[6000,0,0]}}};assert.equal(sketchReadiness(straight).analysisStatus,'INPUT_READY');
  r=sketchReadiness({...s,segments:[{...s.segments[0],properties:{type:'PIPE'}},s.segments[1]]});assert.equal(r.geometryStatus,'GEOMETRY_READY');assert.equal(r.analysisStatus,'HOLD');assert.ok(r.issues.some(x=>x.code==='SECTION_REQUIRED'&&x.id==='P'));
  const wt=sketchReadiness(authorWt01(2));assert.equal(wt.analysisStatus,'HOLD');assert.ok(wt.issues.some(x=>x.code==='ANALYSIS_AUTHORED_FITTING_REVIEW'));assert.ok(wt.issues.some(x=>x.code==='ANALYSIS_AUTHORED_SUPPORT_HOLD'));
 });

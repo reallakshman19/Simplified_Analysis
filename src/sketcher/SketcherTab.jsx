@@ -90,7 +90,7 @@ export const SketcherTab = () => {
       if(e?.kind==='member'&&state.segments.filter(m=>m.id===e.id).length===1){state.setSelectedItems({nodes:[],segments:[]});state.setSelectedSegmentId(e.id);setInspector(true);setRequest({kind:'selection'});}
       if(e?.kind==='node'&&state.nodes[e.id]){state.setSelectedItems({nodes:[],segments:[]});state.setSelectedNodeId(e.id);setInspector(true);setRequest({kind:'selection'});}
       if(issue.owner==='Sketcher TopoFix'||issue.owner==='Sketcher source review'){setModelOpen(true);setScope(null);setIssueModelTarget({...issue});return;}
-      if(issue.table&&e?.kind==='member'){
+      if(issue.table&&e&&(e.kind==='member'||issue.table==='fittings'&&e.kind==='node')){
         setEngineeringOpen(true);setIssueTableTarget({id:e.id,sheet:issue.table,fields:issue.fields});
       }
     };

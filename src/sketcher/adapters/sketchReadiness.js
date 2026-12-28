@@ -1,3 +1,4 @@
+import {cornerFittingRows} from '../commands/cornerFittingReview.js';
 import {buildSketchAnalysisInput} from './sketchAnalysisInput.js';
 import {validateSketchTopology,connectedGroups} from '../topology/validateSketchTopology.js';
 import {resolvePipeDimensions} from '../../core/geometry/pipeSchedules.js';
@@ -7,6 +8,8 @@ export function sketchReadiness(s,scope='FULL_MODEL',verticalAxis='Z'){
  const input=buildSketchAnalysisInput(s,scope,{verticalAxis}),priorImport=new Set(s.lastImportDiagnostics??s.diagnostics??[]),issues=[],add=(severity,code,kind,id,message,stage="Readiness",evidence=null)=>issues.push({severity,code,kind,id,message,stage,evidence});
  if(!input.segments.length)add('HOLD','EMPTY','model',null,'No connected physical members in selected scope.');
  const t=validateSketchTopology(input.nodes,input.segments);
+ const scopeMemberIds=new Set(input.segments.map(m=>m.id));
+ for(const row of cornerFittingRows(s).filter(r=>input.nodes[r.id]&&r.legs.every(id=>scopeMemberIds.has(id))))add('REVIEW','FITTING_CORNER_REVIEW','node',row.id,row.angle+'° pipe corner · '+row.status.replaceAll('_',' ')+' · local fitting stress unassessed.','Fitting review',{nodeId:row.id,memberIds:row.legs,status:row.status});
  for(const d of t.issues)add(d.severity==='error'?'HOLD':'REVIEW',d.code,d.data?.segmentId?'member':d.data?.nodeId?'node':'model',d.data?.segmentId??d.data?.nodeId??null,d.message,"Topology",d.data);
  for(const d of input.settings.sourceDiagnostics??[]){const id=d.data?.segmentId??d.data?.nodeId??null;add(d.code.includes('HOLD')||d.code==='ANALYSIS_AUTHORED_FITTING_REVIEW'||d.severity==='error'?'HOLD':'REVIEW',d.code,d.data?.segmentId?'member':d.data?.nodeId?'node':'model',id,d.message,priorImport.has(d)&&d.severity!=="error"&&!d.code.includes("HOLD")&&d.code!=="ANALYSIS_AUTHORED_FITTING_REVIEW"?"Historical import":"Source",d.data);}
  const idx=connectionIndex(input.segments);
