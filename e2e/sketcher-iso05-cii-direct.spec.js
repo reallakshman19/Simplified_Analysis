@@ -31,3 +31,17 @@ test('CII14 UI detects same-station coordinate conflict and focuses source ancho
  await expect(page.getByTestId('sketcher-view-hud')).toContainText('7 nodes / 4 segments');
  await expect(page.getByTestId('sketcher-model-disposition')).toHaveAttribute('data-model-state','HOLD');
 });
+
+test('EF02 user-visible source conflict is carried to Calc Error Check with review guidance',async({page})=>{
+ test.setTimeout(120000);await page.setViewportSize({width:1440,height:900});await openApp(page);await openSketcher(page);
+ const command=page.getByRole('button',{name:'Commands',exact:true});if(await command.getAttribute('aria-pressed')!=='true')await command.click();
+ await page.getByTestId('sketcher-source-import').setInputFiles('tests/fixtures/uxml/cii14-station-conflict-control.uxml');
+ await expect(page.getByTestId('sketcher-view-hud')).toContainText('7 nodes / 4 segments',{timeout:30000});
+ await page.getByTestId('sketcher-push-to-3d-simplified').click();
+ await expect(page.getByTestId('3d-calc-model-disposition')).toHaveAttribute('data-model-state','HOLD');
+ await page.getByRole('button',{name:'Error Check',exact:true}).click();
+ const group=page.getByTestId('3d-calc-error-group-CII14_STATION_COORDINATE_CONFLICT');
+ await expect(group).toBeVisible();await group.getByRole('button',{name:/Distinct source station coordinates/}).click();
+ await expect(group.getByTestId('issue-repair-guidance')).toContainText('GRAPHICAL REVIEW');
+ await expect(group).toContainText('0.0100000 mm apart');
+});

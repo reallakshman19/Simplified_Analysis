@@ -56,6 +56,7 @@ function FindingGroup({ group, findings, query, onLocate, onParams }) {
               <li key={beginning + index} className="flex flex-wrap items-start gap-x-3 gap-y-1 py-2 text-xs">
                 <div className="min-w-0 flex-1 basis-56 break-words leading-relaxed text-slate-200">
                   <p>{message}</p>{issue&&<p data-testid="typed-issue-evidence" className="text-slate-400" data-severity={issue.severity} data-currency={issue.currency}>{issue.severity} · {issue.currency} · {issue.scope} · revision {issue.revision??'unbound'} · method {issue.method??'unbound'} · case {issue.caseId??'unbound'} · {issue.owner}</p>}
+                  {issue?.repair&&<p className="text-slate-400" data-testid="issue-repair-guidance">{issue.repair.mode.replaceAll('_',' ')} · {issue.repair.instruction}</p>}
                   {evidence && Object.keys(evidence).length > 0 && <details className="mt-1.5 text-slate-400">
                     <summary className="w-fit cursor-pointer hover:text-slate-100">Evidence</summary>
                     <pre className="mt-1 max-h-44 overflow-auto rounded bg-slate-950 p-2 text-[11px] text-slate-300">{JSON.stringify(evidence, null, 2)}</pre>

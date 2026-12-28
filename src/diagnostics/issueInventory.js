@@ -32,9 +32,23 @@ export function issueSeverity(native,code){
  if(['review','warning','warn'].includes(String(native).toLowerCase()))return 'WARNING';
  return 'INFO';
 }
+// The occurrence key binds an exact report revision; the logical ID is for
+// retaining an issue's identity during re-check, never authorization to apply.
+function repairGuidance(code,routing,entity){
+ const owner=routing.owner;
+ if(SOURCE_HOLD_CODES.has(code))return {mode:'SOURCE_REVIEW_REQUIRED',instruction:'Review original source evidence; obtain missing authority. A warning dismissal cannot release a held model.'};
+ if(owner==='Sketcher TopoFix')return {mode:'GRAPHICAL_REVIEW',instruction:'Inspect exact endpoints and source ownership. Choose a supported connection or coordinate edit, preview, then apply explicitly.'};
+ if(owner==='Sketcher source review')return {mode:'SOURCE_REVIEW_REQUIRED',instruction:'Review documented source references or restraint laws. No inferred source values.'};
+ if(owner==='Sketcher Fitting review')return {mode:'GRAPHICAL_REVIEW',instruction:'Inspect fitting geometry and source dimensions; preview and apply only selected supported changes.'};
+ if(owner!=='Native diagnostic evidence')return {mode:entity||owner==='Calc Params'?'FIELD_REVIEW':'REVIEW_REQUIRED',instruction:'Open the owning editor and verify the required documented input before applying the edit.'};
+ return {mode:'DIAGNOSTIC_ONLY',instruction:'Inspect the native diagnostic; no automatic repair is available.'};
+}
+const sourceIdentity=(evidence)=>evidence&&[evidence.station??null,evidence.sourceRecordId??evidence.recordId??null,evidence.referenceNodeId??null,evidence.anchorIds??null,evidence.supportId??null,evidence.field??null];
 export function typedIssue({surface,code,message,nativeSeverity,stage,scope,method=null,caseId=null,revision=null,currency='CURRENT',entity=null,evidence=null}){
- const routing=ownerFor(code,surface,evidence);
- return {key:JSON.stringify([surface,stage,scope,method,caseId,revision,code,entity?.kind??null,entity?.id??null,message,evidence]),schemaVersion:'engineering-issue-v1',surface,code,message,nativeSeverity,severity:issueSeverity(nativeSeverity,code),stage,scope,method,caseId,revision,currency,entity,field:routing.fields.length===1?routing.fields[0]:null,fields:routing.fields,owner:routing.owner,table:routing.table,evidence};
+ const routing=ownerFor(code,surface,evidence),guidance=repairGuidance(code,routing,entity),source=sourceIdentity(evidence);
+ const hasIdentity=entity||source?.some(v=>v!=null);
+ const logicalId=JSON.stringify([surface,stage,scope,method,caseId,code,entity?.kind??null,entity?.id??null,source??null,hasIdentity?null:message,routing.fields]);
+ return {logicalId,repair:guidance,key:JSON.stringify([surface,stage,scope,method,caseId,revision,code,entity?.kind??null,entity?.id??null,message,evidence]),schemaVersion:'engineering-issue-v1',surface,code,message,nativeSeverity,severity:issueSeverity(nativeSeverity,code),stage,scope,method,caseId,revision,currency,entity,field:routing.fields.length===1?routing.fields[0]:null,fields:routing.fields,owner:routing.owner,table:routing.table,evidence};
 }
 export function issueCounts(rows){
  const out={BLOCK:0,WARNING:0,INFO:0,HISTORICAL:0,UNBOUND:0};
