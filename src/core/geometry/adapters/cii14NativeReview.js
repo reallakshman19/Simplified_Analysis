@@ -25,15 +25,77 @@ function sections(text){
 // Known, independently mapped source types only. A raw overloaded field for
 // an unsupported restraint is never labelled a friction coefficient or gap.
 const known={1:'ANCHOR',8:'GUIDE',9:'LINESTOP',14:'REST'};
+// Native translator enumeration cross-checked against AVEVA TM-1503 §11.3
+// and Hexagon Applications Guide (bilinear K1/K2/Fy field semantics).
+// This identifies declared laws; it is not qualification of the solver.
+const bilinearTypes={36:'X2',37:'Y2',38:'Z2',42:'+X2',43:'+Y2',44:'+Z2',45:'-X2',46:'-Y2',47:'-Z2'};
+const labelOf=x=>(x??'').trim().replace(/[.\s]/g,'').toUpperCase();
+function stiffnessUnits(u,forceFactor){
+ try{
+  const x=fields(u.rows[2],6).values[1],label=labelOf(u.rows[19]);
+  if(label==='N/CM'&&Math.abs(x-forceFactor/2.54)<.001)return {label:'N/cm',toNPerMm:.1};
+  if(label==='N/MM'&&Math.abs(x-forceFactor/25.4)<.0001)return {label:'N/mm',toNPerMm:1};
+ }catch{/* no guessed unit */}
+ return null;
+}
+function auxReview(fn){try{return {status:'NATIVE_FIELDS_REVIEWED',...fn()};}catch(e){return {status:'HOLD',message:String(e.message??e),rows:[]};}}
+function nativeVectors(s,name,count,forceFactor){
+ return auxReview(()=>{
+  const sec=s.get(name);if(!count){requireIt(!sec||!sec.rows.length,'Unexpected native vector section contents.');return {rows:[],blocks:0};}
+  requireIt(sec&&sec.rows.length===count*20,'Native vector section count disagrees with CONTROL.');
+  const isForce=name==='FORCMNT',u=s.get('UNITS'),moment=fields(u.rows[0],6).values[3];
+  if(isForce)requireIt(labelOf(u.rows[9])==='NM'&&Math.abs(moment-forceFactor*25.4/1000)<.0001,'Native moment unit not verified.');
+  const rows=[];
+  for(let i=0;i<count;i++)for(let j=0;j<2;j++){
+   const k=i*20+j*10,node=fields(sec.rows[k],1).values[0],vectors=Array.from({length:9},(_,v)=>fields(sec.rows[k+1+v],6).values);
+   requireIt(Number.isInteger(node)&&node>=0,'Invalid native vector node.');
+   if(!node){requireIt(vectors.flat().every(x=>isForce?x===0:x===9999.99),'Empty vector slot contains defined value.');continue;}
+   rows.push({id:name+':'+i+':'+j,node,line:sec.line+k+1,block:i+1,slot:j+1,rawVectors:vectors,vectorOrder:'SOURCE_ROWS_1_TO_9',componentOrder:isForce?'FX,FY,FZ,MX,MY,MZ':'DX,DY,DZ,RX,RY,RZ',
+    // Displacement sentinel is unrestrained, never zero. Force/moment
+    // components use native N/Nm, not Nmm until explicitly converted.
+    vectors:vectors.map((v,index)=>({index:index+1,values:v.map((x,c)=>isForce?(c<3?x:x*1000):x===9999.99?null:x)}))});
+  }
+  return {rows,blocks:count,units:isForce?['N','Nmm']:['mm','deg'],authority:'NATIVE_ORDINALS_ONLY_NO_LOAD_COMBINATION'};
+ });
+}
+function nativeMisc(s,c0,stiffness){
+ return auxReview(()=>{
+  const sec=s.get('MISCEL_1'),n=c0[0],nozzles=c0[1],h=c0[2],nmat=Math.ceil(n/6);
+  requireIt(sec&&sec.rows.length>=nmat,'Native material array unavailable.');
+  const materialRows=Array.from({length:nmat},(_,i)=>fields(sec.rows[i],Math.min(6,n-i*6)).values).flat();
+  requireIt(materialRows.every(x=>Number.isInteger(x)&&x>=0),'Invalid native material identifier.');
+  const materials=materialRows.map((id,i)=>({element:i+1,materialId:id,line:sec.line+Math.floor(i/6)+1}));
+  const counts={};for(const id of materialRows)counts[id]=(counts[id]??0)+1;
+  // The source archive contains either zero or one hanger and no nozzles.
+  // Refuse a different layout instead of silently offsetting its records.
+  const offset=nmat+4*nozzles;
+  if(!h)return {materials,materialCounts:counts,hangers:[],hangerStatus:'NONE_DECLARED'};
+  if(h!==1||nozzles!==0||sec.rows.length!==offset+12+4)return {materials,materialCounts:counts,hangers:[],hangerStatus:'HOLD_UNQUALIFIED_HANGER_LAYOUT'};
+  const defaults=fields(sec.rows[offset],6).values,flags=fields(sec.rows[offset+1],5).values,node=fields(sec.rows[offset+2],1).values[0],v=[...fields(sec.rows[offset+3],6).values,...fields(sec.rows[offset+4],5).values],free=fields(sec.rows[offset+7],4).values,number=fields(sec.rows[offset+8],1).values[0],table=fields(sec.rows[offset+9],1).values[0],short=fields(sec.rows[offset+10],1).values[0],cnode=fields(sec.rows[offset+11],1).values[0];
+  requireIt(Number.isInteger(node)&&node>0&&Number.isInteger(cnode)&&cnode>=0&&[0,1].includes(short),'Invalid native hanger identity.');
+  return {materials,materialCounts:counts,hangerStatus:'NATIVE_HANGER_REVIEWED',hangers:[{node,cnode,line:sec.line+offset+3,defaults,flags,raw:v,free,number,table,short,
+    rateNPerMm:stiffness?v[0]*stiffness.toNPerMm:null,coldLoadN:v[4],hotLoadN:v[5],requestedOperatingLoadN:v[6],constantEffortN:v[10],allowedVariationPct:v[1],
+    designStatus:v[0]===0&&v[4]===0&&v[10]===0?'DESIGN_REQUIRED_NOT_PREDEFINED':'RECORDED_INPUT_REVIEW_REQUIRED'}]};
+ });
+}
+function nativeAllowables(s,count){
+ return auxReview(()=>{
+  const sec=s.get('ALLOWBLS');if(!count){requireIt(!sec||!sec.rows.length,'Unexpected native allowable records.');return {rows:[]};}
+  requireIt(sec&&sec.rows.length===count*28,'Native allowable layout unqualified.');
+  const rows=Array.from({length:count},(_,i)=>{const a=fields(sec.rows[i*28],6).values,b=fields(sec.rows[i*28+1],6).values;return {record:i+1,line:sec.line+i*28+1,rawCold:a[0],rawHot:a.slice(1,4),rawYield:b[2],pipingCodeId:b[5]};});
+  return {rows,codeIds:[...new Set(rows.map(r=>r.pipingCodeId))],authority:'NATIVE_CODE_ID_NOT_CODE_EDITION'};
+ });
+}
 function parse(text){
  const s=sections(text),version=fields(s.get('VERSION')?.rows[0],2).values;
  requireIt(version[1]===14,'Only original version 14 neutral records supported.');
  const ctl=s.get('CONTROL'),c0=fields(ctl?.rows[0],6).values,c1=fields(ctl?.rows[1],6).values,c2=fields(ctl?.rows[2],6).values;
- requireIt([c0[0],c0[2],c1[3],c1[4],c1[5]].every(x=>Number.isInteger(x)&&x>=0)&&[0,1].includes(c2[5]),'Invalid neutral count or vertical orientation.');
+ requireIt([c0[0],c0[1],c0[2],c1[3],c1[4],c1[5],c2[3]].every(x=>Number.isInteger(x)&&x>=0)&&[0,1].includes(c2[5]),'Invalid neutral count or vertical orientation.');
  const u=s.get('UNITS'),f=fields(u?.rows[0],6).values,label=(u?.rows[6]??'').trim().replace(/[.\s]/g,'').toUpperCase();
  requireIt(label==='MM'&&Math.abs(f[0]-25.4)<.0001,'Native gap review requires checked mm length units; no unit substitution.');
  const forceLabel=(u?.rows[7]??'').trim().replace(/[.\s]/g,'').toUpperCase();
  requireIt(forceLabel==='N'&&Math.abs(f[1]-4.44822)<.001,'Native review requires checked N force units.');
+ const stiffness=stiffnessUnits(u,f[1]);
  const rs=s.get('RESTRANT');requireIt(rs&&rs.rows.length===24*c1[3],'Native restraint count does not agree with CONTROL.');
  const rows=[];
  for(let i=0;i<c1[3];i++)for(let j=0;j<6;j++){
@@ -41,12 +103,16 @@ function parse(text){
   if(node===0&&type===0)continue;
   requireIt(Number.isInteger(node)&&node>0&&Number.isInteger(type)&&type>0&&Number.isInteger(cnode)&&cnode>=0,'Invalid native restraint station/type identity.');
   const kind=known[type]??null,interpretable=kind!=null&&cnode===0;
-  rows.push({id:'native:'+i+':'+j,record:i+1,slot:j+1,line:rs.line+k+1,node,type,cnode,kind,field3:v3,field4:v4,field5:v5,raw:a.raw,cosines:b.values,
+  const bi=bilinearTypes[type],norm=Math.hypot(...b.values);
+  const bilinear=bi?{typeName:bi,direction:bi.startsWith('+')?'POSITIVE_FREE':bi.startsWith('-')?'NEGATIVE_FREE':'DOUBLE_ACTING',sourceCosines:b.values,
+   k1Raw:v3,k2Raw:v4,fyN:v5,stiffnessUnit:stiffness?.label??null,k1NPerMm:stiffness?v3*stiffness.toNPerMm:null,k2NPerMm:stiffness?v4*stiffness.toNPerMm:null,
+   status:stiffness&&v3>0&&v4!==0&&v5>0&&Math.abs(norm-1)<1e-5&&cnode===0?'DECLARED_LAW_REVIEW_ONLY':'HOLD_LAW_OR_UNIT_UNQUALIFIED'}:null;
+  rows.push({id:'native:'+i+':'+j,record:i+1,slot:j+1,line:rs.line+k+1,node,type,cnode,kind,field3:v3,field4:v4,field5:v5,raw:a.raw,cosines:b.values,bilinear,
    // Interpret fields 4/5 only for the explicit known supported family. Even
    // here these are recorded source numbers, not new approved source laws.
    gapMm:interpretable?v4:null,frictionCoefficient:interpretable?v5:null,classification:cnode!==0?'CONNECTED_NODE':kind?'KNOWN_SOURCE_TYPE':'TYPE_NOT_INTERPRETED_BY_REVIEW'});
  }
- return {version:14,lengthUnit:'mm',forceUnit:'N',upAxis:c2[5]?'Z':'Y',elementCount:c0[0],hangerCount:c0[2],displacementRecordCount:c1[4],forceRecordCount:c1[5],restraintBlocks:c1[3],rows};
+ return {version:14,lengthUnit:'mm',forceUnit:'N',upAxis:c2[5]?'Z':'Y',elementCount:c0[0],hangerCount:c0[2],displacementRecordCount:c1[4],forceRecordCount:c1[5],restraintBlocks:c1[3],rows,stiffnessUnits:stiffness,misc:nativeMisc(s,c0,stiffness),displacements:nativeVectors(s,'DISPLMNT',c1[4],f[1]),forces:nativeVectors(s,'FORCMNT',c1[5],f[1]),allowables:nativeAllowables(s,c2[3])};
 }
 export async function verifyCii14NativeReview(rawText){
  try{

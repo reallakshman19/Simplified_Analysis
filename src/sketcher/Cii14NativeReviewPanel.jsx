@@ -3,13 +3,15 @@ import {useSketchStore} from './SketcherStore.js';
 import {verifyCii14NativeReview,matchNativeCiiReviewRow} from '../core/geometry/adapters/cii14NativeReview.js';
 import {liveCii14IssueWitness} from '../core/geometry/adapters/cii14SourceIssues.js';
 const fmt=v=>v==null?'Missing':String(v);
+const eng=v=>v==null?'Missing':String(Number(v.toPrecision(12)));
 export function useCii14NativeReview(rawText){
  const [native,setNative]=useState(null),[busy,setBusy]=useState(false),generation=useRef(0);
  useEffect(()=>{generation.current++;setNative(null);setBusy(false);return()=>{generation.current++;};},[rawText]);
  async function verify(){const g=++generation.current;setBusy(true);setNative(null);const r=await verifyCii14NativeReview(rawText);if(g===generation.current){setNative(r);setBusy(false);}}
  return {native,busy,verify};
 }
-function NativeSlot({row}){return <section className="break-words border-t border-slate-700 py-1" data-testid="cii14-native-slot"><p>Native line {row.line} · block {row.record} slot {row.slot} · station {row.node} · type {row.type} · CNode {row.cnode}</p><p>Raw fields 3 / 4 / 5: {row.raw.slice(2,5).join(' / ')}</p><p>Direction cosines {row.cosines.join(' / ')}</p>{row.gapMm!=null?<p>Recorded gap {row.gapMm} mm · μ {row.frictionCoefficient} (source number, not new approval)</p>:<p>Field semantics not qualified for this restraint type/connected node. Do not interpret field 5 as friction or field 4 as a clearance.</p>}</section>;}
+function BilinearEvidence({law}){return <div data-testid="cii14-bilinear-law"><p>{law.typeName} · {law.direction} · {law.status}</p><p>K1 {eng(law.k1NPerMm)} N/mm · K2 {eng(law.k2NPerMm)} N/mm · Fy {law.fyN} N</p><p>Original K1/K2 {law.k1Raw} / {law.k2Raw} {law.stiffnessUnit??'unverified units'}; direction {law.sourceCosines.join(' / ')}. Not a gap or friction coefficient. No solver transfer.</p></div>;}
+function NativeSlot({row}){return <section className="break-words border-t border-slate-700 py-1" data-testid="cii14-native-slot"><p>Native line {row.line} · block {row.record} slot {row.slot} · station {row.node} · type {row.type} · CNode {row.cnode}</p><p>Raw fields 3 / 4 / 5: {row.raw.slice(2,5).join(' / ')}</p><p>Direction cosines {row.cosines.join(' / ')}</p>{row.gapMm!=null?<p>Recorded gap {row.gapMm} mm · μ {row.frictionCoefficient} (source number, not new approval)</p>:<p>{row.bilinear?.status==='DECLARED_LAW_REVIEW_ONLY'?'Bilinear source law decoded; solver qualification pending.':'Field semantics not qualified for this restraint type/connected node.'} Do not interpret field 5 as friction or field 4 as a clearance.</p>}{row.bilinear&&<BilinearEvidence law={row.bilinear}/>}</section>;}
 export function Cii14NativeSupportWitness({rawText,rows,current,records}){
  const {native,busy,verify}=useCii14NativeReview(rawText),index=useMemo(()=>new Map(records?.map(r=>[r.id,r])??[]),[records]);
  const summary=useMemo(()=>{if(native?.status!=='VERIFIED_ORIGINAL_BYTES')return null;const relevant=rows.filter(r=>r.cii14ContactGap||r.cii14CompoundSideReview);
@@ -20,6 +22,24 @@ export function Cii14NativeSupportWitness({rawText,rows,current,records}){
   <button className="ws-btn ws-btn-sm" disabled={busy} onClick={verify}>{busy?'Verifying…':'Verify embedded CII restraints'}</button>
   {native&&<><p role="status">{native.status} {native.message??''}</p>{summary&&<p>{summary.matched}/{summary.total} exact positive REST / compound side native matches · {native.rows.length} original native restraint slots.</p>}
   {m&&<div data-testid="cii14-native-selected-match"><p>{m.status}</p>{m.row&&<NativeSlot row={m.row}/>} {m.candidate&&<NativeSlot row={m.candidate}/>}</div>}</>}
+ </section>;
+}
+function NativeAuxEvidence({native}){
+ const [category,setCategory]=useState('BILINEAR'),[pick,setPick]=useState('');
+ const b=native.rows.filter(r=>r.bilinear),misc=native.misc,groups=category==='BILINEAR'?b:category==='FORCE'?native.forces.rows:category==='DISPLACEMENT'?native.displacements.rows:[],row=groups.find(x=>x.id===pick);
+ const selected=category==='BILINEAR'?row?.bilinear:row;
+ return <section data-testid="cii14-native-auxiliary-review" className="border border-slate-700 p-1 space-y-1">
+  <strong>Native engineering input evidence (read-only)</strong>
+  <p>{b.length} bilinear laws · {b.filter(r=>r.bilinear.status==='DECLARED_LAW_REVIEW_ONLY').length} with checked stiffness units and source direction. Source units {native.stiffnessUnits?.label??'unverified'}.</p>
+  <p>{native.forces.rows.length} occupied force/moment records · {native.displacements.rows.length} occupied displacement records. Native vectors remain independent; no combination selected.</p>
+  <p>Material IDs by element: {misc.materialCounts?Object.entries(misc.materialCounts).map(([k,v])=>k+': '+v).join(' · '):misc.status}. Native piping code IDs: {native.allowables.codeIds?.join(', ')??native.allowables.status}; no inferred edition.</p>
+  <p>Hanger data: {misc.hangerStatus??misc.status}</p>
+  {misc.hangers?.map(h=><div data-testid="cii14-native-hanger" key={h.node}><p>Station {h.node} · native line {h.line} · {h.designStatus}</p><p>Rate {fmt(h.rateNPerMm)} N/mm · theoretical cold load {h.coldLoadN} N · constant effort {h.constantEffortN} N · permitted variation {h.allowedVariationPct}%.</p><p>{h.designStatus==='DESIGN_REQUIRED_NOT_PREDEFINED'?'Original input requests hanger design, not a zero-stiffness support.':'Recorded input requires review before transfer.'}</p></div>)}
+  {[native.forces,native.displacements,misc,native.allowables].filter(x=>x.status==='HOLD').map((x,i)=><p key={i}>HOLD: {x.message}</p>)}
+  <label>Native auxiliary kind <select className="ws-input w-full" aria-label="Native auxiliary kind" value={category} onChange={e=>{setCategory(e.target.value);setPick('');}}><option value="BILINEAR">Bilinear restraint</option><option value="FORCE">Force / moment</option><option value="DISPLACEMENT">Displacement</option></select></label>
+  <select className="ws-input w-full" aria-label="Native auxiliary record" value={pick} onChange={e=>setPick(e.target.value)}><option value="">Select native record</option>{groups.map(x=><option key={x.id} value={x.id}>Station {x.node} · {x.bilinear?.typeName??category} · native line {x.line}</option>)}</select>
+  {category==='BILINEAR'&&selected&&<NativeSlot row={row}/>}
+  {category!=='BILINEAR'&&selected&&<div data-testid="cii14-native-vector"><p>Station {row.node} · native line {row.line} · source component order {row.componentOrder}.</p>{row.vectors.map(v=><p key={v.index}>{category==='FORCE'?'F':'D'}{v.index}: {v.values.map(x=>x===null?'FREE':String(x)).join(' / ')} {category==='FORCE'?'(N, Nmm)':'(mm, deg)'}</p>)}<p>Read-only native vector ordinals. Missing displacement values denote free DOFs, not zero.</p></div>}
  </section>;
 }
 export function Cii14OriginalIssueReview({issueTarget,onFocus}){
@@ -47,7 +67,7 @@ export function Cii14OriginalIssueReview({issueTarget,onFocus}){
     <p>Exact live source stations {live.nodeIds.length} · owned members {live.segmentIds.length}. Multiple variants remain distinct.</p><button className="ws-btn ws-btn-sm" disabled={!live.nodeIds.length&&!live.segmentIds.length} onClick={focus}>Focus exact source evidence</button>
    </section>}
    <button className="ws-btn ws-btn-sm" disabled={busy} onClick={verify}>{busy?'Verifying…':'Verify embedded CII restraints'}</button>
-   {native&&<section data-testid="cii14-original-native-status"><p>{native.status} {native.message??''}</p>{native.status==='VERIFIED_ORIGINAL_BYTES'&&<><p>Native slots {native.rows.length} · hanger count {native.hangerCount} · displacement records {native.displacementRecordCount} · force records {native.forceRecordCount}.</p><p>Original CII SHA-256: {native.sourceSha256}</p>{row?.slot&&<p>{matches.length} native records match exact station/type/CNode.</p>}{matches.map(r=><NativeSlot key={r.id} row={r}/>)}</>}</section>}
+   {native&&<section data-testid="cii14-original-native-status"><p>{native.status} {native.message??''}</p>{native.status==='VERIFIED_ORIGINAL_BYTES'&&<><p>Native slots {native.rows.length} · hanger count {native.hangerCount} · displacement records {native.displacementRecordCount} · force records {native.forceRecordCount}.</p><p>Original CII SHA-256: {native.sourceSha256}</p>{row?.slot&&<p>{matches.length} native records match exact station/type/CNode.</p>}{matches.map(r=><NativeSlot key={r.id} row={r}/>)}<NativeAuxEvidence native={native}/></>}</section>}
    <p>Read-only evidence. Missing type authority, hanger law, source node offset or physical model data requires review; no deletion, inferred fixed support or solve release.</p>
  </div>}</details>;
 }
