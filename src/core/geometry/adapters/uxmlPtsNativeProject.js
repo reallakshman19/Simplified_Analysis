@@ -84,7 +84,7 @@ export function readPtsNativeProject(g,rawText){
   }else if(legacyRest){type='support';kinds=['REST'];fix(['z']);
   }else if(kind==='FREE'&&['REST','REST_GUIDE'].includes(preset)){
    type=preset==='REST'?'support':'guide';kinds=preset==='REST'?['REST']:['REST','GUIDE'];const contacts=s.contacts;
-   need(unique(contacts)&&contacts.length===(preset==='REST'?1:3)&&contacts.every(q=>q.nodeId===a.id&&['x','y','z'].includes(q.axis)&&[1,-1].includes(q.sign)&&finite(q.gapMm)&&q.gapMm>=0&&q.frictionCoefficient===0)&&contacts.some(q=>q.axis==='z'&&q.sign===1),'unsupported original contact faces '+s.id);
+   need(unique(contacts)&&contacts.length===(preset==='REST'?1:3)&&contacts.every(q=>q.nodeId===a.id&&['x','y','z'].includes(q.axis)&&[1,-1].includes(q.sign)&&finite(q.gapMm)&&q.gapMm>=0&&q.frictionCoefficient===0&&(!Object.hasOwn(q,'normalStiffnessNPerMm')||preset==='REST'&&finite(q.normalStiffnessNPerMm)&&q.normalStiffnessNPerMm>0))&&contacts.some(q=>q.axis==='z'&&q.sign===1),'unsupported original contact faces '+s.id);
    if(preset==='REST_GUIDE'){const q=contacts.filter(q=>q.axis!=='z');need(q.length===2&&q[0].axis===q[1].axis&&q[0].sign===-q[1].sign,'unrepresented opposed guide faces '+s.id);}
    // Working support flags are display only; original unilateral / clearance
    // rows remain in the immutable source anchor, not flattened into a solve.

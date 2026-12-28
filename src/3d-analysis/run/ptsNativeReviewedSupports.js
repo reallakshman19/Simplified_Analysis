@@ -17,7 +17,7 @@ export function reviewedNativeSupport(anchor){
   return {contacts:[],meta:structuredClone(meta),restraint};
  }
  requireValid(['REST','REST_GUIDE'].includes(preset)&&!meta.springs&&Array.isArray(meta.contacts)&&meta.contacts.length===(preset==='REST'?1:3)&&new Set(meta.contacts.map(c=>c.id)).size===meta.contacts.length,id);
- const c=meta.contacts;requireValid(c.every(x=>plain(x,['id','nodeId','axis','sign','gapMm','frictionCoefficient'])&&typeof x.id==='string'&&x.id&&x.nodeId===id&&['x','y','z'].includes(x.axis)&&[-1,1].includes(x.sign)&&finite(x.gapMm)&&x.gapMm>=0&&x.frictionCoefficient===0),id);
+ const c=meta.contacts;requireValid(c.every(x=>plain(x,['id','nodeId','axis','sign','gapMm','frictionCoefficient','normalStiffnessNPerMm'])&&typeof x.id==='string'&&x.id&&x.nodeId===id&&['x','y','z'].includes(x.axis)&&[-1,1].includes(x.sign)&&finite(x.gapMm)&&x.gapMm>=0&&x.frictionCoefficient===0&&(!Object.hasOwn(x,'normalStiffnessNPerMm')||preset==='REST'&&finite(x.normalStiffnessNPerMm)&&x.normalStiffnessNPerMm>0)),id);
  const rest=c.filter(x=>x.axis==='z');requireValid(rest.length===1&&rest[0].sign===1,id);
  if(preset==='REST_GUIDE'){
   const side=c.filter(x=>x.axis!=='z'),axis=p.tangentAxis==='X'?'y':p.tangentAxis==='Y'?'x':null;
