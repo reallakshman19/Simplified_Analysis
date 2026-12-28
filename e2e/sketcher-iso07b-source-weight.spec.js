@@ -344,3 +344,17 @@ test('original explicit standalone valve named case insulation weight changes in
  await expect(panel.getByTestId('native-rigid-route-case-OPE1')).toContainText('insulation 0.854513 kg');await expect(panel.getByTestId('native-rigid-route-case-OPE2')).toContainText('insulation 2.533380 kg');
  await expect(panel.getByTestId('native-rigid-route-range-EXP2')).toContainText('code ratio HOLD');await expect(page.getByTestId('3d-calc-model-disposition')).toHaveAttribute('data-model-state','HOLD');
 });
+
+test('shared tee requires explicit baseline and achieved-case allocation review, exact native case mass owner once',async({page})=>{
+ test.setTimeout(120000);await page.setViewportSize({width:1440,height:900});await enableE2EMode(page);await openApp(page);await openSketcher(page);
+ const cmd=page.getByRole('button',{name:'Commands',exact:true});if(await cmd.getAttribute('aria-pressed')!=='true')await cmd.click();
+ await page.getByTestId('sketcher-source-import').setInputFiles('tests/fixtures/uxml/pts-shared-tee-named-cases/source-project.uxml');
+ await expect(page.getByTestId('sketcher-view-hud')).toContainText('4 nodes / 3 segments',{timeout:60000});await page.getByTestId('sketcher-push-to-3d-simplified').click();
+ await page.getByRole('button',{name:'Native project comparison',exact:true}).click();const panel=page.getByTestId('native-pts-project-cases');
+ await panel.getByLabel('Review original explicit rigid body named case snapshots (signed ranges only)').check();await panel.getByLabel('Confirm reviewed original rigid body case snapshots only').check();
+ await panel.getByRole('button',{name:'Review original project cases'}).click();await expect(panel.getByTestId('native-project-preview')).toContainText('Shared tee requires separate explicit');
+ await panel.getByLabel('Shared tee owner review JSON').setInputFiles('tests/fixtures/uxml/pts-shared-tee-named-cases/owner-review.json');await expect(panel).toContainText('Review loaded; exact source hash verified at Run.');
+ await panel.getByLabel('Confirm reviewed original rigid body case snapshots only').check();await panel.getByRole('button',{name:'Review original project cases'}).click();await expect(panel.getByTestId('native-project-preview')).toContainText('READY');
+ await panel.getByRole('button',{name:'Run native project comparison'}).click();await expect(panel.getByTestId('native-project-result')).toContainText('CALCULATED_CASE_SNAPSHOTS_SIGNED_RANGES_ONLY',{timeout:30000});
+ const c=panel.getByTestId('native-rigid-route-case-OPE2');await expect(c).toContainText('dry 42.000000 kg · fluid 5.350000 kg · insulation 2.521128 kg · total 49.871128 kg');await expect(c.getByText(/^Physical owner/)).toHaveCount(1);await expect(panel).toContainText('Explicit shared-owner review SHA-256');await expect(page.getByTestId('3d-calc-model-disposition')).toHaveAttribute('data-model-state','HOLD');
+});
