@@ -1,0 +1,1687 @@
+(node:5) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+TAP version 13
+# (node:12) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: compares signed results by physical location and ignores unmatched refinement points
+ok 1 - compares signed results by physical location and ignores unmatched refinement points
+  ---
+  duration_ms: 4.594232
+  type: 'test'
+  ...
+# Subtest: a critical support fails on a signed component even when its resultant and the field pass
+ok 2 - a critical support fails on a signed component even when its resultant and the field pass
+  ---
+  duration_ms: 0.507672
+  type: 'test'
+  ...
+# Subtest: zero-reference checks use the declared absolute tolerance
+ok 3 - zero-reference checks use the declared absolute tolerance
+  ---
+  duration_ms: 0.962507
+  type: 'test'
+  ...
+# Subtest: missing points and unresolved critical locations disqualify perfect remaining results
+ok 4 - missing points and unresolved critical locations disqualify perfect remaining results
+  ---
+  duration_ms: 0.813317
+  type: 'test'
+  ...
+# Subtest: uses Euclidean distance and rejects multiple candidate or reference locations for one pair
+ok 5 - uses Euclidean distance and rejects multiple candidate or reference locations for one pair
+  ---
+  duration_ms: 0.964179
+  type: 'test'
+  ...
+# Subtest: invalid values, duplicate row identities and inconsistent vector sizes cannot score a pass
+ok 6 - invalid values, duplicate row identities and inconsistent vector sizes cannot score a pass
+  ---
+  duration_ms: 0.530486
+  type: 'test'
+  ...
+# (node:13) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: Full response benchmark pairs physical locations and compares signed Nm and N with distinct acceptance
+ok 7 - Full response benchmark pairs physical locations and compares signed Nm and N with distinct acceptance
+  ---
+  duration_ms: 7.413654
+  type: 'test'
+  ...
+# Subtest: A missing terminal anchor and a rounded-off reference elbow invalidate a peak match
+ok 8 - A missing terminal anchor and a rounded-off reference elbow invalidate a peak match
+  ---
+  duration_ms: 2.940167
+  type: 'test'
+  ...
+# Subtest: A non-equilibrated frame, absent required OPE, or a stale reference cannot pass
+ok 9 - A non-equilibrated frame, absent required OPE, or a stale reference cannot pass
+  ---
+  duration_ms: 3.908876
+  type: 'test'
+  ...
+# (node:19) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: component-only explicit source topology preserves IDs, adjacent short tangent legs and exact support host
+ok 10 - component-only explicit source topology preserves IDs, adjacent short tangent legs and exact support host
+  ---
+  duration_ms: 47.249284
+  type: 'test'
+  ...
+# Subtest: relative restraint is not converted into an absolute anchor
+ok 11 - relative restraint is not converted into an absolute anchor
+  ---
+  duration_ms: 7.324087
+  type: 'test'
+  ...
+# Subtest: negative fixtures: conflicting source identity, wrong support host, missing tangent anchor, mixed and zero-length records
+ok 12 - negative fixtures: conflicting source identity, wrong support host, missing tangent anchor, mixed and zero-length records
+  ---
+  duration_ms: 10.346609
+  type: 'test'
+  ...
+# (node:21) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: verified external CII rigid keeps its actual load, rigidity and raw source on round-trip
+ok 13 - verified external CII rigid keeps its actual load, rigidity and raw source on round-trip
+  ---
+  duration_ms: 96.624498
+  type: 'test'
+  ...
+# Subtest: table edits a verified CII rigid as one physical body and preserves its exchange identity
+ok 14 - table edits a verified CII rigid as one physical body and preserves its exchange identity
+  ---
+  duration_ms: 30.410522
+  type: 'test'
+  ...
+# Subtest: rigid edits reject negative mass and a resize through a fixed end
+ok 15 - rigid edits reject negative mass and a resize through a fixed end
+  ---
+  duration_ms: 5.120861
+  type: 'test'
+  ...
+# Subtest: converting an external CII rigid replaces the mass and rigid kinematics with a straight frame member
+ok 16 - converting an external CII rigid replaces the mass and rigid kinematics with a straight frame member
+  ---
+  duration_ms: 22.01166
+  type: 'test'
+  ...
+# Subtest: unrelated unknown pieces and conflicting rigid provenance are never assigned a rigid mass
+ok 17 - unrelated unknown pieces and conflicting rigid provenance are never assigned a rigid mass
+  ---
+  duration_ms: 21.484511
+  type: 'test'
+  ...
+# Subtest: native legacy recovery compiles the old rigid without editing the saved sketch
+ok 18 - native legacy recovery compiles the old rigid without editing the saved sketch
+  ---
+  duration_ms: 3.105799
+  type: 'test'
+  ...
+# Subtest: worker receives and fingerprints the effective rigid without sending the source graph
+ok 19 - worker receives and fingerprints the effective rigid without sending the source graph
+  ---
+  duration_ms: 14.637982
+  type: 'test'
+  ...
+# (node:26) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: unfitted turns warn in Check, straight support stations and modeled elbows do not
+ok 20 - unfitted turns warn in Check, straight support stations and modeled elbows do not
+  ---
+  duration_ms: 14.981896
+  type: 'test'
+  ...
+# Subtest: context overlays distinguish unset inputs from observed zero and unknown fitting weight
+ok 21 - context overlays distinguish unset inputs from observed zero and unknown fitting weight
+  ---
+  duration_ms: 2.841783
+  type: 'test'
+  ...
+# Subtest: GATE: zero imports between 3D Iso Draw and main workspace solvers / Three.js / DOM in core
+ok 22 - GATE: zero imports between 3D Iso Draw and main workspace solvers / Three.js / DOM in core
+  ---
+  duration_ms: 87.591516
+  type: 'test'
+  ...
+# Subtest: manual sections stop inheritance of catalogue provenance from another size
+ok 23 - manual sections stop inheritance of catalogue provenance from another size
+  ---
+  duration_ms: 4.917329
+  type: 'test'
+  ...
+# Subtest: GATE NEGATIVE FIXTURES: fail closed on invalid routing, mismatches, negative props, missing pressure args, unrestrained & 2D disqualification
+ok 24 - GATE NEGATIVE FIXTURES: fail closed on invalid routing, mismatches, negative props, missing pressure args, unrestrained & 2D disqualification
+  ---
+  duration_ms: 10.496429
+  type: 'test'
+  ...
+# Subtest: GATE NEGATIVE FIXTURES (Tier 1 Adoption): fail closed on invalid XYZ, rigid/loop resize, parallel/oversized reroute, bad topology & short fitting C2E
+ok 25 - GATE NEGATIVE FIXTURES (Tier 1 Adoption): fail closed on invalid XYZ, rigid/loop resize, parallel/oversized reroute, bad topology & short fitting C2E
+  ---
+  duration_ms: 108.153857
+  type: 'test'
+  ...
+# (node:32) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: GATE: 200-line budget, zero DOM/Three in isoAutoFitting & Sample Loop carves real 1.5D Elbows across solvers + UXML
+ok 26 - GATE: 200-line budget, zero DOM/Three in isoAutoFitting & Sample Loop carves real 1.5D Elbows across solvers + UXML
+  ---
+  duration_ms: 1386.933092
+  type: 'test'
+  ...
+# Subtest: Auto Tee vs Weldolet heuristic, OLET catalog family, CAD symbols & wheel dial scrolling
+ok 27 - Auto Tee vs Weldolet heuristic, OLET catalog family, CAD symbols & wheel dial scrolling
+  ---
+  duration_ms: 129.037175
+  type: 'test'
+  ...
+# Subtest: GATE NEGATIVE FIXTURES: short legs (< 1.5D) skip auto-elbow safely without corrupting sketch
+ok 28 - GATE NEGATIVE FIXTURES: short legs (< 1.5D) skip auto-elbow safely without corrupting sketch
+  ---
+  duration_ms: 1.271807
+  type: 'test'
+  ...
+# (node:43) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: Gate: all ISO3D and PipeSpec dial modules obey strict < 200 line budget & core zero-DOM isolation
+ok 29 - Gate: all ISO3D and PipeSpec dial modules obey strict < 200 line budget & core zero-DOM isolation
+  ---
+  duration_ms: 25.236381
+  type: 'test'
+  ...
+# Subtest: Gate: dedicated Edit Mode fail-closed guards & Tool x Gesture matrix (positive + negative)
+ok 30 - Gate: dedicated Edit Mode fail-closed guards & Tool x Gesture matrix (positive + negative)
+  ---
+  duration_ms: 0.624051
+  type: 'test'
+  ...
+# Subtest: Gate: right drawer tab preservation & yellow customizable selection highlight
+ok 31 - Gate: right drawer tab preservation & yellow customizable selection highlight
+  ---
+  duration_ms: 3.272432
+  type: 'test'
+  ...
+# Subtest: Gate: visible mode, fitting and sketch groups, length and heatmap modes, OD/Sch steppers & PipeSpec swipe block
+ok 32 - Gate: visible mode, fitting and sketch groups, length and heatmap modes, OD/Sch steppers & PipeSpec swipe block
+  ---
+  duration_ms: 24.840659
+  type: 'test'
+  ...
+# (node:44) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: GATE: iso3d UXML modules obey <200 line rule, DOM-free core, and public UXML invariants
+ok 33 - GATE: iso3d UXML modules obey <200 line rule, DOM-free core, and public UXML invariants
+  ---
+  duration_ms: 135.08172
+  type: 'test'
+  ...
+# Subtest: GATE NEGATIVE FIXTURES (UXML): fail closed on garbage, broken JSON, empty coords, missing/zero endpoints & NaN
+ok 34 - GATE NEGATIVE FIXTURES (UXML): fail closed on garbage, broken JSON, empty coords, missing/zero endpoints & NaN
+  ---
+  duration_ms: 4.970889
+  type: 'test'
+  ...
+# Subtest: GATE: WT01_C2 piping-adapter UXML loads completely, solves & round-trips
+not ok 35 - GATE: WT01_C2 piping-adapter UXML loads completely, solves & round-trips
+  ---
+  duration_ms: 94.883441
+  type: 'test'
+  location: 'gates/pipetools-iso3d-uxml.gate.test.js:68:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    + actual - expected
+
+    + 'A106-B'
+    - 'Carbon Steel'
+
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 'Carbon Steel'
+  actual: 'A106-B'
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file://gates/pipetools-iso3d-uxml.gate.test.js:83:10)
+    process.processTicksAndRejections (node:internal/process/task_queues:103:5)
+    async Test.run (node:internal/test_runner/test:1054:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:744:7)
+  ...
+# Subtest: GATE: Pipe Rack importer -> WT01 piping-adapter UXML export/round-trip + negative fixtures
+ok 36 - GATE: Pipe Rack importer -> WT01 piping-adapter UXML export/round-trip + negative fixtures
+  ---
+  duration_ms: 3451.518943
+  type: 'test'
+  ...
+# Subtest: GATE: all Formula Trace frames carry Preview-only 70% grey watermark and user-select:none lock
+ok 37 - GATE: all Formula Trace frames carry Preview-only 70% grey watermark and user-select:none lock
+  ---
+  duration_ms: 16.510211
+  type: 'test'
+  ...
+# (node:76) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: source pipes carry a declared screening dry-weight basis while explicit and unknown densities retain precedence
+ok 38 - source pipes carry a declared screening dry-weight basis while explicit and unknown densities retain precedence
+  ---
+  duration_ms: 142.110083
+  type: 'test'
+  ...
+# Subtest: Auto cold-first contact history feeds case recovery and retains the correct friction path
+ok 39 - Auto cold-first contact history feeds case recovery and retains the correct friction path
+  ---
+  duration_ms: 372.971772
+  type: 'test'
+  ...
+# Subtest: Auto keeps two sourced allowable sets and a configured OPE2, with disabled contacts ignored
+ok 40 - Auto keeps two sourced allowable sets and a configured OPE2, with disabled contacts ignored
+  ---
+  duration_ms: 46.468059
+  type: 'test'
+  ...
+# Subtest: Auto preserves failed and missing wall rows through summary, member links and CSV
+ok 41 - Auto preserves failed and missing wall rows through summary, member links and CSV
+  ---
+  duration_ms: 123.427831
+  type: 'test'
+  ...
+# Subtest: Auto blocks unstable support arrangements and marks inferred endpoints as screening
+ok 42 - Auto blocks unstable support arrangements and marks inferred endpoints as screening
+  ---
+  duration_ms: 14.247738
+  type: 'test'
+  ...
+# Subtest: Auto never uses another member temperature as an undeclared default
+ok 43 - Auto never uses another member temperature as an undeclared default
+  ---
+  duration_ms: 37.768382
+  type: 'test'
+  ...
+# Subtest: contact settings retain the model and compare loaded friction on both case bases
+ok 44 - contact settings retain the model and compare loaded friction on both case bases
+  ---
+  duration_ms: 264.60757
+  type: 'test'
+  ...
+# Subtest: a failed contact increment names the trial node and withholds operating and range results
+ok 45 - a failed contact increment names the trial node and withholds operating and range results
+  ---
+  duration_ms: 181.892194
+  type: 'test'
+  ...
+# Subtest: invalid manual contact controls block solving before any case is evaluated
+ok 46 - invalid manual contact controls block solving before any case is evaluated
+  ---
+  duration_ms: 1.573272
+  type: 'test'
+  ...
+# Subtest: the workbench picker only dispatches the three supported methods and Auto
+ok 47 - the workbench picker only dispatches the three supported methods and Auto
+  ---
+  duration_ms: 4.50781
+  type: 'test'
+  ...
+# Subtest: default SUS ramp reaches full mechanical load before fixed heating and leaves HYD independent
+ok 48 - default SUS ramp reaches full mechanical load before fixed heating and leaves HYD independent
+  ---
+  duration_ms: 200.352278
+  type: 'test'
+  ...
+# (node:77) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: bulk process fills by Line No and only falls back to OD then normalized Schedule for unlabeled pieces
+ok 49 - bulk process fills by Line No and only falls back to OD then normalized Schedule for unlabeled pieces
+  ---
+  duration_ms: 29.510112
+  type: 'test'
+  ...
+# Subtest: bulk process keeps OPE2 and shared source ownership exact
+ok 50 - bulk process keeps OPE2 and shared source ownership exact
+  ---
+  duration_ms: 12.496483
+  type: 'test'
+  ...
+# Subtest: bulk restraints preserve an unresolved signed source gap and commit approved groups as one action
+ok 51 - bulk restraints preserve an unresolved signed source gap and commit approved groups as one action
+  ---
+  duration_ms: 71.249236
+  type: 'test'
+  ...
+# Subtest: bulk sections require an exact nonconflicting catalogue match and verified spring stiffness
+ok 52 - bulk sections require an exact nonconflicting catalogue match and verified spring stiffness
+  ---
+  duration_ms: 4.951673
+  type: 'test'
+  ...
+# Subtest: local recovery saves entered bulk values and requires a fresh preview after reload
+ok 53 - local recovery saves entered bulk values and requires a fresh preview after reload
+  ---
+  duration_ms: 1.285532
+  type: 'test'
+  ...
+# Subtest: bulk audit can repair selected source elbows from their exact tangent points
+ok 54 - bulk audit can repair selected source elbows from their exact tangent points
+  ---
+  duration_ms: 11.613495
+  type: 'test'
+  ...
+# Subtest: bulk proposed 45 degree elbows preserve exchange identities and hold corners where lines change
+ok 55 - bulk proposed 45 degree elbows preserve exchange identities and hold corners where lines change
+  ---
+  duration_ms: 33.798591
+  type: 'test'
+  ...
+# Subtest: bulk fitting skips corners with case-specific node inputs
+ok 56 - bulk fitting skips corners with case-specific node inputs
+  ---
+  duration_ms: 0.73018
+  type: 'test'
+  ...
+# (node:92) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: stainless pipe filters return grades with matching schedule geometry and no borrowed steel weight
+ok 57 - stainless pipe filters return grades with matching schedule geometry and no borrowed steel weight
+  ---
+  duration_ms: 198.429313
+  type: 'test'
+  ...
+# Subtest: grade aliases preserve the schedule source and retain independent engineering values
+ok 58 - grade aliases preserve the schedule source and retain independent engineering values
+  ---
+  duration_ms: 31.0431
+  type: 'test'
+  ...
+# Subtest: Iso Draw exposes rating alongside size, subtype, schedule and branch when rated rows exist
+ok 59 - Iso Draw exposes rating alongside size, subtype, schedule and branch when rated rows exist
+  ---
+  duration_ms: 4.802893
+  type: 'test'
+  ...
+# Subtest: Iso Draw distinguishes source-backed flange class from reducers with no catalogue rating
+ok 60 - Iso Draw distinguishes source-backed flange class from reducers with no catalogue rating
+  ---
+  duration_ms: 443.665886
+  type: 'test'
+  ...
+# Subtest: the drawing default pipe rating persists and leaves the model and solver inputs untouched
+ok 61 - the drawing default pipe rating persists and leaves the model and solver inputs untouched
+  ---
+  duration_ms: 2.943975
+  type: 'test'
+  ...
+# Subtest: flange and valve picks inherit the drawing Class without falling through to a different rating
+ok 62 - flange and valve picks inherit the drawing Class without falling through to a different rating
+  ---
+  duration_ms: 81.726809
+  type: 'test'
+  ...
+# (node:100) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: branch projection ranks legs independently of the frame peak
+ok 63 - branch projection ranks legs independently of the frame peak
+  ---
+  duration_ms: 5.086967
+  type: 'test'
+  ...
+# Subtest: taper uses local pressure and radius at each station and reports the governing fiber
+ok 64 - taper uses local pressure and radius at each station and reports the governing fiber
+  ---
+  duration_ms: 3.004931
+  type: 'test'
+  ...
+# Subtest: root recovery resolves axial, bending and torsion without adding a second transport arm
+ok 65 - root recovery resolves axial, bending and torsion without adding a second transport arm
+  ---
+  duration_ms: 1.268941
+  type: 'test'
+  ...
+# Subtest: signed local hotspot coefficients must be sourced and complete, including zeros
+ok 66 - signed local hotspot coefficients must be sourced and complete, including zeros
+  ---
+  duration_ms: 1.069267
+  type: 'test'
+  ...
+# Subtest: 45 degree and rigid end screen is opt-in and distinct from the 90 degree rule
+ok 67 - 45 degree and rigid end screen is opt-in and distinct from the 90 degree rule
+  ---
+  duration_ms: 0.910118
+  type: 'test'
+  ...
+# Subtest: arc suggestions accept uniform translation, reject distorted source and expose typed fields
+ok 68 - arc suggestions accept uniform translation, reject distorted source and expose typed fields
+  ---
+  duration_ms: 2.57375
+  type: 'test'
+  ...
+# Subtest: IF97 at three independent water states and no guessed phase at saturation
+ok 69 - IF97 at three independent water states and no guessed phase at saturation
+  ---
+  duration_ms: 0.716815
+  type: 'test'
+  ...
+# Subtest: suggestions preserve explicit empty service, manual mass and project density
+ok 70 - suggestions preserve explicit empty service, manual mass and project density
+  ---
+  duration_ms: 1.32122
+  type: 'test'
+  ...
+# Subtest: welding bend uses Figure 1-5 for actual end count and rejects Note 3
+ok 71 - welding bend uses Figure 1-5 for actual end count and rejects Note 3
+  ---
+  duration_ms: 1.370502
+  type: 'test'
+  ...
+# Subtest: annular neutral-axis shear alone can govern, and incomplete body data stays partial
+ok 72 - annular neutral-axis shear alone can govern, and incomplete body data stays partial
+  ---
+  duration_ms: 1.58234
+  type: 'test'
+  ...
+# Subtest: rigid cavity follows case density and optional insulation uses a separate envelope
+ok 73 - rigid cavity follows case density and optional insulation uses a separate envelope
+  ---
+  duration_ms: 0.824819
+  type: 'test'
+  ...
+# Subtest: zero-volume kinematic offset has no fluid term including hydrotest
+ok 74 - zero-volume kinematic offset has no fluid term including hydrotest
+  ---
+  duration_ms: 1.153334
+  type: 'test'
+  ...
+# Subtest: axisymmetric Q4 against Lamé through-wall VM under internal and external pressure
+ok 75 - axisymmetric Q4 against Lamé through-wall VM under internal and external pressure
+  ---
+  duration_ms: 43.564745
+  type: 'test'
+  ...
+# Subtest: constant hydrostatic pressure on tapered walls balances end tractions, and invalid meshes fail closed
+ok 76 - constant hydrostatic pressure on tapered walls balances end tractions, and invalid meshes fail closed
+  ---
+  duration_ms: 1.36429
+  type: 'test'
+  ...
+# Subtest: local solid axial patch, profile order, mesh convergence and existing failure retention
+ok 77 - local solid axial patch, profile order, mesh convergence and existing failure retention
+  ---
+  duration_ms: 156.497563
+  type: 'test'
+  ...
+# Subtest: rigid station transport subtracts its own point weight once after COG
+ok 78 - rigid station transport subtracts its own point weight once after COG
+  ---
+  duration_ms: 0.446999
+  type: 'test'
+  ...
+# Subtest: S84 taper pressure benchmark tracks independent quadratic triangles, including reversed ends
+ok 79 - S84 taper pressure benchmark tracks independent quadratic triangles, including reversed ends
+  ---
+  duration_ms: 469.376186
+  type: 'test'
+  ...
+# Subtest: solid, reference and fluid diagnostics retain separate selectable rows
+ok 80 - solid, reference and fluid diagnostics retain separate selectable rows
+  ---
+  duration_ms: 0.906011
+  type: 'test'
+  ...
+# Subtest: combined traction reproduces axial, pure bending and twist on a straight annulus in either plane
+ok 81 - combined traction reproduces axial, pure bending and twist on a straight annulus in either plane
+  ---
+  duration_ms: 488.593884
+  type: 'test'
+  ...
+# Subtest: S41 operating load remains over 219 MPa under both shear distributions
+ok 82 - S41 operating load remains over 219 MPa under both shear distributions
+  ---
+  duration_ms: 597.37098
+  type: 'test'
+  ...
+# Subtest: an initial near-limit mesh triggers refinement while retaining earlier maxima
+ok 83 - an initial near-limit mesh triggers refinement while retaining earlier maxima
+  ---
+  duration_ms: 101.424915
+  type: 'test'
+  ...
+# (node:106) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# (node:140) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# (node:228) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# (node:324) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# (node:348) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# ISO96 [
+#   { warm: 3, iterations: 146, solves: 356, ms: 2118 },
+#   { warm: 0, iterations: 131, solves: 350, ms: 2068 }
+# ]
+# Subtest: single-anchor N48 reaches operating load with admissible sliding forces
+ok 84 - single-anchor N48 reaches operating load with admissible sliding forces
+  ---
+  duration_ms: 3515.252888
+  type: 'test'
+  ...
+# Subtest: a changed bearing set of equal size cannot reuse an old compliance column
+ok 85 - a changed bearing set of equal size cannot reuse an old compliance column
+  ---
+  duration_ms: 1.325835
+  type: 'test'
+  ...
+# Subtest: repeated failed warm probes stop within the sustained ramp and reset at heating
+ok 86 - repeated failed warm probes stop within the sustained ramp and reset at heating
+  ---
+  duration_ms: 1.658077
+  type: 'test'
+  ...
+# Subtest: 96-segment single anchor avoids repeated warm retries and preserves operating response
+ok 87 - 96-segment single anchor avoids repeated warm retries and preserves operating response
+  ---
+  duration_ms: 4720.692507
+  type: 'test'
+  ...
+# Subtest: coupled ideal friction satisfies equilibrium and every contact law in both support orders
+ok 88 - coupled ideal friction satisfies equilibrium and every contact law in both support orders
+  ---
+  duration_ms: 63.026964
+  type: 'test'
+  ...
+# Subtest: coupled finite and ideal contacts converge with the same signed force and clearance checks
+ok 89 - coupled finite and ideal contacts converge with the same signed force and clearance checks
+  ---
+  duration_ms: 15.646223
+  type: 'test'
+  ...
+# Subtest: independent Auto solves ordinary axis-aligned friction contacts through the coupled kernel
+ok 90 - independent Auto solves ordinary axis-aligned friction contacts through the coupled kernel
+  ---
+  duration_ms: 178.614413
+  type: 'test'
+  ...
+# Subtest: Auto withholds an operating trial and its range when the contact budget is exhausted
+ok 91 - Auto withholds an operating trial and its range when the contact budget is exhausted
+  ---
+  duration_ms: 121.386187
+  type: 'test'
+  ...
+# Subtest: two ideal rests use coupled projection in either order and reproduce the exact reactions
+ok 92 - two ideal rests use coupled projection in either order and reproduce the exact reactions
+  ---
+  duration_ms: 2.405735
+  type: 'test'
+  ...
+# Subtest: a two-iteration limit leaves exactly one sequential trial and cannot accept sliding imbalance
+ok 93 - a two-iteration limit leaves exactly one sequential trial and cannot accept sliding imbalance
+  ---
+  duration_ms: 2.316207
+  type: 'test'
+  ...
+# Subtest: ISO recovery preserves the independent EB20 recontact history and rejects an exhausted retry
+ok 94 - ISO recovery preserves the independent EB20 recontact history and rejects an exhausted retry
+  ---
+  duration_ms: 838.568643
+  type: 'test'
+  ...
+# Subtest: adaptive heating recovers mid-path and matches replay of accepted steps only
+ok 95 - adaptive heating recovers mid-path and matches replay of accepted steps only
+  ---
+  duration_ms: 458.3069
+  type: 'test'
+  ...
+# Subtest: warm and cold heating agree on reactions, slip history and work with fewer iterations
+ok 96 - warm and cold heating agree on reactions, slip history and work with fewer iterations
+  ---
+  duration_ms: 290.369631
+  type: 'test'
+  ...
+# Subtest: failed warm projection restarts from physical references within the same limit
+ok 97 - failed warm projection restarts from physical references within the same limit
+  ---
+  duration_ms: 36.39919
+  type: 'test'
+  ...
+# Subtest: warm EB20 recontact follows the reference through opening and reversal
+ok 98 - warm EB20 recontact follows the reference through opening and reversal
+  ---
+  duration_ms: 264.2172
+  type: 'test'
+  ...
+# (node:113) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: canvas and Bulk Fixes derive a 45° elbow from the same pipe directions
+ok 99 - canvas and Bulk Fixes derive a 45° elbow from the same pipe directions
+  ---
+  duration_ms: 52.037727
+  type: 'test'
+  ...
+# Subtest: a right-angle corner still accepts a compatible 90° catalogue elbow
+ok 100 - a right-angle corner still accepts a compatible 90° catalogue elbow
+  ---
+  duration_ms: 1.826729
+  type: 'test'
+  ...
+# (node:120) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: nested pressure edits cannot be hidden by a stale scalar input
+ok 101 - nested pressure edits cannot be hidden by a stale scalar input
+  ---
+  duration_ms: 23.352627
+  type: 'test'
+  ...
+# Subtest: source decisions are unique, reversible and sensitive to boundary changes
+ok 102 - source decisions are unique, reversible and sensitive to boundary changes
+  ---
+  duration_ms: 18.772616
+  type: 'test'
+  ...
+# Subtest: hydrotest pressure reaches the frame independently and deletion restores inheritance
+ok 103 - hydrotest pressure reaches the frame independently and deletion restores inheritance
+  ---
+  duration_ms: 140.361022
+  type: 'test'
+  ...
+# Subtest: transaction rejects dangling endpoints and duplicates, exposes compiled data
+ok 104 - transaction rejects dangling endpoints and duplicates, exposes compiled data
+  ---
+  duration_ms: 5.133945
+  type: 'test'
+  ...
+# Subtest: inventory traverses active input records and distinguishes removed, zero and overridden values
+ok 105 - inventory traverses active input records and distinguishes removed, zero and overridden values
+  ---
+  duration_ms: 3.518704
+  type: 'test'
+  ...
+# Subtest: blocker rows route section, support and case problems to editable owners
+ok 106 - blocker rows route section, support and case problems to editable owners
+  ---
+  duration_ms: 2.833428
+  type: 'test'
+  ...
+# Subtest: nodal force, gravity, prescribed zero and deletion reach the compiled model
+ok 107 - nodal force, gravity, prescribed zero and deletion reach the compiled model
+  ---
+  duration_ms: 9.898386
+  type: 'test'
+  ...
+# Subtest: source decisions reach the stripped worker payload, while stale mappings fail closed
+ok 108 - source decisions reach the stripped worker payload, while stale mappings fail closed
+  ---
+  duration_ms: 3.82577
+  type: 'test'
+  ...
+# Subtest: repair two independent import errors one at a time before applying
+ok 109 - repair two independent import errors one at a time before applying
+  ---
+  duration_ms: 5.490816
+  type: 'test'
+  ...
+# Subtest: frame modifiers survive compilation and partial results retain solver notices
+ok 110 - frame modifiers survive compilation and partial results retain solver notices
+  ---
+  duration_ms: 7.654124
+  type: 'test'
+  ...
+# Subtest: typed editor covers every forwarded setting, including optional structured records
+ok 111 - typed editor covers every forwarded setting, including optional structured records
+  ---
+  duration_ms: 1.59876
+  type: 'test'
+  ...
+# Subtest: frame settings and keyed overrides affect actual solve and can be deleted
+ok 112 - frame settings and keyed overrides affect actual solve and can be deleted
+  ---
+  duration_ms: 52.486058
+  type: 'test'
+  ...
+# Subtest: every readiness producer returns a repair target without parsing the user-facing message
+ok 113 - every readiness producer returns a repair target without parsing the user-facing message
+  ---
+  duration_ms: 11.681433
+  type: 'test'
+  ...
+# (node:132) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: Skip records the review in one edit and retains the model and Check blockers
+ok 114 - Skip records the review in one edit and retains the model and Check blockers
+  ---
+  duration_ms: 50.082231
+  type: 'test'
+  ...
+# Subtest: keeping a corner saves a reversible decision while retaining geometry, Check status and source anchors
+ok 115 - keeping a corner saves a reversible decision while retaining geometry, Check status and source anchors
+  ---
+  duration_ms: 473.622676
+  type: 'test'
+  ...
+# Subtest: a kept source corner must be reopened before repairing the original elbow
+ok 116 - a kept source corner must be reopened before repairing the original elbow
+  ---
+  duration_ms: 10.90185
+  type: 'test'
+  ...
+# Subtest: catalogue elbow preview records the tangent and remaining straight pipe, rejecting mismatch and short legs
+ok 117 - catalogue elbow preview records the tangent and remaining straight pipe, rejecting mismatch and short legs
+  ---
+  duration_ms: 10.72046
+  type: 'test'
+  ...
+# Subtest: equal and 8×6 tees use one physical fitting across export, reload, and exact source binding
+ok 118 - equal and 8×6 tees use one physical fitting across export, reload, and exact source binding
+  ---
+  duration_ms: 81.301256
+  type: 'test'
+  ...
+# Subtest: branches reject same-direction runs, missing section, wrong direction and unsupported outlet variants
+ok 119 - branches reject same-direction runs, missing section, wrong direction and unsupported outlet variants
+  ---
+  duration_ms: 8.88805
+  type: 'test'
+  ...
+# Subtest: weldolet requires explicit host and source dimensions and retains one attachment mass
+ok 120 - weldolet requires explicit host and source dimensions and retains one attachment mass
+  ---
+  duration_ms: 19.938389
+  type: 'test'
+  ...
+# (node:148) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: the Check setting adds pressure extension without displacing member and OPE2 choices
+ok 121 - the Check setting adds pressure extension without displacing member and OPE2 choices
+  ---
+  duration_ms: 145.841844
+  type: 'test'
+  ...
+# Subtest: the elbow setting changes resolved stiffness and respects an explicit fitting choice
+ok 122 - the elbow setting changes resolved stiffness and respects an explicit fitting choice
+  ---
+  duration_ms: 629.733886
+  type: 'test'
+  ...
+# Subtest: only a supported default elbow uses uncorrected factors when pressure is missing
+ok 123 - only a supported default elbow uses uncorrected factors when pressure is missing
+  ---
+  duration_ms: 339.261142
+  type: 'test'
+  ...
+# Subtest: the report traces the fitting factors actually applied by the selected case
+ok 124 - the report traces the fitting factors actually applied by the selected case
+  ---
+  duration_ms: 115.379297
+  type: 'test'
+  ...
+# Subtest: Report sits beside Check and gives a way to resolve nominal elbow flexibility
+ok 125 - Report sits beside Check and gives a way to resolve nominal elbow flexibility
+  ---
+  duration_ms: 43.283422
+  type: 'test'
+  ...
+# Subtest: the report identifies nominal mechanics, supplied EI and unavailable or stale cases
+ok 126 - the report identifies nominal mechanics, supplied EI and unavailable or stale cases
+  ---
+  duration_ms: 72.147432
+  type: 'test'
+  ...
+# Subtest: resolved port indices appear separately from branch stiffness factors
+ok 127 - resolved port indices appear separately from branch stiffness factors
+  ---
+  duration_ms: 17.424583
+  type: 'test'
+  ...
+# Subtest: Check exposes the saved defaults and rejects unsupported values before solving
+ok 128 - Check exposes the saved defaults and rejects unsupported values before solving
+  ---
+  duration_ms: 3.583486
+  type: 'test'
+  ...
+# Subtest: nominal wall matches cantilever stiffness while the code wall check retains both allowances
+ok 129 - nominal wall matches cantilever stiffness while the code wall check retains both allowances
+  ---
+  duration_ms: 33.674066
+  type: 'test'
+  ...
+# (node:156) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: isolated finite friction follows the analytical pre-slip, breakaway, reversal and lift-off sequence
+ok 130 - isolated finite friction follows the analytical pre-slip, breakaway, reversal and lift-off sequence
+  ---
+  duration_ms: 146.838528
+  type: 'test'
+  ...
+# Subtest: two finite rests update the sliding limit after normal load redistribution
+ok 131 - two finite rests update the sliding limit after normal load redistribution
+  ---
+  duration_ms: 11.838798
+  type: 'test'
+  ...
+# Subtest: Results JSON reports applied contact settings and source changes for the selected load path
+ok 132 - Results JSON reports applied contact settings and source changes for the selected load path
+  ---
+  duration_ms: 184.115327
+  type: 'test'
+  ...
+# Subtest: invalid overrides block at readiness, and finite defaults respect double-acting and explicit contacts
+ok 133 - invalid overrides block at readiness, and finite defaults respect double-acting and explicit contacts
+  ---
+  duration_ms: 77.706916
+  type: 'test'
+  ...
+# Subtest: the accepted browser worker receipt includes source mappings without cloning the source graph
+ok 134 - the accepted browser worker receipt includes source mappings without cloning the source graph
+  ---
+  duration_ms: 68.286936
+  type: 'test'
+  ...
+# Subtest: failure diagnostics distinguish bearing changes, slide reversals and a cap violation
+ok 135 - failure diagnostics distinguish bearing changes, slide reversals and a cap violation
+  ---
+  duration_ms: 4.852306
+  type: 'test'
+  ...
+# Subtest: rejected attempts export support residuals and never replace the accepted reference
+ok 136 - rejected attempts export support residuals and never replace the accepted reference
+  ---
+  duration_ms: 68.817973
+  type: 'test'
+  ...
+# Subtest: history warm starts respect support law changes, saved opt-out and invalid settings
+ok 137 - history warm starts respect support law changes, saved opt-out and invalid settings
+  ---
+  duration_ms: 97.924248
+  type: 'test'
+  ...
+# (node:164) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: split keeps spec and process and can be undone as one action
+ok 138 - split keeps spec and process and can be undone as one action
+  ---
+  duration_ms: 5.186625
+  type: 'test'
+  ...
+# Subtest: moves and installed lengths preserve route guards and undo
+ok 139 - moves and installed lengths preserve route guards and undo
+  ---
+  duration_ms: 28.014957
+  type: 'test'
+  ...
+# Subtest: adding and removing one restraint preserves the bearing gap
+ok 140 - adding and removing one restraint preserves the bearing gap
+  ---
+  duration_ms: 5.815485
+  type: 'test'
+  ...
+# Subtest: view-mode and overlay actions cannot dispatch route edits
+ok 141 - view-mode and overlay actions cannot dispatch route edits
+  ---
+  duration_ms: 1.488103
+  type: 'test'
+  ...
+# Subtest: elbow radius and tee branch turns preview tangent geometry and respect fixed ports
+ok 142 - elbow radius and tee branch turns preview tangent geometry and respect fixed ports
+  ---
+  duration_ms: 4.975708
+  type: 'test'
+  ...
+# Subtest: guide plus line stop round-trips with independent directional gaps
+ok 143 - guide plus line stop round-trips with independent directional gaps
+  ---
+  duration_ms: 5.0668
+  type: 'test'
+  ...
+# Subtest: valves and flanges render their own silhouettes without pipe or selection strokes
+ok 144 - valves and flanges render their own silhouettes without pipe or selection strokes
+  ---
+  duration_ms: 2.174
+  type: 'test'
+  ...
+# Subtest: the lower strip distinguishes a pipe, a fitting, its outlet node and an armed placement
+ok 145 - the lower strip distinguishes a pipe, a fitting, its outlet node and an armed placement
+  ---
+  duration_ms: 4.290562
+  type: 'test'
+  ...
+# Subtest: one resize planner keeps fixed ends, previews moving support nodes and clears stale selection
+ok 146 - one resize planner keeps fixed ends, previews moving support nodes and clears stale selection
+  ---
+  duration_ms: 13.261017
+  type: 'test'
+  ...
+# Subtest: the node dot extends a route while its support symbol opens Supports
+ok 147 - the node dot extends a route while its support symbol opens Supports
+  ---
+  duration_ms: 6.494249
+  type: 'test'
+  ...
+# Subtest: Ctrl+drag starts at the picked node or active route station and stays locked in View
+ok 148 - Ctrl+drag starts at the picked node or active route station and stays locked in View
+  ---
+  duration_ms: 0.581531
+  type: 'test'
+  ...
+# Subtest: the HUD gives a gesture draft one panel and keeps route actions bound to their target
+ok 149 - the HUD gives a gesture draft one panel and keeps route actions bound to their target
+  ---
+  duration_ms: 3.688322
+  type: 'test'
+  ...
+# Subtest: split preview projects along the pipe, reverses the distance datum and commits only valid stations
+ok 150 - split preview projects along the pipe, reverses the distance datum and commits only valid stations
+  ---
+  duration_ms: 1.446524
+  type: 'test'
+  ...
+# Subtest: automatic axis extends the most recent leg with its sign and respects explicit directions
+ok 151 - automatic axis extends the most recent leg with its sign and respects explicit directions
+  ---
+  duration_ms: 0.939833
+  type: 'test'
+  ...
+# Subtest: automatic axis uses an elbow port tangent instead of its chord
+ok 152 - automatic axis uses an elbow port tangent instead of its chord
+  ---
+  duration_ms: 0.566663
+  type: 'test'
+  ...
+# (node:171) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: mapping source Rest and Guide affects only selected support records and round-trips
+ok 153 - mapping source Rest and Guide affects only selected support records and round-trips
+  ---
+  duration_ms: 69.202996
+  type: 'test'
+  ...
+# Subtest: tangent-length source elbow reuses the end node and preserves source geometry on export
+ok 154 - tangent-length source elbow reuses the end node and preserves source geometry on export
+  ---
+  duration_ms: 29.07138
+  type: 'test'
+  ...
+# Subtest: connection tolerance is explicit and protected disconnected nodes are kept
+ok 155 - connection tolerance is explicit and protected disconnected nodes are kept
+  ---
+  duration_ms: 6.649429
+  type: 'test'
+  ...
+# Subtest: installation and screening defaults remain provisional and retain explicit saved inputs
+ok 156 - installation and screening defaults remain provisional and retain explicit saved inputs
+  ---
+  duration_ms: 5.71236
+  type: 'test'
+  ...
+# Subtest: converting a WT01 elbow builds a straight pipe, preserves source supports and undoes in one step
+ok 157 - converting a WT01 elbow builds a straight pipe, preserves source supports and undoes in one step
+  ---
+  duration_ms: 199.492996
+  type: 'test'
+  ...
+# Subtest: pipe conversion rejects slots with no compatible standalone fitting or source connections
+ok 158 - pipe conversion rejects slots with no compatible standalone fitting or source connections
+  ---
+  duration_ms: 61.260491
+  type: 'test'
+  ...
+# (node:179) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: isolated cases use separate loads, signed reactions and case allowables
+ok 159 - isolated cases use separate loads, signed reactions and case allowables
+  ---
+  duration_ms: 101.561134
+  type: 'test'
+  ...
+# Subtest: legacy HYD inputs, provisional project screening Sc and unmatched range DOFs
+ok 160 - legacy HYD inputs, provisional project screening Sc and unmatched range DOFs
+  ---
+  duration_ms: 33.108677
+  type: 'test'
+  ...
+# Subtest: case edits validate IDs and Undo, and ISO project UXML round-trips authored inputs
+ok 161 - case edits validate IDs and Undo, and ISO project UXML round-trips authored inputs
+  ---
+  duration_ms: 11.74951
+  type: 'test'
+  ...
+# Subtest: changing OPE2 and a legacy test restraint leaves base cases isolated, and reversing endpoints reverses signed DOFs
+ok 162 - changing OPE2 and a legacy test restraint leaves base cases isolated, and reversing endpoints reverses signed DOFs
+  ---
+  duration_ms: 73.176483
+  type: 'test'
+  ...
+# Subtest: HYD is available with no profile and equals a separate SUS solve with water-filled pipe
+ok 163 - HYD is available with no profile and equals a separate SUS solve with water-filled pipe
+  ---
+  duration_ms: 14.207755
+  type: 'test'
+  ...
+# (node:188) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: corrected source pack preserves every numeric code, record and temperature row
+ok 164 - corrected source pack preserves every numeric code, record and temperature row
+  ---
+  duration_ms: 188.08655
+  type: 'test'
+  ...
+# Subtest: number, normalized name and explicit code resolve exactly; conflict and unsupported code fail closed
+ok 165 - number, normalized name and explicit code resolve exactly; conflict and unsupported code fail closed
+  ---
+  duration_ms: 2.324552
+  type: 'test'
+  ...
+# Subtest: B31.3 source \#106: Sc, OPE1/OPE2 Sh, Sy, E, density and differential expansion with provenance
+ok 166 - B31.3 source \#106: Sc, OPE1/OPE2 Sh, Sy, E, density and differential expansion with provenance
+  ---
+  duration_ms: 97.569132
+  type: 'test'
+  ...
+# Subtest: Properties loads the chosen code and assigns a grade only on Apply in Edit Mode
+ok 167 - Properties loads the chosen code and assigns a grade only on Apply in Edit Mode
+  ---
+  duration_ms: 19.860042
+  type: 'test'
+  ...
+# Subtest: mapped out-of-range hot allowable, unresolved declared material, and explicit override
+ok 168 - mapped out-of-range hot allowable, unresolved declared material, and explicit override
+  ---
+  duration_ms: 1.456654
+  type: 'test'
+  ...
+# Subtest: external UXML number/name/code attributes are preserved and automatically resolve
+ok 169 - external UXML number/name/code attributes are preserved and automatically resolve
+  ---
+  duration_ms: 1.500146
+  type: 'test'
+  ...
+# Subtest: support actions reverse all six components, independent defaults and unchanged solver values
+ok 170 - support actions reverse all six components, independent defaults and unchanged solver values
+  ---
+  duration_ms: 1.908162
+  type: 'test'
+  ...
+# Subtest: keyboard order is the model order, clamps at endpoints and Escape retires drafts
+ok 171 - keyboard order is the model order, clamps at endpoints and Escape retires drafts
+  ---
+  duration_ms: 0.739298
+  type: 'test'
+  ...
+# Subtest: a selected C2MAT record replaces imported aliases and survives external UXML export
+ok 172 - a selected C2MAT record replaces imported aliases and survives external UXML export
+  ---
+  duration_ms: 337.045389
+  type: 'test'
+  ...
+# Subtest: Escape clears a passive result selection without treating it as an edit draft
+ok 173 - Escape clears a passive result selection without treating it as an edit draft
+  ---
+  duration_ms: 0.938168
+  type: 'test'
+  ...
+# (node:196) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: Material fill previews matching sections, includes fittings, and undoes as a single edit
+ok 174 - Material fill previews matching sections, includes fittings, and undoes as a single edit
+  ---
+  duration_ms: 6.91082
+  type: 'test'
+  ...
+# Subtest: Material-only edits keep the imported fitting and its supported source records on UXML exchange
+ok 175 - Material-only edits keep the imported fitting and its supported source records on UXML exchange
+  ---
+  duration_ms: 164.688763
+  type: 'test'
+  ...
+# Subtest: process pickup stages committed donor inputs in the display units and leaves source and geometry unchanged
+ok 176 - process pickup stages committed donor inputs in the display units and leaves source and geometry unchanged
+  ---
+  duration_ms: 3.398087
+  type: 'test'
+  ...
+# Subtest: Edit in Table opens the selected piece and the active process group despite prior filters
+ok 177 - Edit in Table opens the selected piece and the active process group despite prior filters
+  ---
+  duration_ms: 0.8154
+  type: 'test'
+  ...
+# Subtest: unsaved Rating and Line No survive a catalogue re-render without editing the model
+ok 178 - unsaved Rating and Line No survive a catalogue re-render without editing the model
+  ---
+  duration_ms: 1.462084
+  type: 'test'
+  ...
+# Subtest: line ratings and numbers cascade downstream within the line and respect manual locks and catalogue ratings
+ok 179 - line ratings and numbers cascade downstream within the line and respect manual locks and catalogue ratings
+  ---
+  duration_ms: 2.876449
+  type: 'test'
+  ...
+# Subtest: WT01 designation and node name edits round-trip without changing source identities or geometry
+ok 180 - WT01 designation and node name edits round-trip without changing source identities or geometry
+  ---
+  duration_ms: 128.831855
+  type: 'test'
+  ...
+# Subtest: model table applies process, wall and service as one Undo and keeps WT01 source neighbours
+ok 181 - model table applies process, wall and service as one Undo and keeps WT01 source neighbours
+  ---
+  duration_ms: 208.669346
+  type: 'test'
+  ...
+# Subtest: manual section round-trips measured dimensions, exact material text and a single physical pipe
+ok 182 - manual section round-trips measured dimensions, exact material text and a single physical pipe
+  ---
+  duration_ms: 116.197294
+  type: 'test'
+  ...
+# Subtest: batch edit includes shared source spans and rejects invalid fields atomically
+ok 183 - batch edit includes shared source spans and rejects invalid fields atomically
+  ---
+  duration_ms: 43.183366
+  type: 'test'
+  ...
+# Subtest: table projects drawing axes and unresolved restraints from source
+ok 184 - table projects drawing axes and unresolved restraints from source
+  ---
+  duration_ms: 52.866375
+  type: 'test'
+  ...
+# Subtest: fill down uses visible sorted rows on the same line and keeps physical WT01 pieces uniform
+ok 185 - fill down uses visible sorted rows on the same line and keeps physical WT01 pieces uniform
+  ---
+  duration_ms: 100.391582
+  type: 'test'
+  ...
+# Subtest: section and wall fill down validate all targets before any edit
+ok 186 - section and wall fill down validate all targets before any edit
+  ---
+  duration_ms: 61.433896
+  type: 'test'
+  ...
+# (node:203) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: node bubbles choose one edit station, opposite-side clearance, and a docked fallback
+ok 187 - node bubbles choose one edit station, opposite-side clearance, and a docked fallback
+  ---
+  duration_ms: 2.133053
+  type: 'test'
+  ...
+# Subtest: custom rigid round-trips manual name and zero mass and contributes dry mass once
+ok 188 - custom rigid round-trips manual name and zero mass and contributes dry mass once
+  ---
+  duration_ms: 62.005369
+  type: 'test'
+  ...
+# (node:212) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: Packaged extractor is the pinned review source archive and the button needs only a sketch
+ok 189 - Packaged extractor is the pinned review source archive and the button needs only a sketch
+  ---
+  duration_ms: 13.290282
+  type: 'test'
+  ...
+# Subtest: The export dialog exposes typed PDF style controls and builds only preset overrides
+ok 190 - The export dialog exposes typed PDF style controls and builds only preset overrides
+  ---
+  duration_ms: 3.88437
+  type: 'test'
+  ...
+# Subtest: Vector PDF export uses the current UXML, progress, receipt and manual download link
+ok 191 - Vector PDF export uses the current UXML, progress, receipt and manual download link
+  ---
+  duration_ms: 19.913632
+  type: 'test'
+  ...
+# Subtest: An invalid PDF, cancelled request or changed sketch never downloads a stale export
+ok 192 - An invalid PDF, cancelled request or changed sketch never downloads a stale export
+  ---
+  duration_ms: 3.18169
+  type: 'test'
+  ...
+# (node:219) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: adding the real 10-inch Class 150 flange uses its 100 mm length and the open valve face direction
+ok 193 - adding the real 10-inch Class 150 flange uses its 100 mm length and the open valve face direction
+  ---
+  duration_ms: 23.110072
+  type: 'test'
+  ...
+# Subtest: an occupied valve face takes the flange length from the existing pipe and preserves its far joint
+ok 194 - an occupied valve face takes the flange length from the existing pipe and preserves its far joint
+  ---
+  duration_ms: 6.883709
+  type: 'test'
+  ...
+# Subtest: 500 mm fitting snaps at exact start, centre and end stations or resizes the whole 1000 mm pipe
+ok 195 - 500 mm fitting snaps at exact start, centre and end stations or resizes the whole 1000 mm pipe
+  ---
+  duration_ms: 3.043222
+  type: 'test'
+  ...
+# Subtest: valve defaults use connected size and declared class, then remember compatible catalogue choices
+ok 196 - valve defaults use connected size and declared class, then remember compatible catalogue choices
+  ---
+  duration_ms: 30.731195
+  type: 'test'
+  ...
+# Subtest: reducer previews the smaller remainder, elbow uses its corner ports, and rests use a distinct symbol
+ok 197 - reducer previews the smaller remainder, elbow uses its corner ports, and rests use a distinct symbol
+  ---
+  duration_ms: 7.659004
+  type: 'test'
+  ...
+# Subtest: rest allows lift-off and hold down fixes Z, including combined guide and line-stop presets after UXML reopen
+ok 198 - rest allows lift-off and hold down fixes Z, including combined guide and line-stop presets after UXML reopen
+  ---
+  duration_ms: 48.94127
+  type: 'test'
+  ...
+# Subtest: gap sides map to inward solver normals and the displayed axis in Y-up and end-on views
+ok 199 - gap sides map to inward solver normals and the displayed axis in Y-up and end-on views
+  ---
+  duration_ms: 17.206292
+  type: 'test'
+  ...
+# Subtest: WT01 unsigned guide gap remains visible and blocks support-dependent screening
+ok 200 - WT01 unsigned guide gap remains visible and blocks support-dependent screening
+  ---
+  duration_ms: 78.979854
+  type: 'test'
+  ...
+# Subtest: support marks reflect restraint direction and fitting silhouettes stay legible on wide or end-on pipe
+ok 201 - support marks reflect restraint direction and fitting silhouettes stay legible on wide or end-on pipe
+  ---
+  duration_ms: 3.120877
+  type: 'test'
+  ...
+# (node:236) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# (node:251) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# (node:332) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# (node:340) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# (node:356) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# ISO96 [
+#   { warm: 3, iterations: 146, solves: 356, ms: 2126 },
+#   { warm: 0, iterations: 131, solves: 350, ms: 2007 }
+# ]
+# Subtest: single-anchor N48 reaches operating load with admissible sliding forces
+ok 202 - single-anchor N48 reaches operating load with admissible sliding forces
+  ---
+  duration_ms: 2660.965893
+  type: 'test'
+  ...
+# Subtest: a changed bearing set of equal size cannot reuse an old compliance column
+ok 203 - a changed bearing set of equal size cannot reuse an old compliance column
+  ---
+  duration_ms: 1.08358
+  type: 'test'
+  ...
+# Subtest: repeated failed warm probes stop within the sustained ramp and reset at heating
+ok 204 - repeated failed warm probes stop within the sustained ramp and reset at heating
+  ---
+  duration_ms: 2.219178
+  type: 'test'
+  ...
+# Subtest: 96-segment single anchor avoids repeated warm retries and preserves operating response
+ok 205 - 96-segment single anchor avoids repeated warm retries and preserves operating response
+  ---
+  duration_ms: 4680.019537
+  type: 'test'
+  ...
+# (node:244) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: selection and Undo back to the checkpoint leave a clean sketch
+ok 206 - selection and Undo back to the checkpoint leave a clean sketch
+  ---
+  duration_ms: 3.916508
+  type: 'test'
+  ...
+# Subtest: local backup keeps the edited sketch, its baseline and pending process values
+ok 207 - local backup keeps the edited sketch, its baseline and pending process values
+  ---
+  duration_ms: 1.782409
+  type: 'test'
+  ...
+# Subtest: a cancelled replacement preserves the sketch and invalid project connections are rejected
+ok 208 - a cancelled replacement preserves the sketch and invalid project connections are rejected
+  ---
+  duration_ms: 3.007785
+  type: 'test'
+  ...
+# (node:260) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: each operating temperature legend shows literal populated values with independent label choices
+ok 209 - each operating temperature legend shows literal populated values with independent label choices
+  ---
+  duration_ms: 6.517591
+  type: 'test'
+  ...
+# Subtest: result focus suppresses editing gestures and actual geometry selection restores them
+ok 210 - result focus suppresses editing gestures and actual geometry selection restores them
+  ---
+  duration_ms: 2.89785
+  type: 'test'
+  ...
+# Subtest: peak markers use the solved interior elbow station and hide stale and unlocated peaks
+ok 211 - peak markers use the solved interior elbow station and hide stale and unlocated peaks
+  ---
+  duration_ms: 3.867477
+  type: 'test'
+  ...
+# Subtest: floating inspector stays reachable when its old size and position overflow a phone viewport
+ok 212 - floating inspector stays reachable when its old size and position overflow a phone viewport
+  ---
+  duration_ms: 0.376615
+  type: 'test'
+  ...
+# Subtest: the full solve locks editing only for a fresh calculated result
+ok 213 - the full solve locks editing only for a fresh calculated result
+  ---
+  duration_ms: 4.739791
+  type: 'test'
+  ...
+# (node:266) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: Node Limits combines independent signed and magnitude rules, skips blanks and rejects fake zeros
+ok 214 - Node Limits combines independent signed and magnitude rules, skips blanks and rejects fake zeros
+  ---
+  duration_ms: 6.056096
+  type: 'test'
+  ...
+# Subtest: Elbow planar peak uses the actual rotated plane and flags endpoint-only or unavailable data
+ok 215 - Elbow planar peak uses the actual rotated plane and flags endpoint-only or unavailable data
+  ---
+  duration_ms: 7.116765
+  type: 'test'
+  ...
+# Subtest: Lift-off uses only the converged bearing face and distinguishes an already-open support
+ok 216 - Lift-off uses only the converged bearing face and distinguishes an already-open support
+  ---
+  duration_ms: 8.234879
+  type: 'test'
+  ...
+# Subtest: Support Gaps groups exact faces, preserves both sides and shows the drawing-axis transform
+ok 217 - Support Gaps groups exact faces, preserves both sides and shows the drawing-axis transform
+  ---
+  duration_ms: 2.112979
+  type: 'test'
+  ...
+# Subtest: 3D screening uses finite envelope ends and true displacement, recognizes joins and reports gaps in coverage
+ok 218 - 3D screening uses finite envelope ends and true displacement, recognizes joins and reports gaps in coverage
+  ---
+  duration_ms: 19.512956
+  type: 'test'
+  ...
+# Subtest: Layout reroutes a label after placement and defers a label that cannot fit
+ok 219 - Layout reroutes a label after placement and defers a label that cannot fit
+  ---
+  duration_ms: 1.080064
+  type: 'test'
+  ...
+# Subtest: WT01 connects the real solver cases, imported guide, elbow stations and true-scale clash coverage
+ok 220 - WT01 connects the real solver cases, imported guide, elbow stations and true-scale clash coverage
+  ---
+  duration_ms: 1056.088751
+  type: 'test'
+  ...
+# (node:267) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: corner action keeps Skip and binds the real node even in view mode
+ok 221 - corner action keeps Skip and binds the real node even in view mode
+  ---
+  duration_ms: 5.049331
+  type: 'test'
+  ...
+# Subtest: branch rows never advertise corner fitting
+ok 222 - branch rows never advertise corner fitting
+  ---
+  duration_ms: 1.534666
+  type: 'test'
+  ...
+# Subtest: line change needs an explicit choice and leaves the model intact
+ok 223 - line change needs an explicit choice and leaves the model intact
+  ---
+  duration_ms: 18.180895
+  type: 'test'
+  ...
+# Subtest: one selected turn produces one proposed edit, short legs produce none
+ok 224 - one selected turn produces one proposed edit, short legs produce none
+  ---
+  duration_ms: 8.290223
+  type: 'test'
+  ...
+# (node:284) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: a reducing tee selected at a two-pipe station creates the configured third leg
+ok 225 - a reducing tee selected at a two-pipe station creates the configured third leg
+  ---
+  duration_ms: 17.162346
+  type: 'test'
+  ...
+# Subtest: the compact canvas panel stays clear of the preview at desktop and phone widths
+ok 226 - the compact canvas panel stays clear of the preview at desktop and phone widths
+  ---
+  duration_ms: 0.798166
+  type: 'test'
+  ...
+# Subtest: the canvas fitting picker uses the defined class and remembers only an applied subtype
+ok 227 - the canvas fitting picker uses the defined class and remembers only an applied subtype
+  ---
+  duration_ms: 15.569561
+  type: 'test'
+  ...
+# Subtest: compact supports require a guide axis at a turn and preserve existing bearing and guide gaps
+ok 228 - compact supports require a guide axis at a turn and preserve existing bearing and guide gaps
+  ---
+  duration_ms: 7.454787
+  type: 'test'
+  ...
+# Subtest: edit single-pick exposes the ruler and keeps the exact split station
+ok 229 - edit single-pick exposes the ruler and keeps the exact split station
+  ---
+  duration_ms: 2.833118
+  type: 'test'
+  ...
+# Subtest: node cut-back starts on either chosen pipe face, protects a supported node, and rejects overlong or corner placement
+ok 230 - node cut-back starts on either chosen pipe face, protects a supported node, and rejects overlong or corner placement
+  ---
+  duration_ms: 35.792939
+  type: 'test'
+  ...
+# Subtest: catalogued node reducer trims a straight span and sizes the downstream remainder
+ok 231 - catalogued node reducer trims a straight span and sizes the downstream remainder
+  ---
+  duration_ms: 2.529099
+  type: 'test'
+  ...
+# Subtest: reducing tee creates a branch with verified outlet sizing, keeps run ends, and commits once
+ok 232 - reducing tee creates a branch with verified outlet sizing, keeps run ends, and commits once
+  ---
+  duration_ms: 16.982399
+  type: 'test'
+  ...
+# (node:290) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: SHOE corner uses true tangent intersection and an undoable anchored offset
+ok 233 - SHOE corner uses true tangent intersection and an undoable anchored offset
+  ---
+  duration_ms: 9.042663
+  type: 'test'
+  ...
+# Subtest: source kind, station and host must agree before a SHOE proposal is offered
+ok 234 - source kind, station and host must agree before a SHOE proposal is offered
+  ---
+  duration_ms: 3.423875
+  type: 'test'
+  ...
+# Subtest: guide gap, rest lift-off and friction reach the actual contact definitions
+ok 235 - guide gap, rest lift-off and friction reach the actual contact definitions
+  ---
+  duration_ms: 13.258542
+  type: 'test'
+  ...
+# Subtest: mixed allowable limits are owned per member in both static and branch screens
+ok 236 - mixed allowable limits are owned per member in both static and branch screens
+  ---
+  duration_ms: 144.274831
+  type: 'test'
+  ...
+# (node:300) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: WT01 links locate the exact unresolved guide clearance and spring
+ok 237 - WT01 links locate the exact unresolved guide clearance and spring
+  ---
+  duration_ms: 98.276528
+  type: 'test'
+  ...
+# Subtest: assigning WT01 guide sides and saving 1000 N/mm resolves only the corresponding blocker
+ok 238 - assigning WT01 guide sides and saving 1000 N/mm resolves only the corresponding blocker
+  ---
+  duration_ms: 229.063901
+  type: 'test'
+  ...
+# Subtest: the optional WT01 zero-gap basis applies to the solve and preserves the source gap
+ok 239 - the optional WT01 zero-gap basis applies to the solve and preserves the source gap
+  ---
+  duration_ms: 902.755033
+  type: 'test'
+  ...
+# Subtest: zero-gap fallback fills only the unset side and preserves gaps and free travel
+ok 240 - zero-gap fallback fills only the unset side and preserves gaps and free travel
+  ---
+  duration_ms: 37.448917
+  type: 'test'
+  ...
+# Subtest: saved ticks accept committed zero and reject a blank, invalid number or uncommitted draft
+ok 241 - saved ticks accept committed zero and reject a blank, invalid number or uncommitted draft
+  ---
+  duration_ms: 0.399678
+  type: 'test'
+  ...
+# (node:307) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: isolated solver uses the catalog grade identities and dimension record rules
+ok 242 - isolated solver uses the catalog grade identities and dimension record rules
+  ---
+  duration_ms: 17.919194
+  type: 'test'
+  ...
+# Subtest: crossing bilateral guides keep a closed bearing and report nonunique face loads
+ok 243 - crossing bilateral guides keep a closed bearing and report nonunique face loads
+  ---
+  duration_ms: 266.502128
+  type: 'test'
+  ...
+# Subtest: Spatial replay preserves Auto histories, case results and configured friction
+ok 244 - Spatial replay preserves Auto histories, case results and configured friction
+  ---
+  duration_ms: 154.561194
+  type: 'test'
+  ...
+# Subtest: cycle carries accepted states and reverses friction without changing mechanical loads
+ok 245 - cycle carries accepted states and reverses friction without changing mechanical loads
+  ---
+  duration_ms: 201.887521
+  type: 'test'
+  ...
+# Subtest: cutback follows the negative load direction from the last accepted thermal factor
+ok 246 - cutback follows the negative load direction from the last accepted thermal factor
+  ---
+  duration_ms: 0.451586
+  type: 'test'
+  ...
+# Subtest: nonconverged history stops, refined retry preserves the model and tolerances
+ok 247 - nonconverged history stops, refined retry preserves the model and tolerances
+  ---
+  duration_ms: 168.816828
+  type: 'test'
+  ...
+# Subtest: chatter diagnostics include repeated stick-slip transitions
+ok 248 - chatter diagnostics include repeated stick-slip transitions
+  ---
+  duration_ms: 0.415669
+  type: 'test'
+  ...
+# Subtest: thermal cycles reject missing or disabled thermal loading
+ok 249 - thermal cycles reject missing or disabled thermal loading
+  ---
+  duration_ms: 2.167371
+  type: 'test'
+  ...
+# Subtest: thermal substeps preserve explicit reversal history, forces and energy at reported endpoints
+ok 250 - thermal substeps preserve explicit reversal history, forces and energy at reported endpoints
+  ---
+  duration_ms: 152.273611
+  type: 'test'
+  ...
+# Subtest: large-set predictors preserve forces on heating and reversal against cold solves
+ok 251 - large-set predictors preserve forces on heating and reversal against cold solves
+  ---
+  duration_ms: 823.980755
+  type: 'test'
+  ...
+# Subtest: a failed explicit path reports the rejected trial and its true accepted predecessor
+ok 252 - a failed explicit path reports the rejected trial and its true accepted predecessor
+  ---
+  duration_ms: 0.787726
+  type: 'test'
+  ...
+# (node:316) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: WT01 gains a canonical header while keeping its literal extents and every restraint row
+ok 253 - WT01 gains a canonical header while keeping its literal extents and every restraint row
+  ---
+  duration_ms: 240.59849
+  type: 'test'
+  ...
+# Subtest: a guide holds the horizontal transverse axis and rests keep the vertical axis
+ok 254 - a guide holds the horizontal transverse axis and rests keep the vertical axis
+  ---
+  duration_ms: 60.674214
+  type: 'test'
+  ...
+# Subtest: Y-up drawing and Z-up drawing produce identical stored geometry and guide rows
+ok 255 - Y-up drawing and Z-up drawing produce identical stored geometry and guide rows
+  ---
+  duration_ms: 11.529953
+  type: 'test'
+  ...
+# Subtest: bad basis rejects import and invalid support rows remain visible with no guessed restraints
+ok 256 - bad basis rejects import and invalid support rows remain visible with no guessed restraints
+  ---
+  duration_ms: 423.161972
+  type: 'test'
+  ...
+# Subtest: a pre-header PipeTools hold-down keeps its bilateral meaning on upgrade
+ok 257 - a pre-header PipeTools hold-down keeps its bilateral meaning on upgrade
+  ---
+  duration_ms: 5.382345
+  type: 'test'
+  ...
+# Subtest: a named support added after Split reopens on its source pipe without replacing source restraints
+ok 258 - a named support added after Split reopens on its source pipe without replacing source restraints
+  ---
+  duration_ms: 9.379243
+  type: 'test'
+  ...
+# Subtest: the canonical two-way Z restraint imports with friction and preserves edited gaps and stiffness in source UXML
+ok 259 - the canonical two-way Z restraint imports with friction and preserves edited gaps and stiffness in source UXML
+  ---
+  duration_ms: 7.886196
+  type: 'test'
+  ...
+# Subtest: imported closed hold-down resists uplift and gravity with the same Coulomb limit
+ok 260 - imported closed hold-down resists uplift and gravity with the same Coulomb limit
+  ---
+  duration_ms: 73.522357
+  type: 'test'
+  ...
+1..260
+# tests 260
+# suites 0
+# pass 259
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 11746.396526
