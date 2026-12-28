@@ -152,6 +152,27 @@ function NativeWeightHangerCaseEvidence({native}){
  {receipt&&<p data-testid="cii14-wh-receipt">{receipt.restraints.rows.length} native slots reviewed · H {receipt.hanger.forceN.join(' / ')} N · mechanical solve still HOLD.</p>}{status&&<p role="status">{status}</p>}
  </details>;
 }
+function NativeWeightHangerBenchmark({native}){
+ const source=useSketchStore(s=>s.sourceModel),nodes=useSketchStore(s=>s.nodes),segments=useSketchStore(s=>s.segments),revision=useSketchStore(s=>s.modelRevision),mode=useSketchStore(s=>s.interactionMode);
+ const [confirmed,setConfirmed]=useState(false),[factor,setFactor]=useState(''),[tol,setTol]=useState(''),[preview,setPreview]=useState(null),[result,setResult]=useState(null),[busy,setBusy]=useState(false),[status,setStatus]=useState('');
+ useEffect(()=>{setConfirmed(false);setFactor('');setTol('');setPreview(null);setResult(null);setStatus('');},[source?.rawText]);
+ if(!native.misc?.hangers?.length)return null;
+ const current=preview?.baseSource===source&&preview?.revision===revision&&preview?.baseNodes===nodes&&preview?.baseSegments===segments;
+ const validResult=current&&result?.inputSha256===preview?.inputSha256&&result.status==='REFERENCE_CALCULATED';
+ function clear(){setPreview(null);setResult(null);setStatus('');}
+ async function prepare(){setBusy(true);clear();const {previewCii14WeightHangerBenchmark}=await import('./adapters/cii14WeightHangerBenchmark.js');const r=await previewCii14WeightHangerBenchmark(useSketchStore.getState(),{confirmed,rigidInsulationFactor:Number(factor),loopToleranceMm:Number(tol)});setBusy(false);if(r.ok)setPreview(r);else setStatus(r.reason);}
+ async function run(){setBusy(true);setResult(null);const {runCii14WeightHangerBenchmark}=await import('./adapters/cii14WeightHangerBenchmark.js');const r=await runCii14WeightHangerBenchmark(useSketchStore.getState(),preview);setBusy(false);setResult(r);setStatus(r.status==='REFERENCE_CALCULATED'?'Explicit reference calculated; original Calc model remains HOLD.':r.message);}
+ function download(){if(!validResult)return;const blob=new Blob([JSON.stringify(result,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='cii14-wh-reference-result.json';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);}
+ return <details data-testid="cii14-wh-benchmark" className="border border-slate-700 p-1"><summary>Run reviewed W+H mechanical reference</summary>
+ <p>Separate diagnostic only. Review all original elbows, native dry body weights and W+H inputs first. Reference idealizations: centerline annular legs (including OLET offsets); unit fitting flexibility and stress factors; ideal rigid links with centered COG; zero-weight construction bodies carry no fluid or insulation. No CAESAR code-stress or friction-history qualification.</p>
+ <label>Equivalent rigid insulation factor <select aria-label="Equivalent rigid insulation factor" className="ws-input w-full" value={factor} onChange={e=>{setFactor(e.target.value);clear();}}><option value="">Select explicit factor</option><option value="1">1.0 equivalent pipe insulation</option><option value="1.75">1.75 equivalent pipe insulation</option></select></label>
+ <label>Native loop tolerance (mm) <input type="number" min="0" max=".02" step="any" className="ws-input w-full" value={tol} onChange={e=>{setTol(e.target.value);clear();}}/></label>
+ <label><input type="checkbox" checked={confirmed} onChange={e=>{setConfirmed(e.target.checked);clear();}}/> Confirm all listed mechanical-reference idealizations</label>
+ <button className="ws-btn ws-btn-sm" disabled={busy||!confirmed||!factor||tol.trim()===''||mode!=='edit'||!source?.cii14GeometryReview?.weightHangerCaseReview} onClick={prepare}>Preview reviewed W+H benchmark</button>
+ {current&&<div data-testid="cii14-wh-benchmark-preview"><p>{preview.sourceElements} native element rows accounted · {preview.input.geometry.nodes.length} nodes · {preview.input.geometry.segments.length} reference members · mass {eng(preview.massKg)} kg.</p><p>Maximum original loop residual {eng(preview.loopMaximumMm)} mm. Input SHA-256 {preview.inputSha256}</p><div className="max-h-64 overflow-auto">{preview.ledger.map(r=><p key={r.memberId}>E{r.element} {r.sourceType} → {r.referenceType} · L {eng(r.lengthMm)} mm · dry {eng(r.dryKg)} kg · fluid {eng(r.fluidKg)} kg · insulation {eng(r.insulationKg)} kg</p>)}</div><button className="ws-btn ws-btn-primary" disabled={busy} onClick={run}>Run reviewed W+H reference</button><button className="ws-btn" onClick={clear}>Cancel benchmark preview</button></div>}
+ {validResult&&<div data-testid="cii14-wh-benchmark-result"><p>REFERENCE_CALCULATED · {eng(result.massKg)} kg · total vertical reaction {eng(result.netReactionZ)} N · independent expected {eng(result.expectedReactionZ)} N.</p><p>Global signed equilibrium: {result.globalEquilibrium.map(eng).join(' / ')} (N, Nmm). Free residual {eng(result.freeResidualMax)}.</p><p>Original source remains HOLD; no production Calc or engineering release.</p><button className="ws-btn ws-btn-sm" onClick={download}>Export exact reference input and results</button></div>}{status&&<p role="status">{status}</p>}
+ </details>;
+}
 function NativeAuxEvidence({native}){
  const [category,setCategory]=useState('BILINEAR'),[pick,setPick]=useState('');
  const b=native.rows.filter(r=>r.bilinear),misc=native.misc,groups=category==='BILINEAR'?b:category==='TRANSLATION'?native.rows.filter(r=>r.translation):category==='FORCE'?native.forces.rows:category==='DISPLACEMENT'?native.displacements.rows:[],row=groups.find(x=>x.id===pick);
@@ -168,6 +189,7 @@ function NativeAuxEvidence({native}){
   <NativeMemberInputEvidence native={native}/>
   <NativeRigidWeightEvidence native={native}/>
   <NativeWeightHangerCaseEvidence native={native}/>
+  <NativeWeightHangerBenchmark native={native}/>
   {[native.forces,native.displacements,misc,native.allowables].filter(x=>x.status==='HOLD').map((x,i)=><p key={i}>HOLD: {x.message}</p>)}
   <label>Native auxiliary kind <select className="ws-input w-full" aria-label="Native auxiliary kind" value={category} onChange={e=>{setCategory(e.target.value);setPick('');}}><option value="BILINEAR">Bilinear restraint</option><option value="TRANSLATION">Translational restraint</option><option value="FORCE">Force / moment</option><option value="DISPLACEMENT">Displacement</option></select></label>
   <select className="ws-input w-full" aria-label="Native auxiliary record" value={pick} onChange={e=>setPick(e.target.value)}><option value="">Select native record</option>{groups.map(x=><option key={x.id} value={x.id}>Station {x.node} · {x.bilinear?.typeName??x.translation?.typeName??category} · native line {x.line}</option>)}</select>
