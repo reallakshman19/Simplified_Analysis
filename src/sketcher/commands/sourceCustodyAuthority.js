@@ -37,6 +37,20 @@ function rawProjection(source,verticalAxis){
  return result;
 }
 
+// A CII bend-end support may move only to its explicit physical far tangent.
+// This establishes geometric custody, never a mechanical restraint assignment.
+function reviewedCiiFarTangent(raw,source,state,recordId,original,hit){
+ if(!raw?.cii14GeometryReview||original.id!==hit.id)return false;
+ const node=state.nodes[hit.id],meta=sourceMeta(node),m=meta.ciiReviewedFarTangent;
+ const r=(source.cii14GeometryReview?.fittingReviews??[]).find(x=>x.recordId===m?.recordId&&x.relocatedSupport?.nodeId===hit.id);
+ const move=r?.relocatedSupport,owner=raw.records.get(r?.recordId),support=raw.records.get(recordId);
+ const station=String(owner?.raw?.rawAttributes?.['CII-TO-NODE']??''),nativeStation=String(support?.raw?.rawAttributes?.['CII-NODE']??'');
+ if(!move||!station||station!==nativeStation||station!==move.station||station!==String(meta.sourceNodeId)||stable(move.originalCorner)!==original.pos||stable(move.farTangent)!==hit.pos||stable(m.originalCorner)!==original.pos||stable(r.tangentPorts?.[1])!==hit.pos)return false;
+ if(!raw.cii14GeometryReview.sourceIssues?.some(x=>x.code==='CII_UXML_RESTRAINT_AT_BEND_CORNER'&&String(x.message??'').match(/bend(?:s)? (?:ends|end) at:\s*([0-9,\s]+)/i)?.[1].split(/[,\s]+/).includes(station)))return false;
+ const arc=(state.segments??[]).filter(s=>s.properties?.sourceRecordId===r.recordId&&s.properties?.type==='ELBOW'&&s.endNode===hit.id&&stable(s.properties?.sourceElbowArc?.departure)===hit.pos);
+ return arc.length===1;
+}
+
 // A connected selection may deliberately exclude genuinely independent
 // source groups. Use both live station owners and source branch membership;
 // never use proximity to imply a connection or reclaim an orphan.
@@ -75,7 +89,7 @@ export function sourceCustodyAuthority(state,nodes,segments,scope,verticalAxis){
     }
     if(originals.length&&hits.length===1&&Object.hasOwn(nodes,hits[0].id)){
      const original=originals[0],hit=hits[0],attach=sourceMeta(state.nodes[hit.id]).sourceSupportAttachment;
-     const reviewed=attach?.status==='USER_RECONCILED_PIPE_INTERIOR'&&stable(attach.originalPosition)===original.pos&&stable(attach.position)===hit.pos&&Number.isFinite(attach.distanceMm)&&Number.isFinite(attach.maximumDisplacementMm)&&attach.distanceMm<=attach.maximumDisplacementMm;
+     const reviewed=reviewedCiiFarTangent(raw,source,state,id,original,hit)||attach?.status==='USER_RECONCILED_PIPE_INTERIOR'&&stable(attach.originalPosition)===original.pos&&stable(attach.position)===hit.pos&&Number.isFinite(attach.distanceMm)&&Number.isFinite(attach.maximumDisplacementMm)&&attach.distanceMm<=attach.maximumDisplacementMm;
      if((original.id!==hit.id||original.pos!==hit.pos)&&!reviewed)
       holds.push(id+': source restraint station changed without a reviewed attachment. Review source custody.');
      expected.push({recordId:id,...hit});
