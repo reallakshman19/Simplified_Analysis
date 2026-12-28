@@ -1,0 +1,12 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {reviewConsumedCarriers,matchConsumedCarrierReceipts} from '../src/sketcher/adapters/cii14ConsumedCarrierReview.js';
+const cold={odMm:100,wallMm:5,insulationMm:0,fluidDensityRawKgM3:0,insulationDensityRawKgM3:0,materialId:1,pipeDensityRawKgM3:7800,coldModulusRawMPa:200000,poissonRaw:.3};
+const native={status:'VERIFIED_ORIGINAL_BYTES',sourceSha256:'synthetic',memberInputs:{rows:[{...cold,element:1,sourceLine:1,from:10,to:20},{...cold,element:2,sourceLine:2,from:20,to:30}]},geometry:{elements:[{element:1,from:10,to:20,deltaMm:[0,100,0]},{element:2,from:20,to:30,deltaMm:[100,0,0]}],anchors:[]},bends:{rows:[{element:1,radiusMm:100}]},rigids:{rows:[]},reducers:{rows:[]},rows:[],forces:{rows:[]},displacements:{rows:[]},misc:{hangers:[]}};
+const nodes=[{id:'a',point:[0,-100,0]},{id:'b',point:[100,0,0],station:30}],members=[{id:'arc',element:1,type:'ELBOW',startNodeId:'a',endNodeId:'b',sourceRecordId:'bend',arc:{center:[100,-100,0],radius:100,sweep:Math.PI/2}}],properties={coldModulusMPa:{value:200000},poisson:{value:.3},pipeDensityKgM3:{value:7800}},materials={sourceSha256:'synthetic',rows:[{element:1,properties},{element:2,properties}]};
+test('fully consumed straight carrier has traceable W-only coverage without extra mass, and fails closed on physical/source changes',()=>{
+ const options={confirmed:true},p=reviewConsumedCarriers(native,nodes,members,materials,options);assert.ok(p.ok,p.reason);assert.deepEqual(p.receipt.totals,{original:2,direct:1,consumed:1,accounted:2});assert.equal(p.receipt.rows[0].bendElement,1);assert.equal(p.receipt.analysisRelease,'BLOCKED');assert.ok(matchConsumedCarrierReceipts(p.receipt,structuredClone(p.receipt)));
+ const r=structuredClone(p.receipt);r.rows[0].sourceLine=999;assert.equal(matchConsumedCarrierReceipts(p.receipt,r),false);
+ assert.equal(reviewConsumedCarriers(native,nodes,members,materials,{confirmed:false}).ok,false);
+ assert.equal(reviewConsumedCarriers({...native,rows:[{node:20,type:1}]},nodes,members,materials,options).ok,false);
+ assert.equal(reviewConsumedCarriers({...native,memberInputs:{rows:[native.memberInputs.rows[0],{...native.memberInputs.rows[1],wallMm:6}]}},nodes,members,materials,options).ok,false);
+ assert.equal(reviewConsumedCarriers({...native,geometry:{...native.geometry,elements:[native.geometry.elements[0],{...native.geometry.elements[1],deltaMm:[110,0,0]}]}},nodes,members,materials,options).ok,false);
+});
