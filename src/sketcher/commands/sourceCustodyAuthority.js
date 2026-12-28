@@ -1,5 +1,6 @@
 // Source records are evidence, never solver assignments. Reparse retained raw
 // UXML/PCF rather than treating cached projected support rows as authority.
+import {CII14_REVIEW_HOLD} from '../../core/geometry/adapters/cii14GeometryReview.js';
 import {PTS_NATIVE_PROJECT_HOLD} from '../../core/geometry/adapters/uxmlPtsNativeProject.js';
 import {prepareSourceImport} from '../../core/geometry/adapters/prepareSourceImport.js';
 import {liveSupportCustody} from './liveSupportCustody.js';
@@ -31,7 +32,7 @@ function rawProjection(source,verticalAxis){
  const parsed=prepareSourceImport(source.format,source.rawText,{verticalAxis:axis,orientation});
  const cornerShoeIds=new Set();
  for(const n of Object.values(parsed.nodes??{}))if(n.meta?.uxmlElbows?.length)for(const r of n.meta.uxmlSupportRecords??[])if(parsed.sourceModel?.sourceSupports?.some(x=>x.componentId===r.componentId&&String(x.supportKind).toUpperCase()==='SHOE'))cornerShoeIds.add(r.componentId);
- const result={ptsNativeProject:parsed.sourceModel?.ptsNativeProject===true,cornerShoeIds,records:new Map((parsed.sourceModel?.records??[]).map(r=>[r.id,r])),rows:recordRows(parsed.nodes),supports:parsed.sourceModel?.sourceSupports??[],legacyCiiProjection:parsed.sourceModel?.legacyCiiProjection??null,legacyCiiUnrepresented:parsed.sourceModel?.legacyCiiUnrepresented??[]};
+ const result={cii14GeometryReview:parsed.sourceModel?.cii14GeometryReview??null,ptsNativeProject:parsed.sourceModel?.ptsNativeProject===true,cornerShoeIds,records:new Map((parsed.sourceModel?.records??[]).map(r=>[r.id,r])),rows:recordRows(parsed.nodes),supports:parsed.sourceModel?.sourceSupports??[],legacyCiiProjection:parsed.sourceModel?.legacyCiiProjection??null,legacyCiiUnrepresented:parsed.sourceModel?.legacyCiiUnrepresented??[]};
  cache.set(key,result);if(cache.size>3)cache.delete(cache.keys().next().value);
  return result;
 }
@@ -49,6 +50,7 @@ export function sourceCustodyAuthority(state,nodes,segments,scope,verticalAxis){
  try{
   const raw=rawProjection(source,verticalAxis);
   if(raw){
+   if(raw.cii14GeometryReview)holds.push(CII14_REVIEW_HOLD);
    if(raw.ptsNativeProject)holds.push(PTS_NATIVE_PROJECT_HOLD);
    if(raw.legacyCiiProjection||raw.legacyCiiUnrepresented.length)holds.push('Original source contains legacy CII rigid bodies; body kinematics and material authority remain unqualified.');
    const shoeIndex=rows=>{const m=new Map();for(const x of rows)if(String(x.supportKind).toUpperCase()==='SHOE'){const a=m.get(x.componentId)??[];a.push(x);m.set(x.componentId,a);}return m;};
