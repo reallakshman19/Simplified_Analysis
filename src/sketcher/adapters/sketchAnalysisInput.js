@@ -82,7 +82,14 @@ export function buildSketchAnalysisInput(state,scope='FULL_MODEL',{verticalAxis=
  if(pendingUxml||pendingPcf)sourceCriticalHolds.push('Source support restraints are not fully assigned; review original source before solving.');
  if(source?.coordinateReconciliation||source?.bendRoundings)sourceCriticalHolds.push('Source coordinate or bend reconciliation requires review before solving.');
  if(sourceCriticalHolds.length)for(const message of new Set(sourceCriticalHolds))geometry.diagnostics.push({severity:'warn',code:'ANALYSIS_SOURCE_CRITICAL_HOLD',message});
- const sourceDiagnostics=geometry.diagnostics.filter(d=>['ANALYSIS_SOURCE_REFERENCE_UNRESOLVED','ANALYSIS_SOURCE_SUPPORT_CUSTODY','ANALYSIS_AUTHORED_FITTING_REVIEW','ANALYSIS_AUTHORED_SUPPORT_HOLD','ANALYSIS_NEUTRAL_EXCHANGE_HOLD','ANALYSIS_SOURCE_MECHANICS_HOLD','ANALYSIS_SOURCE_CRITICAL_HOLD','ANALYSIS_REVIEWED_WALL_HOLD','ANALYSIS_REVIEWED_WATER_HOLD'].includes(d.code)||d.code.startsWith('SUPPORT_MAPPING_'));
+ // Read-only source conflict evidence travels through the same handoff as all
+ // other source diagnostics. No coordinate is moved or joined here.
+ for(const row of source?.cii14GeometryReview?.coordinateDisagreements??[]){
+  if(!nodes[row.nodeId]&&!nodes[row.referenceNodeId])continue;
+  const nodeId=nodes[row.nodeId]?row.nodeId:row.referenceNodeId;
+  geometry.diagnostics.push({severity:'warn',code:'CII14_STATION_COORDINATE_CONFLICT',message:'Station '+row.station+' has distinct source positions '+row.distanceMm.toPrecision(6)+' mm apart. Review exact source anchors in TopoFix; no automatic join.',data:{...row,nodeId}});
+ }
+ const sourceDiagnostics=geometry.diagnostics.filter(d=>['CII14_STATION_COORDINATE_CONFLICT','ANALYSIS_SOURCE_REFERENCE_UNRESOLVED','ANALYSIS_SOURCE_SUPPORT_CUSTODY','ANALYSIS_AUTHORED_FITTING_REVIEW','ANALYSIS_AUTHORED_SUPPORT_HOLD','ANALYSIS_NEUTRAL_EXCHANGE_HOLD','ANALYSIS_SOURCE_MECHANICS_HOLD','ANALYSIS_SOURCE_CRITICAL_HOLD','ANALYSIS_REVIEWED_WALL_HOLD','ANALYSIS_REVIEWED_WATER_HOLD'].includes(d.code)||d.code.startsWith('SUPPORT_MAPPING_'));
  if(format&&scope==='FULL_MODEL')sourceDiagnostics.push(...(state.lastImportDiagnostics??state.diagnostics??[]).filter(d=>d.severity!=='info'));
  const settings={designTemperature,...(state.sketchCaseProfile?{sketchCaseProfile:state.sketchCaseProfile}:{}),sourceModelRevision:state.modelRevision??null,analysisScope:scope,sourceDiagnostics,supportReviewReceipt:reviewReceipt,...(format?{sourceCustodyWitness:{scope,expected:custodyAuthority.expected},sourceCriticalHolds:[...new Set(sourceCriticalHolds)]}:{}),
    ...(format?{sourceFormat:format,sourceOrientationReceipt:{sourceFrame:source.sourceFrame,appliedOrientation:source.appliedOrientation??null},deferRun:format==='staged'||pendingUxml||pendingPcf||Boolean(source.coordinateReconciliation||source.bendRoundings)}:{}),

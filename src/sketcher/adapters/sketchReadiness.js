@@ -12,11 +12,6 @@ export function sketchReadiness(s,scope='FULL_MODEL',verticalAxis='Z'){
  for(const row of cornerFittingRows(s).filter(r=>input.nodes[r.id]&&r.legs.every(id=>scopeMemberIds.has(id))))add('REVIEW','FITTING_CORNER_REVIEW','node',row.id,row.angle+'° pipe corner · '+row.status.replaceAll('_',' ')+' · local fitting stress unassessed.','Fitting review',{nodeId:row.id,memberIds:row.legs,status:row.status});
  for(const d of t.issues)add(d.severity==='error'?'HOLD':'REVIEW',d.code,d.data?.segmentId?'member':d.data?.nodeId?'node':'model',d.data?.segmentId??d.data?.nodeId??null,d.message,"Topology",d.data);
  for(const d of input.settings.sourceDiagnostics??[]){const id=d.data?.segmentId??d.data?.nodeId??null;add(d.code.includes('HOLD')||d.code==='ANALYSIS_AUTHORED_FITTING_REVIEW'||d.severity==='error'?'HOLD':'REVIEW',d.code,d.data?.segmentId?'member':d.data?.nodeId?'node':'model',id,d.message,priorImport.has(d)&&d.severity!=="error"&&!d.code.includes("HOLD")&&d.code!=="ANALYSIS_AUTHORED_FITTING_REVIEW"?"Historical import":"Source",d.data);}
- for(const row of s.sourceModel?.cii14GeometryReview?.coordinateDisagreements??[]){
-  if(!input.nodes[row.nodeId]&&!input.nodes[row.referenceNodeId])continue;
-  const id=input.nodes[row.nodeId]?row.nodeId:row.referenceNodeId;
-  add('REVIEW','CII14_STATION_COORDINATE_CONFLICT','node',id,'Station '+row.station+' has distinct source positions '+row.distanceMm.toPrecision(6)+' mm apart. Review exact source anchors in TopoFix; no automatic join.','Source',row);
- }
  const idx=connectionIndex(input.segments);
  for(const m of input.segments){const p=m.properties??{},q=p.pipe??{},a=analysisProperties(p);let od=q.od_mm??p.od_mm,wall=q.wall_mm??p.wall_mm;
   if(od==null&&wall==null&&(q.dn_mm??p.bore)>0&&(q.schedule??p.schedule)){const dims=resolvePipeDimensions(q.dn_mm??p.bore,q.schedule??p.schedule);if(dims.isQualified){od=dims.od;wall=dims.wt;}}

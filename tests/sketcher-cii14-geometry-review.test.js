@@ -30,3 +30,12 @@ test('same-station distinct coordinates remain separate, discoverable issues and
  const snapshot=JSON.stringify(s),readiness=sketchReadiness(s),issue=sketchIssueInventory(readiness,s,'FULL_MODEL').find(x=>x.code==='CII14_STATION_COORDINATE_CONFLICT');
  assert.equal(issue.owner,'Sketcher TopoFix');assert.equal(issue.currency,'CURRENT');assert.equal(issue.entity.id,b.startNode);assert.equal(readiness.analysisStatus,'HOLD');assert.equal(JSON.stringify(s),snapshot);
 });
+test('source conflict transfers as exact diagnostic to Calc Error Check, never an edit',async()=>{
+ const g=graph();g.anchors.find(a=>a.id==='R1:EP1').point.x=100.01;
+ const raw=toUxmlXml(g),s=prepareSourceImport('uxml',raw),before=JSON.stringify(s),input=buildSketchAnalysisInput(s);
+ const d=input.settings.sourceDiagnostics.find(x=>x.code==='CII14_STATION_COORDINATE_CONFLICT');assert.ok(d);
+ const {buildErrorCheck}=await import('../src/3d-analysis/model/errorCheck.js');
+ const state={nodes:input.nodes,segments:input.segments,importDiagnostics:input.settings.sourceDiagnostics,sourceCriticalHolds:input.settings.sourceCriticalHolds,verticalAxis:'Z',calcMethod:'PER_LEG',params:{},analysisRevision:5};
+ const issue=buildErrorCheck(state).issues.find(x=>x.code===d.code);
+ assert.equal(issue.owner,'Sketcher TopoFix');assert.equal(issue.repair.mode,'GRAPHICAL_REVIEW');assert.equal(issue.entity.id,d.data.nodeId);assert.equal(JSON.stringify(s),before);assert.equal(s.sourceModel.rawText,raw);
+});

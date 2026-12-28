@@ -26,3 +26,11 @@ test('typed identity retains same code on different entity, field or case, no gu
  const base={surface:'3D Calc',code:'SOMETHING_NEW',message:'raw',nativeSeverity:'warn',stage:'Run',scope:'FULL_MODEL',method:'SAMPLE',revision:9,entity:{kind:'segment',id:'X'}};
  const a=typedIssue(base),b=typedIssue({...base,caseId:'EXP'});assert.notEqual(a.key,b.key);assert.equal(a.field,null);assert.deepEqual(a.fields,[]);assert.equal(a.owner,'Native diagnostic evidence');assert.deepEqual(issueCounts([a,b]),{BLOCK:0,WARNING:2,INFO:0,HISTORICAL:0,UNBOUND:0});
 });
+test('EF02 logical issue identity survives revision and measured evidence changes; occurrence and repair guard remain distinct',()=>{
+ const base={surface:'Sketcher',code:'CII14_STATION_COORDINATE_CONFLICT',message:'Measured 0.01 mm',nativeSeverity:'warn',stage:'Source',scope:'FULL_MODEL',revision:1,entity:{kind:'node',id:'N2'},evidence:{station:'20',referenceNodeId:'N1',anchorIds:['x'],distanceMm:.01}};
+ const a=typedIssue(base),b=typedIssue({...base,revision:2,message:'Measured 0.02 mm',evidence:{...base.evidence,distanceMm:.02}});
+ assert.equal(a.logicalId,b.logicalId);assert.notEqual(a.key,b.key);assert.equal(a.repair.mode,'GRAPHICAL_REVIEW');assert.notEqual(a.logicalId,typedIssue({...base,entity:{kind:'node',id:'N3'}}).logicalId);
+ assert.equal(typedIssue({...base,code:'ANALYSIS_SOURCE_CRITICAL_HOLD'}).repair.mode,'SOURCE_REVIEW_REQUIRED');
+ assert.equal(typedIssue({...base,code:'SECTION_REQUIRED',entity:{kind:'member',id:'M'}}).repair.mode,'FIELD_REVIEW');
+ assert.equal(typedIssue({...base,code:'UNKNOWN_NATIVE'}).repair.mode,'DIAGNOSTIC_ONLY');
+});
