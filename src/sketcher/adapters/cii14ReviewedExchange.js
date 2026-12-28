@@ -1,3 +1,4 @@
+import {previewCii14ConsumedCarriers,commitCii14ConsumedCarriers,matchConsumedCarrierReceipts} from './cii14ConsumedCarrierReview.js';
 import {previewCii14AnchorGroup,commitCii14AnchorGroup} from './cii14AnchorGroupReview.js';
 import {previewCii14MicroSpan,commitCii14MicroSpan,matchCiiMicroSpanReceipt} from './cii14MicroSpanReview.js';
 import {nativeContactLawEvidence,contactOwnersFromSketch} from './cii14ContactLawReview.js';
@@ -143,6 +144,7 @@ export async function prepareCii14ReviewedExchange(text,{verticalAxis='Z',orient
   s={...s,sourceModel:{...s.sourceModel,cii14GeometryReview:{...s.sourceModel.cii14GeometryReview,materialReview:expected}}};
  }
  if(review.anchorGroupReview){const p=await previewCii14AnchorGroup(s,true);need(p.ok&&same(p.receipt,review.anchorGroupReview),'native anchor group receipt differs from original source.');s={...s,...commitCii14AnchorGroup(s,p)};}
+ if(review.consumedCarrierReview){const p=await previewCii14ConsumedCarriers(s,true);need(p.ok&&matchConsumedCarrierReceipts(p.receipt,review.consumedCarrierReview),'native consumed carrier receipt differs from original source.');s={...s,...commitCii14ConsumedCarriers(s,p)};}
  const mapping=matchPhysicalGraph(g,s);
  const sourceModel={...s.sourceModel,cii14ReviewedExchange:{schema:CII14_REVIEWED_EXCHANGE_SCHEMA,rawText:text,originalSourceSha256:native.sourceSha256,mapping,geometryWitness:stable({nodes:s.nodes,segments:s.segments}),reviewWitness:stable(s.sourceModel.cii14GeometryReview),sourceWitness:sourceWitness(s.sourceModel),authority:'VERIFIED_REVIEW_ONLY_NO_SOLVE_RELEASE'}};
  return {nodes:s.nodes,segments:s.segments,sourceModel,summary:{sourceFormat:'cii14-reviewed-uxml',records:sourceModel.records.length},diagnostics:[{severity:'warn',code:'CII14_REVIEW_EXCHANGE_HOLD',message:'Versioned CII14 reviewed geometry and dry body weights round-trip verified. Original source production analysis remains BLOCKED; source peer active support mechanics are evidence only.'}]};
