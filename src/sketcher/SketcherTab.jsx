@@ -95,7 +95,7 @@ export const SketcherTab = () => {
       if(issue.owner==='Sketcher Support Mapper'){setMapperIssue({...issue});setMapperOpen(true);return;}
       if(issue.owner==='Sketcher TopoFix'||issue.owner==='Sketcher source review'||issue.owner==='Sketcher source fitting review'){setModelOpen(true);setScope(null);if(issue.owner==='Sketcher TopoFix')setTopoOverlay(true);setIssueModelTarget({...issue});return;}
       if(issue.table&&e&&(e.kind==='member'||issue.table==='fittings'&&e.kind==='node')){
-        setEngineeringOpen(true);setIssueTableTarget({id:e.id,sheet:issue.table,fields:issue.fields});
+        setEngineeringOpen(true);setIssueTableTarget({id:e.id,sheet:issue.table,fields:issue.fields,revision:issue.revision,code:issue.code});
       }
     };
     const [view, setView] = useState(workingPlane);

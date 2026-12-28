@@ -58,3 +58,21 @@ test('exact declared catalogue missing section and existing authored spring bulk
  await bulk.getByLabel('Bulk Fix owner').selectOption('springs');await bulk.getByLabel('Bulk spring rate N/mm').fill('500');await bulk.getByRole('button',{name:'Scan candidates'}).click();await expect(bulk.getByTestId('bulk-fix-candidate-A')).toHaveAttribute('data-eligible','true');await bulk.getByRole('button',{name:'Check page'}).click();await bulk.getByRole('button',{name:'Preview selected fixes'}).click();await expect(bulk.getByTestId('bulk-fix-preview')).toContainText('spring_N_per_mm: blank → 500');expect(await read()).toEqual(a);
  await bulk.getByRole('button',{name:'Apply reviewed fixes'}).click();const b=await read();expect(b.nodes.A.spring_N_per_mm).toBe(500);expect(b.nodes.A.spring_preload_N).toBe(120);expect(b.past).toBe(a.past+1);await page.getByRole('button',{name:'Undo edit'}).click();expect(await read()).toEqual(a);
 });
+
+test('EF06 exact missing operating issue opens staged engineering correction, preview/cancel/apply/recheck/Undo',async({page},info)=>{
+ await page.setViewportSize({width:1440,height:900});await openApp(page);await openSketcher(page);
+ const edit=page.getByTestId('sketcher-mode-edit');if(await edit.getAttribute('aria-pressed')!=='true')await edit.click();
+ const incomplete={...fixture,segments:[{...fixture.segments[0],properties:{...p,operating:{}}},fixture.segments[1]]};
+ await page.getByTestId('sketcher-native-file-input').setInputFiles({name:'engineering-correction.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(incomplete))});
+ await expect(page.getByTestId('sketcher-view-hud')).toContainText('3 nodes / 2 segments');
+ await page.getByTestId('sketcher-readiness-toggle').click();const tray=page.getByTestId('sketch-readiness-tray');
+ await page.getByLabel('Filter readiness rows').fill('OPERATING_REVIEW');await tray.getByRole('button',{name:'Sketcher Engineering Table · temperature_C / pressure_barg',exact:true}).click();
+ const card=page.getByTestId('engineering-issue-correction');await expect(card).toContainText('Review issue · P');
+ await card.getByLabel('Verified Temperature °C').fill('120');await card.getByLabel('Verified Pressure bar(g)').fill('3');
+ await card.getByRole('button',{name:'Preview verified correction'}).click();await expect(card.getByTestId('engineering-issue-preview')).toContainText('Missing → 120');
+ await expect(tray).toContainText('OPERATING_REVIEW');
+ await info.attach('engineering-correction-preview',{body:await page.screenshot(),contentType:'image/png'});
+ await card.getByRole('button',{name:'Cancel correction preview'}).click();await expect(card.getByTestId('engineering-issue-preview')).toHaveCount(0);await expect(tray).toContainText('OPERATING_REVIEW');
+ await card.getByRole('button',{name:'Preview verified correction'}).click();await card.getByRole('button',{name:'Apply reviewed correction'}).click();await expect(tray.getByText('OPERATING_REVIEW',{exact:false})).toHaveCount(0);
+ await page.getByRole('button',{name:'Undo edit',exact:true}).click();await expect(tray).toContainText('OPERATING_REVIEW');
+});
