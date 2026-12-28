@@ -428,3 +428,16 @@ test('typed complete source OPE2/HYD case variant editor exports exact original 
  const [download]=await Promise.all([page.waitForEvent('download'),e.getByRole('button',{name:'Export separate case profile UXML'}).click()]);expect(fs.readFileSync(await download.path(),'utf8')).toBe(fs.readFileSync('tests/fixtures/uxml/pts-case-profile-variant/variant.uxml','utf8'));
  const [draft]=await Promise.all([page.waitForEvent('download'),e.getByRole('button',{name:'Save exact case profile draft'}).click()]);await e.getByLabel('Case common Operating temperature (°F)').fill('301');await e.getByLabel('Restore case profile draft JSON').setInputFiles(await draft.path());await e.getByRole('button',{name:'Apply restored case profile'}).click();await expect(e.getByLabel('Case common Operating temperature (°F)')).toHaveValue('300');await e.getByRole('button',{name:'Undo restored case profile'}).click();await expect(e.getByLabel('Case common Operating temperature (°F)')).toHaveValue('301');await expect(page.getByTestId('3d-calc-model-disposition')).toHaveAttribute('data-model-state','HOLD');
 });
+
+test('modern original finite normal REST source shows compression, energy and lift-off only in reviewed native comparison',async({page})=>{
+ test.setTimeout(120000);await page.setViewportSize({width:1440,height:900});await enableE2EMode(page);await openApp(page);await openSketcher(page);
+ const commands=page.getByRole('button',{name:'Commands',exact:true});if(await commands.getAttribute('aria-pressed')!=='true')await commands.click();
+ await page.getByTestId('sketcher-source-import').setInputFiles('tests/fixtures/uxml/pts-reviewed-finite-rest/source-project.uxml');
+ await expect(page.getByTestId('sketcher-view-hud')).toContainText('4 nodes / 3 segments',{timeout:60000});await page.getByTestId('sketcher-push-to-3d-simplified').click();
+ await page.getByRole('button',{name:'Native project comparison',exact:true}).click();const panel=page.getByTestId('native-pts-project-cases');
+ await panel.getByLabel('Review original explicitly specified flexible source route (not fixed Sample Loop)').check();await panel.getByLabel('Confirm reviewed original flexible source case comparison only').check();
+ await panel.getByRole('button',{name:'Review original project cases'}).click();await expect(panel.getByTestId('native-project-preview')).toContainText('2 frictionless contact faces');
+ await panel.getByRole('button',{name:'Run native project comparison'}).click();await expect(panel.getByTestId('native-project-result')).toContainText('CALCULATED_REVIEWED_ROUTE_FRAMES_ONLY',{timeout:30000});
+ for(const [id,expected] of [['OPE1','N2:rest · N2 · NORMAL · 241.090142 N · signed clearance -0.482180 mm · finite bearing 500.000000 N/mm · compression 0.482180 mm · stored energy 58.124457 Nmm'],['OPE2','N2:rest · N2 · OPEN · 0.000000 N · signed clearance 0.019353 mm · finite bearing 500.000000 N/mm · compression 0.000000 mm · stored energy 0.000000 Nmm']]){const c=panel.getByTestId('native-project-case-'+id);await c.getByText('Source contact faces',{exact:true}).click();await expect(c).toContainText(expected);}
+ await expect(page.getByTestId('3d-calc-model-disposition')).toHaveAttribute('data-model-state','HOLD');expect(await page.evaluate(()=>window.useAppStore.getState().activeReportContext??null)).toBeNull();
+});
