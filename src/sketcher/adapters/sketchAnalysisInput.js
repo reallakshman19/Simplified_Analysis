@@ -74,6 +74,10 @@ export function buildSketchAnalysisInput(state,scope='FULL_MODEL',{verticalAxis=
  for(const s of neutralHolds)geometry.diagnostics.push({severity:'warn',code:'ANALYSIS_NEUTRAL_EXCHANGE_HOLD',message:s.id+': '+s.properties.neutralExchangeHold,data:{segmentId:s.id}});
  const sourceLawHolds=Object.entries(nodes).flatMap(([id,n])=>sourceMechanicsHold(n,undefined,{verticalAxis,nodeId:id,nodes,segments}).map(reason=>({id,reason})));
  for(const h of sourceLawHolds)geometry.diagnostics.push({severity:'warn',code:'ANALYSIS_SOURCE_MECHANICS_HOLD',message:h.reason,data:{nodeId:h.id}});
+ if(source?.cii14GeometryReview){const lawHolds=new Set(sourceLawHolds.map(h=>h.id));for(const row of custody){const nodeId=row.owners.length===1?row.owners[0].id:null;
+  if(row.status==='CONNECTED'&&row.restraintAssigned&&!lawHolds.has(nodeId))continue;
+  geometry.diagnostics.push({severity:'warn',code:'CII14_SUPPORT_REVIEW_REQUIRED',message:row.recordId+': '+row.status+(row.restraintAssigned?' / source law requires review':' / restraint assignment requires review')+'. Inspect every source row; no missing value inferred.',data:{sourceRecordId:row.recordId,...(nodeId&&nodes[nodeId]?{nodeId}:{}),custodyStatus:row.status}});
+ }}
  const supportHolds=authoredSupportHolds(nodes,verticalAxis,segments);
  for(const h of supportHolds)geometry.diagnostics.push({severity:'warn',code:'ANALYSIS_AUTHORED_SUPPORT_HOLD',message:h.id+': '+h.reason,data:{nodeId:h.id}});
  const custodyAuthority=sourceCustodyAuthority({...state,nodes:mapped.nodes},nodes,segments,scope,verticalAxis);
@@ -97,7 +101,7 @@ export function buildSketchAnalysisInput(state,scope='FULL_MODEL',{verticalAxis=
   if(scope!=='FULL_MODEL'&&!nodeId&&!segmentId)continue;
   geometry.diagnostics.push({severity:'warn',code:'CII14_FITTING_REVIEW_REQUIRED',message:row.type+' '+row.recordId+': '+(row.receipt?'reviewed geometry changed; re-open original source.':'original point fitting requires explicit geometry review.'),data:{...(nodeId?{nodeId}:segmentId?{segmentId}:{}),sourceRecordId:row.recordId}});
  }
- const sourceDiagnostics=geometry.diagnostics.filter(d=>['CII14_FITTING_REVIEW_REQUIRED','CII14_STATION_COORDINATE_CONFLICT','ANALYSIS_SOURCE_REFERENCE_UNRESOLVED','ANALYSIS_SOURCE_SUPPORT_CUSTODY','ANALYSIS_AUTHORED_FITTING_REVIEW','ANALYSIS_AUTHORED_SUPPORT_HOLD','ANALYSIS_NEUTRAL_EXCHANGE_HOLD','ANALYSIS_SOURCE_MECHANICS_HOLD','ANALYSIS_SOURCE_CRITICAL_HOLD','ANALYSIS_REVIEWED_WALL_HOLD','ANALYSIS_REVIEWED_WATER_HOLD'].includes(d.code)||d.code.startsWith('SUPPORT_MAPPING_'));
+ const sourceDiagnostics=geometry.diagnostics.filter(d=>['CII14_SUPPORT_REVIEW_REQUIRED','CII14_FITTING_REVIEW_REQUIRED','CII14_STATION_COORDINATE_CONFLICT','ANALYSIS_SOURCE_REFERENCE_UNRESOLVED','ANALYSIS_SOURCE_SUPPORT_CUSTODY','ANALYSIS_AUTHORED_FITTING_REVIEW','ANALYSIS_AUTHORED_SUPPORT_HOLD','ANALYSIS_NEUTRAL_EXCHANGE_HOLD','ANALYSIS_SOURCE_MECHANICS_HOLD','ANALYSIS_SOURCE_CRITICAL_HOLD','ANALYSIS_REVIEWED_WALL_HOLD','ANALYSIS_REVIEWED_WATER_HOLD'].includes(d.code)||d.code.startsWith('SUPPORT_MAPPING_'));
  if(format&&scope==='FULL_MODEL')sourceDiagnostics.push(...(state.lastImportDiagnostics??state.diagnostics??[]).filter(d=>d.severity!=='info'));
  const settings={designTemperature,...(state.sketchCaseProfile?{sketchCaseProfile:state.sketchCaseProfile}:{}),sourceModelRevision:state.modelRevision??null,analysisScope:scope,sourceDiagnostics,supportReviewReceipt:reviewReceipt,...(format?{sourceCustodyWitness:{scope,expected:custodyAuthority.expected},sourceCriticalHolds:[...new Set(sourceCriticalHolds)]}:{}),
    ...(format?{sourceFormat:format,sourceOrientationReceipt:{sourceFrame:source.sourceFrame,appliedOrientation:source.appliedOrientation??null},deferRun:format==='staged'||pendingUxml||pendingPcf||Boolean(source.coordinateReconciliation||source.bendRoundings)}:{}),

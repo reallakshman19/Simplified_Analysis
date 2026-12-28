@@ -1,4 +1,4 @@
-import React,{useMemo,useState} from 'react';
+import React,{useMemo,useState,useEffect} from 'react';
 import {useAppStore} from '../store/appStore.js';
 import {useSketchStore} from './SketcherStore';
 import {SourceShoeFacesPanel} from './SourceShoeFacesPanel.jsx';
@@ -32,12 +32,13 @@ function record(update){
   useSketchStore.setState({sourceModel:{...store.sourceModel,supportMapping:next}});
 }
 
-export function SupportMapperPanel({onClose,onLocate}){
+export function SupportMapperPanel({onClose,onLocate,issueTarget}){
   const nodes=useSketchStore(s=>s.nodes),segments=useSketchStore(s=>s.segments),sourceModel=useSketchStore(s=>s.sourceModel);
   const up=useAppStore(s=>s.projectFrame.upAxis);
   const rows=useMemo(()=>buildSupportReview({nodes,segments,sourceModel},up),[nodes,segments,sourceModel,up]);
   const [mode,setMode]=useState('review'),[filter,setFilter]=useState(''),[page,setPage]=useState(0);
   const [selected,select]=useState(''),[draft,setDraft]=useState(null),[notice,setNotice]=useState('');
+  useEffect(()=>{if(issueTarget?.code==='CII14_SUPPORT_REVIEW_REQUIRED'){setMode('review');setFilter(issueTarget.evidence?.sourceRecordId??'');setPage(0);select('');setDraft(null);setNotice('Select and review every original row for this support.');}},[issueTarget]);
   const current=rows.find(r=>r.key===selected);
   const filtered=rows.filter(r=>[r.label,r.recordId,r.kind,title[r.kind],rowStatus(r),r.shoe?'SHOE':''].join(' ').toLowerCase().includes(filter.trim().toLowerCase()));
   const pages=Math.max(1,Math.ceil(filtered.length/pageSize)),p=Math.min(page,pages-1);
@@ -68,6 +69,7 @@ export function SupportMapperPanel({onClose,onLocate}){
     </header>
     <div className="flex gap-1"><button type="button" className={'ws-btn ws-btn-sm '+(mode==='review'?'ws-btn-primary':'')} onClick={()=>setMode('review')}>Review matches</button>
       <button type="button" className={'ws-btn ws-btn-sm '+(mode==='rules'?'ws-btn-primary':'')} onClick={()=>setMode('rules')}>Rules</button></div>
+    {sourceModel?.cii14GeometryReview&&<p className="text-amber-200" data-testid="cii14-support-review-hold">Original CII14 source is geometry-review-only / BLOCKED. Mapping review does not release analysis.</p>}
     <p>Rules recognize hardware. Filter SHOE for explicit source shoe intent and exact host review. Only reviewed assignments are transferred. Blanks do not become defaults.</p>
     {mode==='rules'?<RuleEditor sourceModel={sourceModel}/>:<>
       <p aria-label="Support review totals">{rows.length} source rows · {ready} ready to review · {confirmed} assignment decisions · {left} left unmapped</p>
@@ -87,7 +89,8 @@ export function SupportMapperPanel({onClose,onLocate}){
         {current.shoe&&<div data-testid="source-shoe-review" className="text-amber-200">SHOE · declared intent {current.shoe.kind??'unknown'} · {current.shoe.position?.join(' / ')??'unknown'} mm · {current.shoe.error??'Exact existing pipe station; explicit override required. Clearanced/friction guides need a separate contact law and remain HOLD.'}</div>}
         {current.shoe&&<SourceShoeCornerReviewPanel key={'corner-'+current.recordId} row={current}/>}
         {current.shoe&&<SourceShoeFacesPanel key={'faces-'+current.recordId} row={current}/>}
-        {current.declared&&<div>Declared: {current.declared.frame??'global'} · {current.declared.direction??'direction not declared'} · {current.sense??'sense not declared'}</div>}
+        {current.declared&&<div>Declared: {current.declared.frame??'frame not declared'} · {current.declared.direction??'direction not declared'} · {current.sense??'sense not declared'}</div>}
+        {sourceModel?.cii14GeometryReview&&<div data-testid="cii14-support-source-witness" className="space-y-1 break-all"><p>Station: {current.nodeId??'No unique attachment'} · XYZ {nodes[current.nodeId]?.pos?.join(' / ')??'Missing'} mm</p><p>Original signed direction: {current.declared?.direction??'Missing'} · sense {current.declared?.sense??(current.declared?.unilateral===true?'one-way':current.declared?.unilateral===false?'two-way':'Missing')}</p><p>Resolved project direction: {current.direction?.join?.(' / ')??'Unresolved'}</p><p>Host pipes: {current.hosts.map(x=>x.id).join(', ')||'No eligible straight host'}</p><p>Original gap: {current.declared?.gap??'Missing'} · friction: {current.declared?.frictionCoefficient??current.declared?.friction??'Missing'} · stiffness: {current.declared?.stiffness??'Missing'} · preload: {current.declared?.preload??current.declared?.preload_N??'Missing'}</p><details><summary>Complete original support law (read-only)</summary><pre className="whitespace-pre-wrap">{JSON.stringify(current.declared,null,2)}</pre></details></div>}
         <div>{fields.map(([k,label])=><div key={k}>{label}: {current.values[k]??'not set'}</div>)}</div>
         {Object.keys(current.rawFields).length>0&&<details><summary>Raw source values (not applied)</summary><pre className="whitespace-pre-wrap">{JSON.stringify(current.rawFields,null,2)}</pre></details>}
         {compound>1&&<p className="text-amber-200">{compound} rows share this location. Review every row before transfer. One vertical Rest can combine with distinct horizontal holds; incompatible or duplicate directions are not flattened.</p>}

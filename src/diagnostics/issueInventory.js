@@ -5,6 +5,7 @@ const topology=new Set(['CII14_STATION_COORDINATE_CONFLICT','EMPTY','DISCONNECTE
 const section=new Set(['SECTION_REQUIRED','GC3D_PIPE_SECTION_MISSING','GC3D_INVALID_PIPE_SECTION','GC3D_EFFECTIVE_WALL_INVALID','GC3D_WALL_ADJUSTMENTS_INVALID','FRAME_PIPE_SECTION_INVALID','MODEL_SEGMENT_WALL_THICKNESS_MISSING']);
 const rule=(owner,fields=[],table=null)=>({owner,fields,table});
 function ownerFor(code,surface,evidence){
+ if(code==='CII14_SUPPORT_REVIEW_REQUIRED')return rule('Sketcher Support Mapper');
  if(code==='CII14_FITTING_REVIEW_REQUIRED')return rule('Sketcher source fitting review');
  if(SOURCE_HOLD_CODES.has(code)||code==='ANALYSIS_SOURCE_SUPPORT_CUSTODY'||code==='ANALYSIS_SOURCE_REFERENCE_UNRESOLVED'||code.startsWith('SUPPORT_MAPPING_'))return rule('Sketcher source review',[],null);
  if(topology.has(code))return rule('Sketcher TopoFix',[],null);
@@ -39,7 +40,7 @@ function repairGuidance(code,routing,entity){
  const owner=routing.owner;
  if(SOURCE_HOLD_CODES.has(code))return {mode:'SOURCE_REVIEW_REQUIRED',instruction:'Review original source evidence; obtain missing authority. A warning dismissal cannot release a held model.'};
  if(owner==='Sketcher TopoFix')return {mode:'GRAPHICAL_REVIEW',instruction:'Inspect exact endpoints and source ownership. Choose a supported connection or coordinate edit, preview, then apply explicitly.'};
- if(owner==='Sketcher source review')return {mode:'SOURCE_REVIEW_REQUIRED',instruction:'Review documented source references or restraint laws. No inferred source values.'};
+ if(owner==='Sketcher source review'||owner==='Sketcher Support Mapper')return {mode:'SOURCE_REVIEW_REQUIRED',instruction:'Review documented source references or restraint laws. No inferred source values.'};
  if(owner==='Sketcher Fitting review'||owner==='Sketcher source fitting review')return {mode:'GRAPHICAL_REVIEW',instruction:'Inspect fitting geometry and source dimensions; preview and apply only selected supported changes.'};
  if(owner!=='Native diagnostic evidence')return {mode:entity||owner==='Calc Params'?'FIELD_REVIEW':'REVIEW_REQUIRED',instruction:'Open the owning editor and verify the required documented input before applying the edit.'};
  return {mode:'DIAGNOSTIC_ONLY',instruction:'Inspect the native diagnostic; no automatic repair is available.'};

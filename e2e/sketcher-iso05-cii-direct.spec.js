@@ -65,3 +65,18 @@ test('EF04 source fitting reviewed through visible per-record preview and apply,
  await expect(page.getByTestId('sketcher-view-hud')).toContainText('4 nodes / 3 segments');await expect(page.getByTestId('sketcher-model-disposition')).toHaveAttribute('data-model-state','HOLD');
  await page.getByRole('button',{name:'Undo edit',exact:true}).click();await expect(page.getByTestId('sketcher-view-hud')).toContainText('3 nodes / 2 segments');await expect(page.getByTestId('sketcher-model-disposition')).toHaveAttribute('data-model-state','HOLD');
 });
+
+test('EF05 source support issue opens the exact mapper record and displays original law without edits',async({page},info)=>{
+ test.setTimeout(120000);await page.setViewportSize({width:1440,height:900});await openApp(page);await openSketcher(page);
+ const edit=page.getByTestId('sketcher-mode-edit');if(await edit.getAttribute('aria-pressed')!=='true')await edit.click();
+ const command=page.getByRole('button',{name:'Commands',exact:true});if(await command.getAttribute('aria-pressed')!=='true')await command.click();
+ await page.getByTestId('sketcher-source-import').setInputFiles('tests/fixtures/uxml/cii14-geometry-review-control.uxml');
+ await expect(page.getByTestId('sketcher-view-hud')).toContainText('6 nodes / 4 segments',{timeout:30000});
+ await page.getByTestId('sketcher-readiness-toggle').click();await page.getByLabel('Filter readiness rows').fill('CII14_SUPPORT_REVIEW_REQUIRED');
+ await page.getByTestId('sketch-readiness-tray').getByRole('button',{name:'Sketcher Support Mapper',exact:true}).click();
+ const mapper=page.getByRole('complementary',{name:'Support Mapper'});await expect(mapper.getByLabel('Find support mapping row')).toHaveValue('SUP');
+ await mapper.getByRole('button',{name:/row 1 · Rest/}).click();const witness=mapper.getByTestId('cii14-support-source-witness');
+ await expect(witness).toContainText('Original signed direction: Z');await expect(witness).toContainText('Original gap: 2 · friction: 0.3 · stiffness: Missing · preload: Missing');await expect(mapper.getByTestId('cii14-support-review-hold')).toContainText('BLOCKED');
+ await info.attach('source-support-witness',{body:await page.screenshot(),contentType:'image/png'});
+ await mapper.getByRole('button',{name:'Close Support Mapper'}).click();await expect(page.getByTestId('sketcher-view-hud')).toContainText('6 nodes / 4 segments');await expect(page.getByTestId('sketcher-model-disposition')).toHaveAttribute('data-model-state','HOLD');
+});

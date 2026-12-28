@@ -67,7 +67,7 @@ export const SketcherTab = () => {
     const [commandsOpen,setCommandsOpen]=useState(true),[modelOpen,setModelOpen]=useState(false);
     const [inspector,setInspector]=useState(true);
     const [branchIntent,setBranchIntent]=useState(0),[branchGhost,setBranchGhost]=useState(null),[catalogueGhost,setCatalogueGhost]=useState(null);
-    const [mapperOpen,setMapperOpen]=useState(false);
+    const [mapperOpen,setMapperOpen]=useState(false),[mapperIssue,setMapperIssue]=useState(null);
     const mapperRequested=useAppStore(s=>s.supportMapperRequested);
     const canMap=useSketchStore(s=>Boolean(s.sourceModel?.records?.length));
     useEffect(()=>{
@@ -92,6 +92,7 @@ export const SketcherTab = () => {
       const e=issue.entity;setScope(null);
       if(e?.kind==='member'&&state.segments.filter(m=>m.id===e.id).length===1){state.setSelectedItems({nodes:[],segments:[]});state.setSelectedSegmentId(e.id);setInspector(true);setRequest({kind:'selection'});}
       if(e?.kind==='node'&&state.nodes[e.id]){state.setSelectedItems({nodes:[],segments:[]});state.setSelectedNodeId(e.id);setInspector(true);setRequest({kind:'selection'});}
+      if(issue.owner==='Sketcher Support Mapper'){setMapperIssue({...issue});setMapperOpen(true);return;}
       if(issue.owner==='Sketcher TopoFix'||issue.owner==='Sketcher source review'||issue.owner==='Sketcher source fitting review'){setModelOpen(true);setScope(null);if(issue.owner==='Sketcher TopoFix')setTopoOverlay(true);setIssueModelTarget({...issue});return;}
       if(issue.table&&e&&(e.kind==='member'||issue.table==='fittings'&&e.kind==='node')){
         setEngineeringOpen(true);setIssueTableTarget({id:e.id,sheet:issue.table,fields:issue.fields});
@@ -301,7 +302,7 @@ export const SketcherTab = () => {
             </div>
 
             {/* Right Dock: 3D Verification Preview + Node/Segment Properties (Zero PiP Overlap) */}
-            {!readOnly&&mapperOpen&&<SupportMapperPanel onClose={()=>setMapperOpen(false)} onLocate={id=>{
+            {!readOnly&&mapperOpen&&<SupportMapperPanel issueTarget={mapperIssue} onClose={()=>{setMapperOpen(false);setMapperIssue(null);}} onLocate={id=>{
               if(scope)setScope(null);
               useSketchStore.setState({activeTool:'select',selectedNodeId:id,selectedSegmentId:null,selectedItems:{nodes:[],segments:[]},snapNodeId:null});
               setRequest({kind:'support',nodeId:id});
