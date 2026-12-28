@@ -1,3 +1,5 @@
+import {previewCii14RigidSpanRepair,commitCii14RigidSpanRepair} from './cii14RigidSpanRepair.js';
+import {reconcileCii14DisplayClosure} from './cii14DisplayClosureReview.js';
 import {reviewCii14MaterialCandidates} from './cii14MaterialReview.js';
 import {ISO_MATERIAL_CODES} from '../material/isoMaterialLibrary.js';
 // Versioned CII14 review-only UXML from updated PipingTools Analysis. Older
@@ -72,6 +74,12 @@ export async function prepareCii14ReviewedExchange(text,{verticalAxis='Z',orient
  for(const k of ['header','units','adapter','components','anchors','ports','segments','supports','diagnostics','sources','lossContract'])need(same(archive.sourceMap?.graph?.[k],originalGraph[k]),'original source graph evidence differs: '+k);
  verifySourceProjectWitness(g,archive);
  let s={...prepareSourceImport('uxml',raw,{verticalAxis:'Z'}),interactionMode:'edit',history:{past:[],future:[]},modelRevision:0,interactionEpoch:0};
+ if(review.displayClosureReview){
+  const stations=Object.values(s.nodes).filter(v=>/^\d+$/.test(String(v.meta?.sourceNodeId??''))).map(v=>({station:Number(v.meta.sourceNodeId),point:v.pos}));
+  const expected=reconcileCii14DisplayClosure(native,stations);
+  need(same(expected,review.displayClosureReview),'source displayed closure evidence differs from verified original coordinates.');
+  s={...s,sourceModel:{...s.sourceModel,cii14GeometryReview:{...s.sourceModel.cii14GeometryReview,displayClosureReview:expected}}};
+ }
  const fittings=cii14FittingRows(s).filter(r=>['ELBOW','BEND'].includes(r.type));
  need(Array.isArray(review.farTangentReviews)&&Array.isArray(review.rigidReviews),'source review receipts missing.');
  if(fittings.length){
@@ -80,6 +88,13 @@ export async function prepareCii14ReviewedExchange(text,{verticalAxis='Z',orient
   const exact=review.exactElbowReviews??[];need(exact.length===p.receipts.length&&p.receipts.every(r=>exact.some(x=>x.recordId===r.recordId&&x.sourceSha256===native.sourceSha256&&x.authority==='EXPLICIT_SOURCE_TANGENT_ROUNDING_REVIEW'&&near(x.exactRadiusMm,r.radiusMm)&&x.points?.length===2&&r.tangentPorts.every(t=>x.points.some(q=>distance(q.after,t)<=1e-6)))),'source exact elbow-port receipts must cover every reviewed original elbow.');
   need(p.moved.length===review.farTangentReviews.length&&p.moved.every(m=>review.farTangentReviews.some(r=>String(r.station)===m.station&&r.sourceSha256===native.sourceSha256&&distance(r.originalCorner,m.originalCorner)<=1e-6&&distance(r.farTangent,m.farTangent)<=1e-6)),'protected far tangent source receipts differ.');
   s={...s,...commitCii14FittingGroup(s,p)};
+ }
+ for(const r of review.rigidSpanReviews??[]){
+  const p=await previewCii14RigidSpanRepair(s,r.element,r.station,r.toleranceMm,true);
+  need(p.ok,'source rigid span review not reproducible: '+p.reason);
+  const own=p.receipt,keys=['element','sourceLine','station','pipeElement','oldPoint','newPoint','oldRigidLengthMm','newRigidLengthMm','oldPipeLengthMm','newPipeLengthMm','correctionMm','magnitudeMm','toleranceMm','authority','analysisRelease','sourceSha256'];
+  need(keys.every(k=>same(own[k],r[k])),'source rigid span correction evidence differs.');
+  s={...s,...commitCii14RigidSpanRepair(s,p)};
  }
  if(native.rigids.rows.length){
   const p=await previewCii14RigidWeights(s,true);need(p.ok,'native rigid owner review not reproducible: '+p.reason);
