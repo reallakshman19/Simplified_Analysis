@@ -4,6 +4,7 @@ import {ptsContactReviewRows,previewPtsCalcContactDiagnostic,runPtsCalcContactDi
 
 import {captureCurrentPtsContactBinding} from '../diagnostics/ptsContactCurrentBinding.js';
 import {projectPtsContactIssueInventory,isCurrentPtsContactLink} from '../diagnostics/ptsContactIssueProjection.js';
+import {PtsIndustrialRackReferencePanel} from './PtsIndustrialRackReferencePanel.jsx';
 import PtsHistoryStageEditor from './PtsHistoryStageEditor.jsx';
 import {readPtsStageFields,readPtsHistoryControlFields,emptyPtsHistoryControls} from './PtsHistoryStageFields.js';
 const number=value=>value.trim()===''?null:Number(value);
@@ -84,6 +85,7 @@ export default function PtsContactDiagnosticPanel(){
  const field=(key,label,type='number')=><label key={key} className="grid gap-0.5">{label}<input className="ws-input" data-testid={'pts-contact-'+key} type={type} step="any" value={inputs[key]} onChange={e=>change(key,e.target.value)}/></label>;
  const select=(key,label,choices)=><label className="grid gap-0.5">{label}<select className="ws-select" data-testid={'pts-contact-'+key} value={inputs[key]} onChange={e=>change(key,e.target.value)}><option value="">Choose explicitly</option>{choices.map(([k,v])=><option key={k} value={k}>{v}</option>)}</select></label>;
  return <div data-testid="pts-contact-diagnostic" className="space-y-3 text-xs">
+  <PtsIndustrialRackReferencePanel/>
   <p className="text-amber-300 font-semibold">Isolated PTS contact diagnostic only. Native Calc HOLD, methods, reports and engineering release are unchanged.</p>
   <p>Source-independent full authored straight-pipe model, reviewed v2 support rows. {axis} up. Imported sources, unsupported component and spring laws are refused. Bound: 1000 nodes, 2000 straight pipes, 128 faces.</p>
   <div className="grid grid-cols-2 gap-2">
