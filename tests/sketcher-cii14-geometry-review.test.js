@@ -39,3 +39,13 @@ test('source conflict transfers as exact diagnostic to Calc Error Check, never a
  const issue=buildErrorCheck(state).issues.find(x=>x.code===d.code);
  assert.equal(issue.owner,'Sketcher TopoFix');assert.equal(issue.repair.mode,'GRAPHICAL_REVIEW');assert.equal(issue.entity.id,d.data.nodeId);assert.equal(JSON.stringify(s),before);assert.equal(s.sourceModel.rawText,raw);
 });
+test('CII14 per-record source support issue routes to exact mapper record and retains immutable original law',async()=>{
+ const raw=toUxmlXml(graph()),s=prepareSourceImport('uxml',raw),before=JSON.stringify(s),input=buildSketchAnalysisInput(s);
+ const d=input.settings.sourceDiagnostics.find(x=>x.code==='CII14_SUPPORT_REVIEW_REQUIRED'&&x.data.sourceRecordId==='SUP');
+ assert.ok(d);assert.equal(d.data.custodyStatus,'CONNECTED');
+ const {sketchReadiness}=await import('../src/sketcher/adapters/sketchReadiness.js'),{sketchIssueInventory}=await import('../src/diagnostics/issueInventory.js');
+ const issue=sketchIssueInventory(sketchReadiness(s),s,'FULL_MODEL').find(x=>x.code===d.code);
+ assert.equal(issue.owner,'Sketcher Support Mapper');assert.equal(issue.evidence.sourceRecordId,'SUP');assert.equal(issue.entity.id,d.data.nodeId);assert.equal(issue.repair.mode,'SOURCE_REVIEW_REQUIRED');
+ const {buildSupportReview}=await import('../src/sketcher/commands/supportMapper.js');const row=buildSupportReview(s).find(x=>x.recordId==='SUP');assert.equal(row.declared.gap,2);assert.equal(row.declared.frictionCoefficient,.3);assert.equal(row.declared.direction,'Z');assert.equal(row.decision,null);assert.equal(JSON.stringify(s),before);
+ assert.ok(input.settings.sourceCriticalHolds.includes(CII14_REVIEW_HOLD));
+});
