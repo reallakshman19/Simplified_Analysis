@@ -305,7 +305,7 @@ test('reviewed original source native flexible route compiler works beyond fixed
  await expect(panel.getByTestId('native-project-range-EXP2')).toContainText('SUS2 → OPE2');await expect(page.getByTestId('3d-calc-model-disposition')).toHaveAttribute('data-model-state','HOLD');expect(await page.evaluate(()=>window.useAppStore.getState().activeReportContext??null)).toBeNull();
 });
 
-test('reviewed source concentric reducer explicit taper pressure screen retains native outlet and scalar range HOLD',async({page})=>{
+test('reviewed source concentric reducer explicit taper pressure screen retains native outlet and separate pressure/mechanical envelope',async({page})=>{
  test.setTimeout(120000);await page.setViewportSize({width:1440,height:900});await enableE2EMode(page);await openApp(page);await openSketcher(page);
  const commands=page.getByRole('button',{name:'Commands',exact:true});if(await commands.getAttribute('aria-pressed')!=='true')await commands.click();
  await page.getByTestId('sketcher-source-import').setInputFiles('tests/fixtures/uxml/pts-reviewed-reducer-route/source-project.uxml');
@@ -315,6 +315,6 @@ test('reviewed source concentric reducer explicit taper pressure screen retains 
  await panel.getByRole('button',{name:'Review original project cases'}).click();await expect(panel.getByTestId('native-project-preview')).toContainText('selected local cylinder taper screen');
  await panel.getByRole('button',{name:'Run native project comparison'}).click();await expect(panel.getByTestId('native-project-result')).toContainText('CALCULATED_REVIEWED_TAPER_FRAME_PARTIAL',{timeout:30000});
  await expect(panel.getByTestId('native-project-case-HYD')).toContainText('262.747435');const detail=panel.getByTestId('native-taper-screen-HYD');await detail.locator('summary').click();await expect(detail).toContainText('16.756336');await expect(detail).toContainText('conical shell stresses and junction loads not established');
- const range=panel.getByTestId('native-project-range-EXP2');await range.locator('summary').click();await expect(range).toContainText('Reducer source pressure/mechanical envelope and native mechanical range scalar are not equivalent');
+ const range=panel.getByTestId('native-project-range-EXP2');await range.locator('summary').click();await expect(range).toContainText('mechanical range 13.836716 MPa');await expect(range).toContainText('ISO Draw-style pressure/mechanical envelope 29.214364 MPa');await expect(range).toContainText('not a pure displacement range or code ratio; PARTIAL');
  await expect(page.getByTestId('3d-calc-model-disposition')).toHaveAttribute('data-model-state','HOLD');expect(await page.evaluate(()=>window.useAppStore.getState().activeReportContext??null)).toBeNull();
 });
