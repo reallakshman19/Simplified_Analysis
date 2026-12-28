@@ -1,4 +1,5 @@
 import React,{useState} from 'react';
+import {GroupProcessFillPanel} from './GroupProcessFillPanel.jsx';
 import {useSketchStore} from './SketcherStore.js';
 import {previewSketchCaseProfile,commitSketchCaseProfile,sketchCaseRows} from './commands/sketchCaseProfile.js';
 const empty={install_C:'',operating_C:'',pressure_barg:'',useMemberProcess:false,occasional:false,gx:0,gy:0,gz:0,elbows:'ARCS',includeFriction:true};
@@ -19,5 +20,5 @@ export function SketchCaseTable(){
  <select aria-label="Case elbow representation" value={draft.elbows} className="ws-input" onChange={e=>change('elbows',e.target.value)}><option value="ARCS">Arcs</option><option value="CHORDS">Chords</option></select>
  <button className="ws-btn" onClick={()=>{setDraft(profile??empty);setPreview(null);}}>Reload current</button><button className="ws-btn" onClick={()=>stage(draft)}>Preview case settings</button>{profile&&<button className="ws-btn" onClick={()=>stage(null)}>Preview remove profile</button>}
  {preview&&<><output data-testid="case-profile-preview">{JSON.stringify(preview.from)} → {JSON.stringify(preview.profile)}</output><button className="ws-btn ws-btn-primary" onClick={apply}>Apply reviewed case settings</button></>}
- </div>}{message&&<p role="status">{message}</p>}</div>;
+ </div>}{message&&<p role="status">{message}</p>}<GroupProcessFillPanel/></div>;
 }
