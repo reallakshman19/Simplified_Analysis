@@ -4,6 +4,7 @@ import {previewBulkSupportReview,commitBulkSupportReview} from './bulkSupportRev
 import {planAutoConnect,applyAutoConnect} from '../topology/repairPlan.js';
 import {commitAutoConnect} from './professionalDraftingCommands.js';
 import {draftingCommandCommit} from './draftingCommandCommit.js';
+import {missingEngineeringCandidates,prepareMissingEngineering,commitMissingEngineering} from './bulkMissingEngineering.js';
 import {connectionIndex} from './connectionIndex.js';
 
 const basis=(s,up)=>({nodes:s.nodes,segments:s.segments,sourceModel:s.sourceModel,revision:s.modelRevision,epoch:s.interactionEpoch,up});
@@ -11,7 +12,7 @@ export function bulkFixCurrent(s,p,up){
  return !!p&&s.interactionMode!=='view'&&p.nodes===s.nodes&&p.segments===s.segments&&p.sourceModel===s.sourceModel&&p.revision===s.modelRevision&&p.epoch===s.interactionEpoch&&p.up===up;
 }
 const requestFor=(config,ids)=>config.kind==='process'?{ids,source:'file',mode:'fill'}:{ids,source:'manual',mode:'overwrite',values:{schedule:config.schedule}};
-const issueFor=kind=>kind==='process'?['OPERATING_REVIEW']:kind==='sections'?['SECTION_REQUIRED']:kind==='supports'?['ANALYSIS_SOURCE_SUPPORT_CUSTODY','ANALYSIS_SOURCE_MECHANICS_HOLD','ANALYSIS_AUTHORED_SUPPORT_HOLD']:['DISCONNECTED_GROUPS','DISCONNECTED_NODE'];
+const issueFor=kind=>kind==='process'?['OPERATING_REVIEW']:['sections','missingSections'].includes(kind)?['SECTION_REQUIRED']:['supports','springs'].includes(kind)?['ANALYSIS_SOURCE_SUPPORT_CUSTODY','ANALYSIS_SOURCE_MECHANICS_HOLD','ANALYSIS_AUTHORED_SUPPORT_HOLD']:['DISCONNECTED_GROUPS','DISCONNECTED_NODE'];
 const candidate=(id,kind,entities,detail,eligible,reason=null,keys=null)=>({id,kind,entities,detail,eligible,reason,keys,relatedIssueCodes:issueFor(kind)});
 // Discovery is explicit, bounded by the existing owner commands. No edit or
 // inferred mechanics. Source support station is selected as one unit; final
@@ -25,6 +26,8 @@ export function scanBulkFix(s,config,up){
    const p=previewEngineeringBatch(s,requestFor(config,[m.id]));
    rows.push(candidate(m.id,kind,[{kind:'member',id:m.id}],p.ok?p.changes.map(c=>c.field+': '+(c.before??'blank')+' → '+c.after).join('; '):'No validated change',p.ok,p.ok?null:p.errors.join('; ')));
   }
+ }else if(['missingSections','springs'].includes(kind)){
+  for(const [id,r] of missingEngineeringCandidates(s,config,up))rows.push(candidate(id,kind,[{kind:kind==='springs'?'node':'member',id}],r.detail??'No validated change',r.eligible,r.reason));
  }else if(kind==='supports'){
   const groups=new Map();for(const r of buildSupportReview(s,up)){const id=JSON.stringify(r.nodeId?['station',r.nodeId]:['source row',r.key]);if(!groups.has(id))groups.set(id,[]);groups.get(id).push(r);}
   for(const [id,rs] of groups){
@@ -55,6 +58,8 @@ export function previewBulkFix(s,scan,ids,up){
  if(config.kind==='process'||config.kind==='sections'){
   owner=previewEngineeringBatch(s,requestFor(config,ids));if(!owner.ok)return {ok:false,message:owner.errors.join('; ')};
   changes=[...owner.changes,...(config.kind==='sections'?sectionDiff(s,owner):[])];
+ }else if(['missingSections','springs'].includes(config.kind)){
+  owner=prepareMissingEngineering(s,config,up,ids);if(!owner)return {ok:false,message:'Selected exact engineering fix is stale or no longer eligible.'};changes=owner.changes;
  }else if(config.kind==='supports'){
   owner=previewBulkSupportReview(s,chosen.flatMap(r=>r.keys),'accept',up);if(!owner.ok)return {ok:false,message:owner.error};
   changes=owner.changes.map(c=>({id:c.nodeId,sourceRow:c.key,field:'source decision',before:'pending',after:c.action+' '+c.kind}));
@@ -77,6 +82,7 @@ export function commitBulkFix(s,p,up){
  const q=previewBulkFix(s,p.scan,p.ids,up);if(!q.ok||JSON.stringify(q.changes)!==JSON.stringify(p.changes))return null;
  const kind=p.scan.config.kind;
  if(kind==='process'||kind==='sections')return commitEngineeringBatch(s,q.owner);
+ if(['missingSections','springs'].includes(kind))return commitMissingEngineering(s,q.owner);
  if(kind==='supports')return commitBulkSupportReview(s,q.owner,up);
  if(kind==='topology'){const tx=draftingCommandCommit(s,commitAutoConnect(s,q.owner,p.ids));return tx.nodes&&tx.segments&&tx.history?tx:null;}
  return null;
