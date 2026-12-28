@@ -24,7 +24,7 @@ const sourceWitness=s=>stable(Object.fromEntries(['rawText','records','sourceSeg
 // Decode the attribute exactly once; the generic exchange parser may decode
 // nested XML entities twice. Deliberate explicit version and structure.
 const sectionNames=['sources','mappings','pipelines','components','anchors','ports','segments','supports','topologyHints','rayEvidence','lossContract','diagnostics'];
-function parseReviewedGraph(text){
+export function parseReviewedGraph(text){
  const unesc=v=>String(v).replace(/&quot;/g,'"').replace(/&apos;/g,"'").replace(/&gt;/g,'>').replace(/&lt;/g,'<').replace(/&amp;/g,'&');
  const attrs=raw=>{const a={};for(const m of raw.matchAll(/([A-Za-z0-9_:-]+)\s*=\s*(?:"([^"]*)"|'([^']*)')/g)){if(Object.hasOwn(a,m[1]))throw Error('Duplicate XML attribute.');a[m[1]]=unesc(m[2]??m[3]);}return a;};
  const root=text.match(/^\s*<UXML\b([^>]*)>/);need(root&&/<\/UXML\s*>\s*$/.test(text),'unsupported XML envelope.');
