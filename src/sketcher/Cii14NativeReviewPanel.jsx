@@ -1,3 +1,5 @@
+import Cii14RigidSpanRepairPanel from './Cii14RigidSpanRepairPanel.jsx';
+import Cii14DisplayClosurePanel from './Cii14DisplayClosurePanel.jsx';
 import Cii14MaterialReviewPanel from './Cii14MaterialReviewPanel.jsx';
 import React,{useEffect,useMemo,useRef,useState} from 'react';
 import {useSketchStore} from './SketcherStore.js';
@@ -188,7 +190,9 @@ function NativeAuxEvidence({native}){
   <NativeHangerDesignInput native={native}/>
   <NativeTopologyEvidence native={native}/>
   <NativeMemberInputEvidence native={native}/>
+  <Cii14DisplayClosurePanel/>
   <Cii14MaterialReviewPanel/>
+  <Cii14RigidSpanRepairPanel native={native}/>
   <NativeRigidWeightEvidence native={native}/>
   <NativeWeightHangerCaseEvidence native={native}/>
   <NativeWeightHangerBenchmark native={native}/>
