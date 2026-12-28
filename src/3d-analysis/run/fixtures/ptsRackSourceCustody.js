@@ -1,4 +1,4 @@
-{
+export default {
   "pin": "622edddc88d560f0228f4f19c3757c55ec352f67",
   "models": {
     "48": {
@@ -16,4 +16,4 @@
       "contacts": 16
     }
   }
-}
+};

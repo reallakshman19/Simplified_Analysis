@@ -118,3 +118,14 @@ test('actual original N48 UXML finite tangential friction restraints through sou
  await rack.getByLabel('Verify and run current exact original rack UXML instead of standalone reference').check();await rack.getByRole('button',{name:'Run current original rack comparison'}).click();
  const result=rack.getByTestId('pts-industrial-rack-result');await expect(result).toContainText('MIGRATED_SOURCE_REFERENCE_VERIFIED',{timeout:60000});await expect(result).toContainText('8 exact retained finite-stiffness friction rests');await expect(result).toContainText('61d1b5fd233f1c92492ad00c1ae487a1303f3cca18001bebd83128028fcab801');await expect(page.getByTestId('3d-calc-model-disposition')).toHaveAttribute('data-model-state','HOLD');
 });
+
+test('actual custom original UXML explicit reviewed source friction history, accepted stages and ordinary HOLD',async({page})=>{
+ test.setTimeout(120000);await page.setViewportSize({width:1440,height:900});await enableE2EMode(page);await openApp(page);await openSketcher(page);
+ const cmd=page.getByRole('button',{name:'Commands',exact:true});if(await cmd.getAttribute('aria-pressed')!=='true')await cmd.click();
+ await page.getByTestId('sketcher-source-import').setInputFiles('tests/fixtures/uxml/pts-reviewed-source-friction/source-project.uxml');
+ await expect(page.getByTestId('sketcher-view-hud')).toContainText('7 nodes / 6 segments',{timeout:60000});await page.getByTestId('sketcher-push-to-3d-simplified').click();
+ await expect(page.getByTestId('3d-calc-model-disposition')).toHaveAttribute('data-model-state','HOLD');
+ await page.getByRole('button',{name:'Contact diagnostic',exact:true}).click();const p=page.getByTestId('pts-reviewed-source-friction');await p.locator('summary').click();
+ await p.getByLabel('Confirm exact original source history and screening basis').check();await p.getByRole('button',{name:'Review source friction inputs'}).click();await expect(p.getByTestId('pts-reviewed-friction-preview')).toContainText('7 nodes · 6 pipes · 3 exact contacts');
+ await p.getByRole('button',{name:'Run reviewed source friction history'}).click();const result=p.getByTestId('pts-reviewed-friction-result');await expect(result).toContainText('CALCULATED_REVIEWED_SOURCE_HISTORY',{timeout:60000});await expect(result).toContainText('Last accepted OPE · 7 accepted');await expect(result).toContainText('10990.14 Nmm');await result.getByTestId('pts-reviewed-friction-stage-OPE').locator('summary').click();await expect(result.getByTestId('pts-reviewed-friction-stage-OPE')).toContainText('N2:rest · SLIP');await expect(page.getByTestId('3d-calc-model-disposition')).toHaveAttribute('data-model-state','HOLD');
+});
