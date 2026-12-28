@@ -9,6 +9,14 @@ const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
 const need=(ok,m)=>{if(!ok)throw Error('PTS native project review: '+m);};
 const id=v=>typeof v==='string'&&v.length>0&&!['__proto__','prototype','constructor'].includes(v);
 const unique=(rows)=>Array.isArray(rows)&&rows.every(r=>id(r?.id))&&new Set(rows.map(r=>r.id)).size===rows.length;
+// Modern authored hold-down with two distinct positive gaps and finite
+// equal normal rates. No canonical imported friction or bilateral law.
+export function isModernFiniteHoldDown(a){
+ const m=a?.meta,p=m?.isoSupport,c=m?.contacts,r=p?.clearances?.[0];
+ const plain=(x,keys)=>x&&typeof x==='object'&&!Array.isArray(x)&&Object.keys(x).every(k=>keys.includes(k));
+ return a?.restraint==='FREE'&&plain(m,['isoSupport','contacts','sketcherSupport','fittingKind'])&&plain(p,['preset','tag','tangentAxis','supportCatalogId','supportLabel','clearances'])&&p.preset==='VERTICAL'&&['X','Y','Z'].includes(p.tangentAxis)&&Array.isArray(p.clearances)&&p.clearances.length===1&&plain(r,['role','axis','neg','pos'])&&r.role==='rest'&&r.axis==='Z'&&finite(r.neg)&&r.neg>0&&finite(r.pos)&&r.pos>0&&
+  (!m.sketcherSupport||plain(m.sketcherSupport,['restraint'])&&plain(m.sketcherSupport.restraint,[]))&&unique(c)&&c.length===2&&c.every(x=>plain(x,['id','nodeId','axis','sign','gapMm','frictionCoefficient','normalStiffnessNPerMm'])&&x.nodeId===a.id&&x.axis==='z'&&[-1,1].includes(x.sign)&&x.id===a.id+':Z:'+(-x.sign)&&x.gapMm===(x.sign===1?r.neg:r.pos)&&x.frictionCoefficient===0&&finite(x.normalStiffnessNPerMm)&&x.normalStiffnessNPerMm>0)&&c[0].sign===-c[1].sign&&c[0].normalStiffnessNPerMm===c[1].normalStiffnessNPerMm;
+}
 export const isPtsNativeProject=g=>g?.adapter?.kind==='ISO3D_ROUNDTRIP_ADAPTER';
 export const PTS_NATIVE_PROJECT_HOLD='Original PTS native project: physical solver, catalogue mass and pressure/thermal/support law equivalence require independent review. Geometry only.';
 export function readPtsNativeProject(g,rawText){
@@ -82,6 +90,8 @@ export function readPtsNativeProject(g,rawText){
    type='guide';kinds=['GUIDE'];const held=a.meta?.sketcherSupport?.restraint,cs=s.meta.isoSupport.clearances;
    need(held&&Object.keys(held).length>0&&Object.entries(held).every(([k,v])=>['x','y','z'].includes(k)&&v===true)&&Array.isArray(cs)&&cs.length===Object.keys(held).length&&cs.every(x=>x.role==='guide'&&x.neg===0&&x.pos===0&&held[x.axis.toLowerCase()]===true),'invalid explicit guide axes '+s.id);fix(Object.keys(held));
   }else if(legacyRest){type='support';kinds=['REST'];fix(['z']);
+  }else if(kind==='FREE'&&preset==='VERTICAL'){
+   need(s.supportKind==='VERTICAL'&&isModernFiniteHoldDown(a),'unsupported modern finite hold-down '+s.id);type='support';kinds=['HOLD_DOWN'];fix(['z']);
   }else if(kind==='FREE'&&['REST','REST_GUIDE'].includes(preset)){
    type=preset==='REST'?'support':'guide';kinds=preset==='REST'?['REST']:['REST','GUIDE'];const contacts=s.contacts;
    need(unique(contacts)&&contacts.length===(preset==='REST'?1:3)&&contacts.every(q=>q.nodeId===a.id&&['x','y','z'].includes(q.axis)&&[1,-1].includes(q.sign)&&finite(q.gapMm)&&q.gapMm>=0&&q.frictionCoefficient===0&&(!Object.hasOwn(q,'normalStiffnessNPerMm')||preset==='REST'&&finite(q.normalStiffnessNPerMm)&&q.normalStiffnessNPerMm>0))&&contacts.some(q=>q.axis==='z'&&q.sign===1),'unsupported original contact faces '+s.id);
@@ -92,7 +102,7 @@ export function readPtsNativeProject(g,rawText){
   }else if(kind==='FREE'&&preset==='SPRING'){
    type='spring';kinds=['SPRING'];need(s.springs&&Object.keys(s.springs).length===1&&finite(s.springs.z)&&s.springs.z>0,'unrepresented spring rate '+s.id);rate=s.springs.z;
   }else need(false,'unsupported native support '+s.id);
-  if(!legacyRest&&!['REST','REST_GUIDE'].includes(preset))need(!s.contacts?.length,'contradictory native contact law '+s.id);
+  if(!legacyRest&&!['REST','REST_GUIDE','VERTICAL'].includes(preset))need(!s.contacts?.length,'contradictory native contact law '+s.id);
   if(preset!=='SPRING')need(!s.springs||!Object.keys(s.springs).length,'contradictory native spring law '+s.id);
   const evidence={componentId:s.componentId,name:s.meta.isoSupport?.supportLabel||s.componentId,declared:true,contract:false,invalid:false,attributes:{},kinds,rows:[],nativePtsRestraint:kind};
   Object.assign(n,{type,supportType:type,supportTag:s.componentId,restraint:flags,...(rate?{spring_N_per_mm:rate}:{}),meta:{...n.meta,sketcherType:type,uxmlSupportRecords:[evidence],supportComponentUids:[s.componentId]}});
