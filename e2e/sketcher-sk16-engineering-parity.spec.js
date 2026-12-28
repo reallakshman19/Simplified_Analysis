@@ -94,3 +94,21 @@ test('original process painter picks committed donor, reference fields and worki
  await expect(t.getByTestId('process-paint-reference-Q')).toContainText('Donor reference · not solver/code authority');
  await undo(page);expect((await read(page)).segments).toEqual(before.segments);
 });
+
+test('ISO Draw group fill exact line, preserved working zero and source, preview/cancel and atomic Undo',async({page},info)=>{
+ const data=structuredClone(fixture);
+ data.segments[0].properties={...data.segments[0].properties,lineId:'BULK-A'};
+ data.segments[1].properties={...data.segments[1].properties,lineId:'BULK-A'};
+ const t=await boot(page,data),before=await read(page);await selectCase(t);
+ const group=t.getByTestId('group-process-fill');await group.locator('summary').click();
+ await group.getByLabel('Bulk process group').selectOption(JSON.stringify(['line','BULK-A']));
+ await group.getByLabel('Group Operating °C').fill('100');await group.getByLabel('Group Pressure bar(g)').fill('15');
+ await group.getByRole('button',{name:'Preview group blank fill'}).click();await expect(group.getByRole('status')).toContainText('2 changes');
+ await expect(group.getByTestId('group-process-ledger')).toContainText('Existing working value retained. (0)');
+ expect((await read(page)).segments).toEqual(before.segments);
+ await group.getByRole('button',{name:'Cancel group preview'}).click();expect((await read(page)).segments).toEqual(before.segments);
+ await group.getByRole('button',{name:'Preview group blank fill'}).click();await group.getByRole('button',{name:'Apply group fill'}).click();
+ const after=await read(page);expect(after.segments[0]).toEqual(before.segments[0]);expect(after.segments[1].properties.operating).toEqual({designTemperature_C:100,designPressure_barg:15});
+ expect(after.segments[1].properties.engineeringTableProvenance.temperature_C.basis).toBe('REVIEWED_GROUP_BLANK_FILL');expect(after.profile).toEqual(before.profile);expect(after.nodes).toEqual(before.nodes);expect(after.past).toBe(before.past+1);
+ await undo(page);expect((await read(page)).segments).toEqual(before.segments);await info.attach('group-process-review',{body:await page.screenshot(),contentType:'image/png'});
+});
