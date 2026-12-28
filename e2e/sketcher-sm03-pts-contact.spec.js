@@ -1,3 +1,4 @@
+import fs from 'node:fs';import {gunzipSync} from 'node:zlib';
 import {test,expect} from '@playwright/test';
 import {openApp,openSketcher} from './helpers/appNavigation.js';
 import {enableE2EMode} from './helpers/sketcherActions.js';
@@ -104,4 +105,16 @@ test('SM04 typed adaptive stages, explicit controls, source HOLD and exact check
  await d.getByTestId('pts-contact-cancel').click();
  await expect(inventory).toHaveCount(0);await expect(d.getByTestId('pts-contact-run')).toBeDisabled();
  await expect(page.getByTestId('3d-calc-model-disposition')).toHaveAttribute('data-model-state','HOLD');
+});
+
+test('actual original N48 UXML finite tangential friction restraints through source-bound rack comparison',async({page})=>{
+ test.setTimeout(120000);await page.setViewportSize({width:1440,height:900});await enableE2EMode(page);await openApp(page);await openSketcher(page);
+ const cmd=page.getByRole('button',{name:'Commands',exact:true});if(await cmd.getAttribute('aria-pressed')!=='true')await cmd.click();
+ const f=JSON.parse(fs.readFileSync('tests/fixtures/pts-iso3d/rack/source-uxml-gzip-base64.json','utf8'));
+ await page.getByTestId('sketcher-source-import').setInputFiles({name:'N48-original.uxml',mimeType:'application/xml',buffer:gunzipSync(Buffer.from(f[48],'base64'))});
+ await expect(page.getByTestId('sketcher-view-hud')).toContainText('49 nodes / 48 segments',{timeout:60000});await page.getByTestId('sketcher-push-to-3d-simplified').click();
+ await expect(page.getByTestId('3d-calc-model-disposition')).toHaveAttribute('data-model-state','HOLD');
+ await page.getByRole('button',{name:'Contact diagnostic',exact:true}).click();const rack=page.getByTestId('pts-industrial-rack-reference');await rack.locator('summary').click();
+ await rack.getByLabel('Verify and run current exact original rack UXML instead of standalone reference').check();await rack.getByRole('button',{name:'Run current original rack comparison'}).click();
+ const result=rack.getByTestId('pts-industrial-rack-result');await expect(result).toContainText('MIGRATED_SOURCE_REFERENCE_VERIFIED',{timeout:60000});await expect(result).toContainText('8 exact retained finite-stiffness friction rests');await expect(result).toContainText('61d1b5fd233f1c92492ad00c1ae487a1303f3cca18001bebd83128028fcab801');await expect(page.getByTestId('3d-calc-model-disposition')).toHaveAttribute('data-model-state','HOLD');
 });
