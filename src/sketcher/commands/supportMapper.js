@@ -1,6 +1,7 @@
 import {DEFAULT_RULES,DEFAULT_KIND_MAP} from '../adapters/loadcalcSupportKindResolver.js';
 import {mapPoint} from '../../core/geometry/projectFrame.js';
 import {connectionIndex} from './connectionIndex.js';
+import {cii14ContactGapEvidence,converterGapOverride,validateCii14ContactGapReview} from './cii14ContactGapReview.js';
 import {sourceRestraintGlyphs} from '../../core/geometry/adapters/sourceRestraintGlyphs.js';
 
 export const SUPPORT_PROFILE_VERSION='loadcalc-source-rules/v1';
@@ -152,7 +153,8 @@ export function buildSupportReview({sourceModel,nodes,segments},upAxis='Z'){
         values:declared?{gap:declared.gap??null,friction:declared.frictionCoefficient??declared.friction??null,stiffness:declared.stiffness??null}:{},frictionConflict,
         rawFields:declared?{}:Object.fromEntries(Object.entries(sourceAttrs).filter(([k])=>['NODEGAP','NODEFRICTION','NODESTIFF','SUPPORTDIRECTION','ORI'].includes(fieldKey(k)))),
         location:all.length>1?'Multiple owners':!id?'No live attachment':!live?'Off pipe':id};
-      row.binding=JSON.stringify([format,key,id,nodes[id]?.pos,upAxis,hosts,kind,conflict,hit,matches,item.working,row.manual,row.rawFields,...(shoe?[shoe]:[]),...(declared?.frictionCoefficient!=null?[['SOURCE_FRICTION_ALIAS_V2',declared.frictionCoefficient,frictionConflict]]:[])]);
+      if(sourceModel.cii14GeometryReview){const evidence=cii14ContactGapEvidence(record,item.raw,upAxis);if(evidence)row.cii14ContactGap={...evidence,workingGap:nodeGap(nodes[id],item.working)};}
+      row.binding=JSON.stringify([format,key,id,nodes[id]?.pos,upAxis,hosts,kind,conflict,hit,matches,item.working,row.manual,row.rawFields,...(shoe?[shoe]:[]),...(declared?.frictionCoefficient!=null?[['SOURCE_FRICTION_ALIAS_V2',declared.frictionCoefficient,frictionConflict]]:[]),...(row.cii14ContactGap?[['CII14_CONTACT_GAP_V1',row.cii14ContactGap]]:[])]);
       const saved=mapping?.decisions?.[key];
       row.decision=saved?.binding===row.binding?saved:null;
       row.stale=!!saved&&!row.decision;
@@ -162,6 +164,7 @@ export function buildSupportReview({sourceModel,nodes,segments},upAxis='Z'){
   return out;
 }
 
+const nodeGap=(node,working)=>node?.gap_mm??working?.gap??null;
 function checkedNumber(v,name){
   if(v==null||v==='')return null;
   if(typeof v!=='number'||!Number.isFinite(v)||v<0)throw Error(name+' must be a finite non-negative number or blank.');
@@ -192,6 +195,7 @@ function proposal(row,override){
   const values=override??row.values;
   const gap_mm=checkedNumber(values.gap,'Gap'),frictionFactor=checkedNumber(values.friction,'Friction'),stiffness=checkedNumber(values.stiffness,'Stiffness');
   if(row.declared?.frictionCoefficient!=null&&frictionFactor!=null&&frictionFactor>1)throw Error('Declared source friction must be between 0 and 1.');
+  validateCii14ContactGapReview(row,override,gap_mm);
   const tangent=chosenHost(row.hosts,override?.host);
   let direction=override?null:row.direction;
   const vertical=axisVector(row.upAxis);
@@ -297,3 +301,13 @@ function combine(assignments){
 
 // Show the constraint which would be transferred, never mutate the model here.
 export function previewSupportDecision(row,override=null){return proposal(row,override);}
+
+export function previewConverterGapBatch(rows,keys){
+ const unique=[...new Set(keys??[])];if(!unique.length||unique.length!==keys.length)throw Error('Select distinct source rest rows.');
+ return unique.map(key=>{const r=rows.find(x=>x.key===key),o=r&&converterGapOverride(r);if(!o||r.decision||r.stale)throw Error('One or more selected converter faces are no longer eligible. Recheck the selection.');const decision=createSupportDecision(r,'override',o);return {key,recordId:r.recordId,rowIndex:r.index,binding:r.binding,originalGap:r.cii14ContactGap.originalGap,converterGap:r.cii14ContactGap.converterGap,workingGap:r.cii14ContactGap.workingGap,mu:r.values.friction,decision};});
+}
+export function applyConverterGapBatch(rows,preview,mapping){
+ if(!Array.isArray(preview)||!preview.length)throw Error('Prepare a converter face preview first.');
+ const now=previewConverterGapBatch(rows,preview.map(x=>x.key));if(JSON.stringify(now)!==JSON.stringify(preview))throw Error('Converter face preview is stale; recheck selected rows.');
+ return {...mapping,decisions:{...mapping.decisions,...Object.fromEntries(now.map(x=>[x.key,x.decision]))}};
+}
