@@ -65,3 +65,44 @@ test('source named-profile compiler rejects unsupported code/contact/support edi
  const b=structuredClone(g);b.nodes[0].meta={contacts:[{id:'face'}]};assert.throws(()=>compilePtsNativeNamedCases(b,raw));
  const noChange=compilePtsNativeNamedCases(g,{OPE2:{enabled:true}});assert.deepEqual(noChange.cases.map(x=>x.id),['SUS','OPE1','OPE2','HYD']);assert.equal(noChange.ranges[1].from,'SUS');
 });
+
+test('reviewed arbitrary flexible source route: original application authored 11 nodes/10 members/4 arcs, per-member grade mass pressure, three supports and 5 named states',async()=>{
+ const dir='tests/fixtures/uxml/pts-reviewed-flexible-route/',raw=fs.readFileSync(dir+'source-project.uxml','utf8'),oracle=JSON.parse(fs.readFileSync(dir+'source-oracle.json','utf8')),s=await setup(raw),opts={confirmed:true,reviewedFlexibleSource:true};
+ const p=preparePtsNativeProjectCases(s,opts);assert.equal(p.status,'READY',p.message);assert.equal(p.nodeCount,11);assert.equal(p.memberCount,10);assert.equal(p.request.geometry.segments.filter(x=>x.meta.arc).length,4);assert.deepEqual(p.request.geometry.nodes.filter(x=>x.restraint!=='FREE').map(x=>x.restraint),['ANCHOR','STOP_Z','GUIDE_Z']);
+ assert.equal(preparePtsNativeProjectCases(s,{confirmed:true,completeMock:true,namedSourceCases:true}).status,'NOT_QUALIFIED');
+ const r=await runPtsNativeProjectCases({readState:useAnalysisStore.getState,options:opts,workerFactory:worker});assert.equal(r.status,'CALCULATED_REVIEWED_ROUTE_FRAMES_ONLY',r.message);assert.equal(r.receipt.sourceSha256,oracle.nativeSha256);assert.equal(r.engineeringQualified,false);
+ let comparisons=0,rangeCount=0;
+ for(const c of r.result.cases){const o=oracle.cases[c.id];assert.equal(c.frameStatus,o.frameStatus);assert.equal(c.status,'PARTIAL');near(c.knownMassKg,o.massKg,1e-7);
+ for(const [id,a] of Object.entries(o.nodes)){const b=c.nodes[id];a[0].forEach((v,i)=>{near(b.reaction[i],v,i<3?1e-5:.01);comparisons++;});a[1].forEach((v,i)=>{near(b.displacement[i],v,i<3?1e-7:1e-8);comparisons++;});}
+ assert.deepEqual(Object.keys(c.recovered).sort(),Object.keys(o.members).sort());
+ for(const [id,a] of Object.entries(o.members)){const b=c.recovered[id];assert.equal(b.sourceMemberId,a[0]);a[1].forEach((v,i)=>{near(b.localEndForces[i],v,i%6<3?1e-5:.01);comparisons++;});for(const [i,k] of ['nominalMaxEquivalentStressMPa','intensifiedMaxEquivalentStressMPa','thermalStrain','pressureStrain'].entries()){near(b[k],a[i+2],i<2?1e-6:1e-9);comparisons++;}}
+ for(const a of o.ownerMass){const b=c.members.find(x=>x.id===a[0]);assert.ok(b.insulationKnown);for(const [i,k] of ['knownDryKg','fluidKg','insulationKg','knownMassKg'].entries())near(b[k],a[i+1],1e-7);}
+ }
+ for(const [id,z] of Object.entries(oracle.ranges)){const a=r.result.ranges[id];assert.equal(a.from,z.from);assert.equal(a.to,z.to);for(const [mid,v] of Object.entries(z.members)){near(a.members[mid],v,1e-6);rangeCount++;const lo=oracle.cases[z.from].members[mid][1],hi=oracle.cases[z.to].members[mid][1];hi.forEach((x,i)=>{near(a.localEndForceRanges[mid][i],x-lo[i],i%6<3?1e-5:.01);rangeCount++;});}}
+ assert.equal(comparisons,6900);assert.equal(rangeCount,3042);assert.equal(useAnalysisStore.getState().overallResult,null);assert.ok(authoredMechanicsHolds(useAnalysisStore.getState()).length);
+});
+
+test('general flexible source refuses ambiguous physical source records, unsupported supports, changed native state and corrupted receipts',async()=>{
+ const dir='tests/fixtures/uxml/pts-reviewed-flexible-route/',raw=fs.readFileSync(dir+'source-project.uxml','utf8'),opts={confirmed:true,reviewedFlexibleSource:true},s=await setup(raw);
+ const {fromUxmlXml,toUxmlXml}=await import('../src/core/pcd/pcdApi.js');
+ // Source-owned input mutations: update both canonical member and component
+ // together so refusal is physical review, not merely inconsistent adapter.
+ const mutations=[
+  (m)=>{delete m.massKgPerM;delete m.densityKgM3;},
+  m=>{m.catalogRowId='unloaded-row';delete m.massKgPerM;m.densityKgM3=7800;},
+  m=>{m.fluidDensityKgM3=-1;},m=>{delete m.externalMPa;},m=>{m.axialBasis='MEMBRANE_ONLY';},
+  m=>{m.insulationMm=10;delete m.insulationDensityKgM3;},m=>{m.corrosionMm=2;},m=>{m.massKg=5;}
+ ];
+ for(const edit of mutations){const g=fromUxmlXml(raw),a=g.segments.find(x=>x.id==='S1');edit(a.meta);g.components.find(x=>x.id==='S1').meta=structuredClone(a.meta);const state=await setup(toUxmlXml(g));assert.equal(preparePtsNativeProjectCases(state,opts).status,'NOT_QUALIFIED');}
+ assert.equal(preparePtsNativeProjectCases(s,{confirmed:true,reviewedFlexibleSource:true,completeMock:true}).status,'NOT_QUALIFIED');
+ for(const state of [{...s,sourceCriticalHolds:['Unrelated independent source HOLD']},{...s,nodes:{...s.nodes,N1:{...s.nodes.N1,type:'free'}}},{...s,segments:s.segments.map((m,i)=>i?m:{...m,fluidDensity_kg_m3:5})}])assert.equal(preparePtsNativeProjectCases(state,opts).status,'NOT_QUALIFIED');
+ const result=await runPtsNativeProjectCases({readState:()=>s,options:opts,run:async req=>({...await runNativeGuideWorker(req),inputSha256:'invalid'})});assert.equal(result.status,'NOT_QUALIFIED');assert.equal(result.result,null);
+ let current=s;const stale=await runPtsNativeProjectCases({readState:()=>current,options:opts,run:async req=>{const r=await runNativeGuideWorker(req);current={...s,analysisRevision:s.analysisRevision+1};return r;}});assert.equal(stale.status,'STALE');assert.equal(stale.result,null);
+});
+
+test('general explicit source compiler honors default case settings without a retained OPE2 profile',async()=>{
+ const s=await setup(fs.readFileSync(base+'reviewed-complete-mock.uxml','utf8')),opts={confirmed:true,reviewedFlexibleSource:true},p=preparePtsNativeProjectCases(s,opts);
+ assert.equal(p.status,'READY',p.message);assert.deepEqual(p.request.cases.map(x=>x.id),['SUS','OPE1','HYD']);assert.deepEqual(p.request.ranges.map(x=>[x.id,x.from,x.to]),[['EXP','SUS','OPE1']]);
+ const r=await runPtsNativeProjectCases({readState:useAnalysisStore.getState,options:opts,workerFactory:worker});assert.equal(r.status,'CALCULATED_REVIEWED_ROUTE_FRAMES_ONLY',r.message);for(const c of r.result.cases)near(c.knownMassKg,541.6191465497316,1e-7);
+ assert.ok(authoredMechanicsHolds(useAnalysisStore.getState()).length);
+});
