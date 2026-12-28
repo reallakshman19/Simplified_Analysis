@@ -84,3 +84,13 @@ test('SK16 actual fill down from exact selected working member, zero and source 
 
 // Existing journeys explicitly authorize their intended model replacements; SK18 tests cancellation separately.
 test.beforeEach(async({page})=>{page.on('dialog',d=>/^Replace (current Sketcher model|without browser backup)\?/.test(d.message())?d.accept():d.dismiss());});
+
+test('original process painter picks committed donor, reference fields and working values staged separately, exact target warning and Undo',async({page})=>{
+ const data=structuredClone(fixture);Object.assign(data.segments[0].properties.sourceProcess,{temperatureInstall_C:20,externalPressure_MPa:.2,pressureAxialBasis:'CLOSED_END_EXTENSION',corrosion_mm:2});data.segments[1].properties.manualLocks={};const t=await boot(page,data),before=await read(page);
+ await t.getByTestId('engineering-row-P').getByRole('button',{name:'P',exact:true}).click();await t.getByLabel('Check Q',{exact:true}).check();await t.getByText('Stage checked member / line properties').click();await t.getByLabel('Engineering batch source').selectOption('paint');
+ await t.getByRole('button',{name:'Pick selected process donor'}).click();await expect(t.getByTestId('process-painter-donor')).toContainText('From P');await t.getByLabel('Engineering batch mode').selectOption('overwrite');
+ await t.getByRole('button',{name:'Preview batch'}).click();const ledger=t.getByTestId('engineering-batch-preview');await expect(ledger.locator('[data-review-entity="Q"][data-review-field="externalPressure_MPa"]')).toContainText('reference only, not solver input');expect((await read(page)).segments).toEqual(before.segments);
+ await t.getByRole('button',{name:'Apply reviewed batch'}).click();const after=await read(page);expect(after.segments[0]).toEqual(before.segments[0]);expect(after.segments[1].properties.operating).toEqual({designTemperature_C:77,designPressure_barg:0});expect(after.segments[1].properties.processPaintReview.reference).toMatchObject({installation_C:20,externalPressure_MPa:.2,axialBasis:'CLOSED_END_EXTENSION',corrosion_mm:2});expect(after.segments[1].properties.sourceProcess).toBeUndefined();expect(after.nodes).toEqual(before.nodes);
+ await expect(t.getByTestId('process-paint-reference-Q')).toContainText('Donor reference · not solver/code authority');
+ await undo(page);expect((await read(page)).segments).toEqual(before.segments);
+});
