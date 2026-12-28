@@ -43,3 +43,21 @@ for(const variant of ['catalogue','reviewed-owners','all-dry-reviewed'])test(var
  }
  assert.equal(comparisons,6000);assert.equal(useAnalysisStore.getState().overallResult,null);assert.ok(authoredMechanicsHolds(useAnalysisStore.getState()).length);
 });
+
+test('separate synthetic WT01 complete mass: 6468 signed source-native comparisons, hydro density recomputed, all 35 physical owner rows known',async()=>{
+ const mock=fs.readFileSync(base+'explicit-mass-mock-project.uxml','utf8'),o=JSON.parse(fs.readFileSync(base+'explicit-mass-mock-oracle.json','utf8'));
+ const opts={confirmed:true,catalogueSnapshot:true,reviewedOwnerVariant:true,allDryReviewed:true,explicitMassMock:true},s=await setup(mock),p=preparePtsWt01NativeCases(s,opts);assert.equal(p.status,'READY',p.message);
+ const r=await runPtsWt01NativeCases({readState:useAnalysisStore.getState,options:opts,workerFactory:worker});assert.equal(r.status,'MASS_COMPLETE_FRAME_PARTIAL',r.message);assert.equal(r.receipt.sourceSha256,o.nativeSha256);assert.equal(r.receipt.catalogueSha256,o.catalogueSha256);assert.equal(r.engineeringQualified,false);let comparisons=0;
+ for(const c of r.result.cases){const z=o.cases[c.id];assert.equal(c.frameStatus,z.frameStatus);assert.equal(c.status,z.caseStatus);assert.equal(z.complete,true);near(c.knownMassKg,z.massKg,1e-7);assert.equal(c.members.length,35);assert.ok(c.members.every(x=>!x.dryUnknown&&!x.fluidUnknown&&x.insulationKnown&&x.nativeInsulationKnown));for(const [id,a] of Object.entries(z.nodes)){const b=c.nodes[id];a[0].forEach((v,i)=>{near(b.reaction[i],v,i<3?1e-5:.01);comparisons++;});a[1].forEach((v,i)=>{near(b.displacement[i],v,i<3?1e-7:1e-8);comparisons++;});}
+ for(const [id,a] of Object.entries(z.members)){const b=c.recovered[id];assert.equal(b.sourceMemberId,a[0]);a[1].forEach((v,i)=>{near(b.localEndForces[i],v,i%6<3?1e-5:.01);comparisons++;});for(const [i,k] of ['nominalMaxEquivalentStressMPa','intensifiedMaxEquivalentStressMPa','thermalStrain','pressureStrain'].entries()){near(b[k],a[i+2],i<2?1e-6:1e-9);comparisons++;}}
+ assert.deepEqual(Object.keys(c.rigidBodies).sort(),Object.keys(z.rigids).sort());assert.deepEqual([...c.pressureWarnings].sort(),[...z.pressureWarnings].sort());
+ for(const [id,a] of Object.entries(z.rigids)){const b=c.rigidBodies[id];for(const [i,k] of ['dryKg','fluidKg','insulationKg','totalKg'].entries()){near(b[k],a[i],1e-7);comparisons++;}for(const [i,k] of ['centerMm','forceAtRootN','momentAtRootNmm'].entries())a[i+4].forEach((v,j)=>{near(b[k][j],v,i===2?.01:i===1?1e-5:1e-7);comparisons++;});}
+ for(const f of z.faces){const b=c.faces.find(x=>x.id===f[0]);assert.equal(b.mode,f[2]);near(b.normalReactionN,f[3],1e-5);near(b.clearanceMm,f[4],1e-7);}
+ for(const x of z.massLedger){const y=c.members.find(m=>m.id===x[0]);assert.equal(y.dryUnknown,x[3]);near(y.knownMassKg,x[1],1e-7);near(y.knownDryKg,x[2],1e-7);near(y.fluidKg,x[4],1e-7);near(y.insulationKg,x[5],1e-7);assert.equal(y.insulationKnown,!x[6]);assert.equal(y.fluidUnknown,x[7]);}
+ assert.equal(c.members.find(x=>x.id==='T1').knownDryKg,28);assert.equal(c.members.find(x=>x.id==='T2').knownDryKg,16);assert.equal(c.members.find(x=>x.id==='member:S27').knownMassKg,0);
+ }
+ assert.equal(comparisons,6468);
+ assert.ok(r.result.cases.find(x=>x.id==='HYD').knownMassKg>r.result.cases.find(x=>x.id==='SUS').knownMassKg);
+ assert.equal(useAnalysisStore.getState().overallResult,null);assert.ok(authoredMechanicsHolds(useAnalysisStore.getState()).length);
+ const original=await setup(fs.readFileSync(base+'all-dry-reviewed-project.uxml','utf8'));assert.equal(preparePtsWt01NativeCases(original,opts).status,'NOT_QUALIFIED');
+});
