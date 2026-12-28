@@ -69,16 +69,19 @@ export function readPtsNativeProject(g,rawText){
 
  for(const s of g.supports){
   const a=anchors.get(s.supportAnchorId),n=nodes[s.supportAnchorId],kind=s.restraint;
-  need(a&&n&&!supports.has(a.id)&&s.meta?.nodeId===a.id&&s.id==='SUP:'+a.id&&s.componentId==='ISO3D_SUP:'+a.id&&a.restraint===kind&&same(a.meta?.isoSupport,s.meta?.isoSupport)&&same(a.meta?.contacts,s.contacts)&&same(a.meta?.springs,s.springs),'unrepresented or inconsistent native support '+s.id);
+  const legacyAnchor=kind==='ANCHOR'&&s.supportKind==='ANCHOR'&&a?.restraint==='ANCHOR'&&!a.meta?.isoSupport&&!s.meta?.isoSupport&&Object.keys(a.meta??{}).length===0&&!s.contacts?.length&&!s.springs;
+  const legacyRest=kind==='FREE'&&s.supportKind==='FREE'&&(!a?.restraint||a.restraint==='FREE')&&!a?.meta?.isoSupport&&!s.meta?.isoSupport&&Object.keys(a?.meta??{}).every(k=>k==='contacts')&&Array.isArray(s.contacts)&&s.contacts.length===1&&!s.springs&&s.contacts.every(c=>Object.keys(c).every(k=>['id','nodeId','axis','sign','gapMm','frictionCoefficient','tangentialStiffnessNPerMm'].includes(k))&&c.id===a.id+':rest'&&c.nodeId===a.id&&c.axis==='z'&&c.sign===1&&finite(c.gapMm)&&c.gapMm>=0&&finite(c.frictionCoefficient)&&c.frictionCoefficient>=0&&finite(c.tangentialStiffnessNPerMm)&&c.tangentialStiffnessNPerMm>0);
+  need(a&&n&&!supports.has(a.id)&&s.meta?.nodeId===a.id&&s.id==='SUP:'+a.id&&s.componentId==='ISO3D_SUP:'+a.id&&(a.restraint===kind||legacyRest)&&same(a.meta?.isoSupport,s.meta?.isoSupport)&&same(a.meta?.contacts,s.contacts)&&same(a.meta?.springs,s.springs),'unrepresented or inconsistent native support '+s.id);
   const preset=s.meta?.isoSupport?.preset,axis=kind.slice(-1).toLowerCase(),flags=Object.fromEntries(['x','y','z','rx','ry','rz'].map(k=>[k,false]));
   const fix=(keys)=>{for(const k of keys)flags[k]=true;};
   let type,kinds,rate;
-  if(kind==='ANCHOR'&&preset==='ANCHOR'){type='anchor';kinds=['ANCHOR'];fix(Object.keys(flags));}
+  if(kind==='ANCHOR'&&(preset==='ANCHOR'||legacyAnchor)){type='anchor';kinds=['ANCHOR'];fix(Object.keys(flags));}
   else if(/^GUIDE_[XYZ]$/.test(kind)&&preset==='GUIDE'){type='guide';kinds=['GUIDE'];fix(['x','y','z'].filter(k=>k!==axis));}
   else if(/^STOP_[XYZ]$/.test(kind)&&preset==='STOP'){type='support';kinds=['LINESTOP'];fix([axis]);}
   else if(kind==='FREE'&&preset==='GUIDE'){
    type='guide';kinds=['GUIDE'];const held=a.meta?.sketcherSupport?.restraint,cs=s.meta.isoSupport.clearances;
    need(held&&Object.keys(held).length>0&&Object.entries(held).every(([k,v])=>['x','y','z'].includes(k)&&v===true)&&Array.isArray(cs)&&cs.length===Object.keys(held).length&&cs.every(x=>x.role==='guide'&&x.neg===0&&x.pos===0&&held[x.axis.toLowerCase()]===true),'invalid explicit guide axes '+s.id);fix(Object.keys(held));
+  }else if(legacyRest){type='support';kinds=['REST'];fix(['z']);
   }else if(kind==='FREE'&&['REST','REST_GUIDE'].includes(preset)){
    type=preset==='REST'?'support':'guide';kinds=preset==='REST'?['REST']:['REST','GUIDE'];const contacts=s.contacts;
    need(unique(contacts)&&contacts.length===(preset==='REST'?1:3)&&contacts.every(q=>q.nodeId===a.id&&['x','y','z'].includes(q.axis)&&[1,-1].includes(q.sign)&&finite(q.gapMm)&&q.gapMm>=0&&q.frictionCoefficient===0)&&contacts.some(q=>q.axis==='z'&&q.sign===1),'unsupported original contact faces '+s.id);
@@ -89,9 +92,9 @@ export function readPtsNativeProject(g,rawText){
   }else if(kind==='FREE'&&preset==='SPRING'){
    type='spring';kinds=['SPRING'];need(s.springs&&Object.keys(s.springs).length===1&&finite(s.springs.z)&&s.springs.z>0,'unrepresented spring rate '+s.id);rate=s.springs.z;
   }else need(false,'unsupported native support '+s.id);
-  if(!['REST','REST_GUIDE'].includes(preset))need(!s.contacts?.length,'contradictory native contact law '+s.id);
+  if(!legacyRest&&!['REST','REST_GUIDE'].includes(preset))need(!s.contacts?.length,'contradictory native contact law '+s.id);
   if(preset!=='SPRING')need(!s.springs||!Object.keys(s.springs).length,'contradictory native spring law '+s.id);
-  const evidence={componentId:s.componentId,name:s.meta.isoSupport.supportLabel||s.componentId,declared:true,contract:false,invalid:false,attributes:{},kinds,rows:[],nativePtsRestraint:kind};
+  const evidence={componentId:s.componentId,name:s.meta.isoSupport?.supportLabel||s.componentId,declared:true,contract:false,invalid:false,attributes:{},kinds,rows:[],nativePtsRestraint:kind};
   Object.assign(n,{type,supportType:type,supportTag:s.componentId,restraint:flags,...(rate?{spring_N_per_mm:rate}:{}),meta:{...n.meta,sketcherType:type,uxmlSupportRecords:[evidence],supportComponentUids:[s.componentId]}});
   supports.set(a.id,s);
   records.push({id:s.componentId,type:'SUPPORT',name:s.componentId,raw:s,entityIds:[a.id],ports:[a],restraintEvidence:{...evidence,nodeId:a.id}});
