@@ -208,3 +208,15 @@ test('EF19 native loop alternative and separate coincident connected-anchor revi
  await t.getByRole('button',{name:'Run fixed coincident anchor reference'}).click();await expect(t.getByTestId('cii14-cnode-reference-result')).toContainText('REFERENCE_VERIFIED · 792 signed comparisons',{timeout:30000});
  await page.getByRole('button',{name:'Undo edit',exact:true}).click();await expect(t.getByTestId('cii14-cnode-placement-receipt')).toHaveCount(0);await expect(page.getByTestId('sketcher-model-disposition')).toHaveAttribute('data-model-state','HOLD');
 });
+
+test('EF20 native member properties show exact units, absent source code and explicit material shard comparison',async({page})=>{
+ test.setTimeout(180000);await page.setViewportSize({width:1440,height:900});await openApp(page);await openSketcher(page);
+ const {memberEnvelope}=await import('../tests/fixtures/uxml/cii14-native-member-control.mjs');
+ const cmd=page.getByRole('button',{name:'Commands',exact:true});if(await cmd.getAttribute('aria-pressed')!=='true')await cmd.click();await page.getByTestId('sketcher-source-import').setInputFiles({name:'native-member-review.uxml',mimeType:'text/xml',buffer:Buffer.from(await memberEnvelope({bar:true}))});
+ const review=page.getByTestId('cii14-original-issue-review');if(!await review.isVisible())await page.getByTestId('sketcher-model-explorer').click();await review.locator('summary').click();await review.getByRole('button',{name:'Verify embedded CII restraints'}).click();
+ const t=review.getByTestId('cii14-native-member-inputs');await t.locator('summary').click();await expect(t).toContainText('Native pressure BARS × 0.1 = MPa');await t.getByLabel('Native member input record').selectOption('1');const m=t.getByTestId('cii14-native-member-detail');await expect(m).toContainText('Pressure vectors (MPa): 0.2 / 1');await expect(m).toContainText('Cold E 203400 MPa');await expect(m).toContainText('explicit native code 53');
+ await m.getByRole('button',{name:'Check exact material ID in shard'}).click();await expect(m.getByTestId('cii14-native-material-candidate')).toContainText('NO_EXACT_MATERIAL_RECORD',{timeout:30000});
+ await m.getByLabel('Native material data shard').fill('3');await m.getByRole('button',{name:'Check exact material ID in shard'}).click();await expect(m.getByTestId('cii14-native-material-candidate')).toContainText('A106 Grade B',{timeout:30000});await expect(m.getByTestId('cii14-native-material-candidate')).toContainText('not native code; comparison only');
+ await t.getByLabel('Native member input record').selectOption('2');await expect(m).toContainText('Cold E Missing MPa (raw 0)');await expect(m).toContainText('explicit native code Missing');
+ await expect(page.getByTestId('sketcher-model-disposition')).toHaveAttribute('data-model-state','HOLD');
+});
