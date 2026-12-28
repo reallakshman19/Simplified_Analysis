@@ -49,7 +49,7 @@ export function exportEditedUxml({sourceModel,nodes:currentNodes,segments}){
  if(segments?.some(s=>s.properties?.reviewedMaterialCases))throw Error('Provisional source material case evidence requires native Save; edited source UXML cannot retain that review.');
  if(Object.keys(sourceModel?.shoeFaceReviews??{}).length)throw Error('Reviewed SHOE signed faces are input-only; use native Save to preserve evidence.');
  if(sourceModel?.shoeCornerReviews?.length)throw Error('Reviewed SHOE corner geometry is not a qualified source UXML edit; use native Save to preserve raw evidence.');
- if(sourceModel?.legacyCiiProjection||sourceModel?.legacyCiiUnrepresented?.length)throw Error('Legacy CII source projection is geometry-only; use native Save to preserve original raw records.');
+ if(sourceModel?.cii14GeometryReview||sourceModel?.legacyCiiProjection||sourceModel?.legacyCiiUnrepresented?.length)throw Error('Legacy CII source projection is geometry-only; use native Save to preserve original raw records.');
   if(sourceModel?.schema!=='uxml-source/v1'||!sourceModel.rawText)throw Error('Open a UXML drawing first.');
   const raw=sourceModel.rawText;
   const options={verticalAxis:sourceModel.legacyRestraintAxis??'Z'};
