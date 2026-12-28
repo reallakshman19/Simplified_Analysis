@@ -110,3 +110,21 @@ test('EF12 long Support Mapper list remains pointer-accessible and exact rigid j
  await expect(mapper.getByLabel('Support review totals')).toContainText('0 assignment decisions');await expect(mapper.getByTestId('cii14-support-review-hold')).toContainText('BLOCKED');
  await info.attach('held-rigid-host-review',{body:await page.screenshot(),contentType:'image/png'});
 });
+
+test('EF14 sloped source vector witness and separate fixed contact benchmarks preserve current source HOLD',async({page},info)=>{
+ test.setTimeout(180000);await page.setViewportSize({width:1440,height:900});await openApp(page);await openSketcher(page);
+ const edit=page.getByTestId('sketcher-mode-edit');if(await edit.getAttribute('aria-pressed')!=='true')await edit.click();const cmd=page.getByRole('button',{name:'Commands',exact:true});if(await cmd.getAttribute('aria-pressed')!=='true')await cmd.click();
+ await page.getByTestId('sketcher-source-import').setInputFiles('tests/fixtures/uxml/cii14-compound-vector-control.uxml');await expect(page.getByTestId('sketcher-view-hud')).toContainText('6 nodes / 4 segments',{timeout:30000});
+ await page.getByTestId('project-frame').locator('summary').click();await page.getByRole('button',{name:'Support Mapper',exact:true}).click();
+ const m=page.getByRole('complementary',{name:'Support Mapper'}),w=m.getByTestId('cii14-compound-side-witness');
+ await m.getByRole('button',{name:/SUP · row 2 · Guide/}).click();await expect(w).toContainText('no blank-to-zero assignment');await expect(w).toContainText('Original explicit carrier: P2:SEG');await expect(m.getByRole('button',{name:'Accept source mapping'})).toBeDisabled();
+ await m.getByRole('button',{name:/SUP · row 3 · Line stop/}).click();await expect(w).toContainText('0.00499994');await expect(w).toContainText('outside native cardinal support mapping');await expect(m.getByRole('button',{name:'Accept source mapping'})).toBeDisabled();
+ await expect(m.getByLabel('Support review totals')).toContainText('0 assignment decisions');await info.attach('held-vector-source',{body:await page.screenshot(),contentType:'image/png'});
+ await m.getByRole('button',{name:'Close Support Mapper'}).click();await page.getByTestId('sketcher-push-to-3d-simplified').click();await expect(page.getByTestId('3d-calc-model-disposition')).toHaveAttribute('data-model-state','HOLD');
+ await page.getByRole('button',{name:'Contact diagnostic',exact:true}).click();const d=page.getByTestId('pts-compound-reference');await d.locator('summary').click();const sel=d.getByLabel('Compound reference case'),out=d.getByTestId('pts-compound-reference-result');
+ for(const [id,status,phrase] of [['SLOPE_005_Z_SLIP','REFERENCE_VERIFIED','94 signed independent comparisons'],['RIGID_JOINT_Z_SLIP','REFERENCE_VERIFIED','R1 · rigid cut force'],['SLOPE_025_Z_REVERSE','NOT_QUALIFIED','Rejected physical values withheld'],['LOCKED_COMPOUND','NOT_QUALIFIED','not uniquely determined']]){
+  await sel.selectOption(id);await d.getByRole('button',{name:'Run fixed compound reference'}).click();await expect(out).toContainText(status,{timeout:30000});await expect(out).toContainText(phrase);
+  await expect(page.getByTestId('3d-calc-model-disposition')).toHaveAttribute('data-model-state','HOLD');
+ }
+ await info.attach('nonunique-reference-held',{body:await page.screenshot(),contentType:'image/png'});
+});

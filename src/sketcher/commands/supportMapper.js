@@ -1,7 +1,7 @@
 import {DEFAULT_RULES,DEFAULT_KIND_MAP} from '../adapters/loadcalcSupportKindResolver.js';
 import {mapPoint} from '../../core/geometry/projectFrame.js';
 import {connectionIndex} from './connectionIndex.js';
-import {cii14ContactGapEvidence,converterGapOverride,validateCii14ContactGapReview} from './cii14ContactGapReview.js';
+import {cii14ContactGapEvidence,converterGapOverride,validateCii14ContactGapReview,cii14CompoundSideReview} from './cii14ContactGapReview.js';
 import {sourceRestraintGlyphs} from '../../core/geometry/adapters/sourceRestraintGlyphs.js';
 
 export const SUPPORT_PROFILE_VERSION='loadcalc-source-rules/v1';
@@ -141,7 +141,8 @@ export function buildSupportReview({sourceModel,nodes,segments},upAxis='Z'){
     const shoe=format==='uxml'?shoeEvidence(sourceModel,record,nodes[id],hosts,incident,shoes.get(record.id)??[]):null;
     const inferred=record.classification,explicit=inferred?.basis==='EXPLICIT'||inferred?.basis==='CONFLICT';
     const possible=[...new Set(matches.map(m=>m.kind).concat(inferred?.kind??[]).filter(Boolean))];
-    for(const item of sourceRows(record,id,nodes,format)){
+    const items=sourceRows(record,id,nodes,format);
+    for(const item of items){
       const key=JSON.stringify([record.id,item.index]),declared=item.working;
       const kind=shoe?shoe.kind:declared?kindOf(declared.kind):explicit?kindOf(inferred.kind):possible.length===1?possible[0]:null;
       const conflict=!declared&&(inferred?.basis==='CONFLICT'||!explicit&&possible.length>1);
@@ -159,7 +160,8 @@ export function buildSupportReview({sourceModel,nodes,segments},upAxis='Z'){
         rawFields:declared?{}:Object.fromEntries(Object.entries(sourceAttrs).filter(([k])=>['NODEGAP','NODEFRICTION','NODESTIFF','SUPPORTDIRECTION','ORI'].includes(fieldKey(k)))),
         location:all.length>1?'Multiple owners':!id?'No live attachment':!live?'Off pipe':id};
       if(sourceModel.cii14GeometryReview){
-        const evidence=cii14ContactGapEvidence(record,item.raw,upAxis);
+        row.cii14CompoundSideReview=cii14CompoundSideReview({record,declared:item.raw,compoundRows:items.map(x=>x.raw),upAxis,hosts,attachments:sourceAttachments.get(record.id)??[],sourceSegments,station:nodes[id]?.pos});
+                const evidence=cii14ContactGapEvidence(record,item.raw,upAxis);
         if(evidence){
           row.cii14ContactGap={...evidence,workingGap:nodeGap(nodes[id],item.working)};
           if(!hosts.length){
@@ -174,7 +176,7 @@ export function buildSupportReview({sourceModel,nodes,segments},upAxis='Z'){
           }
         }
       }
-      row.binding=JSON.stringify([format,key,id,nodes[id]?.pos,upAxis,hosts,kind,conflict,hit,matches,item.working,row.manual,row.rawFields,...(shoe?[shoe]:[]),...(declared?.frictionCoefficient!=null?[['SOURCE_FRICTION_ALIAS_V2',declared.frictionCoefficient,frictionConflict]]:[]),...(row.cii14ContactGap?[['CII14_CONTACT_GAP_V1',row.cii14ContactGap]]:[])]);
+      row.binding=JSON.stringify([format,key,id,nodes[id]?.pos,upAxis,hosts,kind,conflict,hit,matches,item.working,row.manual,row.rawFields,...(shoe?[shoe]:[]),...(declared?.frictionCoefficient!=null?[['SOURCE_FRICTION_ALIAS_V2',declared.frictionCoefficient,frictionConflict]]:[]),...(row.cii14ContactGap?[['CII14_CONTACT_GAP_V1',row.cii14ContactGap]]:[]),...(row.cii14CompoundSideReview?[['CII14_COMPOUND_SIDE_V1',row.cii14CompoundSideReview]]:[])]);
       const saved=mapping?.decisions?.[key];
       row.decision=saved?.binding===row.binding?saved:null;
       row.stale=!!saved&&!row.decision;
@@ -216,6 +218,8 @@ function proposal(row,override){
   const gap_mm=checkedNumber(values.gap,'Gap'),frictionFactor=checkedNumber(values.friction,'Friction'),stiffness=checkedNumber(values.stiffness,'Stiffness');
   if(row.declared?.frictionCoefficient!=null&&frictionFactor!=null&&frictionFactor>1)throw Error('Declared source friction must be between 0 and 1.');
   validateCii14ContactGapReview(row,override,gap_mm);
+  if(row.cii14CompoundSideReview?.status==='HOLD')throw Error(row.cii14CompoundSideReview.reason);
+  if(row.cii14CompoundSideReview&&override&&(override.kind!==row.kind||override.sense!=='two-way'||gap_mm!==0||frictionFactor!==0||stiffness!==null||override.host&&override.host!==row.cii14CompoundSideReview.sourceSegmentId))throw Error('Do not replace the original compound side law or carrier with an unrelated override.');
   const tangent=chosenHost(row.hosts,override?.host);
   let direction=override?null:row.direction;
   const vertical=axisVector(row.upAxis);

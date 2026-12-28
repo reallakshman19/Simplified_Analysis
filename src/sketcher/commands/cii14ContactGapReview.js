@@ -34,3 +34,36 @@ export function validateCii14ContactGapReview(row,override,gap){
   if(!expected||Object.entries(expected).some(([k,v])=>override[k]!==v))throw Error('Converter rest preview changed or does not match exact source face.');
  }else if(override.gapAuthority!=='USER_CONFIRMED'||override.kind!=='REST'||override.sense!=='one-way'||override.friction!==row.values.friction||override.stiffness!==row.values.stiffness||(override.axis&&override.axis!==row.upAxis))throw Error('Confirm the actual clearance without changing the source REST direction, friction or stiffness.');
 }
+
+// Source vector review does not create a solver face. A carrier is usable
+// only if exactly one original explicit PIPE_AXIS candidate is still an exact
+// live pipe endpoint. A nearby pipe, dominant global component, unknown gap
+// or competing candidate cannot replace the source law.
+export function cii14CompoundSideReview({record,declared,compoundRows,upAxis,hosts,attachments,sourceSegments,station}){
+ const kind=declared?.kind;
+ if(!['GUIDE','LINESTOP'].includes(kind)||!compoundRows.some(r=>r?.kind==='REST'&&(r.frictionCoefficient??r.friction)>0))return null;
+ const rawGap=declared.gap??null,mu=declared.frictionCoefficient??declared.friction??null;
+ let converterFace=null;
+ try{const h=JSON.parse(record?.raw?.rawAttributes?.['PIPETOOLS-SUPPORT-CLEARANCES']??'null');const role=kind==='GUIDE'?'guide':'stop',faces=Array.isArray(h?.clearances)?h.clearances.filter(x=>x?.role===role):[];const f=faces[0];if(h?.mappedRest===true&&faces.length===1&&['X','Y','Z'].includes(f.axis)&&finiteGap(f.neg)&&finiteGap(f.pos))converterFace={storedAxis:f.axis,negativeGapMm:f.neg,positiveGapMm:f.pos};}catch{}
+ const base={kind,rawGap,mu,upAxis,converterFace,sourceSegmentId:null,tangent:null,lateral:null,positiveNormal:null,negativeNormal:null,cardinal:false,sourceStationMm:null};
+ const hold=(why,more={})=>({...base,...more,status:'HOLD',reason:why});
+ if(declared.frame!=='PIPE'||declared.direction!==(kind==='GUIDE'?'LATERAL':'AXIAL')||declared.unilateral!==false)return hold('Original two-way pipe-relative direction must be reviewed.');
+ const explicit=attachments.flatMap(s=>(s.hostCandidates??[]).filter(h=>h.confidence==='EXPLICIT_ENGINEERING'));
+ if(explicit.length!==1)return hold('No unique explicit original carrier. Review the physical attachment.');
+ const candidate=explicit[0],member=sourceSegments.get(candidate.segmentId),h=hosts.find(h=>h.id===candidate.segmentId);
+ const fields={sourceSegmentId:candidate.segmentId??null,sourceStationMm:candidate.stationMm??null};
+ if(member?.type!=='PIPE_AXIS'||!h||!Array.isArray(station)||!Array.isArray(h.point)||!finiteGap(candidate.stationMm))return hold('Original carrier is not an exact live straight pipe endpoint.',fields);
+ const L=Math.hypot(...h.point.map((v,i)=>v-station[i]));
+ if(!Number.isFinite(L)||L<=1e-8||Math.min(candidate.stationMm,Math.abs(candidate.stationMm-L))>1e-5)return hold('Original station differs from the live carrier endpoint.',fields);
+ const e=h.axis,up=['X','Y','Z'].map(k=>+(k===upAxis));
+ const lat=[up[1]*e[2]-up[2]*e[1],up[2]*e[0]-up[0]*e[2],up[0]*e[1]-up[1]*e[0]],ln=Math.hypot(...lat);
+ if(ln<=1e-8)return hold('Near-vertical pipe has no unique horizontal guide vector.',{...fields,tangent:e});
+ const lateral=lat.map(v=>v/ln),positiveNormal=kind==='GUIDE'?lateral:e;
+ const cardinal=positiveNormal.some(v=>Math.abs(v)>1-1e-8)&&positiveNormal.every(v=>Math.abs(v)<1e-8||Math.abs(v)>1-1e-8);
+ const witness={...fields,tangent:e,lateral,positiveNormal,negativeNormal:positiveNormal.map(v=>-v),cardinal};
+ const side=compoundRows.filter(r=>['GUIDE','LINESTOP'].includes(r?.kind));
+ if(side.some(r=>r.kind==='GUIDE'&&r.gap===0)&&side.some(r=>r.kind==='LINESTOP'&&r.gap===0))return hold('Three locked translation directions with ideal REST friction may have indeterminate component load sharing.',witness);
+ if(rawGap===null)return hold('Imported UXML side clearance is missing. Review native CII numeric source; no blank-to-zero assignment.',witness);
+ if(!finiteGap(rawGap)||rawGap!==0||mu!==0||declared.stiffness!=null||!cardinal)return hold('Exact vector or clearanced/contact law is outside native cardinal support mapping. Retain the source face and HOLD.',witness);
+ return {...base,...witness,status:'CARDINAL_ZERO_REVIEW',reason:'Exact original carrier and explicit zero side gap; other compound laws still require review.'};
+}
