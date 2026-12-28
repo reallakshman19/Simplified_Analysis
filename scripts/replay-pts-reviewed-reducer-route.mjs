@@ -1,0 +1,22 @@
+// Actual source writer and AUTO on an explicitly specified concentric
+// reducer route with selected local-cylinder pressure approximation.
+import fs from 'node:fs';import path from 'node:path';import {pathToFileURL} from 'node:url';import {execFileSync} from 'node:child_process';import {createHash} from 'node:crypto';import assert from 'node:assert/strict';
+const source=path.resolve(process.argv[2]),pin='622edddc88d560f0228f4f19c3757c55ec352f67';assert.equal(execFileSync('git',['-C',source,'rev-parse','HEAD'],{encoding:'utf8'}).trim(),pin);
+const load=p=>import(pathToFileURL(path.join(source,p))),{createEmptyIsoDoc,extricateRouteFromNode}=await load('src/iso3d/isoRouteModel.js'),{autoCarveCornerElbow}=await load('src/iso3d/isoAutoFitting.js'),{applyNodeSupport}=await load('src/iso3d/isoSupportModel.js'),{editIsoCaseInputs}=await load('src/iso3d/isoCaseInputs.js'),{fromIsoUxmlXml,toIsoUxmlXml}=await load('src/iso3d/isoUxmlCodec.js'),{runIsoSolver}=await load('src/iso3d/isoSolverCompiler.js');
+const hash=x=>createHash('sha256').update(x).digest('hex');
+let d=createEmptyIsoDoc();const route=[['+X',1600,'PIPE',219.1,8.18],['+X',152,'REDUCER',219.1,8.18],['+X',1300,'PIPE',168.3,7.11],['+Z',1500,'PIPE',168.3,7.11]];
+for(const [i,[axis,lengthMm,type,D,t]] of route.entries()){
+ const corner=d.activeNodeId;d=extricateRouteFromNode(d,{axis,lengthMm,type});const s=d.segments.find(s=>s.id===d.selectedSegmentId);Object.assign(s,{diameter:D,thickness:t,material:'Carbon Steel',meta:{od_mm:D,wall_mm:t,pipe:{od_mm:D,wall_mm:t}}});
+ if(type==='REDUCER')Object.assign(s.meta,{subtype:'CONCENTRIC',outletOdMm:168.3,outletWallMm:7.11,taperPressureModel:'LOCAL_CYLINDER_SCREEN'});
+ if(i===3){const fit=autoCarveCornerElbow(d,corner,{radiusMm:250});assert.ok(fit.ok,fit.reason);d=fit.doc;}
+}
+const far=d.activeNodeId;d=applyNodeSupport(d,'N1',{preset:'ANCHOR'}).doc;d=applyNodeSupport(d,far,{preset:'GUIDE',tangentAxis:'Z'}).doc;
+for(const [i,s] of d.segments.entries())Object.assign(s.meta,{tInstall:70,tOperate:250+i*10,internalMPa:1.5+i*.1,externalMPa:0,axialBasis:'CLOSED_END_EXTENSION',densityKgM3:7850,fluidDensityKgM3:800,insulationMm:20,insulationDensityKgM3:130});
+const op=editIsoCaseInputs(d,'OPE2',{enabled:true,tOperate:320,fluidDensityKgM3:900,internalMPa:2,memberOverrides:{S2:{internalMPa:2.4}}});assert.ok(op.ok,op.error);d=op.doc;d=editIsoCaseInputs(d,'operatingRange',true).doc;d.caseInputs.hydrotest={fluidDensityKgM3:1000,internalMPa:2.5,memberPressuresMPa:{S2:3}};
+const xml=toIsoUxmlXml(d),reopened=fromIsoUxmlXml(xml),sourceOut=runIsoSolver(reopened,'AUTO'),r=sourceOut.raw?.results;assert.ok(r?.cases,JSON.stringify(sourceOut.warnings));
+const expected={sourcePin:pin,nativeSha256:hash(xml),status:sourceOut.status,cases:{},ranges:{}};
+for(const [id,c] of Object.entries(r.cases)){const f=c.frame.results,e=f.elementResults.S2;assert.ok(e?.pressure);expected.cases[id]={caseStatus:c.status,frameStatus:c.frame.status,massKg:f.totalMassKg,nodes:Object.fromEntries(d.nodes.map(n=>[n.id,[f.nodeResults[n.id].reaction,f.nodeResults[n.id].displacement]])),members:Object.fromEntries(Object.entries(f.elementResults).map(([id,e])=>[id,[e.sourceMemberId,e.localEndForces,e.nominalMaxEquivalentStressMPa,e.intensifiedMaxEquivalentStressMPa,e.thermalStrain,e.pressureStrain]])),ownerMass:f.massProperties.rows.map(m=>[m.id,m.knownDryKg,m.fluidKg,m.insulationKg,m.knownMassKg]),reducerPressure:{basis:e.pressure.taperBasis,modulusMPa:e.E_MPa,internalMPa:e.pressure.internalMPa,externalMPa:e.pressure.externalMPa,meanClosedEndAxialMPa:e.pressure.meanClosedEndAxialMPa,extensionStrain:e.pressure.extensionStrain,warnings:e.pressure.warnings},warnings:c.frame.warnings.filter(w=>/taper|reducer|conical/i.test(w))};console.log(id,c.status,c.frame.status,f.totalMassKg,e.pressureStrain,e.pressure.meanClosedEndAxialMPa);}
+for(const [id,x] of Object.entries(r.ranges))expected.ranges[id]={from:x.from,to:x.to,status:x.status,members:Object.fromEntries(Object.entries(x.members).map(([id,v])=>[id,v.stressMPa]))};
+const folder='tests/fixtures/uxml/pts-reviewed-reducer-route/',json=JSON.stringify(expected,null,2)+'\n';
+if(process.argv.includes('--write')){fs.writeFileSync(folder+'source-project.uxml',xml);fs.writeFileSync(folder+'source-oracle.json',json);}else{assert.equal(xml,fs.readFileSync(folder+'source-project.uxml','utf8'));assert.equal(json,fs.readFileSync(folder+'source-oracle.json','utf8'));}
+console.log('Reviewed source taper pressure route',d.nodes.length,d.segments.length,hash(xml));

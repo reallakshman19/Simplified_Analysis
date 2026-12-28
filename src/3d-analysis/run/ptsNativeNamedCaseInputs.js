@@ -27,7 +27,7 @@ export function compilePtsNativeNamedCases(geometry,sourceCaseInputs){
  need(members.size===g.segments.length&&nodes.size===g.nodes.length,'Duplicate source ID');
  // Initial bounded use: independently solved known linear flexible members,
  // no contact history or rigid-body mass case override silently applied.
- need(g.segments.every(s=>['PIPE','ELBOW','BEND'].includes(s.type)&&!s.meta?.rigid&&!s.meta?.generatedRigidArm&&!s.meta?.computedArmMass)&&g.nodes.every(n=>!n.meta?.contacts?.length&&!n.meta?.springs),'Named-case profile requires reviewed flexible frame without source contact history or rigid mass override');
+ need(g.segments.every(s=>['PIPE','ELBOW','BEND','REDUCER'].includes(s.type)&&(s.type!=='REDUCER'||s.meta?.taperPressureModel==='LOCAL_CYLINDER_SCREEN')&&!s.meta?.rigid&&!s.meta?.generatedRigidArm&&!s.meta?.computedArmMass)&&g.nodes.every(n=>!n.meta?.contacts?.length&&!n.meta?.springs),'Named-case profile requires reviewed flexible frame without source contact history or rigid mass override');
  const op=raw.OPE2;
  need(op==null||allowed(op,['enabled','nodeOverrides','memberOverrides',...fields])&&typeof op.enabled==='boolean','Invalid OPE2 source profile');
  need(raw.operatingRange==null||typeof raw.operatingRange==='boolean','Invalid source operating range switch');

@@ -39,3 +39,16 @@ export function commitSourceReducer(s,p){
  if(!p||p.base!==s.segments||p.nodes!==s.nodes||p.source!==s.sourceModel||p.revision!==s.modelRevision||p.epoch!==s.interactionEpoch)return null;
  const q=previewSourceReducer(s,p.id);if(!q||!equal(q.review,p.review))return null;const m=s.segments.find(e=>e.id===q.id),tx=multiSpanTransaction(s,[{id:m.id,segments:[{...m,properties:{...m.properties,reviewedReducerOutlet:q.review,componentMechanicsReview:'GEOMETRY_ONLY_UNQUALIFIED'}}]}]);return tx?{...tx,selectedSegmentId:m.id}:null;
 }
+
+// Lossless PTS native editor project already carries the precise outlet
+// annulus and direct port IDs. Project dimensions for geometry/inspection
+// only when the exact upstream and downstream pipe sections agree. The
+// existing source mechanics HOLD is deliberately not removed.
+export function nativePtsReducerOutlet(member,segments=[]){
+ const p=member?.properties??{},a=p.ptsNativeMember,meta=a?.meta;
+ if(!a||!meta||p.type!=='REDUCER'||a.type!=='REDUCER'||p.componentMechanicsReview!=='GEOMETRY_ONLY_UNQUALIFIED'||a.id!==member.id||p.sourceComponentUid!==a.id||a.startAnchorId!==member.startNode||a.endAnchorId!==member.endNode||!equal(section(p),[a.diameter,a.thickness]))return null;
+ const inlet=[a.diameter,a.thickness],out=[meta.outletOdMm,meta.outletWallMm];
+ if(!valid(inlet)||!valid(out)||meta.subtype!=='CONCENTRIC'||out[0]>=inlet[0]||!equal([p.reducerOutlet?.od_mm,p.reducerOutlet?.wall_mm],out)||!equal([p.outletOdMm,p.outletWallMm],out))return {valid:false};
+ const adjacent=(node,expected)=>{const q=segments.filter(s=>s.id!==member.id&&(s.startNode===node||s.endNode===node));return q.length===1&&q[0].properties?.type==='PIPE'&&equal(section(q[0].properties),expected);};
+ return adjacent(member.startNode,inlet)&&adjacent(member.endNode,out)?{valid:true,od_mm:out[0],wall_mm:out[1]}:{valid:false};
+}
