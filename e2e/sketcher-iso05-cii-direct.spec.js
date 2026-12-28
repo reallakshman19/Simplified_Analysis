@@ -14,3 +14,20 @@ test('CII14 blocked review preserves explicit station route and short unknown ri
  await page.getByTestId('sketcher-push-to-3d-simplified').click();await expect(page.getByTestId('3d-calc-model-disposition')).toHaveAttribute('data-model-state','HOLD');await expect(page.getByTestId('3d-calc-import-preview')).toBeVisible();
  expect(await page.evaluate(()=>window.useAppStore.getState().activeReportContext??null)).toBeNull();
 });
+
+test('CII14 UI detects same-station coordinate conflict and focuses source anchors without any repair',async({page})=>{
+ test.setTimeout(120000);await page.setViewportSize({width:1440,height:900});await openApp(page);await openSketcher(page);
+ const command=page.getByRole('button',{name:'Commands',exact:true});if(await command.getAttribute('aria-pressed')!=='true')await command.click();
+ await page.getByTestId('sketcher-source-import').setInputFiles('tests/fixtures/uxml/cii14-station-conflict-control.uxml');
+ await expect(page.getByTestId('sketcher-view-hud')).toContainText('7 nodes / 4 segments',{timeout:30000});
+ await page.getByTestId('sketcher-readiness-toggle').click();
+ await page.getByLabel('Filter readiness rows').fill('CII14_STATION_COORDINATE_CONFLICT');
+ const row=page.getByTestId('sketch-readiness-tray').getByText('CII14_STATION_COORDINATE_CONFLICT',{exact:false});
+ await expect(row).toContainText('0.0100000 mm apart');
+ await page.getByTestId('sketch-readiness-tray').getByRole('button',{name:'Sketcher TopoFix',exact:true}).click();
+ const inventory=page.getByTestId('topofix-inventory');await expect(inventory).toContainText('Station 20');
+ await expect(inventory).toContainText('P1:EP2 / R1:EP1');
+ await inventory.getByRole('button',{name:'Focus',exact:true}).click();
+ await expect(page.getByTestId('sketcher-view-hud')).toContainText('7 nodes / 4 segments');
+ await expect(page.getByTestId('sketcher-model-disposition')).toHaveAttribute('data-model-state','HOLD');
+});
