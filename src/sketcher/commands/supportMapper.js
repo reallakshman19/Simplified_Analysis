@@ -145,13 +145,14 @@ export function buildSupportReview({sourceModel,nodes,segments},upAxis='Z'){
       const basis=declared?(declared.frame==='PIPE'?'pipe':'global'):kind==='REST'?'vertical':['GUIDE','LINESTOP'].includes(kind)?'pipe':null;
       const sourceAttrs=record.raw?.attributes??record.raw?.rawAttributes??{};
       const label=sourceAttrs.SUPPORT_TAG??sourceAttrs['SUPPORT-TAG']??sourceAttrs['SUPPORT-NAME']??record.name??record.id;
+      const frictionConflict=declared?.friction!=null&&declared?.frictionCoefficient!=null&&declared.friction!==declared.frictionCoefficient;
       const row={key,format,recordId:record.id,index:item.index,nodeId:id,live,hosts,label,
         manual:manuallyAssigned(nodes[id]),conflict,kind,hit,matches,upAxis,declared:item.raw,...(shoe?{shoe}:{}),
         basis,direction:glyph?.dir??null,sense:declared?.unilateral===true?'one-way':declared?.unilateral===false?'two-way':null,
-        values:declared?{gap:declared.gap??null,friction:declared.friction??null,stiffness:declared.stiffness??null}:{},
+        values:declared?{gap:declared.gap??null,friction:declared.frictionCoefficient??declared.friction??null,stiffness:declared.stiffness??null}:{},frictionConflict,
         rawFields:declared?{}:Object.fromEntries(Object.entries(sourceAttrs).filter(([k])=>['NODEGAP','NODEFRICTION','NODESTIFF','SUPPORTDIRECTION','ORI'].includes(fieldKey(k)))),
         location:all.length>1?'Multiple owners':!id?'No live attachment':!live?'Off pipe':id};
-      row.binding=JSON.stringify([format,key,id,nodes[id]?.pos,upAxis,hosts,kind,conflict,hit,matches,item.working,row.manual,row.rawFields,...(shoe?[shoe]:[])]);
+      row.binding=JSON.stringify([format,key,id,nodes[id]?.pos,upAxis,hosts,kind,conflict,hit,matches,item.working,row.manual,row.rawFields,...(shoe?[shoe]:[]),...(declared?.frictionCoefficient!=null?[['SOURCE_FRICTION_ALIAS_V2',declared.frictionCoefficient,frictionConflict]]:[])]);
       const saved=mapping?.decisions?.[key];
       row.decision=saved?.binding===row.binding?saved:null;
       row.stale=!!saved&&!row.decision;
@@ -185,10 +186,12 @@ function proposal(row,override){
   }
   if(!row.live)throw Error('Attach this source support to a live pipe before assigning it.');
   if(row.manual)throw Error('This station already has an assigned restraint. Review it in the node properties first.');
+  if(row.frictionConflict)throw Error('Conflicting declared source friction aliases; review original input.');
   if(!override&&row.conflict)throw Error('There are conflicting rules. Select an explicit override or leave this row unmapped.');
   const k=override?.kind??row.kind,sense=override?.sense??row.sense;
   const values=override??row.values;
   const gap_mm=checkedNumber(values.gap,'Gap'),frictionFactor=checkedNumber(values.friction,'Friction'),stiffness=checkedNumber(values.stiffness,'Stiffness');
+  if(row.declared?.frictionCoefficient!=null&&frictionFactor!=null&&frictionFactor>1)throw Error('Declared source friction must be between 0 and 1.');
   const tangent=chosenHost(row.hosts,override?.host);
   let direction=override?null:row.direction;
   const vertical=axisVector(row.upAxis);

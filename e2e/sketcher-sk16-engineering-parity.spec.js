@@ -112,3 +112,12 @@ test('ISO Draw group fill exact line, preserved working zero and source, preview
  expect(after.segments[1].properties.engineeringTableProvenance.temperature_C.basis).toBe('REVIEWED_GROUP_BLANK_FILL');expect(after.profile).toEqual(before.profile);expect(after.nodes).toEqual(before.nodes);expect(after.past).toBe(before.past+1);
  await undo(page);expect((await read(page)).segments).toEqual(before.segments);await info.attach('group-process-review',{body:await page.screenshot(),contentType:'image/png'});
 });
+
+test('identical source restraint groups check full stations, preserve unknown contact fields and one Undo',async({page},info)=>{
+ const t=await boot(page,null);const commands=page.getByRole('button',{name:'Commands',exact:true});if(await commands.getAttribute('aria-pressed')!=='true')await commands.click();
+ await page.getByTestId('sketcher-source-import').setInputFiles('tests/fixtures/uxml/lfea-bm1-drawing.uxml');await expect(page.getByTestId('sketcher-import-summary')).toContainText('Imported 15 UXML pieces',{timeout:60000});await t.getByLabel('Engineering table kind').selectOption('support review');
+ const before=await read(page),select=t.getByLabel('Identical source restraint group');const anchor=await select.locator('option').filter({hasText:'ANCHOR · 2 stations'}).getAttribute('value');await select.selectOption(anchor);
+ await expect(t.getByRole('button',{name:'Check exact group'})).toBeEnabled();await t.getByRole('button',{name:'Check exact group'}).click();await t.getByRole('button',{name:'Preview support review'}).click();await expect(t.getByTestId('engineering-batch-preview').locator('[data-source-record="S10"]')).toHaveCount(1);await expect(t.getByTestId('engineering-batch-preview').locator('[data-source-record="S150"]')).toHaveCount(1);expect((await read(page)).source).toEqual(before.source);
+ await t.getByRole('button',{name:'Apply reviewed supports'}).click();expect(Object.values((await read(page)).source.supportMapping.decisions)).toHaveLength(2);await undo(page);expect((await read(page)).source).toEqual(before.source);
+ const held=await select.locator('option').filter({hasText:'REST · 2 stations · gap unknown/μ 0.3'}).getAttribute('value');await select.selectOption(held);await expect(t.getByTestId('source-restraint-group-basis')).toContainText('unknown is not zero');await expect(t.getByRole('button',{name:'Check exact group'})).toBeDisabled();await info.attach('source-restraint-group-hold',{body:await page.screenshot(),contentType:'image/png'});
+});
