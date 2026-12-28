@@ -28,8 +28,11 @@ The exact normalized source checksum is recorded in manifest.json.
 Cold mechanical-only continuum-beam reference with explicit source boundaries,
 contact and reviewed material/geometry. Thermal, pressure/code checks, modal,
 actual operating-case sequence, and other mechanisms are not qualified.
-The bilinear reference is a single-increment monotonic backbone, not
-unloading/reversal qualification.
+The bilinear reference supports a single-increment monotonic backbone and an
+Auto adaptive cold W branch guard: every accepted stage must remain in the
+original elastic/open branch. Any accepted yielded law refuses the entire
+reference; unloading/reversal after yield is not qualified. The original
+zero-friction W+H reference can also use automatic proportional W+H loading.
 
 Synthetic independent gates cover exact rigid-body modes for straight, skewed
 and tapered beams, ill-conditioned high-precision factorization, large reduced
