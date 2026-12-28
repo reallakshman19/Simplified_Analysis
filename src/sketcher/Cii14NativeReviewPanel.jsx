@@ -1,3 +1,4 @@
+import Cii14WContactReferencePanel from './Cii14WContactReferencePanel.jsx';
 import Cii14ContactLawReviewPanel from './Cii14ContactLawReviewPanel.jsx';
 import Cii14ReducerReviewPanel from './Cii14ReducerReviewPanel.jsx';
 import Cii14RigidSpanRepairPanel from './Cii14RigidSpanRepairPanel.jsx';
@@ -198,6 +199,7 @@ function NativeAuxEvidence({native}){
   <NativeRigidWeightEvidence native={native}/>
   <Cii14ReducerReviewPanel native={native}/>
   <Cii14ContactLawReviewPanel/>
+  <Cii14WContactReferencePanel/>
   <NativeWeightHangerCaseEvidence native={native}/>
   <NativeWeightHangerBenchmark native={native}/>
   {[native.forces,native.displacements,misc,native.allowables].filter(x=>x.status==='HOLD').map((x,i)=><p key={i}>HOLD: {x.message}</p>)}

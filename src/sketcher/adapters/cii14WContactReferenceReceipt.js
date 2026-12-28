@@ -1,0 +1,6 @@
+const hash=async value=>[...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(JSON.stringify(value))))].map(v=>v.toString(16).padStart(2,'0')).join('');
+export async function ciiWContactReferenceReceipt(reference,result){
+ const steps=result.results?.steps??[],last=steps.at(-1),frame=last?.frame?.results,c=frame?.contact;
+ const all=steps.length>0&&steps.every(s=>s.status==='CALCULATED'&&s.frame?.results?.contactConverged===true)&&result.status==='CALCULATED'&&result.results?.lastConvergedStep==='SUS_W_ONLY';
+ return {schema:'cii14-w-contact-result/v1',sourceSha256:reference.sourceSha256,inputSha256:reference.inputSha256,engine:reference.engine,resultSha256:await hash(result),status:all?'GRAVITY_CONTACT_REFERENCE_CALCULATED':'GRAVITY_CONTACT_REFERENCE_NOT_CONVERGED',solverStatus:result.status,engineeringQualified:false,sourceRelease:'BLOCKED',lastConvergedStep:result.results?.lastConvergedStep??null,attempts:result.results?.attempts??[],terminalContactConverged:c?.converged??false,terminalIterations:c?.iterations??null,terminalMechanicalFactor:frame?.caseMechanicalFactor??null,terminalFreeResidualDiagnostic:frame?.freeResidualMax??null,terminalWarnings:(last?.warnings??last?.frame?.warnings??[]).slice(0,12)};
+}
