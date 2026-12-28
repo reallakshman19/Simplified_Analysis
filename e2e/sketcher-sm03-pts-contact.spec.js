@@ -47,6 +47,9 @@ test('SM03 actual separate contact diagnostic, reviewed face signs and native HO
  await expect(page.getByTestId('3d-calc-model-disposition')).toHaveAttribute('data-model-state','HOLD');
  expect(await page.evaluate(()=>window.useAppStore.getState().activeReportContext??null)).toBeNull();
  await info.attach('sm03-contact-diagnostic',{body:await page.screenshot(),contentType:'image/png'});
+ const rack=d.getByTestId('pts-industrial-rack-reference');await rack.locator('summary').click();await rack.getByRole('button',{name:'Run fixed rack comparison'}).click();
+ const rackResult=rack.getByTestId('pts-industrial-rack-result');await expect(rackResult).toContainText('MIGRATED_SOURCE_REFERENCE_VERIFIED',{timeout:60000});await expect(rackResult).toContainText('237 source comparisons');await expect(rackResult).toContainText('Native direct: PARTIAL · last SUS · HOLD_INCOMPLETE_NATIVE_HISTORY');await expect(rackResult).toContainText('Native explicit accepted-stage replay: PARTIAL · last SUS · HOLD_INCOMPLETE_NATIVE_HISTORY');await expect(page.getByTestId('3d-calc-model-disposition')).toHaveAttribute('data-model-state','HOLD');
+
  await page.getByRole('button',{name:'Close contact diagnostic'}).click();
  await page.getByTestId('3d-simplified-run').click();await expect(page.getByTestId('3d-calc-model-disposition')).toHaveAttribute('data-model-state','HOLD');
 });
