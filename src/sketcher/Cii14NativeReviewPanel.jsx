@@ -4,6 +4,7 @@ import {verifyCii14NativeReview,matchNativeCiiReviewRow} from '../core/geometry/
 import {liveCii14IssueWitness} from '../core/geometry/adapters/cii14SourceIssues.js';
 import {previewCii14HangerDesign,commitCii14HangerDesign} from './adapters/cii14HangerDesignReview.js';
 import {nativeClosureCandidate,nativeCnodeWitness,previewCii14Cnode,commitCii14Cnode} from './adapters/cii14NativeTopologyReview.js';
+import {nativeRigidWitness,previewCii14RigidWeights,commitCii14RigidWeights} from './adapters/cii14RigidWeightReview.js';
 const fmt=v=>v==null?'Missing':String(v);
 const eng=v=>v==null?'Missing':String(Number(v.toPrecision(12)));
 export function useCii14NativeReview(rawText){
@@ -109,6 +110,28 @@ function NativeMemberInputEvidence({native}){
  <p>Source data only. No guessed material grade, propagation, operating vector combination or solver transfer.</p></div>}
  </details>;
 }
+function NativeRigidWeightEvidence({native}){
+ const data=native.rigids,source=useSketchStore(s=>s.sourceModel),nodes=useSketchStore(s=>s.nodes),segments=useSketchStore(s=>s.segments),mode=useSketchStore(s=>s.interactionMode),revision=useSketchStore(s=>s.modelRevision);
+ const [element,setElement]=useState(''),[confirmed,setConfirmed]=useState(false),[preview,setPreview]=useState(null),[busy,setBusy]=useState(false),[status,setStatus]=useState('');
+ useEffect(()=>{setElement('');setConfirmed(false);setPreview(null);setStatus('');},[source?.rawText]);
+ if(data?.status!=='NATIVE_FIELDS_REVIEWED')return <p>Native rigid record review unavailable: {data?.message}</p>;
+ if(!data.rows.length)return null;
+ const rows=data.rows.map(r=>({...r,witness:nativeRigidWitness(native,source,nodes,segments,r)})),r=rows.find(x=>String(x.element)===element),matched=rows.filter(x=>x.witness.ok).length,receipt=source?.cii14GeometryReview?.rigidWeightReview,current=preview?.baseSource===source&&preview?.revision===revision&&preview?.baseNodes===nodes&&preview?.baseSegments===segments;
+ const total=rows.reduce((a,x)=>a+x.weightN,0);
+ async function prepare(){setBusy(true);setPreview(null);const p=await previewCii14RigidWeights(useSketchStore.getState(),confirmed);setBusy(false);if(p.ok){setPreview(p);setStatus('Preview only; no solver transfer.');}else setStatus(p.reason);}
+ function apply(){const s=useSketchStore.getState(),tx=commitCii14RigidWeights(s,preview);if(tx){useSketchStore.setState(tx);setStatus('Dry body weight review recorded.');}else setStatus('Stale review: no change.');setPreview(null);}
+ function focus(){if(!r?.witness.ok)return;const s=useSketchStore.getState();s.setSelectedItems({nodes:[],segments:[r.witness.memberId]});}
+ return <details data-testid="cii14-native-rigid-weights" className="border border-slate-700 p-1"><summary>Native rigid body weights</summary>
+ <p>{matched}/{rows.length} native rigid owners match the working model · native dry body weight {eng(total)} N · {eng(total/9.80665)} kg (g = 9.80665 m/s²).</p>
+ <p>Exact original N values, not rounded converter weights. Body weight excludes pipe fluid and insulation. Zero body weight remains explicit zero; no stiffness, COG, fluid or insulation law assigned.</p>
+ <select aria-label="Native rigid owner" className="ws-input w-full" value={element} onChange={e=>setElement(e.target.value)}><option value="">Select rigid owner</option>{rows.map(x=><option key={x.element} value={String(x.element)}>E{x.element}: {x.from} → {x.to} · {x.weightN} N {x.witness.ok?'':'· HOLD'}</option>)}</select>
+ {r&&<div data-testid="cii14-native-rigid-detail"><p>E{r.element} · native rigid record {r.record} · line {r.sourceLine} · raw type {r.typeCode} · native dry body weight {r.weightN} N · mass {eng(r.dryBodyMassKg)} kg.</p>{r.witness.ok?<><p>Converter label {r.witness.converterTypeName??'not declared'} · rounded weight {r.witness.converterWeightN} N · working {r.witness.workingType}.</p><button className="ws-btn ws-btn-sm" onClick={focus}>Focus original rigid owner</button></>:<p>HOLD: {r.witness.reason}</p>}</div>}
+ <label><input type="checkbox" checked={confirmed} onChange={e=>{setConfirmed(e.target.checked);setPreview(null);}}/> Confirm native dry body weight basis only</label>
+ <button className="ws-btn ws-btn-sm" disabled={busy||!confirmed||!!receipt||mode!=='edit'} onClick={prepare}>Preview native rigid weight group</button>
+ {current&&<div data-testid="cii14-native-rigid-preview"><p>{preview.receipt.rows.length} matched owners · exact dry body weight {eng(preview.receipt.totalWeightN)} N · no model or solver change.</p><button className="ws-btn ws-btn-primary" onClick={apply}>Accept native rigid weight evidence</button><button className="ws-btn" onClick={()=>setPreview(null)}>Cancel rigid weight preview</button></div>}
+ {receipt&&<p data-testid="cii14-native-rigid-receipt">{receipt.rows.length} reviewed rigid weights · {eng(receipt.totalWeightN)} N dry body weight only; mechanical solve remains HOLD.</p>}{status&&<p role="status">{status}</p>}
+ </details>;
+}
 function NativeAuxEvidence({native}){
  const [category,setCategory]=useState('BILINEAR'),[pick,setPick]=useState('');
  const b=native.rows.filter(r=>r.bilinear),misc=native.misc,groups=category==='BILINEAR'?b:category==='TRANSLATION'?native.rows.filter(r=>r.translation):category==='FORCE'?native.forces.rows:category==='DISPLACEMENT'?native.displacements.rows:[],row=groups.find(x=>x.id===pick);
@@ -123,6 +146,7 @@ function NativeAuxEvidence({native}){
   <NativeHangerDesignInput native={native}/>
   <NativeTopologyEvidence native={native}/>
   <NativeMemberInputEvidence native={native}/>
+  <NativeRigidWeightEvidence native={native}/>
   {[native.forces,native.displacements,misc,native.allowables].filter(x=>x.status==='HOLD').map((x,i)=><p key={i}>HOLD: {x.message}</p>)}
   <label>Native auxiliary kind <select className="ws-input w-full" aria-label="Native auxiliary kind" value={category} onChange={e=>{setCategory(e.target.value);setPick('');}}><option value="BILINEAR">Bilinear restraint</option><option value="TRANSLATION">Translational restraint</option><option value="FORCE">Force / moment</option><option value="DISPLACEMENT">Displacement</option></select></label>
   <select className="ws-input w-full" aria-label="Native auxiliary record" value={pick} onChange={e=>setPick(e.target.value)}><option value="">Select native record</option>{groups.map(x=><option key={x.id} value={x.id}>Station {x.node} · {x.bilinear?.typeName??x.translation?.typeName??category} · native line {x.line}</option>)}</select>
