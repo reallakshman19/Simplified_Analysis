@@ -170,3 +170,21 @@ test('source OPE2 group blank-fill variant: actual pinned original bulk operatio
  assert.equal(signed,510);assert.equal(range,117);assert.equal(mass,60);assert.equal(JSON.stringify(useAnalysisStore.getState().archivedSourceSketch.document),before);assert.equal(useAnalysisStore.getState().overallResult,null);assert.ok(authoredMechanicsHolds(useAnalysisStore.getState()).length);
  for(const v of [{key:'missing',values:{temperature_C:160}},{key:oracle.group,values:{fluidDensity_kg_m3:900}},{key:oracle.group,values:{pressure_barg:-1}},{key:oracle.group,values:{massKg:10}}])assert.equal(preparePtsNativeProjectCases(s,{...base,ope2Group:v}).status,'NOT_QUALIFIED');
 });
+import {reviewedNativeTaperClearance} from '../src/3d-analysis/run/ptsNativeTaperClearance.js';
+test('original actual AUTO taper/parallel pipe case: native true 1x straight-envelope clearance and exact achieved motions across 5 cases',async()=>{
+ const dir='tests/fixtures/uxml/pts-taper-clearance/',raw=fs.readFileSync(dir+'source-project.uxml','utf8'),oracle=JSON.parse(fs.readFileSync(dir+'source-oracle.json','utf8')),s=await setup(raw),opts={confirmed:true,reviewedFlexibleSource:true,taperClearanceMm:oracle.requiredMm};
+ const p=preparePtsNativeProjectCases(s,opts);assert.equal(p.status,'READY',p.message);assert.equal(p.nodeCount,8);assert.equal(p.memberCount,7);assert.equal(p.taperClearanceMm,75);
+ const r=await runPtsNativeProjectCases({readState:useAnalysisStore.getState,options:opts,workerFactory:worker});assert.equal(r.status,'CALCULATED_REVIEWED_TAPER_FRAME_PARTIAL',r.message);assert.equal(r.receipt.sourceSha256,oracle.nativeSha256);assert.match(r.receipt.taperClearanceReviewSha256,/^[0-9a-f]{64}$/);assert.equal(r.engineeringQualified,false);
+ let motion=0,distances=0;
+ for(const c of r.result.cases){const o=oracle.cases[c.id],q=c.taperClearance;assert.equal(q.status,'PARTIAL_STRAIGHT_TAPER_CLEARANCE_SCREEN');assert.equal(q.deformed.checked,5);assert.equal(q.drawn.checked,5);assert.equal(q.total,7);assert.equal(q.excluded.length,2);assert.equal(q.engineeringQualified,false);assert.deepEqual(q.deformed.insulationAssumed,[]);near(c.knownMassKg,o.knownMassKg,1e-7);
+  for(const [id,v] of Object.entries(o.nodes))v.forEach((x,i)=>{near(c.nodes[id].displacement[i],x,i<3?1e-7:1e-8);motion++;});
+  assert.deepEqual(q.rows.map(x=>x.ids),o.rows.map(x=>x.ids));
+  for(const a of q.rows){const b=o.rows.find(v=>v.ids.join(',')===a.ids.join(','));assert.ok(b);assert.equal(a.severity,b.severity);assert.equal(a.change,b.change);for(const k of ['drawnMm','caseMm']){near(a[k],b[k],1e-8);distances++;}}
+  const taper=q.rows.find(x=>x.ids.join(',')==='S2,S6');assert.ok(taper);assert.equal(q.witnesses.find(x=>x.id==='S2').caseInsulationMm,['OPE2','SUS2'].includes(c.id)?25:20);near(taper.drawnMm,300-(219.1+168.3)/2-40,1e-9);assert.ok(taper.caseMm<75);
+ }
+ assert.equal(motion,240);assert.equal(distances,40);assert.equal(useAnalysisStore.getState().overallResult,null);assert.ok(authoredMechanicsHolds(useAnalysisStore.getState()).length);
+ const actual=await runNativeGuideWorker(p.request),f=actual.run.results.cases.OPE1.frame,c=p.request.cases.find(c=>c.id==='OPE1');assert.equal(reviewedNativeTaperClearance(p.request.geometry,f,c,75).deformed.checked,5);
+ for(const mutate of [f=>{f.results.elementResults.S2.recoverySection.taper.end.od+=1;},f=>{f.results.nodeResults.N2.pointMm[0]+=1;},f=>{f.results.nodeResults.N3.displacement[3]=.1;},f=>{f.results.contactConverged=false;},f=>{delete f.results.elementResults.S2;}]){const bad=structuredClone(f);mutate(bad);assert.throws(()=>reviewedNativeTaperClearance(p.request.geometry,bad,c,75),/Native taper clearance/);}
+ for(const v of [-1,NaN])assert.equal(preparePtsNativeProjectCases(s,{...opts,taperClearanceMm:v}).status,'NOT_QUALIFIED');
+ const changed={...s,analysisRevision:s.analysisRevision+1};let current=s;const stale=await runPtsNativeProjectCases({readState:()=>current,options:opts,run:async req=>{const rr=await runNativeGuideWorker(req);current=changed;return rr;}});assert.equal(stale.status,'STALE');assert.equal(stale.result,null);
+});
