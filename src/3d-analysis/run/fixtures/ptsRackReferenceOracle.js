@@ -1,4 +1,4 @@
-{
+export default {
   "pin": "622edddc88d560f0228f4f19c3757c55ec352f67",
   "sourceScript": "scripts/iso3d-rack.mjs",
   "sourceGate": "gates/ui-iso3d-rack-friction.gate.test.js",
@@ -1702,4 +1702,4 @@
       ]
     }
   }
-}
+};

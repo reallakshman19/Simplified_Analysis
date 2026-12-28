@@ -1,5 +1,6 @@
 import test from 'node:test';import assert from 'node:assert/strict';import {Worker} from 'node:worker_threads';import fs from 'node:fs';import {runIndustrialRackReference} from '../src/3d-analysis/run/ptsIndustrialRackHost.js';import {rackReferenceRequest} from '../src/3d-analysis/run/ptsIndustrialRackReference.js';import {localSolidInputHash} from '../src/3d-analysis/run/ptsNativeLocalSolidReview.js';
-const oracle=JSON.parse(fs.readFileSync('src/3d-analysis/run/fixtures/ptsRackReferenceOracle.json','utf8')),worker=()=>{const w=new Worker(new URL('./fixtures/pts-iso3d/workerHarness.mjs',import.meta.url),{type:'module'}),p={postMessage:x=>w.postMessage(x),terminate:()=>w.terminate()};w.on('message',data=>p.onmessage?.({data}));w.on('error',e=>p.onerror?.(e));return p;};
+import oracle from '../src/3d-analysis/run/fixtures/ptsRackReferenceOracle.js';
+const worker=()=>{const w=new Worker(new URL('./fixtures/pts-iso3d/workerHarness.mjs',import.meta.url),{type:'module'}),p={postMessage:x=>w.postMessage(x),terminate:()=>w.terminate()};w.on('message',data=>p.onmessage?.({data}));w.on('error',e=>p.onerror?.(e));return p;};
 test('exact N48/N96 original source compiler request hashes and actual migrated worker, independent native and explicit stage replay',async()=>{
  const results={};
  for(const count of [48,96])for(const start of ['warm','cold']){

@@ -8,7 +8,7 @@ const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
 export async function runIndustrialRackReference({count,start,signal,workerFactory,run=runInWorker}){
  try{
   const opts={count,start},request=rackReferenceRequest(count,start),hash=await localSolidInputHash(request);
-  const oracle=(await import('./fixtures/ptsRackReferenceOracle.json',{with:{type:'json'}})).default,expected=oracle.results[count+'-'+start];
+  const oracle=(await import('./fixtures/ptsRackReferenceOracle.js')).default,expected=oracle.results[count+'-'+start];
   if(oracle.pin!==PTS_ISO_UPSTREAM.commit||hash!==expected?.inputSha256)throw Error('Original rack fixture digest mismatch');
   const result=await run('pts-industrial-rack-reference',opts,{signal,workerFactory});
   if(signal?.aborted)return hold('CANCELLED','Cancelled.');
