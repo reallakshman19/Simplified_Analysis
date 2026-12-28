@@ -1,3 +1,3 @@
 import {createIso3dEngine} from '../../vendors/pts-iso3d/src/iso3d/solvers/isoSolverRegistry.js';
 import {runBilinearWReference} from '../adapters/cii14BilinearWReferenceRun.js';
-self.onmessage=async e=>{try{self.postMessage({ok:true,receipt:await runBilinearWReference(e.data,createIso3dEngine())});}catch(error){self.postMessage({ok:false,message:String(error.message??error)});}};
+self.onmessage=async e=>{try{const ref=e.data,engine=ref.solverVariant==='precision-cold-reference-v2'&&ref.precisionManifestSha256==='4412269e10726ec55df94f0494ea290953073ba273f09cb8c5628841411144f1'?(await import('../../core/ptsIso3d/precision-solvers/precisionReferenceEngine.js')).createPrecisionReferenceEngine():!ref.solverVariant?createIso3dEngine():null;if(!engine)throw Error('Unknown optional reference solver.');self.postMessage({ok:true,receipt:await runBilinearWReference(ref,engine)});}catch(error){self.postMessage({ok:false,message:String(error.message??error)});}};

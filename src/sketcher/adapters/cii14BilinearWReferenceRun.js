@@ -1,3 +1,4 @@
+import {verifyDimensionedWrench} from '../../vendors/pts-iso3d/src/iso3d/solvers/engine/frame/wrenchAudit.js';
 const dot=(a,b)=>a.reduce((sum,x,i)=>sum+x*b[i],0),scale=(a,k)=>a.map(v=>v*k),norm=v=>Math.hypot(...v);
 const finite=Number.isFinite,near=(a,b,t=1e-7)=>finite(a)&&Math.abs(a-b)<=t*Math.max(1,Math.abs(b));
 const allowed=['DOUBLE_ACTING','POSITIVE_FREE','NEGATIVE_FREE'];
@@ -56,7 +57,13 @@ const sha=async x=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256
 export async function runBilinearWReference(ref,engine){
  if(ref?.schema!=='cii14-W-monotonic-source-reference/v1'||ref.scope!=='ACTUAL_SOURCE_W_BILINEAR_MONOTONIC_REFERENCE'||ref.engineeringQualified!==false||ref.sourceRelease!=='BLOCKED'||await sha(ref.input)!==ref.inputSha256)throw Error('Exact source-bound canonical reference required.');
  const trials=[];
- const solveTrial=async q=>{const r=engine.runSolver(q.methodId,q.input),x=r.results??{};trials.push({inputSha256:await sha(q.input),rawResultSha256:await sha(r),solverStatus:r.status,contactConverged:x.contactConverged??null,freeResidualMax:x.freeResidualMax??null,strictResidualBound:Number.isFinite(r.loadScale)?1e-6*Math.max(1,r.loadScale):null,globalEquilibrium:x.globalEquilibrium??null});return {status:r.status,result:r,receipt:{inputSha256:trials.at(-1).inputSha256}};};
- const result=await runMonotonicBilinearCase(ref.input,{solveTrial}),receipt={schema:'cii14-W-monotonic-result/v1',inputSha256:ref.inputSha256,sourceSha256:ref.sourceSha256,status:result.status==='CALCULATED'?'REFERENCE_CALCULATED':'REFERENCE_REJECTED',reason:result.message??null,contactLawCount:ref.input.laws.length,trials,accepted:result.status==='CALCULATED'?{lawChecks:result.lawChecks,rawResultSha256:await sha(result.result)}:null,engineeringQualified:false,sourceRelease:'BLOCKED'};
+ const solveTrial=async q=>{const r=engine.runSolver(q.methodId,q.input),x=r.results??{};trials.push({inputSha256:await sha(q.input),rawResultSha256:await sha(r),solverStatus:r.status,contactConverged:x.contactConverged??null,freeResidualMax:x.freeResidualMax??null,strictResidualBound:Number.isFinite(r.loadScale)?1e-6*Math.max(1,r.loadScale):null,globalEquilibrium:x.globalEquilibrium??null,...(ref.solverVariant?{dimensionedWrench:verifyDimensionedWrench(x.equilibriumWrench)}:{})});return {status:r.status,result:r,receipt:{inputSha256:trials.at(-1).inputSha256}};};
+ const result=await runMonotonicBilinearCase(ref.input,{solveTrial}),wrenchAccepted=!ref.solverVariant||trials.at(-1)?.dimensionedWrench?.passed===true,accepted=result.status==='CALCULATED'&&wrenchAccepted,receipt={schema:'cii14-W-monotonic-result/v1',inputSha256:ref.inputSha256,sourceSha256:ref.sourceSha256,...(ref.solverVariant?{solverVariant:ref.solverVariant,precisionManifestSha256:ref.precisionManifestSha256}:{}),status:accepted?'REFERENCE_CALCULATED':'REFERENCE_REJECTED',reason:result.message??(!wrenchAccepted?'Dimensioned force/moment equilibrium check failed; physical output withheld.':null),contactLawCount:ref.input.laws.length,trials,accepted:accepted?{lawChecks:result.lawChecks,rawResultSha256:await sha(result.result)}:null,engineeringQualified:false,sourceRelease:'BLOCKED'};
  return {...receipt,resultSha256:await sha(receipt)};
+}
+
+export async function withPrecisionBilinearReference(ref){
+ if(ref?.schema!=='cii14-W-monotonic-source-reference/v1'||ref.solverVariant||await sha(ref.input)!==ref.inputSha256)throw Error('Unchanged baseline diagnostic reference required.');
+ const input={...ref.input,settings:{...ref.input.settings,contactRecovery:true,contactMaxIterations:320}};
+ return {...ref,input,inputSha256:await sha(input),solverVariant:'precision-cold-reference-v2',precisionManifestSha256:'4412269e10726ec55df94f0494ea290953073ba273f09cb8c5628841411144f1'};
 }
