@@ -1,3 +1,4 @@
+import Cii14AnchorGroupReviewPanel from './Cii14AnchorGroupReviewPanel.jsx';
 import Cii14MicroSpanReviewPanel from './Cii14MicroSpanReviewPanel.jsx';
 import Cii14WContactReferencePanel from './Cii14WContactReferencePanel.jsx';
 import Cii14ContactLawReviewPanel from './Cii14ContactLawReviewPanel.jsx';
@@ -201,6 +202,7 @@ function NativeAuxEvidence({native}){
   <NativeRigidWeightEvidence native={native}/>
   <Cii14ReducerReviewPanel native={native}/>
   <Cii14ContactLawReviewPanel/>
+  <Cii14AnchorGroupReviewPanel/>
   <Cii14WContactReferencePanel/>
   <NativeWeightHangerCaseEvidence native={native}/>
   <NativeWeightHangerBenchmark native={native}/>
