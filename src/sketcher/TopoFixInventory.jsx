@@ -1,3 +1,4 @@
+import {recordUiRepair} from './adapters/recordUiRepair.js';
 import React,{useMemo,useState,useEffect} from 'react';
 import {useSketchStore} from './SketcherStore.js';
 import {topologyColors,pairWitness,topologyRepairWitness} from './topology/topofixView.js';
@@ -32,7 +33,7 @@ function ConnectionReview({tolerance,onFocus,onGhost}){
  const scan=()=>{setSelected([]);clear();setPage(0);setMessage('');const s=useSketchStore.getState();s.autoConnectPipes(tolerance.trim()?Number(tolerance):NaN);setOwned(useSketchStore.getState().repairPreview);};
  const rows=current?[...plan.pairs.map(p=>({...p,eligible:true})),...plan.rejected].filter(p=>[p.id,p.keep,p.drop,p.reason].join(' ').toLowerCase().includes(query.toLowerCase())):[],pages=Math.max(1,Math.ceil(rows.length/15)),shown=Math.min(page,pages-1);
  const preview=()=>{const draft=topologyRepairWitness(useSketchStore.getState(),plan,selected);if(!draft.ok){setMessage(draft.reason);clear();return;}setWitness(draft);setMessage('Preview only; no geometry changed.');onGhost?.(draft);if(draft.rows[0])onFocus(draft.rows[0].ids);};
- const apply=()=>{if(!current||!witness||JSON.stringify(witness.selected)!==JSON.stringify(selected))return;const ok=useSketchStore.getState().applyRepairPreview(selected);clear();setSelected([]);setOwned(null);setMessage(ok?'Applied selected connection(s). Recheck inventory or Undo edit.':'Repair refused; no changes applied.');};
+ const apply=()=>{if(!current||!witness||JSON.stringify(witness.selected)!==JSON.stringify(selected))return;const before=useSketchStore.getState(),ok=before.applyRepairPreview(selected);if(ok)recordUiRepair(before,'TopoFix selected connections',witness.rows);clear();setSelected([]);setOwned(null);setMessage(ok?'Applied selected connection(s). Recheck inventory or Undo edit.':'Repair refused; no changes applied.');};
  return <section data-testid="topofix-connection-review" className="border border-slate-600 p-1 space-y-1">
  <p>Authored free ends only. Scan and choose pairs; no repair until Apply selected.</p>
  <button className="ws-btn ws-btn-sm" disabled={mode!=='edit'} onClick={scan}>Scan eligible pairs</button>

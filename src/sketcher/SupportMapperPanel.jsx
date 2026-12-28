@@ -1,3 +1,4 @@
+import {recordUiRepair} from './adapters/recordUiRepair.js';
 import React,{useMemo,useState,useEffect} from 'react';
 import {useAppStore} from '../store/appStore.js';
 import {useSketchStore} from './SketcherStore';
@@ -49,12 +50,14 @@ export function SupportMapperPanel({onClose,onLocate,issueTarget}){
   const decide=(action,values)=>{
     try{
       const binding=current.binding,key=current.key;
+      const before=useSketchStore.getState();let reviewedDecision=null;
       record((mapping,live)=>{
         const row=buildSupportReview(live,up).find(r=>r.key===key);
         if(!row||row.binding!==binding)throw Error('The source or geometry changed. Select this row again.');
-        const decision=createSupportDecision(row,action,values);
+        const decision=createSupportDecision(row,action,values);reviewedDecision=decision;
         return {...mapping,decisions:{...mapping.decisions,[key]:decision}};
       });
+      if(reviewedDecision)recordUiRepair(before,'Source support review',[{sourceRecordId:current.recordId,rowIndex:current.index,action,decision:reviewedDecision}]);
       setNotice(action==='leave'?'Left unmapped. No new solver restraint is assigned.':'Decision saved. Push to 3D Calc to transfer supported assignments.');
       setDraft(null);
     }catch(e){setNotice(e.message);}

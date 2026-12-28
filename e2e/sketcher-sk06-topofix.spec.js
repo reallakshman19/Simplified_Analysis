@@ -30,4 +30,9 @@ test('EF03 user selects, previews, cancels, applies and undoes a connection from
  await review.getByRole('button',{name:'Preview selected connections'}).click();await review.getByRole('button',{name:'Apply selected connections'}).click();
  await expect(panel).toContainText('1 groups · 2 ends');await expect(page.getByTestId('sketcher-view-hud')).toContainText('3 nodes / 2 segments');
  await page.getByRole('button',{name:'Undo edit',exact:true}).click();await expect(panel).toContainText('2 groups · 4 ends');await expect(page.getByTestId('sketcher-view-hud')).toContainText('4 nodes / 2 segments');
+ if(await page.getByTestId('sketcher-readiness-toggle').getAttribute('aria-pressed')!=='true')await page.getByTestId('sketcher-readiness-toggle').click();
+ await page.getByTestId('sketch-readiness-tray').getByRole('button',{name:'Repair history',exact:true}).click();
+ const history=page.getByTestId('ui-repair-history');await expect(history).toContainText('APPLY · TopoFix selected connections');await expect(history).toContainText('UNDO · Model history');
+ await history.getByRole('button',{name:'Record current recheck'}).click();await expect(history).toContainText('RECHECK · Error Check');
+ const download=page.waitForEvent('download');await history.getByRole('button',{name:'Export repair evidence'}).click();expect((await download).suggestedFilename()).toBe('sketcher-repair-evidence.json');
 });
