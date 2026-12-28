@@ -43,6 +43,16 @@ function NativeHangerDesignInput({native}){
  {r&&<div data-testid="cii14-hanger-design-preview"><p>{r.jobName} · station {r.station} · constant-effort design · hot load {r.hotLoadN} N · motion {r.verticalMovementMm} mm</p><p>Proposed H load {r.proposedHForceN.join(' / ')} N, {r.upAxis}-up; no added spring stiffness.</p><p>Report version {r.reportVersion}; analysis version {r.analysisVersion??'not reported'}. Original neutral design request preserved. No solve release.</p><button className="ws-btn ws-btn-primary" onClick={save}>Accept design report evidence</button><button className="ws-btn" onClick={()=>{setPreview(null);setMessage('Preview cancelled.');}}>Cancel design preview</button></div>}
  {message&&<p role="status">{message}</p>}</details>;
 }
+function BilinearReferenceWitness({row}){
+ const [result,setResult]=useState(null),[busy,setBusy]=useState(false),generation=useRef(0);
+ useEffect(()=>{generation.current++;setResult(null);setBusy(false);return()=>{generation.current++;};},[row]);
+ async function run(){const g=++generation.current;setBusy(true);setResult(null);const {runMonotonicBilinearReference}=await import('../core/ptsIso3d/ptsBilinearReference.js');const r=await runMonotonicBilinearReference(row.bilinear);if(g===generation.current){setResult(r);setBusy(false);}}
+ return <div data-testid="cii14-bilinear-reference" className="border border-slate-700 p-1">
+ <p>Independent axial reference only, using this exact native K1/K2/Fy and direction. Does not calculate the imported pipe system or establish reversal/friction history.</p>
+ <button className="ws-btn ws-btn-sm" disabled={busy||row.bilinear.status!=='DECLARED_LAW_REVIEW_ONLY'} onClick={run}>{busy?'Running…':'Run independent bilinear reference'}</button>
+ {result&&<div data-testid="cii14-bilinear-reference-result"><p>{result.status}</p>{result.message&&<p>{result.message}</p>}{result.rows.map((x,i)=><p key={i}>{x.branch} · q {eng(x.actualQ)} mm · source law {eng(x.expectedReactionN)} N · solver {eng(x.actualReactionN)} N · {x.iterations} trials</p>)}<p>Current source model remains HOLD.</p></div>}
+ </div>;
+}
 function NativeAuxEvidence({native}){
  const [category,setCategory]=useState('BILINEAR'),[pick,setPick]=useState('');
  const b=native.rows.filter(r=>r.bilinear),misc=native.misc,groups=category==='BILINEAR'?b:category==='TRANSLATION'?native.rows.filter(r=>r.translation):category==='FORCE'?native.forces.rows:category==='DISPLACEMENT'?native.displacements.rows:[],row=groups.find(x=>x.id===pick);
@@ -58,7 +68,7 @@ function NativeAuxEvidence({native}){
   {[native.forces,native.displacements,misc,native.allowables].filter(x=>x.status==='HOLD').map((x,i)=><p key={i}>HOLD: {x.message}</p>)}
   <label>Native auxiliary kind <select className="ws-input w-full" aria-label="Native auxiliary kind" value={category} onChange={e=>{setCategory(e.target.value);setPick('');}}><option value="BILINEAR">Bilinear restraint</option><option value="TRANSLATION">Translational restraint</option><option value="FORCE">Force / moment</option><option value="DISPLACEMENT">Displacement</option></select></label>
   <select className="ws-input w-full" aria-label="Native auxiliary record" value={pick} onChange={e=>setPick(e.target.value)}><option value="">Select native record</option>{groups.map(x=><option key={x.id} value={x.id}>Station {x.node} · {x.bilinear?.typeName??x.translation?.typeName??category} · native line {x.line}</option>)}</select>
-  {['BILINEAR','TRANSLATION'].includes(category)&&selected&&<NativeSlot row={row}/>}
+  {['BILINEAR','TRANSLATION'].includes(category)&&selected&&<NativeSlot row={row}/>} {category==='BILINEAR'&&selected&&<BilinearReferenceWitness row={row}/>}
   {!['BILINEAR','TRANSLATION'].includes(category)&&selected&&<div data-testid="cii14-native-vector"><p>Station {row.node} · native line {row.line} · source component order {row.componentOrder}.</p>{row.vectors.map(v=><p key={v.index}>{category==='FORCE'?'F':'D'}{v.index}: {v.values.map(x=>x===null?'FREE':String(x)).join(' / ')} {category==='FORCE'?'(N, Nmm)':'(mm, deg)'}</p>)}<p>Read-only native vector ordinals. Missing displacement values denote free DOFs, not zero.</p></div>}
  </section>;
 }
