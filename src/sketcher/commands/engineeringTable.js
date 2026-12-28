@@ -36,7 +36,7 @@ const memberSummary=m=>({id:m.id,kind:'member',line:line(m),type:m.properties?.t
 function memberDetail(s,{member:m,...summary}){
  const p=m.properties??{},a=analysisProperties(p);
  const value=k=>read(p,k,a),section=memberSection(p),owned=sourceOwned(m);
- return {...summary,length:physicalMemberLength(m,s.nodes),sourceOwned:owned,fields:Object.fromEntries(ENGINEERING_FIELDS.map(k=>[k,value(k)])),sourceProcess:fileProcessValues(m),effective:effectiveProcess(m,s.sketchCaseProfile),section,engineering:memberEngineeringEvidence(p,a,section,owned,m.sourceComponentUid)};
+ return {...summary,length:physicalMemberLength(m,s.nodes),sourceOwned:owned,fields:Object.fromEntries(ENGINEERING_FIELDS.map(k=>[k,value(k)])),sourceProcess:fileProcessValues(m),processPaintReview:p.processPaintReview??null,effective:effectiveProcess(m,s.sketchCaseProfile),section,engineering:memberEngineeringEvidence(p,a,section,owned,m.sourceComponentUid)};
 }
 function engineeringSummaries(s,kind){
  if(kind==='cases/settings')return [];
