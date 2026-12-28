@@ -1,4 +1,5 @@
 import {cii14FittingRows} from './cii14FittingReview.js';
+import {liveCii14IssueWitness} from '../../core/geometry/adapters/cii14SourceIssues.js';
 import {reviewedWaterEvidence} from '../diagnostics/reviewedWaterAssignment.js';
 import {reviewedWallEvidence} from '../commands/reviewedWall.js';
 import {sourceCustodyAuthority} from '../commands/sourceCustodyAuthority.js';
@@ -101,7 +102,14 @@ export function buildSketchAnalysisInput(state,scope='FULL_MODEL',{verticalAxis=
   if(scope!=='FULL_MODEL'&&!nodeId&&!segmentId)continue;
   geometry.diagnostics.push({severity:'warn',code:'CII14_FITTING_REVIEW_REQUIRED',message:row.type+' '+row.recordId+': '+(row.receipt?'reviewed geometry changed; re-open original source.':'original point fitting requires explicit geometry review.'),data:{...(nodeId?{nodeId}:segmentId?{segmentId}:{}),sourceRecordId:row.recordId}});
  }
- const sourceDiagnostics=geometry.diagnostics.filter(d=>['CII14_SUPPORT_REVIEW_REQUIRED','CII14_FITTING_REVIEW_REQUIRED','CII14_STATION_COORDINATE_CONFLICT','ANALYSIS_SOURCE_REFERENCE_UNRESOLVED','ANALYSIS_SOURCE_SUPPORT_CUSTODY','ANALYSIS_AUTHORED_FITTING_REVIEW','ANALYSIS_AUTHORED_SUPPORT_HOLD','ANALYSIS_NEUTRAL_EXCHANGE_HOLD','ANALYSIS_SOURCE_MECHANICS_HOLD','ANALYSIS_SOURCE_CRITICAL_HOLD','ANALYSIS_REVIEWED_WALL_HOLD','ANALYSIS_REVIEWED_WATER_HOLD'].includes(d.code)||d.code.startsWith('SUPPORT_MAPPING_'));
+ // Original converter omissions, not inferred replacement support laws.
+ if(source?.cii14GeometryReview)for(const row of source.cii14GeometryReview.sourceIssues??[]){
+  if(!row.actionable)continue;
+  const live=liveCii14IssueWitness(row,nodes,segments,source.records??[]);
+  if(scope!=='FULL_MODEL'&&!live.nodeIds.length&&!live.segmentIds.length)continue;
+  geometry.diagnostics.push({severity:'warn',code:'CII14_NATIVE_SOURCE_ISSUE',message:row.code+': '+row.message,data:{sourceRecordId:row.id,nativeCode:row.code,category:row.category,...(live.nodeIds.length===1?{nodeId:live.nodeIds[0]}:{}),...(live.segmentIds.length===1?{segmentId:live.segmentIds[0]}:{})}});
+ }
+  const sourceDiagnostics=geometry.diagnostics.filter(d=>['CII14_NATIVE_SOURCE_ISSUE','CII14_SUPPORT_REVIEW_REQUIRED','CII14_FITTING_REVIEW_REQUIRED','CII14_STATION_COORDINATE_CONFLICT','ANALYSIS_SOURCE_REFERENCE_UNRESOLVED','ANALYSIS_SOURCE_SUPPORT_CUSTODY','ANALYSIS_AUTHORED_FITTING_REVIEW','ANALYSIS_AUTHORED_SUPPORT_HOLD','ANALYSIS_NEUTRAL_EXCHANGE_HOLD','ANALYSIS_SOURCE_MECHANICS_HOLD','ANALYSIS_SOURCE_CRITICAL_HOLD','ANALYSIS_REVIEWED_WALL_HOLD','ANALYSIS_REVIEWED_WATER_HOLD'].includes(d.code)||d.code.startsWith('SUPPORT_MAPPING_'));
  if(format&&scope==='FULL_MODEL')sourceDiagnostics.push(...(state.lastImportDiagnostics??state.diagnostics??[]).filter(d=>d.severity!=='info'));
  const settings={designTemperature,...(state.sketchCaseProfile?{sketchCaseProfile:state.sketchCaseProfile}:{}),sourceModelRevision:state.modelRevision??null,analysisScope:scope,sourceDiagnostics,supportReviewReceipt:reviewReceipt,...(format?{sourceCustodyWitness:{scope,expected:custodyAuthority.expected},sourceCriticalHolds:[...new Set(sourceCriticalHolds)]}:{}),
    ...(format?{sourceFormat:format,sourceOrientationReceipt:{sourceFrame:source.sourceFrame,appliedOrientation:source.appliedOrientation??null},deferRun:format==='staged'||pendingUxml||pendingPcf||Boolean(source.coordinateReconciliation||source.bendRoundings)}:{}),
