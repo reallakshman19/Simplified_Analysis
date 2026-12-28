@@ -276,3 +276,17 @@ test('separate synthetic explicit-mass WT01 native comparison: all owner mass ro
  await expect(sus.getByRole('table')).not.toContainText('UNKNOWN');await expect(hyd.getByRole('table')).not.toContainText('UNKNOWN');
  await expect(page.getByTestId('3d-calc-model-disposition')).toHaveAttribute('data-model-state','HOLD');expect(await page.evaluate(()=>window.useAppStore.getState().activeReportContext??null)).toBeNull();
 });
+
+test('retained source OPE2/SUS2 and HYD named case settings produce actual native signed range screens',async({page})=>{
+ test.setTimeout(120000);await page.setViewportSize({width:1440,height:900});await enableE2EMode(page);await openApp(page);await openSketcher(page);
+ const commands=page.getByRole('button',{name:'Commands',exact:true});if(await commands.getAttribute('aria-pressed')!=='true')await commands.click();
+ await page.getByTestId('sketcher-source-import').setInputFiles('tests/fixtures/uxml/pts-sample-loop/named-case-mock.uxml');
+ await expect(page.getByTestId('sketcher-view-hud')).toContainText('6 nodes / 5 segments',{timeout:60000});await page.getByTestId('sketcher-push-to-3d-simplified').click();
+ await page.getByRole('button',{name:'Native project comparison',exact:true}).click();const panel=page.getByTestId('native-pts-project-cases');
+ await panel.getByLabel('Use explicit complete mock project (not original inputs)').check();await panel.getByLabel('Use retained original source OPE2/SUS2/HYD and signed range profiles (reviewed flexible mock)').check();await panel.getByLabel('Confirm retained named source case frame comparison only').check();
+ await panel.getByRole('button',{name:'Review original project cases'}).click();await expect(panel.getByTestId('native-project-preview')).toContainText('retained OPE2/SUS2/HYD');
+ await panel.getByRole('button',{name:'Run native project comparison'}).click();await expect(panel.getByTestId('native-project-result')).toContainText('CALCULATED_NAMED_FRAMES_ONLY',{timeout:30000});
+ await expect(panel.getByTestId('native-project-case-OPE2')).toContainText('508.751076');await expect(panel.getByTestId('native-project-case-SUS2')).toContainText('508.751076');await expect(panel.getByTestId('native-project-case-HYD')).toContainText('553.300498');
+ await expect(panel.getByTestId('native-project-range-EXP2')).toContainText('SUS2 → OPE2');await expect(panel.getByTestId('native-project-range-EXP12')).toContainText('OPE1 → OPE2');
+ await expect(page.getByTestId('3d-calc-model-disposition')).toHaveAttribute('data-model-state','HOLD');expect(await page.evaluate(()=>window.useAppStore.getState().activeReportContext??null)).toBeNull();
+});

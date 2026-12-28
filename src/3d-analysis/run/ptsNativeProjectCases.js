@@ -8,6 +8,7 @@ import {authoredMechanicsHolds} from '../store/authoredMechanicsHold.js';
 import {build3DSimplifiedModelContract} from '../model/3dSimplifiedModelContract.js';
 import {captureAnalysisInput} from '../store/analysisInputSnapshot.js';
 import {runInWorker,isCancelled} from './runInWorker.js';
+import {compilePtsNativeNamedCases} from './ptsNativeNamedCaseInputs.js';
 const finite=Number.isFinite,sorted=x=>Array.isArray(x)?x.map(sorted):x&&typeof x==='object'?Object.fromEntries(Object.keys(x).sort().map(k=>[k,sorted(x[k])])):x;
 const same=(a,b)=>JSON.stringify(sorted(a))===JSON.stringify(sorted(b));
 const need=(ok,message)=>{if(!ok)throw Error(message);},hold=(status,message)=>({status,message,result:null,engineeringQualified:false});
@@ -16,12 +17,12 @@ const near=(a,b)=>finite(a)&&Math.abs(a-b)<=1e-7*Math.max(1,Math.abs(b)),vec=(v,
 const memberFields=['od_mm','pipe','wall_mm','schedule','sectionBasis','materialBasis','catalogRowId','massKgPerM','subtype','classRating','endType','facing','nps','source','tOperate','tInstall','internalMPa','axialBasis','fluidDensityKgM3','insulationMm','externalMPa','allowableMPa','allowableBasis','arc','bendRadiusMm','ratioD','c2eMm','bendFactorMethod','fittingKind'];
 export function preparePtsNativeProjectCases(state,options,settings=null){
  try{
-  need(options?.confirmed===true&&Object.keys(options).every(k=>['confirmed','completeMock'].includes(k))&&(options.completeMock===undefined||typeof options.completeMock==='boolean'),'Explicitly confirm scoped comparison.');
-  const complete=options.completeMock===true;
+  need(options?.confirmed===true&&Object.keys(options).every(k=>['confirmed','completeMock','namedSourceCases'].includes(k))&&(options.completeMock===undefined||typeof options.completeMock==='boolean')&&(options.namedSourceCases===undefined||typeof options.namedSourceCases==='boolean'),'Explicitly confirm scoped comparison.');
+  const complete=options.completeMock===true,named=options.namedSourceCases===true;need(!named||complete,'Named source cases require complete reviewed flexible mass/pressure model.');
   const archive=state.archivedSourceSketch,doc=archive?.document,src=doc?.sourceModel,binding=state.sketcherInput??state.savedSketcherInput;
   need(state.verticalAxis==='Z'&&doc?.projectFrame?.upAxis==='Z'&&!state.sketcherOutOfDate&&archive?.scope==='FULL_MODEL'&&binding?.scope==='FULL_MODEL'&&binding.revision===doc.savedModelRevision&&src?.ptsNativeProject===true&&typeof src.rawText==='string'&&src.rawText.length<2e6&&!state.equipmentConfig?.connections?.length,'Current full Z-up native source archive required.');
   const raw=prepareSourceImport('uxml',src.rawText),g=fromUxmlXml(src.rawText),original=g.adapter?.isoDocState;
-  need(raw.sourceModel.ptsNativeProject&&same(raw.nodes,doc.nodes)&&same(raw.segments,doc.segments)&&same(raw.sourceModel.records,src.records)&&same(raw.sourceModel.sourceSupports,src.sourceSupports)&&same(raw.diagnostics,doc.sourceDiagnostics)&&!doc.sourceLossContract?.length&&!original?.caseInputs&&!original?.branchReviews,'Original exact native project and default named cases required; no changed source or case profiles.');
+  need(raw.sourceModel.ptsNativeProject&&same(raw.nodes,doc.nodes)&&same(raw.segments,doc.segments)&&same(raw.sourceModel.records,src.records)&&same(raw.sourceModel.sourceSupports,src.sourceSupports)&&same(raw.diagnostics,doc.sourceDiagnostics)&&!doc.sourceLossContract?.length&&(named?original?.caseInputs?.OPE2?.enabled===true:!original?.caseInputs)&&!original?.branchReviews,'Original exact native project and default named cases required; no changed source or case profiles.');
   const permitted=new Set([PTS_NATIVE_PROJECT_HOLD,...raw.segments.flatMap(s=>[s.id+': dimensional geometry only; verify fitting mechanics and source properties before analysis.',s.id+': reviewed geometry only; mechanical coverage not qualified.']),...raw.sourceModel.records.filter(r=>r.type==='SUPPORT').map(r=>r.id+': declared legacy restraint rows have no verified directional law; review the source.')]);
   const holds=authoredMechanicsHolds(state);need(holds.includes(PTS_NATIVE_PROJECT_HOLD)&&holds.every(h=>permitted.has(h)),'Additional unresolved source review or custody failure.');
   // The initial bounded control is the native Sample Loop pattern only:
@@ -52,8 +53,9 @@ export function preparePtsNativeProjectCases(state,options,settings=null){
   const queue=[anchors[0].id],seen=new Set(queue);
   for(let j=0;j<queue.length;j++)for(const m of incident.get(queue[j])??[])for(const id of [m.startNode,m.endNode])if(!seen.has(id)){seen.add(id);queue.push(id);}
   need(seen.size===6&&incident.get(anchors[0].id)?.length===1&&incident.get(guides[0].id)?.length===1&&[...incident.values()].every(v=>v.length<=2)&&expected.filter(r=>r.knownDryKg==null).length===(complete?0:3),'Only the original bounded connected route with selected exact mass basis.');
-  const cases=[{id:'SUS',category:'SUSTAINED',settings:{caseThermalFactor:0}},{id:'OPE1',category:'OPERATING'},{id:'HYD',category:'SUSTAINED',settings:{caseThermalFactor:0,fluidDensityOverrideKgM3:1000}}];
-  return {status:'READY',complete,snapshot:snap,rawText:src.rawText,expected,request:{geometry,cases,ranges:[],baseSettings:{trackContactTrials:true,contactRampSustained:true,caseResultSharing:false,elasticResidualTolerance:1e-6}}};
+  const profile=named?compilePtsNativeNamedCases(geometry,original.caseInputs):null;
+  const cases=profile?.cases??[{id:'SUS',category:'SUSTAINED',settings:{caseThermalFactor:0}},{id:'OPE1',category:'OPERATING'},{id:'HYD',category:'SUSTAINED',settings:{caseThermalFactor:0,fluidDensityOverrideKgM3:1000}}];
+  return {status:'READY',complete,named,snapshot:snap,rawText:src.rawText,expected,request:{geometry,cases,ranges:profile?.ranges??[],baseSettings:{trackContactTrials:true,contactRampSustained:true,caseResultSharing:false,elasticResidualTolerance:1e-6}}};
  }catch(e){return hold('NOT_QUALIFIED',e.message);}
 }
 
@@ -65,16 +67,18 @@ export async function runPtsNativeProjectCases({readState,readEngineeringSetting
   const now=readState(),again=preparePtsNativeProjectCases(now,frozen,readEngineeringSettings());
   if(again.status!=='READY'||!p.snapshot.matches(now,readEngineeringSettings())||now.analysisRevision!==state.analysisRevision||again.rawText!==p.rawText||!same(again.request,p.request))return hold('STALE','Original source or current Calc changed.');
   if(result.inputSha256!==inputSha256||!same(result.engine,PCD_UPSTREAM))return hold('NOT_QUALIFIED','Native case worker receipt mismatch.');
-  const out=[],total=p.expected.reduce((v,r)=>v+r.knownMassKg,0);
+  const out=[];
   for(const c of p.request.cases){
    const v=result.run?.results?.cases?.[c.id],f=v?.frame?.results,n=f?.nodeResults,w=f?.equilibriumWrench,rows=f?.massProperties?.rows;
+   const expected=p.named?p.expected.map(e=>{const s=p.request.geometry.segments.find(q=>q.id===e.id),a=s.meta,over=c.settings?.memberCaseOverrides?.[e.id]??{},rho=c.settings?.fluidDensityOverrideKgM3??over.fluidDensityKgM3??a.fluidDensityKgM3,t=over.insulationMm??a.insulationMm,ri=over.insulationDensityKgM3??a.insulationDensityKgM3,di=s.diameter-2*s.thickness,fluid=Math.PI/4*di**2*e.lengthMm*1e-9*rho,ins=t===0?0:Math.PI*t*(s.diameter+t)*e.lengthMm*ri*1e-9;need(finite(fluid)&&finite(ins),'Incomplete named case physical mass '+e.id);return {...e,fluidKg:fluid,insulationKg:ins,knownMassKg:e.knownDryKg+fluid+ins};}):p.expected;
+   const total=expected.reduce((sum,e)=>sum+e.knownMassKg,0);
    need(v?.status==='PARTIAL'&&(p.complete?v?.frame?.status==='CALCULATED':['CALCULATED','PARTIAL'].includes(v?.frame?.status))&&f.contactConverged!==false&&f.elasticResidualRefinement?.method==='MEMBER_DEFORMATION_RESIDUAL'&&f.elasticResidualRefinement.tolerance===1e-6&&near(f.totalMassKg,total)&&finite(f.freeResidualMax)&&Math.abs(f.freeResidualMax)<1e-4&&vec(w?.forceResidualN,3)&&Math.hypot(...w.forceResidualN)<1e-4&&vec(w?.momentResidualNmm,3)&&Math.hypot(...w.momentResidualNmm)<.01&&Array.isArray(rows)&&rows.length===p.expected.length,'Native partial frame or known mass/wrench closure failed '+c.id);
    // The arc mesh creates intermediate nodes; report every original source
    // node, not a positional nearest-match of unrelated mesh points.
    const ns=Object.fromEntries(p.request.geometry.nodes.map(a=>[a.id,n?.[a.id]]));
    need(Object.values(ns).every(a=>vec(a?.displacement,6)&&vec(a?.reaction,6)),'Missing signed original node result.');
-   for(const e of p.expected){
-    const rr=rows.filter(r=>r.id==='member:'+e.id),r=rr[0];need(rr.length===1&&near(r.knownMassKg,e.knownMassKg)&&near(r.knownDryKg,e.knownDryKg??0)&&near(r.fluidKg,e.fluidKg)&&r.unavailableDry===(e.knownDryKg==null)&&!r.assumedDry&&r.unavailableInsulation===!p.complete,'Original unknown mass was lost or replaced by an estimate: '+e.id);
+   for(const e of expected){
+    const rr=rows.filter(r=>r.id==='member:'+e.id),r=rr[0];need(rr.length===1&&near(r.knownMassKg,e.knownMassKg)&&near(r.knownDryKg,e.knownDryKg??0)&&near(r.fluidKg,e.fluidKg)&&(!p.named||near(r.insulationKg,e.insulationKg))&&r.unavailableDry===(e.knownDryKg==null)&&!r.assumedDry&&r.unavailableInsulation===!p.complete,'Original unknown mass was lost or replaced by an estimate: '+e.id);
    }
    const recovered=Object.fromEntries(Object.entries(f.elementResults??{}).map(([id,r])=>{
     const keys=['nominalMaxEquivalentStressMPa','intensifiedMaxEquivalentStressMPa','thermalStrain','pressureStrain'];
@@ -82,8 +86,9 @@ export async function runPtsNativeProjectCases({readState,readEngineeringSetting
     return [id,{sourceMemberId:r.sourceMemberId,localEndForces:r.localEndForces,...Object.fromEntries(keys.map(k=>[k,r[k]]))}];
    }));
    need(Object.keys(recovered).length>p.expected.length&&p.expected.every(e=>Object.values(recovered).some(v=>v.sourceMemberId===e.id)),'Incomplete native member recovery.');
-   out.push({id:c.id,status:v.status,frameStatus:v.frame.status,equilibrium:{...f.equilibriumWrench,refinement:f.elasticResidualRefinement},recovered,knownMassKg:f.totalMassKg,members:rows.map(r=>({id:r.id,knownMassKg:r.knownMassKg,knownDryKg:r.unavailableDry?null:r.knownDryKg,fluidKg:r.fluidKg,insulationKnown:!r.unavailableInsulation})),nodes:Object.fromEntries(Object.entries(ns).map(([id,a])=>[id,{reaction:a.reaction,displacement:a.displacement}]))});
+   out.push({id:c.id,status:v.status,frameStatus:v.frame.status,equilibrium:{...f.equilibriumWrench,refinement:f.elasticResidualRefinement},recovered,knownMassKg:f.totalMassKg,members:rows.map(r=>({id:r.id,knownMassKg:r.knownMassKg,knownDryKg:r.unavailableDry?null:r.knownDryKg,fluidKg:r.fluidKg,insulationKg:r.insulationKg,insulationKnown:!r.unavailableInsulation})),nodes:Object.fromEntries(Object.entries(ns).map(([id,a])=>[id,{reaction:a.reaction,displacement:a.displacement}]))});
   }
-  return {status:p.complete?'CALCULATED_FRAME_ONLY':'PARTIAL_KNOWN_LOADS',engineeringQualified:false,authority:'SCOPED_NATIVE_PCD_CASE_DIAGNOSTIC_ONLY',result:{cases:out},receipt:{sourceSha256,inputSha256,engine:PCD_UPSTREAM,calc:p.snapshot.receipt,scope:p.complete?'Explicit complete mock variant: 42.55 kg/m for all five members, water, zero insulation, zero external pressure, closed-end extension; frame only, code/design and ordinary Calc result withheld.':'Original partial Sample Loop: source known loads only, membrane stress without pressure extension, unknown dry/insulation excluded, no code/design or full ordinary Calc result.'}};
+  const rangeResults=p.named?Object.fromEntries(p.request.ranges.map(c=>{const r=result.run?.results?.ranges?.[c.id];need(r&&r.status!=='UNDEFINED'&&r.from===c.from&&r.to===c.to&&Object.keys(r.members??{}).length===Object.keys(out[0].recovered).length,'Missing native signed range '+c.id);const values=Object.fromEntries(Object.entries(r.members).map(([id,x])=>{need(finite(x.stressMPa),'Missing native range stress '+id);return [id,x.stressMPa];}));const from=out.find(x=>x.id===c.from),to=out.find(x=>x.id===c.to),localEndForceRanges=Object.fromEntries(Object.keys(values).map(id=>{const a=from?.recovered[id],b=to?.recovered[id];need(a?.sourceMemberId===b?.sourceMemberId&&vec(a?.localEndForces,12)&&vec(b?.localEndForces,12),'Range endpoint ownership mismatch '+id);return [id,b.localEndForces.map((x,i)=>x-a.localEndForces[i])];}));return [c.id,{from:c.from,to:c.to,status:r.status,members:values,localEndForceRanges}];})):null;
+  return {status:p.named?'CALCULATED_NAMED_FRAMES_ONLY':p.complete?'CALCULATED_FRAME_ONLY':'PARTIAL_KNOWN_LOADS',engineeringQualified:false,authority:'SCOPED_NATIVE_PCD_CASE_DIAGNOSTIC_ONLY',result:{cases:out,...(rangeResults?{ranges:rangeResults}:{})},receipt:{sourceSha256,inputSha256,engine:PCD_UPSTREAM,calc:p.snapshot.receipt,scope:p.named?'Exact retained source OPE2/SUS2 and HYD member profiles, signed load and range endpoints on reviewed flexible mock; frame and mechanical force range only, code and ordinary Calc withheld.':p.complete?'Explicit complete mock variant: 42.55 kg/m for all five members, water, zero insulation, zero external pressure, closed-end extension; frame only, code/design and ordinary Calc result withheld.':'Original partial Sample Loop: source known loads only, membrane stress without pressure extension, unknown dry/insulation excluded, no code/design or full ordinary Calc result.'}};
  }catch(e){return hold(isCancelled(e)?'CANCELLED':'NOT_QUALIFIED',e.message);}
 }
