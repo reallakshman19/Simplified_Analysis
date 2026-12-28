@@ -82,3 +82,13 @@ test('overlay metadata distinguishes total committed lines from visible clipped 
  const r=createCurrentViewSvg(s,s,{matrix:new THREE.Matrix4().multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse).toArray(),width:400,height:400,view:'XY'},{calc:c,resultView:{mode:'support',caseId:'OPE',convention:'action'}});
  assert.equal(r.summary.overlay.totalLines,6);assert.ok(r.summary.overlay.lines>0&&r.summary.overlay.lines<6);assert.equal(r.summary.overlay.clippedLines,6-r.summary.overlay.lines);
 });
+import {createNativePeakFocus,currentNativePeakFocus} from '../src/sketcher/review/nativePeakFocus.js';
+test('actual native planar/normal peak marker uses exact solved elbow station and current receipt, stale/forged withheld',async()=>{
+ const [s,c]=await setup(),r=reviewElbowPeaks(s,c,'OPE','elbow'),b=r.rows.find(x=>x.nodeId==='B'),raw=c.supportLoads.loadCases.cases.find(x=>x.id==='OPE').reviewArcStations.rows.find(x=>x.cornerId==='B');assert.ok(b);assert.equal(raw.stations.length,19);
+ for(const which of ['planar','normal']){
+  const marker=createNativePeakFocus(s,c,{caseId:'OPE',plane:'elbow',rowId:b.id,which,up:'Z'});assert.ok(marker,JSON.stringify(b.nativePeakMarkers));const st=raw.stations.find(v=>v.id===marker.solverNodeId);assert.ok(st);assert.deepEqual(marker.point,st.point);assert.equal(marker.stationMm,st.mm);assert.deepEqual(marker.displacement,st.displacement.slice(0,3));assert.deepEqual(marker.movedPoint,st.point.map((v,i)=>v+st.displacement[i]));assert.ok(currentNativePeakFocus(s,c,marker,'Z'));
+  assert.equal(currentNativePeakFocus(s,c,{...marker,stationMm:marker.stationMm+1},'Z'),null);assert.equal(currentNativePeakFocus({...s,modelRevision:s.modelRevision+1},c,marker,'Z'),null);assert.equal(currentNativePeakFocus(s,c,marker,'Y'),null);assert.equal(currentNativePeakFocus(s,{...c,inputReceipt:{...c.inputReceipt,status:'stale'}},marker,'Z'),null);
+ }
+ const q={...c,supportLoads:structuredClone(c.supportLoads)};q.supportLoads.loadCases.cases.find(x=>x.id==='OPE').reviewArcStations.rows[0].stations[7].point[0]+=.1;assert.equal(createNativePeakFocus(s,q,{caseId:'OPE',plane:'elbow',rowId:b.id,which:'planar',up:'Z'}),null);
+ assert.equal(createNativePeakFocus(s,c,{caseId:'EXP',plane:'elbow',rowId:b.id,which:'planar',up:'Z'}),null);
+});

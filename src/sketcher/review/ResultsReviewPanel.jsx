@@ -3,6 +3,7 @@ import React,{useState,useRef,useEffect} from 'react';
 import {useSketchStore} from '../SketcherStore.js';
 import {useAnalysisStore} from '../../3d-analysis/AnalysisStore.js';
 import {useAppStore} from '../../store/appStore.js';
+import {createNativePeakFocus} from './nativePeakFocus.js';
 import {makeRigidEnvelopeReview,currentRigidEnvelopeReview} from './rigidEnvelopeReview.js';
 import {reviewNodeLimits,reviewElbowPeaks,reviewGaps,reviewLiftOff,clashRequest,reviewCsv} from './sketchReview.js';
 const tabs=[['limits','Node limits'],['elbows','Elbow movement'],['lift','Lift-off'],['gaps','Support gaps'],['clashes','3D clearance'],['benchmark','Signed benchmark']];
@@ -11,7 +12,7 @@ const blank=()=>Object.fromEntries(axes.map(a=>[a,{threshold:'',mode:'magnitude'
 const finiteNumber=s=>s.trim()!==''&&Number.isFinite(Number(s))?Number(s):NaN;
 function snapshot(s,c,up=useAppStore.getState().projectFrame.upAxis){return {up,nodes:s.nodes,segments:s.segments,modelRevision:s.modelRevision,analysisRevision:c.analysisRevision,receipt:c.inputReceipt,upstream:c.sketcherInput,sourceStale:c.sketcherOutOfDate,witness:c.sketcherResultWitness,loads:c.supportLoads,code:c.codeStress,calcNodes:c.nodes,calcSegments:c.segments};}
 const matches=(a,b)=>a&&Object.keys(a).every(k=>a[k]===b[k]);
-export function ResultsReviewPanel({up,onFocus}){
+export function ResultsReviewPanel({up,onFocus,onPeakFocus}){
  const revision=useSketchStore(s=>s.modelRevision),nodes=useSketchStore(s=>s.nodes),segments=useSketchStore(s=>s.segments);
  const calc=useAnalysisStore(),selectedMember=useSketchStore(s=>s.selectedSegmentId);
  const [bodyOD,setBodyOD]=useState(''),[bodyReference,setBodyReference]=useState(''),[bodyReviews,setBodyReviews]=useState([]),[bodyMessage,setBodyMessage]=useState('');
@@ -19,11 +20,11 @@ export function ResultsReviewPanel({up,onFocus}){
  const [benchmark,setBenchmark]=useState(''),[pointTol,setPointTol]=useState(''),[relTol,setRelTol]=useState(''),[absTol,setAbsTol]=useState('');
  const [result,setResult]=useState(null),[running,setRunning]=useState(false),[page,setPage]=useState(0),[query,setQuery]=useState('');
  const run=useRef(null),seq=useRef(0),bound=useRef(null);
- const reset=()=>{seq.current++;run.current?.terminate();run.current=null;bound.current=null;setResult(null);setRunning(false);setPage(0);};
+ const reset=()=>{onPeakFocus?.(null);seq.current++;run.current?.terminate();run.current=null;bound.current=null;setResult(null);setRunning(false);setPage(0);};
  const snap=snapshot({nodes,segments,modelRevision:revision},calc,up);
  const live=bound.current&&matches(bound.current,snap);
  useEffect(()=>{if(bound.current&&!matches(bound.current,snap))reset();},[revision,nodes,segments,up,calc.analysisRevision,calc.inputReceipt,calc.sketcherInput,calc.sketcherOutOfDate,calc.sketcherResultWitness,calc.supportLoads,calc.codeStress,calc.nodes,calc.segments]);
- useEffect(()=>()=>run.current?.terminate(),[]);
+ useEffect(()=>()=>{run.current?.terminate();onPeakFocus?.(null);},[]);
  const change=(setter,value)=>{reset();setter(value);};
  const publish=(value,expected,id)=>{
   if(id!==seq.current||!matches(expected,snapshot(useSketchStore.getState(),useAnalysisStore.getState())))return;
@@ -46,13 +47,14 @@ export function ResultsReviewPanel({up,onFocus}){
  const addBodyReview=()=>{reset();const r=makeRigidEnvelopeReview(useSketchStore.getState(),selectedMember,finiteNumber(bodyOD),bodyReference);if(!r){setBodyMessage('Choose an exact reviewed source rigid member, explicit maximum body OD no smaller than its source pipe OD, and documented dimension reference.');return;}setBodyReviews(old=>[...old.filter(x=>x.memberId!==r.memberId),r]);setBodyMessage('Explicit envelope staged for clearance only; actual native rigid motion is still required for deformed review.');};
  const focus=row=>{
   if(!matches(bound.current,snapshot(useSketchStore.getState(),useAnalysisStore.getState())))return;
-  const s=useSketchStore.getState();
+  onPeakFocus?.(null);const s=useSketchStore.getState();
   if(row.kind==='node'){const id=row.nodeId??row.id;if(!s.nodes[id])return;s.setSelectedItems({nodes:[],segments:[]});s.setSelectedNodeId(id);}
   else if(row.kind==='member'){if(s.segments.filter(m=>m.id===row.id).length!==1)return;s.setSelectedItems({nodes:[],segments:[]});s.setSelectedSegmentId(row.id);}
   else if(row.kind==='member pair'&&row.ids.every(id=>s.segments.filter(m=>m.id===id).length===1)){s.setSelectedSegmentId(null);s.setSelectedItems({nodes:[],segments:row.ids});}
   else return;
   onFocus?.('selection');
  };
+ const focusPeak=(r,which)=>{const s=useSketchStore.getState(),c=useAnalysisStore.getState();if(!matches(bound.current,snapshot(s,c)))return;const peak=createNativePeakFocus(s,c,{caseId,plane,rowId:r.id,which,up});if(peak)onPeakFocus?.(peak);};
  const download=()=>{
   if(!result||!matches(bound.current,snapshot(useSketchStore.getState(),useAnalysisStore.getState())))return;
   const url=URL.createObjectURL(new Blob([reviewCsv(result)],{type:'text/csv;charset=utf-8'}));
@@ -77,7 +79,7 @@ export function ResultsReviewPanel({up,onFocus}){
  {running&&<div role="status">Checking current model envelope…</div>}
  {!running&&!view&&<div>Apply review to current inputs. Previous or changed results are withheld.</div>}
  {view&&<div data-testid="review-status" role="status">{view.status} · {view.reason??view.basis} {view.total!=null?' · '+view.evaluated+'/'+view.total+' evaluated; '+view.missing+' unavailable':''}</div>}
- <div className="flex-1 min-h-0 overflow-auto">{view&&<>{view.comparison&&<div>RMS {view.comparison.rmsError??'unknown'} · normalized RMS {view.comparison.normalizedRmsError??'unknown'} · peak {view.comparison.peak?.passed?'within tolerance':'not verified'}{view.comparison.issues.map((x,i)=><p key={i}>{x.type} · {x.referenceId??x.side??''}</p>)}</div>}{coverage('As drawn',view.drawn)}{coverage('Deformed 1×',view.deformed)}{rows.slice(at*20,(at+1)*20).map(r=><div key={r.id} data-testid="review-row" data-review-id={r.nodeId??r.id}><button className="ws-btn ws-btn-sm" onClick={()=>focus(r)}>{r.nodeId??r.name??r.id}</button> {r.detail}</div>)}</>}</div>
+ <div className="flex-1 min-h-0 overflow-auto">{view&&<>{view.comparison&&<div>RMS {view.comparison.rmsError??'unknown'} · normalized RMS {view.comparison.normalizedRmsError??'unknown'} · peak {view.comparison.peak?.passed?'within tolerance':'not verified'}{view.comparison.issues.map((x,i)=><p key={i}>{x.type} · {x.referenceId??x.side??''}</p>)}</div>}{coverage('As drawn',view.drawn)}{coverage('Deformed 1×',view.deformed)}{rows.slice(at*20,(at+1)*20).map(r=><div key={r.id} data-testid="review-row" data-review-id={r.nodeId??r.id}><button className="ws-btn ws-btn-sm" onClick={()=>focus(r)}>{r.nodeId??r.name??r.id}</button> {r.detail}{mode==='elbows'&&['planar','normal'].map(which=>r.nativePeakMarkers?.[which]&&<button key={which} className="ws-btn ws-btn-sm" onClick={()=>focusPeak(r,which)}>Focus {which} peak</button>)}</div>)}</>}</div>
  {pages>1&&<div><button disabled={at===0} onClick={()=>setPage(at-1)}>Previous review page</button> {at+1}/{pages} <button disabled={at+1>=pages} onClick={()=>setPage(at+1)}>Next review page</button></div>}
  </section>;
 }

@@ -1,3 +1,4 @@
+import {NativePeakReviewMarker} from './viewport/NativePeakReviewMarker.jsx';
 import {ReadinessTray} from './ReadinessTray.jsx';
 import {SketchModelDisposition} from './SketchModelDisposition.jsx';
 import {EngineeringTable} from './EngineeringTable.jsx';
@@ -76,7 +77,7 @@ export const SketcherTab = () => {
     const [scope,setScope]=useState(null);
     const [engineeringOpen,setEngineeringOpen]=useState(false);
     const [issueTableTarget,setIssueTableTarget]=useState(null),[issueModelTarget,setIssueModelTarget]=useState(null);
-    const [readinessOpen,setReadinessOpen]=useState(false),[resultOverlay,setResultOverlay]=useState(false);
+    const [readinessOpen,setReadinessOpen]=useState(false),[resultOverlay,setResultOverlay]=useState(false),[nativePeakFocus,setNativePeakFocus]=useState(null);
     const [resultView,setResultView]=useState({mode:"screen",caseId:"SUS",convention:"action",scale:1});
     const sourceModel=useSketchStore(s=>s.sourceModel);
     useEffect(()=>{setScope(null);},[sourceModel]);
@@ -143,7 +144,8 @@ export const SketcherTab = () => {
     const planeAtSelection = () => {const s=useSketchStore.getState();const n=s.nodes[s.selectedNodeId]??s.nodes[s.segments.find(x=>x.id===s.selectedSegmentId)?.startNode];if(n)useSketchStore.setState({workingElevation:n.pos[workingPlane==='XY'?2:workingPlane==='XZ'?1:0]});};
     const nodeCount = useSketchStore(s => cachedNodeCount(s.nodes));
     const segmentCount = useSketchStore(s => s.segments.length);
-    const fit = kind => setRequest({kind});
+    const fit = kind => {setNativePeakFocus(null);setRequest({kind});};
+    const focusNativePeak=peak=>{setNativePeakFocus(peak);if(!peak)return;setMenu(null);setGizmoMode(false);setBoxSelect(false);const s=useSketchStore.getState();s.setSelectedItems({nodes:[],segments:[]});s.setSelectedNodeId(null);s.setSelectedSegmentId(null);if(scope)setScope(null);setRequest({kind:'nativePeak',point:peak.point});};
     const finishBox = useCallback(()=>setBoxSelect(false),[]);
     const chooseView = next => { setOrbitMode(false);setView(next); if(['XY','XZ','YZ'].includes(next))useSketchStore.getState().setWorkingPlane(next); };
     useEffect(()=>{setView(old=>['XY','XZ','YZ'].includes(old)?workingPlane:old);},[workingPlane]);
@@ -151,7 +153,7 @@ export const SketcherTab = () => {
     const invoke = fn => {fn();setMenu(null);};
     const insertAtContext=()=>{const state=useSketchStore.getState();if(state.nodes!==menu.baseNodes||state.segments!==menu.baseSegments)return;const distance=splitDistanceAtPoint(state,menu.segmentId,menu.point),next=distance!==null?splitStraightPipe(state,menu.segmentId,distance):null;if(next){useSketchStore.setState(next);setInspector(true);}};
     const canSplitContext=menu?.kind==='segment'&&splitDistanceAtPoint(useSketchStore.getState(),menu.segmentId,menu.point)!==null;
-    const cancelOperation=()=>{setMenu(null);setBoxSelect(false);setGizmoMode(false);setMapperOpen(false);setIsAltHeld(false);setSpaceOrbit(false);useSketchStore.getState().cancelActiveOperation();};
+    const cancelOperation=()=>{setNativePeakFocus(null);setMenu(null);setBoxSelect(false);setGizmoMode(false);setMapperOpen(false);setIsAltHeld(false);setSpaceOrbit(false);useSketchStore.getState().cancelActiveOperation();};
     useEffect(()=>{if(readOnly){setMenu(null);setGizmoMode(false);setMapperOpen(false);}},[readOnly]);
 
 
@@ -159,6 +161,8 @@ export const SketcherTab = () => {
         const handleKeyDown = (e) => {
             if(e.key==='Escape'){e.preventDefault();cancelOperation();return;}
             if (isTextEditing(e)||e.isComposing) return;
+            if(nativePeakFocus&&(e.key==='Delete'||e.key==='Backspace')){e.preventDefault();return;}
+            if(nativePeakFocus&&isSketcherNodeKey(e.key))setNativePeakFocus(null);
             if((e.key==='ContextMenu'||e.shiftKey&&e.key==='F10')&&!readOnly&&useSketchStore.getState().activeTool==='select'&&contextOverlay.current){
                 e.preventDefault();contextOverlay.current.querySelector('button')?.focus({preventScroll:true});return;
             }
@@ -212,7 +216,7 @@ export const SketcherTab = () => {
             window.removeEventListener('keyup', handleKeyUp);
             window.removeEventListener('blur', handleBlur);
         };
-    }, [undo, redo, selectedNodeId, deleteNode,readOnly,scope,nodeOrder]);
+    }, [undo, redo, selectedNodeId, deleteNode,readOnly,scope,nodeOrder,nativePeakFocus]);
 
     return (
         <div data-testid="sketcher-workspace" className="flex flex-1 min-h-0 flex-col overflow-hidden bg-[#020617]">
@@ -275,18 +279,18 @@ export const SketcherTab = () => {
                 <ErrorBoundary>
                     <Canvas events={safeCanvasEvents} frameloop="demand" tabIndex={0} data-testid="sketcher-main-canvas" style={{ cursor: activeTool !== 'select' || boxSelect ? 'crosshair' : 'default' }}>
                         <SketchViewportCamera view={view} request={request} selectionMode={boxSelect} orbitMode={orbitActive} branchId={scope}/><ViewportWitness/><VectorViewportBridge view={view} branchId={scope} resultOverlay={resultOverlay} resultView={resultView}/><ContextProjection overlayRef={contextOverlay} compact={compactContext} ghost={catalogueGhost}/>
-                        <MarqueeSelection enabled={boxSelect} onComplete={finishBox} branchId={scope}/>
+                        <MarqueeSelection enabled={!nativePeakFocus&&boxSelect} onComplete={finishBox} branchId={scope}/>
                         <DynamicGrid workingPlane={workingPlane} />
-                        {!orbitActive&&!boxSelect&&!gizmoActive&&<InteractivePlane isAltHeld={isAltHeld} />}
-                        <GraphRenderer is3D={!centreline&&(view==='ISO'||view==='Perspective')} editable={!orbitActive&&!boxSelect&&!gizmoActive} onContext={openMenu} selectedOnlyLabels={selectedOnlyLabels} resultOverlay={resultOverlay} resultView={resultView} labelBudget={labelBudget===''?0:Number(labelBudget)} branchId={scope} chunkSize={Number(chunkSize)}/>
-                        <SketchSourceRestraintOverlay/>
+                        {!nativePeakFocus&&!orbitActive&&!boxSelect&&!gizmoActive&&<InteractivePlane isAltHeld={isAltHeld} />}
+                        <GraphRenderer is3D={!centreline&&(view==='ISO'||view==='Perspective')} editable={!nativePeakFocus&&!orbitActive&&!boxSelect&&!gizmoActive} onContext={openMenu} selectedOnlyLabels={selectedOnlyLabels} resultOverlay={resultOverlay} resultView={resultView} labelBudget={labelBudget===''?0:Number(labelBudget)} branchId={scope} chunkSize={Number(chunkSize)}/>
+                        <SketchSourceRestraintOverlay/><NativePeakReviewMarker focus={nativePeakFocus}/>
                         <TransformGhost/>
-                        {!orbitActive&&!boxSelect&&!gizmoActive&&<FittingPlacementGhost preview={branchGhost??catalogueGhost}/>}
-                        {gizmoActive&&<SelectionMoveGizmo preserveRigid={gizmoRigid}/>}
+                        {!nativePeakFocus&&!orbitActive&&!boxSelect&&!gizmoActive&&<FittingPlacementGhost preview={branchGhost??catalogueGhost}/>}
+                        {!nativePeakFocus&&gizmoActive&&<SelectionMoveGizmo preserveRigid={gizmoRigid}/>}
                     </Canvas>
                 </ErrorBoundary>
-                {!readOnly&&!boxSelect&&<DraftingHUD/>}
-                {!readOnly&&!boxSelect&&!orbitActive&&!gizmoActive&&<ContextActions key={String(compactContext)} overlayRef={contextOverlay} inspect={inspectContext} compact={compactContext} onGhost={setCatalogueGhost}/>}
+                {nativePeakFocus&&<div className="absolute top-20 right-3 z-20 rounded border border-amber-500 bg-slate-950 p-1 text-xs">Read-only solved peak review <button className="ws-btn ws-btn-sm" onClick={()=>setNativePeakFocus(null)}>Clear peak focus</button></div>}{!nativePeakFocus&&!readOnly&&!boxSelect&&<DraftingHUD/>}
+                {!nativePeakFocus&&!readOnly&&!boxSelect&&!orbitActive&&!gizmoActive&&<ContextActions key={String(compactContext)} overlayRef={contextOverlay} inspect={inspectContext} compact={compactContext} onGhost={setCatalogueGhost}/>}
                 {menu&&<div role="menu" data-testid="sketcher-context-menu" className="absolute z-40 rounded border border-slate-600 bg-slate-900 p-1 shadow-xl text-xs w-44" style={{left:menu.x,top:menu.y}} onPointerDown={e=>e.stopPropagation()}>
                     <div className="text-slate-400 px-2 py-1">{menu.kind==='node'?'Node':menu.kind==='segment'?'Pipe / component':'Workspace'}</div>
                     {(menu.kind==='node'?[['Show properties',()=>{setInspector(true);useSketchStore.getState().setActiveTool('select');}],['Convert to bend',()=>useSketchStore.getState().convertSelectedToBend()],['Convert to tee',()=>useSketchStore.getState().convertSelectedToTee()],['Delete node',()=>useSketchStore.getState().deleteNode(useSketchStore.getState().selectedNodeId)]]:menu.kind==='segment'?[['Show properties',()=>{setInspector(true);useSketchStore.getState().setActiveTool('select');}],['Fit selection',()=>fit('selection')],...(canSplitContext?[['Insert connection point here',insertAtContext]]:[]),['Draw pipe',()=>useSketchStore.getState().setActiveTool('draw_pipe')]]:[['Draw pipe',()=>useSketchStore.getState().setActiveTool('draw_pipe')],['Fit all',()=>fit('all')],['Box select',()=>{setOrbitMode(false);setBoxSelect(true)}],['Undo',undo],['Redo',redo]]).filter(([label])=>!readOnly||['Show properties','Fit selection','Fit all','Box select'].includes(label)).map(([label,fn])=><button key={label} role="menuitem" className="block text-left text-slate-100 w-full rounded px-2 py-1.5 hover:bg-slate-700" onClick={()=>invoke(fn)}>{label}</button>)}
@@ -360,7 +364,7 @@ export const SketcherTab = () => {
                 </div>
             </aside>
             </div>
-            {readinessOpen&&<ReadinessTray overlay={resultOverlay} setOverlay={setResultOverlay} resultView={resultView} setResultView={setResultView} onIssueOwner={openIssueOwner} onFocus={kind=>{if(scope)setScope(null);setInspector(true);fit(kind);}}/>}
+            {readinessOpen&&<ReadinessTray onPeakFocus={focusNativePeak} overlay={resultOverlay} setOverlay={setResultOverlay} resultView={resultView} setResultView={setResultView} onIssueOwner={openIssueOwner} onFocus={kind=>{if(scope)setScope(null);setInspector(true);fit(kind);}}/>}
             {engineeringOpen&&<EngineeringTable issueTarget={issueTableTarget} onFocus={()=>{if(scope)setScope(null);setInspector(true);fit("selection");}}/>}
         </div>
     );

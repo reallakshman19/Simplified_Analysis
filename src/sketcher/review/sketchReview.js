@@ -131,7 +131,13 @@ export function reviewElbowPeaks(sketch,calc,caseId,plane){
  const doc=reviewDoc(sketch,{allowBare:true}),recovered=nativeArcReview(sketch,calc,r,scoped,result,doc,caseId);
  const bends=doc.segments.filter(s=>s.type==='ELBOW'&&Object.hasOwn(scoped,s.startNodeId)&&Object.hasOwn(scoped,s.endNodeId)&&!recovered.focus.has(s.id));
  const all=[...bends,...recovered.pieces],v=isoReviewElbows({nodes:[...doc.nodes,...recovered.nodes],segments:all},result,plane);
- return {status:'REVIEW_DIAGNOSTIC',...v,total:all.length,evaluated:v.rows.length,rows:v.rows.map(row=>{const f=recovered.focus.get(row.id);return {...row,...(f??{kind:'member'}),detail:'Planar '+row.planarMm.toPrecision(5)+' mm · normal '+row.normalMm.toPrecision(5)+' mm · '+(f?f.sourceBasis+' · '+f.stations+' actual solved stations (sampled, not continuous extremum)'+(f.sourceTangentAnchors?' · source tangents '+f.sourceTangentAnchors.join(' / '):''):'Ends only; interior not assessed')};}),basis:'Actual validated mesh stations when present; otherwise endpoint envelope only. Sampled peaks, not continuous extrema; no inferred curved-geometry result.',fingerprint:r.receipt.fingerprint,caseId};
+ return {status:'REVIEW_DIAGNOSTIC',...v,total:all.length,evaluated:v.rows.length,rows:v.rows.map(row=>{const f=recovered.focus.get(row.id);
+  const marker=peak=>{if(!f||!peak||!finite(peak.t)||!finite(peak.mm)||!point(peak.point)||!point(peak.vector))return null;
+   const q=unique(result.reviewStations[row.id]??[],q=>Math.abs(q.t-peak.t)<1e-12&&Math.abs(q.mm-peak.mm)<1e-6&&close(q.point,peak.point));
+   if(!q||!q.solverNodeId||!close(result.reviewDisplacements[q.id],peak.vector))return null;
+   return {solverOwner:f.solverOwner,solverNodeId:q.solverNodeId,t:q.t,stationMm:q.mm,point:q.point.slice(),displacement:peak.vector.slice(),...(q.sourceAnchorId?{sourceAnchorId:q.sourceAnchorId}:{})};};
+  const planar=marker(row),normal=marker(row.normalPeak);
+  return {...row,...(f??{kind:'member'}),nativePeakMarkers:{planar,normal},detail:'Planar '+row.planarMm.toPrecision(5)+' mm · normal '+row.normalMm.toPrecision(5)+' mm · '+(f?f.sourceBasis+' · '+f.stations+' actual solved stations (sampled, not continuous extremum)'+(f.sourceTangentAnchors?' · source tangents '+f.sourceTangentAnchors.join(' / '):''):'Ends only; interior not assessed')};}),basis:'Actual validated mesh stations when present; otherwise endpoint envelope only. Sampled peaks, not continuous extrema; no inferred curved-geometry result.',fingerprint:r.receipt.fingerprint,caseId};
 }
 export function reviewGaps(sketch,up){
  const rows=[];let supports=0;

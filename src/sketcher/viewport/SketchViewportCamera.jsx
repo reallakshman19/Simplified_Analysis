@@ -21,6 +21,7 @@ export function SketchCamera({view, request,branchId}) {
     const explicit=previous.current?.request!==request;
     const viewChanged=previous.current?.view!==view;
     let points;
+    if(explicit&&request?.kind==='nativePeak'&&Array.isArray(request.point)&&request.point.length===3&&request.point.every(Number.isFinite)){const margin=Math.max(150,current.gridSize*2);points=[-1,1].flatMap(x=>[-1,1].flatMap(y=>[-1,1].map(z=>request.point.map((v,i)=>v+[x,y,z][i]*margin))));}
     if(request?.kind==='support'&&current.selectedNodeId===request.nodeId){
       const position=visible.nodes[request.nodeId]?.pos;
       const diameters=(connectionIndex(current.segments).byNode.get(request.nodeId)??[])

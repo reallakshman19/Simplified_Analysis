@@ -47,8 +47,10 @@ test('ISO01B actual native curved corner solved stations mapped to original node
  tray=page.getByTestId('sketch-readiness-tray');await tray.getByRole('button',{name:'Results review',exact:true}).click();const r=page.getByTestId('sketch-results-review');
  await r.getByRole('button',{name:'Elbow movement'}).click();await r.getByRole('button',{name:'Apply review'}).click();
  const row=r.locator('[data-review-id="B"]');await expect(row).toContainText('19 actual solved stations');await expect(row).toContainText('Native assumed LR corner');
+ await row.getByRole('button',{name:'Focus planar peak'}).click();const marker=page.getByTestId('native-elbow-peak-marker');await expect(marker).toBeVisible();await expect(marker).toHaveAttribute('data-solver-node',/.+/);await expect(marker).toContainText('OPE planar');await expect(page.getByRole('button',{name:'Clear peak focus'})).toBeVisible();
+ await page.keyboard.press('Delete');await expect(page.getByTestId('sketcher-view-hud')).toContainText('3 nodes / 2 segments');await row.getByRole('button',{name:'Focus normal peak'}).click();await expect(marker).toContainText('OPE normal');await page.getByRole('button',{name:'Clear peak focus'}).click();await expect(marker).toHaveCount(0);
  await row.getByRole('button',{name:'B',exact:true}).click();await expect.poll(()=>page.evaluate(()=>window.__SIMPLIFIED_ANALYSIS_SKETCHER_STORE__.getState().selectedNodeId)).toBe('B');
- await page.evaluate(()=>window.__SIMPLIFIED_ANALYSIS_SKETCHER_STORE__.getState().updateNode('B',{pos:[3100,0,0]}));await expect(r.getByRole('button',{name:'Review CSV'})).toBeDisabled();
+ await row.getByRole('button',{name:'Focus planar peak'}).click();await expect(marker).toBeVisible();await page.evaluate(()=>window.__SIMPLIFIED_ANALYSIS_SKETCHER_STORE__.getState().updateNode('B',{pos:[3100,0,0]}));await expect(r.getByRole('button',{name:'Review CSV'})).toBeDisabled();await expect(marker).toHaveCount(0);
 });
 
 test('native true 1x rigid source flange clearance with separate explicit dimension review and exact solved motion',async({page})=>{
