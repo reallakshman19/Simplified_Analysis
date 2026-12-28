@@ -162,3 +162,21 @@ test('EF16 native bilinear, hanger design request and signed vectors are visible
  await expect(page.getByTestId('sketcher-model-disposition')).toHaveAttribute('data-model-state','HOLD');
  await page.getByTestId('sketcher-push-to-3d-simplified').click();await expect(page.getByTestId('3d-calc-model-disposition')).toHaveAttribute('data-model-state','HOLD');
 });
+
+test('EF17 owner constant-effort report preview apply and Undo maintain original input and Calc HOLD',async({page})=>{
+ test.setTimeout(180000);await page.setViewportSize({width:1440,height:900});await openApp(page);await openSketcher(page);
+ const edit=page.getByTestId('sketcher-mode-edit');if(await edit.getAttribute('aria-pressed')!=='true')await edit.click();
+ const {auxiliaryEnvelope,syntheticReport}=await import('../tests/fixtures/uxml/cii14-native-auxiliary-control.mjs');
+ const cmd=page.getByRole('button',{name:'Commands',exact:true});if(await cmd.getAttribute('aria-pressed')!=='true')await cmd.click();
+ await page.getByTestId('sketcher-source-import').setInputFiles({name:'native-hanger-review.uxml',mimeType:'text/xml',buffer:Buffer.from(await auxiliaryEnvelope())});
+ const review=page.getByTestId('cii14-original-issue-review');if(!await review.isVisible())await page.getByTestId('sketcher-model-explorer').click();await review.locator('summary').click();await review.getByRole('button',{name:'Verify embedded CII restraints'}).click();
+ const h=review.getByTestId('cii14-hanger-design-review');await h.locator('summary').click();
+ await h.getByLabel('CAESAR hanger report').fill(syntheticReport);await expect(h.getByRole('button',{name:'Preview hanger design result'})).toBeDisabled();
+ await h.getByLabel('I confirm the report belongs to this original source model').check();await h.getByRole('button',{name:'Preview hanger design result'}).click();
+ const p=h.getByTestId('cii14-hanger-design-preview');await expect(p).toContainText('Proposed H load 0 / 0 / 87.5 N');
+ await h.getByRole('button',{name:'Cancel design preview'}).click();await expect(h.getByTestId('cii14-hanger-design-receipt')).toHaveCount(0);
+ await h.getByRole('button',{name:'Preview hanger design result'}).click();await h.getByRole('button',{name:'Accept design report evidence'}).click();await expect(h.getByTestId('cii14-hanger-design-receipt')).toContainText('reported hot load 87.5 N');
+ await expect(review.getByTestId('cii14-native-hanger')).toContainText('DESIGN_REQUIRED_NOT_PREDEFINED');await expect(page.getByTestId('sketcher-model-disposition')).toHaveAttribute('data-model-state','HOLD');
+ await page.getByRole('button',{name:'Undo edit',exact:true}).click();await expect(h.getByTestId('cii14-hanger-design-receipt')).toHaveCount(0);
+ await page.getByTestId('sketcher-push-to-3d-simplified').click();await expect(page.getByTestId('3d-calc-model-disposition')).toHaveAttribute('data-model-state','HOLD');
+});

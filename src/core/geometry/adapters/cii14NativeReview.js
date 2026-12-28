@@ -28,6 +28,7 @@ const known={1:'ANCHOR',8:'GUIDE',9:'LINESTOP',14:'REST'};
 // Native translator enumeration cross-checked against AVEVA TM-1503 §11.3
 // and Hexagon Applications Guide (bilinear K1/K2/Fy field semantics).
 // This identifies declared laws; it is not qualification of the solver.
+const translationalTypes={2:'X',3:'Y',4:'Z',13:'+X',14:'+Y',15:'+Z',16:'-X',17:'-Y',18:'-Z'};
 const bilinearTypes={36:'X2',37:'Y2',38:'Z2',42:'+X2',43:'+Y2',44:'+Z2',45:'-X2',46:'-Y2',47:'-Z2'};
 const labelOf=x=>(x??'').trim().replace(/[.\s]/g,'').toUpperCase();
 function stiffnessUnits(u,forceFactor){
@@ -103,11 +104,14 @@ function parse(text){
   if(node===0&&type===0)continue;
   requireIt(Number.isInteger(node)&&node>0&&Number.isInteger(type)&&type>0&&Number.isInteger(cnode)&&cnode>=0,'Invalid native restraint station/type identity.');
   const kind=known[type]??null,interpretable=kind!=null&&cnode===0;
-  const bi=bilinearTypes[type],norm=Math.hypot(...b.values);
+  const bi=bilinearTypes[type],norm=Math.hypot(...b.values),trans=translationalTypes[type];
+  const translation=trans?{typeName:trans,direction:trans.startsWith('+')?'POSITIVE_FREE':trans.startsWith('-')?'NEGATIVE_FREE':'DOUBLE_ACTING',sourceCosines:b.values,
+    stiffnessRaw:v3,stiffnessNPerMm:stiffness?v3*stiffness.toNPerMm:null,gapMm:v4,mu:v5,
+    status:stiffness&&v3>0&&v4>=0&&v5>=0&&Math.abs(norm-1)<1e-5?'DECLARED_LAW_REVIEW_ONLY':'HOLD_LAW_OR_UNIT_UNQUALIFIED'}:null;
   const bilinear=bi?{typeName:bi,direction:bi.startsWith('+')?'POSITIVE_FREE':bi.startsWith('-')?'NEGATIVE_FREE':'DOUBLE_ACTING',sourceCosines:b.values,
    k1Raw:v3,k2Raw:v4,fyN:v5,stiffnessUnit:stiffness?.label??null,k1NPerMm:stiffness?v3*stiffness.toNPerMm:null,k2NPerMm:stiffness?v4*stiffness.toNPerMm:null,
    status:stiffness&&v3>0&&v4!==0&&v5>0&&Math.abs(norm-1)<1e-5&&cnode===0?'DECLARED_LAW_REVIEW_ONLY':'HOLD_LAW_OR_UNIT_UNQUALIFIED'}:null;
-  rows.push({id:'native:'+i+':'+j,record:i+1,slot:j+1,line:rs.line+k+1,node,type,cnode,kind,field3:v3,field4:v4,field5:v5,raw:a.raw,cosines:b.values,bilinear,
+  rows.push({id:'native:'+i+':'+j,record:i+1,slot:j+1,line:rs.line+k+1,node,type,cnode,kind,field3:v3,field4:v4,field5:v5,raw:a.raw,cosines:b.values,bilinear,translation,
    // Interpret fields 4/5 only for the explicit known supported family. Even
    // here these are recorded source numbers, not new approved source laws.
    gapMm:interpretable?v4:null,frictionCoefficient:interpretable?v5:null,classification:cnode!==0?'CONNECTED_NODE':kind?'KNOWN_SOURCE_TYPE':'TYPE_NOT_INTERPRETED_BY_REVIEW'});
