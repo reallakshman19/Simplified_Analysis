@@ -220,3 +220,15 @@ test('EF20 native member properties show exact units, absent source code and exp
  await t.getByLabel('Native member input record').selectOption('2');await expect(m).toContainText('Cold E Missing MPa (raw 0)');await expect(m).toContainText('explicit native code Missing');
  await expect(page.getByTestId('sketcher-model-disposition')).toHaveAttribute('data-model-state','HOLD');
 });
+
+test('EF21 atomic elbow group previews exact tangent reuse and explicit far support relocation with Undo',async({page})=>{
+ test.setTimeout(180000);await page.setViewportSize({width:1440,height:900});await openApp(page);await openSketcher(page);
+ const edit=page.getByTestId('sketcher-mode-edit');if(await edit.getAttribute('aria-pressed')!=='true')await edit.click();const {farSupportFixture}=await import('../tests/fixtures/uxml/cii14-fitting-group-control.mjs');
+ const cmd=page.getByRole('button',{name:'Commands',exact:true});if(await cmd.getAttribute('aria-pressed')!=='true')await cmd.click();await page.getByTestId('sketcher-source-import').setInputFiles({name:'far-support-elbow-review.uxml',mimeType:'text/xml',buffer:Buffer.from(farSupportFixture())});
+ const panel=page.getByTestId('cii14-fitting-review');if(!await panel.isVisible())await page.getByTestId('sketcher-model-explorer').click();await panel.locator('summary').click();const g=panel.getByTestId('cii14-fitting-group-review');await g.locator('summary').click();await g.getByRole('button',{name:'Select all original unreviewed elbows'}).click();
+ await g.getByRole('button',{name:'Preview original elbow group'}).click();await expect(g.getByRole('status')).toContainText('Protected bend support requires explicit');
+ await g.getByLabel('Include only explicitly source-identified far-tangent support relocation').check();await g.getByRole('button',{name:'Preview original elbow group'}).click();
+ const p=g.getByTestId('cii14-fitting-group-preview');await expect(p).toContainText('1 circular elbows');await expect(p).toContainText('fully consumed straight leg accounted for');await expect(p).toContainText('Support station 20: corner 300 / 0 / 0 → physical far tangent 300 / 100 / 0');
+ await g.getByRole('button',{name:'Cancel elbow group preview'}).click();await expect(p).toHaveCount(0);await g.getByRole('button',{name:'Preview original elbow group'}).click();await g.getByRole('button',{name:'Apply reviewed elbow group'}).click();await expect(g.getByRole('status')).toContainText('Applied reviewed elbow group');
+ await expect(page.getByTestId('sketcher-model-disposition')).toHaveAttribute('data-model-state','HOLD');await page.getByRole('button',{name:'Undo edit',exact:true}).click();await expect(g).toContainText('SyntheticBend');await expect(page.getByTestId('sketcher-model-disposition')).toHaveAttribute('data-model-state','HOLD');
+});
