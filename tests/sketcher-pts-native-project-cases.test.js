@@ -106,3 +106,32 @@ test('general explicit source compiler honors default case settings without a re
  const r=await runPtsNativeProjectCases({readState:useAnalysisStore.getState,options:opts,workerFactory:worker});assert.equal(r.status,'CALCULATED_REVIEWED_ROUTE_FRAMES_ONLY',r.message);for(const c of r.result.cases)near(c.knownMassKg,541.6191465497316,1e-7);
  assert.ok(authoredMechanicsHolds(useAnalysisStore.getState()).length);
 });
+
+test('reviewed original concentric reducer source outlet projects exactly and explicit local-cylinder screen matches actual original AUTO and independent taper integral',async()=>{
+ const dir='tests/fixtures/uxml/pts-reviewed-reducer-route/',raw=fs.readFileSync(dir+'source-project.uxml','utf8'),oracle=JSON.parse(fs.readFileSync(dir+'source-oracle.json','utf8')),s=await setup(raw),opts={confirmed:true,reviewedFlexibleSource:true};
+ assert.deepEqual(s.segments.find(x=>x.id==='S2').reducerOutlet,{od_mm:168.3,wall_mm:7.11});assert.equal(s.overallResult,null);
+ const p=preparePtsNativeProjectCases(s,opts);assert.equal(p.status,'READY',p.message);assert.equal(p.hasTaper,true);
+ const r=await runPtsNativeProjectCases({readState:useAnalysisStore.getState,options:opts,workerFactory:worker});assert.equal(r.status,'CALCULATED_REVIEWED_TAPER_FRAME_PARTIAL',r.message);assert.equal(r.receipt.sourceSha256,oracle.nativeSha256);assert.equal(r.engineeringQualified,false);
+ let comparisons=0,rangeCount=0,screenCount=0,held=0;
+ for(const c of r.result.cases){const o=oracle.cases[c.id];assert.equal(c.frameStatus,'PARTIAL');assert.equal(c.frameStatus,o.frameStatus);assert.equal(c.status,'PARTIAL');near(c.knownMassKg,o.massKg,1e-7);
+ for(const [id,a] of Object.entries(o.nodes)){const b=c.nodes[id];a[0].forEach((v,i)=>{near(b.reaction[i],v,i<3?1e-5:.01);comparisons++;});a[1].forEach((v,i)=>{near(b.displacement[i],v,i<3?1e-7:1e-8);comparisons++;});}
+ assert.deepEqual(Object.keys(c.recovered).sort(),Object.keys(o.members).sort());for(const [id,a] of Object.entries(o.members)){const b=c.recovered[id];assert.equal(b.sourceMemberId,a[0]);a[1].forEach((v,i)=>{near(b.localEndForces[i],v,i%6<3?1e-5:.01);comparisons++;});for(const [i,k] of ['nominalMaxEquivalentStressMPa','intensifiedMaxEquivalentStressMPa','thermalStrain','pressureStrain'].entries()){near(b[k],a[i+2],i<2?1e-6:1e-9);comparisons++;}}
+ for(const a of o.ownerMass){const b=c.members.find(x=>x.id===a[0]);assert.ok(b.insulationKnown);for(const [i,k] of ['knownDryKg','fluidKg','insulationKg','knownMassKg'].entries())near(b[k],a[i+1],1e-7);}
+ const a=c.taperScreens.S2,b=o.reducerPressure;assert.equal(a.taperBasis,b.basis);assert.deepEqual(a.warnings,b.warnings);
+ const n=2048,integrand=t=>{const D=219.1+(168.3-219.1)*t,w=8.18+(7.11-8.18)*t,I=D-2*w;return (a.internalMPa*I**2-a.externalMPa*D**2)/(D**2-I**2);};
+ const mean=[...Array(n+1)].reduce((sum,_,i)=>sum+integrand(i/n)*(i===0||i===n?1:i%2?4:2),0)/(3*n);near(a.meanClosedEndAxialMPa,mean,1e-9);near(a.extensionStrain,.4*mean/a.modulusMPa,1e-10);
+ for(const k of ['internalMPa','externalMPa','meanClosedEndAxialMPa','extensionStrain','modulusMPa']){near(a[k],b[k],1e-9);screenCount++;}
+ }
+ const baseline=await runNativeGuideWorker(p.request);const expectedNativeScalar={EXP:10.35659532061626,EXP2:13.83671554049156,EXP12:3.384778199872362};
+ for(const [id,z] of Object.entries(oracle.ranges)){const a=r.result.ranges[id];assert.equal(a.from,z.from);assert.equal(a.to,z.to);for(const [mid,v] of Object.entries(z.members)){if(mid==='S2'){assert.equal(a.members[mid],null);assert.match(a.rangeHolds[mid],/not equivalent/);const raw=baseline.run.results.ranges[id].members[mid].stressMPa;near(raw,expectedNativeScalar[id],1e-6);assert.ok(Math.abs(raw-v)>1);held++;}else {near(a.members[mid],v,1e-6);rangeCount++;}const lo=oracle.cases[z.from].members[mid][1],hi=oracle.cases[z.to].members[mid][1];hi.forEach((x,i)=>{near(a.localEndForceRanges[mid][i],x-lo[i],i%6<3?1e-5:.01);rangeCount++;});}}
+ assert.equal(comparisons,2120);assert.equal(rangeCount,855);assert.equal(held,3);assert.equal(screenCount,25);assert.equal(useAnalysisStore.getState().overallResult,null);assert.ok(authoredMechanicsHolds(useAnalysisStore.getState()).length);
+});
+
+test('reviewed reducer local screen refuses missing selection, nonconcentric or mismatched ports rather than inferring pressure or outlet dimensions',async()=>{
+ const raw=fs.readFileSync('tests/fixtures/uxml/pts-reviewed-reducer-route/source-project.uxml','utf8'),opts={confirmed:true,reviewedFlexibleSource:true},s=await setup(raw);
+ const {fromUxmlXml,toUxmlXml}=await import('../src/core/pcd/pcdApi.js');
+ for(const edit of [m=>delete m.taperPressureModel,m=>m.subtype='ECCENTRIC',m=>m.outletOdMm=170,m=>m.outletWallMm=8]){
+  const g=fromUxmlXml(raw),r=g.segments.find(x=>x.id==='S2');edit(r.meta);g.components.find(x=>x.id==='S2').meta=structuredClone(r.meta);const current=await setup(toUxmlXml(g));assert.equal(preparePtsNativeProjectCases(current,opts).status,'NOT_QUALIFIED');
+ }
+ const changed={...s,segments:s.segments.map(x=>x.id==='S2'?{...x,reducerOutlet:{od_mm:170,wall_mm:7.11}}:x)};assert.equal(preparePtsNativeProjectCases(changed,opts).status,'NOT_QUALIFIED');
+});

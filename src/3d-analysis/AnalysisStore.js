@@ -1,4 +1,4 @@
-import {reviewedReducerOutlet} from '../sketcher/commands/sourceReducerReview.js';
+import {reviewedReducerOutlet,nativePtsReducerOutlet} from '../sketcher/commands/sourceReducerReview.js';
 import {reviewedWallEvidence} from '../sketcher/commands/reviewedWall.js';
 import { applySupportBatch } from './workspace/batchSupports.js';
 import { segmentTransaction } from './workspace/segmentTransaction.js';
@@ -927,7 +927,7 @@ export const useAnalysisStore = create((set, get) => ({
                   data: segmentLocation,
               });
           }
-          const wallReview=reviewedWallEvidence(props),outletReview=reviewedReducerOutlet(seg,sketchNodes,sketchSegments);
+          const wallReview=reviewedWallEvidence(props),outletReview=reviewedReducerOutlet(seg,sketchNodes,sketchSegments)??(sketchSettings.sourceFormat==='uxml'?nativePtsReducerOutlet(seg,sketchSegments):null);
           const gcSeg = {
               id: segmentId,
               startNode: seg.startNode,
