@@ -1,6 +1,6 @@
 import {ISO_MATERIAL_CODES,validateIsoMaterialPack} from './isoMaterialLibrary.js';
 const loaded=new Map(),requests=new Map();
-const asset=path=>new URL(import.meta.env.BASE_URL+'iso-materials/v1/'+path,window.location.origin);
+const asset=path=>new URL(import.meta.env.BASE_URL+'iso-materials/v1/'+path,globalThis.location.origin);
 let manifest;
 async function verifiedManifest(){
  if(!manifest)manifest=fetch(asset('source-sha256.json')).then(r=>{if(!r.ok)throw Error('Material manifest unavailable');return r.json();}).catch(e=>{manifest=null;throw e;});
