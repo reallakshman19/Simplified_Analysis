@@ -1,3 +1,4 @@
+import Cii14MicroSpanReviewPanel from './Cii14MicroSpanReviewPanel.jsx';
 import Cii14WContactReferencePanel from './Cii14WContactReferencePanel.jsx';
 import Cii14ContactLawReviewPanel from './Cii14ContactLawReviewPanel.jsx';
 import Cii14ReducerReviewPanel from './Cii14ReducerReviewPanel.jsx';
@@ -196,6 +197,7 @@ function NativeAuxEvidence({native}){
   <Cii14DisplayClosurePanel/>
   <Cii14MaterialReviewPanel/>
   <Cii14RigidSpanRepairPanel native={native}/>
+  <Cii14MicroSpanReviewPanel/>
   <NativeRigidWeightEvidence native={native}/>
   <Cii14ReducerReviewPanel native={native}/>
   <Cii14ContactLawReviewPanel/>

@@ -1,3 +1,4 @@
+import {previewCii14MicroSpan,commitCii14MicroSpan,matchCiiMicroSpanReceipt} from './cii14MicroSpanReview.js';
 import {nativeContactLawEvidence,contactOwnersFromSketch} from './cii14ContactLawReview.js';
 import {previewCii14ReducerReview,commitCii14ReducerReview} from './cii14ReducerReview.js';
 import {previewCii14RigidSpanRepair,commitCii14RigidSpanRepair} from './cii14RigidSpanRepair.js';
@@ -102,6 +103,13 @@ export async function prepareCii14ReviewedExchange(text,{verticalAxis='Z',orient
    need(group.roundingMoves?.length===p.roundingMoves.length&&p.roundingMoves.every(x=>group.roundingMoves.some(y=>roundKeys.every(k=>same(x[k]??null,y[k]??null))&&distance(x.before,y.before)<=1e-6&&distance(x.after,y.after)<=1e-6&&near(x.correctionMm,y.correctionMm,1e-6))),'source protected/free station rounding evidence differs.');
   }
   s={...s,...commitCii14FittingGroup(s,p)};
+ }
+ const micro=review.microSpanReviews??[];
+ if(micro.length){
+  const ids=micro.map(r=>{const options=s.segments.filter(m=>m.properties.type==='PIPE'&&m.properties.sourceRecordId===r.sourceRecordId);need(options.length===1,'ambiguous source micro-span owner.');return options[0].id;});
+  const p=previewCii14MicroSpan(s,ids,true);
+  need(p.ok&&p.receipts.length===micro.length&&p.receipts.every((r,i)=>matchCiiMicroSpanReceipt(r,micro[i])),'source shared tangent receipt differs from original reconstruction: '+p.reason);
+  s={...s,...commitCii14MicroSpan(s,p)};
  }
  for(const r of review.rigidSpanReviews??[]){
   const p=await previewCii14RigidSpanRepair(s,r.element,r.station,r.toleranceMm,true);
