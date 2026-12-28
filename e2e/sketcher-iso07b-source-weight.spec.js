@@ -290,3 +290,17 @@ test('retained source OPE2/SUS2 and HYD named case settings produce actual nativ
  await expect(panel.getByTestId('native-project-range-EXP2')).toContainText('SUS2 → OPE2');await expect(panel.getByTestId('native-project-range-EXP12')).toContainText('OPE1 → OPE2');
  await expect(page.getByTestId('3d-calc-model-disposition')).toHaveAttribute('data-model-state','HOLD');expect(await page.evaluate(()=>window.useAppStore.getState().activeReportContext??null)).toBeNull();
 });
+
+test('reviewed original source native flexible route compiler works beyond fixed Sample Loop geometry',async({page})=>{
+ test.setTimeout(120000);await page.setViewportSize({width:1440,height:900});await enableE2EMode(page);await openApp(page);await openSketcher(page);
+ const commands=page.getByRole('button',{name:'Commands',exact:true});if(await commands.getAttribute('aria-pressed')!=='true')await commands.click();
+ await page.getByTestId('sketcher-source-import').setInputFiles('tests/fixtures/uxml/pts-reviewed-flexible-route/source-project.uxml');
+ await expect(page.getByTestId('sketcher-view-hud')).toContainText('11 nodes / 10 segments',{timeout:60000});await page.getByTestId('sketcher-push-to-3d-simplified').click();
+ await page.getByRole('button',{name:'Native project comparison',exact:true}).click();const panel=page.getByTestId('native-pts-project-cases');
+ await panel.getByLabel('Review original explicitly specified flexible source route (not fixed Sample Loop)').check();await panel.getByLabel('Confirm reviewed original flexible source case comparison only').check();
+ await panel.getByRole('button',{name:'Review original project cases'}).click();await expect(panel.getByTestId('native-project-preview')).toContainText('11 nodes · 10 members');
+ await panel.getByRole('button',{name:'Run native project comparison'}).click();await expect(panel.getByTestId('native-project-result')).toContainText('CALCULATED_REVIEWED_ROUTE_FRAMES_ONLY',{timeout:30000});
+ const sus=panel.getByTestId('native-project-case-SUS');await expect(sus).toContainText('401.823342');await expect(sus.getByRole('row')).toHaveCount(11);
+ await expect(panel.getByTestId('native-project-case-OPE2')).toContainText('424.462166');await expect(panel.getByTestId('native-project-case-HYD')).toContainText('445.900979');
+ await expect(panel.getByTestId('native-project-range-EXP2')).toContainText('SUS2 → OPE2');await expect(page.getByTestId('3d-calc-model-disposition')).toHaveAttribute('data-model-state','HOLD');expect(await page.evaluate(()=>window.useAppStore.getState().activeReportContext??null)).toBeNull();
+});
