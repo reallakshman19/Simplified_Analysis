@@ -17,6 +17,12 @@ export function isModernFiniteHoldDown(a){
  return a?.restraint==='FREE'&&plain(m,['isoSupport','contacts','sketcherSupport','fittingKind'])&&plain(p,['preset','tag','tangentAxis','supportCatalogId','supportLabel','clearances'])&&p.preset==='VERTICAL'&&['X','Y','Z'].includes(p.tangentAxis)&&Array.isArray(p.clearances)&&p.clearances.length===1&&plain(r,['role','axis','neg','pos'])&&r.role==='rest'&&r.axis==='Z'&&finite(r.neg)&&r.neg>0&&finite(r.pos)&&r.pos>0&&
   (!m.sketcherSupport||plain(m.sketcherSupport,['restraint'])&&plain(m.sketcherSupport.restraint,[]))&&unique(c)&&c.length===2&&c.every(x=>plain(x,['id','nodeId','axis','sign','gapMm','frictionCoefficient','normalStiffnessNPerMm'])&&x.nodeId===a.id&&x.axis==='z'&&[-1,1].includes(x.sign)&&x.id===a.id+':Z:'+(-x.sign)&&x.gapMm===(x.sign===1?r.neg:r.pos)&&x.frictionCoefficient===0&&finite(x.normalStiffnessNPerMm)&&x.normalStiffnessNPerMm>0)&&c[0].sign===-c[1].sign&&c[0].normalStiffnessNPerMm===c[1].normalStiffnessNPerMm;
 }
+// Explicit modern friction shoe, upper (-Z) normal. The complete raw
+// law and optional signed source load remain in the immutable anchor.
+export function isModernFiniteFrictionShoe(a){
+ const m=a?.meta,p=m?.isoSupport,c=m?.contacts?.[0],only=(x,ks)=>x&&typeof x==='object'&&!Array.isArray(x)&&Object.keys(x).every(k=>ks.includes(k));
+ return a?.restraint==='FREE'&&only(m,['contacts','isoSupport','loads'])&&only(p,['preset','tag','tangentAxis','supportCatalogId','supportLabel'])&&p.preset==='FRICTION_SHOE'&&['X','Y'].includes(p.tangentAxis)&&Array.isArray(m.contacts)&&m.contacts.length===1&&only(c,['id','nodeId','axis','sign','gapMm','frictionCoefficient','normalStiffnessNPerMm','tangentialStiffnessNPerMm'])&&c.id===a.id+':shoe'&&c.nodeId===a.id&&c.axis==='z'&&c.sign===-1&&finite(c.gapMm)&&c.gapMm>=0&&c.gapMm<=100&&finite(c.frictionCoefficient)&&c.frictionCoefficient>0&&c.frictionCoefficient<=1&&finite(c.normalStiffnessNPerMm)&&c.normalStiffnessNPerMm>0&&c.normalStiffnessNPerMm<=1e6&&finite(c.tangentialStiffnessNPerMm)&&c.tangentialStiffnessNPerMm>0&&c.tangentialStiffnessNPerMm<=1e6&&(!Object.hasOwn(m,'loads')||only(m.loads,['x','y','z','mx','my','mz'])&&Object.values(m.loads).every(v=>finite(v)&&Math.abs(v)<=1e6));
+}
 export const isPtsNativeProject=g=>g?.adapter?.kind==='ISO3D_ROUNDTRIP_ADAPTER';
 export const PTS_NATIVE_PROJECT_HOLD='Original PTS native project: physical solver, catalogue mass and pressure/thermal/support law equivalence require independent review. Geometry only.';
 export function readPtsNativeProject(g,rawText){
@@ -90,6 +96,8 @@ export function readPtsNativeProject(g,rawText){
    type='guide';kinds=['GUIDE'];const held=a.meta?.sketcherSupport?.restraint,cs=s.meta.isoSupport.clearances;
    need(held&&Object.keys(held).length>0&&Object.entries(held).every(([k,v])=>['x','y','z'].includes(k)&&v===true)&&Array.isArray(cs)&&cs.length===Object.keys(held).length&&cs.every(x=>x.role==='guide'&&x.neg===0&&x.pos===0&&held[x.axis.toLowerCase()]===true),'invalid explicit guide axes '+s.id);fix(Object.keys(held));
   }else if(legacyRest){type='support';kinds=['REST'];fix(['z']);
+  }else if(kind==='FREE'&&preset==='FRICTION_SHOE'){
+   need(s.supportKind==='FRICTION_SHOE'&&isModernFiniteFrictionShoe(a),'unsupported modern finite friction shoe '+s.id);type='support';kinds=['HOLD_DOWN'];fix(['z']);
   }else if(kind==='FREE'&&preset==='VERTICAL'){
    need(s.supportKind==='VERTICAL'&&isModernFiniteHoldDown(a),'unsupported modern finite hold-down '+s.id);type='support';kinds=['HOLD_DOWN'];fix(['z']);
   }else if(kind==='FREE'&&['REST','REST_GUIDE'].includes(preset)){
@@ -102,7 +110,7 @@ export function readPtsNativeProject(g,rawText){
   }else if(kind==='FREE'&&preset==='SPRING'){
    type='spring';kinds=['SPRING'];need(s.springs&&Object.keys(s.springs).length===1&&finite(s.springs.z)&&s.springs.z>0,'unrepresented spring rate '+s.id);rate=s.springs.z;
   }else need(false,'unsupported native support '+s.id);
-  if(!legacyRest&&!['REST','REST_GUIDE','VERTICAL'].includes(preset))need(!s.contacts?.length,'contradictory native contact law '+s.id);
+  if(!legacyRest&&!['REST','REST_GUIDE','VERTICAL','FRICTION_SHOE'].includes(preset))need(!s.contacts?.length,'contradictory native contact law '+s.id);
   if(preset!=='SPRING')need(!s.springs||!Object.keys(s.springs).length,'contradictory native spring law '+s.id);
   const evidence={componentId:s.componentId,name:s.meta.isoSupport?.supportLabel||s.componentId,declared:true,contract:false,invalid:false,attributes:{},kinds,rows:[],nativePtsRestraint:kind};
   Object.assign(n,{type,supportType:type,supportTag:s.componentId,restraint:flags,...(rate?{spring_N_per_mm:rate}:{}),meta:{...n.meta,sketcherType:type,uxmlSupportRecords:[evidence],supportComponentUids:[s.componentId]}});
