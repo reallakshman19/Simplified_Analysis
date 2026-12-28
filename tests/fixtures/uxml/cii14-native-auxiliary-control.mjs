@@ -18,3 +18,12 @@ export function nativeAuxText(){
  return rows.join('\r\n');
 }
 export const auxiliaryEnvelope=async()=>envelope(undefined,nativeAuxText());
+
+export const syntheticReport=`CAESAR II Ver.14.00.00.0000, (Build 123456)
+Job Name: SYNTHETIC
+NOTE: Analysis Performed with CAESAR II Ver.11.00. 0.0000
+CAESAR II HANGER REPORT (TABLE DATA FROM DESIGN RUNS)
+(mm.) ( N.) (N./cm. )
+40 1 0.125 87.5 ****** CONSTANT EFFORT SUPPORT *****
+** CONSTANT EFFORT SPRING SELECTED
+`;
