@@ -1,3 +1,4 @@
+import {planNativeBendChain} from './cii14NativeBendChain.js';
 import {exactCiiCircularTangent} from './cii14ExactCircularTangent.js';
 // Atomic explicit review of original adjacent 90-degree point elbows.
 // Existing tangent nodes can be reused only when identical source coordinates;
@@ -17,14 +18,25 @@ function permittedFarSupport(s,row,rawRecord){
  const n=s.nodes[row.nodeId],station=String(rawRecord.raw.rawAttributes?.['CII-TO-NODE']??'');
  return n?.type==='free'&&n.meta?.uxmlSupportRecords?.length&&!n.support&&!n.manualLock&&!n.meta?.manualLock&&!n.meta?.authoredSupport&&!Object.values(n.restraint??{}).some(Boolean)&&station&&n.meta.uxmlSupportRecords.every(r=>String(r.attributes?.['CII-NODE'])===station)&&s.sourceModel.cii14GeometryReview.sourceIssues?.some(x=>{const match=String(x.message??'').match(/bend(?:s)? (?:ends|end) at:\s*([0-9,\s]+)/i);return x.code==='CII_UXML_RESTRAINT_AT_BEND_CORNER'&&match?.[1].split(/[,\s]+/).includes(station);});
 }
-export function previewCii14FittingGroup(s,selected,{relocateFarSupports=false,relocateRoundingStations=false,native=null,retainNativeStations=false}={}){
+export function previewCii14FittingGroup(s,selected,{relocateFarSupports=false,relocateRoundingStations=false,native=null,retainNativeStations=false,chainRequests=[]}={}){
  const src=s.sourceModel;if(s.interactionMode!=='edit'||!src?.cii14GeometryReview||!Array.isArray(selected)||!selected.length||new Set(selected).size!==selected.length)return refuse('Choose unique original elbow records in Edit mode.');
  let orig;try{orig=prepareSourceImport('uxml',src.rawText,{verticalAxis:src.appliedOrientation?.projectUpAxis??'Z',orientation:src.appliedOrientation??null});}catch{return refuse('Original source verification failed.');}
  if(!same(s.nodes,orig.nodes)||!same(s.segments,orig.segments))return refuse('Atomic group preview requires unchanged original geometry; Undo earlier geometry edits first.');
- const rows=cii14FittingRows(s).filter(r=>selected.includes(r.recordId));if(rows.length!==selected.length||rows.some(r=>r.receipt||!['ELBOW','BEND'].includes(r.type)))return refuse('Only original unreviewed elbow records may be grouped.');
- if((rows.some(r=>r.angle!==90)||relocateRoundingStations||retainNativeStations)&&native?.status!=='VERIFIED_ORIGINAL_BYTES')return refuse('Verify original native force and restraint stations before general circular group review.');
+ let rows=cii14FittingRows(s).filter(r=>selected.includes(r.recordId));if(rows.length!==selected.length||rows.some(r=>r.receipt||!['ELBOW','BEND'].includes(r.type)))return refuse('Only original unreviewed elbow records may be grouped.');
+ if((rows.some(r=>r.angle!==90)||relocateRoundingStations||retainNativeStations||chainRequests.length)&&native?.status!=='VERIFIED_ORIGINAL_BYTES')return refuse('Verify original native force and restraint stations before general circular group review.');
  const stationEvidence=station=>[...(native?.rows??[]).filter(x=>x.node===Number(station)||x.cnode===Number(station)).map(x=>({kind:'RESTRAINT',line:x.line,node:x.node,cnode:x.cnode})),...(native?.forces?.rows??[]).filter(x=>x.node===Number(station)).map(x=>({kind:'FORCE',line:x.line,node:x.node})),...(native?.displacements?.rows??[]).filter(x=>x.node===Number(station)).map(x=>({kind:'DISPLACEMENT',line:x.line,node:x.node})),...(native?.misc?.hangers??[]).filter(x=>x.node===Number(station)).map(x=>({kind:'HANGER',line:x.sourceLine??x.line??null,node:x.node}))];
- const idx=connectionIndex(s.segments),records=new Map(src.records.map(r=>[r.id,r])),sourceNodes=s.nodes,nextNodes={...sourceNodes},cuts=new Map(),plans=[],selectedCorners=new Set(rows.map(r=>r.nodeId)),moved=[],roundingMoves=[],nativeStations=[];
+ const idx=connectionIndex(s.segments),records=new Map(src.records.map(r=>[r.id,r])),chainPlans=[],movedStations=new Set(),sourceNodes={...s.nodes};
+ const stationRows=Object.values(s.nodes).filter(n=>/^\d+$/.test(String(n.meta?.sourceNodeId??''))).map(n=>({station:Number(n.meta.sourceNodeId),point:n.pos,protected:n.type!=='free'||!!n.support||!!n.manualLock||!!n.meta?.uxmlSupportRecords?.length}));
+ for(const request of chainRequests){
+  const plan=planNativeBendChain(native,stationRows,request.element,request.side,request.toleranceMm);if(!plan.ok)return refuse(plan.reason);
+  const terminal=s.segments.filter(m=>Number(records.get(owner(m))?.raw?.rawAttributes?.['CII-ELEMENT'])===plan.tail.element);
+  if(terminal.length!==1||terminal[0].properties?.type!=='PIPE'||terminal[0].manualLock||terminal[0].properties?.manualLock)return refuse('Native chain terminal is not an exact editable straight pipe.');
+  const row=rows.find(r=>Number(records.get(r.recordId)?.raw?.rawAttributes?.['CII-ELEMENT'])===plan.element);
+  if(!row||chainPlans.some(x=>x.element===plan.element))return refuse('Select each chain-corrected native bend exactly once.');
+  for(const move of plan.moves){if(movedStations.has(move.station))return refuse('Native chain alternatives overlap.');const matches=Object.entries(sourceNodes).filter(([,n])=>Number(n.meta?.sourceNodeId)===move.station);if(matches.length!==1)return refuse('Original chain station not unique.');const [id,n]=matches[0];sourceNodes[id]={...n,pos:move.newPoint};movedStations.add(move.station);}
+  rows=rows.map(r=>r.recordId===row.recordId?{...r,originalPorts:r.ports,originalAngle:r.angle,ports:[plan.arrival,plan.departure,row.ports[2]],angle:plan.angleDegrees}:r);chainPlans.push(plan);
+ }
+ const nextNodes={...sourceNodes},cuts=new Map(),plans=[],selectedCorners=new Set(rows.map(r=>r.nodeId)),moved=[],roundingMoves=[],nativeStations=[];
  for(const row of rows){
   const rec=records.get(row.recordId),attrs=rec?.raw?.rawAttributes,station=String(attrs?.['CII-TO-NODE']??''),evidence=stationEvidence(station);
   if(evidence.length&&!row.protected&&!retainNativeStations)return refuse('Explicit native bend-end force/restraint station review required: '+row.recordId);
@@ -80,15 +92,15 @@ export function previewCii14FittingGroup(s,selected,{relocateFarSupports=false,r
  const receipts=[];
  for(const p of plans){const {row,rec,arc,ids,legs,od,wall}=p,edge=row.recordId+':review-arc';if(idx.byId.has(edge))return refuse('Proposed arc ID occupied.');
   nextSegments.push({id:edge,startNode:ids[0],endNode:ids[1],properties:{type:'ELBOW',sourceComponentUid:row.recordId,sourceRecordId:row.recordId,sourceElbowArc:arc,od_mm:od,wall_mm:wall,material:rec.raw.rawAttributes.MATERIAL??legs[0].properties.material,componentMechanicsReview:'GEOMETRY_ONLY_UNQUALIFIED',sourceProjectionBasis:'EXPLICIT_CII14_GROUP_REVIEW'}});
-  const members=legs.map(m=>memberChanges.get(m.id));receipts.push({recordId:row.recordId,originalCornerNode:row.nodeId,corner:row.corner,tangentPorts:[arc.arrival,arc.departure],radiusMm:row.radiusMm,arcLengthMm:row.radiusMm*arc.sweep,...(row.angle!==90?{angleDegrees:row.angle,sourceTangentPorts:row.ports.slice(0,2),portCorrectionMm:arc.portCorrectionMm}:{} ),memberIds:[...members.filter(m=>!m.consumed).map(m=>m.id),edge],members,relocatedSupport:moved.find(m=>m.nodeId===row.nodeId)??null,...(nativeStations.some(x=>x.recordId===row.recordId)?{nativeBendStation:nativeStations.find(x=>x.recordId===row.recordId)}:{}),...(roundingMoves.some(x=>x.recordId===row.recordId)?{roundingStationMoves:roundingMoves.filter(x=>x.recordId===row.recordId)}:{}),analysisRelease:'BLOCKED'});
+  const members=legs.map(m=>memberChanges.get(m.id));receipts.push({recordId:row.recordId,originalCornerNode:row.nodeId,corner:row.corner,tangentPorts:[arc.arrival,arc.departure],radiusMm:row.radiusMm,arcLengthMm:row.radiusMm*arc.sweep,...(row.angle!==90?{angleDegrees:row.angle,sourceTangentPorts:(row.originalPorts??row.ports).slice(0,2),portCorrectionMm:arc.portCorrectionMm}:{} ),...(row.originalPorts?{nativeBendChain:chainPlans.find(x=>x.element===Number(rec.raw.rawAttributes['CII-ELEMENT']))}:{} ),memberIds:[...members.filter(m=>!m.consumed).map(m=>m.id),edge],members,relocatedSupport:moved.find(m=>m.nodeId===row.nodeId)??null,...(nativeStations.some(x=>x.recordId===row.recordId)?{nativeBendStation:nativeStations.find(x=>x.recordId===row.recordId)}:{}),...(roundingMoves.some(x=>x.recordId===row.recordId)?{roundingStationMoves:roundingMoves.filter(x=>x.recordId===row.recordId)}:{}),analysisRelease:'BLOCKED'});
  }
  const old=validateSketchTopology(s.nodes,s.segments),next=validateSketchTopology(nextNodes,nextSegments);if(!next.ok||old.summary.groupCount!==next.summary.groupCount)return refuse('Candidate topology invalid or component count changed.');
  const custody=x=>liveSupportCustody(x.nodes,x.segments,src).map(r=>({recordId:r.recordId,status:r.status,owners:r.owners.map(x=>x.id).sort()}));
  if(!same(custody(s),custody({nodes:nextNodes,segments:nextSegments})))return refuse('Original support identities or custody changed.');
- return {ok:true,baseSource:src,baseNodes:s.nodes,baseSegments:s.segments,revision:s.modelRevision,epoch:s.interactionEpoch,nodes:nextNodes,segments:nextSegments,receipts,moved,roundingMoves,nativeStations,native,changes:[...memberChanges.values()],analysisRelease:'BLOCKED'};
+ return {ok:true,baseSource:src,baseNodes:s.nodes,baseSegments:s.segments,revision:s.modelRevision,epoch:s.interactionEpoch,nodes:nextNodes,segments:nextSegments,receipts,moved,roundingMoves,nativeStations,native,chainPlans,chainRequests,changes:[...memberChanges.values()],analysisRelease:'BLOCKED'};
 }
 export function commitCii14FittingGroup(s,p){
  if(!p?.ok||p.baseSource!==s.sourceModel||p.baseNodes!==s.nodes||p.baseSegments!==s.segments||p.revision!==s.modelRevision||p.epoch!==s.interactionEpoch||s.interactionMode!=='edit')return null;
- const q=previewCii14FittingGroup(s,p.receipts.map(r=>r.recordId),{relocateFarSupports:p.moved.length>0,relocateRoundingStations:p.roundingMoves?.length>0,native:p.native,retainNativeStations:p.nativeStations?.length>0});if(!q.ok||!same(q.receipts,p.receipts))return null;const src=s.sourceModel;
+ const q=previewCii14FittingGroup(s,p.receipts.map(r=>r.recordId),{relocateFarSupports:p.moved.length>0,relocateRoundingStations:p.roundingMoves?.length>0,native:p.native,retainNativeStations:p.nativeStations?.length>0,chainRequests:p.chainRequests??[]});if(!q.ok||!same(q.receipts,p.receipts))return null;const src=s.sourceModel;
  return {nodes:q.nodes,segments:q.segments,sourceModel:{...src,cii14GeometryReview:{...src.cii14GeometryReview,fittingReviews:[...(src.cii14GeometryReview.fittingReviews??[]),...q.receipts]}},history:{past:appendHistory(s.history.past,{nodes:s.nodes,segments:s.segments,sourceModel:src},s.historyLimit),future:[]},selectedNodeId:null,selectedSegmentId:null,selectedItems:{nodes:[],segments:[]},repairPreview:null,transformPreview:null};
 }

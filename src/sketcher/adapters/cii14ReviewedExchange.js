@@ -85,12 +85,13 @@ export async function prepareCii14ReviewedExchange(text,{verticalAxis='Z',orient
  need(fittings.length===selected.length,'source exact bend selection unknown.');
  need(Array.isArray(review.farTangentReviews)&&Array.isArray(review.rigidReviews),'source review receipts missing.');
  if(fittings.length){
-  const p=previewCii14FittingGroup(s,fittings.map(r=>r.recordId),{relocateFarSupports:review.farTangentReviews.length>0,native:group?native:null,retainNativeStations:group?.retainNativeStations===true,relocateRoundingStations:group?.rounding===true||(review.exactElbowReviews??[]).some(x=>x.roundingStationMoves?.length)});
+  const p=previewCii14FittingGroup(s,fittings.map(r=>r.recordId),{relocateFarSupports:review.farTangentReviews.length>0,native:group?native:null,chainRequests:group?.chainRequests??[],retainNativeStations:group?.retainNativeStations===true,relocateRoundingStations:group?.rounding===true||(review.exactElbowReviews??[]).some(x=>x.roundingStationMoves?.length)});
   need(p.ok,'source exact elbow geometry not reproducible: '+p.reason);
   const exact=review.exactElbowReviews??[];need(exact.length===p.receipts.length&&p.receipts.every(r=>exact.some(x=>x.recordId===r.recordId&&x.sourceSha256===native.sourceSha256&&x.authority==='EXPLICIT_SOURCE_TANGENT_ROUNDING_REVIEW'&&near(x.exactRadiusMm,r.radiusMm)&&x.points?.length===2&&r.tangentPorts.every(t=>x.points.some(q=>distance(q.after,t)<=1e-6)))),'source exact elbow-port receipts must cover every reviewed original elbow.');
   need(p.moved.length===review.farTangentReviews.length&&p.moved.every(m=>review.farTangentReviews.some(r=>String(r.station)===m.station&&r.sourceSha256===native.sourceSha256&&distance(r.originalCorner,m.originalCorner)<=1e-6&&distance(r.farTangent,m.farTangent)<=1e-6)),'protected far tangent source receipts differ.');
   if(group){
    need(group.authority==='EXPLICIT_NATIVE_RADIUS_GROUP_REVIEW'&&group.analysisRelease==='BLOCKED'&&group.sourceSha256===native.sourceSha256,'invalid source exact bend group authority.');
+   need(same(group.chainPlans??[],p.chainPlans??[]),'source native bend-chain geometry alternative differs.');
    const short=p.changes.filter(x=>!x.consumed&&x.newLengthMm<=.002);
    need(group.shortSpans?.length===short.length&&short.every(x=>group.shortSpans.some(y=>near(y.lengthMm,x.newLengthMm,1e-8)&&y.authority==='RETAINED_DISPLAY_ROUNDING_MICRO_SPAN_HOLD')),'source micro-span evidence differs.');
    const nativeRows=p.nativeStations??[],keys=['recordId','station','aliasOnly','records','authority'];
