@@ -241,7 +241,7 @@ export const SketcherTab = () => {
             {!!modeNotice&&<p role="status" className="text-xs text-amber-300 px-2 py-1">{modeNotice}</p>}
             <div className="flex flex-1 min-h-0 min-w-0 overflow-hidden">
             <div className={commandsOpen?'flex min-h-0 shrink-0':'hidden'}>{readOnly?<ReadOnlySketcherToolbar/>:<SketcherToolbar />}</div>
-            {modelOpen&&<aside className="w-[224px] max-[1100px]:w-[168px] resize-x min-w-[148px] max-w-[40%] shrink-0 overflow-hidden bg-[#0f172a] border-r border-slate-700"><ModelExplorer issueTarget={issueModelTarget} scope={scope} onSelect={selectBranch} onIsolate={changeScope} onShowAll={()=>changeScope(null)}/></aside>}
+            {modelOpen&&<aside className="w-[224px] max-[1100px]:w-[168px] resize-x min-w-[148px] max-w-[40%] shrink-0 overflow-hidden bg-[#0f172a] border-r border-slate-700"><ModelExplorer onFocusTopology={()=>{setScope(null);setInspector(true);setRequest({kind:"selection"});}} issueTarget={issueModelTarget} scope={scope} onSelect={selectBranch} onIsolate={changeScope} onShowAll={()=>changeScope(null)}/></aside>}
 
             {/* Main 2D Canvas */}
             <div ref={host} className="flex-1 min-w-0 min-h-0 relative overflow-hidden" onContextMenu={e=>{e.preventDefault();if(e.target.tagName==="CANVAS")setMenu(old=>old??{kind:"background",x:Math.max(0,Math.min(e.clientX-host.current.getBoundingClientRect().left,host.current.clientWidth-180)),y:Math.max(0,Math.min(e.clientY-host.current.getBoundingClientRect().top,host.current.clientHeight-180))});}} onPointerDown={()=>setMenu(null)}>

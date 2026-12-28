@@ -19,3 +19,14 @@ test('CII14 review refuses unowned or missing stations instead of inventing topo
   assert.throws(()=>prepareSourceImport('uxml',toUxmlXml(g)),/CII14 geometry review/);
  }
 });
+test('same-station distinct coordinates remain separate, discoverable issues and source bytes unchanged',async()=>{
+ const g=graph();g.anchors.find(a=>a.id==='R1:EP1').point.x=100.01;
+ const raw=toUxmlXml(g),s=prepareSourceImport('uxml',raw);
+ const a=s.segments.find(x=>x.id==='P1:SEG'),b=s.segments.find(x=>x.id==='R1:SEG');
+ assert.notEqual(a.endNode,b.startNode);assert.equal(s.nodes[a.endNode].pos[0],100);assert.equal(s.nodes[b.startNode].pos[0],100.01);
+ assert.equal(s.sourceModel.rawText,raw);assert.equal(s.sourceModel.cii14GeometryReview.coordinateDisagreements.length,1);
+ const row=s.sourceModel.cii14GeometryReview.coordinateDisagreements[0];assert.equal(row.station,'20');assert.deepEqual(row.anchorIds,['R1:EP1']);assert.deepEqual(row.referenceAnchorIds,['P1:EP2']);assert.ok(Math.abs(row.distanceMm-.01)<1e-10);
+ const {sketchReadiness}=await import('../src/sketcher/adapters/sketchReadiness.js'),{sketchIssueInventory}=await import('../src/diagnostics/issueInventory.js');
+ const snapshot=JSON.stringify(s),readiness=sketchReadiness(s),issue=sketchIssueInventory(readiness,s,'FULL_MODEL').find(x=>x.code==='CII14_STATION_COORDINATE_CONFLICT');
+ assert.equal(issue.owner,'Sketcher TopoFix');assert.equal(issue.currency,'CURRENT');assert.equal(issue.entity.id,b.startNode);assert.equal(readiness.analysisStatus,'HOLD');assert.equal(JSON.stringify(s),snapshot);
+});

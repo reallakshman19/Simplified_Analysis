@@ -16,15 +16,15 @@ const dist=(a,b)=>Math.hypot(...a.map((v,i)=>v-b[i]));
 export function readCii14GeometryReview(g){
  if(!isCii14Review(g))return null;
  need(g.units?.coordinates==='MM'&&g.units?.length==='MM'&&g.header.axes?.stored?.up==='+Z','explicit Z-up mm coordinates required');
- const a=index(g.anchors,'anchor'),c=index(g.components,'component'),e=index(g.segments,'segment'),nodes=new Map(),anchors=new Map(),segments=[],sourceRestraints=[],pointRecordNodes=new Map(),notes=[CII14_REVIEW_HOLD],coordinateDisagreements=[];
+ const a=index(g.anchors,'anchor'),c=index(g.components,'component'),e=index(g.segments,'segment'),nodes=new Map(),anchors=new Map(),segments=[],sourceRestraints=[],pointRecordNodes=new Map(),notes=[CII14_REVIEW_HOLD],coordinateDisagreements=[],stationNodes=new Map();
  const stationKey=id=>{const r=a.get(id),p=pnt(r),sid=r?.meta?.ciiStationId;
   need(p&&validId(sid)&&c.get(r.componentId)?.rawAttributes?.SOURCE==='cii-to-uxml','missing explicit CII station identity '+id);
-  // Match original Iso Draw's station-specific 0.5 mm display bucket,
-  // never join coincident but different station IDs or different buckets.
-  return {key:sid+':'+p.map(v=>Math.round(v*2)/2).join(','),sid,p};};
+  // An exact station coordinate is an identity, not a repair tolerance.
+  // Different coordinates remain different nodes even inside a display bucket.
+  return {key:sid+':'+p.join(','),sid,p};};
  const getNode=id=>{const {key,sid,p}=stationKey(id);let n=nodes.get(key);
-  if(!n){n={id:'N:CII:'+key,x:p[0],y:p[1],z:p[2],restraint:'FREE',meta:{sketcherType:'free',sourceNodeId:sid,sourceTopology:'CII14_REVIEW_STATION_ID',sourceAnchorIds:[]}};nodes.set(key,n);}
-  if(!n.meta.sourceAnchorIds.includes(id)){const d=dist(p,[n.x,n.y,n.z]);n.meta.sourceAnchorIds.push(id);if(d>1e-9)coordinateDisagreements.push({anchorId:id,station:sid,distanceMm:d});}
+  if(!n){n={id:'N:CII:'+key,x:p[0],y:p[1],z:p[2],restraint:'FREE',meta:{sketcherType:'free',sourceNodeId:sid,sourceTopology:'CII14_REVIEW_STATION_ID',sourceAnchorIds:[]}};nodes.set(key,n);if(!stationNodes.has(sid))stationNodes.set(sid,[]);stationNodes.get(sid).push(n);}
+  if(!n.meta.sourceAnchorIds.includes(id))n.meta.sourceAnchorIds.push(id);
   anchors.set(id,n);return n;};
  for(const s of e.values()){
   if(s.type==='SUPPORT_ASSOCIATION')continue;
@@ -61,7 +61,11 @@ export function readCii14GeometryReview(g){
   if(owner.type==='ELBOW'||owner.type==='BEND'){const ep=(owner.anchorIds??[]).map(id=>a.get(id)),p1=pnt(ep.find(x=>x?.role==='EP1')),p2=pnt(ep.find(x=>x?.role==='EP2'));if(p1&&p2)(n.meta.uxmlElbows??=[]).push({sourceId:owner.id,sourceAt:at.meta.ciiStationId,corner:pnt(at),tangents:[p1,p2]});}
  }
  const ns=[...nodes.values()];need(segments.length>0,'no explicit physical spans');
- if(coordinateDisagreements.length)notes.push(coordinateDisagreements.length+' same-station display bucket coordinate disagreements; original coordinates retained in source records.');
+ for(const [station,variants] of stationNodes)if(variants.length>1){
+  const positions=variants.map(n=>({nodeId:n.id,point:[n.x,n.y,n.z],anchorIds:n.meta.sourceAnchorIds.slice()}));
+  const reference=positions[0];for(const row of positions.slice(1))coordinateDisagreements.push({station,nodeId:row.nodeId,referenceNodeId:reference.nodeId,anchorIds:row.anchorIds,referenceAnchorIds:reference.anchorIds,point:row.point,referencePoint:reference.point,distanceMm:dist(row.point,reference.point)});
+ }
+ if(coordinateDisagreements.length)notes.push(coordinateDisagreements.length+' same-station coordinate conflicts; exact source positions retained as separate nodes. Review in TopoFix; no automatic join.');
  const axes=readUxmlAxes(g);
- return {geometry:{schemaVersion:'canonical-geometry-v1',source:'uxml',unit:'mm',valid:true,nodes:ns,segments,diagnostics:[],summary:{components:c.size,nodeCount:ns.length,segmentCount:segments.length,supports:sourceRestraints.filter(x=>x.nodeId).length}},axes,sourceRestraints,pointRecordNodes,notes,cii14GeometryReview:{basis:'DECLARED_STATION_ID_AND_SOURCE_DISPLAY_BUCKET',analysisRelease:'BLOCKED',physicalSpans:segments.length,coordinateDisagreements}};
+ return {geometry:{schemaVersion:'canonical-geometry-v1',source:'uxml',unit:'mm',valid:true,nodes:ns,segments,diagnostics:[],summary:{components:c.size,nodeCount:ns.length,segmentCount:segments.length,supports:sourceRestraints.filter(x=>x.nodeId).length}},axes,sourceRestraints,pointRecordNodes,notes,cii14GeometryReview:{basis:'DECLARED_STATION_ID_AND_EXACT_COORDINATE',analysisRelease:'BLOCKED',physicalSpans:segments.length,coordinateDisagreements}};
 }

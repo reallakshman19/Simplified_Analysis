@@ -7,7 +7,7 @@ import {useSketchStore} from './SketcherStore';
 import {SourceSupportReview} from './SourceSupportReview.jsx';
 import {referenceReviewIndex,liveReferenceState} from './commands/sourceReferenceReview.js';
 import {branchIndex} from './modelBranchIndex.js';
-export function ModelExplorer({issueTarget,scope,onSelect,onIsolate,onShowAll}){
+export function ModelExplorer({issueTarget,scope,onSelect,onIsolate,onShowAll,onFocusTopology}){
   const nodes=useSketchStore(s=>s.nodes),segments=useSketchStore(s=>s.segments),source=useSketchStore(s=>s.sourceModel);
   const [query,setQuery]=useState(''),[page,setPage]=useState(0);
   const index=useMemo(()=>branchIndex(nodes,segments,source),[nodes,segments,source]);
@@ -17,7 +17,7 @@ export function ModelExplorer({issueTarget,scope,onSelect,onIsolate,onShowAll}){
   return <section className="h-full flex flex-col min-h-0 gap-2 p-2 text-xs text-slate-200" aria-label="Model explorer">
     <div className="font-semibold text-sm">Model explorer</div>
     <div data-testid="sketcher-branch-count">{index.size} {[...index.keys()].every(k=>k.startsWith("line:"))&&index.size?"lines":"source branches"} · {segments.length} segments</div>
-    <TopoFixInventory issueTarget={issueTarget?.owner==="Sketcher TopoFix"?issueTarget:null}/>
+    <TopoFixInventory onFocus={onFocusTopology} issueTarget={issueTarget?.owner==="Sketcher TopoFix"?issueTarget:null}/>
     <SourceSupportReview issueTarget={issueTarget?.code==="ANALYSIS_SOURCE_SUPPORT_CUSTODY"?issueTarget:null}/>
     <UxmlPhysicalProjectionReview/><StagedSourceTopologyReview/><SourceReferenceReview issueTarget={issueTarget?.code==="ANALYSIS_SOURCE_REFERENCE_UNRESOLVED"?issueTarget:null}/>
     <input aria-label="Search branches" className="ws-input w-full" placeholder="Branch ID or name" value={query} onChange={e=>{setQuery(e.target.value);setPage(0);}}/>
