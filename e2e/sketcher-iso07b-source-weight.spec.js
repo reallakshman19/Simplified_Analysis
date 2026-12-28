@@ -1,4 +1,4 @@
-import {test,expect} from '@playwright/test';import {openApp,openSketcher} from './helpers/appNavigation.js';import {enableE2EMode} from './helpers/sketcherActions.js';
+import fs from 'node:fs';import {test,expect} from '@playwright/test';import {openApp,openSketcher} from './helpers/appNavigation.js';import {enableE2EMode} from './helpers/sketcherActions.js';
 test('actual source-writer UXML exact source gravity diagnostic stays separate',async({page})=>{
  test.setTimeout(120000);await page.setViewportSize({width:1440,height:900});await enableE2EMode(page);await openApp(page);await openSketcher(page);
  const commands=page.getByRole('button',{name:'Commands',exact:true});if(await commands.getAttribute('aria-pressed')!=='true')await commands.click();
@@ -343,6 +343,11 @@ test('original explicit standalone valve named case insulation weight changes in
  await panel.getByRole('button',{name:'Run native project comparison'}).click();await expect(panel.getByTestId('native-project-result')).toContainText('CALCULATED_CASE_SNAPSHOTS_SIGNED_RANGES_ONLY',{timeout:30000});
  await expect(panel.getByTestId('native-rigid-route-case-OPE1')).toContainText('insulation 0.854513 kg');await expect(panel.getByTestId('native-rigid-route-case-OPE2')).toContainText('insulation 2.533380 kg');
  await expect(panel.getByTestId('native-rigid-route-range-EXP2')).toContainText('code ratio HOLD');await expect(page.getByTestId('3d-calc-model-disposition')).toHaveAttribute('data-model-state','HOLD');
+ const review=JSON.parse(fs.readFileSync('tests/fixtures/uxml/pts-rigid-named-cases/root-oracle.json','utf8')).cases.OPE2.review;
+ await panel.getByText('Optional annular root / supplied signed hotspot reference screen',{exact:true}).click();await panel.getByLabel('Reviewed rigid root JSON').fill(JSON.stringify(review));
+ await panel.getByLabel('Confirm reviewed original rigid body case snapshots only').check();await panel.getByRole('button',{name:'Review original project cases'}).click();await expect(panel.getByTestId('native-project-preview')).toContainText('READY');
+ await panel.getByRole('button',{name:'Run native project comparison'}).click();const rr=panel.getByTestId('native-rigid-root-OPE2');await expect(rr).toContainText('25.920340 MPa',{timeout:30000});await rr.locator('summary').click();await expect(rr).toContainText('186.010440 MPa');await expect(rr).toContainText('EXCEEDS_REFERENCE');await expect(page.getByTestId('3d-calc-model-disposition')).toHaveAttribute('data-model-state','HOLD');
+
 });
 
 test('shared tee requires explicit baseline and achieved-case allocation review, exact native case mass owner once',async({page})=>{

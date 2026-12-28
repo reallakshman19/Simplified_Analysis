@@ -1,0 +1,961 @@
+{
+  "pin": "622edddc88d560f0228f4f19c3757c55ec352f67",
+  "sourceSha256": "1655c12f9cf2d226b7cf3abdd5d10a7c8ed54fccd7055d94ad80cdf14801fe98",
+  "cases": {
+    "SUS": {
+      "review": {
+        "sourceSha256": "1655c12f9cf2d226b7cf3abdd5d10a7c8ed54fccd7055d94ad80cdf14801fe98",
+        "caseId": "SUS",
+        "memberId": "S2",
+        "section": {
+          "odMm": 168.3,
+          "effectiveWallMm": 7.11,
+          "normalFactor": 1.2,
+          "torsionFactor": 1.1,
+          "source": "Synthetic reviewed connection annulus, not vendor body or code.",
+          "allowableMPa": 120
+        },
+        "hotspots": [
+          {
+            "name": "Synthetic signed tensor at one location",
+            "source": "Explicit independent test coefficients, not vendor data.",
+            "allowableMPa": 100,
+            "coefficients": {
+              "xx": {
+                "Fx": -0.003,
+                "Fy": 0,
+                "Fz": 0.002,
+                "Mx": -0.0001,
+                "My": 0,
+                "Mz": 0.0001,
+                "internalMPa": -1.2,
+                "externalMPa": 0
+              },
+              "yy": {
+                "Fx": 0,
+                "Fy": 0.005,
+                "Fz": -0.002,
+                "Mx": 0,
+                "My": 0.0002,
+                "Mz": -0.0001,
+                "internalMPa": 0,
+                "externalMPa": 0.5
+              },
+              "zz": {
+                "Fx": 0.003,
+                "Fy": -0.005,
+                "Fz": 0,
+                "Mx": 0.0001,
+                "My": -0.0002,
+                "Mz": 0,
+                "internalMPa": 1.2,
+                "externalMPa": -0.5
+              },
+              "xy": {
+                "Fx": -0.003,
+                "Fy": 0,
+                "Fz": 0.002,
+                "Mx": -0.0001,
+                "My": 0,
+                "Mz": 0.0001,
+                "internalMPa": -1.2,
+                "externalMPa": 0
+              },
+              "yz": {
+                "Fx": 0,
+                "Fy": 0.005,
+                "Fz": -0.002,
+                "Mx": 0,
+                "My": 0.0002,
+                "Mz": -0.0001,
+                "internalMPa": 0,
+                "externalMPa": 0.5
+              },
+              "zx": {
+                "Fx": 0.003,
+                "Fy": -0.005,
+                "Fz": 0,
+                "Mx": 0.0001,
+                "My": -0.0002,
+                "Mz": 0,
+                "internalMPa": 1.2,
+                "externalMPa": -0.5
+              }
+            }
+          }
+        ]
+      },
+      "pressure": {
+        "internalMPa": 1.5,
+        "externalMPa": 0,
+        "axialBasis": "CLOSED_END_EXTENSION"
+      },
+      "expected": {
+        "root": {
+          "referenceMPa": 16.74718413822027,
+          "basis": "RIGID_ROOT_CIRCULAR_SECTION",
+          "source": "Synthetic reviewed connection annulus, not vendor body or code.",
+          "odMm": 168.3,
+          "effectiveWallMm": 7.11,
+          "axialN": 3.637978807091713e-12,
+          "torsionNmm": -16837.115466157025,
+          "bendingNmm": 589416.0118302621,
+          "transverseN": 1003.127991855838,
+          "transverseShearMPa": 0.5565013020984206,
+          "stressMPa": 16.74718413822027,
+          "allowableMPa": 120,
+          "ratio": 0.13955986781850224,
+          "status": "PARTIAL",
+          "result": {
+            "fibers": [
+              {
+                "surface": "INNER",
+                "fiber": -1,
+                "axialMPa": 3.1172820574408027,
+                "hoopMPa": 17.03624663401396,
+                "radialMPa": -1.5,
+                "torsionMPa": -0.06089178716971069,
+                "vonMisesMPa": 16.713341296959822
+              },
+              {
+                "surface": "INNER",
+                "fiber": 1,
+                "axialMPa": 12.41896457657316,
+                "hoopMPa": 17.03624663401396,
+                "radialMPa": -1.5,
+                "torsionMPa": -0.06089178716971069,
+                "vonMisesMPa": 16.713341296959822
+              },
+              {
+                "surface": "OUTER",
+                "fiber": -1,
+                "axialMPa": 2.6880572215696255,
+                "hoopMPa": 15.53624663401396,
+                "radialMPa": 0,
+                "torsionMPa": -0.0665114731351396,
+                "vonMisesMPa": 14.382335083944838
+              },
+              {
+                "surface": "OUTER",
+                "fiber": 1,
+                "axialMPa": 12.848189412444336,
+                "hoopMPa": 15.53624663401396,
+                "radialMPa": 0,
+                "torsionMPa": -0.0665114731351396,
+                "vonMisesMPa": 14.382335083944838
+              }
+            ],
+            "governing": {
+              "surface": "INNER",
+              "fiber": -1,
+              "axialMPa": 3.1172820574408027,
+              "hoopMPa": 17.03624663401396,
+              "radialMPa": -1.5,
+              "torsionMPa": -0.06089178716971069,
+              "vonMisesMPa": 16.713341296959822
+            },
+            "basis": "CIRCULAR_CYLINDER_PLUS_FRAME_AXIAL_BENDING_TORSION"
+          },
+          "warnings": [
+            "Root shear envelope combines separate maxima. Local body, joint and seal stresses require component data."
+          ]
+        },
+        "hotspots": [
+          {
+            "name": "Synthetic signed tensor at one location",
+            "source": "Explicit independent test coefficients, not vendor data.",
+            "tensor": {
+              "xx": -2.1225444370959843,
+              "yy": 119.88945834976411,
+              "zz": -117.76691391266813,
+              "xy": -2.1225444370959843,
+              "yz": 119.88945834976411,
+              "zx": -117.76691391266813
+            },
+            "stressMPa": 356.5272085530146,
+            "allowableMPa": 100,
+            "ratio": 3.565272085530146,
+            "status": "FAILED",
+            "basis": "SUPPLIED_GLOBAL_ROOT_INFLUENCE"
+          }
+        ],
+        "wrench": {
+          "forceAtRootN": [
+            3.637978807091713e-12,
+            0,
+            -1003.127991855838
+          ],
+          "momentAtRootNmm": [
+            -16837.115466157025,
+            589416.0118302621,
+            0
+          ]
+        }
+      }
+    },
+    "OPE1": {
+      "review": {
+        "sourceSha256": "1655c12f9cf2d226b7cf3abdd5d10a7c8ed54fccd7055d94ad80cdf14801fe98",
+        "caseId": "OPE1",
+        "memberId": "S2",
+        "section": {
+          "odMm": 168.3,
+          "effectiveWallMm": 7.11,
+          "normalFactor": 1.2,
+          "torsionFactor": 1.1,
+          "source": "Synthetic reviewed connection annulus, not vendor body or code.",
+          "allowableMPa": 120
+        },
+        "hotspots": [
+          {
+            "name": "Synthetic signed tensor at one location",
+            "source": "Explicit independent test coefficients, not vendor data.",
+            "allowableMPa": 100,
+            "coefficients": {
+              "xx": {
+                "Fx": -0.003,
+                "Fy": 0,
+                "Fz": 0.002,
+                "Mx": -0.0001,
+                "My": 0,
+                "Mz": 0.0001,
+                "internalMPa": -1.2,
+                "externalMPa": 0
+              },
+              "yy": {
+                "Fx": 0,
+                "Fy": 0.005,
+                "Fz": -0.002,
+                "Mx": 0,
+                "My": 0.0002,
+                "Mz": -0.0001,
+                "internalMPa": 0,
+                "externalMPa": 0.5
+              },
+              "zz": {
+                "Fx": 0.003,
+                "Fy": -0.005,
+                "Fz": 0,
+                "Mx": 0.0001,
+                "My": -0.0002,
+                "Mz": 0,
+                "internalMPa": 1.2,
+                "externalMPa": -0.5
+              },
+              "xy": {
+                "Fx": -0.003,
+                "Fy": 0,
+                "Fz": 0.002,
+                "Mx": -0.0001,
+                "My": 0,
+                "Mz": 0.0001,
+                "internalMPa": -1.2,
+                "externalMPa": 0
+              },
+              "yz": {
+                "Fx": 0,
+                "Fy": 0.005,
+                "Fz": -0.002,
+                "Mx": 0,
+                "My": 0.0002,
+                "Mz": -0.0001,
+                "internalMPa": 0,
+                "externalMPa": 0.5
+              },
+              "zx": {
+                "Fx": 0.003,
+                "Fy": -0.005,
+                "Fz": 0,
+                "Mx": 0.0001,
+                "My": -0.0002,
+                "Mz": 0,
+                "internalMPa": 1.2,
+                "externalMPa": -0.5
+              }
+            }
+          }
+        ]
+      },
+      "pressure": {
+        "internalMPa": 1.5,
+        "externalMPa": 0,
+        "axialBasis": "CLOSED_END_EXTENSION"
+      },
+      "expected": {
+        "root": {
+          "referenceMPa": 16.74718413822027,
+          "basis": "RIGID_ROOT_CIRCULAR_SECTION",
+          "source": "Synthetic reviewed connection annulus, not vendor body or code.",
+          "odMm": 168.3,
+          "effectiveWallMm": 7.11,
+          "axialN": 3.637978807091713e-12,
+          "torsionNmm": -16837.115466157025,
+          "bendingNmm": 589416.0118302621,
+          "transverseN": 1003.127991855838,
+          "transverseShearMPa": 0.5565013020984206,
+          "stressMPa": 16.74718413822027,
+          "allowableMPa": 120,
+          "ratio": 0.13955986781850224,
+          "status": "PARTIAL",
+          "result": {
+            "fibers": [
+              {
+                "surface": "INNER",
+                "fiber": -1,
+                "axialMPa": 3.1172820574408027,
+                "hoopMPa": 17.03624663401396,
+                "radialMPa": -1.5,
+                "torsionMPa": -0.06089178716971069,
+                "vonMisesMPa": 16.713341296959822
+              },
+              {
+                "surface": "INNER",
+                "fiber": 1,
+                "axialMPa": 12.41896457657316,
+                "hoopMPa": 17.03624663401396,
+                "radialMPa": -1.5,
+                "torsionMPa": -0.06089178716971069,
+                "vonMisesMPa": 16.713341296959822
+              },
+              {
+                "surface": "OUTER",
+                "fiber": -1,
+                "axialMPa": 2.6880572215696255,
+                "hoopMPa": 15.53624663401396,
+                "radialMPa": 0,
+                "torsionMPa": -0.0665114731351396,
+                "vonMisesMPa": 14.382335083944838
+              },
+              {
+                "surface": "OUTER",
+                "fiber": 1,
+                "axialMPa": 12.848189412444336,
+                "hoopMPa": 15.53624663401396,
+                "radialMPa": 0,
+                "torsionMPa": -0.0665114731351396,
+                "vonMisesMPa": 14.382335083944838
+              }
+            ],
+            "governing": {
+              "surface": "INNER",
+              "fiber": -1,
+              "axialMPa": 3.1172820574408027,
+              "hoopMPa": 17.03624663401396,
+              "radialMPa": -1.5,
+              "torsionMPa": -0.06089178716971069,
+              "vonMisesMPa": 16.713341296959822
+            },
+            "basis": "CIRCULAR_CYLINDER_PLUS_FRAME_AXIAL_BENDING_TORSION"
+          },
+          "warnings": [
+            "Root shear envelope combines separate maxima. Local body, joint and seal stresses require component data."
+          ]
+        },
+        "hotspots": [
+          {
+            "name": "Synthetic signed tensor at one location",
+            "source": "Explicit independent test coefficients, not vendor data.",
+            "tensor": {
+              "xx": -2.1225444370959843,
+              "yy": 119.88945834976411,
+              "zz": -117.76691391266813,
+              "xy": -2.1225444370959843,
+              "yz": 119.88945834976411,
+              "zx": -117.76691391266813
+            },
+            "stressMPa": 356.5272085530146,
+            "allowableMPa": 100,
+            "ratio": 3.565272085530146,
+            "status": "FAILED",
+            "basis": "SUPPLIED_GLOBAL_ROOT_INFLUENCE"
+          }
+        ],
+        "wrench": {
+          "forceAtRootN": [
+            3.637978807091713e-12,
+            0,
+            -1003.127991855838
+          ],
+          "momentAtRootNmm": [
+            -16837.115466157025,
+            589416.0118302621,
+            0
+          ]
+        }
+      }
+    },
+    "OPE2": {
+      "review": {
+        "sourceSha256": "1655c12f9cf2d226b7cf3abdd5d10a7c8ed54fccd7055d94ad80cdf14801fe98",
+        "caseId": "OPE2",
+        "memberId": "S2",
+        "section": {
+          "odMm": 168.3,
+          "effectiveWallMm": 7.11,
+          "normalFactor": 1.2,
+          "torsionFactor": 1.1,
+          "source": "Synthetic reviewed connection annulus, not vendor body or code.",
+          "allowableMPa": 120
+        },
+        "hotspots": [
+          {
+            "name": "Synthetic signed tensor at one location",
+            "source": "Explicit independent test coefficients, not vendor data.",
+            "allowableMPa": 100,
+            "coefficients": {
+              "xx": {
+                "Fx": -0.003,
+                "Fy": 0,
+                "Fz": 0.002,
+                "Mx": -0.0001,
+                "My": 0,
+                "Mz": 0.0001,
+                "internalMPa": -1.2,
+                "externalMPa": 0
+              },
+              "yy": {
+                "Fx": 0,
+                "Fy": 0.005,
+                "Fz": -0.002,
+                "Mx": 0,
+                "My": 0.0002,
+                "Mz": -0.0001,
+                "internalMPa": 0,
+                "externalMPa": 0.5
+              },
+              "zz": {
+                "Fx": 0.003,
+                "Fy": -0.005,
+                "Fz": 0,
+                "Mx": 0.0001,
+                "My": -0.0002,
+                "Mz": 0,
+                "internalMPa": 1.2,
+                "externalMPa": -0.5
+              },
+              "xy": {
+                "Fx": -0.003,
+                "Fy": 0,
+                "Fz": 0.002,
+                "Mx": -0.0001,
+                "My": 0,
+                "Mz": 0.0001,
+                "internalMPa": -1.2,
+                "externalMPa": 0
+              },
+              "yz": {
+                "Fx": 0,
+                "Fy": 0.005,
+                "Fz": -0.002,
+                "Mx": 0,
+                "My": 0.0002,
+                "Mz": -0.0001,
+                "internalMPa": 0,
+                "externalMPa": 0.5
+              },
+              "zx": {
+                "Fx": 0.003,
+                "Fy": -0.005,
+                "Fz": 0,
+                "Mx": 0.0001,
+                "My": -0.0002,
+                "Mz": 0,
+                "internalMPa": 1.2,
+                "externalMPa": -0.5
+              }
+            }
+          }
+        ]
+      },
+      "pressure": {
+        "internalMPa": 2.4,
+        "externalMPa": 0,
+        "axialBasis": "CLOSED_END_EXTENSION"
+      },
+      "expected": {
+        "root": {
+          "referenceMPa": 25.920340147784977,
+          "basis": "RIGID_ROOT_CIRCULAR_SECTION",
+          "source": "Synthetic reviewed connection annulus, not vendor body or code.",
+          "odMm": 168.3,
+          "effectiveWallMm": 7.11,
+          "axialN": 0,
+          "torsionNmm": -7619.297292606712,
+          "bendingNmm": 434554.06710146583,
+          "transverseN": 616.1165727879861,
+          "transverseShearMPa": 0.3418005257400945,
+          "stressMPa": 25.920340147784977,
+          "allowableMPa": 120,
+          "ratio": 0.21600283456487482,
+          "status": "PARTIAL",
+          "result": {
+            "fibers": [
+              {
+                "surface": "INNER",
+                "fiber": -1,
+                "axialMPa": 9.00010846771049,
+                "hoopMPa": 27.257994614422337,
+                "radialMPa": -2.4000000000000004,
+                "torsionMPa": -0.02755535115600507,
+                "vonMisesMPa": 25.912488108586032
+              },
+              {
+                "surface": "INNER",
+                "fiber": 1,
+                "axialMPa": 15.857886146711849,
+                "hoopMPa": 27.257994614422337,
+                "radialMPa": -2.4000000000000004,
+                "torsionMPa": -0.02755535115600507,
+                "vonMisesMPa": 25.912488108586032
+              },
+              {
+                "surface": "OUTER",
+                "fiber": -1,
+                "axialMPa": 8.683657278083675,
+                "hoopMPa": 24.85799461442234,
+                "radialMPa": 0,
+                "torsionMPa": -0.030098426788393386,
+                "vonMisesMPa": 21.851091777475506
+              },
+              {
+                "surface": "OUTER",
+                "fiber": 1,
+                "axialMPa": 16.174337336338663,
+                "hoopMPa": 24.85799461442234,
+                "radialMPa": 0,
+                "torsionMPa": -0.030098426788393386,
+                "vonMisesMPa": 21.851091777475506
+              }
+            ],
+            "governing": {
+              "surface": "INNER",
+              "fiber": -1,
+              "axialMPa": 9.00010846771049,
+              "hoopMPa": 27.257994614422337,
+              "radialMPa": -2.4000000000000004,
+              "torsionMPa": -0.02755535115600507,
+              "vonMisesMPa": 25.912488108586032
+            },
+            "basis": "CIRCULAR_CYLINDER_PLUS_FRAME_AXIAL_BENDING_TORSION"
+          },
+          "warnings": [
+            "Root shear envelope combines separate maxima. Local body, joint and seal stresses require component data."
+          ]
+        },
+        "hotspots": [
+          {
+            "name": "Synthetic signed tensor at one location",
+            "source": "Explicit independent test coefficients, not vendor data.",
+            "tensor": {
+              "xx": 36.75569772605001,
+              "yy": -71.58682865652654,
+              "zz": 34.831130930476526,
+              "xy": 36.75569772605001,
+              "yz": -71.58682865652654,
+              "zx": 34.831130930476526
+            },
+            "stressMPa": 186.01043963836116,
+            "allowableMPa": 100,
+            "ratio": 1.8601043963836117,
+            "status": "FAILED",
+            "basis": "SUPPLIED_GLOBAL_ROOT_INFLUENCE"
+          }
+        ],
+        "wrench": {
+          "forceAtRootN": [
+            0,
+            250.00000000000182,
+            -563.1160016053645
+          ],
+          "momentAtRootNmm": [
+            -7619.297292606712,
+            -169815.303298686,
+            400000.0000000007
+          ]
+        }
+      }
+    },
+    "SUS2": {
+      "review": {
+        "sourceSha256": "1655c12f9cf2d226b7cf3abdd5d10a7c8ed54fccd7055d94ad80cdf14801fe98",
+        "caseId": "SUS2",
+        "memberId": "S2",
+        "section": {
+          "odMm": 168.3,
+          "effectiveWallMm": 7.11,
+          "normalFactor": 1.2,
+          "torsionFactor": 1.1,
+          "source": "Synthetic reviewed connection annulus, not vendor body or code.",
+          "allowableMPa": 120
+        },
+        "hotspots": [
+          {
+            "name": "Synthetic signed tensor at one location",
+            "source": "Explicit independent test coefficients, not vendor data.",
+            "allowableMPa": 100,
+            "coefficients": {
+              "xx": {
+                "Fx": -0.003,
+                "Fy": 0,
+                "Fz": 0.002,
+                "Mx": -0.0001,
+                "My": 0,
+                "Mz": 0.0001,
+                "internalMPa": -1.2,
+                "externalMPa": 0
+              },
+              "yy": {
+                "Fx": 0,
+                "Fy": 0.005,
+                "Fz": -0.002,
+                "Mx": 0,
+                "My": 0.0002,
+                "Mz": -0.0001,
+                "internalMPa": 0,
+                "externalMPa": 0.5
+              },
+              "zz": {
+                "Fx": 0.003,
+                "Fy": -0.005,
+                "Fz": 0,
+                "Mx": 0.0001,
+                "My": -0.0002,
+                "Mz": 0,
+                "internalMPa": 1.2,
+                "externalMPa": -0.5
+              },
+              "xy": {
+                "Fx": -0.003,
+                "Fy": 0,
+                "Fz": 0.002,
+                "Mx": -0.0001,
+                "My": 0,
+                "Mz": 0.0001,
+                "internalMPa": -1.2,
+                "externalMPa": 0
+              },
+              "yz": {
+                "Fx": 0,
+                "Fy": 0.005,
+                "Fz": -0.002,
+                "Mx": 0,
+                "My": 0.0002,
+                "Mz": -0.0001,
+                "internalMPa": 0,
+                "externalMPa": 0.5
+              },
+              "zx": {
+                "Fx": 0.003,
+                "Fy": -0.005,
+                "Fz": 0,
+                "Mx": 0.0001,
+                "My": -0.0002,
+                "Mz": 0,
+                "internalMPa": 1.2,
+                "externalMPa": -0.5
+              }
+            }
+          }
+        ]
+      },
+      "pressure": {
+        "internalMPa": 2.4,
+        "externalMPa": 0,
+        "axialBasis": "CLOSED_END_EXTENSION"
+      },
+      "expected": {
+        "root": {
+          "referenceMPa": 25.920340147784977,
+          "basis": "RIGID_ROOT_CIRCULAR_SECTION",
+          "source": "Synthetic reviewed connection annulus, not vendor body or code.",
+          "odMm": 168.3,
+          "effectiveWallMm": 7.11,
+          "axialN": 0,
+          "torsionNmm": -7619.297292606712,
+          "bendingNmm": 434554.06710146583,
+          "transverseN": 616.1165727879861,
+          "transverseShearMPa": 0.3418005257400945,
+          "stressMPa": 25.920340147784977,
+          "allowableMPa": 120,
+          "ratio": 0.21600283456487482,
+          "status": "PARTIAL",
+          "result": {
+            "fibers": [
+              {
+                "surface": "INNER",
+                "fiber": -1,
+                "axialMPa": 9.00010846771049,
+                "hoopMPa": 27.257994614422337,
+                "radialMPa": -2.4000000000000004,
+                "torsionMPa": -0.02755535115600507,
+                "vonMisesMPa": 25.912488108586032
+              },
+              {
+                "surface": "INNER",
+                "fiber": 1,
+                "axialMPa": 15.857886146711849,
+                "hoopMPa": 27.257994614422337,
+                "radialMPa": -2.4000000000000004,
+                "torsionMPa": -0.02755535115600507,
+                "vonMisesMPa": 25.912488108586032
+              },
+              {
+                "surface": "OUTER",
+                "fiber": -1,
+                "axialMPa": 8.683657278083675,
+                "hoopMPa": 24.85799461442234,
+                "radialMPa": 0,
+                "torsionMPa": -0.030098426788393386,
+                "vonMisesMPa": 21.851091777475506
+              },
+              {
+                "surface": "OUTER",
+                "fiber": 1,
+                "axialMPa": 16.174337336338663,
+                "hoopMPa": 24.85799461442234,
+                "radialMPa": 0,
+                "torsionMPa": -0.030098426788393386,
+                "vonMisesMPa": 21.851091777475506
+              }
+            ],
+            "governing": {
+              "surface": "INNER",
+              "fiber": -1,
+              "axialMPa": 9.00010846771049,
+              "hoopMPa": 27.257994614422337,
+              "radialMPa": -2.4000000000000004,
+              "torsionMPa": -0.02755535115600507,
+              "vonMisesMPa": 25.912488108586032
+            },
+            "basis": "CIRCULAR_CYLINDER_PLUS_FRAME_AXIAL_BENDING_TORSION"
+          },
+          "warnings": [
+            "Root shear envelope combines separate maxima. Local body, joint and seal stresses require component data."
+          ]
+        },
+        "hotspots": [
+          {
+            "name": "Synthetic signed tensor at one location",
+            "source": "Explicit independent test coefficients, not vendor data.",
+            "tensor": {
+              "xx": 36.75569772605001,
+              "yy": -71.58682865652654,
+              "zz": 34.831130930476526,
+              "xy": 36.75569772605001,
+              "yz": -71.58682865652654,
+              "zx": 34.831130930476526
+            },
+            "stressMPa": 186.01043963836116,
+            "allowableMPa": 100,
+            "ratio": 1.8601043963836117,
+            "status": "FAILED",
+            "basis": "SUPPLIED_GLOBAL_ROOT_INFLUENCE"
+          }
+        ],
+        "wrench": {
+          "forceAtRootN": [
+            0,
+            250.00000000000182,
+            -563.1160016053645
+          ],
+          "momentAtRootNmm": [
+            -7619.297292606712,
+            -169815.303298686,
+            400000.0000000007
+          ]
+        }
+      }
+    },
+    "HYD": {
+      "review": {
+        "sourceSha256": "1655c12f9cf2d226b7cf3abdd5d10a7c8ed54fccd7055d94ad80cdf14801fe98",
+        "caseId": "HYD",
+        "memberId": "S2",
+        "section": {
+          "odMm": 168.3,
+          "effectiveWallMm": 7.11,
+          "normalFactor": 1.2,
+          "torsionFactor": 1.1,
+          "source": "Synthetic reviewed connection annulus, not vendor body or code.",
+          "allowableMPa": 120
+        },
+        "hotspots": [
+          {
+            "name": "Synthetic signed tensor at one location",
+            "source": "Explicit independent test coefficients, not vendor data.",
+            "allowableMPa": 100,
+            "coefficients": {
+              "xx": {
+                "Fx": -0.003,
+                "Fy": 0,
+                "Fz": 0.002,
+                "Mx": -0.0001,
+                "My": 0,
+                "Mz": 0.0001,
+                "internalMPa": -1.2,
+                "externalMPa": 0
+              },
+              "yy": {
+                "Fx": 0,
+                "Fy": 0.005,
+                "Fz": -0.002,
+                "Mx": 0,
+                "My": 0.0002,
+                "Mz": -0.0001,
+                "internalMPa": 0,
+                "externalMPa": 0.5
+              },
+              "zz": {
+                "Fx": 0.003,
+                "Fy": -0.005,
+                "Fz": 0,
+                "Mx": 0.0001,
+                "My": -0.0002,
+                "Mz": 0,
+                "internalMPa": 1.2,
+                "externalMPa": -0.5
+              },
+              "xy": {
+                "Fx": -0.003,
+                "Fy": 0,
+                "Fz": 0.002,
+                "Mx": -0.0001,
+                "My": 0,
+                "Mz": 0.0001,
+                "internalMPa": -1.2,
+                "externalMPa": 0
+              },
+              "yz": {
+                "Fx": 0,
+                "Fy": 0.005,
+                "Fz": -0.002,
+                "Mx": 0,
+                "My": 0.0002,
+                "Mz": -0.0001,
+                "internalMPa": 0,
+                "externalMPa": 0.5
+              },
+              "zx": {
+                "Fx": 0.003,
+                "Fy": -0.005,
+                "Fz": 0,
+                "Mx": 0.0001,
+                "My": -0.0002,
+                "Mz": 0,
+                "internalMPa": 1.2,
+                "externalMPa": -0.5
+              }
+            }
+          }
+        ]
+      },
+      "pressure": {
+        "internalMPa": 3,
+        "externalMPa": 0,
+        "axialBasis": "CLOSED_END_EXTENSION"
+      },
+      "expected": {
+        "root": {
+          "referenceMPa": 32.512941364061184,
+          "basis": "RIGID_ROOT_CIRCULAR_SECTION",
+          "source": "Synthetic reviewed connection annulus, not vendor body or code.",
+          "odMm": 168.3,
+          "effectiveWallMm": 7.11,
+          "axialN": 7.275957614183426e-12,
+          "torsionNmm": -17111.701666157023,
+          "bendingNmm": 634399.1783321196,
+          "transverseN": 1054.8581335576941,
+          "transverseShearMPa": 0.5851994258159731,
+          "stressMPa": 32.512941364061184,
+          "allowableMPa": 120,
+          "ratio": 0.2709411780338432,
+          "status": "PARTIAL",
+          "result": {
+            "fibers": [
+              {
+                "surface": "INNER",
+                "fiber": -1,
+                "axialMPa": 10.530461561328195,
+                "hoopMPa": 34.07249326802792,
+                "radialMPa": -3,
+                "torsionMPa": -0.06188483401813001,
+                "vonMisesMPa": 32.493794657179535
+              },
+              {
+                "surface": "INNER",
+                "fiber": 1,
+                "axialMPa": 20.542031706699728,
+                "hoopMPa": 34.07249326802792,
+                "radialMPa": -3,
+                "torsionMPa": -0.06188483401813001,
+                "vonMisesMPa": 32.49379465717954
+              },
+              {
+                "surface": "OUTER",
+                "fiber": -1,
+                "axialMPa": 10.068479060461168,
+                "hoopMPa": 31.07249326802792,
+                "radialMPa": 0,
+                "torsionMPa": -0.06759616799877519,
+                "vonMisesMPa": 27.459698985657326
+              },
+              {
+                "surface": "OUTER",
+                "fiber": 1,
+                "axialMPa": 21.004014207566755,
+                "hoopMPa": 31.07249326802792,
+                "radialMPa": 0,
+                "torsionMPa": -0.06759616799877519,
+                "vonMisesMPa": 27.45969898565733
+              }
+            ],
+            "governing": {
+              "surface": "INNER",
+              "fiber": 1,
+              "axialMPa": 20.542031706699728,
+              "hoopMPa": 34.07249326802792,
+              "radialMPa": -3,
+              "torsionMPa": -0.06188483401813001,
+              "vonMisesMPa": 32.49379465717954
+            },
+            "basis": "CIRCULAR_CYLINDER_PLUS_FRAME_AXIAL_BENDING_TORSION"
+          },
+          "warnings": [
+            "Root shear envelope combines separate maxima. Local body, joint and seal stresses require component data."
+          ]
+        },
+        "hotspots": [
+          {
+            "name": "Synthetic signed tensor at one location",
+            "source": "Explicit independent test coefficients, not vendor data.",
+            "tensor": {
+              "xx": -3.9985461004997074,
+              "yy": 128.9895519335393,
+              "zz": -124.99100583303962,
+              "xy": -3.9985461004997074,
+              "yz": 128.9895519335393,
+              "zx": -124.99100583303962
+            },
+            "stressMPa": 381.112450441331,
+            "allowableMPa": 100,
+            "ratio": 3.81112450441331,
+            "status": "FAILED",
+            "basis": "SUPPLIED_GLOBAL_ROOT_INFLUENCE"
+          }
+        ],
+        "wrench": {
+          "forceAtRootN": [
+            7.275957614183426e-12,
+            0,
+            -1054.8581335576941
+          ],
+          "momentAtRootNmm": [
+            -17111.701666157023,
+            634399.1783321196,
+            0
+          ]
+        }
+      }
+    }
+  }
+}

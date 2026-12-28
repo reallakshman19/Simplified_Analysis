@@ -52,3 +52,35 @@ test('actual original authored UXML through live Sketcher handoff, native worker
  assert.equal(preparePtsNativeRigidRoute({...s,segments:s.segments.map(v=>v.id==='S2'?{...v,componentWeight_kg:90}:v)},options).status,'NOT_QUALIFIED');
  const bad=await runPtsNativeRigidRoute({readState:()=>s,options,run:async()=>({inputSha256:'bad'})});assert.equal(bad.status,'NOT_QUALIFIED');assert.equal(useAnalysisStore.getState().overallResult,null);assert.ok(authoredMechanicsHolds(useAnalysisStore.getState()).length);
 });
+
+test('actual retained source rigid root annulus and signed global hotspot match original AUTO recovery in all five cases; forged, stale and missing evidence fail closed',async()=>{
+ const {prepareSourceImport}=await import('../src/core/geometry/adapters/prepareSourceImport.js'),{useSketchStore}=await import('../src/sketcher/SketcherStore.js'),{useAnalysisStore}=await import('../src/3d-analysis/AnalysisStore.js'),{pushSketchToCalc}=await import('../src/sketcher/adapters/pushSketchToCalc.js'),{lastBackgroundRun,lastCodeStressRun}=await import('../src/3d-analysis/store/runAnalysis.js'),{preparePtsNativeRigidRoute,runPtsNativeRigidRoute}=await import('../src/3d-analysis/run/ptsNativeRigidRouteHost.js');
+ const raw=fs.readFileSync('tests/fixtures/uxml/pts-rigid-named-cases/source-project.uxml','utf8'),oracle=JSON.parse(fs.readFileSync('tests/fixtures/uxml/pts-rigid-named-cases/root-oracle.json','utf8'));
+ assert.ok(useSketchStore.getState().applySourceImport(prepareSourceImport('uxml',raw)));assert.ok(pushSketchToCalc());await lastBackgroundRun();await lastCodeStressRun();
+ const readState=useAnalysisStore.getState;let checks=0;
+ for(const [id,e] of Object.entries(oracle.cases)){
+  const options={confirmed:true,rootReview:e.review},p=preparePtsNativeRigidRoute(readState(),options);assert.equal(p.status,'READY',p.message);
+  const r=await runPtsNativeRigidRoute({readState,options,workerFactory:worker});assert.equal(r.status,'CALCULATED_CASE_SNAPSHOTS_SIGNED_RANGES_ONLY',r.message);
+  const c=r.result.cases[id],x=c.rootScreen;assert.equal(x.status,'PARTIAL_REFERENCE_SCREEN');assert.equal(x.engineeringQualified,false);assert.equal(r.receipt.sourceSha256,oracle.sourceSha256);assert.match(r.receipt.rootReviewSha256,/^[0-9a-f]{64}$/);assert.equal(c.rootWitness.pressure.internalMPa,e.pressure.internalMPa);
+  for(const k of ['axialN','torsionNmm','bendingNmm','transverseN','transverseShearMPa','stressMPa','ratio']){near(x[k],e.expected.root[k],1e-5);checks++;}
+  for(let j=0;j<4;j++)for(const k of ['axialMPa','hoopMPa','radialMPa','torsionMPa','vonMisesMPa']){near(x.fibers[j][k],e.expected.root.result.fibers[j][k],1e-5);checks++;}
+  for(const k of ['stressMPa','ratio']){near(x.hotspots[0][k],e.expected.hotspots[0][k],1e-5);checks++;}
+  for(const k of ['xx','yy','zz','xy','yz','zx']){near(x.hotspots[0].tensor[k],e.expected.hotspots[0].tensor[k],1e-5);checks++;}
+  assert.equal(x.hotspots[0].status,'EXCEEDS_REFERENCE');assert.equal(Object.values(r.result.cases).filter(c=>c.rootScreen).length,1);
+ }
+ assert.equal(checks,175);
+ const review=oracle.cases.OPE1.review;
+ for(const edit of [q=>q.section.effectiveWallMm=q.section.odMm/2,q=>q.section.source='',q=>delete q.hotspots[0].coefficients.xx.Fx,q=>q.memberId='S1',q=>q.section.normalFactor=.9,q=>q.hotspots[0].allowableMPa=0]){const q=structuredClone(review);edit(q);assert.equal(preparePtsNativeRigidRoute(readState(),{confirmed:true,rootReview:q}).status,'NOT_QUALIFIED');}
+ const wrong={...review,sourceSha256:'0'.repeat(64)};assert.equal((await runPtsNativeRigidRoute({readState,options:{confirmed:true,rootReview:wrong},workerFactory:worker})).status,'NOT_QUALIFIED');
+ const options={confirmed:true,rootReview:review};const forged=await runPtsNativeRigidRoute({readState,options,run:async (name,input)=>{const r=await runInWorker(name,input,{workerFactory:worker});r.cases.OPE1.rootScreen.stressMPa=0;return r;}});assert.equal(forged.status,'NOT_QUALIFIED');
+ const stale=await runPtsNativeRigidRoute({readState,options,run:async(name,input)=>{const r=await runInWorker(name,input,{workerFactory:worker});useAnalysisStore.setState({analysisRevision:readState().analysisRevision+1});return r;}});assert.equal(stale.status,'STALE');
+ assert.equal(readState().overallResult,null);
+});
+
+test('independent rotated annulus axial/torsion/bending/transverse mechanics and signed pressure influence cancellation',async()=>{
+ const {recoverReviewedRigidRoot,tensorKeys,loadKeys}=await import('../src/3d-analysis/run/ptsNativeRigidRootReview.js');
+ const coefficients=Object.fromEntries(tensorKeys.map(t=>[t,Object.fromEntries(loadKeys.map(k=>[k,0]))]));coefficients.xx.Fy=2;coefficients.xx.internalMPa=-100;
+ const review={sourceSha256:'a'.repeat(64),caseId:'OPE1',memberId:'V',section:{odMm:100,effectiveWallMm:10,normalFactor:1,torsionFactor:1,source:'Independent analytic control'},hotspots:[{name:'Cancellation',source:'Explicit control',allowableMPa:100,coefficients}]};
+ const w={basis:'RIGID_SUBTREE_RESULTANT_AT_START',startPointMm:[10,20,30],endPointMm:[10,120,30],forceAtRootN:[300,50,400],momentAtRootNmm:[4000,-3000,0],pressure:{internalMPa:1,externalMPa:0,axialBasis:'CLOSED_END_EXTENSION'}},r=recoverReviewedRigidRoot(review,w);
+ near(r.axialN,50);near(r.torsionNmm,-3000);near(r.bendingNmm,4000);near(r.transverseN,500);near(r.transverseShearMPa,500*(2500+2000+1600)/(3*Math.PI*(50**4-40**4)/4));near(r.hotspots[0].stressMPa,0);assert.equal(r.ratio,null);assert.equal(r.referenceStatus,'NO_REFERENCE_LIMIT');
+});
