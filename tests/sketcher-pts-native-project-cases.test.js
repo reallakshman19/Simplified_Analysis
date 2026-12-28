@@ -40,3 +40,28 @@ test('explicit complete mock variant: native frames calculate and all 216 source
  assert.equal(comparisons,216);assert.equal(memberComparisons,1872);assert.equal(useAnalysisStore.getState().overallResult,null);assert.ok(authoredMechanicsHolds(useAnalysisStore.getState()).length);
  const initial=await setup(raw);assert.equal(preparePtsNativeProjectCases(initial,opts).status,'NOT_QUALIFIED');
 });
+
+test('retained original ISO Draw named profiles OPE2/SUS2/HYD and signed ranges through native actual worker',async()=>{
+ const fixture=fs.readFileSync(base+'named-case-mock.uxml','utf8'),oracle=JSON.parse(fs.readFileSync(base+'named-case-mock-oracle.json','utf8')),s=await setup(fixture),opts={confirmed:true,completeMock:true,namedSourceCases:true};
+ assert.equal(preparePtsNativeProjectCases(s,{confirmed:true,completeMock:true}).status,'NOT_QUALIFIED');
+ const p=preparePtsNativeProjectCases(s,opts);assert.equal(p.status,'READY',p.message);
+ assert.deepEqual(p.request.cases.map(x=>x.id),['SUS','OPE1','OPE2','SUS2','HYD']);assert.deepEqual(p.request.ranges.map(x=>[x.id,x.from,x.to]),[['EXP','SUS','OPE1'],['EXP2','SUS2','OPE2'],['EXP12','OPE1','OPE2']]);
+ const r=await runPtsNativeProjectCases({readState:useAnalysisStore.getState,options:opts,workerFactory:worker});assert.equal(r.status,'CALCULATED_NAMED_FRAMES_ONLY',r.message);assert.equal(r.receipt.sourceSha256,oracle.nativeSha256);assert.equal(r.engineeringQualified,false);
+ let comparisons=0,rangeCount=0;
+ for(const c of r.result.cases){const o=oracle.cases[c.id];assert.equal(c.frameStatus,o.frameStatus);assert.equal(c.status,'PARTIAL');near(c.knownMassKg,o.massKg,1e-7);
+ for(const [id,a] of Object.entries(o.nodes)){const b=c.nodes[id];a[0].forEach((v,i)=>{near(b.reaction[i],v,i<3?1e-5:.01);comparisons++;});a[1].forEach((v,i)=>{near(b.displacement[i],v,i<3?1e-7:1e-8);comparisons++;});}
+ for(const [id,a] of Object.entries(o.members)){const b=c.recovered[id];assert.equal(b.sourceMemberId,a[0]);a[1].forEach((v,i)=>{near(b.localEndForces[i],v,i%6<3?1e-5:.01);comparisons++;});for(const [i,k] of ['nominalMaxEquivalentStressMPa','intensifiedMaxEquivalentStressMPa','thermalStrain','pressureStrain'].entries()){near(b[k],a[i+2],i<2?1e-6:1e-9);comparisons++;}}
+ for(const a of o.ownerMass){const b=c.members.find(x=>x.id===a[0]);assert.ok(b.insulationKnown);for(const [i,k] of ['knownDryKg','fluidKg','insulationKg','knownMassKg'].entries())near(b[k],a[i+1],1e-7);}
+ }
+ for(const [id,z] of Object.entries(oracle.ranges)){const a=r.result.ranges[id];assert.equal(a.from,z.from);assert.equal(a.to,z.to);for(const [mid,v] of Object.entries(z.members)){near(a.members[mid],v,1e-6);rangeCount++;const lo=oracle.cases[z.from].members[mid][1],hi=oracle.cases[z.to].members[mid][1];hi.forEach((x,i)=>{near(a.localEndForceRanges[mid][i],x-lo[i],i%6<3?1e-5:.01);rangeCount++;});}}
+ assert.equal(comparisons,3480);assert.equal(rangeCount,1521);assert.equal(useAnalysisStore.getState().overallResult,null);assert.ok(authoredMechanicsHolds(useAnalysisStore.getState()).length);
+});
+
+test('source named-profile compiler rejects unsupported code/contact/support edits, invalid units/IDs and ambiguous ranges',async()=>{
+ const s=await setup(fs.readFileSync(base+'named-case-mock.uxml','utf8')),p=preparePtsNativeProjectCases(s,{confirmed:true,completeMock:true,namedSourceCases:true});assert.equal(p.status,'READY');
+ const {compilePtsNativeNamedCases}=await import('../src/3d-analysis/run/ptsNativeNamedCaseInputs.js'),g=p.request.geometry,raw={OPE2:{enabled:true,tOperate:250,memberOverrides:{S4:{internalMPa:1.4}},nodeOverrides:{N5:{loads:{y:250}}}},operatingRange:true,hydrotest:{fluidDensityKgM3:1050,internalMPa:2,memberPressuresMPa:{S4:2.2}}};
+ const edits=[x=>x.registry={},x=>x.OPE2.foo=1,x=>x.OPE2.tOperate=-500,x=>x.OPE2.fluidDensityKgM3=-1,x=>x.OPE2.memberOverrides.BAD={internalMPa:2},x=>x.OPE2.memberOverrides.S4.massKg=12,x=>x.OPE2.nodeOverrides.N5.restraint={z:false},x=>x.OPE2.nodeOverrides.N5.loads.bad=1,x=>x.OPE2.nodeOverrides.BAD={loads:{y:1}},x=>x.OPE2.enabled=false,x=>x.hydrotest.memberPressuresMPa.BAD=2,x=>x.hydrotest.internalMPa=-2,x=>x.hydrotest.fluidDensityKgM3=NaN];
+ for(const edit of edits){const b=structuredClone(raw);edit(b);assert.throws(()=>compilePtsNativeNamedCases(g,b));}
+ const b=structuredClone(g);b.nodes[0].meta={contacts:[{id:'face'}]};assert.throws(()=>compilePtsNativeNamedCases(b,raw));
+ const noChange=compilePtsNativeNamedCases(g,{OPE2:{enabled:true}});assert.deepEqual(noChange.cases.map(x=>x.id),['SUS','OPE1','OPE2','HYD']);assert.equal(noChange.ranges[1].from,'SUS');
+});
