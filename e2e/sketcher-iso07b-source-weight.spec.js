@@ -454,3 +454,17 @@ test('modern opposed finite hold-down shows signed uplift and bearing without fl
  for(const [id,face] of [['OPE1','N3:Z:-1'],['OPE2','N3:Z:1']]){const c=panel.getByTestId('native-project-case-'+id);await c.getByText('Source contact faces',{exact:true}).click();const row=c.getByText(face+' · N3 · NORMAL',{exact:false});await expect(row).toContainText('finite bearing 1100.000000 N/mm');await expect(row).toContainText(id==='OPE2'?'signed XYZ 0.000000 / 0.000000 / -110.257502 N':'signed XYZ 0.000000 / 0.000000 / 1510.624823 N');}
  await expect(page.getByTestId('3d-calc-model-disposition')).toHaveAttribute('data-model-state','HOLD');
 });
+
+test('original compound rest guide and stop preview retains exact signed gaps and all eight source faces',async({page})=>{
+ test.setTimeout(120000);await page.setViewportSize({width:1440,height:900});await enableE2EMode(page);await openApp(page);await openSketcher(page);
+ const edit=page.getByTestId('sketcher-mode-edit');if(await edit.getAttribute('aria-pressed')!=='true')await edit.click();
+ const commands=page.getByRole('button',{name:'Commands',exact:true});if(await commands.getAttribute('aria-pressed')!=='true')await commands.click();
+ await page.getByTestId('sketcher-source-import').setInputFiles('tests/fixtures/uxml/pts-reviewed-compound-stop/source-project.uxml');
+ await expect(page.getByTestId('sketcher-view-hud')).toContainText('4 nodes / 3 segments',{timeout:60000});await page.getByTestId('sketcher-push-to-3d-simplified').click();
+ await page.getByRole('button',{name:'Native project comparison',exact:true}).click();const panel=page.getByTestId('native-pts-project-cases');
+ await panel.getByLabel('Review original explicitly specified flexible source route (not fixed Sample Loop)').check();await panel.getByLabel('Confirm reviewed original flexible source case comparison only').check();
+ await panel.getByRole('button',{name:'Review original project cases'}).click();await expect(panel.getByTestId('native-project-preview')).toContainText('8 frictionless contact faces');await expect(panel.getByTestId('native-compound-support-preview')).toContainText('N3 · REST_GUIDE_STOP · tangent X · rest Z −1 / +free mm · guide Y −0.6 / +0.8 mm · stop X −2 / +4.5 mm');
+ await panel.getByRole('button',{name:'Run native project comparison'}).click();await expect(panel.getByTestId('native-project-result')).toContainText('CALCULATED_REVIEWED_ROUTE_FRAMES_ONLY',{timeout:30000});
+ for(const [id,expected] of [['SUS','N2:X:1 · N2 · OPEN · 0.000000 N'],['OPE1','N2:X:1 · N2 · NORMAL · 6209.669236 N'],['OPE2','N2:X:1 · N2 · NORMAL · 319338.385522 N']]){const c=panel.getByTestId('native-project-case-'+id);await c.getByText('Source contact faces',{exact:true}).click();await expect(c).toContainText(expected);if(id==='OPE1')await expect(c.getByText('N2:X:1 · N2 · NORMAL',{exact:false})).toContainText('signed XYZ -6209.669236 / 0.000000 / 0.000000 N');}
+ await expect(page.getByTestId('3d-calc-model-disposition')).toHaveAttribute('data-model-state','HOLD');
+});
