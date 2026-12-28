@@ -1,0 +1,53 @@
+import React,{useEffect,useMemo,useRef,useState} from 'react';
+import {useSketchStore} from './SketcherStore.js';
+import {verifyCii14NativeReview,matchNativeCiiReviewRow} from '../core/geometry/adapters/cii14NativeReview.js';
+import {liveCii14IssueWitness} from '../core/geometry/adapters/cii14SourceIssues.js';
+const fmt=v=>v==null?'Missing':String(v);
+export function useCii14NativeReview(rawText){
+ const [native,setNative]=useState(null),[busy,setBusy]=useState(false),generation=useRef(0);
+ useEffect(()=>{generation.current++;setNative(null);setBusy(false);return()=>{generation.current++;};},[rawText]);
+ async function verify(){const g=++generation.current;setBusy(true);setNative(null);const r=await verifyCii14NativeReview(rawText);if(g===generation.current){setNative(r);setBusy(false);}}
+ return {native,busy,verify};
+}
+function NativeSlot({row}){return <section className="break-words border-t border-slate-700 py-1" data-testid="cii14-native-slot"><p>Native line {row.line} · block {row.record} slot {row.slot} · station {row.node} · type {row.type} · CNode {row.cnode}</p><p>Raw fields 3 / 4 / 5: {row.raw.slice(2,5).join(' / ')}</p><p>Direction cosines {row.cosines.join(' / ')}</p>{row.gapMm!=null?<p>Recorded gap {row.gapMm} mm · μ {row.frictionCoefficient} (source number, not new approval)</p>:<p>Field semantics not qualified for this restraint type/connected node. Do not interpret field 5 as friction or field 4 as a clearance.</p>}</section>;}
+export function Cii14NativeSupportWitness({rawText,rows,current,records}){
+ const {native,busy,verify}=useCii14NativeReview(rawText),index=useMemo(()=>new Map(records?.map(r=>[r.id,r])??[]),[records]);
+ const summary=useMemo(()=>{if(native?.status!=='VERIFIED_ORIGINAL_BYTES')return null;const relevant=rows.filter(r=>r.cii14ContactGap||r.cii14CompoundSideReview);
+ return {total:relevant.length,matched:relevant.filter(r=>matchNativeCiiReviewRow(native,r,index.get(r.recordId)).status==='MATCHED_EXPLICIT_NATIVE_FIELD').length};},[native,rows,index]);
+ const m=current&&native?matchNativeCiiReviewRow(native,current,index.get(current.recordId)):null;
+ return <section data-testid="cii14-native-support-evidence" className="border border-slate-700 rounded p-1 space-y-1">
+  <strong>Original native CII restraint evidence</strong><p>Verify the original bytes in the unchanged source envelope. Review only; no transfer or solve release.</p>
+  <button className="ws-btn ws-btn-sm" disabled={busy} onClick={verify}>{busy?'Verifying…':'Verify embedded CII restraints'}</button>
+  {native&&<><p role="status">{native.status} {native.message??''}</p>{summary&&<p>{summary.matched}/{summary.total} exact positive REST / compound side native matches · {native.rows.length} original native restraint slots.</p>}
+  {m&&<div data-testid="cii14-native-selected-match"><p>{m.status}</p>{m.row&&<NativeSlot row={m.row}/>} {m.candidate&&<NativeSlot row={m.candidate}/>}</div>}</>}
+ </section>;
+}
+export function Cii14OriginalIssueReview({issueTarget,onFocus}){
+ const source=useSketchStore(s=>s.sourceModel),nodes=useSketchStore(s=>s.nodes),segments=useSketchStore(s=>s.segments);
+ const [open,setOpen]=useState(false),[kind,setKind]=useState('ACTIONABLE'),[query,setQuery]=useState(''),[selected,setSelected]=useState('');
+ const {native,busy,verify}=useCii14NativeReview(source?.rawText);
+ useEffect(()=>{setSelected('');setQuery('');},[source?.rawText]);
+ useEffect(()=>{if(issueTarget?.code==='CII14_NATIVE_SOURCE_ISSUE'){setOpen(true);setKind('ALL');setQuery('');setSelected(issueTarget.evidence?.sourceRecordId??'');}},[issueTarget,source?.rawText]);
+ const rows=source?.cii14GeometryReview?.sourceIssues??[];
+ const visible=rows.filter(r=>(kind==='ALL'||kind==='ACTIONABLE'&&r.actionable||r.category===kind)&&[r.id,r.code,r.message,r.stations.join(' '),r.slot?.type].join(' ').toLowerCase().includes(query.toLowerCase()));
+ const row=rows.find(r=>r.id===selected),live=row?liveCii14IssueWitness(row,nodes,segments,source?.records??[]):null;
+ const counts=rows.reduce((o,r)=>(o[r.category]=(o[r.category]??0)+1,o),{});
+ const matches=row?.slot&&native?.status==='VERIFIED_ORIGINAL_BYTES'?native.rows.filter(r=>r.node===row.slot.node&&r.type===row.slot.type&&r.cnode===row.slot.cnode):[];
+ if(!source?.cii14GeometryReview)return null;
+ function focus(){if(!live)return;const s=useSketchStore.getState();s.setSelectedNodeId(null);s.setSelectedSegmentId(null);s.setSelectedItems({nodes:live.nodeIds,segments:live.segmentIds});onFocus?.(live.nodeIds);}
+ return <details open={open} onToggle={e=>setOpen(e.currentTarget.open)} className="border border-amber-700 rounded shrink-0 p-1" data-testid="cii14-original-issue-review"><summary>Original CII source issues</summary>{open&&<div className="space-y-1 break-words">
+   <p>{rows.length} original converter diagnostics · {rows.filter(x=>x.actionable).length} review rows. {counts.UNMAPPED_RESTRAINT??0} omitted restraint slots · {counts.CONNECTED_RESTRAINT??0} connected restraint slots · {counts.HANGER??0} hanger issues. Original analysis BLOCKED.</p>
+   <label>Issue category <select aria-label="Original CII issue category" value={kind} className="ws-input w-full" onChange={e=>{setKind(e.target.value);setSelected('');}}>{['ACTIONABLE','ALL','UNMAPPED_RESTRAINT','CONNECTED_RESTRAINT','HANGER','GEOMETRY','OTHER_SOURCE','RELATED_EVIDENCE'].map(k=><option key={k} value={k}>{k}</option>)}</select></label>
+   <input aria-label="Find original CII issue" className="ws-input w-full" value={query} onChange={e=>setQuery(e.target.value)}/>
+   <p>{visible.length} matching source issues</p>
+   <select aria-label="Original CII issue" className="ws-input w-full" value={selected} onChange={e=>setSelected(e.target.value)}><option value="">Select source issue</option>{visible.map(r=><option key={r.id} value={r.id}>{r.code} · {r.stations.join('/')||'model'}{r.slot?' · type '+r.slot.type:''}</option>)}</select>
+   {row&&<section data-testid="cii14-original-issue-detail"><strong>{row.code}</strong><p>{row.message}</p><p>Original severity {row.sourceSeverity} · element {fmt(row.element)} · station(s) {row.stations.join(' / ')||'Not declared'}</p>
+    {row.slot&&<p>Converter preserved slot: type {fmt(row.slot.type)} · station {fmt(row.slot.node)} · CNode {fmt(row.slot.cnode)}. Raw source fields are verified separately, not inferred from generic gap/friction labels.</p>}
+    {row.sourceDeltaMm&&<p>Native delta {row.sourceDeltaMm.join(' / ')} mm · displayed delta {row.displayDeltaMm?.join(' / ')??'Missing'} mm · difference {fmt(row.gapMm)} mm</p>}
+    <p>Exact live source stations {live.nodeIds.length} · owned members {live.segmentIds.length}. Multiple variants remain distinct.</p><button className="ws-btn ws-btn-sm" disabled={!live.nodeIds.length&&!live.segmentIds.length} onClick={focus}>Focus exact source evidence</button>
+   </section>}
+   <button className="ws-btn ws-btn-sm" disabled={busy} onClick={verify}>{busy?'Verifying…':'Verify embedded CII restraints'}</button>
+   {native&&<section data-testid="cii14-original-native-status"><p>{native.status} {native.message??''}</p>{native.status==='VERIFIED_ORIGINAL_BYTES'&&<><p>Native slots {native.rows.length} · hanger count {native.hangerCount} · displacement records {native.displacementRecordCount} · force records {native.forceRecordCount}.</p><p>Original CII SHA-256: {native.sourceSha256}</p>{row?.slot&&<p>{matches.length} native records match exact station/type/CNode.</p>}{matches.map(r=><NativeSlot key={r.id} row={r}/>)}</>}</section>}
+   <p>Read-only evidence. Missing type authority, hanger law, source node offset or physical model data requires review; no deletion, inferred fixed support or solve release.</p>
+ </div>}</details>;
+}

@@ -128,3 +128,21 @@ test('EF14 sloped source vector witness and separate fixed contact benchmarks pr
  }
  await info.attach('nonunique-reference-held',{body:await page.screenshot(),contentType:'image/png'});
 });
+
+test('EF15 verify embedded original CII native numeric zero and locate omitted restraint without assigning it',async({page},info)=>{
+ test.setTimeout(180000);await page.setViewportSize({width:1440,height:900});await openApp(page);await openSketcher(page);
+ const edit=page.getByTestId('sketcher-mode-edit');if(await edit.getAttribute('aria-pressed')!=='true')await edit.click();const cmd=page.getByRole('button',{name:'Commands',exact:true});if(await cmd.getAttribute('aria-pressed')!=='true')await cmd.click();
+ await page.getByTestId('sketcher-source-import').setInputFiles('tests/fixtures/uxml/cii14-native-evidence-control.uxml');await expect(page.getByTestId('sketcher-view-hud')).toContainText('6 nodes / 4 segments',{timeout:30000});
+ await page.getByTestId('project-frame').locator('summary').click();await page.getByRole('button',{name:'Support Mapper',exact:true}).click();const m=page.getByRole('complementary',{name:'Support Mapper'});
+ await m.getByRole('button',{name:/SUP · row 2 · Guide/}).click();const native=m.getByTestId('cii14-native-support-evidence');
+ await native.getByRole('button',{name:'Verify embedded CII restraints'}).click();await expect(native).toContainText('3/3 exact positive REST / compound side native matches');await expect(native.getByTestId('cii14-native-selected-match')).toContainText('Recorded gap 0 mm');
+ await expect(m.getByRole('button',{name:'Accept source mapping'})).toBeDisabled();await expect(m.getByLabel('Support review totals')).toContainText('0 assignment decisions');
+ await m.getByRole('button',{name:'Close Support Mapper'}).click();await page.getByTestId('sketcher-readiness-toggle').click();await page.getByLabel('Filter readiness rows').fill('Synthetic omitted raw type');
+ await page.getByTestId('sketch-readiness-tray').getByRole('button',{name:'Sketcher source review'}).click();
+ const review=page.getByTestId('cii14-original-issue-review');await expect(review.getByTestId('cii14-original-issue-detail')).toContainText('Synthetic omitted raw type');
+ await review.getByRole('button',{name:'Focus exact source evidence'}).click();await review.getByRole('button',{name:'Verify embedded CII restraints'}).click();await expect(review.getByTestId('cii14-original-native-status')).toContainText('1 native records match exact station/type/CNode');
+ await expect(review.getByTestId('cii14-native-slot')).toContainText('Raw fields 3 / 4 / 5: 100 / 12 / 500');
+ await expect(review.getByTestId('cii14-native-slot')).toContainText('Do not interpret field 5 as friction');
+ await expect(page.getByTestId('sketcher-model-disposition')).toHaveAttribute('data-model-state','HOLD');
+ await info.attach('omitted-source-native-review',{body:await page.screenshot(),contentType:'image/png'});
+});

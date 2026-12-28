@@ -5,6 +5,7 @@ import {readUxmlAxes} from './uxmlAxes.js';
 import {readUxmlSupportEvidence} from './uxmlSupportEvidence.js';
 import {uxmlProcessProperties} from './uxmlProcess.js';
 import {interpretCiiRigidSegment} from './isoLegacySourceRigid.js';
+import {cii14SourceIssueRows} from './cii14SourceIssues.js';
 export const CII14_REVIEW_HOLD='CII14 source explicitly declares geometry review only / analysis release BLOCKED. Obtain a reviewed analysis-ready source before solving.';
 const finite=Number.isFinite,need=(v,m)=>{if(!v)throw Error('CII14 geometry review: '+m);};
 export function isCii14Review(g){return (g?.header?.purpose==='geometry-review-only'||g?.header?.analysisRelease==='BLOCKED')&&g.header.axes?.source?.format==='CII 14'&&g.adapter?.name==='cii-to-uxml';}
@@ -67,5 +68,5 @@ export function readCii14GeometryReview(g){
  }
  if(coordinateDisagreements.length)notes.push(coordinateDisagreements.length+' same-station coordinate conflicts; exact source positions retained as separate nodes. Review in TopoFix; no automatic join.');
  const axes=readUxmlAxes(g);
- return {geometry:{schemaVersion:'canonical-geometry-v1',source:'uxml',unit:'mm',valid:true,nodes:ns,segments,diagnostics:[],summary:{components:c.size,nodeCount:ns.length,segmentCount:segments.length,supports:sourceRestraints.filter(x=>x.nodeId).length}},axes,sourceRestraints,pointRecordNodes,notes,cii14GeometryReview:{basis:'DECLARED_STATION_ID_AND_EXACT_COORDINATE',analysisRelease:'BLOCKED',physicalSpans:segments.length,coordinateDisagreements}};
+ return {geometry:{schemaVersion:'canonical-geometry-v1',source:'uxml',unit:'mm',valid:true,nodes:ns,segments,diagnostics:[],summary:{components:c.size,nodeCount:ns.length,segmentCount:segments.length,supports:sourceRestraints.filter(x=>x.nodeId).length}},axes,sourceRestraints,pointRecordNodes,notes,cii14GeometryReview:{basis:'DECLARED_STATION_ID_AND_EXACT_COORDINATE',analysisRelease:'BLOCKED',physicalSpans:segments.length,coordinateDisagreements,sourceIssues:cii14SourceIssueRows(g)}};
 }

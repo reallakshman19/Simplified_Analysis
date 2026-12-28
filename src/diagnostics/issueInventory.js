@@ -5,6 +5,7 @@ const topology=new Set(['CII14_STATION_COORDINATE_CONFLICT','EMPTY','DISCONNECTE
 const section=new Set(['SECTION_REQUIRED','GC3D_PIPE_SECTION_MISSING','GC3D_INVALID_PIPE_SECTION','GC3D_EFFECTIVE_WALL_INVALID','GC3D_WALL_ADJUSTMENTS_INVALID','FRAME_PIPE_SECTION_INVALID','MODEL_SEGMENT_WALL_THICKNESS_MISSING']);
 const rule=(owner,fields=[],table=null)=>({owner,fields,table});
 function ownerFor(code,surface,evidence){
+ if(code==='CII14_NATIVE_SOURCE_ISSUE')return rule('Sketcher source review');
  if(code==='CII14_SUPPORT_REVIEW_REQUIRED')return rule('Sketcher Support Mapper');
  if(code==='CII14_FITTING_REVIEW_REQUIRED')return rule('Sketcher source fitting review');
  if(SOURCE_HOLD_CODES.has(code)||code==='ANALYSIS_SOURCE_SUPPORT_CUSTODY'||code==='ANALYSIS_SOURCE_REFERENCE_UNRESOLVED'||code.startsWith('SUPPORT_MAPPING_'))return rule('Sketcher source review',[],null);
