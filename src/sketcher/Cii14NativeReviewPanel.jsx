@@ -1,3 +1,4 @@
+import Cii14MaterialReviewPanel from './Cii14MaterialReviewPanel.jsx';
 import React,{useEffect,useMemo,useRef,useState} from 'react';
 import {useSketchStore} from './SketcherStore.js';
 import {verifyCii14NativeReview,matchNativeCiiReviewRow} from '../core/geometry/adapters/cii14NativeReview.js';
@@ -187,6 +188,7 @@ function NativeAuxEvidence({native}){
   <NativeHangerDesignInput native={native}/>
   <NativeTopologyEvidence native={native}/>
   <NativeMemberInputEvidence native={native}/>
+  <Cii14MaterialReviewPanel/>
   <NativeRigidWeightEvidence native={native}/>
   <NativeWeightHangerCaseEvidence native={native}/>
   <NativeWeightHangerBenchmark native={native}/>

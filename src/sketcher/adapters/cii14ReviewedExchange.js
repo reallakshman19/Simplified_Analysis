@@ -1,3 +1,5 @@
+import {reviewCii14MaterialCandidates} from './cii14MaterialReview.js';
+import {ISO_MATERIAL_CODES} from '../material/isoMaterialLibrary.js';
 // Versioned CII14 review-only UXML from updated PipingTools Analysis. Older
 // software must not interpret this as an analysis-ready standard UXML.
 import {prepareSourceImport} from '../../core/geometry/adapters/prepareSourceImport.js';
@@ -61,7 +63,7 @@ function verifySourceProjectWitness(g,archive){
  // Native source export contains a redundant component witness.
  need(g.components.length===g.segments.length&&g.components.every(c=>{const s=g.segments.find(x=>x.componentId===c.id);return s&&c.type===s.type&&c.diameter===s.diameter&&c.thickness===s.thickness&&c.material===s.material&&same(c.meta??{},s.meta??{});}), 'source native component/segment witness differs.');
 }
-export async function prepareCii14ReviewedExchange(text,{verticalAxis='Z',orientation=null}={}){
+export async function prepareCii14ReviewedExchange(text,{verticalAxis='Z',orientation=null,materialPackLoader=null}={}){
  need(isCii14ReviewedExchange(text)&&verticalAxis==='Z'&&!orientation,'versioned review-only UXML and Z-up import required.');
  const g=parseReviewedGraph(text),archive=g.adapter?.isoDocState?.ciiReviewArchive,review=archive?.review;
  need(g.schemaVersion===CII14_REVIEWED_EXCHANGE_SCHEMA&&g.header?.analysisRelease==='BLOCKED'&&g.header?.purpose==='geometry-review-only'&&g.adapter?.kind==='ISO3D_ROUNDTRIP_ADAPTER'&&review?.schema==='iso-cii14-source-review/v1'&&review.analysisRelease==='BLOCKED','invalid or release-promoted review envelope.');
@@ -83,6 +85,13 @@ export async function prepareCii14ReviewedExchange(text,{verticalAxis='Z',orient
   const p=await previewCii14RigidWeights(s,true);need(p.ok,'native rigid owner review not reproducible: '+p.reason);
   need(p.receipt.rows.length===review.rigidReviews.length&&p.receipt.rows.every(r=>review.rigidReviews.some(x=>x.element===r.element&&x.sourceSha256===native.sourceSha256&&x.record===r.record&&x.sourceRecordId===r.recordId&&x.rawWeightN===r.weightN&&x.typeCode===r.typeCode&&x.authority==='EXPLICIT_NATIVE_DRY_BODY_WEIGHT_ONLY')),'source native rigid review receipts differ.');
   s={...s,...commitCii14RigidWeights(s,p)};
+ }
+ if(review.materialReview){
+  const loader=materialPackLoader??(await import('../material/materialPackLoader.js')).loadMaterialPack;
+  const packs=Object.fromEntries(await Promise.all(ISO_MATERIAL_CODES.map(async c=>[c,await loader(c)])));
+  const expected=reviewCii14MaterialCandidates(native,packs);
+  need(same(expected,review.materialReview),'source cold material review differs from verified original IDs and data shards.');
+  s={...s,sourceModel:{...s.sourceModel,cii14GeometryReview:{...s.sourceModel.cii14GeometryReview,materialReview:expected}}};
  }
  const mapping=matchPhysicalGraph(g,s);
  const sourceModel={...s.sourceModel,cii14ReviewedExchange:{schema:CII14_REVIEWED_EXCHANGE_SCHEMA,rawText:text,originalSourceSha256:native.sourceSha256,mapping,geometryWitness:stable({nodes:s.nodes,segments:s.segments}),reviewWitness:stable(s.sourceModel.cii14GeometryReview),sourceWitness:sourceWitness(s.sourceModel),authority:'VERIFIED_REVIEW_ONLY_NO_SOLVE_RELEASE'}};
