@@ -87,6 +87,40 @@ function nativeAllowables(s,count){
   return {rows,codeIds:[...new Set(rows.map(r=>r.pipingCodeId))],authority:'NATIVE_CODE_ID_NOT_CODE_EDITION'};
  });
 }
+// Independent native element-delta graph. A spanning tree is solely a
+// deterministic witness; its non-tree edge is NOT the unique wrong element.
+function nativeGeometry(s,elementCount,restraints){
+ return auxReview(()=>{
+  const el=s.get('ELEMENTS'),coords=s.get('COORDS');
+  requireIt(el&&el.rows.length===15*elementCount,'Native CII14 15-line element layout disagrees with CONTROL.');
+  const elements=Array.from({length:elementCount},(_,i)=>{const [a,b,x,y,z]=fields(el.rows[15*i],5).values;
+   requireIt([a,b].every(v=>Number.isInteger(v)&&v>0)&&a!==b,'Invalid source element station identity.');
+   return {element:i+1,line:el.line+15*i+1,from:a,to:b,deltaMm:[x,y,z]};});
+  const adj=new Map();for(const e of elements){if(!adj.has(e.from))adj.set(e.from,[]);if(!adj.has(e.to))adj.set(e.to,[]);adj.get(e.from).push({node:e.to,delta:e.deltaMm,element:e.element,sign:1});adj.get(e.to).push({node:e.from,delta:e.deltaMm.map(v=>-v),element:e.element,sign:-1});}
+  const positions=new Map(),parent=new Map(),group=new Map(),tree=new Set(),components=[];
+  for(const root of [...adj.keys()].sort((a,b)=>a-b)){
+   if(positions.has(root))continue;
+   const id=components.length+1,q=[root];positions.set(root,[0,0,0]);group.set(root,id);parent.set(root,null);
+   for(const a of q)for(const e of adj.get(a)){if(positions.has(e.node))continue;positions.set(e.node,positions.get(a).map((v,i)=>v+e.delta[i]));parent.set(e.node,{node:a,element:e.element,sign:e.sign});group.set(e.node,id);tree.add(e.element);q.push(e.node);}
+   components.push({id,root,stations:q});
+  }
+  const anchors=[];
+  if(coords){const count=fields(coords.rows[0],1).values[0];requireIt(Number.isInteger(count)&&count>=0&&coords.rows.length===count+1,'Native coordinate count disagrees with COORDS.');for(let i=0;i<count;i++){const [node,...p]=fields(coords.rows[i+1],4).values;requireIt(group.has(node),'Native coordinate references unknown station.');anchors.push({node,pointMm:p,component:group.get(node),line:coords.line+i+2});}}
+  for(const c of components)c.anchors=anchors.filter(a=>a.component===c.id);
+  function pathToRoot(node){const path=[];while(parent.get(node)){const x=parent.get(node);path.push({child:node,...x});node=x.node;}return path;}
+  const cycles=[];
+  for(const e of elements)if(!tree.has(e.element)){
+   const a=pathToRoot(e.from),b=pathToRoot(e.to),pa=new Map(a.map((p,i)=>[p.child,i]));pa.set(components[group.get(e.from)-1].root,a.length);
+   let k=0,node=e.to;while(!pa.has(node)){if(k>=b.length)throw Error('Broken native spanning path.');node=b[k++].node;}
+   // Closed walk from FROM to TO along the tree, then reverse chord.
+   const walk=[...a.slice(0,pa.get(node)).map(p=>({element:p.element,sign:-p.sign,from:p.child,to:p.node})),...b.slice(0,k).reverse().map(p=>({element:p.element,sign:p.sign,from:p.node,to:p.child})),{element:e.element,sign:-1,from:e.to,to:e.from}];
+   const residual=positions.get(e.to).map((v,i)=>v-positions.get(e.from)[i]-e.deltaMm[i]);
+   cycles.push({id:'cycle:'+e.element,chordElement:e.element,from:e.from,to:e.to,walk,residualMm:residual,magnitudeMm:Math.hypot(...residual),stations:[...new Set(walk.flatMap(x=>[x.from,x.to]))]});
+  }
+  const cnodeLinks=restraints.filter(r=>r.cnode>0).map(r=>({node:r.node,cnode:r.cnode,type:r.type,line:r.line,fromComponent:group.get(r.node)??null,toComponent:group.get(r.cnode)??null,sameComponent:group.has(r.node)&&group.get(r.node)===group.get(r.cnode),sourceOffset:'NOT_DECLARED_IN_RESTRAINT_SLOT'}));
+  return {elements,components,anchors,cycles,cnodeLinks,stationCount:group.size,elementCount,cycleRank:cycles.length,authority:'RAW_SOURCE_DELTA_CYCLE_WITNESS_NOT_A_REPAIR'};
+ });
+}
 function parse(text){
  const s=sections(text),version=fields(s.get('VERSION')?.rows[0],2).values;
  requireIt(version[1]===14,'Only original version 14 neutral records supported.');
@@ -116,7 +150,7 @@ function parse(text){
    // here these are recorded source numbers, not new approved source laws.
    gapMm:interpretable?v4:null,frictionCoefficient:interpretable?v5:null,classification:cnode!==0?'CONNECTED_NODE':kind?'KNOWN_SOURCE_TYPE':'TYPE_NOT_INTERPRETED_BY_REVIEW'});
  }
- return {version:14,lengthUnit:'mm',forceUnit:'N',upAxis:c2[5]?'Z':'Y',elementCount:c0[0],hangerCount:c0[2],displacementRecordCount:c1[4],forceRecordCount:c1[5],restraintBlocks:c1[3],rows,stiffnessUnits:stiffness,misc:nativeMisc(s,c0,stiffness),displacements:nativeVectors(s,'DISPLMNT',c1[4],f[1]),forces:nativeVectors(s,'FORCMNT',c1[5],f[1]),allowables:nativeAllowables(s,c2[3])};
+ return {version:14,lengthUnit:'mm',forceUnit:'N',upAxis:c2[5]?'Z':'Y',elementCount:c0[0],hangerCount:c0[2],displacementRecordCount:c1[4],forceRecordCount:c1[5],restraintBlocks:c1[3],rows,stiffnessUnits:stiffness,misc:nativeMisc(s,c0,stiffness),displacements:nativeVectors(s,'DISPLMNT',c1[4],f[1]),forces:nativeVectors(s,'FORCMNT',c1[5],f[1]),allowables:nativeAllowables(s,c2[3]),geometry:nativeGeometry(s,c0[0],rows)};
 }
 export async function verifyCii14NativeReview(rawText){
  try{

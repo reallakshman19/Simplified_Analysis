@@ -192,3 +192,19 @@ test('EF18 user runs independent native-law bilinear reference without solving h
  const r=witness.getByTestId('cii14-bilinear-reference-result');await expect(r).toContainText('REFERENCE_VERIFIED');await expect(r).toContainText('YIELD_NEGATIVE');await expect(r).toContainText('YIELD_POSITIVE');await expect(r).toContainText('Current source model remains HOLD');
  await expect(page.getByTestId('sketcher-model-disposition')).toHaveAttribute('data-model-state','HOLD');
 });
+
+test('EF19 native loop alternative and separate coincident connected-anchor review are visible and undoable',async({page})=>{
+ test.setTimeout(180000);await page.setViewportSize({width:1440,height:900});await openApp(page);await openSketcher(page);
+ const edit=page.getByTestId('sketcher-mode-edit');if(await edit.getAttribute('aria-pressed')!=='true')await edit.click();
+ const {topologyEnvelope}=await import('../tests/fixtures/uxml/cii14-native-topology-control.mjs');
+ const cmd=page.getByRole('button',{name:'Commands',exact:true});if(await cmd.getAttribute('aria-pressed')!=='true')await cmd.click();await page.getByTestId('sketcher-source-import').setInputFiles({name:'native-topology-review.uxml',mimeType:'text/xml',buffer:Buffer.from(await topologyEnvelope())});
+ const review=page.getByTestId('cii14-original-issue-review');if(!await review.isVisible())await page.getByTestId('sketcher-model-explorer').click();await review.locator('summary').click();await review.getByRole('button',{name:'Verify embedded CII restraints'}).click();
+ const t=review.getByTestId('cii14-native-topology-review');await t.locator('summary').click();await expect(t).toContainText('5 original element rows · 6 stations · 2 pipe components · 1 independent loops · 1 explicit coordinate anchors');
+ const cy=t.getByLabel('Native source cycle');await cy.selectOption({index:1});await expect(t.getByTestId('cii14-cycle-detail')).toContainText('magnitude 1 mm');await t.getByRole('button',{name:'Focus original loop'}).click();
+ await t.getByLabel('Candidate correction element').selectOption({index:1});await t.getByLabel('Explicit review tolerance (mm)').fill('0.5');await t.getByRole('button',{name:'Preview loop delta alternative'}).click();await expect(t.getByTestId('cii14-loop-alternative')).toContainText('Outside explicit tolerance');await expect(t.getByTestId('cii14-loop-alternative')).toContainText('No model edit or release');
+ await t.getByLabel('Native connected anchor').selectOption({index:1});await expect(t.getByTestId('cii14-cnode-placement')).toContainText('current displayed separation 0 mm');await t.getByRole('button',{name:'Focus connected anchor stations'}).click();
+ await t.getByLabel('Review and accept coincident displayed placement only').check();await t.getByRole('button',{name:'Preview connected anchor review'}).click();await expect(t.getByTestId('cii14-cnode-preview')).toContainText('No model-node merge');await t.getByRole('button',{name:'Cancel connected preview'}).click();await expect(t.getByTestId('cii14-cnode-placement-receipt')).toHaveCount(0);
+ await t.getByRole('button',{name:'Preview connected anchor review'}).click();await t.getByRole('button',{name:'Accept connected placement evidence'}).click();await expect(t.getByTestId('cii14-cnode-placement-receipt')).toContainText('mechanical connection still HOLD');
+ await t.getByRole('button',{name:'Run fixed coincident anchor reference'}).click();await expect(t.getByTestId('cii14-cnode-reference-result')).toContainText('REFERENCE_VERIFIED · 792 signed comparisons',{timeout:30000});
+ await page.getByRole('button',{name:'Undo edit',exact:true}).click();await expect(t.getByTestId('cii14-cnode-placement-receipt')).toHaveCount(0);await expect(page.getByTestId('sketcher-model-disposition')).toHaveAttribute('data-model-state','HOLD');
+});

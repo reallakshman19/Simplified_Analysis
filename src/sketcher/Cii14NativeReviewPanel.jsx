@@ -3,6 +3,7 @@ import {useSketchStore} from './SketcherStore.js';
 import {verifyCii14NativeReview,matchNativeCiiReviewRow} from '../core/geometry/adapters/cii14NativeReview.js';
 import {liveCii14IssueWitness} from '../core/geometry/adapters/cii14SourceIssues.js';
 import {previewCii14HangerDesign,commitCii14HangerDesign} from './adapters/cii14HangerDesignReview.js';
+import {nativeClosureCandidate,nativeCnodeWitness,previewCii14Cnode,commitCii14Cnode} from './adapters/cii14NativeTopologyReview.js';
 const fmt=v=>v==null?'Missing':String(v);
 const eng=v=>v==null?'Missing':String(Number(v.toPrecision(12)));
 export function useCii14NativeReview(rawText){
@@ -53,6 +54,38 @@ function BilinearReferenceWitness({row}){
  {result&&<div data-testid="cii14-bilinear-reference-result"><p>{result.status}</p>{result.message&&<p>{result.message}</p>}{result.rows.map((x,i)=><p key={i}>{x.branch} · q {eng(x.actualQ)} mm · source law {eng(x.expectedReactionN)} N · solver {eng(x.actualReactionN)} N · {x.iterations} trials</p>)}<p>Current source model remains HOLD.</p></div>}
  </div>;
 }
+function NativeTopologyEvidence({native}){
+ const g=native.geometry,source=useSketchStore(s=>s.sourceModel),nodes=useSketchStore(s=>s.nodes),segments=useSketchStore(s=>s.segments),revision=useSketchStore(s=>s.modelRevision),mode=useSketchStore(s=>s.interactionMode);
+ const [reference,setReference]=useState(null),[referenceBusy,setReferenceBusy]=useState(false);
+ const [cycleId,setCycle]=useState(''),[element,setElement]=useState(''),[tol,setTol]=useState(''),[candidate,setCandidate]=useState(null),[line,setLine]=useState(''),[confirmed,setConfirmed]=useState(false),[preview,setPreview]=useState(null),[busy,setBusy]=useState(false),[status,setStatus]=useState('');
+ useEffect(()=>{setCycle('');setElement('');setLine('');setCandidate(null);setPreview(null);setConfirmed(false);setReference(null);},[source?.rawText]);
+ if(g?.status!=='NATIVE_FIELDS_REVIEWED')return <p>Native delta graph unavailable: {g?.message}</p>;
+ const c=g.cycles.find(x=>x.id===cycleId),link=g.cnodeLinks.find(x=>String(x.line)===line),w=link?nativeCnodeWitness(g,nodes,link):null,review=source?.cii14GeometryReview?.cnodePlacementReviews??[];
+ const current=preview?.baseSource===source&&preview?.revision===revision;
+ function focus(stations,elementIds){const ids=Object.entries(nodes).filter(([,n])=>stations.includes(Number(n.meta?.sourceNodeId))).map(([id])=>id),records=source.records.filter(r=>elementIds.includes(Number(r.raw?.rawAttributes?.['CII-ELEMENT']))),members=records.flatMap(r=>r.entityIds).filter(id=>segments.some(s=>s.id===id)),s=useSketchStore.getState();s.setSelectedNodeId(null);s.setSelectedSegmentId(null);s.setSelectedItems({nodes:ids,segments:[...new Set(members)]});}
+ async function prepare(){setBusy(true);setPreview(null);const p=await previewCii14Cnode(useSketchStore.getState(),Number(line),confirmed);setBusy(false);setStatus(p.ok?'Preview only; no nodes merged.':p.reason);if(p.ok)setPreview(p);}
+ function apply(){const s=useSketchStore.getState(),tx=commitCii14Cnode(s,preview);if(tx){useSketchStore.setState(tx);setStatus('Placement review recorded. Mechanical connection remains HOLD.');}else setStatus('Stale preview: no change.');setPreview(null);}
+ return <details data-testid="cii14-native-topology-review" className="border border-slate-700 p-1"><summary>Native CII topology and loop closure</summary>
+ <p>{g.elementCount} original element rows · {g.stationCount} stations · {g.components.length} pipe components · {g.cycleRank} independent loops · {g.anchors.length} explicit coordinate anchors.</p>
+ <p>Components: {g.components.map(c=>c.stations.length+' nodes / '+c.anchors.length+' anchors').join(' · ')}</p>
+ <label>Native source cycle <select aria-label="Native source cycle" className="ws-input w-full" value={cycleId} onChange={e=>{setCycle(e.target.value);setElement('');setCandidate(null);}}><option value="">Select cycle</option>{g.cycles.map(x=><option key={x.id} value={x.id}>Cycle via element {x.chordElement} · {eng(x.magnitudeMm)} mm</option>)}</select></label>
+ {c&&<div data-testid="cii14-cycle-detail"><p>Signed original closure residual {c.residualMm.map(eng).join(' / ')} mm · magnitude {eng(c.magnitudeMm)} mm.</p><p>Native cycle path {c.walk.map(x=>x.from+' → '+x.to+' (E'+x.element+')').join(' · ')}</p><button className="ws-btn ws-btn-sm" onClick={()=>focus(c.stations,c.walk.map(x=>x.element))}>Focus original loop</button>
+ <label>Candidate correction element <select aria-label="Candidate correction element" className="ws-input w-full" value={element} onChange={e=>{setElement(e.target.value);setCandidate(null);}}><option value="">Select element to compare</option>{c.walk.map(x=><option key={x.element} value={x.element}>E{x.element} · {x.from} → {x.to}</option>)}</select></label>
+ <label>Explicit review tolerance (mm) <input className="ws-input w-full" type="number" value={tol} onChange={e=>{setTol(e.target.value);setCandidate(null);}}/></label>
+ <button className="ws-btn ws-btn-sm" disabled={!element||tol.trim()===''} onClick={()=>setCandidate(nativeClosureCandidate(g,cycleId,Number(element),Number(tol)))}>Preview loop delta alternative</button>
+ {candidate?.ok&&<div data-testid="cii14-loop-alternative"><p>E{candidate.element}: {candidate.oldDeltaMm.join(' / ')} → {candidate.newDeltaMm.map(eng).join(' / ')} mm.</p><p>{candidate.withinTolerance?'Within explicit tolerance':'Outside explicit tolerance'}; correction {eng(candidate.magnitudeMm)} mm.</p>{candidate.impacts.map(x=><p key={x.id}>{x.id}: {eng(x.beforeMagnitudeMm)} → {eng(x.afterMagnitudeMm)} mm</p>)}<p>Candidate only. A spanning tree does not identify the wrong element. No model edit or release.</p></div>}
+ </div>}
+ <p>{g.cnodeLinks.length} native connected restraint records · {review.length} reviewed placements.</p>
+ <select aria-label="Native connected anchor" className="ws-input w-full" value={line} onChange={e=>{setLine(e.target.value);setPreview(null);setConfirmed(false);setReference(null);}}><option value="">Select connected anchor</option>{g.cnodeLinks.map(x=><option key={x.line} value={x.line}>{x.node} → {x.cnode} · native line {x.line}</option>)}</select>
+ {w?.ok&&<div data-testid="cii14-cnode-placement"><p>Distinct stations {w.raw.node} and {w.raw.cnode}; current displayed separation {eng(w.distanceMm)} mm. Original source offset not declared.</p><button className="ws-btn ws-btn-sm" onClick={()=>focus([w.raw.node,w.raw.cnode],[])}>Focus connected anchor stations</button>
+ <label><input type="checkbox" checked={confirmed} onChange={e=>{setConfirmed(e.target.checked);setPreview(null);}}/> Review and accept coincident displayed placement only</label><button className="ws-btn ws-btn-sm" disabled={!w.coincident||!confirmed||busy||mode!=='edit'} onClick={prepare}>Preview connected anchor review</button>
+ {current&&<div data-testid="cii14-cnode-preview"><p>Proposed equality of all six relative DOFs at still-distinct stations. No model-node merge, no mechanical solve release.</p><button className="ws-btn ws-btn-primary" onClick={apply}>Accept connected placement evidence</button><button className="ws-btn" onClick={()=>setPreview(null)}>Cancel connected preview</button></div>}
+ {review.some(r=>r.line===w.raw.line)&&<p data-testid="cii14-cnode-placement-receipt">Placement reviewed; mechanical connection still HOLD.</p>}
+ {w.coincident&&<button className="ws-btn ws-btn-sm" disabled={referenceBusy} onClick={async()=>{setReferenceBusy(true);setReference(null);const {runCoincidentCnodeReference}=await import('../core/ptsIso3d/ptsCnodeReference.js');const x=await runCoincidentCnodeReference();setReference(x);setReferenceBusy(false);}}>Run fixed coincident anchor reference</button>}
+ {reference&&<p data-testid="cii14-cnode-reference-result">{reference.status} · {reference.checks??0} signed comparisons; fixed separate-node cantilever reference only. Original solver HOLD.</p>}
+ </div>}{w&&!w.ok&&<p>{w.reason}</p>}{status&&<p role="status">{status}</p>}
+ </details>;
+}
 function NativeAuxEvidence({native}){
  const [category,setCategory]=useState('BILINEAR'),[pick,setPick]=useState('');
  const b=native.rows.filter(r=>r.bilinear),misc=native.misc,groups=category==='BILINEAR'?b:category==='TRANSLATION'?native.rows.filter(r=>r.translation):category==='FORCE'?native.forces.rows:category==='DISPLACEMENT'?native.displacements.rows:[],row=groups.find(x=>x.id===pick);
@@ -65,6 +98,7 @@ function NativeAuxEvidence({native}){
   <p>Hanger data: {misc.hangerStatus??misc.status}</p>
   {misc.hangers?.map(h=><div data-testid="cii14-native-hanger" key={h.node}><p>Station {h.node} · native line {h.line} · {h.designStatus}</p><p>Rate {fmt(h.rateNPerMm)} N/mm · theoretical cold load {h.coldLoadN} N · constant effort {h.constantEffortN} N · permitted variation {h.allowedVariationPct}%.</p><p>{h.designStatus==='DESIGN_REQUIRED_NOT_PREDEFINED'?'Original input requests hanger design, not a zero-stiffness support.':'Recorded input requires review before transfer.'}</p></div>)}
   <NativeHangerDesignInput native={native}/>
+  <NativeTopologyEvidence native={native}/>
   {[native.forces,native.displacements,misc,native.allowables].filter(x=>x.status==='HOLD').map((x,i)=><p key={i}>HOLD: {x.message}</p>)}
   <label>Native auxiliary kind <select className="ws-input w-full" aria-label="Native auxiliary kind" value={category} onChange={e=>{setCategory(e.target.value);setPick('');}}><option value="BILINEAR">Bilinear restraint</option><option value="TRANSLATION">Translational restraint</option><option value="FORCE">Force / moment</option><option value="DISPLACEMENT">Displacement</option></select></label>
   <select className="ws-input w-full" aria-label="Native auxiliary record" value={pick} onChange={e=>setPick(e.target.value)}><option value="">Select native record</option>{groups.map(x=><option key={x.id} value={x.id}>Station {x.node} · {x.bilinear?.typeName??x.translation?.typeName??category} · native line {x.line}</option>)}</select>
