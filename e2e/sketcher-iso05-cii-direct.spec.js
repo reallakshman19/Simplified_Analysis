@@ -45,3 +45,23 @@ test('EF02 user-visible source conflict is carried to Calc Error Check with revi
  await expect(group.getByTestId('issue-repair-guidance')).toContainText('GRAPHICAL REVIEW');
  await expect(group).toContainText('0.0100000 mm apart');
 });
+
+test('EF04 source fitting reviewed through visible per-record preview and apply, Undo retains original source HOLD',async({page},info)=>{
+ test.setTimeout(120000);await page.setViewportSize({width:1440,height:900});await openApp(page);await openSketcher(page);
+ const edit=page.getByTestId('sketcher-mode-edit');if(await edit.getAttribute('aria-pressed')!=='true')await edit.click();
+ const command=page.getByRole('button',{name:'Commands',exact:true});if(await command.getAttribute('aria-pressed')!=='true')await command.click();
+ await page.getByTestId('sketcher-source-import').setInputFiles('tests/fixtures/uxml/cii14-fitting-review-control.uxml');
+ await expect(page.getByTestId('sketcher-view-hud')).toContainText('3 nodes / 2 segments',{timeout:30000});
+ await page.getByTestId('sketcher-readiness-toggle').click();await page.getByLabel('Filter readiness rows').fill('CII14_FITTING_REVIEW_REQUIRED');
+ await page.getByTestId('sketch-readiness-tray').getByRole('button',{name:'Sketcher source fitting review',exact:true}).click();
+ const panel=page.getByTestId('cii14-fitting-review');await expect(panel.getByLabel('Source fitting record')).toHaveValue('SyntheticBend');
+ await panel.getByRole('button',{name:'Preview selected fitting'}).click();
+ await expect(panel.getByTestId('cii14-fitting-preview')).toContainText('300.000000 → 200.000000 mm');
+ await expect(panel.getByRole('img',{name:'Original corner and proposed circular elbow'})).toBeVisible();
+ await expect(page.getByTestId('sketcher-view-hud')).toContainText('3 nodes / 2 segments');
+ await info.attach('fitting-review-preview',{body:await page.screenshot(),contentType:'image/png'});
+ await panel.getByRole('button',{name:'Cancel fitting preview'}).click();await expect(panel.getByTestId('cii14-fitting-preview')).toHaveCount(0);
+ await panel.getByRole('button',{name:'Preview selected fitting'}).click();await panel.getByRole('button',{name:'Apply selected fitting'}).click();
+ await expect(page.getByTestId('sketcher-view-hud')).toContainText('4 nodes / 3 segments');await expect(page.getByTestId('sketcher-model-disposition')).toHaveAttribute('data-model-state','HOLD');
+ await page.getByRole('button',{name:'Undo edit',exact:true}).click();await expect(page.getByTestId('sketcher-view-hud')).toContainText('3 nodes / 2 segments');await expect(page.getByTestId('sketcher-model-disposition')).toHaveAttribute('data-model-state','HOLD');
+});

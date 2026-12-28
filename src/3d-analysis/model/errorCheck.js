@@ -22,6 +22,7 @@ const LOADS = 'Loads & allowables';
 const SOLVER = 'Calculation';
 
 const RULES = {
+  CII14_FITTING_REVIEW_REQUIRED: [SOURCE, 'Source point fitting review', 'Return to Sketcher source fitting review. Select a source fitting and inspect original tangents; source analysis remains HOLD.'],
   CII14_STATION_COORDINATE_CONFLICT: [SOURCE, 'Distinct source station coordinates', 'Return to Sketcher TopoFix; inspect the exact original coordinates and select a repair only if supported. No automatic join.'],
   DISCONNECTED_RUNS: [TOP, 'Disconnected piping systems', 'Check missing connections in Sketcher, or use Analyze selected connected system for one system at a time.'],
   DISCONNECTED_NODE: [TOP, 'Isolated nodes', 'Connect the node to the intended run or remove it from the analysis geometry.'],

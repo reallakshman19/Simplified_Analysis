@@ -1,0 +1,42 @@
+<UXML schemaVersion="uxml-topology-v1" profile="UXML-TOPOLOGY-FULL">
+  <Header data="{&quot;purpose&quot;:&quot;geometry-review-only&quot;,&quot;analysisRelease&quot;:&quot;BLOCKED&quot;,&quot;axes&quot;:{&quot;version&quot;:&quot;uxml-axes/1&quot;,&quot;stored&quot;:{&quot;id&quot;:&quot;PSI116_XYZ_MM&quot;,&quot;up&quot;:&quot;+Z&quot;,&quot;unit&quot;:&quot;mm&quot;},&quot;source&quot;:{&quot;format&quot;:&quot;CII 14&quot;,&quot;up&quot;:&quot;+Y&quot;,&quot;map&quot;:&quot;X,-Z,Y&quot;}}}"/>
+  <Units data="{&quot;coordinates&quot;:&quot;MM&quot;,&quot;length&quot;:&quot;MM&quot;,&quot;bore&quot;:&quot;MM&quot;,&quot;weight&quot;:&quot;KG&quot;}"/>
+  <Adapter data="{&quot;name&quot;:&quot;cii-to-uxml&quot;,&quot;version&quot;:&quot;1&quot;,&quot;schema&quot;:&quot;piping-adapter/v1&quot;}"/>
+  <Sources>
+  </Sources>
+  <Mappings>
+  </Mappings>
+  <Pipelines>
+  </Pipelines>
+  <Components>
+    <Item data="{&quot;id&quot;:&quot;P1&quot;,&quot;type&quot;:&quot;PIPE&quot;,&quot;normalizedType&quot;:&quot;PIPE&quot;,&quot;anchorIds&quot;:[&quot;P1:EP1&quot;,&quot;P1:EP2&quot;],&quot;segmentIds&quot;:[&quot;P1:SEG&quot;],&quot;bore&quot;:100,&quot;rawAttributes&quot;:{&quot;SOURCE&quot;:&quot;cii-to-uxml&quot;,&quot;OUTSIDE-DIAMETER&quot;:114.3,&quot;WALL-THICKNESS&quot;:6.02,&quot;LENGTH&quot;:300,&quot;CII-ELEMENT&quot;:1,&quot;CII-FROM-NODE&quot;:10,&quot;CII-TO-NODE&quot;:20,&quot;MATERIAL&quot;:&quot;A106-B&quot;}}"/>
+    <Item data="{&quot;id&quot;:&quot;P2&quot;,&quot;type&quot;:&quot;PIPE&quot;,&quot;normalizedType&quot;:&quot;PIPE&quot;,&quot;anchorIds&quot;:[&quot;P2:EP1&quot;,&quot;P2:EP2&quot;],&quot;segmentIds&quot;:[&quot;P2:SEG&quot;],&quot;bore&quot;:100,&quot;rawAttributes&quot;:{&quot;SOURCE&quot;:&quot;cii-to-uxml&quot;,&quot;OUTSIDE-DIAMETER&quot;:114.3,&quot;WALL-THICKNESS&quot;:6.02,&quot;LENGTH&quot;:300,&quot;CII-ELEMENT&quot;:2,&quot;CII-FROM-NODE&quot;:20,&quot;CII-TO-NODE&quot;:40,&quot;MATERIAL&quot;:&quot;A106-B&quot;}}"/>
+    <Item data="{&quot;id&quot;:&quot;SyntheticBend&quot;,&quot;type&quot;:&quot;ELBOW&quot;,&quot;normalizedType&quot;:&quot;ELBOW&quot;,&quot;anchorIds&quot;:[&quot;SyntheticBend:EP1&quot;,&quot;SyntheticBend:CP&quot;,&quot;SyntheticBend:EP2&quot;],&quot;segmentIds&quot;:[],&quot;bore&quot;:100,&quot;rawAttributes&quot;:{&quot;SOURCE&quot;:&quot;cii-to-uxml&quot;,&quot;CII-ELEMENT&quot;:1,&quot;CII-FROM-NODE&quot;:10,&quot;CII-TO-NODE&quot;:20,&quot;CII-ELEMENT-TYPE&quot;:&quot;BEND&quot;,&quot;ANGLE&quot;:90,&quot;BEND-RADIUS-MM&quot;:100,&quot;MATERIAL&quot;:&quot;A106-B&quot;},&quot;derived&quot;:{&quot;engineeringGeometry&quot;:{&quot;odMm&quot;:114.3,&quot;wallThicknessMm&quot;:6.02}}}"/>
+  </Components>
+  <Anchors>
+    <Item data="{&quot;id&quot;:&quot;P1:EP1&quot;,&quot;componentId&quot;:&quot;P1&quot;,&quot;role&quot;:&quot;EP1&quot;,&quot;point&quot;:{&quot;x&quot;:0,&quot;y&quot;:0,&quot;z&quot;:0},&quot;meta&quot;:{&quot;ciiStationId&quot;:&quot;10&quot;}}"/>
+    <Item data="{&quot;id&quot;:&quot;P1:EP2&quot;,&quot;componentId&quot;:&quot;P1&quot;,&quot;role&quot;:&quot;EP2&quot;,&quot;point&quot;:{&quot;x&quot;:300,&quot;y&quot;:0,&quot;z&quot;:0},&quot;meta&quot;:{&quot;ciiStationId&quot;:&quot;20&quot;}}"/>
+    <Item data="{&quot;id&quot;:&quot;P2:EP1&quot;,&quot;componentId&quot;:&quot;P2&quot;,&quot;role&quot;:&quot;EP1&quot;,&quot;point&quot;:{&quot;x&quot;:300,&quot;y&quot;:0,&quot;z&quot;:0},&quot;meta&quot;:{&quot;ciiStationId&quot;:&quot;20&quot;}}"/>
+    <Item data="{&quot;id&quot;:&quot;P2:EP2&quot;,&quot;componentId&quot;:&quot;P2&quot;,&quot;role&quot;:&quot;EP2&quot;,&quot;point&quot;:{&quot;x&quot;:300,&quot;y&quot;:300,&quot;z&quot;:0},&quot;meta&quot;:{&quot;ciiStationId&quot;:&quot;40&quot;}}"/>
+    <Item data="{&quot;id&quot;:&quot;SyntheticBend:EP1&quot;,&quot;componentId&quot;:&quot;SyntheticBend&quot;,&quot;role&quot;:&quot;EP1&quot;,&quot;point&quot;:{&quot;x&quot;:200,&quot;y&quot;:0,&quot;z&quot;:0}}"/>
+    <Item data="{&quot;id&quot;:&quot;SyntheticBend:CP&quot;,&quot;componentId&quot;:&quot;SyntheticBend&quot;,&quot;role&quot;:&quot;CP&quot;,&quot;point&quot;:{&quot;x&quot;:300,&quot;y&quot;:0,&quot;z&quot;:0},&quot;meta&quot;:{&quot;ciiStationId&quot;:&quot;20&quot;}}"/>
+    <Item data="{&quot;id&quot;:&quot;SyntheticBend:EP2&quot;,&quot;componentId&quot;:&quot;SyntheticBend&quot;,&quot;role&quot;:&quot;EP2&quot;,&quot;point&quot;:{&quot;x&quot;:300,&quot;y&quot;:100,&quot;z&quot;:0}}"/>
+  </Anchors>
+  <Ports>
+  </Ports>
+  <Segments>
+    <Item data="{&quot;id&quot;:&quot;P1:SEG&quot;,&quot;componentId&quot;:&quot;P1&quot;,&quot;type&quot;:&quot;PIPE_AXIS&quot;,&quot;startAnchorId&quot;:&quot;P1:EP1&quot;,&quot;endAnchorId&quot;:&quot;P1:EP2&quot;,&quot;bore&quot;:100}"/>
+    <Item data="{&quot;id&quot;:&quot;P2:SEG&quot;,&quot;componentId&quot;:&quot;P2&quot;,&quot;type&quot;:&quot;PIPE_AXIS&quot;,&quot;startAnchorId&quot;:&quot;P2:EP1&quot;,&quot;endAnchorId&quot;:&quot;P2:EP2&quot;,&quot;bore&quot;:100}"/>
+  </Segments>
+  <Supports>
+  </Supports>
+  <TopologyHints>
+  </TopologyHints>
+  <RayEvidence>
+  </RayEvidence>
+  <LossContract>
+  </LossContract>
+  <Diagnostics>
+    <Item data="{&quot;severity&quot;:&quot;warning&quot;,&quot;code&quot;:&quot;SYNTHETIC_SOURCE_HOLD&quot;,&quot;message&quot;:&quot;Synthetic original source review&quot;}"/>
+  </Diagnostics>
+</UXML>
