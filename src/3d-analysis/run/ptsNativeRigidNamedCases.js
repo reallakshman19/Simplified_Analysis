@@ -65,7 +65,7 @@ export function prepareNativeRigidNamedCases(request){
  });
  const validRange={EXP:['SUS','OPE1'],EXP2:[cases.some(c=>c.id==='SUS2')?'SUS2':'SUS','OPE2'],EXP12:['OPE1','OPE2']};
  ok(Array.isArray(ranges)&&new Set(ranges.map(r=>r.id)).size===ranges.length&&ranges.every(r=>only(r,['id','category','from','to'])&&r.category==='DISPLACEMENT_RANGE'&&validRange[r.id]?.[0]===r.from&&validRange[r.id]?.[1]===r.to&&cases.some(c=>c.id===r.from)&&cases.some(c=>c.id===r.to)),'Invalid signed range endpoints');
- if(rootReview!==undefined){validateRigidRootReview(rootReview);const c=compiled.find(c=>c.id===rootReview.caseId),s=c?.geometry.segments.find(s=>s.id===rootReview.memberId);ok(s&&bodyIds.includes(s.id)&&!teeIds.has(s.id)&&s.meta.rigid===true,'Select an actual standalone rigid body and physical case');}
+ if(rootReview!==undefined){validateRigidRootReview(rootReview);const c=compiled.find(c=>c.id===rootReview.caseId),s=c?.geometry.segments.find(s=>s.id===rootReview.memberId);ok(s&&bodyIds.includes(s.id)&&!teeIds.has(s.id)&&s.meta.rigid===true,'Select an actual standalone rigid body and physical case');if(rootReview.profile){const z=rootReview.profile.solidStations.at(-1);ok(near(z.odMm,s.diameter)&&near(z.effectiveWallMm,s.thickness),'Reviewed far-end rotational profile must match exact source annulus');}}
  return {compiled,bodyIds};
 }
 export async function runNativeRigidNamedCaseWorker(request){
@@ -81,6 +81,11 @@ export async function runNativeRigidNamedCaseWorker(request){
    const id=request.rootReview.memberId,m=f.rigidResults[id],s=c.geometry.segments.find(s=>s.id===id),a=c.geometry.nodes.find(n=>n.id===s.startNodeId),b=c.geometry.nodes.find(n=>n.id===s.endNodeId);
    ok(m?.basis==='RIGID_SUBTREE_RESULTANT_AT_START'&&!m.mass?.generatedRigidArm&&!m.kinematicOnly&&m.startNodeId===a.id&&m.endNodeId===b.id&&vec(m.startPointMm,3)&&vec(m.endPointMm,3)&&m.startPointMm.every((x,i)=>near(x,[a.x,a.y,a.z][i]))&&m.endPointMm.every((x,i)=>near(x,[b.x,b.y,b.z][i]))&&(f.caseMechanicalFactor??1)===1,'Unverified native signed root orientation or load factor');
    rootWitness={basis:m.basis,startNodeId:m.startNodeId,endNodeId:m.endNodeId,startPointMm:m.startPointMm,endPointMm:m.endPointMm,forceAtRootN:m.forceAtRootN,momentAtRootNmm:m.momentAtRootNmm,pressure:s.meta.pressure};
+   if(request.rootReview.profile){
+    ok(vec(m.mass.force,3)&&vec(m.mass.centerMm,3)&&nn(m.mass.totalKg),'Actual rigid mass and signed gravity force required');
+    const g=request.baseSettings?.accelerationMmS2??[0,0,-9806.65];ok(m.mass.force.every((v,i)=>near(v,g[i]*m.mass.totalKg/1000)),'Case weight does not match achieved mass and acceleration');
+    rootWitness.mass={centerMm:m.mass.centerMm,force:m.mass.force,totalKg:m.mass.totalKg};
+   }
    rootScreen=recoverReviewedRigidRoot(request.rootReview,rootWitness);
   }
   const nodes=Object.fromEntries(c.geometry.nodes.map(n=>{const v=f.nodeResults[n.id];ok(vec(v?.reaction,6)&&vec(v?.displacement,6),'Missing node '+n.id);return [n.id,{reaction:v.reaction,displacement:v.displacement}];}));

@@ -6,7 +6,7 @@ const need=(ok,msg)=>{if(!ok)throw Error('Reviewed local solid: '+msg);};
 const sorted=x=>Array.isArray(x)?x.map(sorted):record(x)?Object.fromEntries(Object.keys(x).sort().map(k=>[k,sorted(x[k])])):x;
 export const localSolidInputHash=async v=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(JSON.stringify(sorted(v))))),x=>x.toString(16).padStart(2,'0')).join('');
 const fields=['enabled','poisson','layers','divisions','source','solidStations'];
-function validateProfile(spec){
+export function validateProfile(spec){
  need(record(spec)&&Object.keys(spec).length===fields.length&&fields.every(k=>Object.hasOwn(spec,k))&&spec.enabled===true&&typeof spec.source==='string'&&spec.source.trim()&&spec.source.length<=500&&spec.solidStations?.every(s=>record(s)&&Object.keys(s).length===3&&['fraction','odMm','effectiveWallMm'].every(k=>Object.hasOwn(s,k))),'explicit reviewed profile and dimension reference required.');
  const rows=spec.solidStations;need(Array.isArray(rows)&&rows.length>=2&&rows.length<=21&&rows[0].fraction===0&&rows.at(-1).fraction===1&&rows.every((s,i)=>[s.fraction,s.odMm,s.effectiveWallMm].every(finite)&&s.effectiveWallMm>0&&s.odMm>2*s.effectiveWallMm&&(!i||s.fraction>rows[i-1].fraction)),'ordered valid rotational profile and radial annulus required.');
  need(finite(spec.poisson)&&spec.poisson>=0&&spec.poisson<=.48&&Number.isInteger(spec.layers)&&spec.layers>=4&&Number.isInteger(spec.divisions)&&spec.divisions>=4&&spec.divisions<=80,'explicit Poisson and mesh settings required.');

@@ -8,6 +8,9 @@ import {captureAnalysisInput} from '../store/analysisInputSnapshot.js';
 import {runInWorker,isCancelled} from './runInWorker.js';
 import {compilePtsNativeNamedCases} from './ptsNativeNamedCaseInputs.js';
 import {prepareNativeRigidNamedCases} from './ptsNativeRigidNamedCases.js';
+import {PTS_ISO_UPSTREAM} from '../../core/ptsIso3d/ptsIso3dApi.js';
+import {localSolidInputHash} from './ptsNativeLocalSolidReview.js';
+import {validateRigidLocalResult} from './ptsNativeRigidLocalSolid.js';
 import {recoverReviewedRigidRoot} from './ptsNativeRigidRootReview.js';
 import {reviewedNativeSupport} from './ptsNativeReviewedSupports.js';
 const sort=x=>Array.isArray(x)?x.map(sort):x&&typeof x==='object'?Object.fromEntries(Object.keys(x).sort().map(k=>[k,sort(x[k])])):x,same=(a,b)=>JSON.stringify(sort(a))===JSON.stringify(sort(b)),need=(ok,m)=>{if(!ok)throw Error(m);},hold=(status,message)=>({status,message,result:null,engineeringQualified:false});
@@ -60,13 +63,26 @@ export async function runPtsNativeRigidRoute({readState,readEngineeringSettings=
   const prepared=prepareNativeRigidNamedCases(p.request),bodyIds=prepared.bodyIds.slice().sort(),nodeIds=p.request.geometry.nodes.map(n=>n.id).sort(),memberIds=p.request.geometry.segments.filter(s=>!bodyIds.includes(s.id)).map(s=>s.id).sort(),keys=x=>Object.keys(x??{}).sort(),vec=(v,n)=>Array.isArray(v)&&v.length===n&&v.every(Number.isFinite);
   need(same(keys(r.cases),p.request.cases.map(c=>c.id).sort())&&same(keys(r.ranges),p.request.ranges.map(c=>c.id).sort()),'Missing case or signed range receipt');
   for(const c of Object.values(r.cases))need(Number.isFinite(c.knownMassKg)&&same(keys(c.bodies),bodyIds)&&same(keys(c.nodes),nodeIds)&&same(keys(c.members),memberIds)&&Object.values(c.nodes).every(n=>vec(n.reaction,6)&&vec(n.displacement,6))&&Object.values(c.members).every(v=>vec(v,12))&&Object.values(c.bodies).every(b=>[b.dryKg,b.fluidKg,b.insulationKg,b.totalKg].every(Number.isFinite)&&vec(b.centerMm,3)&&vec(b.forceAtRootN,3)&&vec(b.momentAtRootNmm,3)),'Incomplete native case result receipt');
+  let localInput=null;
   for(const [id,c] of Object.entries(r.cases)){
    const q=p.request.rootReview;
    if(q?.caseId!==id){need(!c.rootWitness&&!c.rootScreen,'Unexpected root result');continue;}
    const compiled=prepared.compiled.find(x=>x.id===id),s=compiled.geometry.segments.find(x=>x.id===q.memberId),a=compiled.geometry.nodes.find(x=>x.id===s.startNodeId),b=compiled.geometry.nodes.find(x=>x.id===s.endNodeId),w=c.rootWitness,body=c.bodies[s.id];
    need(w?.startNodeId===a.id&&w.endNodeId===b.id&&same(w.startPointMm,[a.x,a.y,a.z])&&same(w.endPointMm,[b.x,b.y,b.z])&&same(w.pressure,s.meta.pressure)&&same(w.forceAtRootN,body.forceAtRootN)&&same(w.momentAtRootNmm,body.momentAtRootNmm)&&same(c.rootScreen,recoverReviewedRigidRoot(q,w)),'Root review receipt mismatch');
+   if(q.profile){
+    const g=p.request.baseSettings.accelerationMmS2??[0,0,-9806.65],expectedForce=g.map(v=>v*body.totalKg/1000),expectedCenter=[a.x,a.y,a.z].map((v,i)=>v+([b.x,b.y,b.z][i]-v)*s.meta.massCenterFraction+s.meta.massCenterOffsetMm[i]);
+    need(w.mass&&same(w.mass.centerMm,body.centerMm)&&same(w.mass.centerMm,expectedCenter)&&w.mass.totalKg===body.totalKg&&vec(w.mass.force,3)&&w.mass.force.every((v,i)=>Math.abs(v-expectedForce[i])<=1e-7*Math.max(1,Math.abs(v))),'Native actual COG/weight mismatch');
+    localInput={sourceSha256,nativeInputSha256:inputSha256,review:q,witness:w};
+   }
   }
   for(const q of p.request.ranges){const r0=r.ranges[q.id];need(r0.from===q.from&&r0.to===q.to&&r0.status==='SIGNED_ENDPOINT_DIFFERENCES_ONLY'&&r0.codeRatio===null&&same(keys(r0.bodies),bodyIds)&&same(keys(r0.nodes),nodeIds)&&same(keys(r0.members),memberIds)&&Object.values(r0.members).every(v=>vec(v,12))&&Object.values(r0.nodes).every(n=>vec(n.reaction,6)&&vec(n.displacement,6))&&Object.values(r0.bodies).every(b=>vec(b.forceAtRootN,3)&&vec(b.momentAtRootNmm,3)),'Invalid signed range receipt');}
-  return {status:r.status,engineeringQualified:false,result:{cases:r.cases,ranges:r.ranges},receipt:{scope:'Exact retained original reviewed rigid owner; case-specific physical mass, independent native static snapshots and signed endpoint differences only. Optional explicit annular root and supplied hotspot reference screens only; no local body/code or ordinary Calc qualification.',...(p.sharedReview?{sharedReviewSha256:await hash(JSON.stringify(sort(p.sharedReview)))}:{}),...(p.request.rootReview?{rootReviewSha256:await hash(JSON.stringify(sort(p.request.rootReview)))}:{}),sourceSha256,inputSha256,engine:PCD_UPSTREAM,calc:p.snapshot.receipt}};
+  if(p.request.rootReview?.profile){
+   need(localInput,'Missing selected achieved rigid local input');const localHash=await localSolidInputHash(localInput),local=await run('native-pts-rigid-local-solid-screen',localInput,{signal,workerFactory});if(signal?.aborted)return hold('CANCELLED','Cancelled.');
+   const latest=readState();if(latest.analysisRevision!==state.analysisRevision||!p.snapshot.matches(latest,readEngineeringSettings())||latest.archivedSourceSketch?.document?.sourceModel?.rawText!==p.rawText)return hold('STALE','Source or Calc changed during rigid local-solid review.');
+   need(local?.inputSha256===localHash&&same(local.engine,PTS_ISO_UPSTREAM)&&local.engineeringQualified===false,'Rigid local solid worker identity mismatch');const basis=validateRigidLocalResult(localInput,local);
+   const c=r.cases[p.request.rootReview.caseId],referenceMPa=Math.max(c.rootScreen.stressMPa,local.result.stressMPa),limit=p.request.rootReview.section.allowableMPa;
+   c.rootLocalSolid={result:local.result,receipt:{sourceSha256,nativeInputSha256:inputSha256,localInputSha256:localHash,engine:local.engine,profile:p.request.rootReview.profile,centered:basis.centered,cogStationMm:basis.station,engineeringQualified:false},referenceMPa,ratio:limit===undefined?null:referenceMPa/limit};
+  }
+  return {status:r.status,engineeringQualified:false,result:{cases:r.cases,ranges:r.ranges},receipt:{scope:'Exact retained original reviewed rigid owner; case-specific physical mass, independent native static snapshots and signed endpoint differences only. Optional explicit annular root, supplied hotspot and rotational-profile reference screens only; no local body/code or ordinary Calc qualification.',...(p.sharedReview?{sharedReviewSha256:await hash(JSON.stringify(sort(p.sharedReview)))}:{}),...(p.request.rootReview?{rootReviewSha256:await hash(JSON.stringify(sort(p.request.rootReview)))}:{}),sourceSha256,inputSha256,engine:PCD_UPSTREAM,calc:p.snapshot.receipt}};
  }catch(e){return hold(isCancelled(e)?'CANCELLED':'NOT_QUALIFIED',e.message);}
 }
