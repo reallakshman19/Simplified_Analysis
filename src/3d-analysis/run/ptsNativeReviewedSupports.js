@@ -1,6 +1,6 @@
 // Bounded original native support laws. Import display flags never supply
 // mechanical restraint authority for a unilateral face.
-import {isModernFiniteHoldDown} from '../../core/geometry/adapters/uxmlPtsNativeProject.js';
+import {isModernFiniteHoldDown,isModernCompoundRestStop} from '../../core/geometry/adapters/uxmlPtsNativeProject.js';
 const finite=Number.isFinite;
 const requireValid=(ok,id)=>{if(!ok)throw Error('Unreviewed source node load, restraint or support '+id);};
 const plain=(r,keys)=>r&&typeof r==='object'&&!Array.isArray(r)&&Object.keys(r).every(k=>keys.includes(k));
@@ -13,6 +13,10 @@ export function reviewedNativeSupport(anchor){
   return {contacts:[],meta:structuredClone(meta),restraint};
  }
  requireValid(plain(meta,['isoSupport','contacts','springs','sketcherSupport','fittingKind'])&&plain(p,['preset','tag','tangentAxis','supportCatalogId','supportLabel','clearances']),id);
+ if(['REST_STOP','REST_GUIDE_STOP'].includes(preset)){
+  requireValid(isModernCompoundRestStop(anchor),id);
+  return {contacts:structuredClone(meta.contacts),meta:structuredClone(meta),restraint};
+ }
  if(preset==='VERTICAL'){
   requireValid(isModernFiniteHoldDown(anchor),id);
   return {contacts:structuredClone(meta.contacts),meta:structuredClone(meta),restraint};
