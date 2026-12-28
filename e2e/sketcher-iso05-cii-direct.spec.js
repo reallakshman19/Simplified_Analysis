@@ -146,3 +146,19 @@ test('EF15 verify embedded original CII native numeric zero and locate omitted r
  await expect(page.getByTestId('sketcher-model-disposition')).toHaveAttribute('data-model-state','HOLD');
  await info.attach('omitted-source-native-review',{body:await page.screenshot(),contentType:'image/png'});
 });
+
+test('EF16 native bilinear, hanger design request and signed vectors are visible without source release',async({page})=>{
+ test.setTimeout(180000);await page.setViewportSize({width:1440,height:900});await openApp(page);await openSketcher(page);
+ const {auxiliaryEnvelope}=await import('../tests/fixtures/uxml/cii14-native-auxiliary-control.mjs');
+ const cmd=page.getByRole('button',{name:'Commands',exact:true});if(await cmd.getAttribute('aria-pressed')!=='true')await cmd.click();
+ await page.getByTestId('sketcher-source-import').setInputFiles({name:'native-aux-review.uxml',mimeType:'text/xml',buffer:Buffer.from(await auxiliaryEnvelope())});
+ const review=page.getByTestId('cii14-original-issue-review');if(!await review.isVisible())await page.getByTestId('sketcher-model-explorer').click();
+ await review.locator('summary').click();await review.getByRole('button',{name:'Verify embedded CII restraints'}).click();
+ const aux=review.getByTestId('cii14-native-auxiliary-review');await expect(aux).toContainText('1 bilinear laws · 1 with checked stiffness units');
+ await expect(aux.getByTestId('cii14-native-hanger')).toContainText('DESIGN_REQUIRED_NOT_PREDEFINED');
+ await aux.getByLabel('Native auxiliary record').selectOption('native:0:3');await expect(aux.getByTestId('cii14-bilinear-law')).toContainText('K1 10 N/mm · K2 1.2 N/mm · Fy 500 N');
+ await aux.getByLabel('Native auxiliary kind').selectOption('FORCE');await aux.getByLabel('Native auxiliary record').selectOption('FORCMNT:0:0');await expect(aux.getByTestId('cii14-native-vector')).toContainText('F1: 1 / -2 / 3 / 4000 / -5000 / 6000');
+ await aux.getByLabel('Native auxiliary kind').selectOption('DISPLACEMENT');await aux.getByLabel('Native auxiliary record').selectOption('DISPLMNT:0:0');await expect(aux.getByTestId('cii14-native-vector')).toContainText('D1: 35 / FREE / 0 / FREE / FREE / FREE');
+ await expect(page.getByTestId('sketcher-model-disposition')).toHaveAttribute('data-model-state','HOLD');
+ await page.getByTestId('sketcher-push-to-3d-simplified').click();await expect(page.getByTestId('3d-calc-model-disposition')).toHaveAttribute('data-model-state','HOLD');
+});
