@@ -5,6 +5,7 @@
  * Input and result must be plain data: they cross into the worker by structured clone.
  */
 export const TASKS = Object.freeze({
+  'pts-reviewed-source-bend-cases':async()=>{const {runReviewedSourceBendCases}=await import('./ptsReviewedSourceBend.js');return runReviewedSourceBendCases;},
   'native-pts-local-solid-screen':async()=>{const {runReviewedNativeLocalSolidWorker}=await import('./ptsNativeLocalSolidReview.js');return runReviewedNativeLocalSolidWorker;},
   'native-pts-project-cases':async()=>{const {runNativeGuideWorker}=await import('./ptsNativeGuideCases.js');return runNativeGuideWorker;},
   'pts-reviewed-source-friction-history':async()=>{const {runReviewedSourceFrictionWorker}=await import('./ptsReviewedSourceFriction.js');return runReviewedSourceFrictionWorker;},

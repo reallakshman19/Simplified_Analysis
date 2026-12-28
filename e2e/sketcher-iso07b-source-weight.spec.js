@@ -468,3 +468,20 @@ test('original compound rest guide and stop preview retains exact signed gaps an
  for(const [id,expected] of [['SUS','N2:X:1 · N2 · OPEN · 0.000000 N'],['OPE1','N2:X:1 · N2 · NORMAL · 6209.669236 N'],['OPE2','N2:X:1 · N2 · NORMAL · 319338.385522 N']]){const c=panel.getByTestId('native-project-case-'+id);await c.getByText('Source contact faces',{exact:true}).click();await expect(c).toContainText(expected);if(id==='OPE1')await expect(c.getByText('N2:X:1 · N2 · NORMAL',{exact:false})).toContainText('signed XYZ -6209.669236 / 0.000000 / 0.000000 N');}
  await expect(page.getByTestId('3d-calc-model-disposition')).toHaveAttribute('data-model-state','HOLD');
 });
+
+test('actual original 45 degree source welding bend displays per-case applied factor trace without changing ordinary Calc',async({page})=>{
+ test.setTimeout(120000);await page.setViewportSize({width:1440,height:900});await enableE2EMode(page);await openApp(page);await openSketcher(page);
+ const edit=page.getByTestId('sketcher-mode-edit');if(await edit.getAttribute('aria-pressed')!=='true')await edit.click();
+ const commands=page.getByRole('button',{name:'Commands',exact:true});if(await commands.getAttribute('aria-pressed')!=='true')await commands.click();
+ await page.getByTestId('sketcher-source-import').setInputFiles('tests/fixtures/uxml/pts-reviewed-source-45-bend/source-project.uxml');
+ await expect(page.getByTestId('sketcher-view-hud')).toContainText('4 nodes / 3 segments',{timeout:60000});await page.getByTestId('sketcher-push-to-3d-simplified').click();
+ await page.getByRole('button',{name:'Native project comparison',exact:true}).click();const panel=page.getByTestId('native-pts-project-cases');
+ await panel.getByLabel('Review original explicitly specified flexible source route (not fixed Sample Loop)').check();
+ await panel.getByLabel('Review original 45–90 degree welding bend factor trace (separate pinned PTS solver, no rigid ends)').check();
+ await panel.getByLabel('Confirm reviewed original flexible source case comparison only').check();
+ await panel.getByRole('button',{name:'Review original project cases'}).click();await expect(panel.getByTestId('native-source-bend-preview')).toContainText('Separate pinned source PTS solver');
+ await panel.getByRole('button',{name:'Run native project comparison'}).click();await expect(panel.getByTestId('native-project-result')).toContainText('CALCULATED_REVIEWED_SOURCE_BEND_FRAMES_ONLY',{timeout:30000});
+ const f=panel.getByTestId('native-source-bend-factors-OPE1');await f.locator('summary').click();await expect(f).toContainText('S3 · B31J2017_WELDING_BEND · 45.000000° · R 300.000000 mm · 10 solved arc children · rigid ends 0');await expect(f).toContainText('k in/out 7.336761 / 7.336761 · SIF in/out 2.410243 / 2.008536');
+ const hot=panel.getByTestId('native-source-bend-factors-OPE2');await hot.locator('summary').click();await expect(hot).toContainText('k in/out 7.244658 / 7.244658');
+ await expect(page.getByTestId('3d-calc-model-disposition')).toHaveAttribute('data-model-state','HOLD');
+});
