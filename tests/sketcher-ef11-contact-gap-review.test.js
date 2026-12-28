@@ -7,3 +7,17 @@ test('missing or contradictory converter gap requires explicit confirmed enginee
 test('batch selection rejects duplicate, stale and previously reviewed rows atomically',()=>{const {state,row}=fixture();const preview=previewConverterGapBatch([row],[row.key]);assert.throws(()=>previewConverterGapBatch([row],[row.key,row.key]),/distinct/);const mapping={rules:[],decisions:{existing:{action:'leave'}}},before=JSON.stringify(mapping);assert.throws(()=>applyConverterGapBatch([{...row,binding:'changed'}],preview,mapping),/stale/);assert.throws(()=>applyConverterGapBatch([{...row,decision:preview[0].decision}],preview,mapping),/no longer eligible/);assert.equal(JSON.stringify(mapping),before);assert.equal(state.sourceModel.cii14GeometryReview.analysisRelease,'BLOCKED');});
 
 test('converter face at a protected source station without a live straight pipe host stays unselected and cannot be overridden',()=>{const {row}=fixture();const protectedRow={...row,hosts:[]};assert.equal(converterGapOverride(protectedRow),null);assert.throws(()=>previewConverterGapBatch([protectedRow],[row.key]),/no longer eligible/);assert.throws(()=>previewSupportDecision(protectedRow,{kind:'REST',sense:'one-way',axis:'Z',host:'',gap:0,friction:.3,stiffness:null,gapAuthority:'USER_CONFIRMED'}),/No eligible straight pipe host/);});
+
+test('EF12 exact original rigid joint is read-only evidence, never a substitute pipe host',()=>{
+ const g=graph(),c=g.components.find(x=>x.id==='P2'),seg=g.segments.find(x=>x.id==='P2:SEG'),support=g.supports.find(x=>x.componentId==='SUP');
+ c.type=c.normalizedType='UNKNOWN';Object.assign(c.rawAttributes,{'CII-ELEMENT-TYPE':'RIGID','CII-RIGID-TYPE':2,'CII-RIGID-WEIGHT-N':0});seg.type='RIGID_AXIS';
+ support.restraint.gap=null;g.components.find(x=>x.id==='SUP').rawAttributes['PIPETOOLS-SUPPORT-CLEARANCES']=hint;
+ support.hostCandidates=[{componentId:'R1',segmentId:'R1:SEG',stationMm:.2,distanceMm:0,confidence:'EXPLICIT_ENGINEERING'},{componentId:'P2',segmentId:'P2:SEG',stationMm:0,distanceMm:0,confidence:'TOPOLOGY_INFERRED'}];
+ const raw=toUxmlXml(g),state=prepareSourceImport('uxml',raw),row=buildSupportReview(state).find(x=>x.recordId==='SUP');
+ assert.equal(row.hosts.length,0);assert.equal(row.blockedHostReview.classification,'RIGID_JUNCTION');
+ assert.deepEqual(row.blockedHostReview.liveIncident.map(x=>[x.id,x.sourceType]).sort(),[['P2:SEG','RIGID_AXIS'],['R1:SEG','RIGID_AXIS']]);
+ assert.deepEqual(row.blockedHostReview.candidates.map(x=>[x.segmentId,x.sourceType,x.stationMm,x.confidence]),[['R1:SEG','RIGID_AXIS',.2,'EXPLICIT_ENGINEERING'],['P2:SEG','RIGID_AXIS',0,'TOPOLOGY_INFERRED']]);
+ assert.equal(converterGapOverride(row),null);assert.throws(()=>previewSupportDecision(row,{kind:'REST',sense:'one-way',axis:'Z',host:'R1:SEG',gap:0,friction:.3,stiffness:null,gapAuthority:'USER_CONFIRMED'}),/No eligible straight pipe host/);
+ assert.equal(state.sourceModel.rawText,raw);assert.equal(state.sourceModel.cii14GeometryReview.analysisRelease,'BLOCKED');
+ assert.ok(buildSketchAnalysisInput(state).settings.sourceCriticalHolds.includes(CII14_REVIEW_HOLD));
+});
