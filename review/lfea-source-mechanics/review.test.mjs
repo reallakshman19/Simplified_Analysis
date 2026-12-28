@@ -44,6 +44,17 @@ test('explicit arc subdivision, invalid chord count and invalid source rigidity'
  assert.ok(r.results.componentMesh.Q.stations.every(v=>v.endMm>v.startMm));
  assert.equal(solve(pilot.engine,arc({count:1}),{...config,reviewedSourceMechanics:true}).status,'UNDEFINED');
  assert.equal(solve(pilot.engine,arc({rig:{...rigidity,GAy_N:-1}}),{...config,reviewedSourceMechanics:true}).status,'UNDEFINED');
+
+ for(const [label,remove] of [
+  ['chord count',meta=>delete meta.sourceArcDiscretization.chordCount],
+  ['rigidity',meta=>delete meta.sourceArcDiscretization.rigidity],
+  ['elbow owner',meta=>delete meta.elbow.sourceElbowId],
+  ['circular geometry',meta=>delete meta.arc],
+ ]){
+  const input=arc();
+  remove(input.segments[0].meta);
+  assert.equal(solve(pilot.engine,input,{...config,reviewedSourceMechanics:true}).status,'UNDEFINED',label);
+ }
 });
 test('tee offset: independent elastic length, root equilibrium, source force receipt, offset no stress',()=>{
  const g=beam(tee()),r=solve(pilot.engine,g,{...config,reviewedSourceMechanics:true,reviewedSourceTeeEnds:true});ok(r);
@@ -51,11 +62,22 @@ test('tee offset: independent elastic length, root equilibrium, source force rec
  near(r.results.nodeResults.B.displacement[2],-F*(L-100)**3/(3*E*I));near(r.results.nodeResults.A.reaction[2],F);near(r.results.nodeResults.A.reaction[4],-F*L);
  assert.equal(e.elasticEndForces.length,12);assert.equal(e.sourceTeeOffsetSignedMm,100);
  assert.ok(r.results.componentResults.P.stationCoverage?.some(v=>v.status==='RIGID_NO_SECTION_STRESS'&&v.startMm===0&&v.endMm===100));
+
+ const elasticLength=L-100,springRate=3e7;
+ const sprung=beam(tee('START',{rotationalSprings_NmmPerRad:{RY:springRate}}));
+ const withSpring=solve(pilot.engine,sprung,{...config,reviewedSourceMechanics:true,reviewedSourceTeeEnds:true});
+ ok(withSpring);
+ near(withSpring.results.nodeResults.B.displacement[2],-F*(elasticLength**3/(3*E*I)+elasticLength**2/springRate));
+ near(withSpring.results.nodeResults.A.reaction[4],-F*L);
 });
-test('wrong tee ownership and invalid offset are refused with explicit review flag',()=>{
+test('invalid or conflicting reviewed tee mechanics are refused',()=>{
+ const settings={...config,reviewedSourceMechanics:true,reviewedSourceTeeEnds:true};
  for(const extra of [{branchId:'INVALID'},{offsetMm:[L+1,0,0]},{runFreeThermalStrain:null}]){
-  const r=solve(pilot.engine,beam(tee('START',extra)),{...config,reviewedSourceMechanics:true,reviewedSourceTeeEnds:true});assert.equal(r.status,'UNDEFINED');
+  const r=solve(pilot.engine,beam(tee('START',extra)),settings);
+  assert.equal(r.status,'UNDEFINED');
  }
+ const conflicting=beam({...tee(),componentStiffness:{EIy_Nmm2:E*I/2}});
+ assert.equal(solve(pilot.engine,conflicting,settings).status,'UNDEFINED','component stiffness override on a source tee');
 });
 test('sealed replay rejects unknown aliases and altered data; no arbitrary source run',async()=>{
  await assert.rejects(()=>replaySealed('NOT-SEALED',{}),/Unknown sealed/);

@@ -73,7 +73,7 @@
      }
 -    const mech = resolveSegmentMechanics(s, L, memberSettings);
 +    const branch=settings.reviewedSourceMechanics===true&&settings.reviewedSourceTeeEnds===true?branchEndGeometry(s,delta):null,elasticLength=branch?.length??L;
-+    if(branch&&(settings.modalAnalysis||settings.responseSpectrum||settings.wind||s.meta.wind||s.meta.nativeArc||s.meta.arc||s.meta.componentStiffnessSelect||s.meta.massCenter!=null||s.meta.rigidEndOffsetsMm?.some(v=>v)||branch.d.branchId!==s.id||branch.d.nodeId!== (branch.d.end==='START'?s.startNodeId:s.endNodeId)||!Number.isFinite(branch.d.runFreeThermalStrain)))throw Error(s.id+': unsupported or unbound reviewed tee mechanics');
++    if(branch&&(settings.modalAnalysis||settings.responseSpectrum||settings.wind||s.meta.wind||s.meta.nativeArc||s.meta.arc||s.meta.componentStiffness!=null||s.meta.massCenter!=null||s.meta.rigidEndOffsetsMm?.some(v=>v)||branch.d.branchId!==s.id||branch.d.nodeId!== (branch.d.end==='START'?s.startNodeId:s.endNodeId)||!Number.isFinite(branch.d.runFreeThermalStrain)))throw Error(s.id+': unsupported or unbound reviewed tee mechanics');
 +    const mech = resolveSegmentMechanics(s, elasticLength, memberSettings);
      if(mech.missingThermal)missingThermalMembers.push(s.id);
      if(s.type==='REDUCER')warnings.push(s.id+': tapered stiffness and nonuniform loading integrated using force-based section flexibility; local beam section stress (not shell stress).');

@@ -2,7 +2,7 @@
 +++ b/src/iso3d/solvers/engine/frame/solveSpatialFrame.js
 @@ -65,6 +65,15 @@
      const branch=settings.reviewedSourceMechanics===true&&settings.reviewedSourceTeeEnds===true?branchEndGeometry(s,delta):null,elasticLength=branch?.length??L;
-     if(branch&&(settings.modalAnalysis||settings.responseSpectrum||settings.wind||s.meta.wind||s.meta.nativeArc||s.meta.arc||s.meta.componentStiffnessSelect||s.meta.massCenter!=null||s.meta.rigidEndOffsetsMm?.some(v=>v)||branch.d.branchId!==s.id||branch.d.nodeId!== (branch.d.end==='START'?s.startNodeId:s.endNodeId)||!Number.isFinite(branch.d.runFreeThermalStrain)))throw Error(s.id+': unsupported or unbound reviewed tee mechanics');
+     if(branch&&(settings.modalAnalysis||settings.responseSpectrum||settings.wind||s.meta.wind||s.meta.nativeArc||s.meta.arc||s.meta.componentStiffness!=null||s.meta.massCenter!=null||s.meta.rigidEndOffsetsMm?.some(v=>v)||branch.d.branchId!==s.id||branch.d.nodeId!== (branch.d.end==='START'?s.startNodeId:s.endNodeId)||!Number.isFinite(branch.d.runFreeThermalStrain)))throw Error(s.id+': unsupported or unbound reviewed tee mechanics');
      const mech = resolveSegmentMechanics(s, elasticLength, memberSettings);
 +    // Private opt-in replay of the existing SA native reviewed translation-only rule.
 +    if(settings.reviewedSourceBourdonTranslation===true){

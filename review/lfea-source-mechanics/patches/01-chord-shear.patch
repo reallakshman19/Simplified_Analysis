@@ -1,16 +1,31 @@
 --- a/src/iso3d/solvers/engine/frame/componentMesh.js
 +++ b/src/iso3d/solvers/engine/frame/componentMesh.js
-@@ -50,14 +50,17 @@
+@@ -40,7 +40,10 @@
+   if(!a||!b)throw Error('Missing endpoint for '+source.id);
+   const fitting=resolveFittingProperties(source,a,b,settings,context),s=applyFittingResolution(source,fitting),meta=s.meta,type=s.type;
+   warnings.push(...fitting.warnings.map(w=>s.id+': '+w));incompleteFitting ||= fitting.automaticUnavailable;
+-  const arc=meta.arc;
++  const arc=meta.arc,accepted=settings.reviewedSourceMechanics===true?meta.sourceArcDiscretization:null;
++  if(accepted!=null&&(!arc||typeof meta.elbow?.sourceElbowId!=='string'||!meta.elbow.sourceElbowId.trim())){
++   throw Error('Reviewed source arc requires circular geometry and an elbow owner on '+s.id);
++  }
+   if(arc){
+    if(!['BEND','ELBOW','ARC','PIPE'].includes(type))throw Error('Arc geometry is not a bend on '+s.id);
+    if(!vec(arc.centerMm)||!vec(arc.normal)||!Number.isFinite(arc.sweepRad)||Math.abs(arc.sweepRad)<1e-8||Math.abs(arc.sweepRad)>=2*Math.PI)throw Error('Invalid circular arc on '+s.id);
+@@ -50,14 +53,20 @@
     if(norm(sub(at(1),xyz(b)))>Math.max(1e-5,R*1e-7))throw Error('Arc end does not agree with centre, axis and sweep on '+s.id);
     const maxAngle=meta.arcMaxAngleDeg??settings.arcMaxAngleDeg??5;
     if(!Number.isFinite(maxAngle)||maxAngle<=0||maxAngle>45)throw Error('Arc mesh angle must be in (0,45] degrees.');
 -   const native=nativeStatic&&!meta.wind&&!meta.rigid;
-+   const accepted=settings.reviewedSourceMechanics===true?meta.sourceArcDiscretization:null;
-+   const native=nativeStatic&&!meta.wind&&!meta.rigid&&!accepted;
++   const native=nativeStatic&&!meta.wind&&!meta.rigid&&accepted==null;
     if(nativeRequested&&!native)warnings.push(s.id+': native static arc not applicable to this load definition; existing chord formulation retained.');
 -   const count=native?1:Math.max(2,Math.ceil(Math.abs(arc.sweepRad)*180/Math.PI/maxAngle));
-+   const count=accepted?.chordCount??(native?1:Math.max(2,Math.ceil(Math.abs(arc.sweepRad)*180/Math.PI/maxAngle)));
-+   if(!Number.isInteger(count)||count<(native?1:2))throw Error("Invalid source arc subdivision on "+s.id);
++   const count=accepted==null?(native?1:Math.max(2,Math.ceil(Math.abs(arc.sweepRad)*180/Math.PI/maxAngle))):accepted.chordCount;
++   if(!Number.isInteger(count)||count<(native?1:2))throw Error('Invalid source arc subdivision on '+s.id);
++   const sourceRigidity=accepted?.rigidity;
++   if(accepted!=null&&(!sourceRigidity||typeof sourceRigidity!=='object'||Array.isArray(sourceRigidity))){
++    throw Error('Missing reviewed source arc rigidity on '+s.id);
++   }
     if(count>4096)throw Error('Arc mesh exceeds 4096 members; increase mesh angle.');
     const factor=fitting.scalarFlexibility,df=fitting.factors??undefined,sif=fitting.scalarSif;
     const lengthMm=R*Math.abs(arc.sweepRad);
@@ -20,12 +35,12 @@
     const cuts=[...Array.from({length:count+1},(_,i)=>i/count),...(center?[center.fraction]:[])].sort((a,b)=>a-b).filter((t,i,a)=>i===0||t-a[i-1]>1e-12);
     const nodesAt=cuts.map((t,i)=>i===0?s.startNodeId:i===cuts.length-1?s.endNodeId:makeNode(s.id+'::arc-node:'+i,at(t)));
     const centerMass=center?massForSegment(s,lengthMm,settings):null,dry=centerMass?.steelKg??0;
-@@ -65,7 +68,7 @@
+@@ -65,7 +74,7 @@
     const children=[],stations=[];
     for(let i=1;i<cuts.length;i++){
      const fraction=cuts[i]-cuts[i-1],id=makeMember(s.id+'::arc:'+i);
 -    const m={...meta,arc:undefined,nativeArc:native?{centerMm:c,normal:n,sweepRad:arc.sweepRad*fraction}:undefined,...(native?{sourceMemberId:meta.sourceMemberId??s.id}:{}),localPlaneNormal:n,bendFactors:df,bendingFlexibility:factor,bendingStressFactor:sif,physicalLengthMm:lengthMm*fraction,massCenter:undefined,massCenterFraction:undefined,massCenterOffsetMm:undefined,inertiaKgMm2:undefined};
-+    const m={...meta,arc:undefined,...(accepted?{sourceArcDiscretization:undefined,sourceArcChord:accepted.rigidity}:{}),nativeArc:native?{centerMm:c,normal:n,sweepRad:arc.sweepRad*fraction}:undefined,...(native?{sourceMemberId:meta.sourceMemberId??s.id}:{}),localPlaneNormal:n,bendFactors:df,bendingFlexibility:factor,bendingStressFactor:sif,physicalLengthMm:lengthMm*fraction,massCenter:undefined,massCenterFraction:undefined,massCenterOffsetMm:undefined,inertiaKgMm2:undefined};
++    const m={...meta,arc:undefined,...(accepted?{sourceArcDiscretization:undefined,sourceArcChord:sourceRigidity}:{}),nativeArc:native?{centerMm:c,normal:n,sweepRad:arc.sweepRad*fraction}:undefined,...(native?{sourceMemberId:meta.sourceMemberId??s.id}:{}),localPlaneNormal:n,bendFactors:df,bendingFlexibility:factor,bendingStressFactor:sif,physicalLengthMm:lengthMm*fraction,massCenter:undefined,massCenterFraction:undefined,massCenterOffsetMm:undefined,inertiaKgMm2:undefined};
      if(center){m.massKg=0;m.dryMassUnavailable=centerMass?.dryMassKnown===false;delete m.massKgPerM;}else if(meta.massKg!=null)m.massKg=meta.massKg*fraction;
      segments.push({...s,id,startNodeId:nodesAt[i-1],endNodeId:nodesAt[i],type:'PIPE',meta:m});children.push(id);stations.push({childId:id,startMm:lengthMm*cuts[i-1],endMm:lengthMm*cuts[i],reversed:false,kind:'ELASTIC'});
     }

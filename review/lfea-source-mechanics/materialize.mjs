@@ -40,17 +40,23 @@ export async function materializeReview({patched=true,baseRoot}={}){
   for(const [rel,digest] of entries(manifest.baseline.files)){
    assert(/^src\/iso3d\//.test(rel)&&!rel.includes('..'),'unsafe manifest path');
    const file=path.join(source,rel),target=path.join(temp,rel);
-   assert.equal(await hashFile(file),digest,'Pinned baseline file changed: '+rel);
+   const bytes=await fs.readFile(file);
+   assert.equal(sha256(bytes),digest,'Pinned baseline file changed: '+rel);
    await fs.mkdir(path.dirname(target),{recursive:true});
-   await fs.copyFile(file,target);
+   await fs.writeFile(target,bytes);
   }
   await fs.writeFile(path.join(temp,'package.json'),'{"type":"module"}\n');
   if(patched){
+   const workDir=await fs.realpath(temp);
+   const ceiling=[path.dirname(temp),path.dirname(workDir)].join(path.delimiter);
+   const env={...process.env,GIT_CEILING_DIRECTORIES:ceiling};
    for(const [file,digest] of entries(manifest.review.patches)){
-    const patch=path.join(dir,'patches',file);
-    assert.equal(await hashFile(patch),digest,'Patch digest mismatch: '+file);
-    // Apply strictly to a newly constructed temporary closure, never the repository.
-    execFileSync('patch',['--batch','--forward','--fuzz=0','-p1','-i',patch],{cwd:temp,stdio:'pipe'});
+    const bytes=await fs.readFile(path.join(dir,'patches',file));
+    assert.equal(sha256(bytes),digest,'Patch digest mismatch: '+file);
+    // Apply the verified bytes in the detached closure with LF preserved on Windows.
+    execFileSync('git',['-c','core.autocrlf=false','-c','core.eol=lf','apply','--no-index','--whitespace=nowarn','-p1','-'],{
+     cwd:workDir,env,input:bytes,stdio:'pipe',
+    });
    }
   }
   const expected=patched?manifest.review.files:manifest.baseline.files;

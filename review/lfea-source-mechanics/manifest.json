@@ -186,7 +186,7 @@
       "src/iso3d/solvers/engine/frame/codeStress.js": "4cabc8c81bc2c3b9e05064ac54f12fb38f052ee01076dc72e3cc09661369cea6",
       "src/iso3d/solvers/engine/frame/compatibleThermalLift.js": "ffc1717f3712fbf1980b29bb4006b108d58a0aff529e3b9747494eb0a8ca3e47",
       "src/iso3d/solvers/engine/frame/componentMassOwnership.js": "5b7c51bf340efee78c981ae91d8d064d102ce4ef1b2afd0c4ea8a35e6d7af5d5",
-      "src/iso3d/solvers/engine/frame/componentMesh.js": "1520ca74147326dbeea5c287d5d2f9d4d770e44e75373a6147fd80f2eab8a292",
+      "src/iso3d/solvers/engine/frame/componentMesh.js": "3606449a24358e9f8a993b52409c46a1f137815a0a520d6a39e3e9ef925c670b",
       "src/iso3d/solvers/engine/frame/componentRecovery.js": "00d78c875b22356d791820b911be7d0c500647eb1993923ab7a73b073993d92b",
       "src/iso3d/solvers/engine/frame/constraintElimination.js": "7ceb80299bbe7207ab02f0f9a91484c938f356f135fe092e6eddbf075232f160",
       "src/iso3d/solvers/engine/frame/contactConvergence.js": "93ed40a80953ae72bbdc41ca20f1243e50acba2b3daf5c404c7d298c58612542",
@@ -235,7 +235,7 @@
       "src/iso3d/solvers/engine/frame/rigidHotspots.js": "f3b6cfcbd810175b33c8c778fd2485e25f1c6c2ee86202f9a56d27508da6195f",
       "src/iso3d/solvers/engine/frame/rigidLinks.js": "d7d6e5f9e067ebf0239e971b0dc7df55e0d560e510e0f98d31c2fa02d384f9e7",
       "src/iso3d/solvers/engine/frame/sectionForcePolynomials.js": "d0e0eeeef66e834b654a0c8130c2304d7cb0e64542aea6009bcb519e0fe70b3d",
-      "src/iso3d/solvers/engine/frame/solveSpatialFrame.js": "9025cca021676c3a2be661407fc409ec51ae9afac1fc492642a82fe5aca83288",
+      "src/iso3d/solvers/engine/frame/solveSpatialFrame.js": "614cf0c9282a43631bc2a4c9a7f4cef4ada60aa1dd55f89600fd12dd2a5eb515",
       "src/iso3d/solvers/engine/frame/sparseLdl.js": "c3c8bf40282b0971ad37b40bdb08d23db60dfb1f642da1b040eca0262cbd2261",
       "src/iso3d/solvers/engine/frame/spatialContact.js": "7b72a77a68b2c8f7c234d8e52a414f4b4a0e2660b54790cb2b2e48eb2345a2bf",
       "src/iso3d/solvers/engine/frame/staticResults.js": "cdeb7a0ac0712c900e80a16696095fc92b0832e42b32a5c5bc88306720c4aefc",
@@ -304,7 +304,7 @@
       {
         "path": "src/iso3d/solvers/engine/frame/componentMesh.js",
         "baseSha256": "7f86ab8dc9949d58e7226b028f15d5ba60f37b8d045d9a0a149bbfb2ebd45787",
-        "reviewSha256": "1520ca74147326dbeea5c287d5d2f9d4d770e44e75373a6147fd80f2eab8a292"
+        "reviewSha256": "3606449a24358e9f8a993b52409c46a1f137815a0a520d6a39e3e9ef925c670b"
       },
       {
         "path": "src/iso3d/solvers/engine/frame/frameMemberResults.js",
@@ -324,7 +324,7 @@
       {
         "path": "src/iso3d/solvers/engine/frame/solveSpatialFrame.js",
         "baseSha256": "bf8df8bd36482507f2c21d2c4042d44b5c658fbac7b3a8018f6c3f517a568881",
-        "reviewSha256": "9025cca021676c3a2be661407fc409ec51ae9afac1fc492642a82fe5aca83288"
+        "reviewSha256": "614cf0c9282a43631bc2a4c9a7f4cef4ada60aa1dd55f89600fd12dd2a5eb515"
       },
       {
         "path": "src/iso3d/solvers/engine/frame/stiffness3d.js",
@@ -333,9 +333,9 @@
       }
     ],
     "patches": {
-      "01-chord-shear.patch": "19a5f2abbbca39be4f1a4b4850fe717ad16b76460f20b96a802397ad94a73cbb",
-      "02-tee-surface.patch": "a17bf6a47398ca7be6fbddca69a27fa936d3e8223dad25fb7698604d8815902e",
-      "03-bourdon-translation.patch": "34b3c18f1f862d49ddcb9777512a8ab38d002fc9dd45652d4b499eb2c1a3f820"
+      "01-chord-shear.patch": "9963cb9eb6749b273fc78c2f6f9f0e7b816bede01c2d74844a34d55c03bdc145",
+      "02-tee-surface.patch": "7045c27df739f14cb9df8c4a6c676a4a022cf71a54b1bfa8c8e67077c92ca6e4",
+      "03-bourdon-translation.patch": "1bbe04f546efa17d7520bdc530251d9c12c3f3e534ec7177e83fd7c1369ef19f"
     }
   },
   "productionIntegration": false

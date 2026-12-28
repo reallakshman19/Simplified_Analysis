@@ -1,6 +1,6 @@
 # LFEA reviewed source mechanics: isolated review candidate
 
-**DRAFT / NO ENGINEERING RELEASE / NO UI OR SOLVER DEFAULT CHANGE.**
+**ISOLATED REVIEW / ENGINEERING RELEASE HOLD.**
 
 This paired PR puts the actual executed numerical trial and source-station review logic under version control so a reviewer can inspect/reproduce it without promoting it into production. Existing solver source and UXML UI files are unchanged. The three exact review patches materialize the tested solver closure into an automatically cleaned temporary directory. This is intentionally isolated, not a claim that LF07 production UI integration is complete.
 
@@ -35,20 +35,24 @@ evidence.json is a sanitized public register. Four model names are private alias
 
 ## Run the review
 
-From each exact stacked checkout (Node 22+/24, GNU patch and Python 3):
+Run the synthetic gate with Node.js 22 or later and Git. Python 3 is used for station mapping.
+
+Use Linux x64 with Node.js v24.24.0 for the frozen private receipts. The independent run reproduced the complete result digest for all 12 named cases and all ten Auto histories in each checkout. On Windows x64 with Node.js v22.23.2, all sealed input digests matched and the full result digests differed from the register. The replay runner requires an exact digest match.
+
+From each exact stacked checkout:
 
     node --test review/lfea-source-mechanics/review.test.mjs
     node review/lfea-source-mechanics/replay-sealed.mjs A-L2 /authorized/private/A-L2-exact-input.json
 
-Synthetic checks cover closure digest / exact patches, Euler-Bernoulli flag-off, independent Timoshenko shear, arc count and invalid rigidity, tee START and END geometry/equilibrium, unsupported tee data, pressure translation and rotation refusal, stage recombination, material interpolation/refusal, sealed-input tamper and retained fail counts. Source-station scripts require owner-authorized original files, compiled frames, extracted source tables and pinned upstream factor/recovery checkouts. Private review pack includes exact reproduction steps. Hosted CI runs the public synthetic gate only, not private original models.
+Synthetic checks cover closure digest / exact patches, Euler-Bernoulli flag-off, independent Timoshenko shear, arc count, incomplete arc data and invalid rigidity, tee START and END geometry/equilibrium and spring compliance, incompatible tee stiffness overrides, pressure translation and rotation refusal, stage recombination, material interpolation/refusal, sealed-input tamper and retained fail counts. Source-station scripts require owner-authorized original files, compiled frames, extracted source tables and pinned upstream factor/recovery checkouts. Private review pack includes exact reproduction steps. Hosted CI runs the public synthetic gate only, not private original models.
 
 ## Known issues / next work
 
 1. Source authority / UI: raw pilot flags are not public input validators. A general production caller is unsafe; none is added. Need versioned source digest and report custody, strict units/provenance, unique owner/station, exact source support/material/SIF/pressure/load semantics and real UXML round trip with preview/apply/Undo, guarded production release. See UXML lineage.
-2. Guards: prototype componentStiffnessSelect guard may name the wrong option. Unsupported modal/response spectrum, wind, rigid offsets, split, point mass and taper combinations must refuse. Require complete source rigidity, no stale receipts; audit appliedFlexibility generic display vs replaced source stiffness, case cache ownership and source stress trace. Flag-off controls are bounded and prior private receipt exact, not blanket production regression.
+2. The trial rejects incomplete arc declarations and tee branches with an explicit component stiffness override. Production integration still needs rejection tests for unsupported modal, response spectrum, wind, rigid offset, split, point mass, and taper combinations. Confirm source receipt freshness, applied rigidity reporting, case cache ownership, and the source stress trace.
 3. History/precision: 103/148 strict Auto checks, 45 still withheld (force-X and moment-Z). EF37 double-double cold reference closure has not been integrated with these source-specific mechanics. Restart signatures must include source tee/arc/pressure ownership or refuse stale restart. Review short source carrier cancellation, energy/work, thermal factors and applied mass without moving source geometry or loosening tolerance.
 4. Stress: 51 source factor HOLD, 273 provisional operating/tee/reducer checks. Need independent threaded/weldolet and B31J OPE stress factor and code rule validation, physical surface rotations, reducer pressure stress. Virtual tee-center diagnostic is reporting-only. Source code failure must remain.
 5. Case scope: additional original EXP/HYD/OCC and one model's OPE/duplicate SUS not executed. Original load application history not verified. Material source reference/edition interpretation provisional; no output-fitted input or inferred support/allowable/fitting.
-6. Not production: no actual new source UI inclusion or revised UXML custody/re-export of these mechanical receipts; no native licensed CAESAR rerun, no engineering/plant qualification, no merge, deployment or solver-default change.
+6. Production source UI integration, revised UXML custody and re-export, a native CAESAR rerun, and engineering release remain on HOLD.
 
 [Independent review prompt](REVIEW_PROMPT.md) is included. Treat this as NO-GO for engineering release regardless of CI.
