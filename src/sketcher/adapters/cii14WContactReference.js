@@ -11,3 +11,9 @@ export async function previewCii14WContactReference(s,options){
   return {ok:true,reference:{...ref,schema:'cii14-source-w-contact-reference/v1',inputSha256:await ptsIsoDiagnosticInputSha(ref.input),engine:PTS_ISO_UPSTREAM,engineeringQualified:false,sourceRelease:'BLOCKED'},baseSource:src,baseNodes:s.nodes,baseSegments:s.segments,revision:s.modelRevision};
  }catch(e){return {ok:false,reason:String(e.message??e)};}
 }
+
+export async function withPrecisionWContactReference(ref){
+ if(ref?.schema!=='cii14-source-w-contact-reference/v1'||ref.solverVariant||await ptsIsoDiagnosticInputSha(ref.input)!==ref.inputSha256)throw Error('Unchanged baseline W contact reference required.');
+ const input={...ref.input,baseSettings:{...ref.input.baseSettings,contactRecovery:true,contactMaxIterations:320}};
+ return {...ref,input,inputSha256:await ptsIsoDiagnosticInputSha(input),solverVariant:'precision-cold-reference-v2',precisionManifestSha256:'4412269e10726ec55df94f0494ea290953073ba273f09cb8c5628841411144f1'};
+}
