@@ -3,6 +3,7 @@ import React,{useState,useRef,useEffect} from 'react';
 import {useSketchStore} from '../SketcherStore.js';
 import {useAnalysisStore} from '../../3d-analysis/AnalysisStore.js';
 import {useAppStore} from '../../store/appStore.js';
+import {makeRigidEnvelopeReview,currentRigidEnvelopeReview} from './rigidEnvelopeReview.js';
 import {reviewNodeLimits,reviewElbowPeaks,reviewGaps,reviewLiftOff,clashRequest,reviewCsv} from './sketchReview.js';
 const tabs=[['limits','Node limits'],['elbows','Elbow movement'],['lift','Lift-off'],['gaps','Support gaps'],['clashes','3D clearance'],['benchmark','Signed benchmark']];
 const axes=['X','Y','Z'],cases=['SUS','OPE','OCC'];
@@ -12,7 +13,8 @@ function snapshot(s,c,up=useAppStore.getState().projectFrame.upAxis){return {up,
 const matches=(a,b)=>a&&Object.keys(a).every(k=>a[k]===b[k]);
 export function ResultsReviewPanel({up,onFocus}){
  const revision=useSketchStore(s=>s.modelRevision),nodes=useSketchStore(s=>s.nodes),segments=useSketchStore(s=>s.segments);
- const calc=useAnalysisStore();
+ const calc=useAnalysisStore(),selectedMember=useSketchStore(s=>s.selectedSegmentId);
+ const [bodyOD,setBodyOD]=useState(''),[bodyReference,setBodyReference]=useState(''),[bodyReviews,setBodyReviews]=useState([]),[bodyMessage,setBodyMessage]=useState('');
  const [mode,setMode]=useState('limits'),[caseId,setCaseId]=useState('OPE'),[reference,setReference]=useState('SUS'),[plane,setPlane]=useState('elbow'),[limits,setLimits]=useState(blank),[clearance,setClearance]=useState(''),[bare,setBare]=useState(false);
  const [benchmark,setBenchmark]=useState(''),[pointTol,setPointTol]=useState(''),[relTol,setRelTol]=useState(''),[absTol,setAbsTol]=useState('');
  const [result,setResult]=useState(null),[running,setRunning]=useState(false),[page,setPage]=useState(0),[query,setQuery]=useState('');
@@ -31,7 +33,7 @@ export function ResultsReviewPanel({up,onFocus}){
   reset();const s=useSketchStore.getState(),c=useAnalysisStore.getState(),expected=snapshot(s,c),id=++seq.current;bound.current=expected;
   try{
    if(mode==='clashes'){
-    const request=clashRequest(s,c,{caseId,allowBare:bare,clearanceMm:finiteNumber(clearance)});
+    const request=clashRequest(s,c,{caseId,allowBare:bare,clearanceMm:finiteNumber(clearance),rigidEnvelopeReviews:bodyReviews});
     const worker=new Worker(new URL('./clashReview.worker.js',import.meta.url),{type:'module'});run.current=worker;setRunning(true);
     worker.onmessage=({data})=>{if(data.id!==id)return;publish(data.result??{status:'NOT_ASSESSED',rows:[],reason:data.error},expected,id);};
     worker.onerror=e=>publish({status:'NOT_ASSESSED',rows:[],reason:e.message||'Clearance worker error.'},expected,id);
@@ -41,6 +43,7 @@ export function ResultsReviewPanel({up,onFocus}){
    publish(r,expected,id);
   }catch(e){publish({status:'NOT_ASSESSED',rows:[],reason:String(e.message??e)},expected,id);}
  };
+ const addBodyReview=()=>{reset();const r=makeRigidEnvelopeReview(useSketchStore.getState(),selectedMember,finiteNumber(bodyOD),bodyReference);if(!r){setBodyMessage('Choose an exact reviewed source rigid member, explicit maximum body OD no smaller than its source pipe OD, and documented dimension reference.');return;}setBodyReviews(old=>[...old.filter(x=>x.memberId!==r.memberId),r]);setBodyMessage('Explicit envelope staged for clearance only; actual native rigid motion is still required for deformed review.');};
  const focus=row=>{
   if(!matches(bound.current,snapshot(useSketchStore.getState(),useAnalysisStore.getState())))return;
   const s=useSketchStore.getState();
@@ -67,7 +70,7 @@ export function ResultsReviewPanel({up,onFocus}){
  {mode==='elbows'&&<label>Plane <select aria-label="Review elbow plane" value={plane} onChange={e=>change(setPlane,e.target.value)}>{['elbow','XY','XZ','YZ'].map(x=><option key={x}>{x}</option>)}</select></label>}
  {mode==='lift'&&<label>Reference case <select aria-label="Review reference case" value={reference} onChange={e=>change(setReference,e.target.value)}>{cases.map(x=><option key={x}>{x}</option>)}</select></label>}
  {mode==='benchmark'&&<div className="w-full grid gap-1"><p>Independent reference JSON: source, caseId, metric movement/force/moment, unit mm/N/N m, frame GLOBAL_XYZ, upAxis, convention translation/reaction/action, rows [{'{id, pointMm:[x,y,z], value:[x,y,z]}'}]. All reference locations are critical. Set comparison tolerances before running.</p><textarea className="ws-input w-full" aria-label="Benchmark reference JSON" value={benchmark} onChange={e=>change(setBenchmark,e.target.value)}/>{[['Point tolerance mm',pointTol,setPointTol],['Relative tolerance fraction',relTol,setRelTol],['Absolute tolerance in reference unit',absTol,setAbsTol]].map(([label,value,setter])=><label key={label}>{label}<input aria-label={label} className="ws-input w-24" type="number" min="0" step="any" value={value} onChange={e=>change(setter,e.target.value)}/></label>)}</div>}
- {mode==='clashes'&&<><label>Required clearance mm <input aria-label="Required clearance mm" type="number" min="0" step="any" value={clearance} onChange={e=>change(setClearance,e.target.value)}/></label><label><input type="checkbox" checked={bare} onChange={e=>change(setBare,e.target.checked)}/> Explicit bare OD screen if insulation missing</label></>}
+ {mode==='clashes'&&<><label>Required clearance mm <input aria-label="Required clearance mm" type="number" min="0" step="any" value={clearance} onChange={e=>change(setClearance,e.target.value)}/></label><label><input type="checkbox" checked={bare} onChange={e=>change(setBare,e.target.checked)}/> Explicit bare OD screen if insulation missing</label><details><summary>Explicit source rigid body maximum OD review</summary><div>Selected member {selectedMember??'none'}. No inferred flange/valve diameter. Provide documented conservative circular body envelope only.</div><label>Maximum body OD mm <input aria-label="Maximum body OD mm" type="number" min="0" value={bodyOD} onChange={e=>change(setBodyOD,e.target.value)}/></label><label>Envelope dimension reference <input aria-label="Envelope dimension reference" value={bodyReference} onChange={e=>change(setBodyReference,e.target.value)}/></label><button className="ws-btn ws-btn-sm" disabled={!selectedMember} onClick={addBodyReview}>Review selected body envelope</button>{bodyMessage&&<div role="status">{bodyMessage}</div>}{bodyReviews.map(r=><div key={r.memberId}>{r.memberId}: OD {r.odMm} mm · {currentRigidEnvelopeReview(useSketchStore.getState(),r)?'Reviewed screen only':'STALE'} · {r.reference}<button className="ws-btn ws-btn-sm" onClick={()=>{reset();setBodyReviews(v=>v.filter(x=>x.memberId!==r.memberId));}}>Remove envelope</button></div>)}</details></>}
  <button className="ws-btn ws-btn-sm" disabled={running} onClick={apply}>Apply review</button>{running&&<button className="ws-btn ws-btn-sm" onClick={reset}>Cancel review</button>}
  <button className="ws-btn ws-btn-sm" disabled={!view?.rows?.length} onClick={download}>Review CSV</button>{mode==='benchmark'&&<button className="ws-btn ws-btn-sm" disabled={!view?.comparison} onClick={benchmarkDownload}>Benchmark JSON</button>}<input aria-label="Filter review rows" className="ws-input" value={query} onChange={e=>{setQuery(e.target.value);setPage(0);}}/>
  </div>

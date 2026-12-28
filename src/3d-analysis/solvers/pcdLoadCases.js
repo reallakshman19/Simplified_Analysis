@@ -1,3 +1,4 @@
+import {rigidMovementStations} from './pcdRigidMovementStations.js';
 /**
  * Load cases (PCD) with contact and friction: step S6a of docs/PLAN_3D_ONE_TAB_2026-12-10.md.
  * It runs in the 3D Calc worker (run/tasks.js), so the PCD copy never loads on the main thread.
@@ -350,7 +351,8 @@ export function solvePcdLoadCases(model = {}, options = {}) {
       ...(frame.results.elasticResidualRefinement?{equilibrium:{...frame.results.elasticResidualRefinement,wrench:frame.results.equilibriumWrench}}:{}),
       rows:settled?caseRows(model,input,frame):[],
       nodeDisplacements:settled?displacements(model,input,frame):{},
-      ...(settled&&input.geometry.segments.some(s=>s.meta?.arc)?{reviewArcStations:arcMovementStations(input,frame)}:{}),...sections,
+      ...(settled&&input.geometry.segments.some(s=>s.meta?.arc)?{reviewArcStations:arcMovementStations(input,frame)}:{}),
+      ...(settled&&input.geometry.segments.some(s=>s.type==='RIGID'||s.meta?.rigid===true)?{reviewRigidStations:rigidMovementStations(input,frame)}:{}),...sections,
     });
   }
   // WT-01 SP-06: per spring, installed (cold) load, operating (hot) load and the load variation
