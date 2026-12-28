@@ -23,6 +23,14 @@ test.describe('Slice C — 2D Sketcher push to 3D Simplified Calculation', () =>
       Boolean(window.__SIMPLIFIED_ANALYSIS_SKETCHER_STORE__)
     );
 
+    // Exercise the actual editable toolbar, not the default/previous View mode.
+    const edit=page.getByTestId('sketcher-mode-edit');
+    await expect(edit).toBeVisible();
+    if(await edit.getAttribute('aria-pressed')!=='true')await edit.click();
+    const commands=page.getByRole('button',{name:'Commands',exact:true});
+    if(await commands.getAttribute('aria-pressed')!=='true')await commands.click();
+    await expect(edit).toHaveAttribute('aria-pressed','true');
+
     await page.evaluate((fixture) => {
       const store = window.__SIMPLIFIED_ANALYSIS_SKETCHER_STORE__;
 

@@ -441,3 +441,16 @@ test('modern original finite normal REST source shows compression, energy and li
  for(const [id,expected] of [['OPE1','N2:rest · N2 · NORMAL · 241.090142 N · signed clearance -0.482180 mm · finite bearing 500.000000 N/mm · compression 0.482180 mm · stored energy 58.124457 Nmm'],['OPE2','N2:rest · N2 · OPEN · 0.000000 N · signed clearance 0.019353 mm · finite bearing 500.000000 N/mm · compression 0.000000 mm · stored energy 0.000000 Nmm']]){const c=panel.getByTestId('native-project-case-'+id);await c.getByText('Source contact faces',{exact:true}).click();await expect(c).toContainText(expected);}
  await expect(page.getByTestId('3d-calc-model-disposition')).toHaveAttribute('data-model-state','HOLD');expect(await page.evaluate(()=>window.useAppStore.getState().activeReportContext??null)).toBeNull();
 });
+
+test('modern opposed finite hold-down shows signed uplift and bearing without flattening support restraint',async({page})=>{
+ test.setTimeout(120000);await page.setViewportSize({width:1440,height:900});await enableE2EMode(page);await openApp(page);await openSketcher(page);
+ const commands=page.getByRole('button',{name:'Commands',exact:true});if(await commands.getAttribute('aria-pressed')!=='true')await commands.click();
+ await page.getByTestId('sketcher-source-import').setInputFiles('tests/fixtures/uxml/pts-reviewed-finite-holddown/source-project.uxml');
+ await expect(page.getByTestId('sketcher-view-hud')).toContainText('4 nodes / 3 segments',{timeout:60000});await page.getByTestId('sketcher-push-to-3d-simplified').click();
+ await page.getByRole('button',{name:'Native project comparison',exact:true}).click();const panel=page.getByTestId('native-pts-project-cases');
+ await panel.getByLabel('Review original explicitly specified flexible source route (not fixed Sample Loop)').check();await panel.getByLabel('Confirm reviewed original flexible source case comparison only').check();
+ await panel.getByRole('button',{name:'Review original project cases'}).click();await expect(panel.getByTestId('native-project-preview')).toContainText('4 frictionless contact faces');
+ await panel.getByRole('button',{name:'Run native project comparison'}).click();await expect(panel.getByTestId('native-project-result')).toContainText('CALCULATED_REVIEWED_ROUTE_FRAMES_ONLY',{timeout:30000});
+ for(const [id,face] of [['OPE1','N3:Z:-1'],['OPE2','N3:Z:1']]){const c=panel.getByTestId('native-project-case-'+id);await c.getByText('Source contact faces',{exact:true}).click();const row=c.getByText(face+' · N3 · NORMAL',{exact:false});await expect(row).toContainText('finite bearing 1100.000000 N/mm');await expect(row).toContainText(id==='OPE2'?'signed XYZ 0.000000 / 0.000000 / -110.257502 N':'signed XYZ 0.000000 / 0.000000 / 1510.624823 N');}
+ await expect(page.getByTestId('3d-calc-model-disposition')).toHaveAttribute('data-model-state','HOLD');
+});
