@@ -41,6 +41,7 @@ export function createNativeFileActions(set,get,{cloneJson,sketchSettings}){retu
           const diagnostics=Array.isArray(data.sourceDiagnostics)?data.sourceDiagnostics.filter(d=>d&&typeof d.message==='string'):[];
           set(state=>({
               history:{past:appendHistory(state.history.past,{projectFrame:useAppStore.getState().projectFrame,nodes:state.nodes,segments:state.segments,sketchSettings:sketchSettings(state),draftingPreferences:{gridSize:state.gridSize,snapToGrid:state.snapToGrid,routeBore:state.routeBore,historyLimit:state.historyLimit},sourceModel:state.sourceModel,sketchCaseProfile:state.sketchCaseProfile??null,sourceDiagnosticState:{lastImportDiagnostics:state.lastImportDiagnostics,importWarnings:state.importWarnings,topologyDiagnostics:state.topologyDiagnostics,lastImportLossContract:state.lastImportLossContract}},state.historyLimit),future:[]},
+              uiRepairReceipts:[],uiRepairReceiptDropped:0,
               nodes: data.nodes,
               segments: data.segments,
               sourceModel:data.sourceModel??null,
@@ -68,7 +69,7 @@ export function createNativeFileActions(set,get,{cloneJson,sketchSettings}){retu
       if(input.authoredDocument){const ok=get().applyNativeDocument({...input.authoredDocument,sourceDiagnostics:input.diagnostics});return ok?input:false;}
       const result=withSupportProfile(input,input.sourceModel?.supportMapping?.rules??useAppStore.getState().supportRules);
       get().saveSnapshot();
-      set({nodes:result.nodes,segments:result.segments,sketchCaseProfile:null,sourceModel:{...result.sourceModel,initialSketchDesignTemperature:get().designTemperature},
+      set({uiRepairReceipts:[],uiRepairReceiptDropped:0,nodes:result.nodes,segments:result.segments,sketchCaseProfile:null,sourceModel:{...result.sourceModel,initialSketchDesignTemperature:get().designTemperature},
           selectedNodeId:null,selectedSegmentId:null,selectedItems:{nodes:[],segments:[]},
           snapNodeId:null,transformPreview:null,draftingState:{isDrawing:false,startNodeId:null,currentPos:null},
           importWarnings:result.diagnostics.map(d=>d.message),lastImportDiagnostics:result.diagnostics,

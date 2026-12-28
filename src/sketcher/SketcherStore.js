@@ -86,6 +86,7 @@ export const useSketchStore = create(withSketchEditGuard((set, get) => ({
   sourceModel: null,
   sketchCaseProfile:null,
   modelRevision: 0,
+  uiRepairReceipts:[],uiRepairReceiptDropped:0,
   routeElbowChoice:null,
   setRouteElbowChoice:choice=>{if(!requireSketchEdit(get()))return false;return set({routeElbowChoice:choice??null});},
   routeBore: 100, // existing drafting bore, now exposed as a setting
@@ -318,7 +319,7 @@ export const useSketchStore = create(withSketchEditGuard((set, get) => ({
   clearSketch: () => {
     if(!requireSketchEdit(get()))return false;
       get().saveSnapshot();
-      set({ nodes: {}, segments: [],sourceModel:null,sketchCaseProfile:null,lastImportDiagnostics:[],lastImportLossContract:[],importWarnings:[],topologyDiagnostics:null,selectedNodeId:null,selectedSegmentId:null,selectedItems:{nodes:[],segments:[]},draftingState:{isDrawing:false,startNodeId:null,currentPos:null} });
+      set({ uiRepairReceipts:[],uiRepairReceiptDropped:0,nodes: {}, segments: [],sourceModel:null,sketchCaseProfile:null,lastImportDiagnostics:[],lastImportLossContract:[],importWarnings:[],topologyDiagnostics:null,selectedNodeId:null,selectedSegmentId:null,selectedItems:{nodes:[],segments:[]},draftingState:{isDrawing:false,startNodeId:null,currentPos:null} });
   },
 
   ...createNativeFileActions(set,get,{cloneJson,sketchSettings}),

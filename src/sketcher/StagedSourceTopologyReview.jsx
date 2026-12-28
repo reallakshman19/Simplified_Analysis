@@ -1,3 +1,4 @@
+import {recordUiRepair} from './adapters/recordUiRepair.js';
 import React,{useMemo,useState} from 'react';
 import {useSketchStore} from './SketcherStore.js';
 import {stagedTopologyInventory,previewStagedProjection,commitStagedProjection} from './adapters/stagedSourceTopology.js';
@@ -19,7 +20,7 @@ function Review(){
  const focus=r=>{const ids=[r.sourceNode,r.centerNode,r.runStart,r.runEnd,r.a,r.b,...(r.nodeIds??[]),r.id].filter(id=>nodes[id]);useSketchStore.setState({selectedNodeId:null,selectedSegmentId:null,selectedItems:{nodes:[...new Set(ids)],segments:[]},activeTool:'select'});};
  const setSelection=ids=>{setChosen(ids);setPreview(null);};
  const prepare=()=>{const v=previewStagedProjection(useSketchStore.getState(),selected);setPreview(v);setMessage(v?'Review the source-coordinate projection before applying. No existing coordinate moves.':'No eligible projection for the selected live source rows.');};
- const apply=()=>{const tx=current&&commitStagedProjection(useSketchStore.getState(),preview);if(!tx){setMessage('Stale or invalid source projection. Preview again.');setPreview(null);return;}useSketchStore.setState(tx);setSelection([]);setMessage('Source projection applied as one undoable edit. Geometry only; analysis remains HOLD.');};
+ const apply=()=>{const before=useSketchStore.getState(),tx=current&&commitStagedProjection(before,preview);if(!tx){setMessage('Stale or invalid source projection. Preview again.');setPreview(null);return;}useSketchStore.setState(tx);recordUiRepair(before,'Staged source geometry projection',preview.receipts);setSelection([]);setMessage('Source projection applied as one undoable edit. Geometry only; analysis remains HOLD.');};
  return <div data-testid="sk15-source-review" className="space-y-1 text-[11px] max-h-[60vh] overflow-y-auto">
  <p>{audit.totals.groups} groups · {audit.totals.orphans} orphans · {audit.totals.nearby} close pairs · {audit.totals.ends} ends</p>
  <p>{audit.totals.references} branch boundary fields · {audit.totals.crefs} component CREFs · {candidates.length} source-backed candidates.</p>

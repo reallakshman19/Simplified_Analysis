@@ -1,3 +1,4 @@
+import {uiRepairReceipt,appendUiRepairEvidence} from './uiRepairReceipt.js';
 import {useAppStore} from '../../store/appStore.js';
 import {appendHistory,normalizeHistoryLimit,trimHistory} from './historyRetention.js';
 import {captureNodePatch,swapNodePatch,translateSelectedNodes} from './nodePatchHistory.js';
@@ -37,7 +38,7 @@ export function createHistoryActions(set,get,{sketchGraph,sketchSettings,cloneJs
       set(commitTransform(state,preview));
       const result=preview.result;return {moved:result.moved,boundaryIds:result.boundaryIds,restraintIds:result.restraintIds};
   },
-  undo: () => {if(get().interactionMode==='view')return false;let frame;const committed=set((state) => {
+  undo: () => {if(get().interactionMode==='view')return false;const before=get();let frame;const committed=set((state) => {
       if (state.history.past.length === 0) return state;
       const past = [...state.history.past];
       const previousState = past.pop();
@@ -67,9 +68,9 @@ export function createHistoryActions(set,get,{sketchGraph,sketchSettings,cloneJs
           selectedNodeId:null,selectedSegmentId:null,selectedItems:{nodes:[],segments:[]},snapNodeId:null,transformPreview:null,
           history: { past, future: [...state.history.future, currentSnapshot] }
       };
-  });if(committed&&frame)useAppStore.getState().setProjectFrame(frame);return committed;},
+  });if(committed&&frame)useAppStore.getState().setProjectFrame(frame);if(before.uiRepairReceipts?.length){const after=get(),p=appendUiRepairEvidence(after,uiRepairReceipt(before,after,'Model history',[],'UNDO'));if(p)set(p);}return committed;},
 
-  redo: () => {if(get().interactionMode==='view')return false;let frame;const committed=set((state) => {
+  redo: () => {if(get().interactionMode==='view')return false;const before=get();let frame;const committed=set((state) => {
       if (state.history.future.length === 0) return state;
       const future = [...state.history.future];
       const nextState = future.pop();
@@ -99,6 +100,6 @@ export function createHistoryActions(set,get,{sketchGraph,sketchSettings,cloneJs
           selectedNodeId:null,selectedSegmentId:null,selectedItems:{nodes:[],segments:[]},snapNodeId:null,transformPreview:null,
           history: { past: appendHistory(state.history.past,currentSnapshot,state.historyLimit), future }
       };
-  });if(committed&&frame)useAppStore.getState().setProjectFrame(frame);return committed;},
+  });if(committed&&frame)useAppStore.getState().setProjectFrame(frame);if(before.uiRepairReceipts?.length){const after=get(),p=appendUiRepairEvidence(after,uiRepairReceipt(before,after,'Model history',[],'REDO'));if(p)set(p);}return committed;},
 
 });}
