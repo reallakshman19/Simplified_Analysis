@@ -298,3 +298,42 @@ test('exact modern compound REST_STOP and REST_GUIDE_STOP original AUTO frames a
  for(const edit of [q=>q.meta.contacts[0].sign=-1,q=>q.meta.contacts[1].frictionCoefficient=.2,q=>q.meta.contacts[1].normalStiffnessNPerMm=100,q=>q.meta.contacts[1].gapMm=0,q=>q.meta.contacts[2].id='wrong',q=>q.meta.isoSupport.clearances[1].axis='Y',q=>q.meta.isoSupport.clearances[1].role='guide',q=>q.meta.sketcherSupport.restraint.x=true]){const b=structuredClone(a);edit(b);assert.throws(()=>reviewedNativeSupport(b));}
  for(const edit of [q=>q.normalReactionN+=10,q=>q.normalStiffnessNPerMm+=100,q=>q.mode='OPEN',q=>q.normal[2]*=-1]){const bad=await runPtsNativeProjectCases({readState:()=>s,options:opts,run:async req=>{const v=await runNativeGuideWorker(req);edit(v.run.results.cases.OPE1.frame.results.contact.records[0]);return v;}});assert.equal(bad.status,'NOT_QUALIFIED');assert.equal(bad.result,null);}
 });
+
+
+test('actual original 45-degree welding bend and pressure-corrected applied factor trace through separate pinned source worker',async()=>{
+ const dir='tests/fixtures/uxml/pts-reviewed-source-45-bend/',raw=fs.readFileSync(dir+'source-project.uxml','utf8'),oracle=JSON.parse(fs.readFileSync(dir+'source-oracle.json','utf8')),s=await setup(raw),opts={confirmed:true,reviewedFlexibleSource:true,sourceBendFactors:true};
+ assert.equal(preparePtsNativeProjectCases(s,{confirmed:true,reviewedFlexibleSource:true}).status,'NOT_QUALIFIED');
+ const p=preparePtsNativeProjectCases(s,opts);assert.equal(p.status,'READY',p.message);assert.equal(p.sourceBend,true);
+ const r=await runPtsNativeProjectCases({readState:useAnalysisStore.getState,options:opts,workerFactory:worker});assert.equal(r.status,'CALCULATED_REVIEWED_SOURCE_BEND_FRAMES_ONLY',r.message);assert.equal(r.receipt.sourceSha256,oracle.nativeSha256);assert.equal(r.engineeringQualified,false);assert.equal(r.receipt.engine.repo,'reallakshman19/PipingTools_Analysis');
+ let signed=0,range=0,factors=0,mass=0;
+ for(const c of r.result.cases){const o=oracle.cases[c.id];assert.equal(o.caseStatus,'CALCULATED');assert.equal(c.frameStatus,o.frameStatus);near(c.knownMassKg,o.massKg,1e-7);mass++;
+  for(const [id,a] of Object.entries(o.nodes)){const b=c.nodes[id];a[0].forEach((v,i)=>{near(b.reaction[i],v,i<3?1e-5:.01);signed++;});a[1].forEach((v,i)=>{near(b.displacement[i],v,i<3?1e-7:1e-8);signed++;});}
+  for(const [id,a] of Object.entries(o.members)){const b=c.recovered[id];assert.equal(b.sourceMemberId,a[0]);a[1].forEach((v,i)=>{near(b.localEndForces[i],v,i%6<3?1e-5:.01);signed++;});for(const [i,k] of ['nominalMaxEquivalentStressMPa','intensifiedMaxEquivalentStressMPa','thermalStrain','pressureStrain'].entries()){near(b[k],a[i+2],i<2?1e-6:1e-9);signed++;}}
+  const f=c.sourceBendFactors.S3;near(f.angleDeg,45,1e-8);near(f.radiusMm,300,1e-8);assert.equal(f.engineeringQualified,false);assert.deepEqual(f.children.sort(),Object.keys(o.factors).sort());assert.equal(f.rigidEnds,0);
+  for(const x of f.childFactors){const e=o.factors[x.id];assert.equal(x.method,e.factors.method);assert.equal(x.rigidEnds,e.factors.rigidEnds);assert.equal(x.pressureCorrection,e.factors.pressureCorrection);for(const [got,expected] of [[x.h,e.factors.h],[x.pressureMPa,e.factors.pressureMPa],[x.modulusMPa,e.factors.modulusMPa],[x.kIn,e.k.inPlane],[x.kOut,e.k.outOfPlane],[x.sifIn,e.sif.z],[x.sifOut,e.sif.y]]){near(got,expected,1e-7);factors++;}}
+ }
+ for(const [id,z] of Object.entries(oracle.ranges)){const a=r.result.ranges[id];for(const [mid,v] of Object.entries(z.members)){near(a.members[mid],v,1e-6);range++;const lo=oracle.cases[z.from].members[mid][1],hi=oracle.cases[z.to].members[mid][1];hi.forEach((x,i)=>{near(a.localEndForceRanges[mid][i],x-lo[i],i%6<3?1e-5:.01);range++;});}}
+ assert.equal(signed,1200);assert.equal(range,468);assert.equal(factors,350);assert.equal(mass,5);assert.equal(useAnalysisStore.getState().overallResult,null);assert.ok(authoredMechanicsHolds(useAnalysisStore.getState()).length);
+ const {runReviewedSourceBendCases}=await import('../src/3d-analysis/run/ptsReviewedSourceBend.js');
+ for(const edit of [e=>e.bendFactors.rigidEnds=1,e=>e.appliedFlexibility.inPlane=1,e=>e.sectionRecovery.bendingFactors.z=1,e=>e.bendFactors.pressureMPa=0]){const bad=await runPtsNativeProjectCases({readState:()=>s,options:opts,run:async(_,req)=>{const v=await runReviewedSourceBendCases(req);edit(v.run.results.cases.OPE1.frame.results.elementResults['S3::arc:1']);return v;}});assert.equal(bad.status,'NOT_QUALIFIED');assert.equal(bad.result,null);}
+ for(const extra of [{allowableReference:true},{localSolidReview:{}},{taperClearanceMm:5},{ope2Group:{}}])assert.equal(preparePtsNativeProjectCases(s,{...opts,...extra}).status,'NOT_QUALIFIED');
+});
+
+test('actual original 90-degree welding bend uncorrected factor trace through separate pinned source worker',async()=>{
+ const dir='tests/fixtures/uxml/pts-reviewed-source-90-welding-bend/',raw=fs.readFileSync(dir+'source-project.uxml','utf8'),oracle=JSON.parse(fs.readFileSync(dir+'source-oracle.json','utf8')),s=await setup(raw),opts={confirmed:true,reviewedFlexibleSource:true,sourceBendFactors:true};
+ assert.equal(preparePtsNativeProjectCases(s,{confirmed:true,reviewedFlexibleSource:true}).status,'NOT_QUALIFIED');
+ const p=preparePtsNativeProjectCases(s,opts);assert.equal(p.status,'READY',p.message);assert.equal(p.sourceBend,true);
+ const r=await runPtsNativeProjectCases({readState:useAnalysisStore.getState,options:opts,workerFactory:worker});assert.equal(r.status,'CALCULATED_REVIEWED_SOURCE_BEND_FRAMES_ONLY',r.message);assert.equal(r.receipt.sourceSha256,oracle.nativeSha256);assert.equal(r.engineeringQualified,false);assert.equal(r.receipt.engine.repo,'reallakshman19/PipingTools_Analysis');
+ let signed=0,range=0,factors=0,mass=0;
+ for(const c of r.result.cases){const o=oracle.cases[c.id];assert.equal(o.caseStatus,'CALCULATED');assert.equal(c.frameStatus,o.frameStatus);near(c.knownMassKg,o.massKg,1e-7);mass++;
+  for(const [id,a] of Object.entries(o.nodes)){const b=c.nodes[id];a[0].forEach((v,i)=>{near(b.reaction[i],v,i<3?1e-5:.01);signed++;});a[1].forEach((v,i)=>{near(b.displacement[i],v,i<3?1e-7:1e-8);signed++;});}
+  for(const [id,a] of Object.entries(o.members)){const b=c.recovered[id];assert.equal(b.sourceMemberId,a[0]);a[1].forEach((v,i)=>{near(b.localEndForces[i],v,i%6<3?1e-5:.01);signed++;});for(const [i,k] of ['nominalMaxEquivalentStressMPa','intensifiedMaxEquivalentStressMPa','thermalStrain','pressureStrain'].entries()){near(b[k],a[i+2],i<2?1e-6:1e-9);signed++;}}
+  const f=c.sourceBendFactors.S3;near(f.angleDeg,90,1e-8);near(f.radiusMm,300,1e-8);assert.equal(f.engineeringQualified,false);assert.deepEqual(f.children.sort(),Object.keys(o.factors).sort());assert.equal(f.rigidEnds,0);
+  for(const x of f.childFactors){const e=o.factors[x.id];assert.equal(x.method,e.factors.method);assert.equal(x.rigidEnds,e.factors.rigidEnds);assert.equal(x.pressureCorrection,e.factors.pressureCorrection);assert.equal(x.pressureMPa,null);assert.equal(x.modulusMPa,null);for(const [got,expected] of [[x.h,e.factors.h],[x.kIn,e.k.inPlane],[x.kOut,e.k.outOfPlane],[x.sifIn,e.sif.z],[x.sifOut,e.sif.y]]){near(got,expected,1e-7);factors++;}}
+ }
+ for(const [id,z] of Object.entries(oracle.ranges)){const a=r.result.ranges[id];for(const [mid,v] of Object.entries(z.members)){near(a.members[mid],v,1e-6);range++;const lo=oracle.cases[z.from].members[mid][1],hi=oracle.cases[z.to].members[mid][1];hi.forEach((x,i)=>{near(a.localEndForceRanges[mid][i],x-lo[i],i%6<3?1e-5:.01);range++;});}}
+ assert.equal(signed,1840);assert.equal(range,780);assert.equal(factors,450);assert.equal(mass,5);assert.equal(useAnalysisStore.getState().overallResult,null);assert.ok(authoredMechanicsHolds(useAnalysisStore.getState()).length);
+ const {runReviewedSourceBendCases}=await import('../src/3d-analysis/run/ptsReviewedSourceBend.js');
+ for(const edit of [e=>e.bendFactors.rigidEnds=1,e=>e.appliedFlexibility.inPlane=1,e=>e.sectionRecovery.bendingFactors.z=1,e=>e.bendFactors.pressureCorrection='YES']){const bad=await runPtsNativeProjectCases({readState:()=>s,options:opts,run:async(_,req)=>{const v=await runReviewedSourceBendCases(req);edit(v.run.results.cases.OPE1.frame.results.elementResults['S3::arc:1']);return v;}});assert.equal(bad.status,'NOT_QUALIFIED');assert.equal(bad.result,null);}
+ for(const extra of [{allowableReference:true},{localSolidReview:{}},{taperClearanceMm:5},{ope2Group:{}}])assert.equal(preparePtsNativeProjectCases(s,{...opts,...extra}).status,'NOT_QUALIFIED');
+});
