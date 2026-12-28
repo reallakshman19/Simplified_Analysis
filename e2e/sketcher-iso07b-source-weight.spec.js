@@ -347,6 +347,10 @@ test('original explicit standalone valve named case insulation weight changes in
  await panel.getByText('Optional annular root / supplied signed hotspot reference screen',{exact:true}).click();await panel.getByLabel('Reviewed rigid root JSON').fill(JSON.stringify(review));
  await panel.getByLabel('Confirm reviewed original rigid body case snapshots only').check();await panel.getByRole('button',{name:'Review original project cases'}).click();await expect(panel.getByTestId('native-project-preview')).toContainText('READY');
  await panel.getByRole('button',{name:'Run native project comparison'}).click();const rr=panel.getByTestId('native-rigid-root-OPE2');await expect(rr).toContainText('25.920340 MPa',{timeout:30000});await rr.locator('summary').click();await expect(rr).toContainText('186.010440 MPa');await expect(rr).toContainText('EXCEEDS_REFERENCE');await expect(page.getByTestId('3d-calc-model-disposition')).toHaveAttribute('data-model-state','HOLD');
+ const local=JSON.parse(fs.readFileSync('tests/fixtures/uxml/pts-rigid-named-cases/local-solid-oracle.json','utf8')).reference.offset.review;
+ await panel.getByLabel('Reviewed rigid root JSON').fill(JSON.stringify(local));await panel.getByLabel('Confirm reviewed original rigid body case snapshots only').check();await panel.getByRole('button',{name:'Review original project cases'}).click();await expect(panel.getByTestId('native-project-preview')).toContainText('READY');await panel.getByRole('button',{name:'Run native project comparison'}).click();
+ const solid=panel.getByTestId('native-rigid-local-solid-OPE1');await expect(solid).toContainText('23.501238 MPa',{timeout:30000});await expect(solid).toContainText('HOLD: mesh change exceeds 5%');await solid.locator('summary').click();await expect(solid).toContainText('harmonic recovery HOLD');await expect(page.getByTestId('3d-calc-model-disposition')).toHaveAttribute('data-model-state','HOLD');
+
 
 });
 

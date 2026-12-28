@@ -1,10 +1,12 @@
+import {validateProfile} from './ptsNativeLocalSolidReview.js';
 // Independent annular connection screen; no body or piping-code qualification.
 const finite=Number.isFinite,positive=x=>finite(x)&&x>0,record=x=>x&&typeof x==='object'&&!Array.isArray(x),only=(x,k)=>record(x)&&Object.keys(x).every(y=>k.includes(y)),exact=(x,k)=>only(x,k)&&Object.keys(x).length===k.length,txt=x=>typeof x==='string'&&x.trim().length>0&&x.length<=1000,vec=x=>Array.isArray(x)&&x.length===3&&x.every(finite),need=(q,m)=>{if(!q)throw Error(m);};
 export const tensorKeys=['xx','yy','zz','xy','yz','zx'],loadKeys=['Fx','Fy','Fz','Mx','My','Mz','internalMPa','externalMPa'];
 export function validateRigidRootReview(r){
- need(only(r,['sourceSha256','caseId','memberId','section','hotspots'])&&/^[a-f0-9]{64}$/.test(r.sourceSha256)&&['SUS','OPE1','OPE2','SUS2','HYD'].includes(r.caseId)&&txt(r.memberId),'Exact source digest, physical case and standalone body required');
+ need(only(r,['sourceSha256','caseId','memberId','section','hotspots','profile'])&&/^[a-f0-9]{64}$/.test(r.sourceSha256)&&['SUS','OPE1','OPE2','SUS2','HYD'].includes(r.caseId)&&txt(r.memberId),'Exact source digest, physical case and standalone body required');
  const s=r.section;need(only(s,['odMm','effectiveWallMm','normalFactor','torsionFactor','source','allowableMPa'])&&positive(s.odMm)&&positive(s.effectiveWallMm)&&s.odMm>2*s.effectiveWallMm&&finite(s.normalFactor)&&s.normalFactor>=1&&finite(s.torsionFactor)&&s.torsionFactor>=1&&txt(s.source)&&(s.allowableMPa===undefined||positive(s.allowableMPa)),'Explicit reviewed annulus, factors >= 1 and provenance required');
  const hs=r.hotspots??[];need(Array.isArray(hs)&&hs.length<=32&&new Set(hs.map(h=>h?.name)).size===hs.length&&hs.every(h=>exact(h,['name','source','allowableMPa','coefficients'])&&txt(h.name)&&txt(h.source)&&positive(h.allowableMPa)&&exact(h.coefficients,tensorKeys)&&tensorKeys.every(t=>exact(h.coefficients[t],loadKeys)&&loadKeys.every(k=>finite(h.coefficients[t][k])))),'Each named hotspot requires provenance, positive reference limit and every signed global coefficient including zero');
+ if(r.profile!==undefined){validateProfile(r.profile);const a=r.profile.solidStations[0];need(Math.abs(a.odMm-s.odMm)<=1e-6&&Math.abs(a.effectiveWallMm-s.effectiveWallMm)<=1e-6,'Rigid rotational profile root must match reviewed annulus');}
  return r;
 }
 const dot=(a,b)=>a.reduce((v,x,i)=>v+x*b[i],0),vm=(x,y,z,a,b=0,c=0)=>Math.sqrt(((x-y)**2+(y-z)**2+(z-x)**2)/2+3*(a*a+b*b+c*c));

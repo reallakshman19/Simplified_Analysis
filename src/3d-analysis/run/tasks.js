@@ -7,6 +7,7 @@
 export const TASKS = Object.freeze({
   'native-pts-local-solid-screen':async()=>{const {runReviewedNativeLocalSolidWorker}=await import('./ptsNativeLocalSolidReview.js');return runReviewedNativeLocalSolidWorker;},
   'native-pts-project-cases':async()=>{const {runNativeGuideWorker}=await import('./ptsNativeGuideCases.js');return runNativeGuideWorker;},
+  'native-pts-rigid-local-solid-screen':async()=>{const {runReviewedRigidLocalSolidWorker}=await import('./ptsNativeRigidLocalSolid.js');return runReviewedRigidLocalSolidWorker;},
   'native-explicit-rigid-named-cases':async()=>{const {runNativeRigidNamedCaseWorker}=await import('./ptsNativeRigidNamedCases.js');return runNativeRigidNamedCaseWorker;},
   'native-explicit-rigid-mass':async()=>{const {runNativeRigidMassWorker}=await import('./ptsNativeRigidMass.js');return runNativeRigidMassWorker;},
   'native-source-guide-cases':async()=>{const {runNativeGuideWorker}=await import('./ptsNativeGuideCases.js');return runNativeGuideWorker;},

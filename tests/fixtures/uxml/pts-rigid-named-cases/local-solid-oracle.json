@@ -1,0 +1,395 @@
+{
+  "pin": "622edddc88d560f0228f4f19c3757c55ec352f67",
+  "reference": {
+    "offset": {
+      "review": {
+        "sourceSha256": "1655c12f9cf2d226b7cf3abdd5d10a7c8ed54fccd7055d94ad80cdf14801fe98",
+        "caseId": "OPE1",
+        "memberId": "S2",
+        "section": {
+          "odMm": 168.3,
+          "effectiveWallMm": 7.11,
+          "normalFactor": 1,
+          "torsionFactor": 1,
+          "source": "Explicit synthetic connection reference annulus",
+          "allowableMPa": 120
+        },
+        "profile": {
+          "enabled": true,
+          "poisson": 0.3,
+          "layers": 8,
+          "divisions": 24,
+          "source": "Synthetic reviewed rotational profile; explicit radial annulus, not vendor contour.",
+          "solidStations": [
+            {
+              "fraction": 0,
+              "odMm": 168.3,
+              "effectiveWallMm": 7.11
+            },
+            {
+              "fraction": 0.5,
+              "odMm": 220,
+              "effectiveWallMm": 12
+            },
+            {
+              "fraction": 1,
+              "odMm": 168.3,
+              "effectiveWallMm": 7.11
+            }
+          ]
+        }
+      },
+      "pressure": {
+        "internalMPa": 1.5,
+        "externalMPa": 0,
+        "axialBasis": "CLOSED_END_EXTENSION"
+      },
+      "expected": {
+        "solid": {
+          "basis": "AXISYMMETRIC_Q4_WITH_SECTION_ENVELOPE",
+          "status": "PARTIAL",
+          "source": "Synthetic reviewed rotational profile; explicit radial annulus, not vendor contour.",
+          "internalMPa": 1.5,
+          "externalMPa": 0,
+          "nearLimit": false,
+          "coarse": {
+            "positionMm": 3.5220810900864508,
+            "radiusMm": 77.78929360049527,
+            "stressMPa": 21.72915445548196,
+            "axialMPa": 5.272774152475755,
+            "radialMPa": -0.9454007812807701,
+            "hoopMPa": 23.004601672313104,
+            "rzMPa": 1.1656737942537314,
+            "bendingMPa": 3.7849169087141132,
+            "torsionMPa": -0.05438551076653077,
+            "shearBoundMPa": 0.5470341990307893,
+            "elements": 96
+          },
+          "fine": {
+            "positionMm": 1.7610405450432254,
+            "radiusMm": 77.41350941174852,
+            "stressMPa": 23.5012383620371,
+            "axialMPa": 5.615858915235476,
+            "radialMPa": -1.1271344027447832,
+            "hoopMPa": 24.82232050885073,
+            "rzMPa": 1.1245277499937052,
+            "bendingMPa": 3.8299390856855395,
+            "torsionMPa": -0.054867000397354,
+            "shearBoundMPa": 0.551735651169685,
+            "elements": 384
+          },
+          "peak": {
+            "positionMm": 1.7610405450432254,
+            "radiusMm": 77.41350941174852,
+            "stressMPa": 23.5012383620371,
+            "axialMPa": 5.615858915235476,
+            "radialMPa": -1.1271344027447832,
+            "hoopMPa": 24.82232050885073,
+            "rzMPa": 1.1245277499937052,
+            "bendingMPa": 3.8299390856855395,
+            "torsionMPa": -0.054867000397354,
+            "shearBoundMPa": 0.551735651169685,
+            "elements": 384
+          },
+          "stressMPa": 23.5012383620371,
+          "meshChangePct": 7.540385231008455,
+          "withinFivePct": false,
+          "warnings": [
+            "Rotational profile only. Bending and shear use section envelopes. Verify geometry and end conditions.",
+            "Mesh peak change exceeds 5%. Refine the profile and mesh."
+          ]
+        },
+        "stressMPa": 23.5012383620371,
+        "ratio": 0.19584365301697584,
+        "mass": {
+          "centerMm": [
+            1140,
+            35,
+            10
+          ],
+          "force": [
+            0,
+            0,
+            -481.0604418902007
+          ],
+          "totalKg": 49.05451320177642
+        },
+        "wrench": {
+          "forceAtRootN": [
+            3.637978807091713e-12,
+            0,
+            -1003.127991855838
+          ],
+          "momentAtRootNmm": [
+            -16837.115466157025,
+            589416.0118302621,
+            0
+          ]
+        }
+      }
+    },
+    "centered": {
+      "review": {
+        "sourceSha256": "d2f883dba563b694f6a565afcdc36c1f70006ce4a92b63aaa585f2d1bc01a706",
+        "caseId": "OPE2",
+        "memberId": "S2",
+        "section": {
+          "odMm": 168.3,
+          "effectiveWallMm": 7.11,
+          "normalFactor": 1,
+          "torsionFactor": 1,
+          "source": "Explicit synthetic connection reference annulus",
+          "allowableMPa": 120
+        },
+        "profile": {
+          "enabled": true,
+          "poisson": 0.3,
+          "layers": 8,
+          "divisions": 24,
+          "source": "Synthetic reviewed rotational profile; explicit radial annulus, not vendor contour.",
+          "solidStations": [
+            {
+              "fraction": 0,
+              "odMm": 168.3,
+              "effectiveWallMm": 7.11
+            },
+            {
+              "fraction": 0.5,
+              "odMm": 220,
+              "effectiveWallMm": 12
+            },
+            {
+              "fraction": 1,
+              "odMm": 168.3,
+              "effectiveWallMm": 7.11
+            }
+          ]
+        }
+      },
+      "pressure": {
+        "internalMPa": 2.4,
+        "externalMPa": 0,
+        "axialBasis": "CLOSED_END_EXTENSION"
+      },
+      "expected": {
+        "solid": {
+          "basis": "HARMONIC_Q4_AND_SECTION_ENVELOPE",
+          "status": "PARTIAL",
+          "source": "Synthetic reviewed rotational profile; explicit radial annulus, not vendor contour.",
+          "internalMPa": 2.4,
+          "externalMPa": 0,
+          "initial": {
+            "square": 1249.5350945654457,
+            "stressMPa": 35.34876369217805,
+            "positionMm": 3.5220810900864508,
+            "radiusMm": 77.78929360049527,
+            "angleDeg": 82.5,
+            "axialMPa": 17.408713172666967,
+            "radialMPa": -1.4418818694856022,
+            "hoopMPa": 39.10484820133981,
+            "rzMPa": 2.1933727411526993,
+            "axialTangentialMPa": 0.12823849306249524,
+            "radialTangentialMPa": 0.016765602053799004,
+            "basis": "UNIFORM_FACE_SHEAR",
+            "sectionEnvelopeMPa": 33.919867247526376,
+            "uniform": {
+              "square": 1249.5350945654457,
+              "stressMPa": 35.34876369217805,
+              "positionMm": 3.5220810900864508,
+              "radiusMm": 77.78929360049527,
+              "angleDeg": 82.5,
+              "axialMPa": 17.408713172666967,
+              "radialMPa": -1.4418818694856022,
+              "hoopMPa": 39.10484820133981,
+              "rzMPa": 2.1933727411526993,
+              "axialTangentialMPa": 0.12823849306249524,
+              "radialTangentialMPa": 0.016765602053799004,
+              "basis": "UNIFORM_FACE_SHEAR"
+            },
+            "tangential": {
+              "square": 1231.7688754833764,
+              "stressMPa": 35.0965650097467,
+              "positionMm": 3.5220810900864508,
+              "radiusMm": 77.78929360049527,
+              "angleDeg": 112.5,
+              "axialMPa": 17.645722925481834,
+              "radialMPa": -1.444813507370696,
+              "hoopMPa": 38.81334309788577,
+              "rzMPa": 2.2130232395171743,
+              "axialTangentialMPa": 0.3889560287433751,
+              "radialTangentialMPa": 0.03937162796701363,
+              "basis": "TANGENTIAL_SHEAR_FLOW"
+            },
+            "elements": 96
+          },
+          "nearLimit": false,
+          "coarse": {
+            "square": 1495.7616470787036,
+            "stressMPa": 38.67507785484993,
+            "positionMm": 1.7610405450432254,
+            "radiusMm": 77.41350941174852,
+            "angleDeg": 82.5,
+            "axialMPa": 18.22166004374021,
+            "radialMPa": -1.7376711029396479,
+            "hoopMPa": 42.64397498504504,
+            "rzMPa": 2.114595052877864,
+            "axialTangentialMPa": 0.1513454654918,
+            "radialTangentialMPa": 0.01784954570904073,
+            "basis": "UNIFORM_FACE_SHEAR",
+            "sectionEnvelopeMPa": 36.74510736227199,
+            "uniform": {
+              "square": 1495.7616470787036,
+              "stressMPa": 38.67507785484993,
+              "positionMm": 1.7610405450432254,
+              "radiusMm": 77.41350941174852,
+              "angleDeg": 82.5,
+              "axialMPa": 18.22166004374021,
+              "radialMPa": -1.7376711029396479,
+              "hoopMPa": 42.64397498504504,
+              "rzMPa": 2.114595052877864,
+              "axialTangentialMPa": 0.1513454654918,
+              "radialTangentialMPa": 0.01784954570904073,
+              "basis": "UNIFORM_FACE_SHEAR"
+            },
+            "tangential": {
+              "square": 1469.3622794521543,
+              "stressMPa": 38.33226160106072,
+              "positionMm": 1.7610405450432254,
+              "radiusMm": 77.41350941174852,
+              "angleDeg": 112.5,
+              "axialMPa": 18.43380113082412,
+              "radialMPa": -1.7393535395398068,
+              "hoopMPa": 42.25848477159416,
+              "rzMPa": 2.1365079442634705,
+              "axialTangentialMPa": 0.39704863788509476,
+              "radialTangentialMPa": 0.03911524412004309,
+              "basis": "TANGENTIAL_SHEAR_FLOW"
+            },
+            "elements": 384
+          },
+          "fine": {
+            "square": 1636.577452011002,
+            "stressMPa": 40.45463449360285,
+            "positionMm": 0.8805202725216127,
+            "radiusMm": 77.22647035874948,
+            "angleDeg": 82.5,
+            "axialMPa": 17.682429797651984,
+            "radialMPa": -2.0075881255261496,
+            "hoopMPa": 44.36136035931141,
+            "rzMPa": 1.9769355644125806,
+            "axialTangentialMPa": 0.16417336074411018,
+            "radialTangentialMPa": 0.018330276681647894,
+            "basis": "UNIFORM_FACE_SHEAR",
+            "sectionEnvelopeMPa": 38.32354842164402,
+            "uniform": {
+              "square": 1636.577452011002,
+              "stressMPa": 40.45463449360285,
+              "positionMm": 0.8805202725216127,
+              "radiusMm": 77.22647035874948,
+              "angleDeg": 82.5,
+              "axialMPa": 17.682429797651984,
+              "radialMPa": -2.0075881255261496,
+              "hoopMPa": 44.36136035931141,
+              "rzMPa": 1.9769355644125806,
+              "axialTangentialMPa": 0.16417336074411018,
+              "radialTangentialMPa": 0.018330276681647894,
+              "basis": "UNIFORM_FACE_SHEAR"
+            },
+            "tangential": {
+              "square": 1604.3376012489223,
+              "stressMPa": 40.05418331771255,
+              "positionMm": 0.8805202725216127,
+              "radiusMm": 77.22647035874948,
+              "angleDeg": 112.5,
+              "axialMPa": 17.90398448468885,
+              "radialMPa": -2.005549963520712,
+              "hoopMPa": 43.92894416910175,
+              "rzMPa": 2.00261558843312,
+              "axialTangentialMPa": 0.39526403228211704,
+              "radialTangentialMPa": 0.039041978794670855,
+              "basis": "TANGENTIAL_SHEAR_FLOW"
+            },
+            "elements": 1536
+          },
+          "peak": {
+            "square": 1636.577452011002,
+            "stressMPa": 40.45463449360285,
+            "positionMm": 0.8805202725216127,
+            "radiusMm": 77.22647035874948,
+            "angleDeg": 82.5,
+            "axialMPa": 17.682429797651984,
+            "radialMPa": -2.0075881255261496,
+            "hoopMPa": 44.36136035931141,
+            "rzMPa": 1.9769355644125806,
+            "axialTangentialMPa": 0.16417336074411018,
+            "radialTangentialMPa": 0.018330276681647894,
+            "basis": "UNIFORM_FACE_SHEAR",
+            "sectionEnvelopeMPa": 38.32354842164402,
+            "uniform": {
+              "square": 1636.577452011002,
+              "stressMPa": 40.45463449360285,
+              "positionMm": 0.8805202725216127,
+              "radiusMm": 77.22647035874948,
+              "angleDeg": 82.5,
+              "axialMPa": 17.682429797651984,
+              "radialMPa": -2.0075881255261496,
+              "hoopMPa": 44.36136035931141,
+              "rzMPa": 1.9769355644125806,
+              "axialTangentialMPa": 0.16417336074411018,
+              "radialTangentialMPa": 0.018330276681647894,
+              "basis": "UNIFORM_FACE_SHEAR"
+            },
+            "tangential": {
+              "square": 1604.3376012489223,
+              "stressMPa": 40.05418331771255,
+              "positionMm": 0.8805202725216127,
+              "radiusMm": 77.22647035874948,
+              "angleDeg": 112.5,
+              "axialMPa": 17.90398448468885,
+              "radialMPa": -2.005549963520712,
+              "hoopMPa": 43.92894416910175,
+              "rzMPa": 2.00261558843312,
+              "axialTangentialMPa": 0.39526403228211704,
+              "radialTangentialMPa": 0.039041978794670855,
+              "basis": "TANGENTIAL_SHEAR_FLOW"
+            },
+            "elements": 1536
+          },
+          "stressMPa": 40.45463449360285,
+          "meshChangePct": 4.398894369035335,
+          "withinFivePct": true,
+          "warnings": [
+            "Rotational profile. Envelope includes two end shear distributions. Verify load transfer."
+          ]
+        },
+        "stressMPa": 40.45463449360285,
+        "ratio": 0.3371219541133571,
+        "mass": {
+          "centerMm": [
+            1200,
+            0,
+            0
+          ],
+          "force": [
+            0,
+            0,
+            -503.40849407447746
+          ],
+          "totalKg": 51.333380315854804
+        },
+        "wrench": {
+          "forceAtRootN": [
+            0,
+            250.00000000000182,
+            -563.1160016053649
+          ],
+          "momentAtRootNmm": [
+            10000,
+            -139610.79365421715,
+            400000.0000000007
+          ]
+        }
+      }
+    }
+  }
+}
