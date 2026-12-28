@@ -256,3 +256,23 @@ test('WT01 separate all-dry catalogue mock preserves 28 kg and 16 kg tee owners 
  const sus=panel.getByTestId('native-project-case-SUS');await expect(sus).toContainText('1647.833837');await expect(sus.getByRole('row').filter({hasText:'T1'})).toContainText('28.000000');await expect(sus.getByRole('row').filter({hasText:'T2'})).toContainText('16.000000');
  await expect(sus).toContainText('UNKNOWN');await expect(page.getByTestId('3d-calc-model-disposition')).toHaveAttribute('data-model-state','HOLD');expect(await page.evaluate(()=>window.useAppStore.getState().activeReportContext??null)).toBeNull();
 });
+
+test('separate synthetic explicit-mass WT01 native comparison: all owner mass rows known, distinct fluid cases, ordinary Calc HOLD',async({page})=>{
+ test.setTimeout(120000);await page.setViewportSize({width:1440,height:900});await enableE2EMode(page);await openApp(page);await openSketcher(page);
+ const commands=page.getByRole('button',{name:'Commands',exact:true});if(await commands.getAttribute('aria-pressed')!=='true')await commands.click();
+ await page.getByTestId('sketcher-source-import').setInputFiles('tests/fixtures/uxml/pts-wt01-provisional/explicit-mass-mock-project.uxml');
+ await expect(page.getByTestId('sketcher-view-hud')).toContainText('40 nodes / 39 segments',{timeout:60000});await page.getByTestId('sketcher-push-to-3d-simplified').click();
+ await page.getByRole('button',{name:'Native project comparison',exact:true}).click();const panel=page.getByTestId('native-pts-project-cases');
+ await panel.getByLabel('Use frozen support-reviewed WT01 provisional project (not WT02)').check();
+ await panel.getByLabel('Use explicit eight-row source catalogue snapshot (three dry owners and duplicated OLET owner still need review)').check();
+ await panel.getByLabel('Use separately frozen reviewed owner project (RF valve and massless numerical OLET radial offset)').check();
+ await panel.getByLabel('Use dimension-matched approximate tee dry weights 28 kg and 16 kg (separate mock)').check();
+ await panel.getByLabel('Use separately frozen synthetic WT01 explicit fluid volume / insulation envelope mock (not actual vendor data)').check();
+ await panel.getByLabel('Confirm synthetic WT01 mass-complete comparison only').check();
+ await panel.getByRole('button',{name:'Review original project cases'}).click();await expect(panel.getByTestId('native-project-preview')).toContainText('all 35 mass owners complete in synthetic data');
+ await panel.getByRole('button',{name:'Run native project comparison'}).click();await expect(panel.getByTestId('native-project-result')).toContainText('MASS_COMPLETE_FRAME_PARTIAL',{timeout:30000});
+ const sus=panel.getByTestId('native-project-case-SUS'),hyd=panel.getByTestId('native-project-case-HYD');
+ await expect(sus).toContainText('1563.910680');await expect(hyd).toContainText('1675.601152');await expect(sus.getByRole('row')).toHaveCount(36);
+ await expect(sus.getByRole('table')).not.toContainText('UNKNOWN');await expect(hyd.getByRole('table')).not.toContainText('UNKNOWN');
+ await expect(page.getByTestId('3d-calc-model-disposition')).toHaveAttribute('data-model-state','HOLD');expect(await page.evaluate(()=>window.useAppStore.getState().activeReportContext??null)).toBeNull();
+});
