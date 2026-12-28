@@ -1,0 +1,529 @@
+{
+  "pin": "622edddc88d560f0228f4f19c3757c55ec352f67",
+  "sourceSha256": "15fd9ae317f9940ac828c5889d60cdb187af2d27c7496fbb895529da7966a8b1",
+  "allowables": {
+    "SUS": {
+      "value": 80,
+      "sc": {
+        "value": 100,
+        "unit": "MPa",
+        "temperatureF": 70,
+        "materialId": "FIXTURE-A",
+        "specification": "Fixture",
+        "specificationEdition": "test",
+        "grade": "A",
+        "productForm": "Pipe",
+        "condition": "Fixture exact condition",
+        "registryRevision": "test-1",
+        "source": {
+          "id": "T",
+          "title": "Fixture source",
+          "edition": "test",
+          "reference": "fixture",
+          "accessBasis": "USER_AUTHORIZED",
+          "locator": "fixture points"
+        },
+        "basis": "MAPPED",
+        "codeEdition": "test"
+      },
+      "sh": {
+        "value": 80,
+        "basis": "USER_ENTERED",
+        "source": "Fixture hot basis"
+      },
+      "equation": null,
+      "provisional": false,
+      "warnings": []
+    },
+    "OPE1": {
+      "value": 80,
+      "sc": {
+        "value": 100,
+        "unit": "MPa",
+        "temperatureF": 70,
+        "materialId": "FIXTURE-A",
+        "specification": "Fixture",
+        "specificationEdition": "test",
+        "grade": "A",
+        "productForm": "Pipe",
+        "condition": "Fixture exact condition",
+        "registryRevision": "test-1",
+        "source": {
+          "id": "T",
+          "title": "Fixture source",
+          "edition": "test",
+          "reference": "fixture",
+          "accessBasis": "USER_AUTHORIZED",
+          "locator": "fixture points"
+        },
+        "basis": "MAPPED",
+        "codeEdition": "test"
+      },
+      "sh": {
+        "value": 80,
+        "basis": "USER_ENTERED",
+        "source": "Fixture hot basis"
+      },
+      "equation": null,
+      "provisional": false,
+      "warnings": []
+    },
+    "OPE2": {
+      "value": 100,
+      "sc": {
+        "value": 100,
+        "unit": "MPa",
+        "temperatureF": 70,
+        "materialId": "FIXTURE-A",
+        "specification": "Fixture",
+        "specificationEdition": "test",
+        "grade": "A",
+        "productForm": "Pipe",
+        "condition": "Fixture exact condition",
+        "registryRevision": "test-1",
+        "source": {
+          "id": "T",
+          "title": "Fixture source",
+          "edition": "test",
+          "reference": "fixture",
+          "accessBasis": "USER_AUTHORIZED",
+          "locator": "fixture points"
+        },
+        "basis": "MAPPED",
+        "codeEdition": "test"
+      },
+      "sh": {
+        "value": 100,
+        "basis": "SC_FALLBACK"
+      },
+      "equation": null,
+      "provisional": true,
+      "warnings": [
+        "Sh assumed equal to Sc. Enter the hot allowable."
+      ]
+    },
+    "SUS2": {
+      "value": 100,
+      "sc": {
+        "value": 100,
+        "unit": "MPa",
+        "temperatureF": 70,
+        "materialId": "FIXTURE-A",
+        "specification": "Fixture",
+        "specificationEdition": "test",
+        "grade": "A",
+        "productForm": "Pipe",
+        "condition": "Fixture exact condition",
+        "registryRevision": "test-1",
+        "source": {
+          "id": "T",
+          "title": "Fixture source",
+          "edition": "test",
+          "reference": "fixture",
+          "accessBasis": "USER_AUTHORIZED",
+          "locator": "fixture points"
+        },
+        "basis": "MAPPED",
+        "codeEdition": "test"
+      },
+      "sh": {
+        "value": 100,
+        "basis": "SC_FALLBACK"
+      },
+      "equation": null,
+      "provisional": true,
+      "warnings": [
+        "Sh assumed equal to Sc. Enter the hot allowable."
+      ]
+    },
+    "EXP": {
+      "value": 225,
+      "sc": {
+        "value": 100,
+        "unit": "MPa",
+        "temperatureF": 70,
+        "materialId": "FIXTURE-A",
+        "specification": "Fixture",
+        "specificationEdition": "test",
+        "grade": "A",
+        "productForm": "Pipe",
+        "condition": "Fixture exact condition",
+        "registryRevision": "test-1",
+        "source": {
+          "id": "T",
+          "title": "Fixture source",
+          "edition": "test",
+          "reference": "fixture",
+          "accessBasis": "USER_AUTHORIZED",
+          "locator": "fixture points"
+        },
+        "basis": "MAPPED",
+        "codeEdition": "test"
+      },
+      "sh": {
+        "value": 80,
+        "basis": "USER_ENTERED",
+        "source": "Fixture hot basis"
+      },
+      "equation": "1.25 × (Sc + Sh)",
+      "provisional": false,
+      "warnings": []
+    },
+    "EXP2": {
+      "value": 250,
+      "sc": {
+        "value": 100,
+        "unit": "MPa",
+        "temperatureF": 70,
+        "materialId": "FIXTURE-A",
+        "specification": "Fixture",
+        "specificationEdition": "test",
+        "grade": "A",
+        "productForm": "Pipe",
+        "condition": "Fixture exact condition",
+        "registryRevision": "test-1",
+        "source": {
+          "id": "T",
+          "title": "Fixture source",
+          "edition": "test",
+          "reference": "fixture",
+          "accessBasis": "USER_AUTHORIZED",
+          "locator": "fixture points"
+        },
+        "basis": "MAPPED",
+        "codeEdition": "test"
+      },
+      "sh": {
+        "value": 100,
+        "basis": "SC_FALLBACK"
+      },
+      "equation": "1.25 × (Sc + Sh)",
+      "provisional": true,
+      "warnings": [
+        "Sh assumed equal to Sc. Enter the hot allowable."
+      ]
+    },
+    "EXP12": {
+      "value": 250,
+      "sc": {
+        "value": 100,
+        "unit": "MPa",
+        "temperatureF": 70,
+        "materialId": "FIXTURE-A",
+        "specification": "Fixture",
+        "specificationEdition": "test",
+        "grade": "A",
+        "productForm": "Pipe",
+        "condition": "Fixture exact condition",
+        "registryRevision": "test-1",
+        "source": {
+          "id": "T",
+          "title": "Fixture source",
+          "edition": "test",
+          "reference": "fixture",
+          "accessBasis": "USER_AUTHORIZED",
+          "locator": "fixture points"
+        },
+        "basis": "MAPPED",
+        "codeEdition": "test"
+      },
+      "sh": {
+        "value": 100,
+        "basis": "SC_FALLBACK"
+      },
+      "equation": "1.25 × (Sc + Sh)",
+      "provisional": true,
+      "warnings": [
+        "Sh assumed equal to Sc. Enter the hot allowable."
+      ]
+    },
+    "HYD": {
+      "value": 80,
+      "sc": {
+        "value": 100,
+        "unit": "MPa",
+        "temperatureF": 70,
+        "materialId": "FIXTURE-A",
+        "specification": "Fixture",
+        "specificationEdition": "test",
+        "grade": "A",
+        "productForm": "Pipe",
+        "condition": "Fixture exact condition",
+        "registryRevision": "test-1",
+        "source": {
+          "id": "T",
+          "title": "Fixture source",
+          "edition": "test",
+          "reference": "fixture",
+          "accessBasis": "USER_AUTHORIZED",
+          "locator": "fixture points"
+        },
+        "basis": "MAPPED",
+        "codeEdition": "test"
+      },
+      "sh": {
+        "value": 80,
+        "basis": "USER_ENTERED",
+        "source": "Fixture hot basis"
+      },
+      "equation": null,
+      "provisional": false,
+      "warnings": []
+    }
+  },
+  "cases": {
+    "SUS": {
+      "mass": 57.78519863306922,
+      "nodes": {
+        "N1": {
+          "reaction": [
+            0,
+            0,
+            566.6792181749885,
+            0,
+            -566679.218174988,
+            0
+          ],
+          "displacement": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        "N2": {
+          "reaction": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "displacement": [
+            0,
+            0,
+            -0.6280326056812193,
+            0,
+            0.0004186884037874794,
+            0
+          ]
+        }
+      },
+      "stress": 7.664334327411164
+    },
+    "OPE1": {
+      "mass": 57.78519863306922,
+      "nodes": {
+        "N1": {
+          "reaction": [
+            0,
+            0,
+            566.6792181749885,
+            0,
+            -566679.218174988,
+            0
+          ],
+          "displacement": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        "N2": {
+          "reaction": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "displacement": [
+            0,
+            0,
+            -0.6280326056812193,
+            0,
+            0.0004186884037874794,
+            0
+          ]
+        }
+      },
+      "stress": 7.664334327411164
+    },
+    "OPE2": {
+      "mass": 56.08622532600786,
+      "nodes": {
+        "N1": {
+          "reaction": [
+            0,
+            0,
+            550.017981593295,
+            0,
+            -550017.9815932951,
+            0
+          ],
+          "displacement": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        "N2": {
+          "reaction": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "displacement": [
+            1.3966666666666667,
+            0,
+            -0.6220572930247684,
+            0,
+            0.00041470486201651227,
+            0
+          ]
+        }
+      },
+      "stress": 7.438991164340103
+    },
+    "SUS2": {
+      "mass": 56.08622532600786,
+      "nodes": {
+        "N1": {
+          "reaction": [
+            0,
+            0,
+            550.017981593295,
+            0,
+            -550017.9815932951,
+            0
+          ],
+          "displacement": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        "N2": {
+          "reaction": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "displacement": [
+            0,
+            0,
+            -0.6220572930247684,
+            0,
+            0.00041470486201651227,
+            0
+          ]
+        }
+      },
+      "stress": 7.438991164340103
+    },
+    "HYD": {
+      "mass": 61.183145247191945,
+      "nodes": {
+        "N1": {
+          "reaction": [
+            0,
+            0,
+            600.0016913383748,
+            0,
+            -600001.6913383745,
+            0
+          ],
+          "displacement": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        "N2": {
+          "reaction": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "displacement": [
+            0.02373983310063598,
+            0,
+            -0.6649628458900314,
+            0,
+            0.0004433085639266875,
+            0
+          ]
+        }
+      },
+      "stress": 8.115020653553294
+    }
+  },
+  "ranges": {
+    "EXP": {
+      "from": "SUS",
+      "to": "OPE1",
+      "stress": 0
+    },
+    "EXP2": {
+      "from": "SUS2",
+      "to": "OPE2",
+      "stress": 0
+    },
+    "EXP12": {
+      "from": "OPE1",
+      "to": "OPE2",
+      "stress": 0.22534316307106125
+    }
+  },
+  "legacy": {
+    "value": 271.25,
+    "sc": {
+      "value": 137,
+      "basis": "PROJECT_DEFAULT",
+      "temperatureF": 70,
+      "warning": "Sc uses the 137 MPa project screening default. Confirm the material allowable.",
+      "source": "137"
+    },
+    "sh": {
+      "value": 80,
+      "basis": "USER_ENTERED",
+      "source": "Fixture hot basis"
+    },
+    "equation": "1.25 × (Sc + Sh)",
+    "warnings": [
+      "Sc uses the 137 MPa project screening default. Confirm the material allowable."
+    ],
+    "provisional": true
+  },
+  "missing": {
+    "value": null,
+    "basis": "UNASSESSED",
+    "temperatureF": 70,
+    "warning": "Sc unavailable. Set installation temperature and match a sourced material, or enter Sc with a reference."
+  }
+}
