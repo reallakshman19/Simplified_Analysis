@@ -9,6 +9,9 @@ on:
       - 'scripts/vendor-*.mjs'
       - 'tests/sa-rust-*.test.js'
       - 'tests/sa-cyclic-bilinear-frame.test.js'
+      - 'tests/sa-native-cyclic.test.js'
+      - 'tests/fixtures/native-cyclic-analytical.mjs'
+      - 'src/core/ptsIso3d/native-cyclic/**'
       - 'tests/sa-signed-benchmark.test.js'
       - 'tests/signedBenchmarkFalsifiers.js'
       - '.github/workflows/rust-v13-candidate.yml'
@@ -23,7 +26,7 @@ jobs:
           node-version: '22'
           cache: npm
       - run: npm ci
-      - run: node --test tests/sa-rust-cold-reference.test.js tests/sa-rust-event-schedule.test.js tests/sa-cyclic-bilinear-frame.test.js tests/sa-signed-benchmark.test.js scripts/vendor-check.mjs
+      - run: node --test tests/sa-rust-cold-reference.test.js tests/sa-rust-event-schedule.test.js tests/sa-cyclic-bilinear-frame.test.js tests/sa-native-cyclic.test.js tests/sa-signed-benchmark.test.js scripts/vendor-check.mjs
       - run: npm run check:workflows
       - run: npm exec vite build
       - run: npx playwright install --with-deps chromium

@@ -2,6 +2,8 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import {readFileSync} from 'node:fs';
 import {eventBenchmark,eventCases,eventOracle} from './fixtures/iso3d-event-analytical.mjs';
+import {coupledEventCases} from './fixtures/iso3d-coupled-event.mjs';
+import {checkCoupledEvent} from './fixtures/iso3d-coupled-event-checks.mjs';
 import {prepareReference,runColdReference} from '../src/3d-analysis/rust/runColdReference.js';
 import {digestText,coldInputText} from '../src/3d-analysis/rust/adapter.js';
 import {canonicalPriorEvidenceJson} from '../src/vendors/cfdei-rust-v13/pipeStressPriorEvidence.js';
@@ -64,4 +66,56 @@ test('explicit prior schedule remains immutable and reviewed event policy tamper
  assert.deepEqual(p.spec,before);assert.equal(r.scheduleReceipt.status,'NOT_APPLIED');assert.deepEqual(r.spec.referenceCase.loadFractions,[.2,1]);
  i.scheduleMode='EVENT_ALIGNED';i.scheduleOptions=eventScheduleOptions({fractionTolerance:1e-7});i.acceptedScheduleSha256=await hash({mode:i.scheduleMode,...i.scheduleOptions});i.scheduleOptions.fractionTolerance=1e-6;
  await assert.rejects(runColdReference(i,{wasmBytes}),/policy changed or was not explicitly accepted/);
+});
+
+function coupledModel(c){
+ const input=model({...c,gapM:0,mu:0}),nodes=input.snapshot.nodes;
+ nodes['N'+eventBenchmark.N]={pos:nodes['N'+eventBenchmark.N].pos,type:'free'};
+ for(const r of c.contacts)Object.assign(nodes['N'+r.node],{type:'rest',supportType:'rest',gap_mm:r.gapM*1000,frictionFactor:r.mu});
+ if(c.hanger)Object.assign(nodes['N'+c.hanger.node],{type:'spring',supportType:'spring',spring_N_per_mm:0,spring_preload_N:c.hanger.forceN});
+ input.review.formula=c.hanger?'W+H':'W';
+ input.review.evidenceRef='Independent authored coupled beam contact compliance and proportional W/W+H reference';
+ return input;
+}
+async function coupledRun(c,options={}){
+ const i=coupledModel(c),p=await prepareReference(i);assert.equal(p.status,'READY',JSON.stringify(p.issues));
+ const original=coldInputText(i.snapshot);i.acceptedSpecSha256=await hash(p.spec);
+ if(options!==null){i.scheduleMode='EVENT_ALIGNED';i.scheduleOptions=eventScheduleOptions(options);i.acceptedScheduleSha256=await hash({mode:i.scheduleMode,...i.scheduleOptions});}
+ const r=await runColdReference(i,{wasmBytes});assert.equal(r.status,'REFERENCE_CALCULATED');assert.equal(coldInputText(i.snapshot),original);
+ return {i,p,r};
+}
+for(const c of coupledEventCases)test('C19 coupled signed analytical '+c.id,async()=>{
+ const {p,r}=await coupledRun(c),root=r.projected.nodeRows.find(v=>v.id==='N0');
+ const supports=c.contacts.map(q=>{const id='N'+q.node,actual=r.projected.supportRows.find(v=>v.nodeId===id),node=r.projected.nodeRows.find(v=>v.id===id);
+  return {node:q.node,reactionN:actual.force_N,displacementMm:node.displacement_mm,status:actual.status};});
+ const evidence=checkCoupledEvent(c,{spec:r.receipt.spec,result:r.receipt.result,scheduleReceipt:r.scheduleReceipt,supports,
+  rootForceN:root.reaction_N,rootMomentNmm:root.moment_Nm.map(v=>v*1000),massKg:p.massKg,warnings:r.warnings});
+ const {scheduleReceiptSha256,...body}=r.scheduleReceipt;assert.equal(scheduleReceiptSha256,await hash(body));
+ console.log('C19 independent SA coupled evidence',JSON.stringify(evidence));
+});
+test('C19 critical: original same-endpoint path misses the independently verified actual interior lift-off history',async()=>{
+ const c=coupledEventCases.find(x=>x.id==='WH-hidden-horizontal'),before=await coupledRun(c,null),after=await coupledRun(c);
+ const support=before.p.spec.supports.findIndex(q=>q.kind==='normal_constraint'&&q.nodeIndex===2);
+ assert.equal(before.r.scheduleReceipt,undefined);
+ assert.ok(before.r.receipt.result.caseHistory.filter(h=>h.accepted).every(h=>h.exactContacts.find(q=>q.supportIndex===support).status==='OPEN'));
+ const witness=after.r.scheduleReceipt.audit.sameEndpointWitnesses.find(w=>w.supportIndex===support);
+ assert.ok(witness&&witness.acceptedInteriorModes.some(w=>w.status==='STICK'));
+});
+test('C19 general: bounded partial multi-contact audit retains exact accepted native path and warns',async()=>{
+ const c=coupledEventCases.find(x=>x.id==='WH-hidden-horizontal'),base=await coupledRun(c,null);
+ for(const maxProbeCalls of [1,16]){
+  const {r}=await coupledRun(c,{maxProbeCalls}),s=r.scheduleReceipt;
+  assert.ok(s.probes<=maxProbeCalls);assert.match(r.warnings.join(' '),/budget exhausted/);
+  assert.equal(s.status,maxProbeCalls===1?'NOT_APPLIED':'PARTIAL');
+  assert.deepEqual(s.acceptedFractions,r.receipt.result.caseHistory.filter(h=>h.accepted).map(h=>h.fraction));
+  assert.equal(s.acceptedFractions.at(-1),1);
+  if(maxProbeCalls===1)assert.deepEqual(s.acceptedFractions,base.r.receipt.result.caseHistory.filter(h=>h.accepted).map(h=>h.fraction));
+  else assert.deepEqual(s.acceptedFractions,r.receipt.spec.referenceCase.loadFractions);
+ }
+});
+test('C19 general: reviewed multi-contact explicit prior schedule is never expanded or mutated',async()=>{
+ const c=coupledEventCases[0],{p}=await coupledRun(c,null);p.spec.referenceCase.loadFractions=[.2,.5,1];
+ const before=structuredClone(p.spec),r=await planEventAlignedPath(p.spec,solvePipeStressWasmCandidate,{});
+ assert.deepEqual(p.spec,before);assert.equal(r.scheduleReceipt.status,'NOT_APPLIED');assert.equal(r.scheduleReceipt.audit.status,'NOT_RUN');
+ assert.equal(r.scheduleReceipt.probes,0);assert.deepEqual(r.spec.referenceCase.loadFractions,[.2,.5,1]);
 });

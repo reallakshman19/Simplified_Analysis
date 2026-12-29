@@ -137,6 +137,7 @@ export default function ColdReferencePanel({engine,onLocate,onOpenErrorCheck}){
     {result.scheduleReceipt&&<section className="border border-slate-600 rounded p-2" data-testid="sa-rust-event-schedule-result">
      <h4 className="font-semibold">Event aligned load path · {result.scheduleReceipt.status}</h4>
      <p>{result.scheduleReceipt.originalAcceptedFractions.length} original increments · {result.scheduleReceipt.acceptedFractions.length} final increments · {result.scheduleReceipt.events.length} observed event brackets · {result.scheduleReceipt.probes} native probes.</p>
+     {result.scheduleReceipt.audit&&<p>Interior replay: {result.scheduleReceipt.audit.status} · {result.scheduleReceipt.audit.insertedFractions.length} extra samples · {result.scheduleReceipt.audit.sameEndpointWitnesses.length} same-endpoint mode witnesses.</p>}
      <p>{result.scheduleReceipt.scope}</p>
      <details><summary>Exact accepted fractions and event brackets</summary><p className="break-all">{result.scheduleReceipt.acceptedFractions.join(', ')}</p>{result.scheduleReceipt.events.map((e,i)=><p key={i}>[{e.fromFraction}, {e.toFraction}] · width {e.bracketWidth} · {e.observed.map(o=>o.supportIndex+': '+o.from+' → '+o.to).join('; ')}</p>)}</details>
      <p>Final canonical SHA-256 <code className="break-all">{result.inputSha256}</code></p>

@@ -48,3 +48,32 @@ export function nativeRestraintWitness(native,graph,supportId){
  }
  return {ok:true,sourceSha256:native.sourceSha256,supportId: support.id,componentId:owner.id,station,carrierElement:element,rows:evidence,analysisRelease:'BLOCKED',status:'CORROBORATED_NATIVE_SOURCE_LAWS_NOT_ASSIGNED'};
 }
+
+// CAESAR original CII14 reader: ELEMENTS row 13 / field 4 points into
+// RESTRANT, not into a UXML host. Vendor Type / Single-Directional Restraints
+// and the pinned original converter source-clearances.js establish LIM and
+// GUIDE double action (equal scalar gaps), and signed-axis free direction.
+// No source-side receipt selects an ideal vs finite spring or activates DOFs.
+export function nativeRestraintAuthority(native,graph,supportId){
+ const w=nativeRestraintWitness(native,graph,supportId);
+ if(!w.ok)return w;
+ const own=native.restraintOwnership;
+ if(own?.status!=='NATIVE_FIELDS_REVIEWED'||own.recordCount!==native.restraintBlocks||!Array.isArray(own.rows))return fail('Original RESTRANT block pointer ownership not verified.');
+ const rows=[];
+ for(const q of w.rows){
+  const raw=native.rows.filter(r=>r.line===q.line&&r.node===w.station&&r.type===q.type);
+  if(raw.length!==1)return fail('Native restraint slot identity not unique.');
+  const r=raw[0],owners=own.rows.filter(x=>x.record===r.record);
+  if(!Number.isInteger(r.record)||r.record<1||r.record>own.recordCount||!Number.isInteger(r.slot)||r.slot<1||r.slot>6||
+    owners.length!==1||owners[0].element!==w.carrierElement)return fail('Original RESTRANT block pointer does not uniquely bind this slot to the explicit source carrier.');
+  const bilateral=q.sense==='DOUBLE_ACTING',free=bilateral?null:q.axis;
+  if(!['DOUBLE_ACTING','POSITIVE_FREE','NEGATIVE_FREE'].includes(q.sense))return fail('Original signed face semantics unavailable.');
+  rows.push({...q,record:r.record,slot:r.slot,pointerLine:owners[0].pointerLine,
+    negativeGapMm:q.gapMm,positiveGapMm:bilateral?q.gapMm:null,positiveFree:!bilateral,positiveFreeAxis:free,
+    gapBasis:bilateral?'NATIVE_EQUAL_SIDE_GAPS':'NATIVE_GAP_OPPOSES_FREE_AXIS',
+    stiffnessMode:null,stiffnessAuthority:q.stiffnessBasis==='NATIVE_RIGID_SENTINEL_EVIDENCE_ONLY'?'RAW_NATIVE_RIGID_MARKER_NOT_EFFECTIVE_SPRING':'EXACT_DECLARED_NATIVE_STIFFNESS',
+    authority:'VERIFIED_NATIVE_SOURCE_LAW_NOT_ASSIGNED'});
+ }
+ return {...w,schema:'cii14-pointer-owned-restraint-law-review/v1',rows,status:'VERIFIED_NATIVE_SOURCE_FACE_LAWS_NOT_ASSIGNED',
+  sourceGrammar:'CII14_ELEMENT_ROW13_FIELD4_RESTRANT',analysisRelease:'BLOCKED'};
+}

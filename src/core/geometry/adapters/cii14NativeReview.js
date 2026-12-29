@@ -44,6 +44,21 @@ function stiffnessUnits(u,forceFactor){
  return null;
 }
 function auxReview(fn){try{return {status:'NATIVE_FIELDS_REVIEWED',...fn()};}catch(e){return {status:'HOLD',message:String(e.message??e),rows:[]};}}
+// The pinned v14 converter reads ELEMENTS row 13, field 4 as the
+// RESTRANT section pointer. Keep this independent of station/host matching.
+function nativeRestraintOwnership(s,elementCount,recordCount){
+ return auxReview(()=>{
+  const el=s.get('ELEMENTS');
+  requireIt(el&&el.rows.length===15*elementCount,'Native restraint owner element layout disagrees with CONTROL.');
+  const rows=[];
+  for(let i=0;i<elementCount;i++){
+   const record=fields(el.rows[15*i+12],6).values[3];
+   requireIt(Number.isInteger(record)&&record>=0&&record<=recordCount,'Invalid native restraint block pointer.');
+   if(record)rows.push({element:i+1,record,pointerLine:el.line+15*i+13});
+  }
+  return {rows,recordCount,authority:'NATIVE_ELEMENT_ROW13_FIELD4_RESTRANT_POINTER'};
+ });
+}
 function nativeVectors(s,name,count,forceFactor){
  return auxReview(()=>{
   const sec=s.get(name);if(!count){requireIt(!sec||!sec.rows.length,'Unexpected native vector section contents.');return {rows:[],blocks:0};}
@@ -155,7 +170,7 @@ function parse(text){
    gapMm:interpretable?v4:null,frictionCoefficient:interpretable?v5:null,classification:cnode!==0?'CONNECTED_NODE':kind?'KNOWN_SOURCE_TYPE':'TYPE_NOT_INTERPRETED_BY_REVIEW'});
  }
  const misc=nativeMisc(s,c0,stiffness),allowables=nativeAllowables(s,c2[3]);
- return {version:14,lengthUnit:'mm',forceUnit:'N',upAxis:c2[5]?'Z':'Y',elementCount:c0[0],hangerCount:c0[2],displacementRecordCount:c1[4],forceRecordCount:c1[5],restraintBlocks:c1[3],rows,stiffnessUnits:stiffness,misc,displacements:nativeVectors(s,'DISPLMNT',c1[4],f[1]),forces:nativeVectors(s,'FORCMNT',c1[5],f[1]),allowables,geometry:nativeGeometry(s,c0[0],rows),memberInputs:decodeCii14NativeMemberInputs(s,fields,c0[0],misc.materials,allowables.rows),rigids:decodeCii14NativeRigids(s,fields,c0[0],c1[1]),bends:decodeCii14NativeBends(s,fields,c0[0],c1[0]),reducers:decodeCii14NativeReducers(s,fields,c0[0],c0[4])};
+ return {version:14,lengthUnit:'mm',forceUnit:'N',upAxis:c2[5]?'Z':'Y',elementCount:c0[0],hangerCount:c0[2],displacementRecordCount:c1[4],forceRecordCount:c1[5],restraintBlocks:c1[3],rows,restraintOwnership:nativeRestraintOwnership(s,c0[0],c1[3]),stiffnessUnits:stiffness,misc,displacements:nativeVectors(s,'DISPLMNT',c1[4],f[1]),forces:nativeVectors(s,'FORCMNT',c1[5],f[1]),allowables,geometry:nativeGeometry(s,c0[0],rows),memberInputs:decodeCii14NativeMemberInputs(s,fields,c0[0],misc.materials,allowables.rows),rigids:decodeCii14NativeRigids(s,fields,c0[0],c1[1]),bends:decodeCii14NativeBends(s,fields,c0[0],c1[0]),reducers:decodeCii14NativeReducers(s,fields,c0[0],c0[4])};
 }
 export async function verifyCii14NativeReview(rawText){
  try{

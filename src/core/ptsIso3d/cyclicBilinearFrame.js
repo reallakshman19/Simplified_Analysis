@@ -28,10 +28,10 @@ function returnMap(law,committed,q){
  return {branch:dp>0?'YIELD_POSITIVE':'YIELD_NEGATIVE',reactionN:-s,tangentNPerMm:k2,settlementMm:q-s/k2,plasticDisplacementMm:next,backstressN:backstress,yieldResidualN:Math.abs(Math.abs(s-backstress)-fy),plasticIncrementMm:dp};
 }
 function tangentContact(law,branch){return {id:law.id,nodeId:law.nodeId,normal:law.normal,bilateral:law.bilateral,gapMm:0,settlementMm:branch.settlementMm,normalStiffnessNPerMm:branch.tangentNPerMm,frictionCoefficient:0};}
-function wrenchOK(w){
+export function cyclicWrenchOK(w){
  return [['forceResidualN','forceScaleN',1e-4],['momentResidualNmm','momentScaleNmm',1e-2]].every(([r,s,abs])=>vec3(w?.[r])&&vec3(w?.[s])&&w[r].every((v,i)=>w[s][i]>=0&&Math.abs(v)<=Math.max(abs,1e-6*w[s][i])));
 }
-function validate(input){
+export function validateCyclicInput(input){
  const {geometry,settings,laws,loadFactors,iterationLimit}=input;
  if(!geometry||geometry.unit!=='mm'||!Array.isArray(geometry.nodes)||!geometry.nodes.length||!Array.isArray(geometry.segments)||!geometry.segments.length||!settings||!vec3(settings.accelerationMmS2)||!Array.isArray(settings.contacts)||!Array.isArray(laws)||!laws.length||!Array.isArray(loadFactors)||!loadFactors.length||!loadFactors.every(finite)||!Number.isInteger(iterationLimit)||iterationLimit<=0)throw Error('Provide canonical mm frame, explicit gravity vector, contact array, reviewed law rows, signed gravity factors, and a positive iteration limit.');
  if(settings.thermalEnabled!==false||settings.pressureMPa!==0||settings.includeNodeLoads!==false||settings.includeMovements!==false)throw Error('This diagnostic uses authored gravity-only factors; explicitly disable pressure, thermal, nodal loads and imposed movements.');
@@ -56,7 +56,7 @@ export async function runCyclicBilinearFrame(input,{solveTrial,nextContactRefere
  const body={schema:'authored-cyclic-bilinear-frame/v1',lawBasis:CYCLIC_BILINEAR_BASIS,engineeringQualified:false,sourceRelease:'BLOCKED',inputSha256:await sha(input),loadFactors:input.loadFactors,history:[],status:'REFERENCE_REJECTED'};
  const finish=async(reason=null)=>{const result={...body,reason,acceptedSteps:body.history.length};return {...result,resultSha256:await sha(result)};};
  let laws;
- try{laws=validate(input);}catch(e){return finish(e.message);}
+ try{laws=validateCyclicInput(input);}catch(e){return finish(e.message);}
  if(typeof solveTrial!=='function'||(input.settings.contacts.some(c=>c.frictionCoefficient>0)&&typeof nextContactReference!=='function'))return finish('Actual frame trial and existing friction-reference projector required.');
  const {geometry,settings,loadFactors,iterationLimit}=input;
  let committed=laws.map(()=>({plasticDisplacementMm:0,backstressN:0,dissipationNmm:0})),references=new Map();
@@ -70,7 +70,7 @@ export async function runCyclicBilinearFrame(input,{solveTrial,nextContactRefere
    let out;
    try{out=await solveTrial(req);}catch(e){return finish('Step '+(stepIndex+1)+': frame trial failed: '+e.message);}
    const frame=out?.result,r=frame?.results,loadScale=frame?.loadScale;
-   if(out?.status!=='CALCULATED'||r?.contactConverged!==true||!Array.isArray(r.contact?.records)||!finite(loadScale)||!finite(r.freeResidualMax)||Math.abs(r.freeResidualMax)>1e-6*Math.max(1,loadScale)||!wrenchOK(r.equilibriumWrench))return finish('Step '+(stepIndex+1)+': actual frame/contact or dimensioned equilibrium trial not accepted.');
+   if(out?.status!=='CALCULATED'||r?.contactConverged!==true||!Array.isArray(r.contact?.records)||!finite(loadScale)||!finite(r.freeResidualMax)||Math.abs(r.freeResidualMax)>1e-6*Math.max(1,loadScale)||!cyclicWrenchOK(r.equilibriumWrench))return finish('Step '+(stepIndex+1)+': actual frame/contact or dimensioned equilibrium trial not accepted.');
    const rows=[],records=new Map(r.contact.records.map(v=>[v.id,v]));
    for(const [i,law] of laws.entries()){
     const n=r.nodeResults?.[law.nodeId],c=records.get(law.id);
