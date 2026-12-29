@@ -1,6 +1,7 @@
 import {nextFrictionReference,frictionIncrementWork} from './finiteFriction.js';
 import {exactContactInputKey} from './unchangedContactIncrement.js';
 import {solveAffineContactPath} from './affineContactPath.js';
+import {solveVectorContactPath} from './vectorContactPath.js';
 
 const finite=Number.isFinite,dot=(a,b)=>a.reduce((s,v,i)=>s+v*b[i],0);
 const vec=v=>Array.isArray(v)&&v.length===3&&v.every(finite);
@@ -52,10 +53,19 @@ export function localizeContactEvents({previous,previousReceipt,mapped,settings,
  const continuous=budget>=5+6*mapped.length?solveAffineContactPath({previous,previousReceipt,mapped,settings,interpolate,
   solve:(at,contacts)=>{affineProofProbeCalls++;return solve(at,contacts);}}):null;
  if(continuous)return continuous;
- const rejectedProof=affineProofProbeCalls?{affineProofProbeCalls,affineProofBudget:budget,affineProofStatus:'NOT_ESTABLISHED'}:{};
+ const rejectedAffine=affineProofProbeCalls?{affineProofProbeCalls,affineProofBudget:budget,affineProofStatus:'NOT_ESTABLISHED'}:{};
+ // A refinement-controlled vector estimate has its own bounded auxiliary
+ // probes. It is distinct from exact affine work, with no change to the
+ // original fallback budget or accepted prefix when refinement fails.
+ let vectorProofProbeCalls=0;
+ const vector=budget>=11&&mapped.length===1?solveVectorContactPath({previous,mapped,settings,interpolate,
+  solve:(at,contacts)=>{vectorProofProbeCalls++;return solve(at,contacts);}}):null;
+ if(vector)return {...vector,eventReceipt:{...vector.eventReceipt,...rejectedAffine}};
+ const rejectedProof={...rejectedAffine,...(vectorProofProbeCalls?{vectorProofProbeCalls,vectorProofBudget:budget,vectorProofStatus:'NOT_ESTABLISHED'}:{})};
  const contacts=mapped.map(c=>({...c})),state=new Map(contacts.map(c=>[c.id,{...c,referenceDisplacementMm:[...c.referenceDisplacementMm]}]));
  const unilateral=contacts.filter(c=>!c.bilateral),events=[],acceptedEventFrames=[],work=new Map(),warnings=[];
- if(affineProofProbeCalls)warnings.push('Finite affine collinear plastic-work proof not established; normal event fallback and endpoint-work estimate retained.');
+ if(affineProofProbeCalls)warnings.push('Affine collinear plastic-work proof not established; normal event fallback and endpoint-work estimate retained.');
+ if(vectorProofProbeCalls)warnings.push('Continuous vector Coulomb work refinement not established; original normal event or requested-increment estimate retained.');
  let accepted=previous,start=0,probes=0;
  // Just-seated faces are kept in the physical-bearing set for the next leg
  // even when the equilibrium routine labels the exact zero-force point OPEN.

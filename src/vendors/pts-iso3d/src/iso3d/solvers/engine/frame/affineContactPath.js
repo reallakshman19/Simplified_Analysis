@@ -1,3 +1,4 @@
+import {scalableAffineUniqueness,affineBranchNoise,selectScalableBranch} from './affineContactActiveSet.js';
 import {recoverAffineCompliance,dot3,add3,scale3,norm3,near3,validContactFrame,nodeDisplacement,finite3,tangent3} from './affineContactCompliance.js';
 const OPEN=0,STICK=1,POS=2,NEG=3,NORMAL=4;
 const active=b=>b!==OPEN,slip=b=>b===POS||b===NEG,sign=b=>b===POS?1:-1;
@@ -25,7 +26,7 @@ function branchAt(c,C,br,p,t){
  const forceRow=(i,d)=>[...C.CN[i].map(v=>dot3(d,v)),...C.CT[i].map(v=>dot3(d,v))];
  for(let i=0;i<n;i++){
   const row=active(br[i])?forceRow(i,C.normals[i]):Array(2*n).fill(0);
-  row[i]+=active(br[i])?1/c[i].normalStiffnessNPerMm:1;
+  row[i]+=active(br[i])?(c[i].normalStiffnessNPerMm==null?0:1/c[i].normalStiffnessNPerMm):1;
   A.push(row);rhs.push(active(br[i])?c[i].settlementMm-c[i].gapMm-dot3(C.normals[i],U[i]):0);
  }
  for(let i=0;i<n;i++){
@@ -47,9 +48,7 @@ function interval(c,br,a,b,tolN,tolU){
  // Roundoff scaled to structural/contact state, capped by the authored
  // verification tolerances. Do not accept a negative physical margin merely
  // because the user selected a loose contact tolerance.
- const uScale=Math.max(Number.MIN_VALUE,...a.u.flat().map(Math.abs),...b.u.flat().map(Math.abs),...c.map(d=>Math.abs(d.settlementMm-d.gapMm)));
- const forceScale=Math.max(Number.MIN_VALUE,...a.r.map(Math.abs),...b.r.map(Math.abs),...a.f.map(Math.abs),...b.f.map(Math.abs),...c.map(d=>uScale*Math.max(d.normalStiffnessNPerMm,d.tangentialStiffnessNPerMm??0)));
- const noiseU=Math.min(tolU,1024*Number.EPSILON*uScale),noiseN=Math.min(tolN,1024*Number.EPSILON*forceScale);
+ const {u:noiseU,n:noiseN}=affineBranchNoise(c,a,b,tolN,tolU);
  const restrict=(x,y,noise)=>{
   if(x< -noise)return false;
   const v=Math.abs(x)<=noise?0:x,w=Math.abs(y)<=noise?0:y;
@@ -78,11 +77,12 @@ function actualState(frame,c,C){
  return {r:rs.map(r=>r.normalReactionN),f:rs.map((r,i)=>dot3(r.frictionGlobalN,C.tangents[i])),u,
   p:rs.map((r,i)=>dot3(r.active&&finite3(r.plasticReferenceMm)?r.plasticReferenceMm:u[i],C.tangents[i])),rs};
 }
-// Explicit affine leg, finite unilateral springs, proven collinear slip
-// subspace. Null leaves the legacy continuation policy entirely unchanged.
+// Explicit affine leg, unilateral normal law (finite; or ≤3 ideal/mixed),
+// proven collinear slip subspace. Null leaves the legacy continuation policy entirely unchanged.
 export function solveAffineContactPath({previous,previousReceipt,mapped,settings,interpolate,solve}){
  if(!interpolate||!validContactFrame(previous)||!mapped.some(c=>c.frictionCoefficient>0)||
-    mapped.length>3||mapped.some(c=>c.bilateral||!(c.normalStiffnessNPerMm>0)||c.frictionCoefficient>0&&!(c.tangentialStiffnessNPerMm>0)))return null;
+    mapped.length>3&&mapped.some(c=>c.normalStiffnessNPerMm==null)||
+    mapped.some(c=>c.bilateral||c.normalStiffnessNPerMm!=null&&!(c.normalStiffnessNPerMm>0)||c.frictionCoefficient>0&&!(c.tangentialStiffnessNPerMm>0)))return null;
  const c=mapped,tolN=settings.contactToleranceN??1e-6,tolU=settings.contactToleranceMm??1e-7,budget=settings.contactMaxIterations??80;
  if(!Number.isInteger(budget)||budget<3+6*c.length+2||!(tolN>0)||!(tolU>0))return null;
  let probes=0;
@@ -90,6 +90,9 @@ export function solveAffineContactPath({previous,previousReceipt,mapped,settings
  try{
   const C=recoverAffineCompliance({contacts:c,previous,interpolate,inspect});
   if(!C)return null;
+  const scalable=c.length>3,uniqueness=scalable?scalableAffineUniqueness(c,C):null;
+  if(scalable&&!uniqueness)return null;
+  let evaluations=0;
   let state=actualState(previous,c,C),accepted=previous,start=0,refs=null,oldBranch=null;
   if(!state)return null;
   const priorSegments=previousReceipt?.coverage==='CERTIFIED_AFFINE_COLLINEAR_CONTACT_PATH'?previousReceipt.segments?.at(-1)?.contacts:[];
@@ -98,7 +101,7 @@ export function solveAffineContactPath({previous,previousReceipt,mapped,settings
    if(prev&&prev.tangentDirection&&near3(prev.tangentDirection,C.tangents[i],1e-10))return ['OPEN','STICK','SLIP_POSITIVE','SLIP_NEGATIVE','NORMAL'].indexOf(prev.branch);
    return r.active?(c[i].frictionCoefficient>0?(r.mode==='SLIP'?(state.f[i]>0?POS:NEG):STICK):NORMAL):OPEN;
   });
-  const work=new Map(c.map(d=>[d.id,0])),events=[],tangentialEvents=[],acceptedEventFrames=[],segments=[],all=modes(c);
+  const work=new Map(c.map(d=>[d.id,0])),events=[],tangentialEvents=[],acceptedEventFrames=[],segments=[],all=scalable?null:modes(c);
   // Real all-contact equilibrium at every accepted midpoint/boundary.
   // At cap equality the static solver may label STICK; the physical
   // directional mode is retained separately. If the incremental solve
@@ -120,7 +123,11 @@ export function solveAffineContactPath({previous,previousReceipt,mapped,settings
   }
   while(start<1){
    let best=null,ambiguous=false;
-   for(const br of all){
+   if(scalable){
+    best=selectScalableBranch({contacts:c,initial:oldBranch??initial,at:(br,toEnd)=>branchAt(c,C,br,state.p,toEnd?1:start),
+     admissible:a=>sameState(a,state,tolN,tolU),interval:(br,a,b)=>interval(c,br,a,b,tolN,tolU),tolN,tolU});
+    evaluations+=best?.evaluated??0;
+   }else for(const br of all){
     const a=branchAt(c,C,br,state.p,start),b=branchAt(c,C,br,state.p,1);
     if(!a||!b||!sameState(a,state,tolN,tolU))continue;
     const fraction=interval(c,br,a,b,tolN,tolU);
@@ -161,6 +168,7 @@ export function solveAffineContactPath({previous,previousReceipt,mapped,settings
    state=b;accepted=next.frame;refs=next.mapped;oldBranch=br;start=end;
   }
   return {frame:accepted,mapped:refs,continuousWork:work,eventReceipt:{status:'BRACKETED_NORMAL_EVENTS',coverage:'CERTIFIED_AFFINE_COLLINEAR_CONTACT_PATH',
-   workBasis:'PIECEWISE_AFFINE_COULOMB_PLASTIC_WORK',probeCalls:probes,budget,events,acceptedEventFrames,tangentialEvents,segments},warnings:[]};
+   workBasis:'PIECEWISE_AFFINE_COULOMB_PLASTIC_WORK',probeCalls:probes,budget,events,acceptedEventFrames,tangentialEvents,segments,
+   ...(scalable?{scalableBranchProof:{...uniqueness,branchEvaluations:evaluations,enumeratedCartesianProduct:false}}:{})},warnings:[]};
  }catch{return null;}
 }

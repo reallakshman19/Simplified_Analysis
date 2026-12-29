@@ -11,7 +11,7 @@ const finite=Number.isFinite,dot=(a,b)=>a.reduce((v,x,i)=>v+x*b[i],0),sub=(a,b)=
 function contactsOf(geometry,settings){return resolveContactSpecs(geometry.nodes??[],settings);}
 function normalOf(c){const k=['x','y','z'].indexOf(c.axis),v=c.normal??[0,1,2].map(i=>i===k?(c.sign??1):0);const m=Math.hypot(...v);return m>0?v.map(x=>x/m):null;}
 export function solveContactHistoryKernel({geometry,baseSettings={},steps=[],adaptive}={}){
- const warnings=['Quasi-static displacement-referenced Coulomb increments; no dynamic impact or wear. Certified finite affine collinear paths integrate piecewise plastic work; other paths use bracketed normal events or requested-increment approximations as disclosed in step receipts.'];
+ const warnings=['Quasi-static displacement-referenced Coulomb increments; no dynamic impact or wear. Proven affine collinear paths integrate piecewise plastic work; supported vector paths use a disclosed refinement-controlled numerical estimate. Other paths retain bracketed normal events or requested-increment approximations.'];
  const convergence=[],records=[],seen=new Set();let state=new Map(),totalDissipationNmm=0,previous=null,acceptedFrame=null,acceptedKey=null,acceptedSpecs=null,acceptedSettings=null,acceptedReceipt=null;
  const plan=adaptive && adaptiveContactSteps(steps,adaptive);
  const queue=plan?.queue??steps;
@@ -36,6 +36,7 @@ export function solveContactHistoryKernel({geometry,baseSettings={},steps=[],ada
    const seed=plan && settings.contactWarmStart!==false && !retained && !skipProbe ? contactSeed(acceptedFrame,mapped,acceptedSpecs) : null;
    const thermalSpan=plan&&settings.contactSubsteps>1&&step.category==='OPERATING'&&acceptedFrame?
      {from:acceptedFrame.results.caseThermalFactor,to:settings.caseThermalFactor,thermal}:null;
+   if(plan&&!retained&&mapped.some(c=>!c.bilateral&&c.frictionCoefficient>0))warnings.push('Adaptive or thermal contact-history work uses the existing incremental estimate; whole-leg continuous-work proof not established.');
    const eligible=!retained&&acceptedFrame&&!plan&&!thermalSpan&&(mapped.some(c=>!c.bilateral&&c.frictionCoefficient>0)||mapped.filter(c=>!c.bilateral).length>1);
    const event=eligible?localizeContactEvents({previous:acceptedFrame,previousReceipt:acceptedReceipt,mapped,settings,
     interpolate:affineContactLeg(acceptedSettings,settings),

@@ -36,7 +36,7 @@ jobs:
           cache: npm
       - run: npm ci
       - run: git rev-parse HEAD HEAD^{tree} | tee sketcher-candidate-identity.txt
-      - run: node --test tests/sketcher-*.test.js tests/pts-exact-source-weight-iso07b.test.mjs tests/analysis-to-sketcher.test.js tests/wt01-sp08-export-after-bend.test.js
+      - run: node --test tests/sketcher-*.test.js tests/pts-exact-source-weight-iso07b.test.mjs tests/analysis-to-sketcher.test.js tests/wt01-sp08-export-after-bend.test.js tests/sa-contact*.test.js
       - run: npm run check:v11:behavior
       - run: npm run browser:install
       - run: npx playwright install-deps chromium

@@ -43,3 +43,9 @@ modules bring the active closure to 140 modules; the original baseline and
 historical synchronized patch digests remain unchanged. Native bytes and
 solver selection remain unchanged. Certified work is limited to physically
 proved affine collinear paths; other paths retain disclosed prior estimates.
+
+C36–C38 synchronize the shared directional active-set scalar and guarded
+ideal-normal contact path plus refinement-controlled vector numerical work.
+The active closure now comprises 144 modules, bound to the exact PTS source tree.
+Unsupported and adaptive paths retain explicit incremental estimates; no
+solver default, native bytes or prior historical patch identities changed.
