@@ -1,5 +1,6 @@
 import {nextFrictionReference,frictionIncrementWork} from './finiteFriction.js';
 import {exactContactInputKey} from './unchangedContactIncrement.js';
+import {solveAffineContactPath} from './affineContactPath.js';
 
 const finite=Number.isFinite,dot=(a,b)=>a.reduce((s,v,i)=>s+v*b[i],0);
 const vec=v=>Array.isArray(v)&&v.length===3&&v.every(finite);
@@ -35,12 +36,26 @@ export function affineContactLeg(from,to){
 // predictors*, never accepted frames. The exact all-contact solve is mandatory
 // at the event and at the final checkpoint. Local references/work never escape
 // a failed leg. This is not dynamics or a general continuous friction integrator.
-export function localizeContactEvents({previous,mapped,settings,interpolate,solve}){
+export function localizeContactEvents({previous,previousReceipt,mapped,settings,interpolate,solve}){
  const tolN=settings.contactToleranceN??1e-6,tolU=settings.contactToleranceMm??1e-7;
  const budget=settings.contactMaxIterations??80;
  if(!interpolate||!valid(previous)||!Number.isInteger(budget)||budget<1)return {warnings:['Contact events not localized: no supported affine accepted leg or valid existing iteration budget.']};
+ // A separately proven finite, affine, collinear contact path supplies exact
+ // plastic work as well as all-contact normal events. Unsupported paths keep
+ // the original conservative bracketed-normal policy and disclosure.
+ let affineProofProbeCalls=0;
+ // The exact proof needs at least three bare frames, two sets of 3N
+ // force columns, and two verified physical frames. Don't spend a tiny
+ // configured budget on a proof that cannot finish. A rejected proof's
+ // separately bounded auxiliary probes are disclosed without stealing
+ // the existing normal-locator fallback budget or exposing trial state.
+ const continuous=budget>=5+6*mapped.length?solveAffineContactPath({previous,previousReceipt,mapped,settings,interpolate,
+  solve:(at,contacts)=>{affineProofProbeCalls++;return solve(at,contacts);}}):null;
+ if(continuous)return continuous;
+ const rejectedProof=affineProofProbeCalls?{affineProofProbeCalls,affineProofBudget:budget,affineProofStatus:'NOT_ESTABLISHED'}:{};
  const contacts=mapped.map(c=>({...c})),state=new Map(contacts.map(c=>[c.id,{...c,referenceDisplacementMm:[...c.referenceDisplacementMm]}]));
  const unilateral=contacts.filter(c=>!c.bilateral),events=[],acceptedEventFrames=[],work=new Map(),warnings=[];
+ if(affineProofProbeCalls)warnings.push('Finite affine collinear plastic-work proof not established; normal event fallback and endpoint-work estimate retained.');
  let accepted=previous,start=0,probes=0;
  // Just-seated faces are kept in the physical-bearing set for the next leg
  // even when the equilibrium routine labels the exact zero-force point OPEN.
@@ -51,7 +66,7 @@ export function localizeContactEvents({previous,mapped,settings,interpolate,solv
    work.set(c.id,(work.get(c.id)??0)+d);
   }
  };
- const fail=reason=>({warnings:['Contact event localization unresolved: '+reason+'; original requested-increment equilibrium/reference policy retained.'],eventReceipt:{status:'UNRESOLVED',probeCalls:probes,attemptedEvents:events,reason}});
+ const fail=reason=>({warnings:[...warnings,'Contact event localization unresolved: '+reason+'; original requested-increment equilibrium/reference policy retained.'],eventReceipt:{status:'UNRESOLVED',probeCalls:probes,budget,...rejectedProof,attemptedEvents:events,reason}});
  function inspect(f,open){
   if(probes>=budget)return null;
   probes++;
@@ -103,7 +118,7 @@ export function localizeContactEvents({previous,mapped,settings,interpolate,solv
    if(unexpected.length)return fail('bearing appeared outside the recorded signed-gap bracket: '+unexpected.map(c=>c.id).join(', '));
    const sliding=rows(accepted).some(c=>c.mode==='SLIP')||rows(frame).some(c=>c.mode==='SLIP');
    if(unilateral.length>1||sliding)warnings.push('Contact event trace resolves bracketed normal transitions only; unobserved shorter transitions and continuous tangential slip work are not certified.');
-   return {frame,mapped:[...state.values()],priorWork:work,eventReceipt:{status:'BRACKETED_NORMAL_EVENTS',probeCalls:probes,budget,events,acceptedEventFrames,coverage:unilateral.length>1||sliding?'NORMAL_EVENTS_WITH_INTERIOR_SAMPLE_NOT_COMPLETE_PATH_PROOF':'AFFINE_NORMAL_EVENTS'},warnings};
+   return {frame,mapped:[...state.values()],priorWork:work,eventReceipt:{status:'BRACKETED_NORMAL_EVENTS',probeCalls:probes,budget,...rejectedProof,events,acceptedEventFrames,coverage:unilateral.length>1||sliding?'NORMAL_EVENTS_WITH_INTERIOR_SAMPLE_NOT_COMPLETE_PATH_PROOF':'AFFINE_NORMAL_EVENTS'},warnings};
   }
   // Closest crossing is sought from the same prefix. Secant from actual open
   // clearances is exact on affine free branches (including the sealed K6
@@ -122,14 +137,22 @@ export function localizeContactEvents({previous,mapped,settings,interpolate,solv
    }
    // An exact open-face signed clearance zero is independent of activation
    // tolerance. Never equate an arbitrary near-contact active-set flag to seat.
-   const guesses=bracketed.flatMap(([id,v])=>{
+   const candidates=bracketed.flatMap(([id,v])=>{
     const l=left.values.get(id)?.margin;
     const c=contacts.find(c=>c.id===id);
     if(!(l>=0)||v.margin>=0||v.kind==='LIFT_OFF'&&c.normalStiffnessNPerMm==null)return [];
     const f=left.fraction+span*l/(l-v.margin);
-    return f>left.fraction&&f<right.fraction?[f]:[];
+    return f>left.fraction&&f<right.fraction?[{f,kind:v.kind}]:[];
    });
-   let f=guesses.length&&iterations<=2?Math.min(...guesses):(left.fraction+right.fraction)/2;
+   // A disabled-face SEAT predictor uses the free signed gap on both sides.
+   // A finite LIFT_OFF predictor crosses a stiffness discontinuity (bearing
+   // penetration versus open free clearance), so its cross-branch secant can
+   // badly underestimate the root and exhaust the event budget before seating.
+   // Try the earliest free-face root first. An earlier actual release still
+   // changes the trial signs and narrows the bracket; no guess is accepted
+   // without the same signed-zero and all-contact equilibrium checks below.
+   const seats=candidates.filter(q=>q.kind==='SEAT'),guesses=seats.length?seats:candidates;
+   let f=guesses.length&&iterations<=2?Math.min(...guesses.map(q=>q.f)):(left.fraction+right.fraction)/2;
    if(!(f>left.fraction&&f<right.fraction))f=(left.fraction+right.fraction)/2;
    if(!(f>left.fraction&&f<right.fraction)){localized=right;break;}
    let trial=inspect(f,open);
@@ -190,7 +213,7 @@ export function localizeContactEvents({previous,mapped,settings,interpolate,solv
   }
   acceptedEventFrames.push({fraction:localized.fraction,eventIds:crossing.map(([id])=>id),frame:actual});
   accepted=actual;start=localized.fraction;
-  if(start===1)return {frame:actual,mapped:[...state.values()],priorWork:work,eventReceipt:{status:'BRACKETED_NORMAL_EVENTS',probeCalls:probes,budget,events,acceptedEventFrames,coverage:'NORMAL_EVENTS_NOT_COMPLETE_PATH_PROOF'},warnings};
+  if(start===1)return {frame:actual,mapped:[...state.values()],priorWork:work,eventReceipt:{status:'BRACKETED_NORMAL_EVENTS',probeCalls:probes,budget,...rejectedProof,events,acceptedEventFrames,coverage:'NORMAL_EVENTS_NOT_COMPLETE_PATH_PROOF'},warnings};
  }
  return fail('event continuation did not reach checkpoint');
 }

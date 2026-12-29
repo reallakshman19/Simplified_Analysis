@@ -1,3 +1,4 @@
+import Cii14ExternalObservationPanel from './Cii14ExternalObservationPanel.jsx';
 import Cii14RestraintOwnerWitness from './Cii14RestraintOwnerWitness.jsx';
 import Cii14OperatingVectorPanel from './Cii14OperatingVectorPanel.jsx';
 import Cii14BilinearWReferencePanel from './Cii14BilinearWReferencePanel.jsx';
@@ -209,6 +210,7 @@ function NativeAuxEvidence({native}){
   <Cii14MaterialReviewPanel/>
   <Cii14ConsumedCarrierReviewPanel/>
   <Cii14RigidSpanRepairPanel native={native}/>
+  <Cii14ExternalObservationPanel native={native}/>
   <Cii14MicroSpanReviewPanel/>
   <NativeRigidWeightEvidence native={native}/><Cii14RestraintOwnerWitness native={native}/>
   <Cii14ReducerReviewPanel native={native}/>

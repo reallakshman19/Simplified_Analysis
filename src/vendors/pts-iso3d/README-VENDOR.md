@@ -32,3 +32,14 @@ The registry declares 13 solver IDs. Registration alone is not SA UI
 coverage or qualification. For SM02, direct kernel/registry provenance
 and adapter/worker contracts are the gate; subsequent phases qualify
 specific contact, load history, stress, component and dynamics workflows.
+
+C31 synchronized the corrected signed seating-root priority in the shared
+contactEventHistory.js module from the exact paired PTS tree. Existing
+local frame kernels, original base, settings and Rust/WASM remain intact.
+
+C32 synchronized the finite-affine collinear contact-path continuation and
+plastic-work consumer from the paired PTS source commit. Two new shared JS
+modules bring the active closure to 140 modules; the original baseline and
+historical synchronized patch digests remain unchanged. Native bytes and
+solver selection remain unchanged. Certified work is limited to physically
+proved affine collinear paths; other paths retain disclosed prior estimates.

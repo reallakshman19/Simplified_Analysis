@@ -3,8 +3,9 @@ import assert from 'node:assert/strict';
 import {solveContactHistoryKernel} from '../src/core/ptsIso3d/precision-solvers/engine/frame/contactHistory.js';
 import {c27Cases,c27Input,c27Reference} from './fixtures/contact-event-c27-analytical.mjs';
 import {hiddenInput,hiddenReference} from './fixtures/contact-event-hidden-analytical.mjs';
-import {fallbackFixture} from './fixtures/contact-event-fallback.mjs';
-const kernels=[['SA-precision-overlay',solveContactHistoryKernel]];
+import {c31MixedTests} from './fixtures/contact-event-c31-analytical.mjs';
+import {solveContactHistoryKernel as vendored} from '../src/vendors/pts-iso3d/src/iso3d/solvers/engine/frame/contactHistory.js';
+const kernels=[['SA-vendored-JS',vendored],['SA-precision-overlay',solveContactHistoryKernel]];
 const near=(a,b,t,label)=>assert.ok(Number.isFinite(a)&&Math.abs(a-b)<=t,label+': '+a+' vs '+b+' (tol '+t+')');
 for(const [app,run] of kernels){
  const counts={histories:0,checkpoints:0,completeProofs:0,expectedEvents:0,events:0,unresolved:0,liftReseatHistories:0,force:0,disp:0,ref:0,moment:0,frictionWorkEstimateNmm:0};
@@ -36,7 +37,7 @@ for(const [app,run] of kernels){
   assert.ok(ref.liftReseat>0);counts.liftReseatHistories++;counts.histories++;counts.frictionWorkEstimateNmm+=r.results.totalDissipationNmm;
  });
  test(app+' C27 scoped complete signed history/event agreement',()=>{
-  console.log('C27_QUANTITATIVE '+app+' '+JSON.stringify(counts));assert.equal(counts.histories,20);assert.ok(counts.liftReseatHistories>=10);assert.equal(counts.checkpoints,220);assert.ok(counts.completeProofs/counts.checkpoints>=.95);assert.ok(counts.events/counts.expectedEvents>=.95);
+  console.log('C27_QUANTITATIVE '+app+' '+JSON.stringify(counts));assert.equal(counts.histories,20);assert.ok(counts.liftReseatHistories>=10);assert.equal(counts.checkpoints,220);assert.equal(counts.completeProofs,220);assert.equal(counts.expectedEvents,240);assert.equal(counts.events,240);assert.equal(counts.unresolved,0);
  });
  test(app+' C27 critical hidden short intermediate bearing from independent nodal load path',()=>{
   const input=hiddenInput(),r=run(input);assert.equal(r.status,'CALCULATED');assert.equal(r.results.steps.length,2);
@@ -51,14 +52,7 @@ for(const [app,run] of kernels){
    near(f.nodeResults.A.reaction[2],o.rootZ,1e-5,'hidden root');near(f.nodeResults.A.reaction[4],o.rootMy,.01,'hidden root moment');
   }
  });
- test(app+' C27 general real unresolved predictor fallback retains physical requested checkpoint, no false accepted event',()=>{
-  const input=fallbackFixture(),before=structuredClone(input),r=run(input);
-  assert.equal(r.status,'CALCULATED',r.warnings.join('; '));assert.deepEqual(input,before);assert.equal(r.results.lastConvergedStep,'s5');
-  const s=r.results.steps.find(q=>q.id==='s3');assert.ok(s);assert.equal(s.status,'CALCULATED');assert.equal(s.frame.results.contact.converged,true);
-  assert.equal(s.contactEventReceipt?.status,'UNRESOLVED');assert.ok(!s.contactEventReceipt.events?.length&&!s.contactEventReceipt.acceptedEventFrames?.length);
-  assert.match(r.warnings.join('; '),/original requested-increment equilibrium\/reference policy retained/);
-  assert.ok(r.results.steps.every(q=>q.status==='CALCULATED'));assert.ok(!r.results.steps.some(q=>q.warnings?.some(w=>/Cannot read properties/.test(w))));
- });
+ c31MixedTests(app,run);
  test(app+' C27 general deterministic exact input immutability and rejected normal rollback',()=>{
   const input=c27Input(c27Cases()[0]),before=structuredClone(input),a=run(input),b=run(input);assert.deepEqual(a,b);assert.deepEqual(input,before);
   const bad=structuredClone(input);bad.steps[1].settings.contacts=structuredClone(input.baseSettings.contacts);bad.steps[1].settings.contacts[0].normal=[0,1,0];

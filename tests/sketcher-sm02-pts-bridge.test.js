@@ -29,7 +29,7 @@ test('SM02 exact isolate provenance, frozen test hashes and exposed registry IDs
  const manifest=JSON.parse(readFileSync(new URL('../src/vendors/pts-iso3d/VENDOR-MANIFEST.json',import.meta.url)));
  assert.equal(manifest.upstreamCommit,PTS_ISO_UPSTREAM.commit);assert.equal(manifest.treeSha256,PTS_ISO_UPSTREAM.vendorTreeSha256);
  assert.equal(PTS_ISO_UPSTREAM.baseVendorTreeSha256,'37c7f7ef00546f8d0939dec6ebabee9925fa12c2784a03d1c889b2cf95cb71ee');
- assert.equal(manifest.fileCount,138);assert.equal(manifest.fileCount,PTS_ISO_UPSTREAM.vendorFileCount);
+ assert.equal(manifest.fileCount,140);assert.equal(manifest.fileCount,PTS_ISO_UPSTREAM.vendorFileCount);
  assert.equal(manifest.localSynchronizedPatches.at(-1).sourceTree,PTS_ISO_UPSTREAM.synchronizedSourceTree);
  const vendorDir=new URL('../src/vendors/pts-iso3d/',import.meta.url);
  for(const [file,expected] of Object.entries(manifest.fileHashes))assert.equal(createHash('sha256').update(readFileSync(new URL(file,vendorDir),'utf8').replace(/\r\n/g,'\n')).digest('hex'),expected,file);

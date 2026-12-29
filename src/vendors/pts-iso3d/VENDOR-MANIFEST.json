@@ -1,7 +1,7 @@
 {
   "upstreamRepo": "reallakshman19/PipingTools_Analysis",
   "upstreamCommit": "622edddc88d560f0228f4f19c3757c55ec352f67",
-  "fileCount": 138,
+  "fileCount": 140,
   "fileHashes": {
     "src/iso3d/solvers/engine/adapters/boundaryOwnership.js": "15d1b55d6a88943410b300587a9e1d29ea7a447414fc5b37997012ceae6eeb84",
     "src/iso3d/solvers/engine/adapters/graphToCanonical.js": "074d3652e72dd87e26ef10abd7f1a502e08778586e43fe22aff7d426b94fdf37",
@@ -33,6 +33,8 @@
     "src/iso3d/solvers/engine/flexibility/vector.js": "862f35b578898bb3e31eede1cbb3bc430f5bd4c708ecd99035215f61b04a4509",
     "src/iso3d/solvers/engine/frame/achievedLoadStage.js": "f6ff730ff740eec89502bbba57733d9fab6e74f075e48e58957b90aa62a944f7",
     "src/iso3d/solvers/engine/frame/adaptiveContactSteps.js": "1cb75972cc0cb35b200145711a958417e01e655f1de8adef30fd701ae2f3f197",
+    "src/iso3d/solvers/engine/frame/affineContactCompliance.js": "66d1db943c171bf8e8441d96d994e0ea75a6971df8ffd4be3964eddd148261fb",
+    "src/iso3d/solvers/engine/frame/affineContactPath.js": "3f35a7f7871a4157f2f67544e126dba13cf4fa533a126b7da354da4a803249d8",
     "src/iso3d/solvers/engine/frame/appliedMassProperties.js": "f4902184ea8a5ea680b2d0e0d09316f314f0e1498c7b9da1bc1cf2601fd94262",
     "src/iso3d/solvers/engine/frame/axisymmetricSolid.js": "8c00b3eaae45d74b51a22c13329b96dbe737cf0084192cd1e1181316dfa805e3",
     "src/iso3d/solvers/engine/frame/caseExecution.js": "f417a6c83708ecd834750bc25f9fe113561aa969eb04edcdab087e40ffbaf18c",
@@ -46,9 +48,9 @@
     "src/iso3d/solvers/engine/frame/componentRecovery.js": "00d78c875b22356d791820b911be7d0c500647eb1993923ab7a73b073993d92b",
     "src/iso3d/solvers/engine/frame/constraintElimination.js": "7ceb80299bbe7207ab02f0f9a91484c938f356f135fe092e6eddbf075232f160",
     "src/iso3d/solvers/engine/frame/contactConvergence.js": "93ed40a80953ae72bbdc41ca20f1243e50acba2b3daf5c404c7d298c58612542",
-    "src/iso3d/solvers/engine/frame/contactEventHistory.js": "65d2ec13b8bd4074fceb95ffccbd1b50cc8d778d3f5cc0c427c5ae3279b5ec62",
+    "src/iso3d/solvers/engine/frame/contactEventHistory.js": "269d046bcaed5f168824dede5dc43803e1e9d931f59c123fb79dc5fe3cd8faf2",
     "src/iso3d/solvers/engine/frame/contactFailure.js": "0f39cfab67dc34772cd17885c1133112df89c69e95b7efdac0d7dcbcd50ad279",
-    "src/iso3d/solvers/engine/frame/contactHistory.js": "f9f8aecee336b298ac65d5bf4078880737d516945892037225d4b6a85714f825",
+    "src/iso3d/solvers/engine/frame/contactHistory.js": "883ec3615681941c25509d444e2228e8e44b6e1ff11c5a9ad88adc9e7507cabc",
     "src/iso3d/solvers/engine/frame/contactLoadPath.js": "de6ffdeda2c4382e98cf92b6f9ce4b7f112f640fe02ce5411cd7f4acffc120b2",
     "src/iso3d/solvers/engine/frame/contactNormals.js": "965382844c53315e29bce133f70bee1ebe67ccc0586b24de5af29f869b361b2d",
     "src/iso3d/solvers/engine/frame/contactSpecs.js": "2bcd12061353ff5a94fda5bd69bbd59eb021c8c0fab6bf6fdef6cf2131cbff08",
@@ -142,7 +144,7 @@
     "src/iso3d/solvers/validation/qualificationRouter.js": "24ed804695f64a1b2786b53d495faaad6354da66946743355f0b8b9b1007122f",
     "src/iso3d/solvers/validation/ruleEngine.js": "309d57274fc06884219aed4bbdda0ee58f5b957596cb6f3f178fb871b4af1f76"
   },
-  "treeSha256": "151c8415f20cbf7a710931a86c7eedfa7865fa63300344edbcb5c0403b6c0822",
+  "treeSha256": "bb3907f54c1582e0c98acd440d5e3e124f191ea96b0cd76fff2034025e92b581",
   "localSynchronizedPatches": [
     {
       "scope": "C26–C27 shared JavaScript contact-history correction only; no complete re-vendor and no Rust/WASM bytes changed",
@@ -167,6 +169,25 @@
       "sourceTree": "3ba27291ce2654f8a9720919cc4cca331ff73549",
       "synchronizedFiles": {
         "src/iso3d/solvers/engine/frame/contactHistory.js": "f9f8aecee336b298ac65d5bf4078880737d516945892037225d4b6a85714f825"
+      }
+    },
+    {
+      "scope": "C31 mixed contact-path exact disabled-face signed event-root priority; no solver or tolerance changes",
+      "sourceCommit": "97f70a6d5ddccd0d717fd67eca33badce18e8883",
+      "sourceTree": "9b874891c41bcdde93ca2cea2e81c9b7d996a4ff",
+      "synchronizedFiles": {
+        "src/iso3d/solvers/engine/frame/contactEventHistory.js": "6c5ac954981906f736356c8fc8650be11a83bc8264a5c21340f6cc28025fec91"
+      }
+    },
+    {
+      "scope": "C32 finite affine collinear exact plastic-work continuation and shared history consumer; unsupported paths retain explicit fallback, no solver/default changes",
+      "sourceCommit": "14c49c52b30103117b8e0a7f78912ddf2c3bf8b4",
+      "sourceTree": "b4461f74ba2ec1f86e5827df231c926645aa02bc",
+      "synchronizedFiles": {
+        "src/iso3d/solvers/engine/frame/contactEventHistory.js": "269d046bcaed5f168824dede5dc43803e1e9d931f59c123fb79dc5fe3cd8faf2",
+        "src/iso3d/solvers/engine/frame/contactHistory.js": "883ec3615681941c25509d444e2228e8e44b6e1ff11c5a9ad88adc9e7507cabc",
+        "src/iso3d/solvers/engine/frame/affineContactCompliance.js": "66d1db943c171bf8e8441d96d994e0ea75a6971df8ffd4be3964eddd148261fb",
+        "src/iso3d/solvers/engine/frame/affineContactPath.js": "3f35a7f7871a4157f2f67544e126dba13cf4fa533a126b7da354da4a803249d8"
       }
     }
   ]
