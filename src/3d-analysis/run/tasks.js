@@ -36,6 +36,10 @@ export const TASKS = Object.freeze({
     const {runPtsIsoDiagnostic}=await import('../../core/ptsIso3d/ptsIso3dApi.js');
     return runPtsIsoDiagnostic;
   },
+  'rust-v13-cold-reference': async () => {
+    const {runColdReference}=await import('../rust/runColdReference.js');
+    return runColdReference;
+  },
   'pcd-caepipe-problem-2-benchmark': async () => {
     const [{ runCaepipeProblem2Benchmark }, { PCD_UPSTREAM }] = await Promise.all([
       import('../benchmarks/caepipeProblem2Benchmark.js'), import('../../core/pcd/pcdApi.js'),

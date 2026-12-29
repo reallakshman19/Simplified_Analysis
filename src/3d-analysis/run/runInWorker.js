@@ -18,7 +18,11 @@ export function runInWorker(task, input, { signal, workerFactory } = {}) {
     if (signal?.aborted) throw cancelled();
     return runTaskInline(task, input);
   });
-  if (!workerFactory && typeof Worker === 'undefined') return inline();
+  const exclusiveWorker=task==='rust-v13-cold-reference';
+  if (!workerFactory && typeof Worker === 'undefined') {
+    if(exclusiveWorker) return Promise.reject(new Error('The Rust reference requires a local dedicated Web Worker; no inline or legacy fallback.'));
+    return inline();
+  }
   return new Promise((resolve, reject) => {
     let worker = null;
     let done = false;
@@ -33,7 +37,8 @@ export function runInWorker(task, input, { signal, workerFactory } = {}) {
     signal?.addEventListener('abort', abort, { once: true });
     try {
       worker = (workerFactory || defaultWorker)();
-    } catch {
+    } catch (error) {
+      if(exclusiveWorker){finish(new Error('Rust reference worker could not start; no fallback. '+error.message));return;}
       inline().then((value) => finish(null, value), (error) => finish(error));
       return;
     }

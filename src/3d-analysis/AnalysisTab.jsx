@@ -86,6 +86,7 @@ import { supportKind } from './model/supportPresets.js';
 import { authoredMechanicsHolds } from './store/authoredMechanicsHold.js';
 import { ModelDispositionBadge } from '../benchmarking/ModelDispositionBadge.jsx';
 import { calcModelDisposition } from '../benchmarking/qualificationPresentation.js';
+const ColdReferencePanel=React.lazy(()=>import('./rust/ColdReferencePanel.jsx'));
 
 const MIN_DOCK_WIDTH = 340;
 const MAX_DOCK_WIDTH = 560;
@@ -154,6 +155,7 @@ export const AnalysisTab = () => {
     useAnalysisStore.setState({ resultWorkspaceRequest: null });
   }, [resultWorkspaceRequest]);
   const [floating, setFloating] = useState(null);
+  const [referenceEngine,setReferenceEngine]=useState('EXISTING');
   const [consoleOpen, setConsoleOpen] = useState(false);
   const [rigidsOpen, setRigidsOpen] = useState(false);
   const [catalogHit, setCatalogHit] = useState(null);
@@ -512,13 +514,13 @@ export const AnalysisTab = () => {
         <button
           type="button"
           data-testid="3d-simplified-run"
-          onClick={() => runAnalysis({ manual: true })}
+          onClick={event => referenceEngine==='EXISTING'?runAnalysis({ manual: true }):openFloating(event,'rust-reference')}
           disabled={!hasGeometry || legacyPreview || upstreamStale || reviewAxisStale || runActivity?.status === 'running'}
           className="ws-btn ws-btn-sm ws-btn-primary"
           title={legacyPreview ? 'Use the geometry in a 3D Calc model to run Beam-element FEA' : upstreamStale ? 'Re-send from Sketcher before running' : reviewAxisStale ? 'Reviewed restraints do not use the current project up-axis' : hasGeometry ? 'Calculate the active 3D piping model' : 'Load piping geometry first'}
         >
           <Play size={12} aria-hidden="true" />
-          <span>{runActivity?.status === 'running' ? 'Running…' : 'Run'}</span>{errorCount>0&&<span className="bg-red-800 text-white rounded px-1" data-testid="3d-simplified-run-errors" title="Model errors; Run is still available">{errorCount}</span>}
+          <span>{referenceEngine==='EXISTING'?(runActivity?.status === 'running' ? 'Running…' : 'Run'):'Review cold run'}</span>{errorCount>0&&<span className="bg-red-800 text-white rounded px-1" data-testid="3d-simplified-run-errors" title="Model errors; Run is still available">{errorCount}</span>}
         </button>
 
         <button type="button" className={'ws-btn ws-btn-sm' + (errorCheckOpen ? ' ws-btn-primary' : '')} aria-haspopup="dialog"
@@ -536,6 +538,14 @@ export const AnalysisTab = () => {
         </button>
 
         <SolveModeControl disabled={legacyPreview} />
+        <label className="flex items-center gap-1 text-xs">
+          Solver engine <select className="ws-select py-1 px-2 text-xs" data-testid="sa-rust-engine" value={referenceEngine} disabled={legacyPreview}
+            onChange={event=>{const v=event.target.value;setReferenceEngine(v);if(v==='EXISTING'){if(floating==='rust-reference')closeFloating();}else openFloating(event,'rust-reference');}}>
+            <option value="EXISTING">Existing (default)</option>
+            <option value="RUST">Rust V1.3 High Precision</option>
+            <option value="COMPARE_BOTH">Compare Both (cold)</option>
+          </select>
+        </label>
 
         <label className="flex items-center gap-1.5 text-xs text-slate-200">
           <span className="text-slate-400">Color</span>
@@ -928,6 +938,13 @@ export const AnalysisTab = () => {
         <FloatingWindow workspace={workspaceRef} open={floating === 'pts-physical-components'} onClose={closeFloating}
           id="calc3d-pts-physical-components" title="PTS physical fitting diagnostic" closeLabel="Close physical fitting diagnostic" width={650} height={700}>
           {floating==='pts-physical-components'&&<PtsPhysicalComponentDiagnosticPanel/>}
+        </FloatingWindow>
+        <FloatingWindow workspace={workspaceRef} open={floating==='rust-reference'} onClose={closeFloating}
+          id="calc3d-rust-reference" title="Cold reference solver" closeLabel="Close cold reference solver" width={960} height={680}>
+          <React.Suspense fallback={<p>Loading local reference adapter…</p>}>
+            <ColdReferencePanel engine={referenceEngine} onLocate={item=>{if(item.kind==='node')useAnalysisStore.getState().setSelectedNode(item.id);else useAnalysisStore.getState().selectSegments([item.id]);}}
+              onOpenErrorCheck={event=>openErrorCheck(event)} />
+          </React.Suspense>
         </FloatingWindow>
         <FloatingWindow workspace={workspaceRef} open={errorCheckOpen} onClose={closeFloating}
           id="calc3d-error-check" title="Engineering Error Check" closeLabel="Close Error Check" testId="3d-calc-error-check-panel" width={900} height={600}

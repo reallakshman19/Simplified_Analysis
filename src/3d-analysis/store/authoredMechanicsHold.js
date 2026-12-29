@@ -7,7 +7,8 @@ import {multiSupportHold} from '../../sketcher/commands/authoredSupport.js';
 // Persisted authored evidence, independent of transient import diagnostics.
 // A diagnostic clear, local Calc edit or saved-project reopen must not convert
 // unresolved explicit geometry/contact input into a qualified mechanical model.
-export function authoredMechanicsHolds(state){
+export const AUTHORED_MECHANICS_HOLD_MESSAGE='Reviewed authored geometry contains unresolved mechanics. Resolve in Sketcher and resend.';
+export function authoredMechanicsHolds(state,{coldReferenceZeroRateH=false}={}){
  const holds=(state.importDiagnostics??[]).filter(d=>['ANALYSIS_AUTHORED_SUPPORT_HOLD','ANALYSIS_AUTHORED_FITTING_REVIEW','ANALYSIS_NEUTRAL_EXCHANGE_HOLD','ANALYSIS_SOURCE_MECHANICS_HOLD','ANALYSIS_SOURCE_CRITICAL_HOLD','ANALYSIS_REVIEWED_WALL_HOLD','ANALYSIS_REVIEWED_WATER_HOLD'].includes(d.code)).map(d=>d.message);
  holds.push(...(state.sourceCriticalHolds??[]),...projectedCustodyHolds(state.nodes,state.sourceCustodyWitness));
  const archive=state.archivedSourceSketch, upstream=state.sketcherInput??state.savedSketcherInput;
@@ -35,7 +36,11 @@ export function authoredMechanicsHolds(state){
  for(const [id,n] of Object.entries(state.nodes??{})){
   if((n.supportType??n.type)==='spring'){
    const rate=n.spring_N_per_mm,preload=n.spring_preload_N;
-   if((rate!=null&&(!Number.isFinite(rate)||rate<=0))||(preload!=null&&(!Number.isFinite(preload)||preload<0)))holds.push(id+': invalid installed spring input; explicit rate must be finite and positive and preload finite and nonnegative.');
+   // The existing installed-spring route requires a positive rate. Only the
+   // optional exact W+H reference may evaluate explicit zero-rate H as a
+   // prescribed external load; it still requires a known nonnegative preload.
+   const explicitAppliedH=coldReferenceZeroRateH&&rate===0&&Number.isFinite(preload)&&preload>=0;
+   if((rate!=null&&(!Number.isFinite(rate)||rate<=0)&&!explicitAppliedH)||(preload!=null&&(!Number.isFinite(preload)||preload<0)))holds.push(id+': invalid installed spring input; explicit rate must be finite and positive and preload finite and nonnegative.');
   }
   // Only Sketcher handoffs have the persisted rawProperties custody marker.
   // Direct legacy UXML import retains its existing contract except an

@@ -27,7 +27,8 @@ export function hashVendor(dir, files = vendorFiles(dir)) {
   const tree = createHash('sha256');
   const fileHashes = {};
   for (const rel of files) {
-    const bytes = lfBytes(join(dir, rel));
+    // WebAssembly must be hashed as raw bytes, never decoded or LF-normalized.
+    const bytes = rel.endsWith('.wasm') ? readFileSync(join(dir, rel)) : lfBytes(join(dir, rel));
     fileHashes[rel] = createHash('sha256').update(bytes).digest('hex');
     tree.update(rel).update('\0').update(bytes);
   }

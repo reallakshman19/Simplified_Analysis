@@ -1,4 +1,4 @@
-import {authoredMechanicsHolds} from './authoredMechanicsHold.js';
+import {authoredMechanicsHolds,AUTHORED_MECHANICS_HOLD_MESSAGE} from './authoredMechanicsHold.js';
 /**
  * The 3D Calc run (step S1 of docs/PLAN_3D_ONE_TAB_2026-12-10.md), moved out of AnalysisStore.js.
  *
@@ -88,7 +88,7 @@ export function createRunAnalysis(set, get) {
     if(previewOnly||get().compatibility?.mode==='preview'){
       // A preview has no run: no receipt, so the input watcher has nothing to invalidate.
       set({...emptyResults(),analysisRevision:revision,viewRun:null,backgroundRun:null,
-        runActivity:null,inputReceipt:null,inputInvalidation:heldAuthored.length?'Reviewed authored geometry contains unresolved mechanics. Resolve in Sketcher and resend.':null,...(previewOnly?{importPreview:true}:{})});
+        runActivity:null,inputReceipt:null,inputInvalidation:heldAuthored.length?AUTHORED_MECHANICS_HOLD_MESSAGE:null,...(previewOnly?{importPreview:true}:{})});
       markReportStale();
       return;
     }
