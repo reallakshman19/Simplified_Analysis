@@ -1,8 +1,9 @@
 /** Independent source dimensional witness for an existing explicit preview.
  * No model mutation: moving a residual to an adjacent native pipe does not
  * resolve which physical element was dimensioned incorrectly. */
+import {nativeRigidSourceAuthority,nativeCycleCorrectionCandidates} from './cii14SourceResolution.js';
 const sub=(a,b)=>a.map((v,i)=>v-b[i]),mag=v=>Math.hypot(...v),map=v=>[v[0],-v[2]||0,v[1]];
-export function nativeRigidSpanTransferWitness(native,preview,stations,members){
+export function nativeRigidSpanTransferWitness(native,preview,stations,members,graph){
  if(native?.status!=='VERIFIED_ORIGINAL_BYTES'||native.upAxis!=='Y'||native.geometry?.status!=='NATIVE_FIELDS_REVIEWED'||!preview?.ok)return null;
  const rows=[];
  for(const id of [preview.rigidMemberId,preview.pipeMemberId]){
@@ -17,5 +18,5 @@ export function nativeRigidSpanTransferWitness(native,preview,stations,members){
  const cycles=native.geometry.cycles.filter(c=>c.walk.some(x=>rows.some(r=>r.element===x.element))).map(c=>({id:c.id,sourceMagnitudeMm:c.magnitudeMm,sourceResidualMm:map(c.residualMm)}));
  const nativeWeight=native.rigids.rows.find(r=>r.element===preview.element);
  return {authority:'SOURCE_DIMENSION_RESIDUAL_TRANSFER_NOT_RESOLUTION',sourceSha256:native.sourceSha256,rows,cycles,
-  exactDryBodyWeightN:nativeWeight?.weightN??null,analysisRelease:'BLOCKED'};
+  exactDryBodyWeightN:nativeWeight?.weightN??null,sourceWeight:nativeRigidSourceAuthority(native,graph,preview.element),closure:nativeCycleCorrectionCandidates(native,preview.element,.02),analysisRelease:'BLOCKED'};
 }

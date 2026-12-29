@@ -119,3 +119,9 @@ test('C19 general: reviewed multi-contact explicit prior schedule is never expan
  assert.deepEqual(p.spec,before);assert.equal(r.scheduleReceipt.status,'NOT_APPLIED');assert.equal(r.scheduleReceipt.audit.status,'NOT_RUN');
  assert.equal(r.scheduleReceipt.probes,0);assert.deepEqual(r.spec.referenceCase.loadFractions,[.2,.5,1]);
 });
+
+import {registerSeatConvergenceTests} from './fixtures/iso3d-seat-convergence-checks.mjs';
+registerSeatConvergenceTests({planEventAlignedPath,solve:async spec=>{
+  const init=(await import('../src/vendors/cfdei-rust-v13/wasm-pkg-seq/fea_kernel_rs.js')).default;
+  await init({module_or_path:wasmBytes});return solvePipeStressWasmCandidate(spec);
+}});

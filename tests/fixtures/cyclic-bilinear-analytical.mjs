@@ -2,6 +2,8 @@
  * and one or two explicit finite kinematic-hardening support springs.
  * Geometry is real 3D frame data; oracle enumerates compatible elastic/open/
  * yielded branch equations, no solver output or production return-map imported.
+ * C22: opening after deep compression integrates reverse yield to zero force;
+ * previous pre-C22 oracle retained p on opening and reported K1 as tangent.
  */
 export const cyclicBenchmark=Object.freeze({E:200000,L:2000,D:114.3,t:6,rho:7850,g:9.80665,poisson:.3,k1:1000,k2:100,fy:30});
 const {E,L,D,t,rho,g,poisson,k1,k2,fy}=cyclicBenchmark;
@@ -27,6 +29,7 @@ export function cyclicOracle(input){
  let p=law.map(()=>0),diss=law.map(()=>0);
  return input.loadFactors.map(f=>{
   const u0=law.map(l=>l.n*free(l.x,f));
+  const separation=law.map((l,i)=>Math.max(p[i],-l.fy/(l.k*l.t/(l.k-l.t))));
   const candidates=law.length===1?branchOptions.map(b=>[b]):branchOptions.flatMap(a=>branchOptions.map(b=>[a,b]));
   let accepted;
   for(const b of candidates){
@@ -35,12 +38,12 @@ export function cyclicOracle(input){
    const slopes=b.map((v,i)=>v==='OPEN'?0:v==='ELASTIC'?law[i].k:law[i].t);
    const intercept=b.map((v,i)=>v==='OPEN'?0:v==='ELASTIC'?-law[i].k*p[i]:(v==='YIELD_POSITIVE'?1:-1)*law[i].fy*(1-law[i].t/law[i].k));
    const q=linearSolve(C.map((r,i)=>r.map((c,j)=>(i===j?1:0)+c*slopes[j])),u0.map((u,i)=>u-C[i].reduce((s,c,j)=>s+c*intercept[j],0)));
-   const stress=q.map((u,i)=>slopes[i]*u+intercept[i]),next=q.map((u,i)=>b[i]==='OPEN'||b[i]==='ELASTIC'?p[i]:u-stress[i]/law[i].k);
+   const stress=q.map((u,i)=>slopes[i]*u+intercept[i]),next=q.map((u,i)=>b[i]==='OPEN'?separation[i]:b[i]==='ELASTIC'?p[i]:u-stress[i]/law[i].k);
    if(!b.every((v,i)=>{
     const l=law[i],H=l.k*l.t/(l.k-l.t),xi=stress[i]-H*next[i],dp=next[i]-p[i];
     const tolerance=1e-7;
-    if(v==='OPEN')return !l.bilat&&q[i]>=p[i]-tolerance;
-    if(!l.bilat&&stress[i]>tolerance)return false;
+    if(v==='OPEN')return !l.bilat&&q[i]>=separation[i]-tolerance;
+    if(!l.bilat&&(stress[i]>tolerance||q[i]>separation[i]+tolerance))return false;
     if(v==='ELASTIC')return Math.abs(xi)<=l.fy+tolerance;
     return v==='YIELD_POSITIVE'?dp>tolerance&&Math.abs(xi-l.fy)<=tolerance:dp< -tolerance&&Math.abs(xi+l.fy)<=tolerance;
    }))continue;
@@ -50,6 +53,6 @@ export function cyclicOracle(input){
   const {branches,q,stress,next,slopes}=accepted;
   diss=diss.map((d,i)=>d+law[i].fy*Math.abs(next[i]-p[i]));p=next;
   const R=stress.map((v,i)=>-v*law[i].n),rootZ=massKg*g*f-R.reduce((s,v)=>s+v,0),rootMomentY=-massKg*g*f*L/2+R.reduce((s,v,i)=>s+v*law[i].x,0);
-  return {f,rootZ,rootMomentY,laws:law.map((l,i)=>({id:l.id,branch:branches[i],qMm:q[i],reactionN:-stress[i],tangentNPerMm:slopes[i]||l.k,plasticDisplacementMm:p[i],backstressN:l.k*l.t/(l.k-l.t)*p[i],dissipationNmm:diss[i]}))};
+  return {f,rootZ,rootMomentY,laws:law.map((l,i)=>({id:l.id,branch:branches[i],qMm:q[i],reactionN:-stress[i],tangentNPerMm:slopes[i],plasticDisplacementMm:p[i],backstressN:l.k*l.t/(l.k-l.t)*p[i],dissipationNmm:diss[i]}))};
  });
 }

@@ -2,6 +2,7 @@
 // K1 and K2 are force/displacement backbone slopes (N/mm), Fy is yield force N.
 // This is a separate reviewed constitutive assumption, not a CII law inference.
 export const CYCLIC_BILINEAR_BASIS='EXPLICIT_KINEMATIC_HARDENING';
+export const UNILATERAL_SEPARATION_BASIS='Reverse yield integrated to zero support force before opening; no tensile reaction or post-separation plastic flow.';
 const finite=Number.isFinite,dot=(a,b)=>a.reduce((s,x,i)=>s+x*b[i],0);
 const vec3=v=>Array.isArray(v)&&v.length===3&&v.every(finite);
 const near=(a,b,abs=1e-7,rel=1e-8)=>finite(a)&&finite(b)&&Math.abs(a-b)<=Math.max(abs,rel*Math.max(Math.abs(a),Math.abs(b)));
@@ -20,14 +21,26 @@ function normalLaw(row){
 function returnMap(law,committed,q){
  const {k1,k2,fy,hardening:H,bilateral}=law,p=committed.plasticDisplacementMm;
  const trial=k1*(q-p);
- if(!bilateral&&q>=p)return {branch:'OPEN',reactionN:0,tangentNPerMm:k1,settlementMm:p,plasticDisplacementMm:p,backstressN:committed.backstressN,yieldResidualN:0,plasticIncrementMm:0};
+ // At zero stress the kinematic yield surface requires |H p| <= Fy.
+ // Deep compressive plasticity (p < -Fy/H) reverses on unloading before
+ // zero force. Follow that branch to p_open=-Fy/H, then freeze at opening.
+ // A separated unilateral support cannot transfer tension or continue flow.
+ const opening=H===null?p:Math.max(p,-fy/H);
+ if(!bilateral&&q>=opening)return {branch:'OPEN',reactionN:0,tangentNPerMm:0,settlementMm:opening,plasticDisplacementMm:opening,backstressN:H===null?0:H*opening,yieldResidualN:0,plasticIncrementMm:opening-p};
  if(H===null)return {branch:'LINEAR_EQUAL_SLOPES',reactionN:-trial,tangentNPerMm:k1,settlementMm:p,plasticDisplacementMm:p,backstressN:0,yieldResidualN:0,plasticIncrementMm:0};
  const shifted=trial-H*p,excess=Math.abs(shifted)-fy;
- if(excess<=0)return {branch:'ELASTIC',reactionN:-trial,tangentNPerMm:k1,settlementMm:p,plasticDisplacementMm:p,backstressN:H*p,yieldResidualN:Math.max(0,excess),plasticIncrementMm:0};
+ // A stationary state exactly on the yield surface is elastic for this
+ // no-flow trial. Allow only floating-point roundoff in the force check.
+ const yieldRoundoff=64*Number.EPSILON*Math.max(1,Math.abs(trial),Math.abs(H*p),fy);
+ if(excess<=yieldRoundoff)return {branch:'ELASTIC',reactionN:-trial,tangentNPerMm:k1,settlementMm:p,plasticDisplacementMm:p,backstressN:H*p,yieldResidualN:Math.max(0,excess),plasticIncrementMm:0};
  const dp=Math.sign(shifted)*excess/(k1+H),next=p+dp,s=k1*(q-next),backstress=H*next;
  return {branch:dp>0?'YIELD_POSITIVE':'YIELD_NEGATIVE',reactionN:-s,tangentNPerMm:k2,settlementMm:q-s/k2,plasticDisplacementMm:next,backstressN:backstress,yieldResidualN:Math.abs(Math.abs(s-backstress)-fy),plasticIncrementMm:dp};
 }
-function tangentContact(law,branch){return {id:law.id,nodeId:law.nodeId,normal:law.normal,bilateral:law.bilateral,gapMm:0,settlementMm:branch.settlementMm,normalStiffnessNPerMm:branch.tangentNPerMm,frictionCoefficient:0};}
+// The frame contact representation needs a positive trial stiffness even
+// when open; its active set enforces zero force. That trial is not the
+// physical tangent of the separated law, reported as zero in the receipt.
+const frameTrialTangent=(law,branch)=>branch.branch==='OPEN'?law.k1:branch.tangentNPerMm;
+function tangentContact(law,branch){return {id:law.id,nodeId:law.nodeId,normal:law.normal,bilateral:law.bilateral,gapMm:0,settlementMm:branch.settlementMm,normalStiffnessNPerMm:frameTrialTangent(law,branch),frictionCoefficient:0};}
 export function cyclicWrenchOK(w){
  return [['forceResidualN','forceScaleN',1e-4],['momentResidualNmm','momentScaleNmm',1e-2]].every(([r,s,abs])=>vec3(w?.[r])&&vec3(w?.[s])&&w[r].every((v,i)=>w[s][i]>=0&&Math.abs(v)<=Math.max(abs,1e-6*w[s][i])));
 }
@@ -53,7 +66,7 @@ export function validateCyclicInput(input){
 // Existing friction history is updated using the engine's existing reference
 // projection, supplied by the application, only from accepted full-frame steps.
 export async function runCyclicBilinearFrame(input,{solveTrial,nextContactReference}={}){
- const body={schema:'authored-cyclic-bilinear-frame/v1',lawBasis:CYCLIC_BILINEAR_BASIS,engineeringQualified:false,sourceRelease:'BLOCKED',inputSha256:await sha(input),loadFactors:input.loadFactors,history:[],status:'REFERENCE_REJECTED'};
+ const body={schema:'authored-cyclic-bilinear-frame/v2',method:'EXISTING_PRECISION_FRAME',lawBasis:CYCLIC_BILINEAR_BASIS,unilateralSeparationBasis:UNILATERAL_SEPARATION_BASIS,surroundingContactBasis:'Existing full spatial-frame contact active set; incremental references updated only from accepted steps.',engineeringQualified:false,sourceRelease:'BLOCKED',inputSha256:await sha(input),loadFactors:input.loadFactors,history:[],status:'REFERENCE_REJECTED'};
  const finish=async(reason=null)=>{const result={...body,reason,acceptedSteps:body.history.length};return {...result,resultSha256:await sha(result)};};
  let laws;
  try{laws=validateCyclicInput(input);}catch(e){return finish(e.message);}
@@ -76,9 +89,9 @@ export async function runCyclicBilinearFrame(input,{solveTrial,nextContactRefere
     const n=r.nodeResults?.[law.nodeId],c=records.get(law.id);
     if(!vec3(n?.displacement?.slice(0,3))||!finite(c?.normalReactionN))return finish('Step '+(stepIndex+1)+': missing signed law force/displacement.');
     const q=dot(law.normal,n.displacement.slice(0,3)),m=returnMap(law,committed[i],q);
-    rows.push({id:law.id,nodeId:law.nodeId,normal:law.normal,qMm:q,...m,actualReactionN:c.normalReactionN,active:c.active,forceResidualN:c.normalReactionN-m.reactionN,dissipationNmm:committed[i].dissipationNmm+law.fy*Math.abs(m.plasticIncrementMm)});
+    rows.push({id:law.id,nodeId:law.nodeId,normal:law.normal,qMm:q,...m,frameTrialTangentNPerMm:frameTrialTangent(law,m),actualReactionN:c.normalReactionN,active:c.active,forceResidualN:c.normalReactionN-m.reactionN,dissipationNmm:committed[i].dissipationNmm+law.fy*Math.abs(m.plasticIncrementMm)});
    }
-   const consistent=rows.every((row,i)=>near(row.actualReactionN,row.reactionN,1e-5,1e-8)&&row.yieldResidualN<=1e-5&&near(row.tangentNPerMm,tangents[i].tangentNPerMm)&&near(row.settlementMm,tangents[i].settlementMm,1e-8,1e-8));
+   const consistent=rows.every((row,i)=>near(row.actualReactionN,row.reactionN,1e-5,1e-8)&&row.yieldResidualN<=1e-5&&(laws[i].bilateral||row.actualReactionN>=-1e-5)&&near(row.frameTrialTangentNPerMm,frameTrialTangent(laws[i],tangents[i]))&&near(row.settlementMm,tangents[i].settlementMm,1e-8,1e-8));
    if(!consistent){tangents=rows;continue;}
    const nextRefs=new Map();
    for(const c of settings.contacts.filter(c=>c.frictionCoefficient>0)){

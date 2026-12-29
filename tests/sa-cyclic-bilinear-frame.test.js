@@ -73,3 +73,5 @@ test('general gravity projection: member pressure/wind and node terms cannot sil
  const r=await run(projected);assert.equal(r.status,'REFERENCE_CALCULATED',r.reason);
  const e=cyclicOracle(cyclicFixture());for(const [j,s] of r.history.entries())near(s.lawChecks[0].actualReactionN,e[j].laws[0].reactionN,1e-5);
 });
+
+import './sa-cyclic-c22-parity.test.js';

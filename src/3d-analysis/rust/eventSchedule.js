@@ -20,9 +20,35 @@ function validContacts(rows,normal){
       const q=byIndex.get(i);
       return q?.nodeIndex===c.nodeIndex&&['OPEN','NORMAL','STICK','SLIP'].includes(q.status)&&
         [q.clearanceM,q.normalForceN,q.normalClosureResidualM,q.coulombResidualN,q.slipOppositionResidualN].every(finite)&&
-        Array.isArray(q.frictionN)&&q.frictionN.length===2&&q.frictionN.every(finite);
+        [q.frictionN,q.relativeTangentM,q.committedReferenceM].every(v=>Array.isArray(v)&&v.length===2&&v.every(finite));
     });
   });
+}
+const contactAt=(row,supportIndex)=>row?.exactContacts?.find(c=>c.supportIndex===supportIndex);
+/** Geometric seat from two actual OPEN-mode clearance samples on the same
+ * accepted prefix. This is a proposal, never an interpolated force/result.
+ */
+function physicalSeat(samples,observed,normal,start,target){
+  const roots=[];
+  for(const event of observed){
+    if(event.from!=='OPEN'||event.to==='OPEN')continue;
+    const support=normal.find(q=>q.i===event.supportIndex)?.c;
+    if(!support||support.bilateral||support.gapM<=0||support.frictionMu<=0)continue;
+    const points=samples.flatMap(({fraction,row})=>{
+      const c=contactAt(row,event.supportIndex);
+      return c?.status==='OPEN'?[{fraction,clearanceM:c.clearanceM}]:fraction===0?[{fraction,clearanceM:support.gapM}]:[];
+    });
+    if(points.length<2)continue;
+    const a=points[0],b=points.at(-1),slope=(b.clearanceM-a.clearanceM)/(b.fraction-a.fraction);
+    if(!finite(slope)||slope>=0)continue;
+    const fraction=a.fraction-a.clearanceM/slope;
+    if(finite(fraction)&&fraction>start&&fraction<target)roots.push({supportIndex:event.supportIndex,fraction,samples:[a,b]});
+  }
+  return roots.sort((a,b)=>a.fraction-b.fraction)[0];
+}
+function verifiedSeat(candidate,row){
+  const c=contactAt(row,candidate.supportIndex);
+  return c?.status==='OPEN'&&Math.abs(c.clearanceM)<=1e-15&&Math.abs(c.normalForceN)<=1e-6&&Math.hypot(...c.frictionN)<=1e-6;
 }
 function exactPath(result,schedule,normal){
   const rows=accepted(result);
@@ -65,16 +91,25 @@ function sameEndpointWitnesses(baseRows,finalRows,initial){
 export async function planEventAlignedPath(spec,solve,options={}){
   const {fractionTolerance,maxProbeCalls}=eventScheduleOptions(options);
   const baseline=await solve(spec),baseRows=accepted(baseline),basePath=baseRows.map(h=>h.fraction);
-  const report={method:'NATIVE_OBSERVED_CONTACT_EVENT_REPLAY_V2',status:'APPLIED',fractionTolerance,maxProbeCalls,
-    originalAcceptedFractions:basePath,acceptedFractions:basePath,probes:0,cacheHits:0,events:[],
+  const report={method:'NATIVE_OBSERVED_CONTACT_EVENT_REPLAY_V3',status:'APPLIED',fractionTolerance,maxProbeCalls,
+    originalAcceptedFractions:basePath,acceptedFractions:basePath,probes:0,cacheHits:0,events:[],physicalSeats:[],unverifiedSeats:[],
     audit:{status:'NOT_RUN',subdivisions:1,insertedFractions:[],sameEndpointWitnesses:[]},
-    scope:'Actual observed transitions and sampled same-endpoint interior modes on proportional W/W+H native paths only; narrower unsampled events and load reversal are not certified.'};
+    scope:'Actual observed transitions and sampled same-endpoint interior modes on proportional W/W+H native paths only; OPEN clearance roots require actual zero-seat/low-force verification before committing friction history. Native mode tolerance and narrower unsampled events/load reversal are not certified.'};
   const warnings=[],normal=spec.supports.map((c,i)=>({c,i})).filter(({c})=>c.kind==='normal_constraint');
+  const frictionClosure=e=>e.from==='OPEN'&&e.to!=='OPEN'&&normal.some(({c,i})=>i===e.supportIndex&&!c.bilateral&&c.gapM>0&&c.frictionMu>0);
   const initial=new Map(normal.filter(({c})=>!c.bilateral&&c.gapM>0).map(({i})=>[i,'OPEN']));
   let result=baseline,selected=spec,path=basePath,rows=baseRows;
   function finish(reason){
     if(reason){report.status=selected===spec?'NOT_APPLIED':'PARTIAL';warnings.push(reason);}
-    report.acceptedFractions=accepted(result).map(h=>h.fraction);
+    const finalRows=accepted(result);
+    report.acceptedFractions=finalRows.map(h=>h.fraction);
+    report.physicalSeats=report.physicalSeats.filter(seat=>{
+      const row=finalRows.find(r=>r.fraction===seat.fraction);
+      if(verifiedSeat(seat,row)&&contactAt(row,seat.supportIndex).committedReferenceM.every((v,i)=>v===seat.committedReferenceM[i]))return true;
+      report.unverifiedSeats.push({supportIndex:seat.supportIndex,fromFraction:seat.fraction,toFraction:seat.fraction,
+        reason:'The proposed seat proof did not persist in the final native path.'});return false;
+    });
+    if(report.unverifiedSeats.length)warnings.push('Event geometry: '+report.unverifiedSeats.length+' friction closure(s) have observed native modes only; physical zero-seat force convergence is not established for those closures.');
     report.audit.sameEndpointWitnesses=sameEndpointWitnesses(baseRows,accepted(result),initial);
     return {spec:selected,result,scheduleReceipt:report,warnings};
   }
@@ -124,15 +159,63 @@ export async function planEventAlignedPath(spec,solve,options={}){
     const observed=change(previous,modes(rows[i]));
     if(!observed.length){i++;continue;}
     if(target-start<=fractionTolerance){
+      for(const e of observed.filter(frictionClosure))if(!report.physicalSeats.some(q=>q.supportIndex===e.supportIndex&&q.fraction>=start&&q.fraction<=target)&&
+        !report.unverifiedSeats.some(q=>q.supportIndex===e.supportIndex&&q.fromFraction<=start&&q.toFraction>=target)){
+        report.unverifiedSeats.push({supportIndex:e.supportIndex,fromFraction:start,toFraction:target,reason:'Only an observed mode bracket is available.'});
+      }
       report.events.push({fromFraction:start,toFraction:target,bracketWidth:target-start,observed,insertedFractions:[start,target].filter(f=>f>0&&!basePath.includes(f))});
       i++;continue;
     }
-    let lo=start,hi=target;
+    let lo=start,hi=target,firstObserved=observed;
+    const samples=[{fraction:start,row:rows[i-1]}];
     try{
       while(hi-lo>fractionTolerance){
         const mid=(lo+hi)/2;
         const p=await probe([...path.slice(0,i),mid,...path.slice(i)]);
-        if(change(previous,modes(p.rows[i])).length)hi=mid;else lo=mid;
+        const changes=change(previous,modes(p.rows[i]));
+        if(changes.length){hi=mid;firstObserved=changes;}
+        else{lo=mid;samples.push({fraction:mid,row:p.rows[i]});}
+      }
+      // The activation classifier has a numerical tolerance, and an OPEN
+      // sample just past physical seat changes the tangential reference. Use
+      // clearance rather than the mode threshold to place the actual seat.
+      // Do not prepend a tiny pre-seat step: frozen native near-seat seeding
+      // can force STICK and retain that earlier tangential reference at zero.
+      const seat=physicalSeat(samples,firstObserved,normal,start,target),priorSeat=report.physicalSeats.find(q=>
+        q.fraction===start&&firstObserved.some(e=>e.supportIndex===q.supportIndex&&e.from==='OPEN'));
+      if(seat&&!priorSeat){
+        const f=seat.fraction,nearby=[f,f+fractionTolerance/2]
+          .filter((v,j,a)=>v>start&&v<target&&(j===0||v>a[j-1]));
+        const nextPath=[...path.slice(0,i),...nearby,...path.slice(i)];
+        const trial=await probe(nextPath),row=trial.rows[nextPath.indexOf(f)];
+        if(verifiedSeat(seat,row)){
+          // Never commit an OPEN increment after the verified physical seat;
+          // that would overwrite the actual seat's tangential memory.
+          const after=nearby.find(v=>v>f),afterRow=after===undefined?null:trial.rows[nextPath.indexOf(after)];
+          const safePath=afterRow&&contactAt(afterRow,seat.supportIndex)?.status==='OPEN'?
+            nextPath.filter(v=>v!==after):nextPath;
+          const safe=safePath===nextPath?trial:await probe(safePath),verified=contactAt(safe.rows[safePath.indexOf(f)],seat.supportIndex);
+          if(verifiedSeat(seat,safe.rows[safePath.indexOf(f)])){
+            accept(safe,safePath);report.physicalSeats.push({...seat,clearanceM:verified.clearanceM,
+              normalForceN:verified.normalForceN,frictionN:verified.frictionN,committedReferenceM:verified.committedReferenceM,status:verified.status});continue;
+          }
+        }
+      }
+      for(const e of firstObserved.filter(frictionClosure))if(!priorSeat){
+        report.unverifiedSeats.push({supportIndex:e.supportIndex,fromFraction:start,toFraction:target,
+          reason:'A native OPEN zero-seat could not be verified on this prefix; mode-only refinement retained.'});
+      }
+      // If a validated seat was already committed, preserve its memory and do
+      // not commit the positive-penetration OPEN side of a mode bracket.
+      if(priorSeat){
+        const nextPath=[...path.slice(0,i),...([hi].filter(v=>v>start&&v<target)),...path.slice(i)];
+        if(nextPath.length>path.length)accept(await probe(nextPath),nextPath);
+        const targetRow=rows[i],actual=change(previous,modes(targetRow));
+        if(!actual.length)throw Error('Exact physical seat retained; native activation remains unresolved within the available path.');
+        report.events.push({fromFraction:start,toFraction:path[i],bracketWidth:path[i]-start,observed:actual,
+          physicalSeatFraction:start,insertedFractions:[start,path[i]].filter(f=>f>0&&!basePath.includes(f))});
+        if(path[i]-start>fractionTolerance)warnings.push('Event geometry: the accepted geometric seat was preserved; native mode activation is outside the requested fraction bracket tolerance.');
+        i++;continue;
       }
       const interior=[lo,hi].filter((v,j,a)=>v>start&&v<target&&(j===0||v>a[j-1]));
       if(!interior.length)throw Error('Event bracket cannot be represented with a distinct native fraction.');

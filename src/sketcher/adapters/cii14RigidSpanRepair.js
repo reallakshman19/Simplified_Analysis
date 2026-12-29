@@ -1,3 +1,4 @@
+import {fromUxmlXml} from '../../core/pcd/pcdApi.js';
 import {prepareSourceImport} from '../../core/geometry/adapters/prepareSourceImport.js';
 // Explicit correction transfers native rigid span discrepancy onto an
 // adjacent straight, unrestrained carrier. Never moves a support, branch,
@@ -32,7 +33,7 @@ export async function previewCii14RigidSpanRepair(s,element,station,toleranceMm,
  const chain=members.filter(m=>[a.rigidMemberId,a.pipeMemberId].includes(m.id));
  if(src.appliedOrientation||chain.some(m=>[m.a,m.b].some(id=>JSON.stringify(original.nodes[id]?.pos)!==JSON.stringify(s.nodes[id]?.pos))))return fail('Affected original station coordinates changed; independent source geometry review required.');
  if((src.cii14GeometryReview.rigidSpanReviews??[]).some(v=>v.element===element))return fail('Original rigid already has a correction receipt; Undo before replacing.');
- return {ok:true,receipt:{...a,sourceSha256:native.sourceSha256},transferEvidence:nativeRigidSpanTransferWitness(native,a,stations,members),baseSource:src,baseNodes:s.nodes,baseSegments:s.segments,revision:s.modelRevision,epoch:s.interactionEpoch};
+ return {ok:true,receipt:{...a,sourceSha256:native.sourceSha256},transferEvidence:nativeRigidSpanTransferWitness(native,a,stations,members,fromUxmlXml(src.rawText.replace(/^\uFEFF/,'').replace(/^\s*<\?xml[^>]*\?>\s*/i,'').trim())),baseSource:src,baseNodes:s.nodes,baseSegments:s.segments,revision:s.modelRevision,epoch:s.interactionEpoch};
 }
 export function commitCii14RigidSpanRepair(s,p){
  if(!p?.ok||p.baseSource!==s.sourceModel||p.baseNodes!==s.nodes||p.baseSegments!==s.segments||p.revision!==s.modelRevision||p.epoch!==s.interactionEpoch||s.interactionMode!=='edit'||p.receipt?.authority!=='EXPLICIT_RIGID_SPAN_STRAIGHT_CARRIER_ALTERNATIVE')return null;
