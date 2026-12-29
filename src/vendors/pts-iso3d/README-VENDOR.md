@@ -13,6 +13,14 @@ per-file and tree hashing. File hashes also match the original committed
 bytes. Update the pinned source before refreshing the read-only copy;
 do not patch the vendored solver locally.
 
+C26–C27 synchronized the shared contact-history JavaScript from the paired PTS
+corrective tree: the original upstream commit/tree and 137-file base remain
+historical provenance; the active closure now has 138 modules and a distinct
+manifest tree SHA-256. The append-only localSynchronizedPatches records the exact
+source tree and file digests for the two synchronized paths. Runtime receipts
+bind this active closure hash; historical sealed tests retain their original
+base and are materialized separately. No Rust/WASM or solver-default change.
+
 One host gate: a dedicated PTS ISO solver adapter, separate from the
 existing common PCD vendor/API. Use only worker-loaded explicit
 diagnostic/opt-in solver IDs. The engine's CALCULATED/PASSED and

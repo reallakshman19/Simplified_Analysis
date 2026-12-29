@@ -27,7 +27,13 @@ const task='pts-iso-solver-diagnostic';
 
 test('SM02 exact isolate provenance, frozen test hashes and exposed registry IDs',async()=>{
  const manifest=JSON.parse(readFileSync(new URL('../src/vendors/pts-iso3d/VENDOR-MANIFEST.json',import.meta.url)));
- assert.equal(manifest.upstreamCommit,PTS_ISO_UPSTREAM.commit);assert.equal(manifest.treeSha256,PTS_ISO_UPSTREAM.vendorTreeSha256);assert.equal(manifest.fileCount,137);
+ assert.equal(manifest.upstreamCommit,PTS_ISO_UPSTREAM.commit);assert.equal(manifest.treeSha256,PTS_ISO_UPSTREAM.vendorTreeSha256);
+ assert.equal(PTS_ISO_UPSTREAM.baseVendorTreeSha256,'37c7f7ef00546f8d0939dec6ebabee9925fa12c2784a03d1c889b2cf95cb71ee');
+ assert.equal(manifest.fileCount,138);assert.equal(manifest.fileCount,PTS_ISO_UPSTREAM.vendorFileCount);
+ assert.equal(manifest.localSynchronizedPatches.at(-1).sourceTree,PTS_ISO_UPSTREAM.synchronizedSourceTree);
+ const vendorDir=new URL('../src/vendors/pts-iso3d/',import.meta.url);
+ for(const [file,expected] of Object.entries(manifest.fileHashes))assert.equal(createHash('sha256').update(readFileSync(new URL(file,vendorDir),'utf8').replace(/\r\n/g,'\n')).digest('hex'),expected,file);
+ assert.equal(Object.keys(manifest.fileHashes).length,manifest.fileCount);
  const all=await ptsIso3dSolverIds();assert.deepEqual(all,['branch-screening','contact-history','equipment-loads','gc3d-cantilever','modal-frame-3d','physical-flexibility-3d','physical-flexibility-cases','piping-load-cases','piping-stress-project','response-spectrum-3d','simplified-2d','spatial-frame-3d','straight-pipe-pressure-design']);
  assert.deepEqual(PTS_ISO_DIAGNOSTIC_IDS,['spatial-frame-3d','contact-history']);
  const fixtureDir=new URL('./fixtures/pts-iso3d/',import.meta.url);

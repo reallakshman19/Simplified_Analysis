@@ -8,7 +8,11 @@ export const PTS_ISO_UPSTREAM=Object.freeze({
  repo:'reallakshman19/PipingTools_Analysis',
  commit:'622edddc88d560f0228f4f19c3757c55ec352f67',
  tree:'74b54e021315f6a65b61b3b6855358417e53706c',
- vendorTreeSha256:'37c7f7ef00546f8d0939dec6ebabee9925fa12c2784a03d1c889b2cf95cb71ee',
+ // Historical upstream identity is unchanged. Receipts bind the actual synchronized JS closure.
+ baseVendorTreeSha256:'37c7f7ef00546f8d0939dec6ebabee9925fa12c2784a03d1c889b2cf95cb71ee',
+ vendorTreeSha256:'151c8415f20cbf7a710931a86c7eedfa7865fa63300344edbcb5c0403b6c0822',
+ vendorFileCount:138,
+ synchronizedSourceTree:'3ba27291ce2654f8a9720919cc4cca331ff73549',
  adapterVersion:1,
 });
 export const PTS_ISO_INPUT_SCHEMA='sa-pts-iso-input/v1';
