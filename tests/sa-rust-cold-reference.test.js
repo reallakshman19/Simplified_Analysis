@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {createHash} from 'node:crypto';
-import {ENGINE_SHA,digestText,coldInputText,compileLiveColdReference} from '../src/3d-analysis/rust/adapter.js';
+import {ENGINE_SHA,digestText,coldInputText,compileLiveColdReference,POSITIVE_CLEARANCE_FRICTION_WARNING} from '../src/3d-analysis/rust/adapter.js';
 import {prepareReference,runColdReference} from '../src/3d-analysis/rust/runColdReference.js';
 import {canonicalPriorEvidenceJson} from '../src/vendors/cfdei-rust-v13/pipeStressPriorEvidence.js';
 import {runInWorker} from '../src/3d-analysis/run/runInWorker.js';
@@ -230,5 +230,37 @@ test('optional exact W+H alone may evaluate legacy preview caused exclusively by
   const mutated=structuredClone(i);mutate(mutated.snapshot,mutated);
   const invalid=await prepareReference(mutated);
   assert.equal(invalid.status,'HOLD',name);
+ }
+});
+
+
+test('positive clearance and effective friction alone produce a nonblocking history warning with exact accepted fractions',async()=>{
+ const cases=[
+  [.05,.3,true,'W','STICK',true],
+  [20,.3,true,'W','OPEN',true],
+  [0,.3,true,'W','STICK',false],
+  [.05,0,true,'W','NORMAL',false],
+  [.05,.3,false,'W','NORMAL',false],
+  [.05,.3,true,'W+H','STICK',true]
+ ];
+ for(const [gap,mu,friction,formula,contact,warn] of cases){
+  const s=liveCantilever();
+  Object.assign(s.nodes.B,{pos:[L*1000*Math.SQRT1_2,0,L*1000*Math.SQRT1_2],type:'rest',supportType:'rest',gap_mm:gap,frictionFactor:mu});
+  s.loadCases.includeFriction=friction;
+  const i={...input(s),review:{...review,formula}},before=coldInputText(s),p=await accept(i);
+  assert.equal(p.warnings.includes(POSITIVE_CLEARANCE_FRICTION_WARNING),warn);
+  const r=await runColdReference(i,{wasmBytes:bytes});
+  assert.equal(r.status,'REFERENCE_CALCULATED');
+  assert.equal(r.warnings.includes(POSITIVE_CLEARANCE_FRICTION_WARNING),warn);
+  assert.equal(r.inputSha256,i.acceptedSpecSha256);
+  assert.equal(coldInputText(s),before);
+  assert.equal(r.projected.contactHistory.at(-1).exactContacts[0].status,contact);
+  const history=r.projected.contactHistory.filter(h=>h.accepted).map(h=>h.fraction);
+  assert.equal(history.length,r.projected.accepted);
+  assert.equal(history.at(-1),1);
+  assert.deepEqual(r.projected.contactHistory,r.receipt.result.caseHistory);
+  assert.ok(!Object.hasOwn(r.receipt,'warnings'));
+  const {receiptSha256,...body}=r.receipt;
+  assert.equal(await digestText(canonicalPriorEvidenceJson(body)),receiptSha256);
  }
 });

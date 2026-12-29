@@ -2,7 +2,7 @@ import React,{useEffect,useRef,useState} from 'react';
 import {useAnalysisStore} from '../AnalysisStore.js';
 import {runInWorker,isCancelled} from '../run/runInWorker.js';
 import {downloadTextFile} from '../../core/pcfx/pcfxFileUtils.js';
-import {coldInputText,selectColdInput,changedColdInput,digestText,ENGINE_SHA} from './adapter.js';
+import {coldInputText,selectColdInput,changedColdInput,digestText,ENGINE_SHA,POSITIVE_CLEARANCE_FRICTION_WARNING} from './adapter.js';
 import {canonicalPriorEvidenceJson} from '../../vendors/cfdei-rust-v13/pipeStressPriorEvidence.js';
 const num=x=>Number.isFinite(x)?Number(x).toPrecision(7):'—';
 const vector=v=>v.map(num).join(' / ');
@@ -75,7 +75,7 @@ export default function ColdReferencePanel({engine,onLocate,onOpenErrorCheck}){
    if(r?.origin==='LIVE_MODEL'&&coldInputText(useAnalysisStore.getState())!==r.liveText){invalidate('Input changed after the accepted run; stale reference download withheld.');return;}
    if(!result)return;
    if(kind==='receipt')downloadTextFile('sa-rust-cold-reference.json',JSON.stringify(result.receipt,null,2)+'\n','application/json');
-   else downloadTextFile('sa-rust-signed-results.json',JSON.stringify({inputSha256:result.inputSha256,wasmSha256:result.wasmSha256,projected:result.projected,comparison:result.comparison},null,2)+'\n','application/json');
+   else downloadTextFile('sa-rust-signed-results.json',JSON.stringify({inputSha256:result.inputSha256,wasmSha256:result.wasmSha256,projected:result.projected,comparison:result.comparison,...(result.warnings.includes(POSITIVE_CLEARANCE_FRICTION_WARNING)?{warnings:[POSITIVE_CLEARANCE_FRICTION_WARNING]}:{})},null,2)+'\n','application/json');
  };
  const p=result?.projected;
  const live=origin==='LIVE_MODEL';
@@ -118,6 +118,7 @@ export default function ColdReferencePanel({engine,onLocate,onOpenErrorCheck}){
   {p&&<section className="space-y-2" data-testid="sa-rust-results">
     <div className="flex items-center gap-2 flex-wrap"><h3 className="font-semibold">Accepted signed cold reference: {p.caseFormula}</h3><span className="text-amber-300">Code assessment NOT EVALUATED</span></div>
     <p>{p.accepted} accepted increments · {p.rejected} rejected · relative force {num(p.equilibrium.forceRelative)} · relative moment {num(p.equilibrium.momentRelative)} · {num(p.massKg)} kg</p>
+    {result.warnings.includes(POSITIVE_CLEARANCE_FRICTION_WARNING)&&<p className="text-amber-300" data-testid="sa-rust-friction-schedule-warning">{POSITIVE_CLEARANCE_FRICTION_WARNING} This result accepted {p.accepted} increments; exact fractions are in the exported contact history.</p>}
     <p>Signed reactions are restraint loads on the pipe. Zero-rate H is shown separately as an applied load (not a restraint reaction); a finite-rate hanger retains its support reaction. Moments in N·m. Nominal stress is diagnostic only.</p>
     <button data-testid="sa-rust-receipt-download" className="ws-btn ws-btn-sm" onClick={()=>downloadCurrent('receipt')}>Export authenticated reference receipt</button>
     <button className="ws-btn ws-btn-sm ml-2" onClick={()=>downloadCurrent('signed')}>Export signed results</button>

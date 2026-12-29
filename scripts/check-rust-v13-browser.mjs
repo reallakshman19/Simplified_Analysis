@@ -144,6 +144,51 @@ try{
  }
  console.log('PASS packaged negative controls: missing/negative rate and H, and unrelated source hold, do not enter optional Rust reference; native save remains available.');
 
+
+ // Positive clearance + effective friction is informational only. A 45-degree
+ // specimen with 0.05 mm clearance closes and sticks. The exact accepted
+ // increments remain in the authenticated receipt and projected export.
+ for(const [label,gap,mu,warn] of [['positive-clearance-friction',.05,.3,true],['zero-clearance-friction',0,.3,false],['positive-clearance-no-friction',.05,0,false]]){
+  const contactState=structuredClone(state),name=label+'.json';
+  Object.assign(contactState.model.nodes.B,{pos:[L*Math.SQRT1_2,0,L*Math.SQRT1_2],type:'rest',supportType:'rest',gap_mm:gap,frictionFactor:mu});
+  contactState.loadCases.includeFriction=true;
+  await page.getByTestId('3d-simplified-open-project-input').setInputFiles({name,mimeType:'application/json',buffer:Buffer.from(JSON.stringify(contactState))});
+  await page.waitForFunction(name=>document.querySelector('[data-testid="3d-simplified-project-message"]')?.textContent?.includes('Opened '+name),name,{timeout:30000});
+  const before=await save();
+  await engine.selectOption('RUST');
+  await page.getByTestId('sa-rust-poisson').fill('.3');
+  await page.getByTestId('sa-rust-evidence-ref').fill('Independent inclined cantilever friction schedule control '+label);
+  await page.getByTestId('sa-rust-preview').click();
+  await page.waitForFunction(()=>['READY','HOLD'].includes(document.querySelector('[data-testid="sa-rust-status"]')?.textContent),undefined,{timeout:40000});
+  assert.equal(await status.innerText(),'READY',await page.getByTestId('sa-rust-cold-panel').innerText());
+  const displayWarning=/Positive clearance \+ friction: stick reaction can depend/;
+  assert.equal(displayWarning.test(await page.getByTestId('sa-rust-review-summary').innerText()),warn);
+  await page.getByTestId('sa-rust-accept').check();
+  assert.equal(await page.getByTestId('sa-rust-solve').isEnabled(),true);
+  if(warn){
+   await page.getByTestId('sa-rust-solve').click();
+   await page.waitForFunction(()=>['REFERENCE_CALCULATED','HOLD'].includes(document.querySelector('[data-testid="sa-rust-status"]')?.textContent),undefined,{timeout:120000});
+   assert.equal(await status.innerText(),'REFERENCE_CALCULATED',await page.getByTestId('sa-rust-cold-panel').innerText());
+   const [rawDl]=await Promise.all([page.waitForEvent('download'),page.getByTestId('sa-rust-receipt-download').click()]);
+   const raw=JSON.parse(readFileSync(await rawDl.path(),'utf8'));
+   const steps=raw.result.caseHistory.filter(h=>h.accepted);
+   assert.equal(steps.at(-1).exactContacts[0].status,'STICK');
+   const warning=await page.getByTestId('sa-rust-friction-schedule-warning').innerText();
+   assert.match(warning,displayWarning);
+   assert.ok(warning.includes('accepted '+steps.length+' increments'));
+   assert.equal(steps.at(-1).fraction,1);
+   assert.ok(!Object.hasOwn(raw,'warnings'));
+   const [projectedDl]=await Promise.all([page.waitForEvent('download'),out.getByRole('button',{name:'Export signed results'}).click()]);
+   const exported=JSON.parse(readFileSync(await projectedDl.path(),'utf8'));
+   assert.ok(exported.warnings.some(w=>displayWarning.test(w)));
+   assert.deepEqual(exported.projected.contactHistory,raw.result.caseHistory);
+  }
+  await page.getByRole('button',{name:'Close cold reference solver'}).click();
+  assert.deepEqual((await save()).model,before.model);
+  await engine.selectOption('EXISTING');
+ }
+ console.log('PASS packaged friction warning: positive clearance + friction remains READY and calculates; actual accepted count and full raw/exported fractions agree; zero clearance and zero friction do not warn; native model unchanged.');
+
  assert.equal(errors.length,0,errors.join('\n'));
  console.log('PASS network-isolated packaged UI: existing default, live authored model, explicit review, asset failure HOLD, cancel/restart, Compare Both, independent deflection, signed receipt, ID selection, unchanged saved model.');
 }finally{await browser?.close();server.kill();}

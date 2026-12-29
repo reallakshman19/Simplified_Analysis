@@ -77,3 +77,16 @@ are checked separately from the application projections and receipt hashing.
 These authored controls do not establish unrestricted industrial or code
 qualification, arbitrary nonlinear postyield response, signed downward H input,
 or legacy equivalence for nonzero H.
+
+### Positive-clearance friction schedule notice
+
+For the optional live cold reference, an exact reviewed `normal_constraint`
+with both positive clearance and effective positive friction receives a
+nonblocking warning before review and alongside its result. Sticking reaction
+can depend on the discrete accepted load-increment closure history; compare
+like-for-like with the actual accepted increment count and exact fractions in
+the existing raw and projected history. The projected export includes the
+notice; canonical input, raw authenticated receipt, solver schedule, native
+project and defaults are unchanged. An open positive-clearance friction law
+also receives the notice because closure may occur under the reviewed loading;
+zero clearance, zero effective friction or disabled friction do not.
