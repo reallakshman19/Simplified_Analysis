@@ -5,6 +5,10 @@
  * Input and result must be plain data: they cross into the worker by structured clone.
  */
 export const TASKS = Object.freeze({
+  'rust-v13-cold-reference': async () => {
+    const {runColdReference}=await import('../rust/runColdReference.js');
+    return runColdReference;
+  },
   'pcd-caepipe-problem-2-benchmark': async () => {
     const [{ runCaepipeProblem2Benchmark }, { PCD_UPSTREAM }] = await Promise.all([
       import('../benchmarks/caepipeProblem2Benchmark.js'), import('../../core/pcd/pcdApi.js'),
