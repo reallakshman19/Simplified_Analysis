@@ -1,0 +1,263 @@
+{
+  "sourcePin": "622edddc88d560f0228f4f19c3757c55ec352f67",
+  "sourceSha256": "a7f072d1a2b257c7f9e2495a27d0f3604fa040ba35787e056d6d4f2ee216acdd",
+  "variantSha256": "a1ca11b0393cfe83a2b97bd980e2606c3bdce7812bfc20cfd54c593e63a91092",
+  "memberId": "S2",
+  "caseId": "OPE1",
+  "profile": {
+    "enabled": true,
+    "poisson": 0.3,
+    "layers": 8,
+    "divisions": 24,
+    "source": "Explicit linear rotational screening profile from original declared S2 endpoints; not measured vendor contour.",
+    "solidStations": [
+      {
+        "fraction": 0,
+        "odMm": 219.1,
+        "effectiveWallMm": 8.18
+      },
+      {
+        "fraction": 1,
+        "odMm": 168.3,
+        "effectiveWallMm": 7.11
+      }
+    ]
+  },
+  "pressure": {
+    "internalMPa": 1.6,
+    "externalMPa": 0,
+    "axialBasis": "CLOSED_END_EXTENSION",
+    "axialBasisSource": "MEMBER",
+    "stress": {
+      "inner": {
+        "radiusMm": 101.37,
+        "radialMPa": -1.5999999999999996,
+        "hoopMPa": 20.65889884205047,
+        "closedEndAxialMPa": 9.529449421025236
+      },
+      "outer": {
+        "radiusMm": 109.55,
+        "radialMPa": 0,
+        "hoopMPa": 19.05889884205047,
+        "closedEndAxialMPa": 9.529449421025236
+      },
+      "closedEndAxialMPa": 9.529449421025236,
+      "closedEndForceN": 51652.19100517294,
+      "metalAreaMm2": 5420.270230010402,
+      "netPressureMPa": 1.6,
+      "basis": "LAME_CIRCULAR_CYLINDER"
+    },
+    "axialMembraneMPa": null,
+    "extensionStrain": 0.000018191727213426727,
+    "taperBasis": "LOCAL_CYLINDER_TAPER_SCREEN",
+    "meanClosedEndAxialMPa": 8.936712501456888,
+    "warnings": [
+      "Local-cylinder tapered pressure extension screen; conical shell stresses and junction loads not established."
+    ]
+  },
+  "localEndForces": [
+    0.0000069749075919389725,
+    0,
+    1367.8407776385604,
+    0,
+    -1274150.1582328177,
+    0,
+    -0.0000069749075919389725,
+    0,
+    -1282.7915785539901,
+    0,
+    1073185.6412297434,
+    0
+  ],
+  "solid": {
+    "basis": "HARMONIC_Q4_AND_SECTION_ENVELOPE",
+    "status": "PARTIAL",
+    "source": "Explicit linear rotational screening profile from original declared S2 endpoints; not measured vendor contour.",
+    "internalMPa": 1.6,
+    "externalMPa": 0,
+    "initial": {
+      "square": 1177.422762067601,
+      "stressMPa": 34.3135944206899,
+      "positionMm": 151.45274526683258,
+      "radiusMm": 77.50343023536625,
+      "angleDeg": 90,
+      "axialMPa": 18.081739184806747,
+      "radialMPa": -1.2894836113496226,
+      "hoopMPa": 38.208086451398316,
+      "rzMPa": -1.5531342697780448,
+      "axialTangentialMPa": -6.141618118197227e-18,
+      "radialTangentialMPa": 2.2184602376791606e-17,
+      "basis": "TANGENTIAL_SHEAR_FLOW",
+      "sectionEnvelopeMPa": 29.062035670082185,
+      "uniform": {
+        "square": 1029.3725088719339,
+        "stressMPa": 32.08383563216739,
+        "positionMm": 151.45274526683258,
+        "radiusMm": 77.50343023536625,
+        "angleDeg": 90,
+        "axialMPa": 17.727945164393244,
+        "radialMPa": -1.2334564443029739,
+        "hoopMPa": 35.65267557955237,
+        "rzMPa": -1.6993906084330461,
+        "axialTangentialMPa": 5.541233803349826e-18,
+        "radialTangentialMPa": 1.449533218211006e-17,
+        "basis": "UNIFORM_FACE_SHEAR"
+      },
+      "tangential": {
+        "square": 1177.422762067601,
+        "stressMPa": 34.3135944206899,
+        "positionMm": 151.45274526683258,
+        "radiusMm": 77.50343023536625,
+        "angleDeg": 90,
+        "axialMPa": 18.081739184806747,
+        "radialMPa": -1.2894836113496226,
+        "hoopMPa": 38.208086451398316,
+        "rzMPa": -1.5531342697780448,
+        "axialTangentialMPa": -6.141618118197227e-18,
+        "radialTangentialMPa": 2.2184602376791606e-17,
+        "basis": "TANGENTIAL_SHEAR_FLOW"
+      },
+      "elements": 48
+    },
+    "nearLimit": false,
+    "coarse": {
+      "square": 1462.2588365870363,
+      "stressMPa": 38.239493152852276,
+      "positionMm": 151.86259857257863,
+      "radiusMm": 78.13870469636774,
+      "angleDeg": 90,
+      "axialMPa": 15.552327323197124,
+      "radialMPa": -4.112470208199565,
+      "hoopMPa": 39.95693156276343,
+      "rzMPa": 0.13936204817740033,
+      "axialTangentialMPa": -3.264843965322654e-17,
+      "radialTangentialMPa": 4.4359337610984906e-17,
+      "basis": "TANGENTIAL_SHEAR_FLOW",
+      "sectionEnvelopeMPa": 31.657002322347562,
+      "uniform": {
+        "square": 1250.9727324851974,
+        "stressMPa": 35.36909289881771,
+        "positionMm": 151.86259857257863,
+        "radiusMm": 78.13870469636774,
+        "angleDeg": 90,
+        "axialMPa": 15.542067372171877,
+        "radialMPa": -3.675665372294579,
+        "hoopMPa": 37.139247905104476,
+        "rzMPa": -0.23411546971815894,
+        "axialTangentialMPa": -1.387569649999972e-17,
+        "radialTangentialMPa": 3.01781249262311e-17,
+        "basis": "UNIFORM_FACE_SHEAR"
+      },
+      "tangential": {
+        "square": 1462.2588365870363,
+        "stressMPa": 38.239493152852276,
+        "positionMm": 151.86259857257863,
+        "radiusMm": 78.13870469636774,
+        "angleDeg": 90,
+        "axialMPa": 15.552327323197124,
+        "radialMPa": -4.112470208199565,
+        "hoopMPa": 39.95693156276343,
+        "rzMPa": 0.13936204817740033,
+        "axialTangentialMPa": -3.264843965322654e-17,
+        "radialTangentialMPa": 4.4359337610984906e-17,
+        "basis": "TANGENTIAL_SHEAR_FLOW"
+      },
+      "elements": 192
+    },
+    "fine": {
+      "square": 1631.192088274497,
+      "stressMPa": 40.38801911798222,
+      "positionMm": 151.96561283035976,
+      "radiusMm": 77.58380502292528,
+      "angleDeg": 90,
+      "axialMPa": 15.275239211676167,
+      "radialMPa": -5.17369450412357,
+      "hoopMPa": 41.34310437216374,
+      "rzMPa": 0.3827781588809277,
+      "axialTangentialMPa": -3.9215663282719836e-17,
+      "radialTangentialMPa": 3.4650601224400825e-17,
+      "basis": "TANGENTIAL_SHEAR_FLOW",
+      "sectionEnvelopeMPa": 32.82000744744216,
+      "uniform": {
+        "square": 1388.6920984337876,
+        "stressMPa": 37.26515931045764,
+        "positionMm": 151.96561283035976,
+        "radiusMm": 77.58380502292528,
+        "angleDeg": 90,
+        "axialMPa": 15.293457718985058,
+        "radialMPa": -4.620981187969965,
+        "hoopMPa": 38.37033803623046,
+        "rzMPa": -0.023755964718798872,
+        "axialTangentialMPa": -1.864652084289096e-17,
+        "radialTangentialMPa": 2.3176254404563177e-17,
+        "basis": "UNIFORM_FACE_SHEAR"
+      },
+      "tangential": {
+        "square": 1631.192088274497,
+        "stressMPa": 40.38801911798222,
+        "positionMm": 151.96561283035976,
+        "radiusMm": 77.58380502292528,
+        "angleDeg": 90,
+        "axialMPa": 15.275239211676167,
+        "radialMPa": -5.17369450412357,
+        "hoopMPa": 41.34310437216374,
+        "rzMPa": 0.3827781588809277,
+        "axialTangentialMPa": -3.9215663282719836e-17,
+        "radialTangentialMPa": 3.4650601224400825e-17,
+        "basis": "TANGENTIAL_SHEAR_FLOW"
+      },
+      "elements": 768
+    },
+    "peak": {
+      "square": 1631.192088274497,
+      "stressMPa": 40.38801911798222,
+      "positionMm": 151.96561283035976,
+      "radiusMm": 77.58380502292528,
+      "angleDeg": 90,
+      "axialMPa": 15.275239211676167,
+      "radialMPa": -5.17369450412357,
+      "hoopMPa": 41.34310437216374,
+      "rzMPa": 0.3827781588809277,
+      "axialTangentialMPa": -3.9215663282719836e-17,
+      "radialTangentialMPa": 3.4650601224400825e-17,
+      "basis": "TANGENTIAL_SHEAR_FLOW",
+      "sectionEnvelopeMPa": 32.82000744744216,
+      "uniform": {
+        "square": 1388.6920984337876,
+        "stressMPa": 37.26515931045764,
+        "positionMm": 151.96561283035976,
+        "radiusMm": 77.58380502292528,
+        "angleDeg": 90,
+        "axialMPa": 15.293457718985058,
+        "radialMPa": -4.620981187969965,
+        "hoopMPa": 38.37033803623046,
+        "rzMPa": -0.023755964718798872,
+        "axialTangentialMPa": -1.864652084289096e-17,
+        "radialTangentialMPa": 2.3176254404563177e-17,
+        "basis": "UNIFORM_FACE_SHEAR"
+      },
+      "tangential": {
+        "square": 1631.192088274497,
+        "stressMPa": 40.38801911798222,
+        "positionMm": 151.96561283035976,
+        "radiusMm": 77.58380502292528,
+        "angleDeg": 90,
+        "axialMPa": 15.275239211676167,
+        "radialMPa": -5.17369450412357,
+        "hoopMPa": 41.34310437216374,
+        "rzMPa": 0.3827781588809277,
+        "axialTangentialMPa": -3.9215663282719836e-17,
+        "radialTangentialMPa": 3.4650601224400825e-17,
+        "basis": "TANGENTIAL_SHEAR_FLOW"
+      },
+      "elements": 768
+    },
+    "stressMPa": 40.38801911798222,
+    "meshChangePct": 5.319711171903798,
+    "withinFivePct": false,
+    "warnings": [
+      "Rotational profile. Envelope includes two end shear distributions. Verify load transfer.",
+      "Mesh peak change exceeds 5%. Refine the profile and mesh."
+    ]
+  }
+}

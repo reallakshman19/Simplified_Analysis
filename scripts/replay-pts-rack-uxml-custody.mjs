@@ -1,0 +1,16 @@
+// Export the exact original rack reference with the pinned original UXML
+// writer; freeze compressed bytes, source SHA, and original reopened AUTO path digest.
+import fs from 'node:fs';import path from 'node:path';import {pathToFileURL} from 'node:url';import {execFileSync} from 'node:child_process';import {createHash} from 'node:crypto';import {gzipSync} from 'node:zlib';import assert from 'node:assert/strict';
+const source=path.resolve(process.argv[2]),pin='622edddc88d560f0228f4f19c3757c55ec352f67';assert.equal(execFileSync('git',['-C',source,'rev-parse','HEAD'],{encoding:'utf8'}).trim(),pin);const load=p=>import(pathToFileURL(path.join(source,p)));
+const {toIsoUxmlXml,fromIsoUxmlXml}=await load('src/iso3d/isoUxmlCodec.js'),{evaluateIsoReadiness}=await load('src/iso3d/isoSolverCompiler.js'),{runIsoContactHistory}=await load('src/iso3d/isoContactCases.js'),{createIso3dEngine}=await load('src/iso3d/solvers/isoSolverRegistry.js');
+const sorted=x=>Array.isArray(x)?x.map(sorted):x&&typeof x==='object'?Object.fromEntries(Object.keys(x).sort().map(k=>[k,sorted(x[k])])):x,hash=s=>createHash('sha256').update(s).digest('hex'),oracle=(await import('../src/3d-analysis/run/fixtures/ptsRackReferenceOracle.js')).default,fixtures={},custody={pin,models:{}};
+for(const count of [48,96]){
+ const nodes=[{id:'A',x:0,y:0,z:0,restraint:'ANCHOR',meta:{}}];for(let i=1;i<=count;i++){const id='N'+i;nodes.push({id,x:i*1000,y:Math.floor(i/24)%2*800,z:0,meta:{contacts:i%6?[]:[{id:id+':rest',nodeId:id,axis:'z',sign:1,gapMm:0,frictionCoefficient:.3,tangentialStiffnessNPerMm:1000}]}});}
+ const segments=nodes.slice(1).map(({id},i)=>({id:'S'+i,startNodeId:nodes[i].id,endNodeId:id,type:'PIPE',diameter:219.1,thickness:8.18,material:'Carbon Steel',meta:{tOperate:450,tInstall:70,internalMPa:1.5,pressure:{axialBasis:'CLOSED_END_EXTENSION'},densityKgM3:7850,insulationMm:0,fluidDensityKgM3:1000,allowFamilyScreening:true}}));
+ const xml=toIsoUxmlXml({nodes,segments}),raw=Buffer.from(xml,'utf8'),digest=hash(raw),doc=fromIsoUxmlXml(xml);fixtures[count]=gzipSync(raw).toString('base64');custody.models[count]={sourceSha256:digest,bytes:raw.length,nodes:nodes.length,members:segments.length,contacts:count/6};
+ for(const start of ['warm','cold']){
+  const ready=evaluateIsoReadiness(doc,'contact-history',{accelerationMmS2:[0,0,-9806.65],contactWarmStart:start==='warm'}),e=createIso3dEngine();assert.ok(ready.ready);let req;const raw=runIsoContactHistory({runSolver:(id,q,o)=>{req=JSON.parse(JSON.stringify(q));return e.runSolver(id,q,o);}},ready.geometry,ready.baseSettings,[],[{id:'SUS',category:'SUSTAINED'},{id:'OPE',category:'OPERATING'}]);
+  assert.equal(hash(JSON.stringify(sorted(req))),oracle.results[count+'-'+start].inputSha256);assert.equal(raw.results.lastConvergedStep,'OPE');assert.ok(Math.abs(raw.results.totalDissipationNmm-oracle.results[count+'-'+start].dissipation)<1e-6);console.log(count,start,digest,raw.results.totalDissipationNmm);
+ }
+}
+for(const [file,data] of [['tests/fixtures/pts-iso3d/rack/source-uxml-gzip-base64.json',fixtures],['src/3d-analysis/run/fixtures/ptsRackSourceCustody.js',custody]]){const json=file.endsWith('.js')?'export default '+JSON.stringify(data,null,2)+';\n':JSON.stringify(data,null,2)+'\n';if(process.argv.includes('--write'))fs.writeFileSync(file,json);else assert.equal(json,fs.readFileSync(file,'utf8'));}

@@ -7,7 +7,7 @@ export default function TopologyDiagnosticsPanel({ diagnostics, lastCommand, sum
 
   const errorCount = summary?.errorCount ?? (diagnostics || []).filter((d) => d.severity === 'error').length;
   const warnCount = summary?.warningCount ?? (diagnostics || []).filter((d) => d.severity === 'warn').length;
-  const status = errorCount === 0 ? 'PASSED' : 'ISSUES FOUND';
+  const status = errorCount > 0 ? 'ISSUES FOUND' : warnCount > 0 ? 'REVIEW' : 'PASSED';
 
   return (
     <div
@@ -17,7 +17,7 @@ export default function TopologyDiagnosticsPanel({ diagnostics, lastCommand, sum
     >
       <div className="ws-card-header">
         <strong data-testid="topology-diagnostics-summary" className="flex items-center gap-2 min-w-0 flex-wrap">
-          {errorCount === 0 ? (
+          {status === 'PASSED' ? (
             <CheckCircle2 size={14} className="text-emerald-400 shrink-0" aria-hidden="true" />
           ) : (
             <AlertTriangle size={14} className="text-amber-400 shrink-0" aria-hidden="true" />
@@ -27,7 +27,7 @@ export default function TopologyDiagnosticsPanel({ diagnostics, lastCommand, sum
             <span>{status}</span>
           </span>
           <StatusBadge
-            status={errorCount === 0 ? 'PASSED' : 'FAILED'}
+            status={errorCount > 0 ? 'FAILED' : warnCount > 0 ? 'REVIEW' : 'PASSED'}
             label={status}
           />
           {summary && (

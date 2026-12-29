@@ -1,3 +1,4 @@
+import {readNamedCaseInputProfile} from '../advanced/namedCaseInputProfile.js';
 import {validateArchivedSourceSketch} from '../../sketcher/adapters/nativeSketchFile.js';
 import {normalizeBm3ReviewProfile} from '../model/bm3ReviewSettings.js';
 import {normalizeProjectFrame,checkProjectFrame,sourceOrientation,PROJECT_AXES} from '../../core/geometry/projectFrame.js';
@@ -56,10 +57,14 @@ export function buildCalc3DProject(state) {
     schemaVersion: CALC3D_PROJECT_SCHEMA_VERSION,
     ...(state.projectFrame?{projectFrame:normalizeProjectFrame(state.projectFrame)}:{}),
     savedFrom: '3d-calc',
+    ...(state.namedCaseInputProfile?{namedCaseInputProfile:readNamedCaseInputProfile(state.namedCaseInputProfile)}:{}),
     ...(state.bm3ReviewProfile?{bm3ReviewProfile:normalizeBm3ReviewProfile(state.bm3ReviewProfile)}:{}),
     ...(state.importPreview===true||state.sketcherOutOfDate?{awaitingReview:true}:{}),
     ...(state.archivedSourceSketch?{editableSource:state.archivedSourceSketch}:{}),
     ...(upstream?{sourceAnalysisScope:upstream}:{}),
+    ...(state.sourceArchiveRequired?{sourceArchiveRequired:true}:{}),
+    ...(state.sourceCustodyWitness?{sourceCustodyWitness:state.sourceCustodyWitness}:{}),
+    ...(state.sourceCriticalHolds?.length?{sourceCriticalHolds:state.sourceCriticalHolds}:{}),
     ...(state.importDiagnostics?.length?{importDiagnostics:state.importDiagnostics}:{}),
     ...(state.archivedSourceSketch&&state.sketcherOutOfDate?{sourceResendRequired:true}:{}),
     ...(state.supportReviewReceipt?{supportReviewReceipt:state.supportReviewReceipt}:{}),
@@ -153,13 +158,23 @@ export function parseCalc3DProject(rawInput) {
         : 'The editable source sketch is available separately from the calculation model.');
       if(raw.sourceResendRequired===true)notes.push('The saved calculation is out of date. Reopen the source sketch and send it to 3D Calc again.');
     }
+    const savedSketcherInput=readAnalysisScope(raw.sourceAnalysisScope);
+    if(archivedSourceSketch&&savedSketcherInput&&archivedSourceSketch.scope!==savedSketcherInput.scope)
+      throw Error('Saved source analysis scope differs from the editable source archive.');
+    const witness=raw.sourceCustodyWitness;
+    if(witness!==undefined&&(!isObject(witness)||!['FULL_MODEL','CONNECTED_SELECTION'].includes(witness.scope)||!Array.isArray(witness.expected)||
+      witness.expected.some(r=>!isObject(r)||typeof r.recordId!=='string'||typeof r.id!=='string'||typeof r.basis!=='string'||typeof r.pos!=='string')||
+      (archivedSourceSketch&&witness.scope!==archivedSourceSketch.scope)||(savedSketcherInput&&witness.scope!==savedSketcherInput.scope)))throw Error('Invalid source custody scope or station evidence.');
+    if(raw.sourceCriticalHolds!==undefined&&(!Array.isArray(raw.sourceCriticalHolds)||raw.sourceCriticalHolds.some(x=>typeof x!=='string')))throw Error('Invalid source review hold evidence.');
     return {
       kind: 'calc3d',
+      sourceArchiveRequired:raw.sourceArchiveRequired===true,sourceCustodyWitness:clone(witness??null),sourceCriticalHolds:clone(raw.sourceCriticalHolds??[]),
       awaitingReview: raw.awaitingReview===true,
+      namedCaseInputProfile:readNamedCaseInputProfile(raw.namedCaseInputProfile),
       archivedSourceSketch,
       bm3ReviewProfile:normalizeBm3ReviewProfile(raw.bm3ReviewProfile,notes),
       sourceResendRequired:Boolean(archivedSourceSketch&&raw.sourceResendRequired===true),
-      savedSketcherInput:readAnalysisScope(raw.sourceAnalysisScope),
+      savedSketcherInput,
       importDiagnostics:readImportDiagnostics(raw.importDiagnostics),
       projectFrame: raw.projectFrame===undefined?null:checkProjectFrame(raw.projectFrame),
       supportReviewReceipt:isObject(raw.supportReviewReceipt)?clone(raw.supportReviewReceipt):null,

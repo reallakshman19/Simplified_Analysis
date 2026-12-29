@@ -1,3 +1,4 @@
+import {browserReplacement} from '../../sketcher/adapters/replacementProtection.js';
 import React,{useState} from 'react';
 import {Download,X} from 'lucide-react';
 import {useSketchStore} from '../../sketcher/SketcherStore.js';
@@ -27,7 +28,7 @@ export default function SamplePanel({open,onClose}){
     setSettingsText(pretty(p.globalSettings));setRecord(compareSample('BM-03',null,p));setError('');return;
    }
    const sample=loadSample(sampleId).geometry,sketch=useSketchStore.getState();
-   if(Object.keys(sketch.nodes).length&&!window.confirm('Replace current Sketcher geometry with '+sampleId+'? You can undo the load.'))return;
+   if(sketch.interactionMode==='view'||!browserReplacement(sketch,useAppStore.getState().projectFrame,'Loading '+sampleId).ok)return;
    usePipeSolverMockSession.getState().restore();useAppStore.getState().clearBenchmarkMock();
    useSketchStore.getState().importFromCanonicalGeometry(sample);
    useSketchStore.getState().triggerAutoCenter();

@@ -1,0 +1,33 @@
+name: Standalone Rust V1.3 cold reference candidate
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'src/3d-analysis/**'
+      - 'src/vendors/cfdei-rust-v13/**'
+      - 'scripts/check-rust-v13-browser.mjs'
+      - 'scripts/vendor-*.mjs'
+      - 'tests/sa-rust-*.test.js'
+      - 'tests/sa-cyclic-bilinear-frame.test.js'
+      - 'tests/sa-native-cyclic.test.js'
+      - 'tests/fixtures/native-cyclic-analytical.mjs'
+      - 'src/core/ptsIso3d/native-cyclic/**'
+      - 'tests/sa-signed-benchmark.test.js'
+      - 'tests/signedBenchmarkFalsifiers.js'
+      - '.github/workflows/rust-v13-candidate.yml'
+  workflow_dispatch:
+jobs:
+  standalone-cold:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - run: node --test tests/sa-rust-cold-reference.test.js tests/sa-rust-event-schedule.test.js tests/sa-cyclic-bilinear-frame.test.js tests/sa-native-cyclic.test.js tests/sa-signed-benchmark.test.js scripts/vendor-check.mjs
+      - run: npm run check:workflows
+      - run: npm exec vite build
+      - run: npx playwright install --with-deps chromium
+      - run: node scripts/check-rust-v13-browser.mjs

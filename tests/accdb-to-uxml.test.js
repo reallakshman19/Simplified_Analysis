@@ -83,7 +83,7 @@ test('at a corner the direction numbers choose the pipe; when none fits, the dir
   assert.match(none.summary.notes.join(' '), /at 20 fits no pipe/);
 });
 
-test('a rest that also holds X and Y sideways keeps those holds in 3D Calc, and the gap it loses is named', () => {
+test('a rest that also holds X and Y sideways retains projected holds but unrepresented gap prevents solve', () => {
   const s = open({ INPUT_RESTRAINTS: [hold(10, 1, 1), hold(40, 14, 2, [0, 1, 0]), hold(40, 2, 2, [1, 0, 0], { GAP: 5 }), hold(50, 4, 2, [0, 0, 1])] });
   const at40 = Object.values(s.nodes).find((x) => x.meta?.uxmlSupportRecords?.[0]?.componentId === 'S40').restraint;
   assert.deepEqual(at40, { x: true }); // the rest holds the vertical by its type
@@ -92,7 +92,9 @@ test('a rest that also holds X and Y sideways keeps those holds in 3D Calc, and 
   const said = s.diagnostics.map((d) => d.message).join(' ');
   assert.match(said, /gap sideways in the file; 3D Calc holds them without it: S40/);
   assert.match(said, /S50 holds Y only; it does not carry weight/);
-  assert.equal(buildSketchAnalysisInput(s).settings.deferRun, false);
+  const input=buildSketchAnalysisInput(s);
+  assert.equal(input.settings.deferRun,true);
+  assert.ok(input.settings.sourceDiagnostics.some(d=>d.code==='ANALYSIS_SOURCE_MECHANICS_HOLD'&&d.message.includes('S40')&&d.message.includes('5 mm')));
 });
 
 test('a CAESAR guide (type 8) without a rest carries no weight, in a Z-up and a Y-up project; a rod beside it keeps the weight', () => {

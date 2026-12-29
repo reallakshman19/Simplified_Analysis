@@ -6,7 +6,7 @@
  * Flexibility (PCD) (step S7, pcdFlexibility.js) uses the same rows: its rests hold both ways, and a
  * rest the model needs to pull down is a warning that points to Load cases (PCD) for lift-off.
  */
-import { segmentMass, segmentLoadRow, MASS_FORMULAS } from './segmentMass.js';
+import { segmentMass, segmentLoadRow, MASS_FORMULAS, GRAVITY_M_S2 } from './segmentMass.js';
 import { finishSupportLoads } from './supportLoadResult.js';
 import { solvePcdLoadCases, LOAD_CASES_METHOD_ID } from './pcdLoadCases.js';
 import { solvePcdFlexibility, pullDownMessage, FLEX_METHOD_ID } from './pcdFlexibility.js';
@@ -44,7 +44,13 @@ export function solveLoadCaseSupportLoads(model = {}, { verticalAxis = 'Z', case
   const sus=contactUnavailable?null:sustained;
   const rowOf = new Map((sus?.rows || []).map((r) => [r.supportId, r]));
   const masses = new Map((model.segments || []).map((s) => [s.id, segmentMass(s)]));
-  const incomplete = !sus || [...masses.values()].some((m) => m.incomplete);
+  const sourcePhysical=run.memberProcess?.physicalGravityLedger;
+  const sourceBodyRows=[...(run.memberProcess?.sourceTeeAssemblies??[]).flatMap(t=>t.arms),...(run.memberProcess?.sourcePtsReducers??[]),...(run.memberProcess?.sourcePtsRigids??[])];
+  // Same physical IDs for original tee arms/reducer; restore exact dry share
+  // and contents instead of the earlier tube-only drawing row.
+  for(const a of sourceBodyRows)if(masses.has(a.memberId)&&[a.dryMass_kg,a.fluidMass_kg,a.insulationMass_kg,a.totalMass_kg].every(Number.isFinite))masses.set(a.memberId,{masses:{metalMass_kg:0,componentMass_kg:a.dryMass_kg,fluidMass_kg:a.fluidMass_kg,insulationMass_kg:a.insulationMass_kg},missingMassTerms:[],incomplete:false,knownMass_kg:a.totalMass_kg,knownWeight_N:a.totalMass_kg*GRAVITY_M_S2});
+  const partialSourceTaper=Boolean(run.memberProcess?.sourcePtsReducers?.length)&&run.status==='PARTIAL';
+  const incomplete = !sus || partialSourceTaper || [...masses.values()].some((m) => m.incomplete);
   const v = AXES.indexOf(verticalAxis.toUpperCase());
   const supportMap = new Map((model.supports || []).map((s) => {
     const r = rowOf.get(s.id);
@@ -80,10 +86,11 @@ export function solveLoadCaseSupportLoads(model = {}, { verticalAxis = 'Z', case
         cases.useMemberProcess
           ? 'Source elbows use the declared tangent geometry where it fits the live run. Other corners stay sharp; source bend stress/flexibility factors are not inferred from CAESAR results.'
           : 'Corners are B16.9 long-radius elbow arcs (R = 1.5 NPS, App D flexibility k = 1.65/h) unless Sharp corners is chosen; a corner with a support, a movement or a tee stays sharp.',
-        'An anchor holds all six directions. Same segment weights as the other methods.',
+        'An anchor holds all six directions.',
+        ...(sourcePhysical?['Checked physical source member mass ledger supplies the gravity summary; drawn route rows may differ at actual elbow cutbacks.']:['Same segment weights as the other methods.']),
       ],
       formulas: [...MASS_FORMULAS, { id: how.methodId, expression: how.formula }],
-      segmentLoads, supportMap, routes: [], diagnostics,
+      segmentLoads, supportMap, routes: [], diagnostics,...(sus&&sourcePhysical?{physicalGravityLedger:sourcePhysical}:{}),
     }),
     loadCases: run,
     frame: sus ? { status: sus.status, softRotationSprings: run.softRotationSprings, modulusMPa: run.E_MPa, nodeDisplacements: sus.nodeDisplacements } : null,

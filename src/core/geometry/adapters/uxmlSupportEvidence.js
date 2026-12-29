@@ -43,5 +43,5 @@ const holds = rows => JSON.stringify(rows.map(r => ['kind', 'frame', 'direction'
 
 const labels = {REST:'Rest',GUIDE:'Guide',LINESTOP:'Line stop',LIMITSTOP:'Line stop',ANCHOR:'Anchor',SPRING:'Spring',HANGER:'Hanger'};
 export function uxmlSourceKinds(records) {
-  return [...new Set((records || []).flatMap(record => record.kinds.map(kind => Object.hasOwn(labels,kind.replace(/[ _-]/g,'')) ? labels[kind.replace(/[ _-]/g,'')] : kind)))];
+  return [...new Set((Array.isArray(records)?records:[]).flatMap(record => (Array.isArray(record?.kinds)?record.kinds:[]).filter(kind=>typeof kind==='string').map(kind => Object.hasOwn(labels,kind.replace(/[ _-]/g,'')) ? labels[kind.replace(/[ _-]/g,'')] : kind)))];
 }

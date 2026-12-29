@@ -1,0 +1,27 @@
+import test from 'node:test';import assert from 'node:assert/strict';import fs from 'node:fs';import {createHash} from 'node:crypto';
+import {prepareSourceImport} from '../src/core/geometry/adapters/prepareSourceImport.js';import {useSketchStore} from '../src/sketcher/SketcherStore.js';import {useAnalysisStore} from '../src/3d-analysis/AnalysisStore.js';import {pushSketchToCalc} from '../src/sketcher/adapters/pushSketchToCalc.js';import {lastBackgroundRun,lastCodeStressRun} from '../src/3d-analysis/store/runAnalysis.js';import {previewSketchCaseProfile,commitSketchCaseProfile} from '../src/sketcher/commands/sketchCaseProfile.js';import {makeRigidEnvelopeReview,currentRigidEnvelopeReview} from '../src/sketcher/review/rigidEnvelopeReview.js';import {clashRequest} from '../src/sketcher/review/sketchReview.js';import {runClashReview} from '../src/sketcher/review/clashReview.js';import {rigidMotionMatches,rigidMovementStations} from '../src/3d-analysis/solvers/pcdRigidMovementStations.js';
+const root='tests/fixtures/uxml/pts-rigid-clearance/',raw=fs.readFileSync(root+'source-project.uxml','utf8'),oracle=JSON.parse(fs.readFileSync(root+'source-oracle.json','utf8'));const near=(a,b,tol=1e-7)=>assert.ok(Number.isFinite(a)&&Math.abs(a-b)<=tol,a+' != '+b);
+async function setup(){
+ assert.equal(createHash('sha256').update(raw).digest('hex'),oracle.sourceSha256);assert.ok(useSketchStore.getState().applySourceImport(prepareSourceImport('uxml',raw)));const s=useSketchStore.getState(),p=previewSketchCaseProfile(s,{install_C:20,operating_C:20,pressure_barg:0,useMemberProcess:true,occasional:false,gx:0,gy:0,gz:0,elbows:'ARCS',includeFriction:true});assert.ok(p.ok,p.error);useSketchStore.setState(commitSketchCaseProfile(s,p));assert.ok(pushSketchToCalc());await lastBackgroundRun();await lastCodeStressRun();return [useSketchStore.getState(),useAnalysisStore.getState()];
+}
+test('original source exact native current flange motion, explicit independent outer envelope and true 1× clearance match source AUTO',async()=>{
+ const [s,c]=await setup(),r=makeRigidEnvelopeReview(s,'S2',oracle.envelopeOD_mm,oracle.reference);assert.ok(r);assert.ok(currentRigidEnvelopeReview(s,r));const before=JSON.stringify(s.segments),caseRow=c.supportLoads.loadCases.cases.find(x=>x.id==='OPE');
+ assert.equal(caseRow.reviewRigidStations.status,'COMPLETE');const q=caseRow.reviewRigidStations.rows[0];assert.equal(q.id,'S2');assert.equal(q.sourceId,'S2');assert.equal(q.basis,'ACTUAL_NATIVE_RIGID_LINK_SMALL_ROTATION');
+ let n=0;for(const [id,node] of Object.entries(s.nodes)){const ref=oracle.nodeResults.find(v=>v[1].every((x,i)=>x===node.pos[i]));assert.ok(ref,id);const d=caseRow.nodeDisplacements[id];['dx_mm','dy_mm','dz_mm','rx_rad','ry_rad','rz_rad'].forEach((k,i)=>{near(d[k],ref[2][i]);n++;});}assert.equal(n,36);
+ const x=runClashReview(clashRequest(s,c,{caseId:'OPE',clearanceMm:10,rigidEnvelopeReviews:[r]})),pair=x.rows.find(v=>v.ids.join(',')==='S2,S4');
+ assert.ok(pair);near(pair.drawnMm,oracle.pair.drawnMm);near(pair.caseMm,oracle.pair.caseMm,1e-8);assert.equal(pair.change,oracle.pair.change);assert.equal(x.drawn.checked,4);assert.equal(x.deformed.checked,4);assert.equal(x.deformed.uncovered.length,0);assert.equal(JSON.stringify(s.segments),before);
+ const noReview=runClashReview(clashRequest(s,c,{caseId:'OPE',clearanceMm:10}));assert.equal(noReview.deformed.checked,3);assert.ok(noReview.deformed.uncovered.some(v=>v.id==='S2'));
+});
+test('source envelope cannot substitute native rigid receipt: absent/corrupt endpoint rotation rejected, no user model modification',async()=>{
+ const [s,c]=await setup(),r=makeRigidEnvelopeReview(s,'S2',220,'Synthetic review only'),make=fn=>{const x=structuredClone(c.supportLoads),caseRow=x.loadCases.cases.find(v=>v.id==='OPE');fn(caseRow);return {...c,supportLoads:x};};
+ for(const mutate of [v=>delete v.reviewRigidStations,v=>v.reviewRigidStations.rows[0].endDisplacement[0]+=1,v=>v.reviewRigidStations.rows[0].startAnchorId='wrong',v=>v.reviewRigidStations.rows.push(structuredClone(v.reviewRigidStations.rows[0]))]){
+  const x=runClashReview(clashRequest(s,make(mutate),{caseId:'OPE',clearanceMm:10,rigidEnvelopeReviews:[r]}));assert.equal(x.drawn.checked,4);assert.equal(x.deformed.checked,3);assert.ok(x.deformed.uncovered.some(v=>v.id==='S2'&&v.reason.includes('kinematics')));
+ }
+ assert.equal(makeRigidEnvelopeReview(s,'S2',100,'Too small'),null);assert.equal(makeRigidEnvelopeReview(s,'S2',220,''),null);assert.equal(makeRigidEnvelopeReview(s,'S1',220,'Not rigid'),null);const changed={...s,nodes:{...s.nodes,[r.endNodeId]:{...s.nodes[r.endNodeId],pos:[1051,0,0]}}};assert.equal(currentRigidEnvelopeReview(changed,r),null);
+ assert.throws(()=>clashRequest(s,{...c,inputReceipt:{...c.inputReceipt,status:'stale'}},{caseId:'OPE',clearanceMm:10,rigidEnvelopeReviews:[r]}),/current settled/);
+});
+test('rigid motion proof rejects excessive rotations, flexible pseudo-receipts and incompatible actual rotations',()=>{
+ assert.ok(rigidMotionMatches([0,0,0],[100,0,0],[0,0,0,0,0,.01],[0,1,0,0,0,.01]));assert.equal(rigidMotionMatches([0,0,0],[100,0,0],[0,0,0,0,0,.1],[0,10,0,0,0,.1]),false);assert.equal(rigidMotionMatches([0,0,0],[100,0,0],[0,0,0,0,0,.01],[0,1,0,0,0,.02]),false);
+ const input={geometry:{nodes:[{id:'A',x:0,y:0,z:0},{id:'B',x:100,y:0,z:0}],segments:[{id:'P',type:'PIPE',startNodeId:'A',endNodeId:'B'}]}};
+ assert.deepEqual(rigidMovementStations(input,{status:'CALCULATED',results:{rigidResults:{P:{}}}}).rows,[]);
+});

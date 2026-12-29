@@ -126,6 +126,10 @@ export function applyWeightDefaults(model = {}, settings = DEFAULT_WEIGHT_SETTIN
   const segments = (model.segments || []).map((input) => {
     const seg = structuredClone(input);
     seg.pipe ??= {}; seg.contents ??= {}; seg.insulation ??= {}; seg.component ??= {};
+    // A selected exact original source case must not prefill a different catalogue body or bolts.
+    // The source binder alone checks and allocates the original explicit body; HOLD stays HOLD.
+    const sourceBody=s.respectPtsSourceBodies===true&&seg.sourceProcess?.sourceWriter==='PIPETOOLS_ISO3D'&&Boolean(seg.sourceProcess?.ptsRigid);
+    if(sourceBody)return seg;
     const note = (field, value, unit, source) => defaultsUsed.push({ segmentId: seg.id, field, value, unit, source });
     const dn = segmentDn(seg);
     if ((seg.pipe.od_mm == null || seg.pipe.wall_mm == null) && dn && seg.pipe.schedule) {

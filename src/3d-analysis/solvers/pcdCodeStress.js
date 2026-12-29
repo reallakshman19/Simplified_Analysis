@@ -79,6 +79,7 @@ export function codeSetup(model, input, code) {
   const props = {}, pieceOf = {}, nodes = [...input.geometry.nodes], segments = [];
   for (const s of input.geometry.segments) {
     if (s.type === 'RIGID') {
+      if(s.meta.sourcePtsRigidMass)pieceOf[s.id]={segmentId:s.id,offset_mm:0,zone:'rigid',stiffnessOnly:true,note:'Source exact rigid link; local code stress withheld'};
       segments.push(s);
       continue;
     }
@@ -156,12 +157,14 @@ export function codeResults(run, setup) {
   if (!setup) return null;
   const out = [],excludedComponents=[...new Set(Object.values(setup.pieceOf).filter(p=>p.stiffnessOnly).map(p=>p.segmentId))];
   const add = (id, label, members,frame) => {
+    if(!members||typeof members!=='object')return;
     const rows = rowsOf(members,setup,frame);
     if (!rows.length&&!excludedComponents.length) return;
     const ratios = rows.map((r) => r.ratio).filter(Number.isFinite);
-    out.push({ id, label, codeEdition:rows[0]?.codeEdition??null, rows, ...(excludedComponents.length?{excludedComponents}:{}), maxRatio: ratios.length>0&&ratios.length===rows.length?Math.max(...ratios):null });
+    const assessedMaxRatio=ratios.length>0&&ratios.length===rows.length?Math.max(...ratios):null;
+    out.push({ id, label, codeEdition:rows[0]?.codeEdition??null, rows, ...(excludedComponents.length?{excludedComponents,coverage:'PARTIAL_COMPONENT_EXCLUSIONS',assessedMaxRatio}:{}), maxRatio: excludedComponents.length?null:assessedMaxRatio });
   };
-  const contactOk=id=>run.results?.cases?.[id]?.frame?.results?.contactConverged!==false;
+  const contactOk=id=>Boolean(run.results?.cases?.[id]?.frame)&&run.results.cases[id].frame.results?.contactConverged!==false;
   if(contactOk('SUS'))add('SUS', 'SUS: S_L vs Sh', run.results?.cases?.SUS?.members,run.results?.cases?.SUS?.frame);
   if(contactOk('SUS')&&contactOk('OPE'))add('EXP', 'EXP: S_E vs S_A', run.results?.ranges?.EXP?.members,run.results?.cases?.OPE?.frame);
   if(contactOk('OCC'))add('OCC', 'OCC: S_L vs 1.33 Sh', run.results?.cases?.OCC?.members,run.results?.cases?.OCC?.frame);

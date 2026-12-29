@@ -1,3 +1,4 @@
+import {browserReplacement} from '../sketcher/adapters/replacementProtection.js';
 import {Bm3ProjectionParams} from './Bm3ProjectionParams.jsx';
 import {acceptBm3Reprojection} from './model/bm3ReviewedProjection.js';
 import { Bm3BendParams, Bm3SourceCasePanel } from './Bm3SourceCasePanel.jsx';
@@ -47,6 +48,9 @@ import { WorkspacePrefs } from './workspace/WorkspacePrefs.jsx';
 import { ModelSamples } from './workspace/ModelSamples.jsx';
 import { ModelIntakeGuide } from './workspace/ModelIntakeGuide.jsx';
 import { FloatingWindow } from './workspace/FloatingWindow.jsx';
+import PtsContactDiagnosticPanel from './PtsContactDiagnosticPanel.jsx';
+import {PtsNativeArcDiagnosticPanel} from './PtsNativeArcDiagnosticPanel.jsx';
+import {PtsPhysicalComponentDiagnosticPanel} from './PtsPhysicalComponentDiagnosticPanel.jsx';
 import { ModelScreening } from './workspace/ModelScreening.jsx';
 import { RigidsPanel } from './workspace/RigidsPanel.jsx';
 import { CatalogRigidPicker } from './workspace/CatalogRigidPicker.jsx';
@@ -59,6 +63,12 @@ import { fitDocks } from './browser/dockLayout.js';
 import { ElementInput } from './professional/ElementInput.jsx';
 import { MeasurementPanel } from './advanced/MeasurementPanel.jsx';
 import { ComparePanel } from './advanced/ComparePanel.jsx';
+import { PtsDynamicDiagnosticPanel } from './advanced/PtsDynamicDiagnosticPanel.jsx';
+import {PtsExactSourceWeightPanel} from './PtsExactSourceWeightPanel.jsx';
+import {PtsNativeProjectCasesPanel} from './PtsNativeProjectCasesPanel.jsx';
+import {PtsNativeGuideCasesPanel} from './PtsNativeGuideCasesPanel.jsx';
+import {PtsExactSourceContactHistoryPanel} from './PtsExactSourceContactHistoryPanel.jsx';
+import { PtsLoadCaseDiagnosticPanel } from './advanced/PtsLoadCaseDiagnosticPanel.jsx';
 import { PcfExportButton } from './advanced/PcfExportButton.jsx';
 import { AnalysisCanvas } from './AnalysisCanvas';
 import { ComponentPanel } from './ComponentPanel';
@@ -73,27 +83,34 @@ import { statusWords } from './run/statusWords.js';
 import SolveModeControl from './methods/SolveModeControl.jsx';
 import { equipmentNodeId } from './model/equipmentConfig.js';
 import { supportKind } from './model/supportPresets.js';
+import { authoredMechanicsHolds } from './store/authoredMechanicsHold.js';
+import { ModelDispositionBadge } from '../benchmarking/ModelDispositionBadge.jsx';
+import { calcModelDisposition } from '../benchmarking/qualificationPresentation.js';
+const ColdReferencePanel=React.lazy(()=>import('./rust/ColdReferencePanel.jsx'));
 
 const MIN_DOCK_WIDTH = 340;
 const MAX_DOCK_WIDTH = 560;
 
-function CurrentErrorCheck({ sketchRevision, onLocate, onReturnToSketcher }) {
+function CurrentErrorCheck({ sketchRevision, onLocate, onReturnToSketcher, onParams }) {
   const input = useAnalysisStore(useShallow(state => ({
     nodes: state.nodes, segments: state.segments, fittingData: state.fittingData, params: state.params,
     verticalAxis: state.verticalAxis, calcMethod: state.calcMethod, supportLoadMethod: state.supportLoadMethod,
     codeBasis: state.codeBasis, frictionFactor: state.frictionFactor, ignoreShortDrops: state.ignoreShortDrops, weightDefaults: state.weightDefaults,
-    importDiagnostics: state.importDiagnostics, sketcherInput: state.sketcherInput,
+    importDiagnostics: state.importDiagnostics, sketcherInput: state.sketcherInput,savedSketcherInput:state.savedSketcherInput,
+    sourceCriticalHolds:state.sourceCriticalHolds,sourceCustodyWitness:state.sourceCustodyWitness,sourceArchiveRequired:state.sourceArchiveRequired,archivedSourceSketch:state.archivedSourceSketch,
+    inputReceipt:state.inputReceipt,sketcherOutOfDate:state.sketcherOutOfDate,loadCases:state.loadCases,
     runActivity: state.runActivity, analysisRevision: state.analysisRevision, overallResult: state.overallResult,
     solverDiagnostics: state.solverDiagnostics, supportLoads: state.supportLoads,
     codeStress: state.codeStress, flangeChecks: state.flangeChecks,
   })));
   const report = useMemo(() => buildErrorCheck({ ...input, sketchRevision }), [input, sketchRevision]);
-  return <ErrorCheckPanel report={report} onLocate={onLocate} onReturnToSketcher={onReturnToSketcher} />;
+  return <ErrorCheckPanel report={report} onLocate={onLocate} onReturnToSketcher={onReturnToSketcher} onParams={onParams} />;
 }
 
 export const AnalysisTab = () => {
   const {
     importPreview,
+    nodes, verticalAxis, importDiagnostics, sourceCriticalHolds, sourceCustodyWitness, savedSketcherInput, analysisRevision,
     temperatureBasis,
     setTemperatureBasis,
     runActivity,
@@ -138,6 +155,7 @@ export const AnalysisTab = () => {
     useAnalysisStore.setState({ resultWorkspaceRequest: null });
   }, [resultWorkspaceRequest]);
   const [floating, setFloating] = useState(null);
+  const [referenceEngine,setReferenceEngine]=useState('EXISTING');
   const [consoleOpen, setConsoleOpen] = useState(false);
   const [rigidsOpen, setRigidsOpen] = useState(false);
   const [catalogHit, setCatalogHit] = useState(null);
@@ -208,7 +226,7 @@ export const AnalysisTab = () => {
     const archive=useAnalysisStore.getState().archivedSourceSketch;
     if(!archive)return;
     const sketch=useSketchStore.getState();
-    if(Object.keys(sketch.nodes).length&&!window.confirm('Replace the current Sketcher document with the saved source sketch? Changes made only in 3D Calc are not transferred.'))return;
+    if(sketch.interactionMode==='view'||!browserReplacement(sketch,useAppStore.getState().projectFrame,'Loading saved source sketch; Calc-only changes are not transferred').ok)return;
     if(!sketch.applyNativeDocument(structuredClone(archive.document)))return;
     if(showMapper)useAppStore.setState({supportMapperRequested:true});
     useAppStore.getState().setActiveTab('sketcher');
@@ -232,10 +250,9 @@ export const AnalysisTab = () => {
   };
   const editInSketcher = (showMapper=false) => {
               const sketch = useSketchStore.getState();
-              if(showMapper&&!useAnalysisStore.getState().sketcherInput&&useAnalysisStore.getState().archivedSourceSketch){openArchivedSource(true);return;}
+              if(!useAnalysisStore.getState().sketcherInput&&useAnalysisStore.getState().archivedSourceSketch){openArchivedSource(true);return;}
               if(useAnalysisStore.getState().sketcherInput){if(showMapper)useAppStore.setState({supportMapperRequested:true});useAppStore.getState().setActiveTab('sketcher');return;}
-              if (Object.keys(sketch.nodes).length > 0
-                && !window.confirm('The Sketcher already has geometry. Replace it with the 3D Calc model?')) return;
+              if(sketch.interactionMode==='view'||!browserReplacement(sketch,useAppStore.getState().projectFrame,'Transferring 3D Calc model').ok)return;
               const {nodes:n,segments:s,sourceImportSnapshot}=useAnalysisStore.getState();
               if(sourceImportSnapshot){
                 if(n===sourceImportSnapshot.nodes&&s===sourceImportSnapshot.segments){
@@ -273,14 +290,13 @@ export const AnalysisTab = () => {
     const projection=conversion?accdbProjectionOrientation(initial.verticalAxis,orientation):orientation;
     const source=withSupportProfile(prepareSourceImport(format,payload,{verticalAxis:initial.verticalAxis,orientation:projection}),useAppStore.getState().supportRules);
     const input=buildSketchAnalysisInput(source,'FULL_MODEL',{verticalAxis:initial.verticalAxis});
-    current.importFromSketcher(input.nodes,input.segments,input.settings);
     const projectFrame=useAppStore.getState().projectFrame;
     const designTemperature=useSketchStore.getState().designTemperature;
-    const sourceDocument=makeNativeSketch({...source,designTemperature,sourceModel:{
+    const sourceDocument=makeNativeSketch({...source,designTemperature,sourceModel:source.sourceModel?{
       ...source.sourceModel,initialSketchDesignTemperature:designTemperature,
-    }},projectFrame);
-    useAnalysisStore.setState(({nodes,segments})=>({sourceImportSnapshot:{nodes,segments,source},
-      archivedSourceSketch:{scope:'FULL_MODEL',document:sourceDocument}}));
+    }:null},projectFrame);
+    current.importFromSketcher(input.nodes,input.segments,{...input.settings,archivedSourceSketch:{scope:'FULL_MODEL',document:sourceDocument}});
+    useAnalysisStore.setState(({nodes,segments})=>({sourceImportSnapshot:{nodes,segments,source}}));
     reprojectionTicket.current++;
     setBm3Variant(null);setReprojectionBusy(false);setReprojectionError(null);
     setBm3Upload(conversion?.schema==='bm3-accdb-uxml-audit/v1'&&initial.verticalAxis==='Z'
@@ -289,13 +305,13 @@ export const AnalysisTab = () => {
     setReviewOverrides(matchingProfile?.mechanics??null);
     if(matchingProfile)setBm3ElbowConfig(matchingProfile.elbows);
     useAppStore.getState().consumeSourceOrientation(orientation);
-    const sourceRows=format==='uxml'?source.sourceModel.records.reduce((n,r)=>n+(r.restraintEvidence?.rows.length??0),0):0;
+    const sourceRows=format==='uxml'?(source.sourceModel?.records??[]).reduce((n,r)=>n+(r.restraintEvidence?.rows.length??0),0):0;
     const details=format==='staged'
       ? formatStagedSupportCounts(source.summary.supportRecognition)+'. Source types are shown in Model Browser; solver restraints are not automatically assigned.'
       : format==='uxml'
-        ? source.segments.length+' pieces, '+Object.keys(source.nodes).length+' nodes, '+source.summary.supports+' solver supports, '+sourceRows+' declared source restraint rows.'+(source.sourceModel.axes?.warning?' '+source.sourceModel.axes.warning:'')
+        ? source.segments.length+' pieces, '+Object.keys(source.nodes).length+' nodes, '+(source.summary.supports??'reviewed native')+' solver supports, '+sourceRows+' declared source restraint rows.'+(source.sourceModel?.axes?.warning?' '+source.sourceModel.axes.warning:'')
         : source.segments.length+' PCF pieces. Source support tags are not solver restraints.';
-    setProjectMessage({error:false,text:conversion?'Converted ACCDB to UXML: '+details+' Review source restraint assignments before solving.'+accdbNotes(conversion):'Imported '+file.name+': '+details+(source.sourceModel.coordinateReconciliation?' '+reconciliationNote(source.sourceModel.coordinateReconciliation):'')});
+    setProjectMessage({error:false,text:conversion?'Converted ACCDB to UXML: '+details+' Review source restraint assignments before solving.'+accdbNotes(conversion):'Imported '+file.name+': '+details+(source.sourceModel?.coordinateReconciliation?' '+reconciliationNote(source.sourceModel.coordinateReconciliation):'')});
   };
   const reprojectReviewedCase=async(request)=>{
     if(reprojectionBusy||!bm3SourceJob?.project.sustainedReplay||!bm3Upload.files)return;
@@ -451,18 +467,23 @@ export const AnalysisTab = () => {
     floatingTrigger.current = event?.currentTarget ?? null;
     setFloating('error-check');
   };
-  const locateFinding = ({ kind, id }) => {
+  const locateFinding = ({ kind, id, field }) => {
     const state = useAnalysisStore.getState();
     if (kind === 'node' && state.nodes[id]) state.setSelectedNode(id);
-    else if (kind === 'segment' && state.segments.some(segment => segment.id === id)) state.toggleSegmentSelection(id, false);
+    else if (kind === 'segment' && state.segments.filter(segment => segment.id === id).length===1) state.toggleSegmentSelection(id, false);
     else return;
     state.setCameraViewMode('selected');
     if (errorCheckOpen) closeFloating();
     scrollToSection(propertiesRef);
+    const selector=({'material':'input[name="material"]','od_in':'#gc3d-segment-od','wt_in':'#gc3d-segment-wall','corrosionAllowance_in':'#gc3d-segment-ca','millTolerance_pct':'#gc3d-segment-mill','spring_N_per_mm':'[data-testid="3d-simplified-support-spring"]','spring_preload_N':'[data-testid="3d-simplified-support-spring-preload"]'})[field];
+    if(selector)requestAnimationFrame(()=>requestAnimationFrame(()=>propertiesRef.current?.querySelector(selector)?.focus()));
   };
   const locateBm3Bend = (node) => locateFinding({kind:'node',id:'N:'+node});
   const headerBadgeStatus = overallResult || (hasGeometry ? 'READY' : 'NOT_RUN');
   const headerWords = overallResult ? statusWords(overallResult) : null; // S3 passes the missing items
+  const sourceHeld=useMemo(()=>hasGeometry&&importPreview&&!upstreamStale&&!reviewAxisStale&&authoredMechanicsHolds(useAnalysisStore.getState()).length>0,
+    [hasGeometry,importPreview,upstreamStale,reviewAxisStale,nodes,segments,verticalAxis,importDiagnostics,archivedSourceSketch,sourceCriticalHolds,sourceCustodyWitness,savedSketcherInput,analysisRevision,sketcherInput,inputNotice]);
+  const modelDisposition=calcModelDisposition({hasGeometry,sourceHeld,upstreamStale,reviewAxisStale,legacyPreview,importPreview,receiptStatus:receipt?.status,runStatus:runActivity?.status,outcome:overallResult});
 
   const propertiesSection = (
     <div ref={propertiesRef}>
@@ -487,18 +508,19 @@ export const AnalysisTab = () => {
           </h2>
           {/* No pass / qualified label here (owner 2026-12-11); the status stays for tests and the report. */}
           <span hidden data-testid="3d-simplified-header-status" title={headerWords?.title || undefined}>{headerWords?.label || headerBadgeStatus}</span>
+          <ModelDispositionBadge disposition={modelDisposition} testId="3d-calc-model-disposition" />
         </div>
 
         <button
           type="button"
           data-testid="3d-simplified-run"
-          onClick={() => runAnalysis({ manual: true })}
+          onClick={event => referenceEngine==='EXISTING'?runAnalysis({ manual: true }):openFloating(event,'rust-reference')}
           disabled={!hasGeometry || legacyPreview || upstreamStale || reviewAxisStale || runActivity?.status === 'running'}
           className="ws-btn ws-btn-sm ws-btn-primary"
           title={legacyPreview ? 'Use the geometry in a 3D Calc model to run Beam-element FEA' : upstreamStale ? 'Re-send from Sketcher before running' : reviewAxisStale ? 'Reviewed restraints do not use the current project up-axis' : hasGeometry ? 'Calculate the active 3D piping model' : 'Load piping geometry first'}
         >
           <Play size={12} aria-hidden="true" />
-          <span>{runActivity?.status === 'running' ? 'Running…' : 'Run'}</span>{errorCount>0&&<span className="bg-red-800 text-white rounded px-1" data-testid="3d-simplified-run-errors" title="Model errors; Run is still available">{errorCount}</span>}
+          <span>{referenceEngine==='EXISTING'?(runActivity?.status === 'running' ? 'Running…' : 'Run'):'Review cold run'}</span>{errorCount>0&&<span className="bg-red-800 text-white rounded px-1" data-testid="3d-simplified-run-errors" title="Model errors; Run is still available">{errorCount}</span>}
         </button>
 
         <button type="button" className={'ws-btn ws-btn-sm' + (errorCheckOpen ? ' ws-btn-primary' : '')} aria-haspopup="dialog"
@@ -516,6 +538,14 @@ export const AnalysisTab = () => {
         </button>
 
         <SolveModeControl disabled={legacyPreview} />
+        <label className="flex items-center gap-1 text-xs">
+          Solver engine <select className="ws-select py-1 px-2 text-xs" data-testid="sa-rust-engine" value={referenceEngine} disabled={legacyPreview}
+            onChange={event=>{const v=event.target.value;setReferenceEngine(v);if(v==='EXISTING'){if(floating==='rust-reference')closeFloating();}else openFloating(event,'rust-reference');}}>
+            <option value="EXISTING">Existing (default)</option>
+            <option value="RUST">Rust V1.3 High Precision</option>
+            <option value="COMPARE_BOTH">Compare Both (cold)</option>
+          </select>
+        </label>
 
         <label className="flex items-center gap-1.5 text-xs text-slate-200">
           <span className="text-slate-400">Color</span>
@@ -707,7 +737,7 @@ export const AnalysisTab = () => {
         <button type="button" className="ws-btn ws-btn-sm" onClick={openOriginalCalculation}>Open legacy calculation</button>
         <button type="button" className="ws-btn ws-btn-sm" onClick={() => downloadTextFile('original-pipe-solver-project.json', `${JSON.stringify(compatibility.project, null, 2)}\n`, 'application/json')}>Export original project</button>
       </section>}
-      <div ref={workspaceRef} inert={legacyPreview} className="flex-1 min-h-0 flex flex-row overflow-hidden relative">
+      <div ref={workspaceRef} data-testid="3d-calc-workspace" inert={legacyPreview} className="flex-1 min-h-0 flex flex-row overflow-hidden relative">
         <ModelBrowser onResultNavigate={navigateResult} onEquipment={openEquipment} dock={{collapsed:layout.leftCollapsed,width:layout.left,setCollapsed:closed=>{setBrowserClosed(closed);if(!closed)setDockPriority('left');},setWidth:v=>{setDockPriority('left');setBrowserWidth(typeof v==='function'?v(layout.left):v);}}} findings={findings} supportLoads={browserSupportLoads} onNavigate={() => scrollToSection(propertiesRef)}/>
         <div className="flex-1 min-w-0 min-h-0 flex flex-col overflow-hidden">
           <AnalysisCanvas onProperties={() => scrollToSection(propertiesRef)} onEquipment={openEquipment} onLoadResult={locateLoad} onRigids={showRigids}
@@ -783,6 +813,15 @@ export const AnalysisTab = () => {
                   ['Properties', () => scrollToSection(propertiesRef)],
                   ['Export', () => scrollToSection(reportRef)],
                   ['Console', () => { setConsoleOpen(true); scrollToSection(consoleRef); }],
+                  ['Contact diagnostic', event => openFloating(event, 'pts-contact')],
+                  ['Native arc diagnostic', event => openFloating(event, 'pts-native-arc')],
+                  ['Physical fitting diagnostic', event => openFloating(event, 'pts-physical-components')],
+                  ['Dynamic diagnostic', event => openFloating(event, 'pts-dynamic')],
+                  ['Named-case diagnostic', event => openFloating(event, 'pts-named-cases')],
+                  ['Exact source weight diagnostic', event => openFloating(event, 'pts-exact-source-weight')],
+                  ['Exact source contact history', event => openFloating(event, 'pts-exact-source-history')],
+                  ['Native source guide cases', event => openFloating(event, 'pts-native-guide-cases')],
+                  ['Native project comparison', event => openFloating(event, 'pts-native-project-cases')],
                 ].map(([label, activate]) => {
                   const active = label === 'Rigids' ? rigidsOpen
                     : label === 'Properties' && (selectedSegmentIds.size > 0 || Boolean(selectedNodeId));
@@ -809,7 +848,7 @@ export const AnalysisTab = () => {
               <div className="flex-1 min-h-0 overflow-y-auto p-3 space-y-3 custom-scrollbar">
                 {importPreview ? <>
                   <section className="ws-card p-3 space-y-2 text-xs text-slate-200">
-                    <p role="status" data-testid="3d-calc-import-preview">{upstreamStale?'Results cleared. Re-send the reviewed model from Sketcher.':'Model loaded for review. Use Run to check the model, or return to Sketcher and use Analyze selected connected system.'}</p>
+                    <p role="status" data-testid="3d-calc-import-preview">{upstreamStale?'Results cleared. Re-send the reviewed model from Sketcher.':sourceHeld?'Model HOLD: source mechanics require review. Resolve the source evidence in Sketcher and re-send; engineering results are withheld.':'Model loaded for review. Use Run to check the model, or return to Sketcher and use Analyze selected connected system.'}</p>
                     <GeometryTable />
                   </section>
                   {propertiesSection}
@@ -868,10 +907,49 @@ export const AnalysisTab = () => {
             scrollToSection(propertiesRef);
           }} />
         </FloatingWindow>
+        <FloatingWindow workspace={workspaceRef} open={floating === 'pts-contact'} onClose={closeFloating}
+          id="calc3d-pts-contact" title="PTS contact diagnostic" closeLabel="Close contact diagnostic" width={600} height={650}>
+          {floating==='pts-contact'&&<PtsContactDiagnosticPanel/>}
+        </FloatingWindow>
+        <FloatingWindow workspace={workspaceRef} open={floating === 'pts-native-arc'} onClose={closeFloating}
+          id="calc3d-pts-native-arc" title="PTS native arc diagnostic" closeLabel="Close native arc diagnostic" width={600} height={650}>
+          {floating==='pts-native-arc'&&<PtsNativeArcDiagnosticPanel/>}
+        </FloatingWindow>
+        <FloatingWindow workspace={workspaceRef} open={floating === 'pts-dynamic'} onClose={closeFloating}
+          id="calc3d-pts-dynamic" title="PTS dynamic diagnostic" closeLabel="Close dynamic diagnostic" width={600} height={650}>
+          {floating==='pts-dynamic'&&<PtsDynamicDiagnosticPanel/>}
+        </FloatingWindow>
+        <FloatingWindow workspace={workspaceRef} open={floating === 'pts-named-cases'} onClose={closeFloating}
+          id="calc3d-pts-named-cases" title="PTS named-case diagnostic" closeLabel="Close named-case diagnostic" width={660} height={690}>
+          {floating==='pts-named-cases'&&<PtsLoadCaseDiagnosticPanel/>}
+        </FloatingWindow>
+        <FloatingWindow workspace={workspaceRef} open={floating === 'pts-exact-source-weight'} onClose={closeFloating} id="calc3d-pts-exact-source-weight" title="PTS exact source weight diagnostic" closeLabel="Close source weight diagnostic" width={600} height={650}>
+          {floating==='pts-exact-source-weight'&&<PtsExactSourceWeightPanel/>}
+        </FloatingWindow>
+        <FloatingWindow workspace={workspaceRef} open={floating === 'pts-native-project-cases'} onClose={closeFloating} id="calc3d-pts-native-project-cases" title="Native project comparison" closeLabel="Close native project comparison" width={850} height={700}>
+          {floating==='pts-native-project-cases'&&<PtsNativeProjectCasesPanel/>}
+        </FloatingWindow>
+        <FloatingWindow workspace={workspaceRef} open={floating === 'pts-native-guide-cases'} onClose={closeFloating} id="calc3d-pts-native-guide-cases" title="Native source guide cases" closeLabel="Close native source guide cases" width={850} height={700}>
+          {floating==='pts-native-guide-cases'&&<PtsNativeGuideCasesPanel/>}
+        </FloatingWindow>
+        <FloatingWindow workspace={workspaceRef} open={floating === 'pts-exact-source-history'} onClose={closeFloating} id="calc3d-pts-exact-source-history" title="PTS exact source contact history" closeLabel="Close source contact history" width={740} height={700}>
+          {floating==='pts-exact-source-history'&&<PtsExactSourceContactHistoryPanel/>}
+        </FloatingWindow>
+        <FloatingWindow workspace={workspaceRef} open={floating === 'pts-physical-components'} onClose={closeFloating}
+          id="calc3d-pts-physical-components" title="PTS physical fitting diagnostic" closeLabel="Close physical fitting diagnostic" width={650} height={700}>
+          {floating==='pts-physical-components'&&<PtsPhysicalComponentDiagnosticPanel/>}
+        </FloatingWindow>
+        <FloatingWindow workspace={workspaceRef} open={floating==='rust-reference'} onClose={closeFloating}
+          id="calc3d-rust-reference" title="Cold reference solver" closeLabel="Close cold reference solver" width={960} height={680}>
+          <React.Suspense fallback={<p>Loading local reference adapter…</p>}>
+            <ColdReferencePanel engine={referenceEngine} onLocate={item=>{if(item.kind==='node')useAnalysisStore.getState().setSelectedNode(item.id);else useAnalysisStore.getState().selectSegments([item.id]);}}
+              onOpenErrorCheck={event=>openErrorCheck(event)} />
+          </React.Suspense>
+        </FloatingWindow>
         <FloatingWindow workspace={workspaceRef} open={errorCheckOpen} onClose={closeFloating}
           id="calc3d-error-check" title="Engineering Error Check" closeLabel="Close Error Check" testId="3d-calc-error-check-panel" width={900} height={600}
           icon={<ClipboardCheck size={14} className="text-sky-400" aria-hidden="true" />}>
-          <CurrentErrorCheck sketchRevision={upstreamStale?currentSketchRevision:sketcherInput?.revision??currentSketchRevision} onLocate={locateFinding}
+          <CurrentErrorCheck sketchRevision={upstreamStale?currentSketchRevision:sketcherInput?.revision??currentSketchRevision} onLocate={locateFinding} onParams={issue=>{setFloating("params");if(issue.field==="loadCases.pressure")setLoadCasesRequest(n=>n+1);}}
             onReturnToSketcher={sketcherInput ? () => useAppStore.getState().setActiveTab('sketcher') : undefined} />
         </FloatingWindow>
       </div>

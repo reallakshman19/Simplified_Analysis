@@ -138,3 +138,10 @@ test('the elbow choice is saved with the load cases and reaches Load cases (PCD)
   assert.equal(supportLoadOptionsOf({ ...state, supportLoadMethod: 'LOAD_CASES_PCD' }).cases.elbows, 'CHORDS');
   assert.equal(supportLoadOptionsOf({ ...state, supportLoadMethod: 'FRAME_PCD' }).cases, undefined);
 });
+test('ISO01B actual settled native arc mesh publishes exact interior DOFs without inferred stations',()=>{
+ const model=lCantilever(),r=solvePcdLoadCases(model,{params:PARAMS}),c=r.cases.find(x=>x.id==='SUS'),a=c.reviewArcStations.rows[0];
+ assert.equal(c.reviewArcStations.status,'COMPLETE');assert.equal(a.cornerId,'B');assert.equal(a.stations.length,19);near(a.lengthMm,Math.PI/2*R6,'physical arc length');
+ for(const [i,s] of a.stations.entries()){near(s.mm,a.lengthMm*i/18,'station arc distance');near(Math.hypot(...s.point.map((v,j)=>v-a.center[j])),R6,'mesh radius');assert.equal(s.displacement.length,6);}
+ const input=loadCaseInput(model,{params:PARAMS}),frame=runPcdSolver('piping-load-cases',{geometry:input.geometry,cases:[input.cases[0]],ranges:[],baseSettings:input.baseSettings}).results.cases.SUS.frame;
+ for(const s of a.stations)assert.deepEqual(s.displacement,frame.results.nodeResults[s.id].displacement);
+});

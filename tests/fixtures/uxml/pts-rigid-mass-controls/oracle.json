@@ -1,0 +1,1708 @@
+{
+  "sourcePin": "622edddc88d560f0228f4f19c3757c55ec352f67",
+  "controls": [
+    {
+      "id": "member-density",
+      "request": {
+        "geometry": {
+          "unit": "mm",
+          "nodes": [
+            {
+              "id": "A",
+              "x": 0,
+              "y": 0,
+              "z": 0,
+              "restraint": "ANCHOR"
+            },
+            {
+              "id": "B",
+              "x": 1000,
+              "y": 0,
+              "z": 0,
+              "restraint": "FREE"
+            }
+          ],
+          "segments": [
+            {
+              "id": "V",
+              "type": "VALVE",
+              "startNodeId": "A",
+              "endNodeId": "B",
+              "diameter": 100,
+              "thickness": 5,
+              "material": "Carbon Steel",
+              "meta": {
+                "rigid": true,
+                "massKg": 20,
+                "fluidDensityKgM3": 800,
+                "fluidVolumeMm3": 2000000,
+                "insulationMm": 20,
+                "insulationDensityKgM3": 100,
+                "insulationOdMm": 300,
+                "massCenterFraction": 0.4,
+                "massCenterOffsetMm": [
+                  0,
+                  50,
+                  0
+                ]
+              }
+            }
+          ]
+        },
+        "settings": {
+          "thermalEnabled": false,
+          "accelerationMmS2": [
+            0,
+            0,
+            -10000
+          ],
+          "pressure": {
+            "internalMPa": 0,
+            "externalMPa": 0,
+            "axialBasis": "CLOSED_END_EXTENSION"
+          }
+        }
+      },
+      "expected": {
+        "status": "CALCULATED",
+        "totalKg": 23.61061929829747,
+        "dryKg": 20,
+        "fluidKg": 1.6,
+        "insKg": 2.0106192982974678,
+        "fluidUnknown": false,
+        "insUnknown": false,
+        "issues": [],
+        "fluidBasis": "VOLUME_TIMES_MEMBER",
+        "center": [
+          400,
+          50,
+          0
+        ],
+        "force": [
+          0,
+          0,
+          -236.1061929829747
+        ],
+        "moment": [
+          -11805.309649148734,
+          94442.47719318987,
+          0
+        ],
+        "reaction": [
+          0,
+          0,
+          236.1061929829747,
+          11805.309649148736,
+          -94442.47719318987,
+          0
+        ],
+        "tip": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "id": "case-hyd",
+      "request": {
+        "geometry": {
+          "unit": "mm",
+          "nodes": [
+            {
+              "id": "A",
+              "x": 0,
+              "y": 0,
+              "z": 0,
+              "restraint": "ANCHOR"
+            },
+            {
+              "id": "B",
+              "x": 1000,
+              "y": 0,
+              "z": 0,
+              "restraint": "FREE"
+            }
+          ],
+          "segments": [
+            {
+              "id": "V",
+              "type": "VALVE",
+              "startNodeId": "A",
+              "endNodeId": "B",
+              "diameter": 100,
+              "thickness": 5,
+              "material": "Carbon Steel",
+              "meta": {
+                "rigid": true,
+                "massKg": 20,
+                "fluidDensityKgM3": 800,
+                "fluidVolumeMm3": 2000000,
+                "insulationMm": 20,
+                "insulationDensityKgM3": 100,
+                "insulationOdMm": 300,
+                "massCenterFraction": 0.4,
+                "massCenterOffsetMm": [
+                  0,
+                  50,
+                  0
+                ]
+              }
+            }
+          ]
+        },
+        "settings": {
+          "thermalEnabled": false,
+          "accelerationMmS2": [
+            0,
+            0,
+            -10000
+          ],
+          "pressure": {
+            "internalMPa": 0,
+            "externalMPa": 0,
+            "axialBasis": "CLOSED_END_EXTENSION"
+          },
+          "fluidDensityOverrideKgM3": 1000
+        }
+      },
+      "expected": {
+        "status": "CALCULATED",
+        "totalKg": 24.010619298297467,
+        "dryKg": 20,
+        "fluidKg": 2,
+        "insKg": 2.0106192982974678,
+        "fluidUnknown": false,
+        "insUnknown": false,
+        "issues": [],
+        "fluidBasis": "VOLUME_TIMES_CASE",
+        "center": [
+          400,
+          50,
+          0
+        ],
+        "force": [
+          0,
+          0,
+          -240.10619298297468
+        ],
+        "moment": [
+          -12005.309649148732,
+          96042.47719318986,
+          0
+        ],
+        "reaction": [
+          0,
+          0,
+          240.10619298297468,
+          12005.309649148734,
+          -96042.47719318987,
+          0
+        ],
+        "tip": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "id": "case-empty",
+      "request": {
+        "geometry": {
+          "unit": "mm",
+          "nodes": [
+            {
+              "id": "A",
+              "x": 0,
+              "y": 0,
+              "z": 0,
+              "restraint": "ANCHOR"
+            },
+            {
+              "id": "B",
+              "x": 1000,
+              "y": 0,
+              "z": 0,
+              "restraint": "FREE"
+            }
+          ],
+          "segments": [
+            {
+              "id": "V",
+              "type": "VALVE",
+              "startNodeId": "A",
+              "endNodeId": "B",
+              "diameter": 100,
+              "thickness": 5,
+              "material": "Carbon Steel",
+              "meta": {
+                "rigid": true,
+                "massKg": 20,
+                "fluidDensityKgM3": 800,
+                "fluidVolumeMm3": 2000000,
+                "insulationMm": 20,
+                "insulationDensityKgM3": 100,
+                "insulationOdMm": 300,
+                "massCenterFraction": 0.4,
+                "massCenterOffsetMm": [
+                  0,
+                  50,
+                  0
+                ]
+              }
+            }
+          ]
+        },
+        "settings": {
+          "thermalEnabled": false,
+          "accelerationMmS2": [
+            0,
+            0,
+            -10000
+          ],
+          "pressure": {
+            "internalMPa": 0,
+            "externalMPa": 0,
+            "axialBasis": "CLOSED_END_EXTENSION"
+          },
+          "fluidDensityOverrideKgM3": 0
+        }
+      },
+      "expected": {
+        "status": "CALCULATED",
+        "totalKg": 22.010619298297467,
+        "dryKg": 20,
+        "fluidKg": 0,
+        "insKg": 2.0106192982974678,
+        "fluidUnknown": false,
+        "insUnknown": false,
+        "issues": [],
+        "fluidBasis": "CASE_EMPTY",
+        "center": [
+          400,
+          50,
+          0
+        ],
+        "force": [
+          0,
+          0,
+          -220.10619298297465
+        ],
+        "moment": [
+          -11005.309649148732,
+          88042.47719318986,
+          0
+        ],
+        "reaction": [
+          0,
+          0,
+          220.10619298297468,
+          11005.309649148734,
+          -88042.47719318987,
+          0
+        ],
+        "tip": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "id": "explicit-no-volume",
+      "request": {
+        "geometry": {
+          "unit": "mm",
+          "nodes": [
+            {
+              "id": "A",
+              "x": 0,
+              "y": 0,
+              "z": 0,
+              "restraint": "ANCHOR"
+            },
+            {
+              "id": "B",
+              "x": 1000,
+              "y": 0,
+              "z": 0,
+              "restraint": "FREE"
+            }
+          ],
+          "segments": [
+            {
+              "id": "V",
+              "type": "VALVE",
+              "startNodeId": "A",
+              "endNodeId": "B",
+              "diameter": 100,
+              "thickness": 5,
+              "material": "Carbon Steel",
+              "meta": {
+                "rigid": true,
+                "massKg": 20,
+                "fluidDensityKgM3": 800,
+                "fluidVolumeMm3": null,
+                "insulationMm": 20,
+                "insulationDensityKgM3": 100,
+                "insulationOdMm": 300,
+                "massCenterFraction": 0.4,
+                "massCenterOffsetMm": [
+                  0,
+                  50,
+                  0
+                ],
+                "fluidMassKg": 8
+              }
+            }
+          ]
+        },
+        "settings": {
+          "thermalEnabled": false,
+          "accelerationMmS2": [
+            0,
+            0,
+            -10000
+          ],
+          "pressure": {
+            "internalMPa": 0,
+            "externalMPa": 0,
+            "axialBasis": "CLOSED_END_EXTENSION"
+          }
+        }
+      },
+      "expected": {
+        "status": "CALCULATED",
+        "totalKg": 30.010619298297467,
+        "dryKg": 20,
+        "fluidKg": 8,
+        "insKg": 2.0106192982974678,
+        "fluidUnknown": false,
+        "insUnknown": false,
+        "issues": [],
+        "fluidBasis": "EXPLICIT_MASS",
+        "center": [
+          400,
+          50,
+          0
+        ],
+        "force": [
+          0,
+          0,
+          -300.1061929829747
+        ],
+        "moment": [
+          -15005.309649148732,
+          120042.47719318986,
+          0
+        ],
+        "reaction": [
+          0,
+          0,
+          300.1061929829747,
+          15005.309649148734,
+          -120042.4771931899,
+          0
+        ],
+        "tip": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "id": "stale-mass-case",
+      "request": {
+        "geometry": {
+          "unit": "mm",
+          "nodes": [
+            {
+              "id": "A",
+              "x": 0,
+              "y": 0,
+              "z": 0,
+              "restraint": "ANCHOR"
+            },
+            {
+              "id": "B",
+              "x": 1000,
+              "y": 0,
+              "z": 0,
+              "restraint": "FREE"
+            }
+          ],
+          "segments": [
+            {
+              "id": "V",
+              "type": "VALVE",
+              "startNodeId": "A",
+              "endNodeId": "B",
+              "diameter": 100,
+              "thickness": 5,
+              "material": "Carbon Steel",
+              "meta": {
+                "rigid": true,
+                "massKg": 20,
+                "fluidDensityKgM3": 800,
+                "fluidVolumeMm3": null,
+                "insulationMm": 20,
+                "insulationDensityKgM3": 100,
+                "insulationOdMm": 300,
+                "massCenterFraction": 0.4,
+                "massCenterOffsetMm": [
+                  0,
+                  50,
+                  0
+                ],
+                "fluidMassKg": 8
+              }
+            }
+          ]
+        },
+        "settings": {
+          "thermalEnabled": false,
+          "accelerationMmS2": [
+            0,
+            0,
+            -10000
+          ],
+          "pressure": {
+            "internalMPa": 0,
+            "externalMPa": 0,
+            "axialBasis": "CLOSED_END_EXTENSION"
+          },
+          "fluidDensityOverrideKgM3": 1000
+        }
+      },
+      "expected": {
+        "status": "CALCULATED",
+        "totalKg": 22.010619298297467,
+        "dryKg": 20,
+        "fluidKg": 0,
+        "insKg": 2.0106192982974678,
+        "fluidUnknown": true,
+        "insUnknown": false,
+        "issues": [
+          "FLUID_VOLUME_UNKNOWN"
+        ],
+        "fluidBasis": "CASE_VOLUME_UNAVAILABLE",
+        "center": [
+          400,
+          50,
+          0
+        ],
+        "force": [
+          0,
+          0,
+          -220.10619298297465
+        ],
+        "moment": [
+          -11005.309649148732,
+          88042.47719318986,
+          0
+        ],
+        "reaction": [
+          0,
+          0,
+          220.10619298297468,
+          11005.309649148734,
+          -88042.47719318987,
+          0
+        ],
+        "tip": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "id": "empty-with-stale-mass",
+      "request": {
+        "geometry": {
+          "unit": "mm",
+          "nodes": [
+            {
+              "id": "A",
+              "x": 0,
+              "y": 0,
+              "z": 0,
+              "restraint": "ANCHOR"
+            },
+            {
+              "id": "B",
+              "x": 1000,
+              "y": 0,
+              "z": 0,
+              "restraint": "FREE"
+            }
+          ],
+          "segments": [
+            {
+              "id": "V",
+              "type": "VALVE",
+              "startNodeId": "A",
+              "endNodeId": "B",
+              "diameter": 100,
+              "thickness": 5,
+              "material": "Carbon Steel",
+              "meta": {
+                "rigid": true,
+                "massKg": 20,
+                "fluidDensityKgM3": 800,
+                "fluidVolumeMm3": null,
+                "insulationMm": 20,
+                "insulationDensityKgM3": 100,
+                "insulationOdMm": 300,
+                "massCenterFraction": 0.4,
+                "massCenterOffsetMm": [
+                  0,
+                  50,
+                  0
+                ],
+                "fluidMassKg": 8
+              }
+            }
+          ]
+        },
+        "settings": {
+          "thermalEnabled": false,
+          "accelerationMmS2": [
+            0,
+            0,
+            -10000
+          ],
+          "pressure": {
+            "internalMPa": 0,
+            "externalMPa": 0,
+            "axialBasis": "CLOSED_END_EXTENSION"
+          },
+          "fluidDensityOverrideKgM3": 0
+        }
+      },
+      "expected": {
+        "status": "CALCULATED",
+        "totalKg": 22.010619298297467,
+        "dryKg": 20,
+        "fluidKg": 0,
+        "insKg": 2.0106192982974678,
+        "fluidUnknown": false,
+        "insUnknown": false,
+        "issues": [],
+        "fluidBasis": "CASE_EMPTY",
+        "center": [
+          400,
+          50,
+          0
+        ],
+        "force": [
+          0,
+          0,
+          -220.10619298297465
+        ],
+        "moment": [
+          -11005.309649148732,
+          88042.47719318986,
+          0
+        ],
+        "reaction": [
+          0,
+          0,
+          220.10619298297468,
+          11005.309649148734,
+          -88042.47719318987,
+          0
+        ],
+        "tip": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "id": "volume-unknown",
+      "request": {
+        "geometry": {
+          "unit": "mm",
+          "nodes": [
+            {
+              "id": "A",
+              "x": 0,
+              "y": 0,
+              "z": 0,
+              "restraint": "ANCHOR"
+            },
+            {
+              "id": "B",
+              "x": 1000,
+              "y": 0,
+              "z": 0,
+              "restraint": "FREE"
+            }
+          ],
+          "segments": [
+            {
+              "id": "V",
+              "type": "VALVE",
+              "startNodeId": "A",
+              "endNodeId": "B",
+              "diameter": 100,
+              "thickness": 5,
+              "material": "Carbon Steel",
+              "meta": {
+                "rigid": true,
+                "massKg": 20,
+                "fluidDensityKgM3": 800,
+                "fluidVolumeMm3": null,
+                "insulationMm": 20,
+                "insulationDensityKgM3": 100,
+                "insulationOdMm": 300,
+                "massCenterFraction": 0.4,
+                "massCenterOffsetMm": [
+                  0,
+                  50,
+                  0
+                ]
+              }
+            }
+          ]
+        },
+        "settings": {
+          "thermalEnabled": false,
+          "accelerationMmS2": [
+            0,
+            0,
+            -10000
+          ],
+          "pressure": {
+            "internalMPa": 0,
+            "externalMPa": 0,
+            "axialBasis": "CLOSED_END_EXTENSION"
+          }
+        }
+      },
+      "expected": {
+        "status": "CALCULATED",
+        "totalKg": 22.010619298297467,
+        "dryKg": 20,
+        "fluidKg": 0,
+        "insKg": 2.0106192982974678,
+        "fluidUnknown": true,
+        "insUnknown": false,
+        "issues": [
+          "FLUID_VOLUME_UNKNOWN"
+        ],
+        "fluidBasis": "UNAVAILABLE",
+        "center": [
+          400,
+          50,
+          0
+        ],
+        "force": [
+          0,
+          0,
+          -220.10619298297465
+        ],
+        "moment": [
+          -11005.309649148732,
+          88042.47719318986,
+          0
+        ],
+        "reaction": [
+          0,
+          0,
+          220.10619298297468,
+          11005.309649148734,
+          -88042.47719318987,
+          0
+        ],
+        "tip": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "id": "density-unknown",
+      "request": {
+        "geometry": {
+          "unit": "mm",
+          "nodes": [
+            {
+              "id": "A",
+              "x": 0,
+              "y": 0,
+              "z": 0,
+              "restraint": "ANCHOR"
+            },
+            {
+              "id": "B",
+              "x": 1000,
+              "y": 0,
+              "z": 0,
+              "restraint": "FREE"
+            }
+          ],
+          "segments": [
+            {
+              "id": "V",
+              "type": "VALVE",
+              "startNodeId": "A",
+              "endNodeId": "B",
+              "diameter": 100,
+              "thickness": 5,
+              "material": "Carbon Steel",
+              "meta": {
+                "rigid": true,
+                "massKg": 20,
+                "fluidDensityKgM3": null,
+                "fluidVolumeMm3": 2000000,
+                "insulationMm": 20,
+                "insulationDensityKgM3": 100,
+                "insulationOdMm": 300,
+                "massCenterFraction": 0.4,
+                "massCenterOffsetMm": [
+                  0,
+                  50,
+                  0
+                ]
+              }
+            }
+          ]
+        },
+        "settings": {
+          "thermalEnabled": false,
+          "accelerationMmS2": [
+            0,
+            0,
+            -10000
+          ],
+          "pressure": {
+            "internalMPa": 0,
+            "externalMPa": 0,
+            "axialBasis": "CLOSED_END_EXTENSION"
+          }
+        }
+      },
+      "expected": {
+        "status": "CALCULATED",
+        "totalKg": 22.010619298297467,
+        "dryKg": 20,
+        "fluidKg": 0,
+        "insKg": 2.0106192982974678,
+        "fluidUnknown": true,
+        "insUnknown": false,
+        "issues": [
+          "FLUID_DENSITY_UNKNOWN",
+          "FLUID_VOLUME_UNKNOWN"
+        ],
+        "fluidBasis": "UNAVAILABLE",
+        "center": [
+          400,
+          50,
+          0
+        ],
+        "force": [
+          0,
+          0,
+          -220.10619298297465
+        ],
+        "moment": [
+          -11005.309649148732,
+          88042.47719318986,
+          0
+        ],
+        "reaction": [
+          0,
+          0,
+          220.10619298297468,
+          11005.309649148734,
+          -88042.47719318987,
+          0
+        ],
+        "tip": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "id": "zero-volume-density-unknown",
+      "request": {
+        "geometry": {
+          "unit": "mm",
+          "nodes": [
+            {
+              "id": "A",
+              "x": 0,
+              "y": 0,
+              "z": 0,
+              "restraint": "ANCHOR"
+            },
+            {
+              "id": "B",
+              "x": 1000,
+              "y": 0,
+              "z": 0,
+              "restraint": "FREE"
+            }
+          ],
+          "segments": [
+            {
+              "id": "V",
+              "type": "VALVE",
+              "startNodeId": "A",
+              "endNodeId": "B",
+              "diameter": 100,
+              "thickness": 5,
+              "material": "Carbon Steel",
+              "meta": {
+                "rigid": true,
+                "massKg": 20,
+                "fluidDensityKgM3": null,
+                "fluidVolumeMm3": 0,
+                "insulationMm": 20,
+                "insulationDensityKgM3": 100,
+                "insulationOdMm": 300,
+                "massCenterFraction": 0.4,
+                "massCenterOffsetMm": [
+                  0,
+                  50,
+                  0
+                ]
+              }
+            }
+          ]
+        },
+        "settings": {
+          "thermalEnabled": false,
+          "accelerationMmS2": [
+            0,
+            0,
+            -10000
+          ],
+          "pressure": {
+            "internalMPa": 0,
+            "externalMPa": 0,
+            "axialBasis": "CLOSED_END_EXTENSION"
+          }
+        }
+      },
+      "expected": {
+        "status": "CALCULATED",
+        "totalKg": 22.010619298297467,
+        "dryKg": 20,
+        "fluidKg": 0,
+        "insKg": 2.0106192982974678,
+        "fluidUnknown": false,
+        "insUnknown": false,
+        "issues": [],
+        "fluidBasis": "KNOWN_ZERO",
+        "center": [
+          400,
+          50,
+          0
+        ],
+        "force": [
+          0,
+          0,
+          -220.10619298297465
+        ],
+        "moment": [
+          -11005.309649148732,
+          88042.47719318986,
+          0
+        ],
+        "reaction": [
+          0,
+          0,
+          220.10619298297468,
+          11005.309649148734,
+          -88042.47719318987,
+          0
+        ],
+        "tip": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "id": "envelope-unknown",
+      "request": {
+        "geometry": {
+          "unit": "mm",
+          "nodes": [
+            {
+              "id": "A",
+              "x": 0,
+              "y": 0,
+              "z": 0,
+              "restraint": "ANCHOR"
+            },
+            {
+              "id": "B",
+              "x": 1000,
+              "y": 0,
+              "z": 0,
+              "restraint": "FREE"
+            }
+          ],
+          "segments": [
+            {
+              "id": "V",
+              "type": "VALVE",
+              "startNodeId": "A",
+              "endNodeId": "B",
+              "diameter": 100,
+              "thickness": 5,
+              "material": "Carbon Steel",
+              "meta": {
+                "rigid": true,
+                "massKg": 20,
+                "fluidDensityKgM3": 800,
+                "fluidVolumeMm3": 2000000,
+                "insulationMm": 20,
+                "insulationDensityKgM3": 100,
+                "insulationOdMm": null,
+                "massCenterFraction": 0.4,
+                "massCenterOffsetMm": [
+                  0,
+                  50,
+                  0
+                ]
+              }
+            }
+          ]
+        },
+        "settings": {
+          "thermalEnabled": false,
+          "accelerationMmS2": [
+            0,
+            0,
+            -10000
+          ],
+          "pressure": {
+            "internalMPa": 0,
+            "externalMPa": 0,
+            "axialBasis": "CLOSED_END_EXTENSION"
+          }
+        }
+      },
+      "expected": {
+        "status": "CALCULATED",
+        "totalKg": 21.6,
+        "dryKg": 20,
+        "fluidKg": 1.6,
+        "insKg": 0,
+        "fluidUnknown": false,
+        "insUnknown": true,
+        "issues": [
+          "INSULATION_OD_UNKNOWN"
+        ],
+        "fluidBasis": "VOLUME_TIMES_MEMBER",
+        "center": [
+          400,
+          50,
+          0
+        ],
+        "force": [
+          0,
+          0,
+          -216
+        ],
+        "moment": [
+          -10800,
+          86400,
+          0
+        ],
+        "reaction": [
+          0,
+          0,
+          216,
+          10800,
+          -86400,
+          0
+        ],
+        "tip": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "id": "zero-insulation",
+      "request": {
+        "geometry": {
+          "unit": "mm",
+          "nodes": [
+            {
+              "id": "A",
+              "x": 0,
+              "y": 0,
+              "z": 0,
+              "restraint": "ANCHOR"
+            },
+            {
+              "id": "B",
+              "x": 1000,
+              "y": 0,
+              "z": 0,
+              "restraint": "FREE"
+            }
+          ],
+          "segments": [
+            {
+              "id": "V",
+              "type": "VALVE",
+              "startNodeId": "A",
+              "endNodeId": "B",
+              "diameter": 100,
+              "thickness": 5,
+              "material": "Carbon Steel",
+              "meta": {
+                "rigid": true,
+                "massKg": 20,
+                "fluidDensityKgM3": 800,
+                "fluidVolumeMm3": 2000000,
+                "insulationMm": 0,
+                "insulationDensityKgM3": null,
+                "insulationOdMm": null,
+                "massCenterFraction": 0.4,
+                "massCenterOffsetMm": [
+                  0,
+                  50,
+                  0
+                ]
+              }
+            }
+          ]
+        },
+        "settings": {
+          "thermalEnabled": false,
+          "accelerationMmS2": [
+            0,
+            0,
+            -10000
+          ],
+          "pressure": {
+            "internalMPa": 0,
+            "externalMPa": 0,
+            "axialBasis": "CLOSED_END_EXTENSION"
+          }
+        }
+      },
+      "expected": {
+        "status": "CALCULATED",
+        "totalKg": 21.6,
+        "dryKg": 20,
+        "fluidKg": 1.6,
+        "insKg": 0,
+        "fluidUnknown": false,
+        "insUnknown": false,
+        "issues": [],
+        "fluidBasis": "VOLUME_TIMES_MEMBER",
+        "center": [
+          400,
+          50,
+          0
+        ],
+        "force": [
+          0,
+          0,
+          -216
+        ],
+        "moment": [
+          -10800,
+          86400,
+          0
+        ],
+        "reaction": [
+          0,
+          0,
+          216,
+          10800,
+          -86400,
+          0
+        ],
+        "tip": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "id": "insulation-density-unknown",
+      "request": {
+        "geometry": {
+          "unit": "mm",
+          "nodes": [
+            {
+              "id": "A",
+              "x": 0,
+              "y": 0,
+              "z": 0,
+              "restraint": "ANCHOR"
+            },
+            {
+              "id": "B",
+              "x": 1000,
+              "y": 0,
+              "z": 0,
+              "restraint": "FREE"
+            }
+          ],
+          "segments": [
+            {
+              "id": "V",
+              "type": "VALVE",
+              "startNodeId": "A",
+              "endNodeId": "B",
+              "diameter": 100,
+              "thickness": 5,
+              "material": "Carbon Steel",
+              "meta": {
+                "rigid": true,
+                "massKg": 20,
+                "fluidDensityKgM3": 800,
+                "fluidVolumeMm3": 2000000,
+                "insulationMm": 20,
+                "insulationDensityKgM3": null,
+                "insulationOdMm": 300,
+                "massCenterFraction": 0.4,
+                "massCenterOffsetMm": [
+                  0,
+                  50,
+                  0
+                ]
+              }
+            }
+          ]
+        },
+        "settings": {
+          "thermalEnabled": false,
+          "accelerationMmS2": [
+            0,
+            0,
+            -10000
+          ],
+          "pressure": {
+            "internalMPa": 0,
+            "externalMPa": 0,
+            "axialBasis": "CLOSED_END_EXTENSION"
+          }
+        }
+      },
+      "expected": {
+        "status": "CALCULATED",
+        "totalKg": 21.6,
+        "dryKg": 20,
+        "fluidKg": 1.6,
+        "insKg": 0,
+        "fluidUnknown": false,
+        "insUnknown": true,
+        "issues": [
+          "INSULATION_DENSITY_UNKNOWN"
+        ],
+        "fluidBasis": "VOLUME_TIMES_MEMBER",
+        "center": [
+          400,
+          50,
+          0
+        ],
+        "force": [
+          0,
+          0,
+          -216
+        ],
+        "moment": [
+          -10800,
+          86400,
+          0
+        ],
+        "reaction": [
+          0,
+          0,
+          216,
+          10800,
+          -86400,
+          0
+        ],
+        "tip": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "id": "insulation-thickness-unknown",
+      "request": {
+        "geometry": {
+          "unit": "mm",
+          "nodes": [
+            {
+              "id": "A",
+              "x": 0,
+              "y": 0,
+              "z": 0,
+              "restraint": "ANCHOR"
+            },
+            {
+              "id": "B",
+              "x": 1000,
+              "y": 0,
+              "z": 0,
+              "restraint": "FREE"
+            }
+          ],
+          "segments": [
+            {
+              "id": "V",
+              "type": "VALVE",
+              "startNodeId": "A",
+              "endNodeId": "B",
+              "diameter": 100,
+              "thickness": 5,
+              "material": "Carbon Steel",
+              "meta": {
+                "rigid": true,
+                "massKg": 20,
+                "fluidDensityKgM3": 800,
+                "fluidVolumeMm3": 2000000,
+                "insulationMm": null,
+                "insulationDensityKgM3": 100,
+                "insulationOdMm": 300,
+                "massCenterFraction": 0.4,
+                "massCenterOffsetMm": [
+                  0,
+                  50,
+                  0
+                ]
+              }
+            }
+          ]
+        },
+        "settings": {
+          "thermalEnabled": false,
+          "accelerationMmS2": [
+            0,
+            0,
+            -10000
+          ],
+          "pressure": {
+            "internalMPa": 0,
+            "externalMPa": 0,
+            "axialBasis": "CLOSED_END_EXTENSION"
+          }
+        }
+      },
+      "expected": {
+        "status": "CALCULATED",
+        "totalKg": 21.6,
+        "dryKg": 20,
+        "fluidKg": 1.6,
+        "insKg": 0,
+        "fluidUnknown": false,
+        "insUnknown": true,
+        "issues": [
+          "INSULATION_THICKNESS_UNKNOWN"
+        ],
+        "fluidBasis": "VOLUME_TIMES_MEMBER",
+        "center": [
+          400,
+          50,
+          0
+        ],
+        "force": [
+          0,
+          0,
+          -216
+        ],
+        "moment": [
+          -10800,
+          86400,
+          0
+        ],
+        "reaction": [
+          0,
+          0,
+          216,
+          10800,
+          -86400,
+          0
+        ],
+        "tip": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "id": "project-density",
+      "request": {
+        "geometry": {
+          "unit": "mm",
+          "nodes": [
+            {
+              "id": "A",
+              "x": 0,
+              "y": 0,
+              "z": 0,
+              "restraint": "ANCHOR"
+            },
+            {
+              "id": "B",
+              "x": 1000,
+              "y": 0,
+              "z": 0,
+              "restraint": "FREE"
+            }
+          ],
+          "segments": [
+            {
+              "id": "V",
+              "type": "VALVE",
+              "startNodeId": "A",
+              "endNodeId": "B",
+              "diameter": 100,
+              "thickness": 5,
+              "material": "Carbon Steel",
+              "meta": {
+                "rigid": true,
+                "massKg": 20,
+                "fluidDensityKgM3": null,
+                "fluidVolumeMm3": 2000000,
+                "insulationMm": 20,
+                "insulationDensityKgM3": 100,
+                "insulationOdMm": 300,
+                "massCenterFraction": 0.4,
+                "massCenterOffsetMm": [
+                  0,
+                  50,
+                  0
+                ]
+              }
+            }
+          ]
+        },
+        "settings": {
+          "thermalEnabled": false,
+          "accelerationMmS2": [
+            0,
+            0,
+            -10000
+          ],
+          "pressure": {
+            "internalMPa": 0,
+            "externalMPa": 0,
+            "axialBasis": "CLOSED_END_EXTENSION"
+          },
+          "fluidDensityKgM3": 500
+        }
+      },
+      "expected": {
+        "status": "CALCULATED",
+        "totalKg": 23.010619298297467,
+        "dryKg": 20,
+        "fluidKg": 1,
+        "insKg": 2.0106192982974678,
+        "fluidUnknown": false,
+        "insUnknown": false,
+        "issues": [],
+        "fluidBasis": "VOLUME_TIMES_PROJECT",
+        "center": [
+          399.99999999999994,
+          49.99999999999999,
+          0
+        ],
+        "force": [
+          0,
+          0,
+          -230.10619298297465
+        ],
+        "moment": [
+          -11505.309649148732,
+          92042.47719318986,
+          0
+        ],
+        "reaction": [
+          0,
+          0,
+          230.10619298297468,
+          11505.309649148734,
+          -92042.47719318987,
+          0
+        ],
+        "tip": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "id": "project-insulation",
+      "request": {
+        "geometry": {
+          "unit": "mm",
+          "nodes": [
+            {
+              "id": "A",
+              "x": 0,
+              "y": 0,
+              "z": 0,
+              "restraint": "ANCHOR"
+            },
+            {
+              "id": "B",
+              "x": 1000,
+              "y": 0,
+              "z": 0,
+              "restraint": "FREE"
+            }
+          ],
+          "segments": [
+            {
+              "id": "V",
+              "type": "VALVE",
+              "startNodeId": "A",
+              "endNodeId": "B",
+              "diameter": 100,
+              "thickness": 5,
+              "material": "Carbon Steel",
+              "meta": {
+                "rigid": true,
+                "massKg": 20,
+                "fluidDensityKgM3": 800,
+                "fluidVolumeMm3": 2000000,
+                "insulationMm": null,
+                "insulationDensityKgM3": null,
+                "insulationOdMm": 300,
+                "massCenterFraction": 0.4,
+                "massCenterOffsetMm": [
+                  0,
+                  50,
+                  0
+                ]
+              }
+            }
+          ]
+        },
+        "settings": {
+          "thermalEnabled": false,
+          "accelerationMmS2": [
+            0,
+            0,
+            -10000
+          ],
+          "pressure": {
+            "internalMPa": 0,
+            "externalMPa": 0,
+            "axialBasis": "CLOSED_END_EXTENSION"
+          },
+          "insulationMm": 10,
+          "insulationDensityKgM3": 200
+        }
+      },
+      "expected": {
+        "status": "CALCULATED",
+        "totalKg": 23.547787445225673,
+        "dryKg": 20,
+        "fluidKg": 1.6,
+        "insKg": 1.9477874452256718,
+        "fluidUnknown": false,
+        "insUnknown": false,
+        "issues": [],
+        "fluidBasis": "VOLUME_TIMES_MEMBER",
+        "center": [
+          400,
+          50,
+          0
+        ],
+        "force": [
+          0,
+          0,
+          -235.47787445225674
+        ],
+        "moment": [
+          -11773.893722612836,
+          94191.14978090269,
+          0
+        ],
+        "reaction": [
+          0,
+          0,
+          235.4778744522567,
+          11773.893722612836,
+          -94191.14978090269,
+          0
+        ],
+        "tip": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "id": "signed-acceleration",
+      "request": {
+        "geometry": {
+          "unit": "mm",
+          "nodes": [
+            {
+              "id": "A",
+              "x": 0,
+              "y": 0,
+              "z": 0,
+              "restraint": "ANCHOR"
+            },
+            {
+              "id": "B",
+              "x": 1000,
+              "y": 0,
+              "z": 0,
+              "restraint": "FREE"
+            }
+          ],
+          "segments": [
+            {
+              "id": "V",
+              "type": "VALVE",
+              "startNodeId": "A",
+              "endNodeId": "B",
+              "diameter": 100,
+              "thickness": 5,
+              "material": "Carbon Steel",
+              "meta": {
+                "rigid": true,
+                "massKg": 20,
+                "fluidDensityKgM3": 800,
+                "fluidVolumeMm3": 2000000,
+                "insulationMm": 20,
+                "insulationDensityKgM3": 100,
+                "insulationOdMm": 300,
+                "massCenterFraction": 0.4,
+                "massCenterOffsetMm": [
+                  0,
+                  50,
+                  0
+                ]
+              }
+            }
+          ]
+        },
+        "settings": {
+          "thermalEnabled": false,
+          "accelerationMmS2": [
+            2500,
+            -4000,
+            7000
+          ],
+          "pressure": {
+            "internalMPa": 0,
+            "externalMPa": 0,
+            "axialBasis": "CLOSED_END_EXTENSION"
+          }
+        }
+      },
+      "expected": {
+        "status": "CALCULATED",
+        "totalKg": 23.61061929829747,
+        "dryKg": 20,
+        "fluidKg": 1.6,
+        "insKg": 2.0106192982974678,
+        "fluidUnknown": false,
+        "insUnknown": false,
+        "issues": [],
+        "fluidBasis": "VOLUME_TIMES_MEMBER",
+        "center": [
+          400,
+          50,
+          0
+        ],
+        "force": [
+          59.026548245743676,
+          -94.44247719318987,
+          165.2743350880823
+        ],
+        "moment": [
+          8263.716754404115,
+          -66109.73403523292,
+          -40728.31828956313
+        ],
+        "reaction": [
+          -59.026548245743676,
+          94.44247719318987,
+          -165.27433508808227,
+          -8263.716754404113,
+          66109.7340352329,
+          40728.31828956313
+        ],
+        "tip": [
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ]
+      }
+    }
+  ]
+}

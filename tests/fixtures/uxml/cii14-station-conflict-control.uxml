@@ -1,0 +1,49 @@
+<UXML schemaVersion="uxml-topology-v1" profile="UXML-TOPOLOGY-FULL">
+  <Header data="{&quot;purpose&quot;:&quot;geometry-review-only&quot;,&quot;analysisRelease&quot;:&quot;BLOCKED&quot;,&quot;axes&quot;:{&quot;version&quot;:&quot;uxml-axes/1&quot;,&quot;stored&quot;:{&quot;id&quot;:&quot;PSI116_XYZ_MM&quot;,&quot;up&quot;:&quot;+Z&quot;,&quot;unit&quot;:&quot;mm&quot;},&quot;source&quot;:{&quot;format&quot;:&quot;CII 14&quot;,&quot;up&quot;:&quot;+Y&quot;,&quot;map&quot;:&quot;X,-Z,Y&quot;}}}"/>
+  <Units data="{&quot;coordinates&quot;:&quot;MM&quot;,&quot;length&quot;:&quot;MM&quot;,&quot;bore&quot;:&quot;MM&quot;,&quot;weight&quot;:&quot;KG&quot;}"/>
+  <Adapter data="{&quot;name&quot;:&quot;cii-to-uxml&quot;,&quot;version&quot;:&quot;1&quot;,&quot;schema&quot;:&quot;piping-adapter/v1&quot;}"/>
+  <Sources>
+  </Sources>
+  <Mappings>
+  </Mappings>
+  <Pipelines>
+  </Pipelines>
+  <Components>
+    <Item data="{&quot;id&quot;:&quot;P1&quot;,&quot;type&quot;:&quot;PIPE&quot;,&quot;normalizedType&quot;:&quot;PIPE&quot;,&quot;anchorIds&quot;:[&quot;P1:EP1&quot;,&quot;P1:EP2&quot;],&quot;segmentIds&quot;:[&quot;P1:SEG&quot;],&quot;bore&quot;:100,&quot;rawAttributes&quot;:{&quot;SOURCE&quot;:&quot;cii-to-uxml&quot;,&quot;OUTSIDE-DIAMETER&quot;:114.3,&quot;WALL-THICKNESS&quot;:6.02,&quot;LENGTH&quot;:100}}"/>
+    <Item data="{&quot;id&quot;:&quot;R1&quot;,&quot;type&quot;:&quot;UNKNOWN&quot;,&quot;normalizedType&quot;:&quot;UNKNOWN&quot;,&quot;anchorIds&quot;:[&quot;R1:EP1&quot;,&quot;R1:EP2&quot;],&quot;segmentIds&quot;:[&quot;R1:SEG&quot;],&quot;bore&quot;:100,&quot;rawAttributes&quot;:{&quot;SOURCE&quot;:&quot;cii-to-uxml&quot;,&quot;OUTSIDE-DIAMETER&quot;:114.3,&quot;WALL-THICKNESS&quot;:6.02,&quot;LENGTH&quot;:0.20000000000000284,&quot;CII-ELEMENT-TYPE&quot;:&quot;RIGID&quot;,&quot;CII-RIGID-TYPE&quot;:2,&quot;CII-RIGID-WEIGHT-N&quot;:0}}"/>
+    <Item data="{&quot;id&quot;:&quot;P2&quot;,&quot;type&quot;:&quot;PIPE&quot;,&quot;normalizedType&quot;:&quot;PIPE&quot;,&quot;anchorIds&quot;:[&quot;P2:EP1&quot;,&quot;P2:EP2&quot;],&quot;segmentIds&quot;:[&quot;P2:SEG&quot;],&quot;bore&quot;:100,&quot;rawAttributes&quot;:{&quot;SOURCE&quot;:&quot;cii-to-uxml&quot;,&quot;OUTSIDE-DIAMETER&quot;:114.3,&quot;WALL-THICKNESS&quot;:6.02,&quot;LENGTH&quot;:99.8}}"/>
+    <Item data="{&quot;id&quot;:&quot;Independent&quot;,&quot;type&quot;:&quot;PIPE&quot;,&quot;normalizedType&quot;:&quot;PIPE&quot;,&quot;anchorIds&quot;:[&quot;Independent:EP1&quot;,&quot;Independent:EP2&quot;],&quot;segmentIds&quot;:[&quot;Independent:SEG&quot;],&quot;bore&quot;:100,&quot;rawAttributes&quot;:{&quot;SOURCE&quot;:&quot;cii-to-uxml&quot;,&quot;OUTSIDE-DIAMETER&quot;:114.3,&quot;WALL-THICKNESS&quot;:6.02,&quot;LENGTH&quot;:199.8}}"/>
+    <Item data="{&quot;id&quot;:&quot;SUP&quot;,&quot;type&quot;:&quot;SUPPORT&quot;,&quot;anchorIds&quot;:[&quot;SUP:a&quot;],&quot;segmentIds&quot;:[],&quot;rawAttributes&quot;:{&quot;SOURCE&quot;:&quot;cii-to-uxml&quot;,&quot;SUPPORT-KIND&quot;:&quot;REST&quot;}}"/>
+  </Components>
+  <Anchors>
+    <Item data="{&quot;id&quot;:&quot;P1:EP1&quot;,&quot;componentId&quot;:&quot;P1&quot;,&quot;role&quot;:&quot;EP1&quot;,&quot;point&quot;:{&quot;x&quot;:0,&quot;y&quot;:0,&quot;z&quot;:0},&quot;meta&quot;:{&quot;ciiStationId&quot;:&quot;10&quot;}}"/>
+    <Item data="{&quot;id&quot;:&quot;P1:EP2&quot;,&quot;componentId&quot;:&quot;P1&quot;,&quot;role&quot;:&quot;EP2&quot;,&quot;point&quot;:{&quot;x&quot;:100,&quot;y&quot;:0,&quot;z&quot;:0},&quot;meta&quot;:{&quot;ciiStationId&quot;:&quot;20&quot;}}"/>
+    <Item data="{&quot;id&quot;:&quot;R1:EP1&quot;,&quot;componentId&quot;:&quot;R1&quot;,&quot;role&quot;:&quot;EP1&quot;,&quot;point&quot;:{&quot;x&quot;:100.01,&quot;y&quot;:0,&quot;z&quot;:0},&quot;meta&quot;:{&quot;ciiStationId&quot;:&quot;20&quot;}}"/>
+    <Item data="{&quot;id&quot;:&quot;R1:EP2&quot;,&quot;componentId&quot;:&quot;R1&quot;,&quot;role&quot;:&quot;EP2&quot;,&quot;point&quot;:{&quot;x&quot;:100.2,&quot;y&quot;:0,&quot;z&quot;:0},&quot;meta&quot;:{&quot;ciiStationId&quot;:&quot;30&quot;}}"/>
+    <Item data="{&quot;id&quot;:&quot;P2:EP1&quot;,&quot;componentId&quot;:&quot;P2&quot;,&quot;role&quot;:&quot;EP1&quot;,&quot;point&quot;:{&quot;x&quot;:100.2,&quot;y&quot;:0,&quot;z&quot;:0},&quot;meta&quot;:{&quot;ciiStationId&quot;:&quot;30&quot;}}"/>
+    <Item data="{&quot;id&quot;:&quot;P2:EP2&quot;,&quot;componentId&quot;:&quot;P2&quot;,&quot;role&quot;:&quot;EP2&quot;,&quot;point&quot;:{&quot;x&quot;:200,&quot;y&quot;:0,&quot;z&quot;:0},&quot;meta&quot;:{&quot;ciiStationId&quot;:&quot;40&quot;}}"/>
+    <Item data="{&quot;id&quot;:&quot;Independent:EP1&quot;,&quot;componentId&quot;:&quot;Independent&quot;,&quot;role&quot;:&quot;EP1&quot;,&quot;point&quot;:{&quot;x&quot;:100.2,&quot;y&quot;:0,&quot;z&quot;:0},&quot;meta&quot;:{&quot;ciiStationId&quot;:&quot;50&quot;}}"/>
+    <Item data="{&quot;id&quot;:&quot;Independent:EP2&quot;,&quot;componentId&quot;:&quot;Independent&quot;,&quot;role&quot;:&quot;EP2&quot;,&quot;point&quot;:{&quot;x&quot;:300,&quot;y&quot;:0,&quot;z&quot;:0},&quot;meta&quot;:{&quot;ciiStationId&quot;:&quot;60&quot;}}"/>
+    <Item data="{&quot;id&quot;:&quot;SUP:a&quot;,&quot;componentId&quot;:&quot;SUP&quot;,&quot;role&quot;:&quot;SUPPORT_POINT&quot;,&quot;point&quot;:{&quot;x&quot;:100.2,&quot;y&quot;:0,&quot;z&quot;:0},&quot;meta&quot;:{&quot;ciiStationId&quot;:&quot;30&quot;}}"/>
+  </Anchors>
+  <Ports>
+  </Ports>
+  <Segments>
+    <Item data="{&quot;id&quot;:&quot;P1:SEG&quot;,&quot;componentId&quot;:&quot;P1&quot;,&quot;type&quot;:&quot;PIPE_AXIS&quot;,&quot;startAnchorId&quot;:&quot;P1:EP1&quot;,&quot;endAnchorId&quot;:&quot;P1:EP2&quot;,&quot;bore&quot;:100}"/>
+    <Item data="{&quot;id&quot;:&quot;R1:SEG&quot;,&quot;componentId&quot;:&quot;R1&quot;,&quot;type&quot;:&quot;RIGID_AXIS&quot;,&quot;startAnchorId&quot;:&quot;R1:EP1&quot;,&quot;endAnchorId&quot;:&quot;R1:EP2&quot;,&quot;bore&quot;:100}"/>
+    <Item data="{&quot;id&quot;:&quot;P2:SEG&quot;,&quot;componentId&quot;:&quot;P2&quot;,&quot;type&quot;:&quot;PIPE_AXIS&quot;,&quot;startAnchorId&quot;:&quot;P2:EP1&quot;,&quot;endAnchorId&quot;:&quot;P2:EP2&quot;,&quot;bore&quot;:100}"/>
+    <Item data="{&quot;id&quot;:&quot;Independent:SEG&quot;,&quot;componentId&quot;:&quot;Independent&quot;,&quot;type&quot;:&quot;PIPE_AXIS&quot;,&quot;startAnchorId&quot;:&quot;Independent:EP1&quot;,&quot;endAnchorId&quot;:&quot;Independent:EP2&quot;,&quot;bore&quot;:100}"/>
+  </Segments>
+  <Supports>
+    <Item data="{&quot;id&quot;:&quot;SUP:s&quot;,&quot;componentId&quot;:&quot;SUP&quot;,&quot;supportAnchorId&quot;:&quot;SUP:a&quot;,&quot;supportKind&quot;:&quot;REST&quot;,&quot;restraint&quot;:{&quot;kind&quot;:&quot;REST&quot;,&quot;frame&quot;:&quot;GLOBAL&quot;,&quot;direction&quot;:&quot;Z&quot;,&quot;unilateral&quot;:true,&quot;gap&quot;:2,&quot;stiffness&quot;:null,&quot;frictionCoefficient&quot;:0.3}}"/>
+  </Supports>
+  <TopologyHints>
+  </TopologyHints>
+  <RayEvidence>
+  </RayEvidence>
+  <LossContract>
+  </LossContract>
+  <Diagnostics>
+    <Item data="{&quot;severity&quot;:&quot;warning&quot;,&quot;code&quot;:&quot;SYNTHETIC_SOURCE_HOLD&quot;,&quot;message&quot;:&quot;Synthetic original source review&quot;}"/>
+  </Diagnostics>
+</UXML>

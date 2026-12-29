@@ -1,3 +1,4 @@
+import {browserReplacement} from '../sketcher/adapters/replacementProtection.js';
 import React, { useEffect, useRef } from 'react';
 import {
   Activity,
@@ -322,7 +323,17 @@ export const Viewer3DTab = () => {
                   const analysis = useAnalysisStore.getState();
                   if (canonical.source === 'sketcher') {
                     const sketch = canonicalGeometryToSketcher(canonical);
-                    analysis.importFromSketcher(sketch.nodes, sketch.segments, {
+                    const archive=canonical.editableSource;
+                    if(archive?.document?.sourceModel){
+                      const {buildSketchAnalysisInput}=await import('../sketcher/adapters/sketchAnalysisInput.js');
+                      const doc=archive.document;
+                      const all=canonical.segments.length===doc.segments.length;
+                      const scope=all?'FULL_MODEL':'CONNECTED_SELECTION';
+                      const seeds=Object.keys(sketch.nodes);
+                      const input=buildSketchAnalysisInput({...doc,modelRevision:null},scope,{verticalAxis:doc.projectFrame.upAxis,seeds:all?null:seeds});
+                      if(!all&&input.segments.length!==canonical.segments.length){alert('Select the complete connected source system before sending to 3D Calc.');return;}
+                      analysis.importFromSketcher(input.nodes,input.segments,{...input.settings,archivedSourceSketch:{scope,document:doc}});
+                    }else analysis.importFromSketcher(sketch.nodes, sketch.segments, {
                       designTemperature: canonical.summary?.designTemperature_F,
                     });
                   } else if (!analysis.importFromCanonicalGeometry(canonical)) {
@@ -344,27 +355,12 @@ export const Viewer3DTab = () => {
                   const sketchStore = useSketchStore.getState();
                   const appState = useAppStore.getState();
 
-                  const proceed = () => {
-                    const canonical = getViewerHandoffGeometry();
-                    if (!canonical) return;
-                    sketchStore.importFromCanonicalGeometry(canonical);
-                    sketchStore.triggerAutoCenter();
-                    appState.setActiveTab('sketcher');
-                  };
-
-                  if (Object.keys(sketchStore.nodes).length > 0) {
-                    if (
-                      window.confirm(
-                        'The Sketcher already contains geometry. Do you want to overwrite it with the current 3D Viewer model?',
-                      )
-                    ) {
-                      proceed();
-                    } else {
-                      appState.setActiveTab('sketcher');
-                    }
-                  } else {
-                    proceed();
-                  }
+                  const canonical = getViewerHandoffGeometry();
+                  if (!canonical||sketchStore.interactionMode==='view') return;
+                  if(!browserReplacement(sketchStore,appState.projectFrame,'Transferring current 3D Viewer model').ok)return;
+                  sketchStore.importFromCanonicalGeometry(canonical);
+                  sketchStore.triggerAutoCenter();
+                  appState.setActiveTab('sketcher');
                 }}
                 className="ws-btn ws-btn-sm bg-violet-700 hover:bg-violet-600 border-violet-500 text-violet-50"
                 disabled={components.length === 0}

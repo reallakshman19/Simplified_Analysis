@@ -1,0 +1,10 @@
+const D=114.3,t=6.02;
+const a={pos:[0,0,0],type:'anchor',supportType:'anchor',restraint:{x:true,y:true,z:true,rx:true,ry:true,rz:true}};
+const free=pos=>({pos,type:'free',supportType:'free'});
+const props=()=>({type:'PIPE',pipe:{od_mm:D,wall_mm:t,material:'A106-B',materialDensity_kg_m3:7850},contents:{fluidDensity_kg_m3:0},insulation:{thickness_mm:0}});
+const member=(id,startNode,endNode)=>({id,startNode,endNode,type:'PIPE',properties:props()});
+const doc=(nodes,segments)=>({version:1,projectFrame:{upAxis:'Z',lengthUnit:'mm'},sourceModel:null,savedModelRevision:21,nodes,segments});
+export const authoredStraightPressure=()=>doc({A:structuredClone(a),B:free([2000,0,0])},[member('P','A','B')]);
+export const authoredTeeLegs=()=>doc({A:structuredClone(a),J:{...free([1000,0,0]),type:'tee'},B:free([1000,800,0]),C:free([1700,0,0])},[member('RUN1','A','J'),member('RUN2','J','C'),member('BR','J','B')]);
+export const pressureOptions=()=>({family:'STRAIGHT_TERMINAL_PRESSURE',reviewed:true,modulusMPa:200000,poisson:.3,tipNodeId:'B',internalMPa:2,externalMPa:0,surfaceId:'CAP-B',actionId:'CAP-B-ONLY'});
+export const teeOptions=()=>({family:'CONNECTED_TEE_LEGS',reviewed:true,modulusMPa:200000,poisson:.3,tipNodeId:'B',accelerationMmS2:[0,0,0],wrench:[0,0,-1000,0,0,0]});

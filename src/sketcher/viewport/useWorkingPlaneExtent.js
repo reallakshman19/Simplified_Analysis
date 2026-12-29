@@ -1,13 +1,14 @@
-import { useMemo } from 'react';
+import {exactNodeBounds} from './nodeBounds.js';
+import { useMemo,useRef } from 'react';
 import { useSketchStore } from '../SketcherStore';
 
 export function useWorkingPlaneExtent(workingPlane){
   const nodes=useSketchStore(s=>s.nodes);
   const elevation=useSketchStore(s=>s.workingElevation);
   const grid=useSketchStore(s=>s.gridSize);
+  const previous=useRef(null);
   return useMemo(()=>{
-    const lo=[Infinity,Infinity,Infinity],hi=[-Infinity,-Infinity,-Infinity];
-    for(const n of Object.values(nodes))for(let i=0;i<3;i++){lo[i]=Math.min(lo[i],n.pos[i]);hi[i]=Math.max(hi[i],n.pos[i]);}
+    const {lo,hi}=exactNodeBounds(nodes,previous.current);previous.current=nodes;
     const center=lo.map((v,i)=>Number.isFinite(v)?v+(hi[i]-v)/2:0);
     const axis=workingPlane==='XY'?2:workingPlane==='XZ'?1:0;
     center[axis]=elevation;

@@ -1,0 +1,13 @@
+# ISO04 — committed process donor / staged painter
+
+Source original `pipetools/js/iso3d/isoProcessPainter.js`, `gates/ui-iso3d-model-table.gate.test.js` at pinned PTS `622edddc88d560f0228f4f19c3757c55ec352f67`. Source gate demonstrates donor selection and unit conversion from committed data, no changes until apply; source and geometry remain untouched.
+
+## Target workflow
+
+Sketcher → Engineering Table → select donor in model/table → check distinct destination members or line groups → Stage checked member / line properties → **Pick committed process donor** → Pick selected process donor. Select fields, choose Fill blanks or Overwrite, Preview batch, then Apply reviewed batch. One Undo restores all affected spans; no changes before preview/apply. The donor can be a different line/section because this mode does not transfer material, dimensions, rating, weight, component identity or catalogue binding.
+
+Five editable working process fields are populated from explicit committed working values (preferred) or normalized declared source values only: operating temperature °C, gauge pressure bar(g), fluid density kg/m³, insulation thickness mm, insulation density kg/m³. Original PTS native temperature °F and pressure MPa are converted explicitly; zero is valid and an existing zero is not blank. No global design defaults or uncommitted drafts become donor data.
+
+The additional source painter fields (installation temperature, external pressure, allowable, axial basis, corrosion, mill tolerance, quality/weld/Y factors, donor description) are staged and stored with exact per-field donor provenance as **reference only** because the target does not have equivalent qualified member-level solver/code authority for these values. The table exposes the persistent donor reference, not an implied operating override or accepted code result. Immutable source UXML/process metadata preserved; ordinary Calc source/global-basis policies are unchanged. Source field validity, locks, identity, model revision, mode, source custody and exact preview are checked; any invalid member/field rejects atomically. No hidden source overwrite, no material/geometry/weight copy, no solver-default change.
+
+Tests: original source's donor unit example reproduced exactly (180.125123456789°F → °C, zero MPa → zero bar(g)); staged two destinations, exact reference and working provenance, manual lock/warning, stale and zero/refusal paths, one Undo. Browser entry journey exercises actual table selection, preview, applied working/reference values and Undo. This closes bounded pickup/staging workflow, not all source code-related process editing. Existing row fill remains unchanged.

@@ -1,3 +1,5 @@
+import {typedIssue,issueCounts,SOURCE_HOLD_CODES} from '../../diagnostics/issueInventory.js';
+import {authoredMechanicsHolds} from '../store/authoredMechanicsHold.js';
 import { connectedNodesById } from '../../core/geometry/segmentConnectivity.js';
 import { circularSection } from '../../core/engineering-data/screeningProperties.js';
 import { classifySolverTopology } from '../../core/solvers/routing/classifySolverTopology.js';
@@ -10,6 +12,7 @@ import { build3DSimplifiedModelContract, validate3DSimplifiedModelContract } fro
 import { SUPPORT_LOAD_METHODS } from '../solvers/supportLoadMethods.js';
 import { materialCurveKey, readMaterialBasis } from './materialBasis.js';
 import { applyWeightDefaults } from '../solvers/weightDefaults.js';
+import { invalidSpringSupports } from '../solvers/frameSupportLoads.js';
 
 const TOP = 'Geometry & topology';
 const SECTION = 'Sections & materials';
@@ -19,6 +22,10 @@ const LOADS = 'Loads & allowables';
 const SOLVER = 'Calculation';
 
 const RULES = {
+  CII14_NATIVE_SOURCE_ISSUE: [SOURCE, 'Original CII14 source issue', 'Return to Sketcher original CII review. Inspect exact source station/slot and native source evidence; do not infer replacement mechanics.'],
+  CII14_SUPPORT_REVIEW_REQUIRED: [SUPPORT, 'Source support law review', 'Return to Sketcher Support Mapper and review the exact source record, each row, host and signed direction. Missing values stay unresolved.'],
+  CII14_FITTING_REVIEW_REQUIRED: [SOURCE, 'Source point fitting review', 'Return to Sketcher source fitting review. Select a source fitting and inspect original tangents; source analysis remains HOLD.'],
+  CII14_STATION_COORDINATE_CONFLICT: [SOURCE, 'Distinct source station coordinates', 'Return to Sketcher TopoFix; inspect the exact original coordinates and select a repair only if supported. No automatic join.'],
   DISCONNECTED_RUNS: [TOP, 'Disconnected piping systems', 'Check missing connections in Sketcher, or use Analyze selected connected system for one system at a time.'],
   DISCONNECTED_NODE: [TOP, 'Isolated nodes', 'Connect the node to the intended run or remove it from the analysis geometry.'],
   ZERO_LENGTH_SEGMENT: [TOP, 'Zero-length members', 'Check the two endpoints in Sketcher and rebuild or remove the member if appropriate.'],
@@ -73,8 +80,9 @@ function severity(value) {
   return ['warn', 'warning'].includes(key) ? 'warning' : 'info';
 }
 
-function groupDiagnostics(entries, nodes, segments) {
-  const ids = new Set(segments.map(segment => segment.id));
+function groupDiagnostics(entries, nodes, segments,state) {
+  const counts=new Map();for(const m of segments)counts.set(m.id,(counts.get(m.id)??0)+1);
+  const ids=new Set([...counts].filter(([,n])=>n===1).map(([id])=>id));
   const groups = new Map();
   const seen = new Set();
   const totals = { error: 0, warning: 0, info: 0 };
@@ -94,11 +102,17 @@ function groupDiagnostics(entries, nodes, segments) {
     seen.add(identity);
     const key = `${stage}:${code}:${level}`;
     if (!groups.has(key)) groups.set(key, { key, code, category, level, stage, title, action, findings: [] });
-    groups.get(key).findings.push({ message, location, evidence });
+    const runRevision=state.runActivity?.revision;
+    const transfer=state.sketcherInput??state.savedSketcherInput;
+    const currency=stage==='Run'?(Number.isSafeInteger(runRevision)?runRevision===state.analysisRevision&&state.inputReceipt?.status!=='stale'?'CURRENT':'HISTORICAL':'UNBOUND')
+      : stage==='Import'&&!SOURCE_HOLD_CODES.has(code)&&(state.sketcherOutOfDate||transfer&&Number.isSafeInteger(state.sketchRevision)&&transfer.revision!==state.sketchRevision)?'HISTORICAL':'CURRENT';
+    const issue=typedIssue({surface:'3D Calc',code,message,nativeSeverity:level,stage,scope:transfer?.scope??'3D_CALC_MODEL',method:state.calcMethod??null,caseId:evidence?.caseId??null,revision:stage==='Run'?runRevision??null:stage==='Import'?transfer?.revision??null:state.analysisRevision??null,currency,entity:location??null,evidence:evidence??null});
+    groups.get(key).findings.push({ message, location, evidence,issue });
     totals[level]++;
   }
   const priority = code => PRIORITY.includes(code) ? PRIORITY.indexOf(code) : PRIORITY.length;
-  return { groups: [...groups.values()].sort((a, b) => LEVEL_ORDER[a.level] - LEVEL_ORDER[b.level]
+  const issues=[...groups.values()].flatMap(group=>group.findings.map(f=>f.issue));
+  return { issues,issueCounts:issueCounts(issues),groups: [...groups.values()].sort((a, b) => LEVEL_ORDER[a.level] - LEVEL_ORDER[b.level]
     || priority(a.code) - priority(b.code) || a.category.localeCompare(b.category)), totals };
 }
 
@@ -194,9 +208,14 @@ export function buildErrorCheck(state) {
       `Support ${support.id} at ${support.nodeId} is a spring with no rate.${frame ? ' The frame and load-case methods hold it rigid, which can lock thermal growth.' : ''}`,
       { nodeId: support.nodeId, supportId: support.id });
   }
+  const invalidSprings = new Set(invalidSpringSupports(model).map(s => s.id));
+  for (const support of model.supports.filter(s => invalidSprings.has(s.id))) {
+    issue('SPRING_INPUT_INVALID', 'error', `Spring ${support.id} requires a positive finite rate and nonnegative finite installed upward preload when those values are supplied.`,
+      {nodeId:support.nodeId,supportId:support.id});
+  }
   // WT-01 SP-06: a spring with a rate but no installed load carries nothing until the pipe moves.
   for (const support of model.supports) {
-    if (String(support.type).toLowerCase() !== 'spring' || !(support.spring_N_per_mm > 0) || support.spring_preload_N > 0) continue;
+    if (String(support.type).toLowerCase() !== 'spring' || !(support.spring_N_per_mm > 0) || support.spring_preload_N != null || invalidSprings.has(support.id)) continue;
     issue('SPRING_PRELOAD_MISSING', 'info',
       `Spring ${support.id} at ${support.nodeId} has no installed load, so in the frame and load-case methods it carries weight only as it deflects; its share moves to the nearby supports. Use "Set to carry the weight" in the support editor.`,
       { nodeId: support.nodeId, supportId: support.id });
@@ -221,6 +240,10 @@ export function buildErrorCheck(state) {
     issue('MATERIALS_SHARE_ONE_E', 'warning', `The model has ${materials.size} materials (${[...materials.values()].join(', ')}), but every member uses the E and expansion of ${basis.material}.`);
   }
   for (const item of state.importDiagnostics ?? []) add(item, 'Import');
+  // Persistent source/physical-mechanics HOLD remains visible even if older
+  // import diagnostics were cleared. Preserve native warning totals separately.
+  const existingHolds=new Set(entries.filter(e=>SOURCE_HOLD_CODES.has(e.diagnostic.code)||e.diagnostic.severity==='error').map(e=>e.diagnostic.message));
+  for(const message of authoredMechanicsHolds(state))if(!existingHolds.has(message))add({code:'SOURCE_CUSTODY_HOLD',severity:'error',message},'Import');
   if (state.runActivity?.status === 'failed') add({ code: 'CALCULATION_EXCEPTION', severity: 'error', message: state.runActivity.message }, 'Run');
   if (state.runActivity?.status === 'done') {
     const known = new Set(entries.filter(({ stage }) => stage === 'Model').map(({ diagnostic }) => JSON.stringify([diagnostic.code, diagnostic.data?.segmentId, diagnostic.data?.nodeId])));
@@ -242,7 +265,7 @@ export function buildErrorCheck(state) {
     || state.flangeChecks?.pending || state.solverDiagnostics?.some(item => item.code === 'NOZZLE_LOADS_RUNNING');
   return {
     schemaVersion: '3d-calc-error-check-v1',
-    ...groupDiagnostics(entries, nodes, segments),
+    ...groupDiagnostics(entries, nodes, segments,state),
     scopeLabel,
     calculationLabel: CALC_METHODS.find(item => item.id === calcMethod)?.label ?? calcMethod,
     supportMethodLabel: SUPPORT_LOAD_METHODS.find(item => item.id === supportLoadMethod)?.label ?? supportLoadMethod,

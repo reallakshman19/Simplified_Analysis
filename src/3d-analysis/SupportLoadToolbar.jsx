@@ -7,7 +7,7 @@ import {ProjectFramePanel} from '../components/ProjectFramePanel.jsx';
  * solve mode (methods/SolveModeControl.jsx, owner 2026-12-18).
  */
 export default function SupportLoadToolbar({onOpenSupportMapper}) {
-  const mapperAvailable=useAnalysisStore(s=>Boolean(s.archivedSourceSketch||s.sourceImportSnapshot?.source?.sourceModel||s.sketcherInput&&s.sourceOrientationReceipt));
+  const mapperAvailable=useAnalysisStore(s=>Boolean(s.archivedSourceSketch?.document?.sourceModel||s.sourceImportSnapshot?.source?.sourceModel||s.sketcherInput&&s.sourceOrientationReceipt));
   const source = useAnalysisStore(s=>s.sourceOrientationReceipt);
 
   return (

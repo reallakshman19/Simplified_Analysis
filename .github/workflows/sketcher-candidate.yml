@@ -1,0 +1,51 @@
+name: Sketcher candidate safety
+on:
+  pull_request:
+    paths:
+      - 'src/sketcher/**'
+      - 'src/core/geometry/**'
+      - 'tests/**'
+      - 'e2e/**'
+      - 'scripts/**'
+      - 'package*.json'
+      - '.github/workflows/sketcher-candidate.yml'
+  push:
+    branches:
+      - 'dot/sa-sketcher-**'
+      - main
+    paths:
+      - 'src/**'
+      - 'tests/**'
+      - 'e2e/**'
+      - 'scripts/**'
+      - 'package*.json'
+      - '.github/workflows/sketcher-candidate.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  sketcher:
+    runs-on: ubuntu-24.04
+    env:
+      PLAYWRIGHT_BROWSERS_PATH: '0'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - run: git rev-parse HEAD HEAD^{tree} | tee sketcher-candidate-identity.txt
+      - run: node --test tests/sketcher-*.test.js tests/pts-exact-source-weight-iso07b.test.mjs tests/analysis-to-sketcher.test.js tests/wt01-sp08-export-after-bend.test.js tests/sa-contact*.test.js
+      - run: npm run check:v11:behavior
+      - run: npm run browser:install
+      - run: npx playwright install-deps chromium
+      - run: npm run check:e2e -- e2e/sketcher-sk01-safety.spec.js e2e/sketcher-sk02-workspace.spec.js e2e/sketcher-sk03-gestures.spec.js e2e/sketcher-sk04-fittings.spec.js e2e/sketcher-sk05-support.spec.js e2e/sketcher-sk06-topofix.spec.js e2e/sketcher-sk07-engineering-table.spec.js e2e/sketcher-sk08-authored-uxml.spec.js e2e/sketcher-sk09-readiness.spec.js e2e/sketcher-sk12-branch.spec.js e2e/sketcher-sk13-catalogue.spec.js e2e/sketcher-sk14-support.spec.js e2e/sketcher-sk15-source-topology.spec.js e2e/sketcher-sk16-engineering-parity.spec.js e2e/sketcher-sk17-case-results.spec.js e2e/sketcher-sk18-neutral-recovery.spec.js e2e/sketcher-sk19-cache.spec.js e2e/sketcher-sk20-qualification.spec.js e2e/sketcher-sm03-pts-contact.spec.js e2e/sketcher-iso01-results-review.spec.js e2e/sketcher-iso02-pdf-export.spec.js e2e/sketcher-iso02-vector-svg.spec.js e2e/sketcher-iso03-material-library.spec.js e2e/sketcher-iso04-designation.spec.js e2e/sketcher-iso04-wall-review.spec.js e2e/sketcher-iso05-physical-projection.spec.js e2e/sketcher-iso05-cii-direct.spec.js e2e/sketcher-iso05-source-reducer.spec.js e2e/sketcher-iso05-source-rigid-edit.spec.js e2e/sketcher-iso05-shoe-corner.spec.js e2e/sketcher-iso06-shoe-axis.spec.js e2e/sketcher-sm06-named-cases.spec.js e2e/sketcher-iso07b-source-weight.spec.js e2e/sketcher-iso08-physical-input.spec.js e2e/sketcher-iso09-benchmark-comparison.spec.js e2e/3d-simplified-sketcher-push.spec.js --project=chromium --workers=1 --retries=0
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: sketcher-safety-evidence
+          path: |
+            sketcher-candidate-identity.txt
+            playwright-report/
+            test-results/

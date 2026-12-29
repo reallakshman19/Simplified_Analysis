@@ -1,0 +1,2310 @@
+{
+  "sourcePin": "622edddc88d560f0228f4f19c3757c55ec352f67",
+  "controls": [
+    {
+      "id": "member-density",
+      "request": {
+        "geometry": {
+          "unit": "mm",
+          "nodes": [
+            {
+              "id": "A",
+              "x": 0,
+              "y": 0,
+              "z": 0,
+              "restraint": "ANCHOR"
+            },
+            {
+              "id": "C",
+              "x": 200,
+              "y": 0,
+              "z": 0,
+              "restraint": "FREE"
+            },
+            {
+              "id": "B",
+              "x": 500,
+              "y": 0,
+              "z": 0,
+              "restraint": "FREE"
+            },
+            {
+              "id": "D",
+              "x": 200,
+              "y": 150,
+              "z": 0,
+              "restraint": "FREE"
+            }
+          ],
+          "segments": [
+            {
+              "id": "T1",
+              "startNodeId": "A",
+              "endNodeId": "C",
+              "type": "TEE",
+              "diameter": 168.3,
+              "thickness": 5,
+              "material": "Carbon Steel",
+              "meta": {
+                "rigid": true,
+                "massOwnerId": "TEE-A",
+                "sourceSegmentId": "TEE-A:SEG",
+                "teePortRole": "EP1",
+                "massScope": "OWNER",
+                "massKg": 42,
+                "fluidDensityKgM3": 800,
+                "fluidVolumeMm3": 2000000,
+                "insulationOdMm": 300,
+                "insulationMm": 20,
+                "insulationDensityKgM3": 100
+              }
+            },
+            {
+              "id": "T2",
+              "startNodeId": "C",
+              "endNodeId": "B",
+              "type": "TEE",
+              "diameter": 168.3,
+              "thickness": 5,
+              "material": "Carbon Steel",
+              "meta": {
+                "rigid": true,
+                "massOwnerId": "TEE-A",
+                "sourceSegmentId": "TEE-A:SEG",
+                "teePortRole": "EP2",
+                "massScope": "OWNER",
+                "massKg": 42,
+                "fluidDensityKgM3": 800,
+                "fluidVolumeMm3": 3000000,
+                "insulationOdMm": 300,
+                "insulationMm": 20,
+                "insulationDensityKgM3": 100
+              }
+            },
+            {
+              "id": "T3",
+              "startNodeId": "C",
+              "endNodeId": "D",
+              "type": "TEE",
+              "diameter": 100,
+              "thickness": 5,
+              "material": "Carbon Steel",
+              "meta": {
+                "rigid": true,
+                "massOwnerId": "TEE-A",
+                "sourceSegmentId": "TEE-A:SEG",
+                "teePortRole": "BP",
+                "massScope": "OWNER",
+                "massKg": 42,
+                "fluidDensityKgM3": 800,
+                "fluidVolumeMm3": 1000000,
+                "insulationOdMm": 180,
+                "insulationMm": 10,
+                "insulationDensityKgM3": 100
+              }
+            }
+          ]
+        },
+        "settings": {
+          "thermalEnabled": false,
+          "accelerationMmS2": [
+            0,
+            0,
+            -10000
+          ],
+          "pressure": {
+            "internalMPa": 0,
+            "externalMPa": 0,
+            "axialBasis": "CLOSED_END_EXTENSION"
+          }
+        },
+        "sharedOwnerReviews": [
+          {
+            "ownerId": "TEE-A",
+            "sourceSegmentId": "TEE-A:SEG",
+            "basis": "EXPLICIT_NONOVERLAPPING_ARM_VOLUMES_AND_INSULATION",
+            "totalFluidVolumeMm3": 6000000,
+            "arms": [
+              {
+                "memberId": "T1",
+                "portRole": "EP1",
+                "fluidVolumeMm3": 2000000,
+                "insulationOdMm": 300,
+                "insulationMm": 20,
+                "insulationDensityKgM3": 100
+              },
+              {
+                "memberId": "T2",
+                "portRole": "EP2",
+                "fluidVolumeMm3": 3000000,
+                "insulationOdMm": 300,
+                "insulationMm": 20,
+                "insulationDensityKgM3": 100
+              },
+              {
+                "memberId": "T3",
+                "portRole": "BP",
+                "fluidVolumeMm3": 1000000,
+                "insulationOdMm": 180,
+                "insulationMm": 10,
+                "insulationDensityKgM3": 100
+              }
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "status": "CALCULATED",
+        "totalKg": 47.894845039776044,
+        "dryKg": 42,
+        "fluidKg": 4.8,
+        "insKg": 1.094845039776043,
+        "center": [
+          238.95304591324296,
+          16.570431130135596,
+          0
+        ],
+        "force": [
+          0,
+          0,
+          -478.94845039776044
+        ],
+        "moment": [
+          -7936.382312201253,
+          114446.19105797261,
+          0
+        ],
+        "owners": [
+          {
+            "id": "TEE-A",
+            "count": 1,
+            "memberIds": [
+              "T1",
+              "T2",
+              "T3"
+            ],
+            "issues": [],
+            "unavailableDry": false,
+            "unavailableFluid": false,
+            "unavailableInsulation": false
+          }
+        ],
+        "rigids": {
+          "T1": {
+            "dry": 12.923076923076923,
+            "fluid": 1.6,
+            "ins": 0.40212385965949354,
+            "total": 14.925200782736416,
+            "center": [
+              100,
+              0,
+              0
+            ],
+            "force": [
+              0,
+              0,
+              -478.94845039776044
+            ],
+            "moment": [
+              -7936.382312201253,
+              114446.19105797262,
+              0
+            ]
+          },
+          "T2": {
+            "dry": 19.384615384615387,
+            "fluid": 2.4,
+            "ins": 0.6031857894892403,
+            "total": 22.387801174104627,
+            "center": [
+              350,
+              0,
+              0
+            ],
+            "force": [
+              0,
+              0,
+              -223.87801174104627
+            ],
+            "moment": [
+              0,
+              33581.70176115694,
+              0
+            ]
+          },
+          "T3": {
+            "dry": 9.692307692307693,
+            "fluid": 0.8,
+            "ins": 0.08953539062730911,
+            "total": 10.581843082935004,
+            "center": [
+              200,
+              75,
+              0
+            ],
+            "force": [
+              0,
+              0,
+              -105.81843082935004
+            ],
+            "moment": [
+              -7936.382312201253,
+              0,
+              0
+            ]
+          }
+        },
+        "nodes": {
+          "A": {
+            "reaction": [
+              0,
+              0,
+              478.94845039776044,
+              7936.382312201253,
+              -114446.19105797262,
+              0
+            ],
+            "displacement": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ]
+          },
+          "C": {
+            "reaction": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "displacement": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ]
+          },
+          "B": {
+            "reaction": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "displacement": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ]
+          },
+          "D": {
+            "reaction": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "displacement": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": "hydrotest",
+      "request": {
+        "geometry": {
+          "unit": "mm",
+          "nodes": [
+            {
+              "id": "A",
+              "x": 0,
+              "y": 0,
+              "z": 0,
+              "restraint": "ANCHOR"
+            },
+            {
+              "id": "C",
+              "x": 200,
+              "y": 0,
+              "z": 0,
+              "restraint": "FREE"
+            },
+            {
+              "id": "B",
+              "x": 500,
+              "y": 0,
+              "z": 0,
+              "restraint": "FREE"
+            },
+            {
+              "id": "D",
+              "x": 200,
+              "y": 150,
+              "z": 0,
+              "restraint": "FREE"
+            }
+          ],
+          "segments": [
+            {
+              "id": "T1",
+              "startNodeId": "A",
+              "endNodeId": "C",
+              "type": "TEE",
+              "diameter": 168.3,
+              "thickness": 5,
+              "material": "Carbon Steel",
+              "meta": {
+                "rigid": true,
+                "massOwnerId": "TEE-A",
+                "sourceSegmentId": "TEE-A:SEG",
+                "teePortRole": "EP1",
+                "massScope": "OWNER",
+                "massKg": 42,
+                "fluidDensityKgM3": 800,
+                "fluidVolumeMm3": 2000000,
+                "insulationOdMm": 300,
+                "insulationMm": 20,
+                "insulationDensityKgM3": 100
+              }
+            },
+            {
+              "id": "T2",
+              "startNodeId": "C",
+              "endNodeId": "B",
+              "type": "TEE",
+              "diameter": 168.3,
+              "thickness": 5,
+              "material": "Carbon Steel",
+              "meta": {
+                "rigid": true,
+                "massOwnerId": "TEE-A",
+                "sourceSegmentId": "TEE-A:SEG",
+                "teePortRole": "EP2",
+                "massScope": "OWNER",
+                "massKg": 42,
+                "fluidDensityKgM3": 800,
+                "fluidVolumeMm3": 3000000,
+                "insulationOdMm": 300,
+                "insulationMm": 20,
+                "insulationDensityKgM3": 100
+              }
+            },
+            {
+              "id": "T3",
+              "startNodeId": "C",
+              "endNodeId": "D",
+              "type": "TEE",
+              "diameter": 100,
+              "thickness": 5,
+              "material": "Carbon Steel",
+              "meta": {
+                "rigid": true,
+                "massOwnerId": "TEE-A",
+                "sourceSegmentId": "TEE-A:SEG",
+                "teePortRole": "BP",
+                "massScope": "OWNER",
+                "massKg": 42,
+                "fluidDensityKgM3": 800,
+                "fluidVolumeMm3": 1000000,
+                "insulationOdMm": 180,
+                "insulationMm": 10,
+                "insulationDensityKgM3": 100
+              }
+            }
+          ]
+        },
+        "settings": {
+          "thermalEnabled": false,
+          "accelerationMmS2": [
+            0,
+            0,
+            -10000
+          ],
+          "pressure": {
+            "internalMPa": 0,
+            "externalMPa": 0,
+            "axialBasis": "CLOSED_END_EXTENSION"
+          },
+          "fluidDensityOverrideKgM3": 1000
+        },
+        "sharedOwnerReviews": [
+          {
+            "ownerId": "TEE-A",
+            "sourceSegmentId": "TEE-A:SEG",
+            "basis": "EXPLICIT_NONOVERLAPPING_ARM_VOLUMES_AND_INSULATION",
+            "totalFluidVolumeMm3": 6000000,
+            "arms": [
+              {
+                "memberId": "T1",
+                "portRole": "EP1",
+                "fluidVolumeMm3": 2000000,
+                "insulationOdMm": 300,
+                "insulationMm": 20,
+                "insulationDensityKgM3": 100
+              },
+              {
+                "memberId": "T2",
+                "portRole": "EP2",
+                "fluidVolumeMm3": 3000000,
+                "insulationOdMm": 300,
+                "insulationMm": 20,
+                "insulationDensityKgM3": 100
+              },
+              {
+                "memberId": "T3",
+                "portRole": "BP",
+                "fluidVolumeMm3": 1000000,
+                "insulationOdMm": 180,
+                "insulationMm": 10,
+                "insulationDensityKgM3": 100
+              }
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "status": "CALCULATED",
+        "totalKg": 49.094845039776054,
+        "dryKg": 42,
+        "fluidKg": 6,
+        "insKg": 1.094845039776043,
+        "center": [
+          239.01937354706007,
+          16.470939679409852,
+          0
+        ],
+        "force": [
+          0,
+          0,
+          -490.94845039776055
+        ],
+        "moment": [
+          -8086.382312201253,
+          117346.19105797261,
+          0
+        ],
+        "owners": [
+          {
+            "id": "TEE-A",
+            "count": 1,
+            "memberIds": [
+              "T1",
+              "T2",
+              "T3"
+            ],
+            "issues": [],
+            "unavailableDry": false,
+            "unavailableFluid": false,
+            "unavailableInsulation": false
+          }
+        ],
+        "rigids": {
+          "T1": {
+            "dry": 12.923076923076923,
+            "fluid": 2,
+            "ins": 0.40212385965949354,
+            "total": 15.325200782736417,
+            "center": [
+              100,
+              0,
+              0
+            ],
+            "force": [
+              0,
+              0,
+              -490.9484503977605
+            ],
+            "moment": [
+              -8086.382312201253,
+              117346.19105797262,
+              0
+            ]
+          },
+          "T2": {
+            "dry": 19.384615384615387,
+            "fluid": 3,
+            "ins": 0.6031857894892403,
+            "total": 22.98780117410463,
+            "center": [
+              350,
+              0,
+              0
+            ],
+            "force": [
+              0,
+              0,
+              -229.8780117410463
+            ],
+            "moment": [
+              0,
+              34481.701761156946,
+              0
+            ]
+          },
+          "T3": {
+            "dry": 9.692307692307693,
+            "fluid": 1,
+            "ins": 0.08953539062730911,
+            "total": 10.781843082935003,
+            "center": [
+              200,
+              75,
+              0
+            ],
+            "force": [
+              0,
+              0,
+              -107.81843082935004
+            ],
+            "moment": [
+              -8086.382312201253,
+              0,
+              0
+            ]
+          }
+        },
+        "nodes": {
+          "A": {
+            "reaction": [
+              0,
+              0,
+              490.94845039776055,
+              8086.382312201253,
+              -117346.19105797262,
+              0
+            ],
+            "displacement": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ]
+          },
+          "C": {
+            "reaction": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "displacement": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ]
+          },
+          "B": {
+            "reaction": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "displacement": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ]
+          },
+          "D": {
+            "reaction": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "displacement": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": "empty",
+      "request": {
+        "geometry": {
+          "unit": "mm",
+          "nodes": [
+            {
+              "id": "A",
+              "x": 0,
+              "y": 0,
+              "z": 0,
+              "restraint": "ANCHOR"
+            },
+            {
+              "id": "C",
+              "x": 200,
+              "y": 0,
+              "z": 0,
+              "restraint": "FREE"
+            },
+            {
+              "id": "B",
+              "x": 500,
+              "y": 0,
+              "z": 0,
+              "restraint": "FREE"
+            },
+            {
+              "id": "D",
+              "x": 200,
+              "y": 150,
+              "z": 0,
+              "restraint": "FREE"
+            }
+          ],
+          "segments": [
+            {
+              "id": "T1",
+              "startNodeId": "A",
+              "endNodeId": "C",
+              "type": "TEE",
+              "diameter": 168.3,
+              "thickness": 5,
+              "material": "Carbon Steel",
+              "meta": {
+                "rigid": true,
+                "massOwnerId": "TEE-A",
+                "sourceSegmentId": "TEE-A:SEG",
+                "teePortRole": "EP1",
+                "massScope": "OWNER",
+                "massKg": 42,
+                "fluidDensityKgM3": 800,
+                "fluidVolumeMm3": 2000000,
+                "insulationOdMm": 300,
+                "insulationMm": 20,
+                "insulationDensityKgM3": 100
+              }
+            },
+            {
+              "id": "T2",
+              "startNodeId": "C",
+              "endNodeId": "B",
+              "type": "TEE",
+              "diameter": 168.3,
+              "thickness": 5,
+              "material": "Carbon Steel",
+              "meta": {
+                "rigid": true,
+                "massOwnerId": "TEE-A",
+                "sourceSegmentId": "TEE-A:SEG",
+                "teePortRole": "EP2",
+                "massScope": "OWNER",
+                "massKg": 42,
+                "fluidDensityKgM3": 800,
+                "fluidVolumeMm3": 3000000,
+                "insulationOdMm": 300,
+                "insulationMm": 20,
+                "insulationDensityKgM3": 100
+              }
+            },
+            {
+              "id": "T3",
+              "startNodeId": "C",
+              "endNodeId": "D",
+              "type": "TEE",
+              "diameter": 100,
+              "thickness": 5,
+              "material": "Carbon Steel",
+              "meta": {
+                "rigid": true,
+                "massOwnerId": "TEE-A",
+                "sourceSegmentId": "TEE-A:SEG",
+                "teePortRole": "BP",
+                "massScope": "OWNER",
+                "massKg": 42,
+                "fluidDensityKgM3": 800,
+                "fluidVolumeMm3": 1000000,
+                "insulationOdMm": 180,
+                "insulationMm": 10,
+                "insulationDensityKgM3": 100
+              }
+            }
+          ]
+        },
+        "settings": {
+          "thermalEnabled": false,
+          "accelerationMmS2": [
+            0,
+            0,
+            -10000
+          ],
+          "pressure": {
+            "internalMPa": 0,
+            "externalMPa": 0,
+            "axialBasis": "CLOSED_END_EXTENSION"
+          },
+          "fluidDensityOverrideKgM3": 0
+        },
+        "sharedOwnerReviews": [
+          {
+            "ownerId": "TEE-A",
+            "sourceSegmentId": "TEE-A:SEG",
+            "basis": "EXPLICIT_NONOVERLAPPING_ARM_VOLUMES_AND_INSULATION",
+            "totalFluidVolumeMm3": 6000000,
+            "arms": [
+              {
+                "memberId": "T1",
+                "portRole": "EP1",
+                "fluidVolumeMm3": 2000000,
+                "insulationOdMm": 300,
+                "insulationMm": 20,
+                "insulationDensityKgM3": 100
+              },
+              {
+                "memberId": "T2",
+                "portRole": "EP2",
+                "fluidVolumeMm3": 3000000,
+                "insulationOdMm": 300,
+                "insulationMm": 20,
+                "insulationDensityKgM3": 100
+              },
+              {
+                "memberId": "T3",
+                "portRole": "BP",
+                "fluidVolumeMm3": 1000000,
+                "insulationOdMm": 180,
+                "insulationMm": 10,
+                "insulationDensityKgM3": 100
+              }
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "status": "CALCULATED",
+        "totalKg": 43.094845039776054,
+        "dryKg": 42,
+        "fluidKg": 0,
+        "insKg": 1.094845039776043,
+        "center": [
+          238.65079677870227,
+          17.0238048319465,
+          0
+        ],
+        "force": [
+          0,
+          0,
+          -430.94845039776055
+        ],
+        "moment": [
+          -7336.382312201253,
+          102846.19105797261,
+          0
+        ],
+        "owners": [
+          {
+            "id": "TEE-A",
+            "count": 1,
+            "memberIds": [
+              "T1",
+              "T2",
+              "T3"
+            ],
+            "issues": [],
+            "unavailableDry": false,
+            "unavailableFluid": false,
+            "unavailableInsulation": false
+          }
+        ],
+        "rigids": {
+          "T1": {
+            "dry": 12.923076923076923,
+            "fluid": 0,
+            "ins": 0.40212385965949354,
+            "total": 13.325200782736417,
+            "center": [
+              100,
+              0,
+              0
+            ],
+            "force": [
+              0,
+              0,
+              -430.9484503977605
+            ],
+            "moment": [
+              -7336.382312201253,
+              102846.19105797262,
+              0
+            ]
+          },
+          "T2": {
+            "dry": 19.384615384615387,
+            "fluid": 0,
+            "ins": 0.6031857894892403,
+            "total": 19.98780117410463,
+            "center": [
+              350,
+              0,
+              0
+            ],
+            "force": [
+              0,
+              0,
+              -199.8780117410463
+            ],
+            "moment": [
+              0,
+              29981.701761156943,
+              0
+            ]
+          },
+          "T3": {
+            "dry": 9.692307692307693,
+            "fluid": 0,
+            "ins": 0.08953539062730911,
+            "total": 9.781843082935003,
+            "center": [
+              200,
+              75,
+              0
+            ],
+            "force": [
+              0,
+              0,
+              -97.81843082935004
+            ],
+            "moment": [
+              -7336.382312201253,
+              0,
+              0
+            ]
+          }
+        },
+        "nodes": {
+          "A": {
+            "reaction": [
+              0,
+              0,
+              430.94845039776055,
+              7336.382312201253,
+              -102846.19105797262,
+              0
+            ],
+            "displacement": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ]
+          },
+          "C": {
+            "reaction": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "displacement": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ]
+          },
+          "B": {
+            "reaction": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "displacement": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ]
+          },
+          "D": {
+            "reaction": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "displacement": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": "signed-acceleration",
+      "request": {
+        "geometry": {
+          "unit": "mm",
+          "nodes": [
+            {
+              "id": "A",
+              "x": 0,
+              "y": 0,
+              "z": 0,
+              "restraint": "ANCHOR"
+            },
+            {
+              "id": "C",
+              "x": 200,
+              "y": 0,
+              "z": 0,
+              "restraint": "FREE"
+            },
+            {
+              "id": "B",
+              "x": 500,
+              "y": 0,
+              "z": 0,
+              "restraint": "FREE"
+            },
+            {
+              "id": "D",
+              "x": 200,
+              "y": 150,
+              "z": 0,
+              "restraint": "FREE"
+            }
+          ],
+          "segments": [
+            {
+              "id": "T1",
+              "startNodeId": "A",
+              "endNodeId": "C",
+              "type": "TEE",
+              "diameter": 168.3,
+              "thickness": 5,
+              "material": "Carbon Steel",
+              "meta": {
+                "rigid": true,
+                "massOwnerId": "TEE-A",
+                "sourceSegmentId": "TEE-A:SEG",
+                "teePortRole": "EP1",
+                "massScope": "OWNER",
+                "massKg": 42,
+                "fluidDensityKgM3": 800,
+                "fluidVolumeMm3": 2000000,
+                "insulationOdMm": 300,
+                "insulationMm": 20,
+                "insulationDensityKgM3": 100
+              }
+            },
+            {
+              "id": "T2",
+              "startNodeId": "C",
+              "endNodeId": "B",
+              "type": "TEE",
+              "diameter": 168.3,
+              "thickness": 5,
+              "material": "Carbon Steel",
+              "meta": {
+                "rigid": true,
+                "massOwnerId": "TEE-A",
+                "sourceSegmentId": "TEE-A:SEG",
+                "teePortRole": "EP2",
+                "massScope": "OWNER",
+                "massKg": 42,
+                "fluidDensityKgM3": 800,
+                "fluidVolumeMm3": 3000000,
+                "insulationOdMm": 300,
+                "insulationMm": 20,
+                "insulationDensityKgM3": 100
+              }
+            },
+            {
+              "id": "T3",
+              "startNodeId": "C",
+              "endNodeId": "D",
+              "type": "TEE",
+              "diameter": 100,
+              "thickness": 5,
+              "material": "Carbon Steel",
+              "meta": {
+                "rigid": true,
+                "massOwnerId": "TEE-A",
+                "sourceSegmentId": "TEE-A:SEG",
+                "teePortRole": "BP",
+                "massScope": "OWNER",
+                "massKg": 42,
+                "fluidDensityKgM3": 800,
+                "fluidVolumeMm3": 1000000,
+                "insulationOdMm": 180,
+                "insulationMm": 10,
+                "insulationDensityKgM3": 100
+              }
+            }
+          ]
+        },
+        "settings": {
+          "thermalEnabled": false,
+          "accelerationMmS2": [
+            2500,
+            -4000,
+            7000
+          ],
+          "pressure": {
+            "internalMPa": 0,
+            "externalMPa": 0,
+            "axialBasis": "CLOSED_END_EXTENSION"
+          }
+        },
+        "sharedOwnerReviews": [
+          {
+            "ownerId": "TEE-A",
+            "sourceSegmentId": "TEE-A:SEG",
+            "basis": "EXPLICIT_NONOVERLAPPING_ARM_VOLUMES_AND_INSULATION",
+            "totalFluidVolumeMm3": 6000000,
+            "arms": [
+              {
+                "memberId": "T1",
+                "portRole": "EP1",
+                "fluidVolumeMm3": 2000000,
+                "insulationOdMm": 300,
+                "insulationMm": 20,
+                "insulationDensityKgM3": 100
+              },
+              {
+                "memberId": "T2",
+                "portRole": "EP2",
+                "fluidVolumeMm3": 3000000,
+                "insulationOdMm": 300,
+                "insulationMm": 20,
+                "insulationDensityKgM3": 100
+              },
+              {
+                "memberId": "T3",
+                "portRole": "BP",
+                "fluidVolumeMm3": 1000000,
+                "insulationOdMm": 180,
+                "insulationMm": 10,
+                "insulationDensityKgM3": 100
+              }
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "status": "CALCULATED",
+        "totalKg": 47.894845039776044,
+        "dryKg": 42,
+        "fluidKg": 4.8,
+        "insKg": 1.094845039776043,
+        "center": [
+          238.95304591324296,
+          16.570431130135596,
+          0
+        ],
+        "force": [
+          119.73711259944011,
+          -191.57938015910418,
+          335.2639152784323
+        ],
+        "moment": [
+          5555.467618540877,
+          -80112.33374058083,
+          -47762.57200123936
+        ],
+        "owners": [
+          {
+            "id": "TEE-A",
+            "count": 1,
+            "memberIds": [
+              "T1",
+              "T2",
+              "T3"
+            ],
+            "issues": [],
+            "unavailableDry": false,
+            "unavailableFluid": false,
+            "unavailableInsulation": false
+          }
+        ],
+        "rigids": {
+          "T1": {
+            "dry": 12.923076923076923,
+            "fluid": 1.6,
+            "ins": 0.40212385965949354,
+            "total": 14.925200782736416,
+            "center": [
+              100,
+              0,
+              0
+            ],
+            "force": [
+              119.73711259944011,
+              -191.57938015910418,
+              335.26391527843236
+            ],
+            "moment": [
+              5555.467618540878,
+              -80112.33374058083,
+              -47762.57200123936
+            ]
+          },
+          "T2": {
+            "dry": 19.384615384615387,
+            "fluid": 2.4,
+            "ins": 0.6031857894892403,
+            "total": 22.387801174104627,
+            "center": [
+              350,
+              0,
+              0
+            ],
+            "force": [
+              55.969502935261566,
+              -89.55120469641851,
+              156.71460821873237
+            ],
+            "moment": [
+              0,
+              -23507.191232809855,
+              -13432.680704462777
+            ]
+          },
+          "T3": {
+            "dry": 9.692307692307693,
+            "fluid": 0.8,
+            "ins": 0.08953539062730911,
+            "total": 10.581843082935004,
+            "center": [
+              200,
+              75,
+              0
+            ],
+            "force": [
+              26.45460770733751,
+              -42.327372331740015,
+              74.07290158054504
+            ],
+            "moment": [
+              5555.467618540878,
+              0,
+              -1984.0955780503132
+            ]
+          }
+        },
+        "nodes": {
+          "A": {
+            "reaction": [
+              -119.73711259944011,
+              191.57938015910418,
+              -335.2639152784323,
+              -5555.467618540878,
+              80112.33374058083,
+              47762.57200123936
+            ],
+            "displacement": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ]
+          },
+          "C": {
+            "reaction": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "displacement": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ]
+          },
+          "B": {
+            "reaction": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "displacement": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ]
+          },
+          "D": {
+            "reaction": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "displacement": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": "reverse-input-order",
+      "request": {
+        "geometry": {
+          "unit": "mm",
+          "nodes": [
+            {
+              "id": "A",
+              "x": 0,
+              "y": 0,
+              "z": 0,
+              "restraint": "ANCHOR"
+            },
+            {
+              "id": "C",
+              "x": 200,
+              "y": 0,
+              "z": 0,
+              "restraint": "FREE"
+            },
+            {
+              "id": "B",
+              "x": 500,
+              "y": 0,
+              "z": 0,
+              "restraint": "FREE"
+            },
+            {
+              "id": "D",
+              "x": 200,
+              "y": 150,
+              "z": 0,
+              "restraint": "FREE"
+            }
+          ],
+          "segments": [
+            {
+              "id": "T3",
+              "startNodeId": "C",
+              "endNodeId": "D",
+              "type": "TEE",
+              "diameter": 100,
+              "thickness": 5,
+              "material": "Carbon Steel",
+              "meta": {
+                "rigid": true,
+                "massOwnerId": "TEE-A",
+                "sourceSegmentId": "TEE-A:SEG",
+                "teePortRole": "BP",
+                "massScope": "OWNER",
+                "massKg": 42,
+                "fluidDensityKgM3": 800,
+                "fluidVolumeMm3": 1000000,
+                "insulationOdMm": 180,
+                "insulationMm": 10,
+                "insulationDensityKgM3": 100
+              }
+            },
+            {
+              "id": "T2",
+              "startNodeId": "C",
+              "endNodeId": "B",
+              "type": "TEE",
+              "diameter": 168.3,
+              "thickness": 5,
+              "material": "Carbon Steel",
+              "meta": {
+                "rigid": true,
+                "massOwnerId": "TEE-A",
+                "sourceSegmentId": "TEE-A:SEG",
+                "teePortRole": "EP2",
+                "massScope": "OWNER",
+                "massKg": 42,
+                "fluidDensityKgM3": 800,
+                "fluidVolumeMm3": 3000000,
+                "insulationOdMm": 300,
+                "insulationMm": 20,
+                "insulationDensityKgM3": 100
+              }
+            },
+            {
+              "id": "T1",
+              "startNodeId": "A",
+              "endNodeId": "C",
+              "type": "TEE",
+              "diameter": 168.3,
+              "thickness": 5,
+              "material": "Carbon Steel",
+              "meta": {
+                "rigid": true,
+                "massOwnerId": "TEE-A",
+                "sourceSegmentId": "TEE-A:SEG",
+                "teePortRole": "EP1",
+                "massScope": "OWNER",
+                "massKg": 42,
+                "fluidDensityKgM3": 800,
+                "fluidVolumeMm3": 2000000,
+                "insulationOdMm": 300,
+                "insulationMm": 20,
+                "insulationDensityKgM3": 100
+              }
+            }
+          ]
+        },
+        "settings": {
+          "thermalEnabled": false,
+          "accelerationMmS2": [
+            0,
+            0,
+            -10000
+          ],
+          "pressure": {
+            "internalMPa": 0,
+            "externalMPa": 0,
+            "axialBasis": "CLOSED_END_EXTENSION"
+          }
+        },
+        "sharedOwnerReviews": [
+          {
+            "ownerId": "TEE-A",
+            "sourceSegmentId": "TEE-A:SEG",
+            "basis": "EXPLICIT_NONOVERLAPPING_ARM_VOLUMES_AND_INSULATION",
+            "totalFluidVolumeMm3": 6000000,
+            "arms": [
+              {
+                "memberId": "T3",
+                "portRole": "BP",
+                "fluidVolumeMm3": 1000000,
+                "insulationOdMm": 180,
+                "insulationMm": 10,
+                "insulationDensityKgM3": 100
+              },
+              {
+                "memberId": "T2",
+                "portRole": "EP2",
+                "fluidVolumeMm3": 3000000,
+                "insulationOdMm": 300,
+                "insulationMm": 20,
+                "insulationDensityKgM3": 100
+              },
+              {
+                "memberId": "T1",
+                "portRole": "EP1",
+                "fluidVolumeMm3": 2000000,
+                "insulationOdMm": 300,
+                "insulationMm": 20,
+                "insulationDensityKgM3": 100
+              }
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "status": "CALCULATED",
+        "totalKg": 47.89484503977605,
+        "dryKg": 42,
+        "fluidKg": 4.800000000000001,
+        "insKg": 1.094845039776043,
+        "center": [
+          238.95304591324293,
+          16.570431130135592,
+          0
+        ],
+        "force": [
+          0,
+          0,
+          -478.9484503977605
+        ],
+        "moment": [
+          -7936.382312201253,
+          114446.19105797261,
+          0
+        ],
+        "owners": [
+          {
+            "id": "TEE-A",
+            "count": 1,
+            "memberIds": [
+              "T3",
+              "T2",
+              "T1"
+            ],
+            "issues": [],
+            "unavailableDry": false,
+            "unavailableFluid": false,
+            "unavailableInsulation": false
+          }
+        ],
+        "rigids": {
+          "T3": {
+            "dry": 9.692307692307693,
+            "fluid": 0.8,
+            "ins": 0.08953539062730911,
+            "total": 10.581843082935004,
+            "center": [
+              200,
+              75,
+              0
+            ],
+            "force": [
+              0,
+              0,
+              -105.81843082935004
+            ],
+            "moment": [
+              -7936.382312201253,
+              0,
+              0
+            ]
+          },
+          "T2": {
+            "dry": 19.384615384615387,
+            "fluid": 2.4,
+            "ins": 0.6031857894892403,
+            "total": 22.387801174104627,
+            "center": [
+              350,
+              0,
+              0
+            ],
+            "force": [
+              0,
+              0,
+              -223.87801174104627
+            ],
+            "moment": [
+              0,
+              33581.70176115694,
+              0
+            ]
+          },
+          "T1": {
+            "dry": 12.923076923076923,
+            "fluid": 1.6,
+            "ins": 0.40212385965949354,
+            "total": 14.925200782736416,
+            "center": [
+              100,
+              0,
+              0
+            ],
+            "force": [
+              0,
+              0,
+              -478.94845039776044
+            ],
+            "moment": [
+              -7936.382312201253,
+              114446.19105797262,
+              0
+            ]
+          }
+        },
+        "nodes": {
+          "A": {
+            "reaction": [
+              0,
+              0,
+              478.94845039776044,
+              7936.382312201253,
+              -114446.19105797262,
+              0
+            ],
+            "displacement": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ]
+          },
+          "C": {
+            "reaction": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "displacement": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ]
+          },
+          "B": {
+            "reaction": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "displacement": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ]
+          },
+          "D": {
+            "reaction": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "displacement": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": "explicit-zero-branch",
+      "request": {
+        "geometry": {
+          "unit": "mm",
+          "nodes": [
+            {
+              "id": "A",
+              "x": 0,
+              "y": 0,
+              "z": 0,
+              "restraint": "ANCHOR"
+            },
+            {
+              "id": "C",
+              "x": 200,
+              "y": 0,
+              "z": 0,
+              "restraint": "FREE"
+            },
+            {
+              "id": "B",
+              "x": 500,
+              "y": 0,
+              "z": 0,
+              "restraint": "FREE"
+            },
+            {
+              "id": "D",
+              "x": 200,
+              "y": 150,
+              "z": 0,
+              "restraint": "FREE"
+            }
+          ],
+          "segments": [
+            {
+              "id": "T1",
+              "startNodeId": "A",
+              "endNodeId": "C",
+              "type": "TEE",
+              "diameter": 168.3,
+              "thickness": 5,
+              "material": "Carbon Steel",
+              "meta": {
+                "rigid": true,
+                "massOwnerId": "TEE-A",
+                "sourceSegmentId": "TEE-A:SEG",
+                "teePortRole": "EP1",
+                "massScope": "OWNER",
+                "massKg": 42,
+                "fluidDensityKgM3": 800,
+                "fluidVolumeMm3": 2000000,
+                "insulationOdMm": 300,
+                "insulationMm": 20,
+                "insulationDensityKgM3": 100
+              }
+            },
+            {
+              "id": "T2",
+              "startNodeId": "C",
+              "endNodeId": "B",
+              "type": "TEE",
+              "diameter": 168.3,
+              "thickness": 5,
+              "material": "Carbon Steel",
+              "meta": {
+                "rigid": true,
+                "massOwnerId": "TEE-A",
+                "sourceSegmentId": "TEE-A:SEG",
+                "teePortRole": "EP2",
+                "massScope": "OWNER",
+                "massKg": 42,
+                "fluidDensityKgM3": 800,
+                "fluidVolumeMm3": 3000000,
+                "insulationOdMm": 300,
+                "insulationMm": 20,
+                "insulationDensityKgM3": 100
+              }
+            },
+            {
+              "id": "T3",
+              "startNodeId": "C",
+              "endNodeId": "D",
+              "type": "TEE",
+              "diameter": 100,
+              "thickness": 5,
+              "material": "Carbon Steel",
+              "meta": {
+                "rigid": true,
+                "massOwnerId": "TEE-A",
+                "sourceSegmentId": "TEE-A:SEG",
+                "teePortRole": "BP",
+                "massScope": "OWNER",
+                "massKg": 42,
+                "fluidDensityKgM3": 800,
+                "fluidVolumeMm3": 0,
+                "insulationOdMm": 180,
+                "insulationMm": 0,
+                "insulationDensityKgM3": 100
+              }
+            }
+          ]
+        },
+        "settings": {
+          "thermalEnabled": false,
+          "accelerationMmS2": [
+            0,
+            0,
+            -10000
+          ],
+          "pressure": {
+            "internalMPa": 0,
+            "externalMPa": 0,
+            "axialBasis": "CLOSED_END_EXTENSION"
+          }
+        },
+        "sharedOwnerReviews": [
+          {
+            "ownerId": "TEE-A",
+            "sourceSegmentId": "TEE-A:SEG",
+            "basis": "EXPLICIT_NONOVERLAPPING_ARM_VOLUMES_AND_INSULATION",
+            "totalFluidVolumeMm3": 5000000,
+            "arms": [
+              {
+                "memberId": "T1",
+                "portRole": "EP1",
+                "fluidVolumeMm3": 2000000,
+                "insulationOdMm": 300,
+                "insulationMm": 20,
+                "insulationDensityKgM3": 100
+              },
+              {
+                "memberId": "T2",
+                "portRole": "EP2",
+                "fluidVolumeMm3": 3000000,
+                "insulationOdMm": 300,
+                "insulationMm": 20,
+                "insulationDensityKgM3": 100
+              },
+              {
+                "memberId": "T3",
+                "portRole": "BP",
+                "fluidVolumeMm3": 0,
+                "insulationOdMm": 180,
+                "insulationMm": 0,
+                "insulationDensityKgM3": 100
+              }
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "status": "CALCULATED",
+        "totalKg": 47.005309649148735,
+        "dryKg": 42,
+        "fluidKg": 4,
+        "insKg": 1.0053096491487339,
+        "center": [
+          239.69019908106998,
+          15.464701378395059,
+          0
+        ],
+        "force": [
+          0,
+          0,
+          -470.0530964914874
+        ],
+        "moment": [
+          -7269.23076923077,
+          112667.120276718,
+          0
+        ],
+        "owners": [
+          {
+            "id": "TEE-A",
+            "count": 1,
+            "memberIds": [
+              "T1",
+              "T2",
+              "T3"
+            ],
+            "issues": [],
+            "unavailableDry": false,
+            "unavailableFluid": false,
+            "unavailableInsulation": false
+          }
+        ],
+        "rigids": {
+          "T1": {
+            "dry": 12.923076923076923,
+            "fluid": 1.6,
+            "ins": 0.40212385965949354,
+            "total": 14.925200782736416,
+            "center": [
+              100,
+              0,
+              0
+            ],
+            "force": [
+              0,
+              0,
+              -470.0530964914874
+            ],
+            "moment": [
+              -7269.23076923077,
+              112667.12027671801,
+              0
+            ]
+          },
+          "T2": {
+            "dry": 19.384615384615387,
+            "fluid": 2.4,
+            "ins": 0.6031857894892403,
+            "total": 22.387801174104627,
+            "center": [
+              350,
+              0,
+              0
+            ],
+            "force": [
+              0,
+              0,
+              -223.87801174104627
+            ],
+            "moment": [
+              0,
+              33581.70176115694,
+              0
+            ]
+          },
+          "T3": {
+            "dry": 9.692307692307693,
+            "fluid": 0,
+            "ins": 0,
+            "total": 9.692307692307693,
+            "center": [
+              200,
+              75,
+              0
+            ],
+            "force": [
+              0,
+              0,
+              -96.92307692307693
+            ],
+            "moment": [
+              -7269.23076923077,
+              0,
+              0
+            ]
+          }
+        },
+        "nodes": {
+          "A": {
+            "reaction": [
+              0,
+              0,
+              470.0530964914874,
+              7269.23076923077,
+              -112667.12027671801,
+              0
+            ],
+            "displacement": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ]
+          },
+          "C": {
+            "reaction": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "displacement": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ]
+          },
+          "B": {
+            "reaction": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "displacement": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ]
+          },
+          "D": {
+            "reaction": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "displacement": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ]
+          }
+        }
+      }
+    },
+    {
+      "id": "signed-rigid-dry-zero",
+      "request": {
+        "geometry": {
+          "unit": "mm",
+          "nodes": [
+            {
+              "id": "A",
+              "x": 0,
+              "y": 0,
+              "z": 0,
+              "restraint": "ANCHOR"
+            },
+            {
+              "id": "C",
+              "x": 200,
+              "y": 0,
+              "z": 0,
+              "restraint": "FREE"
+            },
+            {
+              "id": "B",
+              "x": 500,
+              "y": 0,
+              "z": 0,
+              "restraint": "FREE"
+            },
+            {
+              "id": "D",
+              "x": 200,
+              "y": 150,
+              "z": 0,
+              "restraint": "FREE"
+            }
+          ],
+          "segments": [
+            {
+              "id": "T1",
+              "startNodeId": "A",
+              "endNodeId": "C",
+              "type": "TEE",
+              "diameter": 168.3,
+              "thickness": 5,
+              "material": "Carbon Steel",
+              "meta": {
+                "rigid": true,
+                "massOwnerId": "TEE-A",
+                "sourceSegmentId": "TEE-A:SEG",
+                "teePortRole": "EP1",
+                "massScope": "OWNER",
+                "massKg": 0,
+                "fluidDensityKgM3": 800,
+                "fluidVolumeMm3": 2000000,
+                "insulationOdMm": 300,
+                "insulationMm": 20,
+                "insulationDensityKgM3": 100
+              }
+            },
+            {
+              "id": "T2",
+              "startNodeId": "C",
+              "endNodeId": "B",
+              "type": "TEE",
+              "diameter": 168.3,
+              "thickness": 5,
+              "material": "Carbon Steel",
+              "meta": {
+                "rigid": true,
+                "massOwnerId": "TEE-A",
+                "sourceSegmentId": "TEE-A:SEG",
+                "teePortRole": "EP2",
+                "massScope": "OWNER",
+                "massKg": 0,
+                "fluidDensityKgM3": 800,
+                "fluidVolumeMm3": 3000000,
+                "insulationOdMm": 300,
+                "insulationMm": 20,
+                "insulationDensityKgM3": 100
+              }
+            },
+            {
+              "id": "T3",
+              "startNodeId": "C",
+              "endNodeId": "D",
+              "type": "TEE",
+              "diameter": 100,
+              "thickness": 5,
+              "material": "Carbon Steel",
+              "meta": {
+                "rigid": true,
+                "massOwnerId": "TEE-A",
+                "sourceSegmentId": "TEE-A:SEG",
+                "teePortRole": "BP",
+                "massScope": "OWNER",
+                "massKg": 0,
+                "fluidDensityKgM3": 800,
+                "fluidVolumeMm3": 1000000,
+                "insulationOdMm": 180,
+                "insulationMm": 10,
+                "insulationDensityKgM3": 100
+              }
+            }
+          ]
+        },
+        "settings": {
+          "thermalEnabled": false,
+          "accelerationMmS2": [
+            0,
+            0,
+            -10000
+          ],
+          "pressure": {
+            "internalMPa": 0,
+            "externalMPa": 0,
+            "axialBasis": "CLOSED_END_EXTENSION"
+          }
+        },
+        "sharedOwnerReviews": [
+          {
+            "ownerId": "TEE-A",
+            "sourceSegmentId": "TEE-A:SEG",
+            "basis": "EXPLICIT_NONOVERLAPPING_ARM_VOLUMES_AND_INSULATION",
+            "totalFluidVolumeMm3": 6000000,
+            "arms": [
+              {
+                "memberId": "T1",
+                "portRole": "EP1",
+                "fluidVolumeMm3": 2000000,
+                "insulationOdMm": 300,
+                "insulationMm": 20,
+                "insulationDensityKgM3": 100
+              },
+              {
+                "memberId": "T2",
+                "portRole": "EP2",
+                "fluidVolumeMm3": 3000000,
+                "insulationOdMm": 300,
+                "insulationMm": 20,
+                "insulationDensityKgM3": 100
+              },
+              {
+                "memberId": "T3",
+                "portRole": "BP",
+                "fluidVolumeMm3": 1000000,
+                "insulationOdMm": 180,
+                "insulationMm": 10,
+                "insulationDensityKgM3": 100
+              }
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "status": "CALCULATED",
+        "totalKg": 5.894845039776042,
+        "dryKg": 0,
+        "fluidKg": 4.8,
+        "insKg": 1.094845039776043,
+        "center": [
+          242.45497222891294,
+          11.317541656630697,
+          0
+        ],
+        "force": [
+          0,
+          0,
+          -58.94845039776042
+        ],
+        "moment": [
+          -667.1515429704818,
+          14292.344904126454,
+          0
+        ],
+        "owners": [
+          {
+            "id": "TEE-A",
+            "count": 1,
+            "memberIds": [
+              "T1",
+              "T2",
+              "T3"
+            ],
+            "issues": [],
+            "unavailableDry": false,
+            "unavailableFluid": false,
+            "unavailableInsulation": false
+          }
+        ],
+        "rigids": {
+          "T1": {
+            "dry": 0,
+            "fluid": 1.6,
+            "ins": 0.40212385965949354,
+            "total": 2.0021238596594935,
+            "center": [
+              100,
+              0,
+              0
+            ],
+            "force": [
+              0,
+              0,
+              -58.94845039776043
+            ],
+            "moment": [
+              -667.1515429704817,
+              14292.344904126454,
+              0
+            ]
+          },
+          "T2": {
+            "dry": 0,
+            "fluid": 2.4,
+            "ins": 0.6031857894892403,
+            "total": 3.0031857894892404,
+            "center": [
+              350,
+              0,
+              0
+            ],
+            "force": [
+              0,
+              0,
+              -30.031857894892404
+            ],
+            "moment": [
+              0,
+              4504.778684233861,
+              0
+            ]
+          },
+          "T3": {
+            "dry": 0,
+            "fluid": 0.8,
+            "ins": 0.08953539062730911,
+            "total": 0.8895353906273091,
+            "center": [
+              200,
+              75,
+              0
+            ],
+            "force": [
+              0,
+              0,
+              -8.89535390627309
+            ],
+            "moment": [
+              -667.1515429704817,
+              0,
+              0
+            ]
+          }
+        },
+        "nodes": {
+          "A": {
+            "reaction": [
+              0,
+              0,
+              58.948450397760425,
+              667.1515429704817,
+              -14292.344904126452,
+              0
+            ],
+            "displacement": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ]
+          },
+          "C": {
+            "reaction": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "displacement": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ]
+          },
+          "B": {
+            "reaction": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "displacement": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ]
+          },
+          "D": {
+            "reaction": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            "displacement": [
+              0,
+              0,
+              0,
+              0,
+              0,
+              0
+            ]
+          }
+        }
+      }
+    }
+  ]
+}

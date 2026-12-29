@@ -1,0 +1,19 @@
+{
+  "EB_tip_rel_tol": 0.03,
+  "EB_tip_z_mm": -5.794296435580991,
+  "I_m4": 1.1716231197872976e-05,
+  "L_m": 3.832,
+  "fluid_density": 1000,
+  "g_m_s2": 9.80665,
+  "insulation_density": 130,
+  "insulation_mm": 50,
+  "mass_kg": 196.83913543327026,
+  "od_mm": 168.3,
+  "reaction_rel_tol": 0.0001,
+  "reaction_y_Nm": -3698.5170843636383,
+  "reaction_z_N": 1930.3325074966797,
+  "source_id": "route:dbaa1d83-fa91-4858-a08c-e75611a8cf2d:seg:f56939da-ec0f-4db7-a6e6-29f9dc8f78a0",
+  "steel_density": 7850,
+  "test_modulus_MPa": 200000,
+  "wall_mm": 7.11
+}

@@ -1,0 +1,25 @@
+import test from 'node:test';import assert from 'node:assert/strict';
+import {pickCommittedProcess,previewProcessPaint,commitProcessPaint,processPaintCurrent} from '../src/sketcher/commands/processPainter.js';
+import {swapGraphPatch} from '../src/sketcher/commands/graphPatchHistory.js';
+const initial={tOperate:180.125123456789,tInstall:68,internalMPa:0,externalMPa:.1,allowableMPa:120,fluidDensityKgM3:850,insulationMm:20,insulationDensityKgM3:100,corrosionMm:2,millTolerance:12.5,qualityFactor:.9,weldStrengthFactor:1,coefficientY:.4,axialBasis:'CLOSED_END_EXTENSION',source:'Approved design inputs',lineNo:'DONOR',rating:'600',massKg:34};
+const model=()=>({nodes:{A:{pos:[0,0,0]},B:{pos:[800,0,0]},C:{pos:[1600,0,0]},D:{pos:[2400,0,0]}},segments:[{id:'S1',startNode:'A',endNode:'B',properties:{type:'PIPE',od_mm:88.9,wall_mm:5.49,lineId:'DONOR',ptsNativeMember:{meta:structuredClone(initial)},sourceComponentUid:'U1',massKg:34}},{id:'S2',startNode:'B',endNode:'C',properties:{type:'PIPE',od_mm:168.3,wall_mm:7.11,lineId:'OTHER',sourceProcess:{format:'UXML',externalPressure_MPa:.2},operating:{designPressure_barg:10},massKg:22}},{id:'S3',startNode:'C',endNode:'D',properties:{type:'PIPE',od_mm:88.9,wall_mm:5.49}}],sourceModel:{records:[{id:'U1'}]},interactionMode:'edit',modelRevision:1,interactionEpoch:2,history:{past:[],future:[]}});
+const near=(a,b)=>assert.ok(Math.abs(a-b)<1e-9);
+test('source donor pickup converts exact raw F/MPa to working C/bar; stage and one Undo preserve original source, dimensions, material, dry mass and target source authority',()=>{
+ const s=model(),before=structuredClone(s),d=pickCommittedProcess(s,'S1');near(d.working.temperature_C,(initial.tOperate-32)*5/9);assert.equal(d.working.pressure_barg,0);assert.equal(d.reference.installation_C,20);assert.equal(d.reference.millTolerance_pct,12.5);assert.equal(d.reference.sourceDescription,'Approved design inputs');assert.equal(d.reference.axialBasis,'CLOSED_END_EXTENSION');
+ assert.deepEqual(Object.keys(d.working).sort(),['fluidDensity_kg_m3','insulationDensity_kg_m3','insulation_mm','pressure_barg','temperature_C'].sort());assert.equal(Object.keys(d.reference).length,10);
+ const p=previewProcessPaint(s,{ids:['S2','S3'],donorId:'S1',donor:d,fields:[...Object.keys(d.working),...Object.keys(d.reference)],mode:'overwrite'});assert.ok(p.ok,p.errors?.join(';'));assert.deepEqual(s,before);assert.equal(p.changes.length,30);assert.ok(p.changes.filter(x=>x.referenceOnly).length===20);
+ const tx=commitProcessPaint(s,p);assert.equal(tx.history.past.length,1);assert.deepEqual(tx.nodes,s.nodes);assert.deepEqual(tx.segments[0],s.segments[0]);const a=tx.segments[1].properties;
+ near(a.operating.designTemperature_C,(initial.tOperate-32)*5/9);assert.equal(a.operating.designPressure_barg,0);assert.equal(a.sourceProcess.externalPressure_MPa,.2);assert.equal(a.massKg,22);assert.equal(a.lineId,'OTHER');assert.equal(a.od_mm,168.3);assert.equal(a.wall_mm,7.11);assert.equal(a.processPaintReview.referenceOnly,true);assert.equal(a.processPaintReview.reference.allowableMPa,120);assert.equal(a.engineeringTableProvenance.pressure_barg.sourceMemberId,'S1');
+ assert.deepEqual(swapGraphPatch(tx.nodes,tx.segments,tx.history.past[0]).segments,before.segments);
+});
+test('working donor values take precedence, an explicit zero is preserved, source donor footprint is never guessed',()=>{
+ const s=model();s.segments[0].properties.operating={designTemperature_C:80,designPressure_barg:9};s.segments[1].properties.operating.designPressure_barg=0;const d=pickCommittedProcess(s,'S1');assert.equal(d.working.temperature_C,80);assert.equal(d.working.pressure_barg,9);assert.equal(d.basis.pressure_barg,'COMMITTED_WORKING');
+ const p=previewProcessPaint(s,{ids:['S2'],donorId:'S1',donor:d,fields:['pressure_barg','temperature_C'],mode:'fill'});assert.ok(p.ok);assert.deepEqual(p.skipped,[{id:'S2',field:'pressure_barg',value:0}]);assert.equal(p.changes.length,1);
+ assert.equal(pickCommittedProcess(s,'S3'),null);assert.equal(pickCommittedProcess({...s,interactionMode:'view'},'S1'),null);
+});
+test('invalid destination, stale donor, locked field and duplicate IDs refuse atomically with exact field issue',()=>{
+ const s=model(),d=pickCommittedProcess(s,'S1'),req={ids:['S2','S3'],donorId:'S1',donor:d,fields:['temperature_C','allowableMPa'],mode:'overwrite'},p=previewProcessPaint(s,req);assert.ok(p.ok);
+ for(const x of [{...s,modelRevision:2},{...s,interactionEpoch:3},{...s,segments:[...s.segments]},{...s,interactionMode:'view'},{...s,sourceModel:{}}])assert.equal(commitProcessPaint(x,p),null);
+ assert.equal(processPaintCurrent(s,p),true);assert.equal(previewProcessPaint(s,{...req,ids:['S1']}).ok,false);assert.equal(previewProcessPaint(s,{...req,fields:['massKg']}).ok,false);
+ s.segments[2].properties.manualLocks={allowableMPa:true};const before=structuredClone(s),bad=previewProcessPaint(s,req);assert.equal(bad.ok,false);assert.deepEqual(bad.issues.map(x=>[x.id,x.field]),[['S3','allowableMPa']]);assert.deepEqual(s,before);assert.equal(commitProcessPaint(s,bad),null);
+});

@@ -1,0 +1,13 @@
+import React,{useState} from 'react';import {useSketchStore} from '../SketcherStore.js';import {useAppStore} from '../../store/appStore.js';import {useAnalysisStore} from '../../3d-analysis/AnalysisStore.js';import {downloadTextFile} from '../../core/pcfx/pcfxFileUtils.js';import {createVectorModelSvg} from './vectorModel.js';import {createCurrentViewSvg} from './currentViewVector.js';import {currentVectorViewport} from './viewportExportBridge.js';import {scopedGraph} from '../modelBranchIndex.js';
+export function VectorModelExport(){
+ const [quadrant,setQuadrant]=useState('NE'),[labels,setLabels]=useState(true),[mode,setMode]=useState('fixed'),[overlay,setOverlay]=useState(false),[msg,setMsg]=useState('');
+ const download=()=>{try{
+  const s=useSketchStore.getState(),upAxis=useAppStore.getState().projectFrame.upAxis;let r;
+  if(mode==='fixed')r=createVectorModelSvg(s,{upAxis,quadrant,labels});
+  else {const snapshot=currentVectorViewport();if(!snapshot)throw Error('Main viewport is not ready.');const graph=scopedGraph(s.nodes,s.segments,s.sourceModel,snapshot.branchId);r=createCurrentViewSvg(s,graph,snapshot.camera,{upAxis,labels,branchId:snapshot.branchId,calc:useAnalysisStore.getState(),resultView:overlay?snapshot.resultView:null});}
+  downloadTextFile('sketcher-vector-geometry.svg',r.svg,'image/svg+xml');setMsg(r.summary.members+' members, '+r.summary.issues.length+' unresolved curved records (see SVG metadata).'+(r.summary.overlay?' '+r.summary.clipped+' outside viewport; overlay '+r.summary.overlay.status+', '+r.summary.overlay.lines+'/'+r.summary.overlay.totalLines+' visible lines.':''));
+ }catch(e){setMsg(e.message);}};
+ return <details data-testid="iso02-vector-svg"><summary>Export vector SVG</summary><label>View <select aria-label="SVG view mode" value={mode} onChange={e=>{setMode(e.target.value);setMsg('');}}><option value="fixed">Fixed isometric</option><option value="current">Current camera / visible branch</option></select></label>
+ {mode==='fixed'?<label>Isometric quadrant <select aria-label="SVG quadrant" value={quadrant} onChange={e=>{setQuadrant(e.target.value);setMsg('');}}>{['NE','NW','SE','SW'].map(q=><option key={q}>{q}</option>)}</select></label>:<label><input type="checkbox" checked={overlay} onChange={e=>setOverlay(e.target.checked)}/> Include current committed result lines</label>}
+ <label><input type="checkbox" checked={labels} onChange={e=>{setLabels(e.target.checked);setMsg('');}}/> Node/support labels</label><p>Centreline vector drawing, not a raster or fully styled scene clone. Current view clips to the camera; stale results are withheld.</p><button className="ws-btn ws-btn-sm" onClick={download}>Download SVG</button><p role="status">{msg}</p></details>;
+}

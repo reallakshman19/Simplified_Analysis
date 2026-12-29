@@ -27,7 +27,8 @@ function QualificationOverview() {
     <section data-testid="tab-qualification-overview" className="ws-card p-4 mb-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h3 className="m-0 mb-1 text-sm font-bold text-slate-100">Visible Tab Qualification</h3>
+          <h3 className="m-0 mb-1 text-sm font-bold text-slate-100">Recorded Software QA</h3>
+          <p className="m-0 mb-1 text-xs text-slate-300">Tab benchmark evidence is not current model approval or engineering release.</p>
           <div data-testid="tab-qualification-semantic-hash" className="text-slate-400 font-mono text-[11px]">
             {tabBenchmarkSuite.semanticHash}
           </div>

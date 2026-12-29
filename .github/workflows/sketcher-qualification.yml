@@ -1,0 +1,178 @@
+name: Sketcher integrated qualification (no deploy)
+on:
+  pull_request:
+    paths:
+      - 'src/**'
+      - 'tests/**'
+      - 'e2e/**'
+      - 'scripts/**'
+      - 'package*.json'
+      - '.github/workflows/sketcher-qualification.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+env:
+  PLAYWRIGHT_BROWSERS_PATH: '0'
+jobs:
+  full-check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - run: npm run browser:install
+      - run: npx playwright install-deps chromium
+      - run: git rev-parse HEAD HEAD^{tree} | tee candidate-identity.txt
+      - name: Isolated migrated solver and frozen Stage 2 gates
+        run: |
+          set -o pipefail
+          node --test tests/pts-iso-*.test.mjs performance-sm09/tableFixture.test.mjs | tee migration-focused.log
+          node scripts/qualification-sm10/stage2-original.mjs . | tee migration-stage2-original.log
+          node scripts/qualification-sm10/stage2-deep.mjs . "$(git rev-parse HEAD)" "$(git rev-parse HEAD^{tree})" | tee migration-stage2-deep.log
+      - run: npm run check:full
+      - run: npm run check:qa
+      - run: npm run check:pcd
+      - run: npm run check:benchmarks
+      - run: npm run build
+      - run: find dist -type f -print0 | sort -z | xargs -0 sha256sum > static-sha256.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: qualification-build-and-checks
+          path: |
+            candidate-identity.txt
+            static-sha256.txt
+            migration-focused.log
+            migration-stage2-original.log
+            migration-stage2-deep.log
+            reports/benchmark-results.json
+            dist/
+            playwright-report/
+            test-results/
+  browser-regression:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4, 5]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - run: npm run browser:install
+      - run: npx playwright install-deps chromium
+      - run: git rev-parse HEAD HEAD^{tree} | tee candidate-identity.txt
+      - run: npm run check:e2e -- --project=chromium --workers=1 --retries=0 --shard=${{ matrix.shard }}/5 --grep-invert 'generated .* segments through|baseline .* segments 100 mixed|true browser tab zoom|paired baseline and candidate'
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: browser-regression-${{ matrix.shard }}
+          path: |
+            candidate-identity.txt
+            playwright-report/
+            test-results/
+  industrial:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        size: [1000, 10000, 25000, 50000]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - run: npm run browser:install
+      - run: npx playwright install-deps chromium
+      - run: git rev-parse HEAD HEAD^{tree} | tee candidate-identity.txt
+      - run: npm run check:e2e -- e2e/sketcher-production-workflows.spec.js --project=chromium --workers=1 --retries=0 --grep 'generated ${{ matrix.size }} segments through'
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: industrial-candidate-${{ matrix.size }}
+          path: |
+            candidate-identity.txt
+            playwright-report/
+            test-results/
+  baseline-industrial:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        size: [1000, 10000, 50000]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          ref: 59f3af0f9d28d4ca685b588e4dfa8cf0f1b2d29e
+          path: .qualification-baseline
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - run: npm ci --prefix .qualification-baseline
+      - run: npm run browser:install
+      - run: npx playwright install-deps chromium
+      - run: git -C .qualification-baseline rev-parse HEAD HEAD^{tree} | tee baseline-identity.txt
+      - name: Actual pinned-baseline browser operations
+        run: |
+          npm --prefix .qualification-baseline run dev -- --host 127.0.0.1 --port 5174 --strictPort > baseline-server.log 2>&1 &
+          trap 'kill $! 2>/dev/null || true' EXIT
+          for i in {1..60}; do curl -fsS http://127.0.0.1:5174/ >/dev/null && break; sleep 1; done
+          SKETCHER_BASELINE_URL=http://127.0.0.1:5174/ npm run check:e2e -- e2e/sketcher-production-workflows.spec.js --project=chromium --workers=1 --retries=0 --grep 'baseline ${{ matrix.size }} segments 100 mixed'
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: industrial-baseline-${{ matrix.size }}
+          path: |
+            baseline-identity.txt
+            baseline-server.log
+            playwright-report/
+            test-results/
+  desktop:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          ref: 59f3af0f9d28d4ca685b588e4dfa8cf0f1b2d29e
+          path: .qualification-baseline
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - run: npm ci --prefix .qualification-baseline
+      - run: npm run browser:install
+      - run: npx playwright install-deps chromium
+      - run: |
+          git rev-parse HEAD HEAD^{tree} | tee candidate-identity.txt
+          git -C .qualification-baseline rev-parse HEAD HEAD^{tree} | tee baseline-identity.txt
+          npm --prefix .qualification-baseline run dev -- --host 127.0.0.1 --port 5174 --strictPort > baseline-server.log 2>&1 &
+          trap 'kill $! 2>/dev/null || true' EXIT
+          for i in {1..60}; do curl -fsS http://127.0.0.1:5174/ >/dev/null && break; sleep 1; done
+          SKETCHER_BASELINE_URL=http://127.0.0.1:5174/ npm run check:e2e -- e2e/sketcher-sk10-desktop.spec.js e2e/sketcher-sk11-paired.spec.js --project=chromium --workers=1 --retries=0
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: desktop-zoom-pointer-evidence
+          path: |
+            candidate-identity.txt
+            baseline-identity.txt
+            baseline-server.log
+            playwright-report/
+            test-results/

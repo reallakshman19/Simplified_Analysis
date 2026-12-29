@@ -1,5 +1,9 @@
+import {browserReplacement,replacementWitness,matchesReplacement} from './adapters/replacementProtection.js';
+import {pushSketchToCalc} from './adapters/pushSketchToCalc.js';
+import {RecoveryCheckpoint} from "./RecoveryCheckpoint.jsx";
+import {RepairPreviewPanel} from './RepairPreviewPanel.jsx';
 import {NativeFileLoad} from './NativeFileLoad.jsx';
-import React, { useEffect } from 'react';
+import React from 'react';
 import { SourceImport } from './SourceImport';
 import {useShallow} from 'zustand/react/shallow';
 import { useAppStore } from '../store/appStore';
@@ -11,6 +15,7 @@ import {makeNativeSketch} from './adapters/nativeSketchFile.js';
 import {buildSketchAnalysisInput} from './adapters/sketchAnalysisInput.js';
 import { useExtendedStore } from '../calc-extended/store/useExtendedStore';
 export const SketcherToolbar = () => {
+    const [pcfxMessage,setPcfxMessage]=React.useState('');
     const showSupportSymbols = useSketchStore(s => s.showSupportSymbols);
     const {
     activeTool,
@@ -38,20 +43,6 @@ export const SketcherToolbar = () => {
     const setAnalysisPayload = useAppStore(s => s.setAnalysisPayload);
     const setActiveTab = useAppStore(s => s.setActiveTab);
 
-    useEffect(() => {
-        if (typeof window === 'undefined') return;
-
-        if (window.__SIMPLIFIED_ANALYSIS_E2E__) {
-            window.__SIMPLIFIED_ANALYSIS_SKETCHER_STORE__ = useSketchStore;
-        }
-
-        return () => {
-            if (window.__SIMPLIFIED_ANALYSIS_E2E__) {
-                delete window.__SIMPLIFIED_ANALYSIS_SKETCHER_STORE__;
-            }
-        };
-    }, []);
-
     const handleImport = () => {
         if (canonicalGeometry?.valid === false) {
             const error = canonicalGeometry.diagnostics?.find(({ severity }) => severity === 'error');
@@ -59,14 +50,14 @@ export const SketcherToolbar = () => {
             return;
         }
         if (canonicalGeometry?.segments?.length) {
-            importFromCanonicalGeometry(canonicalGeometry);
+            if(browserReplacement(useSketchStore.getState(),useAppStore.getState().projectFrame,'Importing viewer geometry').ok)importFromCanonicalGeometry(canonicalGeometry);
             return;
         }
         if (appComponents.length === 0) {
             alert("No geometry in 3D Viewer to import.");
             return;
         }
-        importFromComponents(appComponents);
+        if(browserReplacement(useSketchStore.getState(),useAppStore.getState().projectFrame,'Importing viewer components').ok)importFromComponents(appComponents);
     };
 
     const handleSync = () => {
@@ -103,14 +94,7 @@ export const SketcherToolbar = () => {
 
 
     const handlePushTo3DSimplified = (scope='FULL_MODEL') => {
-        const state=useSketchStore.getState(),input=buildSketchAnalysisInput(state,scope,{verticalAxis:useAppStore.getState().projectFrame.upAxis});
-        if(!input.segments.length){alert(scope==='CONNECTED_SELECTION'?'Select a connected piping system first.':'Sketch is empty — draw at least one pipe segment before pushing.');return;}
-        setSketcherGeometry(input.geometry);
-        useAnalysisStore.getState().importFromSketcher(input.nodes,input.segments,input.settings);
-        if(state.sourceModel?.format)useAnalysisStore.setState({archivedSourceSketch:{
-            scope,document:makeNativeSketch(state,useAppStore.getState().projectFrame),
-        }});
-        setActiveTab('3d-analysis');
+        if(!pushSketchToCalc(scope))alert(scope==='CONNECTED_SELECTION'?'Select a connected piping system first.':'Sketch is empty — draw at least one pipe segment before pushing.');
     };
 
     const handleInsertMasterComponent = (masterDbRowId) => {
@@ -143,13 +127,13 @@ export const SketcherToolbar = () => {
     };
 
     const toolBtn = (active) =>
-        `ws-btn ws-btn-sm w-full justify-start ${active ? 'ws-btn-primary' : ''}`;
+        `ws-btn ws-btn-sm w-full min-w-0 justify-start whitespace-normal text-left ${active ? 'ws-btn-primary' : ''}`;
 
     const compactBtn = 'ws-btn ws-btn-sm w-full justify-center text-[11px] px-1.5 py-1';
 
     return (
         <aside
-          className="w-[196px] shrink-0 bg-[#0f172a] border-r border-slate-700/90 flex flex-col p-2 gap-1.5 overflow-y-auto min-h-0 custom-scrollbar text-xs"
+          className="w-[196px] max-[1100px]:w-[160px] shrink-0 [&_button]:whitespace-normal [&_button]:break-words bg-[#0f172a] border-r border-slate-700/90 flex flex-col p-2 gap-1.5 overflow-y-auto min-h-0 custom-scrollbar text-xs"
         >
             <span className="text-[10px] uppercase tracking-wider font-bold text-slate-400">File and source</span>
             <SourceImport/>
@@ -204,7 +188,7 @@ export const SketcherToolbar = () => {
                     <Focus size={13} className="text-amber-400" />
                     <span>Center</span>
                 </button>
-                <button type="button" title="Clear Sketch" className={compactBtn} onClick={() => { if(window.confirm('Clear sketch?')) clearSketch(); }}>
+                <button type="button" title="Clear Sketch" className={compactBtn} onClick={() => { if(browserReplacement(useSketchStore.getState(),useAppStore.getState().projectFrame,'Clearing Sketcher').ok) clearSketch(); }}>
                     <Trash2 size={13} className="text-red-400" />
                     <span>Clear</span>
                 </button>
@@ -213,6 +197,7 @@ export const SketcherToolbar = () => {
                     <span>Save</span>
                 </button>
                 <NativeFileLoad className={compactBtn}/>
+                <RecoveryCheckpoint/>
             </div>
 
             <div className="flex flex-col gap-1 w-full">
@@ -342,10 +327,8 @@ export const SketcherToolbar = () => {
                     <button type="button" data-testid="sketcher-convert-olet" title="Convert to Olet" className={compactBtn} onClick={() => useSketchStore.getState().convertSelectedToOlet()}>
                         Convert Olet
                     </button>
-                    <button type="button" data-testid="sketcher-auto-connect" title="Auto Connect" className={compactBtn} onClick={() => useSketchStore.getState().autoConnectPipes()}>
-                        Auto Connect
-                    </button>
                 </div>
+                <RepairPreviewPanel/>
                 <button type="button" data-testid="sketcher-validate-topology" title="Validate Topology" className={compactBtn} onClick={() => useSketchStore.getState().validateTopology()}>
                     Validate
                 </button>
@@ -365,7 +348,8 @@ export const SketcherToolbar = () => {
                         <span>Import</span>
                     </button>
                 </div>
-                <input id="pcfx-file-input" data-testid="sketcher-import-pcfx-input" type="file" accept=".json,.pcfx,.pcfx.json,application/json" className="hidden" onChange={async (e) => { const file = e.target.files?.[0]; if (file) { const text = await file.text(); useSketchStore.getState().importFromPCFXText(text); e.target.value = ''; } }} />
+                <input id="pcfx-file-input" data-testid="sketcher-import-pcfx-input" type="file" accept=".json,.pcfx,.pcfx.json,application/json" className="hidden" onChange={async (e) => { const file = e.target.files?.[0]; if (file) { const app=useAppStore.getState(),initial=useSketchStore.getState(),witness=replacementWitness(initial,app.projectFrame,app.nextSourceOrientation);e.target.value='';const text = await file.text();const current=useAppStore.getState();if(!matchesReplacement(witness,useSketchStore.getState(),current.projectFrame,current.nextSourceOrientation)){setPcfxMessage('Model changed during PCFX load; current edits retained.');return;}const result=useSketchStore.getState().importFromPCFXText(text,{review:()=>browserReplacement(useSketchStore.getState(),current.projectFrame,'Importing '+file.name)});setPcfxMessage(result.cancelled?'PCFX replacement cancelled; current model unchanged.':result.ok?'PCFX loaded; review loss contract and any engineering HOLD.':'PCFX refused: '+result.diagnostics.map(d=>d.message).join('; ')); } }} />
+                {pcfxMessage&&<p role="status" data-testid="sketcher-pcfx-message">{pcfxMessage}</p>}
                 <button type="button" data-testid="sketcher-roundtrip-pcfx" title="Roundtrip Check" className={compactBtn} onClick={() => useSketchStore.getState().runPCFXRoundtripCheck()}>
                     <Repeat size={12} />
                     <span>Roundtrip Check</span>

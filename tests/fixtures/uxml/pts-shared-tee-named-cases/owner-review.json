@@ -1,0 +1,107 @@
+{
+  "sourceSha256": "89f305dd611585169b7ff567b6a6784b7df0e6a77b3c78a55b2193ff1f39cc67",
+  "sharedOwnerReviews": [
+    {
+      "ownerId": "TEE-A",
+      "sourceSegmentId": "TEE-A:SEG",
+      "basis": "EXPLICIT_NONOVERLAPPING_ARM_VOLUMES_AND_INSULATION",
+      "totalFluidVolumeMm3": 6000000,
+      "arms": [
+        {
+          "memberId": "S1",
+          "portRole": "EP1",
+          "fluidVolumeMm3": 2000000,
+          "insulationOdMm": 300,
+          "insulationMm": 20,
+          "insulationDensityKgM3": 100
+        },
+        {
+          "memberId": "S2",
+          "portRole": "EP2",
+          "fluidVolumeMm3": 3000000,
+          "insulationOdMm": 300,
+          "insulationMm": 20,
+          "insulationDensityKgM3": 100
+        },
+        {
+          "memberId": "S3",
+          "portRole": "BP",
+          "fluidVolumeMm3": 1000000,
+          "insulationOdMm": 180,
+          "insulationMm": 10,
+          "insulationDensityKgM3": 100
+        }
+      ]
+    }
+  ],
+  "caseSharedOwnerReviews": {
+    "OPE2": [
+      {
+        "ownerId": "TEE-A",
+        "sourceSegmentId": "TEE-A:SEG",
+        "basis": "EXPLICIT_NONOVERLAPPING_ARM_VOLUMES_AND_INSULATION",
+        "totalFluidVolumeMm3": 6000000,
+        "arms": [
+          {
+            "memberId": "S1",
+            "portRole": "EP1",
+            "fluidVolumeMm3": 2000000,
+            "insulationOdMm": 300,
+            "insulationMm": 30,
+            "insulationDensityKgM3": 130
+          },
+          {
+            "memberId": "S2",
+            "portRole": "EP2",
+            "fluidVolumeMm3": 3000000,
+            "insulationOdMm": 300,
+            "insulationMm": 35,
+            "insulationDensityKgM3": 140
+          },
+          {
+            "memberId": "S3",
+            "portRole": "BP",
+            "fluidVolumeMm3": 1000000,
+            "insulationOdMm": 180,
+            "insulationMm": 15,
+            "insulationDensityKgM3": 120
+          }
+        ]
+      }
+    ],
+    "SUS2": [
+      {
+        "ownerId": "TEE-A",
+        "sourceSegmentId": "TEE-A:SEG",
+        "basis": "EXPLICIT_NONOVERLAPPING_ARM_VOLUMES_AND_INSULATION",
+        "totalFluidVolumeMm3": 6000000,
+        "arms": [
+          {
+            "memberId": "S1",
+            "portRole": "EP1",
+            "fluidVolumeMm3": 2000000,
+            "insulationOdMm": 300,
+            "insulationMm": 30,
+            "insulationDensityKgM3": 130
+          },
+          {
+            "memberId": "S2",
+            "portRole": "EP2",
+            "fluidVolumeMm3": 3000000,
+            "insulationOdMm": 300,
+            "insulationMm": 35,
+            "insulationDensityKgM3": 140
+          },
+          {
+            "memberId": "S3",
+            "portRole": "BP",
+            "fluidVolumeMm3": 1000000,
+            "insulationOdMm": 180,
+            "insulationMm": 15,
+            "insulationDensityKgM3": 120
+          }
+        ]
+      }
+    ]
+  }
+}

@@ -1,0 +1,7 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {planNativeBendChain} from '../src/sketcher/adapters/cii14NativeBendChain.js';
+test('EF30 native-radius short carrier moves complete rigid chain and fixed terminal pipe endpoint stays unchanged',()=>{
+ const elements=[{element:1,from:1,to:2,deltaMm:[0,0,1000]},{element:2,from:2,to:3,deltaMm:[100,0,0]},{element:3,from:3,to:4,deltaMm:[100,0,0]},{element:4,from:4,to:5,deltaMm:[500,0,0]}],native={status:'VERIFIED_ORIGINAL_BYTES',sourceSha256:'synthetic',upAxis:'Y',geometry:{elements,anchors:[]},bends:{rows:[{element:1,radiusMm:101,sourceLine:7}]},rigids:{rows:[{element:3,lengthMm:100,weightN:25}]},rows:[]};
+ const points=[[0,1000,0],[0,0,0],[100,0,0],[200,0,0],[700,0,0]],stations=points.map((point,i)=>({station:i+1,point})),r=planNativeBendChain(native,stations,1,'OUTGOING',1.1);assert.ok(r.ok,r.reason);assert.deepEqual(r.moves.map(x=>x.station),[3,4]);assert.ok(Math.hypot(r.movementMm[0]-1,r.movementMm[1],r.movementMm[2])<1e-12);assert.equal(r.rigids[0].newLengthMm,100);assert.equal(r.tail.newLengthMm,499);assert.deepEqual(r.tail.fixedFarPoint,[700,0,0]);
+ assert.equal(planNativeBendChain(native,stations,1,'OUTGOING',.9).ok,false);assert.equal(planNativeBendChain({...native,rows:[{node:4}]},stations,1,'OUTGOING',1.1).ok,false);
+ assert.equal(planNativeBendChain({...native,geometry:{...native.geometry,elements:[...elements,{element:5,from:4,to:6,deltaMm:[0,100,0]}]}},stations,1,'OUTGOING',1.1).ok,false);
+});

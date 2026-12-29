@@ -27,6 +27,23 @@ function toPoint3(node = {}) {
   };
 }
 
+// Carry invalid explicit spring inputs across normalization instead of
+// treating them as absent. Blank legacy inputs remain optional; source
+// restraint custody separately requires explicit values.
+function springInputInvalid(node = {}) {
+  const rate = node.spring_N_per_mm;
+  const preload = node.spring_preload_N !== undefined ? node.spring_preload_N : node.springPreload_N;
+  const supplied = v => v != null && !(typeof v === 'string' && !v.trim());
+  const valid = (v, positive) => {
+    const n = readFiniteNumber(v);
+    return n !== null && (positive ? n > 0 : n >= 0);
+  };
+  const invalid = [];
+  if (supplied(rate) && !valid(rate, true)) invalid.push('rate');
+  if (supplied(preload) && !valid(preload, false)) invalid.push('preload');
+  return invalid;
+}
+
 function normalizeNode(id, node = {}) {
   return {
     id,
@@ -42,7 +59,8 @@ function normalizeNode(id, node = {}) {
     restraint: explicitFlags(node.restraint),
     frictionFactor: finite(node.frictionFactor, null),
     spring_N_per_mm: finite(node.spring_N_per_mm, null),
-    spring_preload_N: finite(node.spring_preload_N ?? node.springPreload_N, null),
+    spring_preload_N: finite(node.spring_preload_N !== undefined ? node.spring_preload_N : node.springPreload_N, null),
+    ...(springInputInvalid(node).length ? { invalidSpringInput: springInputInvalid(node) } : {}),
     gap_mm: finite(node.gap_mm, null),
     ...(['X','Y','Z'].includes(node.bilateralVerticalAxis)?{bilateralVerticalAxis:node.bilateralVerticalAxis}:{}),
 
@@ -175,6 +193,7 @@ function normalizeSegment(segment = {}, index = 0) {
 /** One support: its six flags (set flags win, the type's preset fills the rest), spring, gap, friction. */
 function supportEntry({ id, nodeId, type, raw, given, segments, nodes, verticalAxis }) {
   const spring = supportKind(type) === 'spring';
+  const invalidSpringInput = spring ? [...new Set([...(Array.isArray(given.invalidSpringInput) ? given.invalidSpringInput : []), ...springInputInvalid(given)])] : [];
   const anchorSpringRates = supportKind(type) === 'anchor' ? Object.fromEntries(DOF_KEYS
     .map(axis => [axis, finite((given.anchorSpringRates ?? given.raw?.anchorSpringRates)?.[axis])])
     .filter(([, rate]) => rate > 0)) : {};
@@ -186,7 +205,8 @@ function supportEntry({ id, nodeId, type, raw, given, segments, nodes, verticalA
     ...(Object.keys(anchorSpringRates).length ? { anchorSpringRates } : {}),
     frictionFactor: finite(given.frictionFactor, null),
     spring_N_per_mm: supportKind(type) === 'spring' ? finite(given.spring_N_per_mm, null) : null,
-    spring_preload_N: supportKind(type) === 'spring' ? finite(given.spring_preload_N ?? given.springPreload_N, null) : null,
+    spring_preload_N: supportKind(type) === 'spring' ? finite(given.spring_preload_N !== undefined ? given.spring_preload_N : given.springPreload_N, null) : null,
+    ...(invalidSpringInput.length ? { invalidSpringInput } : {}),
     gap_mm: finite(given.gap_mm, null),
     ...(['X','Y','Z'].includes(given.bilateralVerticalAxis)?{bilateralVerticalAxis:given.bilateralVerticalAxis}:{}),
     extraHeld: extraHeld(type, restraint, context),

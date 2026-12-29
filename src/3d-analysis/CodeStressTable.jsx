@@ -36,7 +36,7 @@ export default function CodeStressTable({ code }) {
       </div>
       {current.excludedComponents?.length>0&&(
         <p className="m-0 text-[11px] text-amber-300" data-testid="3d-code-stiffness-only">
-          Component stiffness only; no local code stress for {current.excludedComponents.join(', ')}.
+          Component stiffness only; no local code stress for {current.excludedComponents.join(', ')}. Overall ratio withheld; {Number.isFinite(current.assessedMaxRatio)?'assessed members only '+num(current.assessedMaxRatio,2):'assessed ratio unavailable'}.
         </p>
       )}
       <div className="ws-table-wrap max-h-52">

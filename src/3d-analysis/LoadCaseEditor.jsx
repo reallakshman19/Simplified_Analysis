@@ -102,6 +102,7 @@ export default function LoadCaseEditor({ isSI }) {
             onChange={e=>edit({useMemberProcess:e.target.checked})} data-testid="3d-calc-source-member-process" />
             <span>Use imported member temperatures and pressures (Load cases (PCD))</span></label>
           <p>{processMembers.filter(s=>Number.isFinite(s.rawProperties.sourceProcess.temperature_C)&&Number.isFinite(s.rawProperties.sourceProcess.pressure_MPa)).length}/{segments.length} members have both inputs. Install temperature still comes from this editor. Other methods keep the global settings.</p>
+          {loadCases?.useMemberProcess&&<label className="flex items-center gap-2"><input type="checkbox" data-testid="3d-calc-pts-grade-curves" checked={loadCases?.usePtsSourceGradeCurves===true} onChange={e=>edit({usePtsSourceGradeCurves:e.target.checked})}/><span>Match PTS A106-B screening curves (exact straight source pipes only; source and project installation temperatures must match; not code qualified)</span></label>}
         </div>}
         {(processMembers.length>0||loadCases?.sourceMechanics)&&<SourceMechanicsEditor value={loadCases?.sourceMechanics} active={loadCases?.useMemberProcess===true} onEdit={edit} />}
         <details className="space-y-1 border border-slate-700 rounded p-2 text-[11px]">

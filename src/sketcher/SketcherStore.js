@@ -1,3 +1,7 @@
+import {makeNativeSketch} from './adapters/nativeSketchFile.js';
+import {portableDirty} from './adapters/replacementProtection.js';
+import {pcfxExchangeManifest,readPCFXExchange} from './adapters/neutralExchange.js';
+import {withSketchEditGuard,requireSketchEdit} from './commands/sketchEditGuard.js';
 import {deleteGraphSelection} from './commands/multiSpanTransaction.js';
 import {createNativeFileActions} from './adapters/createNativeFileActions.js';
 import {createMasterDbActions} from './commands/createMasterDbActions.js';
@@ -8,14 +12,15 @@ import {fillProcessFromFileTransaction} from './commands/fileProcessFill.js';
 import {createHistoryActions} from './commands/createHistoryActions.js';
 import {appendHistory,normalizeHistoryLimit} from './commands/historyRetention.js';
 import { create } from 'zustand';
-import { routeHistoryTransaction } from './commands/routeTransaction.js';
+import {routeWithElbow} from './commands/routeWithElbow.js';
 import {captureNodePatch,validNodeUpdate} from './commands/nodePatchHistory.js';
 import { resolveDraftingTarget as resolveDraftTarget } from './commands/draftingCoordinates.js';
 import { useAppStore } from '../store/appStore.js';
 import { resolveEngineeringSettings } from '../core/settings/resolveEngineeringSettings.js';
 import { buildGraphFromComponents, buildComponentsFromGraph } from './GraphTranslator.js';
 import { sketcherToCanonicalGeometry, canonicalGeometryToSketcher } from '../core/geometry/adapters/sketcherToCanonicalGeometry.js';
-import { convertSelectedNodeToBend, convertSelectedNodeToTee, convertSelectedNodeToOlet, autoConnectPipes as autoConnectPipesCmd, validateSketchCommand } from './commands/professionalDraftingCommands.js';
+import {draftingCommandCommit} from './commands/draftingCommandCommit.js';
+import { convertSelectedNodeToBend, convertSelectedNodeToTee, convertSelectedNodeToOlet, autoConnectPipes as autoConnectPipesCmd, commitAutoConnect, validateSketchCommand } from './commands/professionalDraftingCommands.js';
 import { exportSketchGraphToPCFX, importPCFXToSketchGraph, validatePCFXRoundtrip } from '../core/pcfx/pcfxRoundtripAdapter.js';
 import { serializePCFX, parsePCFXText, downloadTextFile, makePCFXFilename } from '../core/pcfx/pcfxFileUtils.js';
 import { convertViewerComponentsToSketcher } from './adapters/viewerToSketcherAdapter.js';
@@ -29,8 +34,8 @@ function sketchSettings({ workingPlane, workingElevation, designTemperature }) {
   return { workingPlane, workingElevation, designTemperature };
 }
 
-function sketchGraph({ nodes, segments, sourceModel }) {
-  return { nodes, segments, sourceModel: sourceModel ?? null };
+function sketchGraph({ nodes, segments, sourceModel, sketchCaseProfile }) {
+  return { nodes, segments, sourceModel: sourceModel ?? null, ...(sketchCaseProfile!==undefined?{sketchCaseProfile}: {}) };
 }
 
 const SKETCH_MATERIAL_MAP = Object.freeze({
@@ -67,13 +72,23 @@ function buildInitialSketchDefaults(settings = useAppStore.getState().getResolve
   };
 }
 
-export const useSketchStore = create((set, get) => ({
+export const useSketchStore = create(withSketchEditGuard((set, get) => ({
   ...createHistoryActions(set,get,{sketchGraph,sketchSettings,cloneJson}),
 
+  interactionMode:'edit', // preserve established authoring entry; View is explicit
+  interactionEpoch:0,
+  modeNotice:'',
+  showEditRequired:()=>set({modeNotice:'View mode is read-only. Enter Edit to change the model.'}),
+  cancelActiveOperation:()=>set(s=>({activeTool:'select',draftingState:{isDrawing:false,startNodeId:null,currentPos:null},transformPreview:null,repairPreview:null,snapNodeId:null,interactionEpoch:s.interactionEpoch+1})),
+  setInteractionMode:mode=>{if(!['view','edit'].includes(mode))return false;get().cancelActiveOperation();set({interactionMode:mode,modeNotice:''});return true;},
   nodes: {},
   segments: [],
   sourceModel: null,
+  sketchCaseProfile:null,
   modelRevision: 0,
+  uiRepairReceipts:[],uiRepairReceiptDropped:0,
+  routeElbowChoice:null,
+  setRouteElbowChoice:choice=>{if(!requireSketchEdit(get()))return false;return set({routeElbowChoice:choice??null});},
   routeBore: 100, // existing drafting bore, now exposed as a setting
   setRouteBore: value => set({routeBore:value}),
   workingPlane: 'XY', // 'XY', 'XZ', 'YZ'
@@ -143,8 +158,10 @@ export const useSketchStore = create((set, get) => ({
   setMeasureMode: (measureMode) => set({ measureMode }),
 
   selectedNodeId: null,
-  setSelectedNodeId: (id) => set({ selectedNodeId: id, selectedSegmentId: null }),
+  selectedStation:null,
+  setSelectedNodeId: (id) => set({ selectedNodeId: id, selectedSegmentId: null,selectedStation:null }),
   updateNode: (id, updates, skipSnapshot = false) => {
+      if(!requireSketchEdit(get()))return false;
       if(!validNodeUpdate(get().nodes[id],updates))return false;
       set(s=>({
           nodes:recordNodeChanges(s.nodes,{...s.nodes,[id]:{...s.nodes[id],...updates,...(updates.pos?{pos:[...updates.pos]}:{})}},[id]),
@@ -153,28 +170,31 @@ export const useSketchStore = create((set, get) => ({
       return true;
   },
 
-  deleteNode: id => {const next=deleteGraphSelection(get(),[id],[]);if(next)set(next);return !!next;},
-  deleteSelection: () => {const s=get(),next=deleteGraphSelection(s,[s.selectedNodeId,...s.selectedItems.nodes].filter(Boolean),[s.selectedSegmentId,...s.selectedItems.segments].filter(Boolean));if(next)set(next);return !!next;},
+  deleteNode: id => {if(!requireSketchEdit(get()))return false;const next=deleteGraphSelection(get(),[id],[]);if(next)set(next);return !!next;},
+  deleteSelection: () => {if(!requireSketchEdit(get()))return false;const s=get(),next=deleteGraphSelection(s,[s.selectedNodeId,...s.selectedItems.nodes].filter(Boolean),[s.selectedSegmentId,...s.selectedItems.segments].filter(Boolean));if(next)set(next);return !!next;},
 
   selectedSegmentId: null,
-  setSelectedSegmentId: (id) => set({ selectedSegmentId: id, selectedNodeId: null }),
+  setSelectedSegmentId: (id,hit=null) => set({ selectedSegmentId: id, selectedNodeId: null,selectedStation:hit?{segmentId:id,hit}:null }),
   updateSegment: (id, updates) => {
+      if(!requireSketchEdit(get()))return false;
       const next=updateSegmentTransaction(get(),id,updates);
       if(!next)return false;
       set(next);return true;
   },
   /** WT-01 SP-07: set one field on several segments (Temp, Press, material, schedule, insulation); one undo step. */
   updateSegmentsBulk: (ids, field, value) => {
+      if(!requireSketchEdit(get()))return 0;
       const result=bulkSegmentEditTransaction(get(),ids,field,value);
       if(!result)return 0;
       set(result.patch);return result.count;
   },
   fillProcessFromFile: (options = {}) => {
+      if(!requireSketchEdit(get()))return 0;
       const result=fillProcessFromFileTransaction(get(),options);
       if(!result)return 0;
       set(result.patch);return result.count;
   },
-  deleteSegment: id => {const next=deleteGraphSelection(get(),[],[id]);if(next)set(next);return !!next;},
+  deleteSegment: id => {if(!requireSketchEdit(get()))return false;const next=deleteGraphSelection(get(),[],[id]);if(next)set(next);return !!next;},
 
   ...createMasterDbActions(set,get),
 
@@ -186,6 +206,7 @@ export const useSketchStore = create((set, get) => ({
   },
 
   importFromViewerComponents: (components, options = {}) => {
+    if(!requireSketchEdit(get()))return false;
       get().saveSnapshot();
       const result = convertViewerComponentsToSketcher(components, {
           source: options.source || 'viewer-components',
@@ -195,7 +216,7 @@ export const useSketchStore = create((set, get) => ({
       set({
           nodes: result.nodes || {},
           segments: result.segments || [],
-          sourceModel:null,
+          sourceModel:null,sketchCaseProfile:null,
           importWarnings: (result.diagnostics || []).map((item) => item.message || String(item)),
           lastImportDiagnostics: result.diagnostics || [],
           lastImportLossContract: result.lossContract || [],
@@ -209,15 +230,22 @@ export const useSketchStore = create((set, get) => ({
   },
 
   importFromCanonicalGeometry: (geometry) => {
+    if(!requireSketchEdit(get()))return false;
+      if(geometry?.editableSource?.document?.sourceModel){
+        const doc=geometry.editableSource.document,ids=new Set((geometry.segments??[]).map(s=>s.id));
+        if(doc.segments.length!==ids.size||doc.segments.some(s=>!ids.has(s.id))){globalThis.alert?.('A source-bearing Viewer selection is not the complete editable source. Open the full source model to preserve custody.');return false;}
+        return get().applyNativeDocument(doc);
+      }
       get().saveSnapshot();
       const { nodes, segments, warnings } = canonicalGeometryToSketcher(geometry);
-      set({ nodes, segments, sourceModel:null, selectedNodeId: null, selectedSegmentId: null, selectedItems: {nodes: [], segments: []}, importWarnings: warnings || [], ...(Number.isFinite(geometry?.summary?.designTemperature_F) ? { designTemperature: geometry.summary.designTemperature_F } : {}) });
+      set({ nodes, segments, sourceModel:null,sketchCaseProfile:null,lastImportDiagnostics:[],lastImportLossContract:[],topologyDiagnostics:null, selectedNodeId: null, selectedSegmentId: null, selectedItems: {nodes: [], segments: []}, importWarnings: warnings || [], ...(Number.isFinite(geometry?.summary?.designTemperature_F) ? { designTemperature: geometry.summary.designTemperature_F } : {}) });
       get().triggerAutoCenter();
   },
 
   exportToCanonicalGeometry: () => {
       const { nodes, segments, workingPlane, designTemperature } = get();
-      return sketcherToCanonicalGeometry(nodes, segments, { source: 'sketcher', unit: 'mm', plane: workingPlane, designTemperature_F: designTemperature });
+      const geometry=sketcherToCanonicalGeometry(nodes, segments, { source: 'sketcher', unit: 'mm', plane: workingPlane, designTemperature_F: designTemperature });
+      return get().sourceModel?{...geometry,editableSource:{scope:'FULL_MODEL',document:makeNativeSketch(get(),useAppStore.getState().projectFrame)}}:geometry;
   },
 
   exportToComponents: () => {
@@ -227,6 +255,7 @@ export const useSketchStore = create((set, get) => ({
 
   // Geometric Actions
   createNode: (pos, type = 'free') => {
+    if(!requireSketchEdit(get()))return false;
       get().saveSnapshot();
       const { nodes } = get();
 
@@ -246,6 +275,7 @@ export const useSketchStore = create((set, get) => ({
   },
 
   createSegment: (startNodeId, endNodeId, properties = {}) => {
+    if(!requireSketchEdit(get()))return false;
       get().saveSnapshot();
       const { segments, defaultMaterial } = get();
 
@@ -287,26 +317,24 @@ export const useSketchStore = create((set, get) => ({
   },
   
   clearSketch: () => {
+    if(!requireSketchEdit(get()))return false;
       get().saveSnapshot();
-      set({ nodes: {}, segments: [],sourceModel:null,draftingState:{isDrawing:false,startNodeId:null,currentPos:null} });
+      set({ uiRepairReceipts:[],uiRepairReceiptDropped:0,nodes: {}, segments: [],sourceModel:null,sketchCaseProfile:null,lastImportDiagnostics:[],lastImportLossContract:[],importWarnings:[],topologyDiagnostics:null,selectedNodeId:null,selectedSegmentId:null,selectedItems:{nodes:[],segments:[]},draftingState:{isDrawing:false,startNodeId:null,currentPos:null} });
   },
 
   ...createNativeFileActions(set,get,{cloneJson,sketchSettings}),
 
   commitRoutePoint: (pos,targetId=null) => {
-      const state=get(),next=routeHistoryTransaction(state,pos,targetId);
+    if(!requireSketchEdit(get()))return false;
+      const state=get(),next=routeWithElbow(state,pos,targetId);
       if(!next)return false;
       set(next);return true;
   },
   setShowTopologyDiagnostics: (show) => set({ showTopologyDiagnostics: show }),
 
-  applyDraftingCommandResult: (result) => {
-    const current=get();
-    if(result.ok&&((result.nodes&&result.nodes!==current.nodes)||(result.segments&&result.segments!==current.segments)))current.saveSnapshot();
-    set({nodes:result.nodes||current.nodes,segments:result.segments||current.segments,
-      topologyDiagnostics:result.diagnostics||[],lastDraftingCommand:result.command||null,
-      topologyValidationSummary:result.meta?.validationSummary||null,showTopologyDiagnostics:true});
-  },
+  repairPreview:null,
+  cancelRepairPreview:()=>set({repairPreview:null}),
+  applyDraftingCommandResult: (result) => set(state=>draftingCommandCommit(state,result)),
 
   convertSelectedToBend: () => {
     const { nodes, segments, selectedNodeId } = get();
@@ -327,9 +355,15 @@ export const useSketchStore = create((set, get) => ({
   },
 
   autoConnectPipes: (toleranceMm = 1.0) => {
-    const { nodes, segments } = get();
-    const result = autoConnectPipesCmd({ nodes, segments, toleranceMm });
-    get().applyDraftingCommandResult(result);
+    if(!requireSketchEdit(get()))return false;
+    const state=get(),result=autoConnectPipesCmd({...state,toleranceMm});
+    set({...draftingCommandCommit(state,result),repairPreview:result.plan});
+  },
+  applyRepairPreview:selectedIds=>{
+    if(!requireSketchEdit(get()))return false;
+    const state=get(),result=commitAutoConnect(state,state.repairPreview,selectedIds);
+    set({...draftingCommandCommit(state,result),repairPreview:null});
+    return result.ok;
   },
 
   validateTopology: () => {
@@ -342,7 +376,8 @@ export const useSketchStore = create((set, get) => ({
 
   exportToPCFXObject: () => {
     const state = get();
-    return exportSketchGraphToPCFX({ nodes: state.nodes, segments: state.segments, sketchSettings: sketchSettings(state) });
+    const pcfx=exportSketchGraphToPCFX({ nodes: state.nodes, segments: state.segments, sketchSettings: sketchSettings(state) });
+    return pcfxExchangeManifest(state,useAppStore.getState().projectFrame,pcfx);
   },
 
   exportToPCFXFile: () => {
@@ -353,9 +388,10 @@ export const useSketchStore = create((set, get) => ({
   },
 
   // Replace the graph and edit history only after the complete file has validated.
-  importFromPCFXText: (text) => {
+  importFromPCFXText: (text,options={}) => {
+    if(!requireSketchEdit(get()))return {ok:false,diagnostics:[{severity:'error',message:'Enter Edit to import.'}]};
     const parsed = parsePCFXText(text);
-    const result = parsed.ok ? importPCFXToSketchGraph(parsed.pcfx) : { ok: false, diagnostics: [{ severity: 'error', ...parsed.diagnostic }] };
+    const result = parsed.ok ? readPCFXExchange(parsed.pcfx,importPCFXToSketchGraph(parsed.pcfx)) : { ok: false, diagnostics: [{ severity: 'error', ...parsed.diagnostic }] };
     const diagnosticState = {
       lastImportDiagnostics: result.diagnostics,
       topologyDiagnostics: result.diagnostics,
@@ -363,16 +399,17 @@ export const useSketchStore = create((set, get) => ({
       showTopologyDiagnostics: true,
     };
     if (!result.ok) {
-      set({ ...diagnosticState, lastDraftingCommand: 'IMPORT_PCFX_FAILED' });
+      set({ topologyDiagnostics:result.diagnostics,topologyValidationSummary:null,showTopologyDiagnostics:true,lastDraftingCommand:'IMPORT_PCFX_FAILED' });
       return result;
     }
+    if(options.review&&!options.review().ok)return {ok:false,cancelled:true,diagnostics:[]};
     set((state) => ({
       ...diagnosticState,
       ...result.sketchSettings,
       nodes: result.nodes,
       segments: result.segments,
-      sourceModel:null,
-      history: { past: appendHistory(state.history.past,{...cloneJson({nodes:state.nodes,segments:state.segments,sketchSettings:sketchSettings(state)}),sourceModel:state.sourceModel},state.historyLimit), future: [] },
+      sourceModel:null,sketchCaseProfile:null,
+      history: { past: appendHistory(state.history.past,{projectFrame:useAppStore.getState().projectFrame,nodes:state.nodes,segments:state.segments,sketchSettings:sketchSettings(state),sourceModel:state.sourceModel,sketchCaseProfile:state.sketchCaseProfile,sourceDiagnosticState:{lastImportDiagnostics:state.lastImportDiagnostics,importWarnings:state.importWarnings,topologyDiagnostics:state.topologyDiagnostics,lastImportLossContract:state.lastImportLossContract}},state.historyLimit), future: [] },
       selectedNodeId: null,
       selectedSegmentId: null,
       selectedItems: { nodes: [], segments: [] },
@@ -384,6 +421,7 @@ export const useSketchStore = create((set, get) => ({
       lastPCFXRoundtrip: null,
       lastDraftingCommand: 'IMPORT_PCFX',
     }));
+    if(result.projectFrame)useAppStore.getState().setProjectFrame(result.projectFrame);
     return result;
   },
 
@@ -426,7 +464,7 @@ export const useSketchStore = create((set, get) => ({
       }
       else if (activeTool === 'draw_pipe') state.commitRoutePoint(pt3D,targetId);
   }
-}));
+})));
 
 // E2E hook — only exposed when window.__SIMPLIFIED_ANALYSIS_E2E__ is true
 if (typeof window !== 'undefined' && window.__SIMPLIFIED_ANALYSIS_E2E__) {
@@ -437,8 +475,8 @@ useSketchStore.subscribe((state, previous) => {
   const rules=state.sourceModel?.supportMapping?.rules;
   if(state.sourceModel!==previous.sourceModel&&Array.isArray(rules))useAppStore.getState().setSupportRules(rules);
   if(state.transformPreview&&(state.nodes!==previous.nodes||state.segments!==previous.segments||state.selectedItems!==previous.selectedItems||state.selectedNodeId!==previous.selectedNodeId||state.selectedSegmentId!==previous.selectedSegmentId||state.activeTool!==previous.activeTool))useSketchStore.setState({transformPreview:null});
-  if (state.nodes === previous.nodes && state.segments === previous.segments && state.designTemperature === previous.designTemperature && state.sourceModel===previous.sourceModel) return;
-  useSketchStore.setState({modelRevision:(state.modelRevision??0)+1});
+  if (state.nodes === previous.nodes && state.segments === previous.segments && state.designTemperature === previous.designTemperature && state.sourceModel===previous.sourceModel && state.sketchCaseProfile===previous.sketchCaseProfile) return;
+  useSketchStore.setState({modelRevision:(state.modelRevision??0)+1,repairPreview:null,selectedStation:null});
   const app = useAppStore.getState();
   if(app.activeReportContext?.moduleId!=='3d-guided-cantilever')app.markResultsStale();
   if(app.analysisPayload?.source==='sketcher'){
@@ -452,3 +490,8 @@ useAppStore.subscribe((state, previous) => {
     useSketchStore.getState().syncDefaultsFromAppStore({ previousDefaults: previous.engineeringDefaults });
   }
 });
+
+if(typeof window!=='undefined'){
+ const warn=e=>{if(portableDirty(useSketchStore.getState(),useAppStore.getState().projectFrame)){e.preventDefault();e.returnValue='';}};
+ window.addEventListener('beforeunload',warn);
+}

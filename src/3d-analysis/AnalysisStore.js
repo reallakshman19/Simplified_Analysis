@@ -1,3 +1,5 @@
+import {reviewedReducerOutlet,nativePtsReducerOutlet} from '../sketcher/commands/sourceReducerReview.js';
+import {reviewedWallEvidence} from '../sketcher/commands/reviewedWall.js';
 import { applySupportBatch } from './workspace/batchSupports.js';
 import { segmentTransaction } from './workspace/segmentTransaction.js';
 import { installHistory } from './store/history.js';
@@ -27,6 +29,7 @@ import { insertCatalogRigid } from './model/catalogRigid.js';
 import { weightCarryingPreload } from './store/springPreset.js';
 import { build3DSimplifiedModelContract } from './model/3dSimplifiedModelContract.js';
 import { explicitFlags } from './model/supportPresets.js';
+import {calcCaseProfile} from './model/sketchCaseProfile.js';
 import { DEFAULT_LOAD_CASES, applyLoadCaseEdit } from './model/loadCases.js';
 import { DEFAULT_CODE_BASIS, normalizeCodeBasis } from './model/codeAllowables.js';
 import { DEFAULT_FLANGE_CHECK, applyFlangeEdit } from './model/flangeCheck.js';
@@ -107,6 +110,7 @@ function buildInitialAnalysisState() {
     nozzleChecks: null,
     verticalAxis: useAppStore.getState().projectFrame.upAxis,
     weightDefaults: { ...DEFAULT_WEIGHT_SETTINGS },
+    namedCaseInputProfile:null,
     loadCases: { ...DEFAULT_LOAD_CASES }, // S4b: SUS, OPE, EXP, OCC (model/loadCases.js)
     codeBasis: { ...DEFAULT_CODE_BASIS }, // S6b: the source line for Sc, Sh, f (model/codeAllowables.js)
     flangeCheck: { ...DEFAULT_FLANGE_CHECK, perFlange: {} }, // S8a: basis, gasket, F_M, per flange (model/flangeCheck.js)
@@ -140,7 +144,7 @@ function buildInitialAnalysisState() {
     logCounter: 0,
     splitCounter: 0,
     propertyEditWarnings: [],
-    sketcherInput: null, savedSketcherInput:null, sourceImportSnapshot: null, archivedSourceSketch:null, sourceOrientationReceipt:null,
+    sketcherInput: null, savedSketcherInput:null, sourceImportSnapshot: null, archivedSourceSketch:null, sourceCustodyWitness:null,sourceCriticalHolds:[],sourceArchiveRequired:false, sourceOrientationReceipt:null,
     importPreview: false,
     inputReceipt:null,inputInvalidation:null,sketcherOutOfDate:false,supportReviewReceipt:null,upstreamScopeWitness:null,
     analysisRevision: 0, // runs so far (store/runAnalysis.js)
@@ -260,7 +264,7 @@ export const useAnalysisStore = create((set, get) => ({
     if (project?.kind === 'legacy-pipe-solver-preview') {
       const imported = withRunsPaused(() => get().importFromCanonicalGeometry(project.geometry));
       if (!imported) return false;
-      set({ compatibility: project.compatibility, ...clearSelection });
+      set({ compatibility: project.compatibility,namedCaseInputProfile:null, ...clearSelection });
       get().runAnalysis();
       return true;
     }
@@ -274,13 +278,14 @@ export const useAnalysisStore = create((set, get) => ({
         nodes, segments, fittingData, params: materialParamsFromFile(get().params, project.params, segments[0]?.material), ...project.settings,
         verticalAxis:useAppStore.getState().projectFrame.upAxis,
         ...(project.weightDefaults ? { weightDefaults: { ...DEFAULT_WEIGHT_SETTINGS, ...project.weightDefaults } } : {}),
+        namedCaseInputProfile:project.namedCaseInputProfile??null,
         loadCases: project.loadCases || { ...DEFAULT_LOAD_CASES },
         codeBasis: project.codeBasis || { ...DEFAULT_CODE_BASIS },
         flangeCheck: project.flangeCheck || { ...DEFAULT_FLANGE_CHECK, perFlange: {} },
         equipmentConfig: normalizeEquipmentConfig(project.equipmentConfig),
         compatibility: project.compatibility ?? null,
         modes: normalizeModes(project.modes), modesResult: null,
-        importDiagnostics:project.importDiagnostics??[], sketcherInput:null,savedSketcherInput:project.savedSketcherInput??null,sketcherOutOfDate:project.sourceResendRequired===true,upstreamScopeWitness:null,sourceImportSnapshot:null,archivedSourceSketch:project.archivedSourceSketch??null,sourceOrientationReceipt:project.sourceOrientationReceipt??null,supportReviewReceipt:project.supportReviewReceipt??null, ...clearSelection,
+        importDiagnostics:project.importDiagnostics??[], sketcherInput:null,savedSketcherInput:project.savedSketcherInput??null,sketcherOutOfDate:project.sourceResendRequired===true,upstreamScopeWitness:null,sourceImportSnapshot:null,archivedSourceSketch:project.archivedSourceSketch??null,sourceCustodyWitness:project.sourceCustodyWitness??null,sourceCriticalHolds:project.sourceCriticalHolds??[],sourceArchiveRequired:project.sourceArchiveRequired===true,sourceOrientationReceipt:project.sourceOrientationReceipt??null,supportReviewReceipt:project.supportReviewReceipt??null, ...clearSelection,
       });
       get().requestCamera('fit', 'iso');
       if(project.sourceResendRequired===true)get().invalidateAnalysis('Saved input is out of date. Reopen the source sketch and send it to 3D Calc again.');
@@ -288,7 +293,7 @@ export const useAnalysisStore = create((set, get) => ({
       return true;
     }
     if (project?.kind !== 'legacy-3d') return false;
-    set({ ...project.settings, loadCases: { ...DEFAULT_LOAD_CASES }, codeBasis: { ...DEFAULT_CODE_BASIS }, flangeCheck: { ...DEFAULT_FLANGE_CHECK, perFlange: {} }, equipmentConfig: { connections: [] }, compatibility: null, modes: { ...DEFAULT_MODES }, modesResult: null });
+    set({ ...project.settings,namedCaseInputProfile:null, loadCases: { ...DEFAULT_LOAD_CASES }, codeBasis: { ...DEFAULT_CODE_BASIS }, flangeCheck: { ...DEFAULT_FLANGE_CHECK, perFlange: {} }, equipmentConfig: { connections: [] }, compatibility: null, modes: { ...DEFAULT_MODES }, modesResult: null });
     // One run at the end, not one inside importFromSketcher and another below (S1).
     withRunsPaused(() => get().importFromSketcher(project.sketch.nodes, project.sketch.segments));
     const { params, segments, nodes, fittingData } = get();
@@ -691,7 +696,7 @@ export const useAnalysisStore = create((set, get) => ({
       importDiagnostics: diagnostics,
       equipmentConfig: { connections: [] },
       compatibility: null,
-      sketcherInput:null,savedSketcherInput:null,sketcherOutOfDate:false,upstreamScopeWitness:null,sourceImportSnapshot:null,archivedSourceSketch:null,sourceOrientationReceipt:null,supportReviewReceipt:null,
+      namedCaseInputProfile:null,sketcherInput:null,savedSketcherInput:null,sketcherOutOfDate:false,upstreamScopeWitness:null,sourceImportSnapshot:null,archivedSourceSketch:null,sourceCustodyWitness:null,sourceCriticalHolds:[],sourceArchiveRequired:false,sourceOrientationReceipt:null,supportReviewReceipt:null,
       params: nextParams,
       activeTool: 'select',
       selectedSegmentIds: new Set(),
@@ -823,8 +828,8 @@ export const useAnalysisStore = create((set, get) => ({
               supportType: node.supportType || nodeProps.supportType || (!sketchSettings.sourceFormat || ['anchor','guide','support','rest','spring'].includes(node.type) ? node.type || '' : ''),
               // Only the flags that were set; the support type's preset fills the rest (S4a).
               restraint: explicitFlags(node.restraint || nodeProps.restraint || {}),
-              spring_N_per_mm: node.spring_N_per_mm ?? nodeProps.spring_N_per_mm ?? null,
-              spring_preload_N: node.spring_preload_N ?? nodeProps.spring_preload_N ?? null,
+              spring_N_per_mm: node.spring_N_per_mm !== undefined ? node.spring_N_per_mm : nodeProps.spring_N_per_mm ?? null,
+              spring_preload_N: node.spring_preload_N !== undefined ? node.spring_preload_N : nodeProps.spring_preload_N ?? null,
               gap_mm: node.gap_mm ?? nodeProps.gap_mm ?? null,
               ...(node.bilateralVerticalAxis?{bilateralVerticalAxis:node.bilateralVerticalAxis}:{}),
               supportTag: textOrEmpty(node.supportTag || nodeProps.supportTag),
@@ -922,6 +927,7 @@ export const useAnalysisStore = create((set, get) => ({
                   data: segmentLocation,
               });
           }
+          const wallReview=reviewedWallEvidence(props),outletReview=reviewedReducerOutlet(seg,sketchNodes,sketchSegments)??(sketchSettings.sourceFormat==='uxml'?nativePtsReducerOutlet(seg,sketchSegments):null);
           const gcSeg = {
               id: segmentId,
               startNode: seg.startNode,
@@ -935,6 +941,8 @@ export const useAnalysisStore = create((set, get) => ({
               length_mm,
               od_in,
               wt_in,
+              ...(wallReview?.valid?{corrosionAllowance_in:wallReview.corrosion_mm/25.4,millTolerance_pct:wallReview.millTolerance_pct}:{}),
+              ...(outletReview?.valid?{reducerOutlet:{od_mm:outletReview.od_mm,wall_mm:outletReview.wall_mm}}:{}),
 
               // Slice D — 3D Simplified assignable property contract fields
               dn_mm,
@@ -1011,6 +1019,9 @@ export const useAnalysisStore = create((set, get) => ({
           currentParams.deltaT_F = Math.max(0, sketchSettings.designTemperature - (currentParams.installTemp_F ?? 70));
       }
 
+      const reviewedCase=calcCaseProfile(sketchSettings.sketchCaseProfile,currentParams);
+      if(reviewedCase)currentParams={...currentParams,...reviewedCase.params};
+
       // S5a: every route takes E and alpha from the curves of its pipe material. An import replaces typed values.
       if(segments[0]){
           const uxml=sketchSettings.sourceFormat==='uxml';
@@ -1018,8 +1029,8 @@ export const useAnalysisStore = create((set, get) => ({
           if(uxml)currentParams.Sa_psi=computeAllowableSa(currentParams.f,currentParams.Sc_psi,currentParams.Sh_psi);
       }
       set({
-          nodes, segments, fittingData:sketchSettings.sourceFormat==='uxml'?recomputeFittingMap(segments,fittingData,currentParams):fittingData, params: currentParams, importDiagnostics,
-          sourceImportSnapshot:null,archivedSourceSketch:null,savedSketcherInput:null,sketcherOutOfDate:false,upstreamScopeWitness:sketchSettings.scopeWitness??null,sourceOrientationReceipt:sketchSettings.sourceOrientationReceipt??null,supportReviewReceipt:sketchSettings.supportReviewReceipt??null,
+          nodes, segments, fittingData:sketchSettings.sourceFormat==='uxml'||reviewedCase?recomputeFittingMap(segments,fittingData,currentParams):fittingData, params: currentParams, ...(reviewedCase?{loadCases:reviewedCase.loadCases}:{}), importDiagnostics,
+          namedCaseInputProfile:null,sourceImportSnapshot:null,archivedSourceSketch:sketchSettings.archivedSourceSketch??null,sourceCustodyWitness:sketchSettings.sourceCustodyWitness??null,sourceCriticalHolds:sketchSettings.sourceCriticalHolds??[],sourceArchiveRequired:Boolean(sketchSettings.archivedSourceSketch?.document?.sourceModel),savedSketcherInput:null,sketcherOutOfDate:false,upstreamScopeWitness:sketchSettings.scopeWitness??null,sourceOrientationReceipt:sketchSettings.sourceOrientationReceipt??null,supportReviewReceipt:sketchSettings.supportReviewReceipt??null,
           sketcherInput: Number.isSafeInteger(sketchSettings.sourceModelRevision)
             ? { revision: sketchSettings.sourceModelRevision, scope: sketchSettings.analysisScope } : null,
           equipmentConfig: { connections: [] }, compatibility: null, activeTool: 'select', selectedNodeId: null, selectedSegmentIds: new Set(), snapNodeId: null, cameraViewMode: 'auto',

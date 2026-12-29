@@ -1,7 +1,11 @@
-import React, { useEffect, useMemo } from 'react';
+import {legacyFittingEntries} from './viewport/renderIndex.js';
+import {canvasSelectionFromHits,traceCanvasPick,nodePressOwner} from './viewport/endpointPick.js';
+import React, { useEffect, useMemo, useRef } from 'react';
 import * as THREE from 'three';
 import { useSketchStore } from './SketcherStore';
 import SketcherAnnotations from './SketcherAnnotations';
+import {useAnalysisStore} from '../3d-analysis/AnalysisStore.js';
+import {projectCaseResults} from './adapters/sketchCaseResults.js';
 import { BatchedSketchGeometry } from './viewport/BatchedSketchGeometry';
 import { useWorkingPlaneExtent } from './viewport/useWorkingPlaneExtent';
 import {scopedGraph} from './modelBranchIndex.js';
@@ -37,7 +41,21 @@ export const InteractivePlane = ({ isAltHeld }) => {
     };
     const handleClick = (e) => {
         e.stopPropagation();
-        useSketchStore.getState().handleInteractionClick(e.point, snapNodeId, e.shiftKey, isAltHeld);
+        const s=useSketchStore.getState();traceCanvasPick('plane-click',e,s);
+        if(s.activeTool==='select'){
+            if(nodePressOwner.consume(e,s))return;
+            const selection=canvasSelectionFromHits(e.intersections,e.object);
+            if(selection?.kind==='node'&&s.nodes[selection.id]){
+                s.setSelectedItems({nodes:[],segments:[]});s.setSelectedNodeId(selection.id);return;
+            }
+            if(selection?.kind==='segment'&&connectionIndex(s.segments).byId.has(selection.id)){
+                s.setSelectedItems({nodes:[],segments:[]});s.setSelectedSegmentId(selection.id,selection.point);return;
+            }
+            // Let an actual click on the blank plane clear selection; never recover
+            // using a stale hovered node from a different position.
+            s.setSelectedNodeId(null);return;
+        }
+        s.handleInteractionClick(e.point,snapNodeId,e.shiftKey,isAltHeld);
     };
 
     // Right click or Escape to cancel drawing
@@ -56,6 +74,8 @@ export const InteractivePlane = ({ isAltHeld }) => {
             position={position}
             rotation={rotation} 
             visible={false} 
+            onPointerDown={()=>nodePressOwner.clear()}
+            onPointerCancel={()=>nodePressOwner.clear()}
             onPointerMove={handlePointerMove}
             onClick={handleClick}
 
@@ -158,26 +178,46 @@ const TeeFitting = ({ nodePos, dirs, pipeR, isSelected }) => {
 };
 
 // ── GraphRenderer ──────────────────────────────────────────────────────
-export const GraphRenderer = React.memo(function GraphRenderer({ is3D, editable = true, onContext, selectedOnlyLabels = false,labelBudget=0,branchId=null,chunkSize=0 }) {
+export const GraphRenderer = React.memo(function GraphRenderer({ is3D, editable = true, onContext, selectedOnlyLabels = false,resultOverlay=false,resultView,labelBudget=0,branchId=null,chunkSize=0 }) {
     const allNodes = useSketchStore(s => s.nodes);
     const allSegments = useSketchStore(s => s.segments);
     const source=useSketchStore(s=>s.sourceModel);
     const {nodes,segments}=useMemo(()=>scopedGraph(allNodes,allSegments,source,branchId),[allNodes,allSegments,source,branchId]);
+    const stressCalc=useAnalysisStore(s=>resultOverlay&&resultView?.mode==='stress'?s:null);
+    const revision=useSketchStore(s=>s.modelRevision);
+    const stressColors=useMemo(()=>{
+      if(!stressCalc)return null;
+      const result=projectCaseResults(useSketchStore.getState(),stressCalc,resultView);
+      if(result.status!=='CURRENT_CASE_RESULTS')return null;
+      return new Map(result.rows.map(r=>[r.id,r.color]));
+    },[stressCalc,revision,resultView]);
+    // Keep one full-model GPU scene mounted while a branch is isolated.
+    // Freeze hidden props (including view style) until the full graph is
+    // revealed; current isolated geometry remains a separate, live projection.
+    // Hidden meshes are noninteractive, not merely transparent.
+    const isolated=!!branchId&&(nodes!==allNodes||segments!==allSegments);
+    const full=useRef(null);
+    if(!isolated)full.current={nodes:allNodes,segments:allSegments,is3D,chunkSize,stressColors};
+    const cached=full.current;
     return (
         <group>
-            <BatchedSketchGeometry nodes={nodes} segments={segments} is3D={is3D} editable={editable} onContext={onContext} chunkSize={chunkSize}/>
-
-            <LegacyNodeFittings nodes={nodes} allNodes={allNodes} allSegments={allSegments} is3D={is3D}/>
-            <SketcherAnnotations is3D={is3D} selectedOnly={selectedOnlyLabels} labelBudget={labelBudget} visibleGraph={{nodes,segments}} />
-
-            {/* Phantom Drawing Segment */}
+            {cached&&<group key="full-model" visible={!isolated} userData={{sketchFullLayer:true}}>
+                <BatchedSketchGeometry {...cached} editable={!isolated&&editable} onContext={onContext}/>
+                <LegacyNodeFittings nodes={cached.nodes} allNodes={cached.nodes} allSegments={cached.segments} is3D={cached.is3D}/>
+            </group>}
+            {isolated&&<group key="isolated-model" userData={{sketchIsolatedLayer:true}}>
+                <BatchedSketchGeometry nodes={nodes} segments={segments} is3D={is3D} editable={editable} onContext={onContext} chunkSize={chunkSize} stressColors={stressColors}/>
+                <LegacyNodeFittings nodes={nodes} allNodes={allNodes} allSegments={allSegments} is3D={is3D}/>
+            </group>}
+            <SketcherAnnotations is3D={is3D} selectedOnly={selectedOnlyLabels} resultOverlay={resultOverlay} resultView={resultView} labelBudget={labelBudget} visibleGraph={{nodes,segments}} />
             {editable&&<DraftingPhantom visibleNodes={nodes}/>}
         </group>
     );
 });
 
 const LegacyNodeFittings=React.memo(function LegacyNodeFittings({nodes,allNodes,allSegments,is3D}){
- const fittingNodes=useMemo(()=>Object.entries(nodes).filter(([,n])=>(n.type==='elbow'||n.type==='tee')&&!n.meta?.catalogueTeeGroup),[nodes]);
+ const previous=useRef(null);
+ const fittingNodes=useMemo(()=>{const next=legacyFittingEntries(nodes,previous.current);previous.current=next;return next.entries;},[nodes]);
  const gridSize=useSketchStore(s=>s.gridSize),verticalAxis=useAppStore(s=>s.projectFrame.upAxis);
  const selectedNodeId=useSketchStore(s=>{const id=s.selectedNodeId,n=nodes[id];return n&&(n.type==='elbow'||n.type==='tee')?id:null;});
  if(!fittingNodes.length)return null;

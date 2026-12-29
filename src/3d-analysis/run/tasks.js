@@ -5,6 +5,42 @@
  * Input and result must be plain data: they cross into the worker by structured clone.
  */
 export const TASKS = Object.freeze({
+  'pts-compound-contact-reference':async()=>{const {runCompoundContactReference}=await import('../../core/ptsIso3d/ptsCompoundContactReference.js');return runCompoundContactReference;},
+  'pts-reviewed-source-bend-cases':async()=>{const {runReviewedSourceBendCases}=await import('./ptsReviewedSourceBend.js');return runReviewedSourceBendCases;},
+  'native-pts-local-solid-screen':async()=>{const {runReviewedNativeLocalSolidWorker}=await import('./ptsNativeLocalSolidReview.js');return runReviewedNativeLocalSolidWorker;},
+  'native-pts-project-cases':async()=>{const {runNativeGuideWorker}=await import('./ptsNativeGuideCases.js');return runNativeGuideWorker;},
+  'pts-reviewed-source-friction-history':async()=>{const {runReviewedSourceFrictionWorker}=await import('./ptsReviewedSourceFriction.js');return runReviewedSourceFrictionWorker;},
+  'pts-industrial-rack-reference':async()=>{const {runIndustrialRackReferenceWorker}=await import('./ptsIndustrialRackReference.js');return runIndustrialRackReferenceWorker;},
+  'native-pts-rigid-local-solid-screen':async()=>{const {runReviewedRigidLocalSolidWorker}=await import('./ptsNativeRigidLocalSolid.js');return runReviewedRigidLocalSolidWorker;},
+  'native-explicit-rigid-named-cases':async()=>{const {runNativeRigidNamedCaseWorker}=await import('./ptsNativeRigidNamedCases.js');return runNativeRigidNamedCaseWorker;},
+  'native-explicit-rigid-mass':async()=>{const {runNativeRigidMassWorker}=await import('./ptsNativeRigidMass.js');return runNativeRigidMassWorker;},
+  'native-source-guide-cases':async()=>{const {runNativeGuideWorker}=await import('./ptsNativeGuideCases.js');return runNativeGuideWorker;},
+  // Explicit isolated migration diagnostic; never selected by native method defaults.
+  'pts-iso-physical-component-diagnostic': async () => {
+    const {runPtsPhysicalComponents}=await import('../../core/ptsIso3d/ptsPhysicalComponents.js');
+    return runPtsPhysicalComponents;
+  },
+  'pts-iso-native-physical-arc-diagnostic': async () => {
+    const {runPtsPhysicalArc}=await import('../../core/ptsIso3d/ptsIsoPhysicalArc.js');
+    return runPtsPhysicalArc;
+  },
+  'pts-iso-case-coverage-diagnostic': async () => {
+    const {runPtsIsoLoadCaseDiagnostic}=await import('../../core/ptsIso3d/ptsIsoLoadCaseDiagnostic.js');
+    return runPtsIsoLoadCaseDiagnostic;
+  },
+  'pts-iso-dynamic-diagnostic': async () => {
+    const {runPtsIsoDynamicDiagnostic}=await import('../../core/ptsIso3d/ptsIsoDynamicDiagnostic.js');
+    return runPtsIsoDynamicDiagnostic;
+  },
+  'pts-iso-solver-diagnostic': async () => {
+    const {runPtsIsoDiagnostic}=await import('../../core/ptsIso3d/ptsIso3dApi.js');
+    return runPtsIsoDiagnostic;
+  },
+  'sa-authored-cyclic-reference':async()=>{const {runAuthoredCyclicReference}=await import('../rust/cyclicReference.js');return runAuthoredCyclicReference;},
+  'rust-v13-cold-reference': async () => {
+    const {runColdReference}=await import('../rust/runColdReference.js');
+    return runColdReference;
+  },
   'pcd-caepipe-problem-2-benchmark': async () => {
     const [{ runCaepipeProblem2Benchmark }, { PCD_UPSTREAM }] = await Promise.all([
       import('../benchmarks/caepipeProblem2Benchmark.js'), import('../../core/pcd/pcdApi.js'),
@@ -61,7 +97,7 @@ export const TASKS = Object.freeze({
       const rawLoads = withWeightDefaults((m, verticalAxis) => {
         weightedModel = m;
         return solveLoadCaseSupportLoads(m, { verticalAxis, cases });
-      }, model, options);
+      }, model, {...options,respectPtsSourceBodies:cases.useMemberProcess===true});
       const { equipmentLoads, ...loadCases } = rawLoads.loadCases;
       const loads = equipmentLoads ? { ...rawLoads, loadCases, equipmentLoads } : rawLoads;
       if (!options.flange) return loads;
@@ -79,14 +115,14 @@ export const TASKS = Object.freeze({
     const [{ withWeightDefaults }, { solveLoadCaseSupportLoads }] = await Promise.all([
       import('../solvers/supportLoadMethods.js'), import('../solvers/loadCaseSupportLoads.js'),
     ]);
-    return ({ model, options }) => withWeightDefaults((m, verticalAxis) => solveLoadCaseSupportLoads(m, { verticalAxis, cases: options.cases, solver: 'FLEXIBILITY' }), model, options);
+    return ({ model, options }) => withWeightDefaults((m, verticalAxis) => solveLoadCaseSupportLoads(m, { verticalAxis, cases: options.cases, solver: 'FLEXIBILITY' }), model, {...options,respectPtsSourceBodies:options.cases?.useMemberProcess===true});
   },
   // Nozzle loads from Flexibility (PCD) OPE, step S7 (no consistency run: loads only).
   'pcd-flex-nozzle-loads': async () => {
     const [{ applyWeightDefaults }, { solvePcdFlexibility }] = await Promise.all([
       import('../solvers/weightDefaults.js'), import('../solvers/pcdFlexibility.js'),
     ]);
-    return ({ model, options: { weightDefaults, ...options } }) => solvePcdFlexibility(weightDefaults?.enabled ? applyWeightDefaults(model, weightDefaults).model : model, { ...options, occasional: null, compare: false });
+    return ({ model, options: { weightDefaults, ...options } }) => solvePcdFlexibility(weightDefaults?.enabled ? applyWeightDefaults(model, {...weightDefaults,respectPtsSourceBodies:options.useMemberProcess===true}).model : model, { ...options, occasional: null, compare: false });
   },
   // Flange check, step S8a: forces from the chosen PCD solver, G and rating from PCD's rows.
   'pcd-flange-check': async () => {
@@ -107,7 +143,7 @@ export const TASKS = Object.freeze({
     const [{ applyWeightDefaults }, { solvePcdLoadCases }] = await Promise.all([
       import('../solvers/weightDefaults.js'), import('../solvers/pcdLoadCases.js'),
     ]);
-    return ({ model, options: { weightDefaults, ...options } }) => solvePcdLoadCases(weightDefaults?.enabled ? applyWeightDefaults(model, weightDefaults).model : model, { ...options, occasional: null });
+    return ({ model, options: { weightDefaults, ...options } }) => solvePcdLoadCases(weightDefaults?.enabled ? applyWeightDefaults(model, {...weightDefaults,respectPtsSourceBodies:options.useMemberProcess===true}).model : model, { ...options, occasional: null });
   },
   // Nozzle loads from the PCD frame (weight + heat), step S3b; same weight defaults as support loads.
   'pcd-nozzle-frame-loads': async () => {

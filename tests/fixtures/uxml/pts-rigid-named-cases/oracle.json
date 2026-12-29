@@ -1,0 +1,1051 @@
+{
+  "sourcePin": "622edddc88d560f0228f4f19c3757c55ec352f67",
+  "request": {
+    "geometry": {
+      "unit": "mm",
+      "nodes": [
+        {
+          "id": "A",
+          "x": 0,
+          "y": 0,
+          "z": 0,
+          "restraint": "ANCHOR"
+        },
+        {
+          "id": "B",
+          "x": 1000,
+          "y": 0,
+          "z": 0,
+          "restraint": "FREE"
+        },
+        {
+          "id": "C",
+          "x": 1400,
+          "y": 0,
+          "z": 0,
+          "restraint": "FREE"
+        },
+        {
+          "id": "D",
+          "x": 2600,
+          "y": 0,
+          "z": 0,
+          "restraint": "FREE"
+        }
+      ],
+      "segments": [
+        {
+          "id": "P1",
+          "type": "PIPE",
+          "startNodeId": "A",
+          "endNodeId": "B",
+          "diameter": 168.3,
+          "thickness": 7.11,
+          "material": "Carbon Steel",
+          "meta": {
+            "tInstall": 70,
+            "tOperate": 280,
+            "fluidDensityKgM3": 800,
+            "insulationMm": 20,
+            "insulationDensityKgM3": 100,
+            "pressure": {
+              "internalMPa": 1.5,
+              "externalMPa": 0,
+              "axialBasis": "CLOSED_END_EXTENSION"
+            },
+            "densityKgM3": 7850
+          }
+        },
+        {
+          "id": "V",
+          "type": "VALVE",
+          "startNodeId": "B",
+          "endNodeId": "C",
+          "diameter": 168.3,
+          "thickness": 7.11,
+          "material": "Carbon Steel",
+          "meta": {
+            "tInstall": 70,
+            "tOperate": 280,
+            "fluidDensityKgM3": 800,
+            "insulationMm": 20,
+            "insulationDensityKgM3": 100,
+            "pressure": {
+              "internalMPa": 1.5,
+              "externalMPa": 0,
+              "axialBasis": "CLOSED_END_EXTENSION"
+            },
+            "rigid": true,
+            "massKg": 45,
+            "fluidVolumeMm3": 4000000,
+            "insulationOdMm": 320,
+            "massCenterFraction": 0.35,
+            "massCenterOffsetMm": [
+              0,
+              35,
+              10
+            ]
+          }
+        },
+        {
+          "id": "P2",
+          "type": "PIPE",
+          "startNodeId": "C",
+          "endNodeId": "D",
+          "diameter": 168.3,
+          "thickness": 7.11,
+          "material": "Carbon Steel",
+          "meta": {
+            "tInstall": 70,
+            "tOperate": 280,
+            "fluidDensityKgM3": 800,
+            "insulationMm": 20,
+            "insulationDensityKgM3": 100,
+            "pressure": {
+              "internalMPa": 1.5,
+              "externalMPa": 0,
+              "axialBasis": "CLOSED_END_EXTENSION"
+            },
+            "densityKgM3": 7850
+          }
+        }
+      ]
+    },
+    "cases": [
+      {
+        "id": "SUS",
+        "category": "SUSTAINED",
+        "settings": {
+          "caseThermalFactor": 0
+        }
+      },
+      {
+        "id": "OPE1",
+        "category": "OPERATING"
+      },
+      {
+        "id": "OPE2",
+        "category": "OPERATING",
+        "settings": {
+          "memberCaseOverrides": {
+            "P1": {
+              "tOperate": 330,
+              "fluidDensityKgM3": 900,
+              "insulationMm": 32,
+              "insulationDensityKgM3": 125,
+              "pressure": {
+                "internalMPa": 2.3,
+                "externalMPa": 0,
+                "axialBasis": "CLOSED_END_EXTENSION"
+              }
+            },
+            "V": {
+              "tOperate": 330,
+              "fluidDensityKgM3": 950,
+              "insulationMm": 40,
+              "insulationDensityKgM3": 140,
+              "pressure": {
+                "internalMPa": 2.4,
+                "externalMPa": 0,
+                "axialBasis": "CLOSED_END_EXTENSION"
+              }
+            },
+            "P2": {
+              "tOperate": 330,
+              "fluidDensityKgM3": 900,
+              "insulationMm": 32,
+              "insulationDensityKgM3": 125,
+              "pressure": {
+                "internalMPa": 2.3,
+                "externalMPa": 0,
+                "axialBasis": "CLOSED_END_EXTENSION"
+              }
+            }
+          },
+          "nodeOverrides": {
+            "D": {
+              "loads": {
+                "y": 250,
+                "z": 500,
+                "mx": 10000
+              }
+            }
+          }
+        }
+      },
+      {
+        "id": "SUS2",
+        "category": "SUSTAINED",
+        "settings": {
+          "memberCaseOverrides": {
+            "P1": {
+              "tOperate": 330,
+              "fluidDensityKgM3": 900,
+              "insulationMm": 32,
+              "insulationDensityKgM3": 125,
+              "pressure": {
+                "internalMPa": 2.3,
+                "externalMPa": 0,
+                "axialBasis": "CLOSED_END_EXTENSION"
+              }
+            },
+            "V": {
+              "tOperate": 330,
+              "fluidDensityKgM3": 950,
+              "insulationMm": 40,
+              "insulationDensityKgM3": 140,
+              "pressure": {
+                "internalMPa": 2.4,
+                "externalMPa": 0,
+                "axialBasis": "CLOSED_END_EXTENSION"
+              }
+            },
+            "P2": {
+              "tOperate": 330,
+              "fluidDensityKgM3": 900,
+              "insulationMm": 32,
+              "insulationDensityKgM3": 125,
+              "pressure": {
+                "internalMPa": 2.3,
+                "externalMPa": 0,
+                "axialBasis": "CLOSED_END_EXTENSION"
+              }
+            }
+          },
+          "nodeOverrides": {
+            "D": {
+              "loads": {
+                "y": 250,
+                "z": 500,
+                "mx": 10000
+              }
+            }
+          },
+          "caseThermalFactor": 0
+        }
+      },
+      {
+        "id": "HYD",
+        "category": "SUSTAINED",
+        "settings": {
+          "caseThermalFactor": 0,
+          "fluidDensityOverrideKgM3": 1000,
+          "memberCaseOverrides": {
+            "P1": {
+              "pressure": {
+                "internalMPa": 3,
+                "externalMPa": 0,
+                "axialBasis": "CLOSED_END_EXTENSION"
+              }
+            },
+            "V": {
+              "pressure": {
+                "internalMPa": 3,
+                "externalMPa": 0,
+                "axialBasis": "CLOSED_END_EXTENSION"
+              }
+            },
+            "P2": {
+              "pressure": {
+                "internalMPa": 3,
+                "externalMPa": 0,
+                "axialBasis": "CLOSED_END_EXTENSION"
+              }
+            }
+          }
+        }
+      }
+    ],
+    "ranges": [
+      {
+        "id": "EXP",
+        "from": "SUS",
+        "to": "OPE1",
+        "category": "DISPLACEMENT_RANGE"
+      },
+      {
+        "id": "EXP2",
+        "from": "SUS2",
+        "to": "OPE2",
+        "category": "DISPLACEMENT_RANGE"
+      },
+      {
+        "id": "EXP12",
+        "from": "OPE1",
+        "to": "OPE2",
+        "category": "DISPLACEMENT_RANGE"
+      }
+    ],
+    "baseSettings": {
+      "caseResultSharing": false,
+      "elasticResidualTolerance": 0.000001
+    }
+  },
+  "expected": {
+    "SUS": {
+      "frameStatus": "CALCULATED",
+      "caseStatus": "PARTIAL",
+      "knownMassKg": 146.6539831128747,
+      "body": {
+        "dryKg": 45,
+        "fluidKg": 3.2,
+        "insulationKg": 0.8545132017764238,
+        "totalKg": 49.05451320177642,
+        "centerMm": [
+          1140,
+          35,
+          10
+        ],
+        "forceAtRootN": [
+          3.637978807091713e-12,
+          0,
+          -1003.127991855838
+        ],
+        "momentAtRootNmm": [
+          -16837.115466157025,
+          589416.0118302621,
+          0
+        ]
+      },
+      "nodes": {
+        "A": {
+          "reaction": [
+            5.4569682106375694e-12,
+            0,
+            1438.1842834938714,
+            16837.115466157025,
+            -1810072.1495051193,
+            0
+          ],
+          "displacement": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        "B": {
+          "reaction": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "displacement": [
+            0.015868606088845636,
+            0,
+            -0.2979145291090457,
+            -0.000009540821847770587,
+            0.0005071508656525064,
+            0
+          ]
+        },
+        "C": {
+          "reaction": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "displacement": [
+            0.015868606088845636,
+            0,
+            -0.5007748753700483,
+            -0.000009540821847770587,
+            0.0005071508656525064,
+            0
+          ]
+        },
+        "D": {
+          "reaction": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "displacement": [
+            0.03491093339546041,
+            0,
+            -1.1585094987439637,
+            -0.000009540821847770587,
+            0.0005617659596424037,
+            0
+          ]
+        }
+      },
+      "members": {
+        "P1": [
+          5.4569682106375694e-12,
+          0,
+          1438.1842834938714,
+          16837.115466157025,
+          -1810072.1495051193,
+          0,
+          -5.4569682106375694e-12,
+          0,
+          -1003.1279918558387,
+          -16837.115466157025,
+          589416.0118302625,
+          0
+        ],
+        "P2": [
+          -3.637978807091713e-12,
+          0,
+          522.0675499656364,
+          0,
+          -313240.52997938,
+          0,
+          3.637978807091713e-12,
+          0,
+          2.8421709430404007e-12,
+          0,
+          1.4551915228366852e-10,
+          0
+        ]
+      },
+      "ownerMass": [
+        {
+          "id": "member:P1",
+          "knownDryKg": 28.26358355645107,
+          "fluidKg": 14.916688064342598,
+          "insulationKg": 1.183123793341916,
+          "knownMassKg": 44.36339541413558
+        },
+        {
+          "id": "member:V",
+          "knownDryKg": 45,
+          "fluidKg": 3.2,
+          "insulationKg": 0.8545132017764238,
+          "knownMassKg": 49.05451320177642
+        },
+        {
+          "id": "member:P2",
+          "knownDryKg": 33.916300267741285,
+          "fluidKg": 17.90002567721112,
+          "insulationKg": 1.4197485520102993,
+          "knownMassKg": 53.2360744969627
+        }
+      ]
+    },
+    "OPE1": {
+      "frameStatus": "CALCULATED",
+      "caseStatus": "PARTIAL",
+      "knownMassKg": 146.6539831128747,
+      "body": {
+        "dryKg": 45,
+        "fluidKg": 3.2,
+        "insulationKg": 0.8545132017764238,
+        "totalKg": 49.05451320177642,
+        "centerMm": [
+          1140,
+          35,
+          10
+        ],
+        "forceAtRootN": [
+          3.637978807091713e-12,
+          0,
+          -1003.127991855838
+        ],
+        "momentAtRootNmm": [
+          -16837.115466157025,
+          589416.0118302621,
+          0
+        ]
+      },
+      "nodes": {
+        "A": {
+          "reaction": [
+            5.4569682106375694e-12,
+            0,
+            1438.1842834938714,
+            16837.115466157025,
+            -1810072.1495051193,
+            0
+          ],
+          "displacement": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        "B": {
+          "reaction": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "displacement": [
+            1.3925352727555123,
+            0,
+            -0.2979145291090457,
+            -0.000009540821847770587,
+            0.0005071508656525064,
+            0
+          ]
+        },
+        "C": {
+          "reaction": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "displacement": [
+            1.3925352727555123,
+            0,
+            -0.5007748753700483,
+            -0.000009540821847770587,
+            0.0005071508656525064,
+            0
+          ]
+        },
+        "D": {
+          "reaction": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "displacement": [
+            3.063577600062127,
+            0,
+            -1.1585094987439637,
+            -0.000009540821847770587,
+            0.0005617659596424037,
+            0
+          ]
+        }
+      },
+      "members": {
+        "P1": [
+          5.4569682106375694e-12,
+          0,
+          1438.1842834938714,
+          16837.115466157025,
+          -1810072.1495051193,
+          0,
+          -5.4569682106375694e-12,
+          0,
+          -1003.1279918558387,
+          -16837.115466157025,
+          589416.0118302625,
+          0
+        ],
+        "P2": [
+          -3.637978807091713e-12,
+          0,
+          522.0675499656364,
+          0,
+          -313240.52997938,
+          0,
+          3.637978807091713e-12,
+          0,
+          2.8421709430404007e-12,
+          0,
+          1.4551915228366852e-10,
+          0
+        ]
+      },
+      "ownerMass": [
+        {
+          "id": "member:P1",
+          "knownDryKg": 28.26358355645107,
+          "fluidKg": 14.916688064342598,
+          "insulationKg": 1.183123793341916,
+          "knownMassKg": 44.36339541413558
+        },
+        {
+          "id": "member:V",
+          "knownDryKg": 45,
+          "fluidKg": 3.2,
+          "insulationKg": 0.8545132017764238,
+          "knownMassKg": 49.05451320177642
+        },
+        {
+          "id": "member:P2",
+          "knownDryKg": 33.916300267741285,
+          "fluidKg": 17.90002567721112,
+          "insulationKg": 1.4197485520102993,
+          "knownMassKg": 53.2360744969627
+        }
+      ]
+    },
+    "OPE2": {
+      "frameStatus": "CALCULATED",
+      "caseStatus": "PARTIAL",
+      "knownMassKg": 155.9695639742186,
+      "body": {
+        "dryKg": 45,
+        "fluidKg": 3.8000000000000003,
+        "insulationKg": 2.5333803158548096,
+        "totalKg": 51.333380315854804,
+        "centerMm": [
+          1140,
+          35,
+          10
+        ],
+        "forceAtRootN": [
+          0,
+          250.00000000000182,
+          -563.1160016053645
+        ],
+        "momentAtRootNmm": [
+          -7619.297292606712,
+          -169815.303298686,
+          400000.0000000007
+        ]
+      },
+      "nodes": {
+        "A": {
+          "reaction": [
+            -3.637978807091713e-12,
+            -250.00000000000182,
+            1029.5389245477713,
+            7619.297292606713,
+            -626512.1597778827,
+            -650000.0000000016
+          ],
+          "displacement": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        "B": {
+          "reaction": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "displacement": [
+            1.7612408096188574,
+            0.12473129710102884,
+            -0.07092098916777052,
+            -0.000004360497475047346,
+            0.00008341435634335762,
+            0.00023111975639308278
+          ]
+        },
+        "C": {
+          "reaction": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "displacement": [
+            1.7612408096188574,
+            0.21717919965826193,
+            -0.10428673170511357,
+            -0.000004360497475047346,
+            0.00008341435634335762,
+            0.00023111975639308278
+          ]
+        },
+        "D": {
+          "reaction": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "displacement": [
+            3.874729781161486,
+            0.5579157547977781,
+            -0.13082044335875523,
+            0.0000025070610006328163,
+            -0.000015932007907022038,
+            0.00031036081572785373
+          ]
+        }
+      },
+      "members": {
+        "P1": [
+          -3.637978807091713e-12,
+          -250.00000000000182,
+          1029.5389245477713,
+          7619.297292606713,
+          -626512.1597778827,
+          -650000.0000000016,
+          3.637978807091713e-12,
+          250.00000000000182,
+          -563.1160016053653,
+          -7619.297292606713,
+          -169815.30329868555,
+          400000
+        ],
+        "P2": [
+          1.8189894035458565e-12,
+          -250.00000000000136,
+          59.707507530887085,
+          -10000,
+          264175.49548146775,
+          -300000,
+          -1.8189894035458565e-12,
+          250.00000000000136,
+          500.00000000000017,
+          10000,
+          2.6921043172478676e-10,
+          -4.656612873077393e-10
+        ]
+      },
+      "ownerMass": [
+        {
+          "id": "member:P1",
+          "knownDryKg": 28.26358355645107,
+          "fluidKg": 16.781274072385422,
+          "insulationKg": 2.517044034056142,
+          "knownMassKg": 47.56190166289264
+        },
+        {
+          "id": "member:V",
+          "knownDryKg": 45,
+          "fluidKg": 3.8000000000000003,
+          "insulationKg": 2.5333803158548096,
+          "knownMassKg": 51.333380315854804
+        },
+        {
+          "id": "member:P2",
+          "knownDryKg": 33.916300267741285,
+          "fluidKg": 20.13752888686251,
+          "insulationKg": 3.0204528408673705,
+          "knownMassKg": 57.07428199547116
+        }
+      ]
+    },
+    "SUS2": {
+      "frameStatus": "CALCULATED",
+      "caseStatus": "PARTIAL",
+      "knownMassKg": 155.9695639742186,
+      "body": {
+        "dryKg": 45,
+        "fluidKg": 3.8000000000000003,
+        "insulationKg": 2.5333803158548096,
+        "totalKg": 51.333380315854804,
+        "centerMm": [
+          1140,
+          35,
+          10
+        ],
+        "forceAtRootN": [
+          0,
+          250.00000000000182,
+          -563.1160016053645
+        ],
+        "momentAtRootNmm": [
+          -7619.297292606712,
+          -169815.303298686,
+          400000.0000000007
+        ]
+      },
+      "nodes": {
+        "A": {
+          "reaction": [
+            -3.637978807091713e-12,
+            -250.00000000000182,
+            1029.5389245477713,
+            7619.297292606713,
+            -626512.1597778827,
+            -650000.0000000016
+          ],
+          "displacement": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        "B": {
+          "reaction": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "displacement": [
+            0.024574142952190552,
+            0.12473129710102884,
+            -0.07092098916777052,
+            -0.000004360497475047346,
+            0.00008341435634335762,
+            0.00023111975639308278
+          ]
+        },
+        "C": {
+          "reaction": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "displacement": [
+            0.024574142952190552,
+            0.21717919965826193,
+            -0.10428673170511357,
+            -0.000004360497475047346,
+            0.00008341435634335762,
+            0.00023111975639308278
+          ]
+        },
+        "D": {
+          "reaction": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "displacement": [
+            0.05406311449481921,
+            0.5579157547977781,
+            -0.13082044335875523,
+            0.0000025070610006328163,
+            -0.000015932007907022038,
+            0.00031036081572785373
+          ]
+        }
+      },
+      "members": {
+        "P1": [
+          -3.637978807091713e-12,
+          -250.00000000000182,
+          1029.5389245477713,
+          7619.297292606713,
+          -626512.1597778827,
+          -650000.0000000016,
+          3.637978807091713e-12,
+          250.00000000000182,
+          -563.1160016053653,
+          -7619.297292606713,
+          -169815.30329868555,
+          400000
+        ],
+        "P2": [
+          1.8189894035458565e-12,
+          -250.00000000000136,
+          59.707507530887085,
+          -10000,
+          264175.49548146775,
+          -300000,
+          -1.8189894035458565e-12,
+          250.00000000000136,
+          500.00000000000017,
+          10000,
+          2.6921043172478676e-10,
+          -4.656612873077393e-10
+        ]
+      },
+      "ownerMass": [
+        {
+          "id": "member:P1",
+          "knownDryKg": 28.26358355645107,
+          "fluidKg": 16.781274072385422,
+          "insulationKg": 2.517044034056142,
+          "knownMassKg": 47.56190166289264
+        },
+        {
+          "id": "member:V",
+          "knownDryKg": 45,
+          "fluidKg": 3.8000000000000003,
+          "insulationKg": 2.5333803158548096,
+          "knownMassKg": 51.333380315854804
+        },
+        {
+          "id": "member:P2",
+          "knownDryKg": 33.916300267741285,
+          "fluidKg": 20.13752888686251,
+          "insulationKg": 3.0204528408673705,
+          "knownMassKg": 57.07428199547116
+        }
+      ]
+    },
+    "HYD": {
+      "frameStatus": "CALCULATED",
+      "caseStatus": "PARTIAL",
+      "knownMassKg": 155.65816154826314,
+      "body": {
+        "dryKg": 45,
+        "fluidKg": 4,
+        "insulationKg": 0.8545132017764238,
+        "totalKg": 49.85451320177642,
+        "centerMm": [
+          1140,
+          35,
+          10
+        ],
+        "forceAtRootN": [
+          7.275957614183426e-12,
+          0,
+          -1054.8581335576941
+        ],
+        "momentAtRootNmm": [
+          -17111.701666157023,
+          634399.1783321196,
+          0
+        ]
+      },
+      "nodes": {
+        "A": {
+          "reaction": [
+            1.0913936421275139e-11,
+            0,
+            1526.4851099472712,
+            17111.70166615703,
+            -1925070.8000846023,
+            0
+          ],
+          "displacement": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        },
+        "B": {
+          "reaction": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "displacement": [
+            0.03173721217769127,
+            0,
+            -0.31722710582843394,
+            -0.000009696417265603419,
+            0.0005406895361842823,
+            0
+          ]
+        },
+        "C": {
+          "reaction": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "displacement": [
+            0.03173721217769127,
+            0,
+            -0.5335029203021469,
+            -0.000009696417265603419,
+            0.0005406895361842823,
+            0
+          ]
+        },
+        "D": {
+          "reaction": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          "displacement": [
+            0.06982186679092083,
+            0,
+            -1.2356157820125742,
+            -0.000009696417265603417,
+            0.0005998955565057138,
+            0
+          ]
+        }
+      },
+      "members": {
+        "P1": [
+          1.0913936421275139e-11,
+          0,
+          1526.4851099472712,
+          17111.70166615703,
+          -1925070.8000846023,
+          0,
+          -1.0913936421275139e-11,
+          0,
+          -1054.8581335576923,
+          -17111.70166615703,
+          634399.1783321186,
+          0
+        ],
+        "P2": [
+          -7.275957614183426e-12,
+          0,
+          565.9523716674935,
+          -1.8189894035458565e-12,
+          -339571.42300049326,
+          0,
+          7.275957614183426e-12,
+          0,
+          1.3642420526593924e-12,
+          1.8189894035458565e-12,
+          1.8189894035458565e-10,
+          0
+        ]
+      },
+      "ownerMass": [
+        {
+          "id": "member:P1",
+          "knownDryKg": 28.26358355645107,
+          "fluidKg": 18.645860080428246,
+          "insulationKg": 1.183123793341916,
+          "knownMassKg": 48.09256743022123
+        },
+        {
+          "id": "member:V",
+          "knownDryKg": 45,
+          "fluidKg": 4,
+          "insulationKg": 0.8545132017764238,
+          "knownMassKg": 49.85451320177642
+        },
+        {
+          "id": "member:P2",
+          "knownDryKg": 33.916300267741285,
+          "fluidKg": 22.3750320965139,
+          "insulationKg": 1.4197485520102993,
+          "knownMassKg": 57.71108091626548
+        }
+      ]
+    }
+  }
+}

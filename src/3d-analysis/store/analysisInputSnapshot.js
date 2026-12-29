@@ -3,10 +3,13 @@ const fields=Object.freeze([
   'nodes','segments','fittingData','params','importDiagnostics','includeSIF','expansionRule',
   'calcMethod','forceConvention','ignoreShortDrops','frictionFactor','verticalAxis',
   'supportLoadMethod','nozzleLoadBasis','weightDefaults','loadCases','codeBasis','flangeCheck',
-  'sketcherInput','sourceOrientationReceipt','supportReviewReceipt','temperatureBasis',
+  'sketcherInput','sourceOrientationReceipt','supportReviewReceipt','temperatureBasis','archivedSourceSketch','sourceCustodyWitness','sourceCriticalHolds','sourceArchiveRequired',
 ]);
 const select=(state,settings)=>({
   ...Object.fromEntries(fields.map(k=>[k,state[k]])),
+  // Source-independent authored archives are not solver authority and can be
+  // very large. Bind retained source-bearing archives only.
+  archivedSourceSketch:state.archivedSourceSketch?.document?.sourceModel?state.archivedSourceSketch:null,
   sketcherInput:state.sketcherInput??state.savedSketcherInput??null,
   settings,
 });
@@ -22,6 +25,8 @@ function fingerprint(text){
   return '3DC-'+[a,b].map(n=>(n>>>0).toString(16).padStart(8,'0')).join('');
 }
 
+export const analysisFieldWitness=state=>Object.fromEntries([...fields,'savedSketcherInput'].map(k=>[k,state[k]]));
+
 export function changedAnalysisFields(a,b){
   return a.savedSketcherInput!==b.savedSketcherInput||fields.some(k=>a[k]!==b[k]);
 }
@@ -32,7 +37,7 @@ export function captureAnalysisInput(state,settings,revision){
   const receipt={
     schema:'3d-calc-input-receipt/v1',fingerprint:fingerprint(text),revision,
     sketchRevision:input.sketcherInput?.revision??null,
-    scope:input.sketcherInput?.scope??'3D_CALC_MODEL',
+    scope:input.sketcherInput?.scope??input.sourceCustodyWitness?.scope??'3D_CALC_MODEL',
     nodes:Object.keys(input.nodes??{}).length,pieces:input.segments?.length??0,
     verticalAxis:input.verticalAxis,method:input.calcMethod,supportMethod:input.supportLoadMethod,
     reviewedSupports:input.supportReviewReceipt?.mappedStations??0,

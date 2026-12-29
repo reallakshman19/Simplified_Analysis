@@ -1,3 +1,4 @@
+import {rigidMovementStations} from './pcdRigidMovementStations.js';
 /**
  * Load cases (PCD) with contact and friction: step S6a of docs/PLAN_3D_ONE_TAB_2026-12-10.md.
  * It runs in the 3D Calc worker (run/tasks.js), so the PCD copy never loads on the main thread.
@@ -19,10 +20,11 @@
  */
 import { runPcdSolver } from '../../core/pcd/pcdApi.js';
 import {normalizeCaseFriction,normalizeTangentialStiffness} from '../model/loadCases.js';
-import { frameInput } from './frameSupportLoads.js';
+import { frameInput, invalidSpringMessage, invalidSpringSupports } from './frameSupportLoads.js';
 import { loadOnAnchor } from './nozzleFrameLoads.js';
 import { hotReaction, meanAlpha_in_in_F } from '../model/materialBasis.js';
 import { codeSetup, codeResults } from './pcdCodeStress.js';
+import {arcMovementStations} from './pcdArcMovementStations.js';
 import {pcdStationAudit} from './pcdStationAudit.js';
 import {applySourceMechanics} from './pcdSourceMechanics.js';
 import {bindSourceStiffness,sourceStiffnessCases} from './pcdSourceStiffness.js';
@@ -30,6 +32,15 @@ import { elbowArcs } from './pcdArcs.js';
 import {bindDirectedReducer} from './pcdDirectedReducer.js';
 import { caseRows, displacements, flangeMemberGroups, memberSections } from './pcdLoadCaseRows.js';
 import { solveEquipmentFromCases } from './equipmentFromCases.js';
+import {bindPtsRigidBodies} from './pcdPtsRigid.js';
+import {sourcePtsRigidIssue} from '../../core/geometry/adapters/uxmlPtsRigid.js';
+import {orientRigidMembers} from '../model/rigidMembers.js';
+import {bindPtsReducerBodies} from './pcdPtsReducer.js';
+import {sourcePtsReducerIssue} from '../../core/geometry/adapters/uxmlPtsReducer.js';
+import {bindPtsTeeBodies} from './pcdPtsTee.js';
+import {sourcePtsTeeProcessIssue} from '../../core/geometry/adapters/uxmlPtsTee.js';
+import {sourceProcessPressureIssue,sourcePtsElbowIssue} from '../../core/geometry/adapters/uxmlProcess.js';
+import {ptsSourceGradeCurves,ptsStraightSourceRoute,PTS_GRADE_CURVE_SOURCE} from './ptsSourceProcessBasis.js';
 import { DOF_KEYS } from '../model/supportPresets.js';
 
 export const LOAD_CASES_METHOD_ID = 'SL-F-PCD-PIPING-LOAD-CASES';
@@ -68,9 +79,10 @@ function caseMemberInputs(geometry, params, axialBasis) {
 }
 
 /** Frame input with rests as contacts, and the PCD case list. Plain data. */
-export function loadCaseInput(model = {}, { verticalAxis = 'Z', params = {}, movements_in = {}, occasional = null, pressure_MPa = 0, pressureAxialBasis = 'CLOSED_END_EXTENSION', poisson, code = null, elbows = 'ARCS', includeFriction = true, useMemberProcess = false, componentStiffnessChoices = {}, sourceMechanics = null, sourceMemberElastic = null, preserveVerifiedSubMillimetreSpans = false, twoWayRests = false, frictionMultipliers = null, tangentialStiffnessNPerMm = null, solverId = 'piping-load-cases' } = {}) {
+export function loadCaseInput(model = {}, { verticalAxis = 'Z', params = {}, movements_in = {}, occasional = null, pressure_MPa = 0, pressureAxialBasis = 'CLOSED_END_EXTENSION', poisson, code = null, elbows = 'ARCS', includeFriction = true, useMemberProcess = false, usePtsSourceGradeCurves = false, componentStiffnessChoices = {}, sourceMechanics = null, sourceMemberElastic = null, preserveVerifiedSubMillimetreSpans = false, twoWayRests = false, frictionMultipliers = null, tangentialStiffnessNPerMm = null, solverId = 'piping-load-cases' } = {}) {
   const v = verticalAxis.toLowerCase();
   const input = frameInput(model, verticalAxis);
+  if(input.invalidSprings.length) throw Error(invalidSpringMessage(input.invalidSprings));
   const { find, acceleration, anchorSprings } = input;
   const anchored = new Set((model.supports || []).filter((s) => lower(s.type) === 'anchor').map((s) => find(s.nodeId)));
   const nodeOverrides = {}, contactSupports = new Map(), notes = [];
@@ -133,7 +145,7 @@ export function loadCaseInput(model = {}, { verticalAxis = 'Z', params = {}, mov
   };
   let geometry = { ...input.geometry, nodes }, corners = new Map();
   const reducerIds=new Set((model.segments??[]).filter(s=>s.sourceReducer).map(s=>s.id));
-  const processMissing=[];
+  const processMissing=[],processBasisIssues=[];
   if(useMemberProcess){
     const members=new Map((model.segments??[]).map(s=>[s.id,s]));
     geometry={...geometry,segments:geometry.segments.map(s=>{
@@ -141,10 +153,19 @@ export function loadCaseInput(model = {}, { verticalAxis = 'Z', params = {}, mov
       const {temperature_C,pressure_MPa,corrosion_mm}=source??{};
       if(source?.format!=='UXML'||!Number.isFinite(temperature_C)||temperature_C<=-273.15||
         !Number.isFinite(pressure_MPa)||pressure_MPa<0){processMissing.push(s.id);return s;}
+      const issue=sourceProcessPressureIssue(source)??sourcePtsTeeProcessIssue(source)??sourcePtsReducerIssue(source)??sourcePtsRigidIssue(source);
+      if(issue)processBasisIssues.push(s.id+': '+issue);
+      if(source.ptsElbow)processBasisIssues.push(s.id+': original PTS elbow has no recovered overlay arc; its mass and factor ownership cannot be inferred from a split chord.');
+      if(Number.isFinite(source.temperatureInstall_C)&&Math.abs(params.installTemp_F-(source.temperatureInstall_C*9/5+32))>1e-6)
+        notes.push(s.id+': project installation temperature differs from retained source '+source.temperatureInstall_C+' °C; selected project basis used.');
       const elastic=sourceMemberElastic?.get(s.id);
+      const ptsCurves=usePtsSourceGradeCurves?ptsSourceGradeCurves(member,params.installTemp_F):null;
+      if(usePtsSourceGradeCurves&&(!ptsCurves||elastic||sourceMechanics&&Object.keys(sourceMechanics).length))
+        processBasisIssues.push(s.id+': PTS grade-screening option needs exact A106-B source PIPE, matching installation temperature, explicit zero external/closed-end pressure, and no competing source mechanics.');
       return {...s,material:member.pipe.material,meta:{...s.meta,
         ...(elastic?{modulusMPa:elastic.E_MPa,shearModulusMPa:elastic.G_MPa,poisson:elastic.poisson}:{}),
         tInstall:params.installTemp_F,tOperate:temperature_C*9/5+32,sourceProcess:source,
+        ...(ptsCurves?{materialCurves:ptsCurves}:{}),
         pressure:{internalMPa:pressure_MPa,axialBasis:'CLOSED_END_EXTENSION'},
         ...(Number.isFinite(corrosion_mm)&&corrosion_mm>=0?{sourceCorrosionMm:corrosion_mm}:{}),
       }};
@@ -161,6 +182,14 @@ export function loadCaseInput(model = {}, { verticalAxis = 'Z', params = {}, mov
     const raw=n.raw?.rawProperties?.sketcherSourceMeta?.uxmlElbows;
     if(raw?.length)sourceElbows.set(input.find(id),[...(sourceElbows.get(input.find(id))??[]),...raw]);
   }
+  if(useMemberProcess){
+    for(const group of sourceElbows.values())for(const record of group){
+      const issue=sourceProcessPressureIssue(record.process)??sourcePtsElbowIssue(record.process,record.corner,record.tangents);
+      if(issue)processBasisIssues.push(record.sourceId+': '+issue);
+    }
+    if(usePtsSourceGradeCurves&&(sourceElbows.size||!ptsStraightSourceRoute(geometry)))processBasisIssues.push('PTS grade-screening option supports only a connected straight source PIPE chain, without source elbows.');
+    if(usePtsSourceGradeCurves)notes.push(PTS_GRADE_CURVE_SOURCE+'; exact original grade alias option, not code qualification.');
+  }
   if (elbows !== 'CHORDS') {
     // A corner with a support, movement or point mass stays sharp (S6c, pcdArcs.js).
     const keep = new Set(nodes.filter((n) => Object.values(n.meta.sketcherSupport?.restraint || {}).some(Boolean) || n.meta.springs || n.meta.massKg > 0 || nodeOverrides[n.id]).map((n) => n.id));
@@ -171,11 +200,21 @@ export function loadCaseInput(model = {}, { verticalAxis = 'Z', params = {}, mov
     ({ geometry, corners } = arcs);
     notes.push(...arcs.notes);
   }
+  if(useMemberProcess)for(const group of sourceElbows.values())for(const record of group){
+    if(record.process?.ptsElbow?.massBasis==='EXPLICIT_SOURCE_DRY_BODY'&&!geometry.segments.some(s=>s.meta.elbow?.sourceElbowId===record.sourceId&&s.meta.sourceElbowDryMass_kg===record.process.ptsElbow.dryMass_kg))
+      processBasisIssues.push(record.sourceId+': declared source elbow body mass has no verified physical arc; do not replace it with a corner.');
+  }
   if(useMemberProcess&&solverId==='piping-load-cases'){
     const members=new Map((model.segments??[]).map(s=>[s.id,s]));
     geometry={...geometry,segments:geometry.segments.map(s=>bindDirectedReducer(s,members.get(s.id),notes))};
   }
-  const built = { ...input, solverId, geometry, corners, cases, ranges: [], baseSettings, contactSupports, springBaseMoves, verticalAxis, E_MPa, thermalStrain, notes, useMemberProcess, processMissing };
+  let sourceTeeAssemblies=[],sourcePtsReducers=[],sourcePtsRigids=[];
+  if(useMemberProcess){const rigids=bindPtsRigidBodies(geometry,model,params.installTemp_F);geometry=rigids.receipts.length?{...rigids.geometry,segments:orientRigidMembers(rigids.geometry.segments)}:rigids.geometry;processBasisIssues.push(...rigids.issues);sourcePtsRigids=rigids.receipts;if(sourcePtsRigids.length)notes.push('Original PTS exact rigid body link, declared dry mass once; assumed midpoint COG as original, physical COG/inertia and local code withheld.');
+    const reducers=bindPtsReducerBodies(geometry,model,params.installTemp_F);geometry=reducers.geometry;processBasisIssues.push(...reducers.issues);sourcePtsReducers=reducers.receipts;if(sourcePtsReducers.length)notes.push('Original PTS concentric reducer body and tapered gravity stiffness/mass retained. Partial mechanical result; taper pressure extension and local component code stress withheld.');
+    const bound=bindPtsTeeBodies(geometry,model,params.installTemp_F);geometry=bound.geometry;processBasisIssues.push(...bound.issues);sourceTeeAssemblies=bound.receipts;
+    if(sourceTeeAssemblies.length)notes.push('Original PTS tee dry body allocated once over exact developed ports; nominal straight-arm stiffness only. Local fitting/code stress withheld.');
+  }
+  const built = { ...input, solverId, geometry, corners, cases, ranges: [], baseSettings, contactSupports, springBaseMoves, verticalAxis, E_MPa, thermalStrain, notes, useMemberProcess, processMissing,processBasisIssues,usePtsSourceGradeCurves,sourceTeeAssemblies,sourcePtsReducers,sourcePtsRigids };
   const setup = codeSetup(model, built, code);
   const assembled=setup?{ ...built, geometry: setup.geometry, ranges: setup.ranges, baseSettings: { ...baseSettings, ...setup.settings }, setup }:{...built,setup};
   const result = sourceStiffnessCases(useMemberProcess&&solverId==='piping-load-cases'&&!processMissing.length&&
@@ -232,6 +271,8 @@ export function describeFailedPcdCase(failed,tolN){
  */
 export function solvePcdLoadCases(model = {}, options = {}) {
   const out = { methodId: LOAD_CASES_METHOD_ID, status: 'UNDEFINED', cases: [], anchors: {}, notes: [], message: null };
+  const invalidSprings=invalidSpringSupports(model);
+  if(invalidSprings.length) return {...out,message:invalidSpringMessage(invalidSprings)};
   if (options.includeFriction === false && !options.twoWayRests) out.includeFriction = false;
   const input = loadCaseInput(model, options);
   out.notes.push(...input.notes);
@@ -242,6 +283,7 @@ export function solvePcdLoadCases(model = {}, options = {}) {
   if(input.useMemberProcess){
     if(!Number.isFinite(options.params?.installTemp_F)||options.params.installTemp_F<=-459.67)
       return {...out,message:'Enter the actual installation temperature to use imported member temperatures.'};
+    if(input.processBasisIssues.length)return {...out,message:'Unsupported imported process basis: '+input.processBasisIssues.join('; ')+'. No substitute result.'};
     if(input.processMissing.length)return {...out,message:'Missing or invalid imported T1/P1 on: '+input.processMissing.join(', ')+'. No global values were substituted.'};
   }
   if (!input.useMemberProcess&&(!(input.E_MPa > 0) || !Number.isFinite(input.thermalStrain))) return { ...out, message: 'E, the expansion rate or the temperature change is missing.' };
@@ -297,6 +339,7 @@ export function solvePcdLoadCases(model = {}, options = {}) {
     if(input.useMemberProcess){
       (out.memberProcess??={installation_F:options.params.installTemp_F,caseInputs:{}}).caseInputs[c.id]=Object.entries(frame.results.elementResults??{}).map(([memberId,result])=>({
         memberId,operating_F:result.propertyTrace?.operatingF??null,pressure_MPa:result.pressure?.internalMPa??null,
+        ...(input.usePtsSourceGradeCurves?{materialSource:result.propertyTrace?.materialSource??null,externalPressure_MPa:result.pressure?.externalMPa??null,pressureAxialBasis:result.pressure?.axialBasis??null}:{}),
         thermalStrain:result.thermalStrain??null,
       }));
     }
@@ -307,14 +350,16 @@ export function solvePcdLoadCases(model = {}, options = {}) {
       ...(c.friction?{friction:c.friction}:{}),
       ...(frame.results.elasticResidualRefinement?{equilibrium:{...frame.results.elasticResidualRefinement,wrench:frame.results.equilibriumWrench}}:{}),
       rows:settled?caseRows(model,input,frame):[],
-      nodeDisplacements:settled?displacements(model,input,frame):{},...sections,
+      nodeDisplacements:settled?displacements(model,input,frame):{},
+      ...(settled&&input.geometry.segments.some(s=>s.meta?.arc)?{reviewArcStations:arcMovementStations(input,frame)}:{}),
+      ...(settled&&input.geometry.segments.some(s=>s.type==='RIGID'||s.meta?.rigid===true)?{reviewRigidStations:rigidMovementStations(input,frame)}:{}),...sections,
     });
   }
   // WT-01 SP-06: per spring, installed (cold) load, operating (hot) load and the load variation
   // |hot - cold| / hot; MSS SP-58 practice keeps it at or below 25%.
   const vAxis=(options.verticalAxis||'Z').toUpperCase(),opeRows=out.cases.find(c=>c.id==='OPE')?.rows||[];
   out.springs=(model.supports||[]).filter(s=>lower(s.type)==='spring'&&s.spring_N_per_mm>0).map(s=>{
-    const hot=opeRows.find(r=>r.supportId===s.id)?.F_N?.[vAxis],cold=s.spring_preload_N>0?s.spring_preload_N:null;
+    const hot=opeRows.find(r=>r.supportId===s.id)?.F_N?.[vAxis],installed=s.spring_preload_N!==undefined?s.spring_preload_N:s.springPreload_N,cold=Number.isFinite(installed)&&installed>=0?installed:null;
     const variation=cold!=null&&Number.isFinite(hot)&&Math.abs(hot)>1e-9?Math.abs(hot-cold)/Math.abs(hot):null;
     if(variation>0.25)out.notes.push('Spring '+s.id+': load variation '+Math.round(variation*100)+'% (installed '+Math.round(cold)+' N, operating '+Math.round(hot)+' N) is above 25%; consider a stiffer or a constant-load hanger.');
     return {supportId:s.id,nodeId:s.nodeId,rate_N_per_mm:s.spring_N_per_mm,installed_N:cold,operating_N:Number.isFinite(hot)?hot:null,variation};
@@ -345,9 +390,27 @@ export function solvePcdLoadCases(model = {}, options = {}) {
       .map(s=>({id:s.meta.elbow.sourceElbowId,solverMemberId:s.id,radius_mm:s.meta.elbow.radius_mm,
         angle_deg:s.meta.elbow.angle_deg,tangentNodeIds:[s.startNodeId,s.endNodeId],pressure_MPa:s.meta.pressure.internalMPa,
         operating_F:s.meta.tOperate,arcMass_kg:s.meta.massKg,
+        ...(s.meta.sourceElbowMassBasis?{dryMass_kg:s.meta.sourceElbowDryMass_kg,massBasis:s.meta.sourceElbowMassBasis,fluidMass_kg:s.meta.sourceElbowFluidMass_kg,insulationMass_kg:s.meta.sourceElbowInsulationMass_kg}:{}),
+        ...(s.meta.elbow.sourceTangentAnchors?{sourceTangentAnchors:s.meta.elbow.sourceTangentAnchors}:{}),
       }));
+    if(input.sourceTeeAssemblies?.length)out.memberProcess.sourceTeeAssemblies=input.sourceTeeAssemblies;
+    if(input.sourcePtsReducers?.length)out.memberProcess.sourcePtsReducers=input.sourcePtsReducers;
+    if(input.sourcePtsRigids?.length)out.memberProcess.sourcePtsRigids=input.sourcePtsRigids;
     if(out.memberProcess.elbows.length)
       out.notes.push('Support-load weight rows show the original route pieces. The PCD frame removes tangent cutbacks and uses each physical source arc; the exported result lists its actual known gravity weight separately.');
+  }
+  // A physical source fitting case may differ from the drawn route rows.
+  // Independently sum its actual compiled mass inputs (not reactions), and
+  // compare to the worker's total before using the physical basis in summary.
+  if(input.useMemberProcess&&out.memberProcess&&(out.memberProcess.sourceTeeAssemblies?.length||out.memberProcess.sourcePtsReducers?.length||out.memberProcess.sourcePtsRigids?.length||out.memberProcess.elbows.some(e=>e.massBasis==='EXPLICIT_SOURCE_DRY_BODY'))){
+    const replaced=new Set([...(out.memberProcess.sourceTeeAssemblies??[]).flatMap(t=>t.arms.map(a=>a.memberId)),...(out.memberProcess.sourcePtsReducers??[]).map(r=>r.memberId),...(out.memberProcess.sourcePtsRigids??[]).map(r=>r.memberId)]);
+    if([...input.masses].every(([id,m])=>!m.incomplete||replaced.has(id))&&input.geometry.nodes.every(n=>!(n.meta?.massKg>0))){
+      const rows=input.geometry.segments.map(s=>({memberId:s.id,sourceId:s.meta.elbow?.sourceElbowId??s.meta.sourceProcess?.sourceComponentId??s.id,massKg:s.meta.sourcePtsReducerMass?.totalMass_kg??s.meta.massKg}));
+      const total=rows.reduce((v,q)=>v+q.massKg,0),actual=cold.results.totalMassKg;
+      if(rows.every(q=>Number.isFinite(q.massKg)&&q.massKg>=0)&&Number.isFinite(actual)&&Math.abs(total-actual)<=1e-7*Math.max(1,total)){
+        out.memberProcess.physicalGravityLedger={basis:'CHECKED_PHYSICAL_SOURCE_MEMBER_MASSES',rows,totalMass_kg:total,totalWeight_N:total*G_MM_S2/1000,workerMass_kg:actual,drawnRowsDiffer:out.memberProcess.elbows.length>0};
+      }
+    }
   }
   if(input.sourceMechanicsAudit)out.sourceMechanicsAudit=input.sourceMechanicsAudit;
   if(input.stiffnessInputs)out.sourceStiffness=input.stiffnessInputs;

@@ -93,6 +93,7 @@ function stressGraph(count){
 }
 async function mixedOperations(page,testInfo,branchId,graphName){
  const views=['XY','XZ','YZ','ISO','Perspective'],times=[];
+ const cdp=await page.context().newCDPSession(page);
  const graph=()=>page.evaluate(()=>{const s=window.__SIMPLIFIED_ANALYSIS_SKETCHER_STORE__.getState();return JSON.stringify({nodes:s.nodes,segments:s.segments});});
  const original=await graph();
  const tree=page.getByTestId('sketcher-model-explorer');
@@ -112,7 +113,7 @@ async function mixedOperations(page,testInfo,branchId,graphName){
    const actions=[['view',()=>page.getByTestId('sketcher-view-'+views[i]).click()],['select',()=>select.click()],['isolate',()=>page.getByTestId('sketcher-isolate-branch-'+branchId).click()],['show-all',()=>page.getByTestId('sketcher-show-all-branches').click()],['select',()=>select.click()],['preview-translate',move],['apply',()=>page.getByRole('button',{name:'Apply preview'}).click()],['undo',()=>page.getByRole('button',{name:'Undo edit'}).click()],['redo',()=>page.getByRole('button',{name:'Redo edit'}).click()],['undo',()=>page.getByRole('button',{name:'Undo edit'}).click()]];
    for(const [action,run] of actions){const start=Date.now();await run();
      const rafIntervalsMs=await page.locator('canvas').first().evaluate(()=>new Promise(resolve=>{const values=[];let prev;const frame=t=>{if(prev!==undefined)values.push(t-prev);prev=t;if(values.length===3)resolve(values);else requestAnimationFrame(frame);};requestAnimationFrame(frame);}));
-     times.push({viewport:viewport.width,action,automationWallMs:Date.now()-start,rafIntervalsMs});
+     const automationWallMs=Date.now()-start,heap=await cdp.send('Runtime.getHeapUsage');times.push({viewport:viewport.width,action,automationWallMs,rafIntervalsMs,jsHeapUsedBytes:heap.usedSize});
      if(action==='apply'||action==='redo')expect(await graph()).not.toBe(original);
    }
    expect(await graph()).toBe(original);
@@ -120,8 +121,9 @@ async function mixedOperations(page,testInfo,branchId,graphName){
   await testInfo.attach(graphName+'-'+viewport.width,{body:await page.screenshot(),contentType:'image/png'});
  }
  expect(times).toHaveLength(100);
- const p95=values=>values.slice().sort((a,b)=>a-b)[Math.ceil(values.length*.95)-1];
- console.log('SKETCHER_BROWSER_TIMING '+JSON.stringify({graph:graphName,operations:times.length,wallP95Ms:p95(times.map(t=>t.automationWallMs)),postActionRafP95Ms:p95(times.flatMap(t=>t.rafIntervalsMs))}));
+ const pct=(values,p)=>values.slice().sort((a,b)=>a-b)[Math.ceil(values.length*p)-1],p95=values=>pct(values,.95);
+ console.log('SKETCHER_BROWSER_TIMING '+JSON.stringify({graph:graphName,operations:times.length,wallP50Ms:pct(times.map(t=>t.automationWallMs),.5),wallP95Ms:p95(times.map(t=>t.automationWallMs)),postActionRafP95Ms:p95(times.flatMap(t=>t.rafIntervalsMs)),sampledPeakJsHeapBytes:Math.max(...times.map(t=>t.jsHeapUsedBytes)),exactRestoration:true}));
+ await cdp.detach();
  await testInfo.attach(graphName+'-mixed-100',{body:JSON.stringify(times,null,2),contentType:'application/json'});
 }
 async function compareBatchModes(page,testInfo,branchId,name){
@@ -131,7 +133,7 @@ async function compareBatchModes(page,testInfo,branchId,name){
   await mixedOperations(page,testInfo,branchId,name+(batchSize?'-spatial':'-single'));
  }
 }
-for(const size of [10000,25000,50000]){
+for(const size of [1000,10000,25000,50000]){
  test('generated '+size+' segments through native import and 100 mixed UI operations',async({page},testInfo)=>{
   test.setTimeout(1800000);
   await page.setViewportSize({width:1440,height:900});await enableE2EMode(page);await openApp(page);await openSketcher(page);
@@ -140,3 +142,12 @@ for(const size of [10000,25000,50000]){
   await compareBatchModes(page,testInfo,'ST0','generated-'+size);
  });
 }
+
+for(const size of [1000,10000,50000]){test('baseline '+size+' segments 100 mixed UI operations',async({page},testInfo)=>{
+ test.skip(!process.env.SKETCHER_BASELINE_URL,'Run pinned baseline comparator in qualification workflow.');test.setTimeout(1800000);
+ await page.setViewportSize({width:1440,height:900});await enableE2EMode(page);await page.goto(process.env.SKETCHER_BASELINE_URL);await openSketcher(page);
+ await page.getByTestId('sketcher-native-file-input').setInputFiles({name:'baseline-'+size+'.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(stressGraph(size)))});await expect(page.getByTestId('sketcher-view-hud')).toContainText(size+' segments',{timeout:120000});await page.getByLabel('Viewport spatial batch size').fill('1024');await mixedOperations(page,testInfo,'ST0','baseline-'+size+'-spatial');
+});}
+
+// Existing journeys explicitly authorize their intended model replacements; SK18 tests cancellation separately.
+test.beforeEach(async({page})=>{page.on('dialog',d=>/^Replace (current Sketcher model|without browser backup)\?/.test(d.message())?d.accept():d.dismiss());});

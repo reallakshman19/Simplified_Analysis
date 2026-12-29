@@ -1,0 +1,99 @@
+--- a/src/iso3d/solvers/engine/frame/componentMesh.js
++++ b/src/iso3d/solvers/engine/frame/componentMesh.js
+@@ -40,7 +40,10 @@
+   if(!a||!b)throw Error('Missing endpoint for '+source.id);
+   const fitting=resolveFittingProperties(source,a,b,settings,context),s=applyFittingResolution(source,fitting),meta=s.meta,type=s.type;
+   warnings.push(...fitting.warnings.map(w=>s.id+': '+w));incompleteFitting ||= fitting.automaticUnavailable;
+-  const arc=meta.arc;
++  const arc=meta.arc,accepted=settings.reviewedSourceMechanics===true?meta.sourceArcDiscretization:null;
++  if(accepted!=null&&(!arc||typeof meta.elbow?.sourceElbowId!=='string'||!meta.elbow.sourceElbowId.trim())){
++   throw Error('Reviewed source arc requires circular geometry and an elbow owner on '+s.id);
++  }
+   if(arc){
+    if(!['BEND','ELBOW','ARC','PIPE'].includes(type))throw Error('Arc geometry is not a bend on '+s.id);
+    if(!vec(arc.centerMm)||!vec(arc.normal)||!Number.isFinite(arc.sweepRad)||Math.abs(arc.sweepRad)<1e-8||Math.abs(arc.sweepRad)>=2*Math.PI)throw Error('Invalid circular arc on '+s.id);
+@@ -50,14 +53,20 @@
+    if(norm(sub(at(1),xyz(b)))>Math.max(1e-5,R*1e-7))throw Error('Arc end does not agree with centre, axis and sweep on '+s.id);
+    const maxAngle=meta.arcMaxAngleDeg??settings.arcMaxAngleDeg??5;
+    if(!Number.isFinite(maxAngle)||maxAngle<=0||maxAngle>45)throw Error('Arc mesh angle must be in (0,45] degrees.');
+-   const native=nativeStatic&&!meta.wind&&!meta.rigid;
++   const native=nativeStatic&&!meta.wind&&!meta.rigid&&accepted==null;
+    if(nativeRequested&&!native)warnings.push(s.id+': native static arc not applicable to this load definition; existing chord formulation retained.');
+-   const count=native?1:Math.max(2,Math.ceil(Math.abs(arc.sweepRad)*180/Math.PI/maxAngle));
++   const count=accepted==null?(native?1:Math.max(2,Math.ceil(Math.abs(arc.sweepRad)*180/Math.PI/maxAngle))):accepted.chordCount;
++   if(!Number.isInteger(count)||count<(native?1:2))throw Error('Invalid source arc subdivision on '+s.id);
++   const sourceRigidity=accepted?.rigidity;
++   if(accepted!=null&&(!sourceRigidity||typeof sourceRigidity!=='object'||Array.isArray(sourceRigidity))){
++    throw Error('Missing reviewed source arc rigidity on '+s.id);
++   }
+    if(count>4096)throw Error('Arc mesh exceeds 4096 members; increase mesh angle.');
+    const factor=fitting.scalarFlexibility,df=fitting.factors??undefined,sif=fitting.scalarSif;
+    const lengthMm=R*Math.abs(arc.sweepRad);
+    if(meta.rigidEndOffsetsMm?.some(v=>v!==0)){warnings.push(s.id+': rigid end offsets on curved members not represented; arc retained.');incompleteMass=true;}
+    let center=null;if(hasExplicitCenter(meta)){const f=meta.massCenter?.positionFraction??meta.massCenterFraction??settings.rigidMassCenterFraction??.5,tangent=mul(cross(n,sub(at(f),c)),Math.sign(arc.sweepRad));center=centerDefinition({...s,meta:{...meta,localPlaneNormal:n}},tangent,settings);}
++   if(accepted&&center)throw Error("Source arc stiffness with separate mass station is unsupported on "+s.id);
+    const cuts=[...Array.from({length:count+1},(_,i)=>i/count),...(center?[center.fraction]:[])].sort((a,b)=>a-b).filter((t,i,a)=>i===0||t-a[i-1]>1e-12);
+    const nodesAt=cuts.map((t,i)=>i===0?s.startNodeId:i===cuts.length-1?s.endNodeId:makeNode(s.id+'::arc-node:'+i,at(t)));
+    const centerMass=center?massForSegment(s,lengthMm,settings):null,dry=centerMass?.steelKg??0;
+@@ -65,7 +74,7 @@
+    const children=[],stations=[];
+    for(let i=1;i<cuts.length;i++){
+     const fraction=cuts[i]-cuts[i-1],id=makeMember(s.id+'::arc:'+i);
+-    const m={...meta,arc:undefined,nativeArc:native?{centerMm:c,normal:n,sweepRad:arc.sweepRad*fraction}:undefined,...(native?{sourceMemberId:meta.sourceMemberId??s.id}:{}),localPlaneNormal:n,bendFactors:df,bendingFlexibility:factor,bendingStressFactor:sif,physicalLengthMm:lengthMm*fraction,massCenter:undefined,massCenterFraction:undefined,massCenterOffsetMm:undefined,inertiaKgMm2:undefined};
++    const m={...meta,arc:undefined,...(accepted?{sourceArcDiscretization:undefined,sourceArcChord:sourceRigidity}:{}),nativeArc:native?{centerMm:c,normal:n,sweepRad:arc.sweepRad*fraction}:undefined,...(native?{sourceMemberId:meta.sourceMemberId??s.id}:{}),localPlaneNormal:n,bendFactors:df,bendingFlexibility:factor,bendingStressFactor:sif,physicalLengthMm:lengthMm*fraction,massCenter:undefined,massCenterFraction:undefined,massCenterOffsetMm:undefined,inertiaKgMm2:undefined};
+     if(center){m.massKg=0;m.dryMassUnavailable=centerMass?.dryMassKnown===false;delete m.massKgPerM;}else if(meta.massKg!=null)m.massKg=meta.massKg*fraction;
+     segments.push({...s,id,startNodeId:nodesAt[i-1],endNodeId:nodesAt[i],type:'PIPE',meta:m});children.push(id);stations.push({childId:id,startMm:lengthMm*cuts[i-1],endMm:lengthMm*cuts[i],reversed:false,kind:'ELASTIC'});
+    }
+--- a/src/iso3d/solvers/engine/frame/stiffness3d.js
++++ b/src/iso3d/solvers/engine/frame/stiffness3d.js
+@@ -35,14 +35,15 @@
+   return { R, T };
+ }
+ 
+-export function localStiffness3d(L, EA, EI, GJ, bending=null, directional=null) {
++export function localStiffness3d(L, EA, EI, GJ, bending=null, directional=null, shear=null) {
+   const k = matrix(12);
+   for (const [i, j, v] of [[0, 6, EA / L], [3, 9, GJ / L]]) {
+     k[i][i] += v; k[j][j] += v; k[i][j] -= v; k[j][i] -= v;
+   }
+   const planes = [[[1,5,7,11],[1,1,1,1],directional?.EIz??EI],[[2,4,8,10],[1,-1,1,-1],directional?.EIy??EI]];
+   for(const [idx,sign,D] of planes){
+-    const b=12*D/L**3,c=6*D/L**2,d=4*D/L,e=2*D/L;
++    const GA=idx[0]===1?shear?.GAy_N:shear?.GAz_N;const phi=GA==null?0:12*D/(GA*L*L),den=1+phi;
++    const b=12*D/(den*L**3),c=6*D/(den*L**2),d=(4+phi)*D/(den*L),e=(2-phi)*D/(den*L);
+     const kb=bending?taperedBendingStiffness(L,bending):[[b,c,-b,c],[c,d,-c,e],[-b,-c,b,-c],[c,e,-c,d]];
+     for(let i=0;i<4;i++)for(let j=0;j<4;j++)k[idx[i]][idx[j]]+=kb[i][j]*sign[i]*sign[j];
+   }
+@@ -93,5 +94,11 @@
+       if(body.EIy_Nmm2!=null){appliedFlexibility.outOfPlane=null;appliedFlexibility.outOfPlaneEI=body.EIy_Nmm2;}
+     }
+   }
+-  return {...physical,flex,EA,EI,GJ,directional,appliedFlexibility,bending:taper?.bending??null,mass,materialWarnings:[...physical.materialWarnings,...bodyWarnings]};
++  let sourceShear=null, sourceEA=EA, sourceEI=EI, sourceGJ=GJ;
++  if(settings.reviewedSourceMechanics===true){
++   const arc=meta.sourceArcChord;
++   if(arc){const {EA_N,GJ_Nmm2,EIy_Nmm2,EIz_Nmm2,GAy_N,GAz_N}=arc;if(![EA_N,GJ_Nmm2,EIy_Nmm2,EIz_Nmm2,GAy_N,GAz_N].every(v=>Number.isFinite(v)&&v>0))throw Error("Invalid source chord rigidity");sourceEA=EA_N;sourceEI=EIy_Nmm2;sourceGJ=GJ_Nmm2;directional={EIy:EIy_Nmm2,EIz:EIz_Nmm2};sourceShear={GAy_N,GAz_N};}
++   else if(seg.type==='PIPE'&&!taper?.bending&&meta.sourceStraightPipeShear===true){const GA=G*sec.A/2;sourceShear={GAy_N:GA,GAz_N:GA};}
++  }
++  return {...physical,flex,EA:sourceEA,EI:sourceEI,GJ:sourceGJ,directional,sourceShear,appliedFlexibility,bending:taper?.bending??null,mass,materialWarnings:[...physical.materialWarnings,...bodyWarnings]};
+ }
+--- a/src/iso3d/solvers/engine/frame/memberCaseReuse.js
++++ b/src/iso3d/solvers/engine/frame/memberCaseReuse.js
+@@ -3,7 +3,7 @@
+ import {sameCaseData} from './caseRecordOwner.js';
+ const numberKey=v=>Object.is(v,-0)?'-0':String(v);
+ function matrices(delta,normal,L,mech){
+- const {R,T}=axesTransform3d(delta,normal),TT=transpose(T),kl=localStiffness3d(L,mech.EA,mech.EI,mech.GJ,mech.bending,mech.directional),kg=matMul(matMul(TT,kl),T),entries=[];
++ const {R,T}=axesTransform3d(delta,normal),TT=transpose(T),kl=localStiffness3d(L,mech.EA,mech.EI,mech.GJ,mech.bending,mech.directional,mech.sourceShear),kg=matMul(matMul(TT,kl),T),entries=[];
+  for(let i=0;i<12;i++)for(let j=0;j<12;j++)if(kg[i][j]!==0)entries.push([i,j,kg[i][j]]);
+  return {R,T,TT,kl,kg,entries};
+ }
+@@ -15,7 +15,7 @@
+    // Only the actual numerical inputs of the prismatic transform/stiffness
+    // participate; tapered members take the original path.
+    const values=[...delta,L,mech.EA,mech.EI,mech.GJ,mech.directional?.EIy??mech.EI,mech.directional?.EIz??mech.EI];
+-   if(!enabled||mech.bending||!values.every(Number.isFinite)||normal!=null&&(!Array.isArray(normal)||normal.length!==3||!normal.every(Number.isFinite)))return matrices(delta,normal,L,mech);
++   if(!enabled||mech.sourceShear||mech.bending||!values.every(Number.isFinite)||normal!=null&&(!Array.isArray(normal)||normal.length!==3||!normal.every(Number.isFinite)))return matrices(delta,normal,L,mech);
+    const key=values.map(numberKey).join('|')+'|'+(normal==null?'AUTO':normal.map(numberKey).join('|'));
+    const old=currentMatrices.get(key)??previousMatrices.get(key);
+    if(old){matrixHits++;currentMatrices.set(key,old);return old;}

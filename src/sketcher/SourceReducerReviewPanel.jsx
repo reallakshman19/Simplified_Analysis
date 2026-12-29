@@ -1,0 +1,8 @@
+import React,{useState} from 'react';import {useSketchStore} from './SketcherStore.js';import {previewSourceReducer,commitSourceReducer,reviewedReducerOutlet} from './commands/sourceReducerReview.js';
+export function SourceReducerReviewPanel({segmentId}){
+ const m=useSketchStore(s=>s.segments.find(x=>x.id===segmentId)),nodes=useSketchStore(s=>s.nodes),segments=useSketchStore(s=>s.segments),mode=useSketchStore(s=>s.interactionMode),[p,setP]=useState(null),[msg,setMsg]=useState('');
+ if(m?.properties?.type!=='REDUCER'||!m.properties?.sourceComponentUid)return null;
+ const review=reviewedReducerOutlet(m,nodes,segments);return <details className="rounded border border-slate-700 p-2" data-testid="source-reducer-review"><summary>Review source reducer outlet</summary><p>Original concentric reducer, exact source ports and matching outlet pipe. Geometry and mass basis only; fitting mechanics HOLD.</p>
+ {review?<p>{review.valid?'Reviewed outlet OD '+review.od_mm+' / wall '+review.wall_mm+' mm':'STALE outlet section; review required.'}</p>:<button className="ws-btn ws-btn-sm" disabled={mode!=='edit'} onClick={()=>{const q=previewSourceReducer(useSketchStore.getState(),segmentId);setP(q);setMsg(q?'Review exact source outlet.':'No eligible exact source concentric outlet.');}}>Preview reducer outlet</button>}
+ {p&&<div data-testid="source-reducer-preview">Inlet {p.review.inletSection.join(' × ')} mm → outlet {p.review.outletSection.join(' × ')} mm <button className="ws-btn ws-btn-sm" onClick={()=>{const tx=commitSourceReducer(useSketchStore.getState(),p);if(tx){useSketchStore.setState(tx);setMsg('Applied one reviewed geometry edit.');}else setMsg('Stale preview.');setP(null);}}>Apply reducer outlet</button></div>}<p role="status">{msg}</p></details>;
+}

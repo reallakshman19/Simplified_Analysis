@@ -1,0 +1,32 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import {autoConnectPipes,commitAutoConnect,convertSelectedNodeToBend,convertSelectedNodeToTee,convertSelectedNodeToOlet} from '../src/sketcher/commands/professionalDraftingCommands.js';
+import {draftingCommandCommit} from '../src/sketcher/commands/draftingCommandCommit.js';
+import {prepareSourceImport} from '../src/core/geometry/adapters/prepareSourceImport.js';
+import {exportEditedUxml} from '../src/sketcher/adapters/exportEditedUxml.js';
+const n=(x,y=0,extra={})=>({pos:[x,y,0],type:'free',...extra});
+const p=(id,a,b,extra={})=>({id,startNode:a,endNode:b,properties:{type:'PIPE',od_mm:114.3,wall_mm:6.02,material:'A106',...extra}});
+const model=(nodes,segments,extra={})=>({nodes,segments,sourceModel:null,modelRevision:4,history:{past:[],future:[{test:true}]},selectedItems:{nodes:[],segments:[]},...extra});
+const gap=()=>model({A:n(0),B:n(100),C:n(100.5),D:n(200)},[p('P','A','B'),p('Q','C','D')]);
+const unchanged=(s,r)=>{assert.equal(r.nodes,s.nodes);assert.equal(r.segments,s.segments);};
+test('P0-01 source support retained and graph unchanged',()=>{const s=gap();s.nodes.C={...s.nodes.C,type:'anchor',supportType:'anchor',restraint:{x:true,y:true,z:true},meta:{sourceSupportRecords:['R1']}};
+ const r=autoConnectPipes(s);assert.equal(r.ok,false);unchanged(s,r);assert.equal(r.plan.rejected[0].reason,'PROTECTED_OR_NONPIPE');});
+test('P0-02 same-group 0.5 mm member not deleted',()=>{const s=model({A:n(0),B:n(.5)},[p('P','A','B')]);const r=autoConnectPipes(s);assert.equal(r.ok,false);unchanged(s,r);assert.equal(r.plan.rejected[0].reason,'SAME_CONNECTED_GROUP');});
+test('P0-03 collinear bend, unsupported authored bend, tee and olet cannot masquerade as physical fittings',()=>{for(const y of [0,100]){const s=model({A:n(0),B:n(100),C:n(200,y)},[p('P','A','B'),p('Q','B','C')],{selectedNodeId:'B'});
+ for(const f of [convertSelectedNodeToBend,convertSelectedNodeToOlet]){const r=f(s);assert.equal(r.ok,false);unchanged(s,r);}}
+ const s=model({A:n(0),B:n(100),C:n(200),D:n(100,100)},[p('P','A','B'),p('Q','B','C'),p('R','B','D')],{selectedNodeId:'B'});assert.equal(convertSelectedNodeToTee(s).ok,false);});
+test('P0-04 failed candidate cannot write nodes, segments, revision, selection or history',()=>{const s=gap();const proposed={...s.nodes,B:{...s.nodes.B,type:'elbow'}};const result=draftingCommandCommit(s,{ok:false,nodes:proposed,segments:[],diagnostics:[{severity:'error'}],command:'CONVERT_BEND'});assert.equal(Object.hasOwn(result,'nodes'),false);assert.equal(Object.hasOwn(result,'segments'),false);assert.equal(Object.hasOwn(result,'history'),false);assert.equal(Object.hasOwn(result,'modelRevision'),false);assert.equal(Object.hasOwn(result,'selectedItems'),false);});
+test('P0-05 valid free gap previews only, then explicit apply retains both spans and exact unaffected identities',()=>{const s=gap(),r=autoConnectPipes(s);assert.equal(r.ok,true);unchanged(s,r);assert.equal(r.plan.pairs[0].distanceMm,.5);assert.equal(r.plan.groupCount,2);
+ const a=commitAutoConnect(s,r.plan,[r.plan.pairs[0].id]);assert.equal(a.ok,true);assert.equal(a.segments.length,2);assert.equal(a.nodes.C,undefined);assert.equal(a.nodes.B,s.nodes.B);assert.equal(a.nodes.D,s.nodes.D);assert.equal(a.segments[0],s.segments[0]);assert.equal(a.segments[1].startNode,'B');const tx=draftingCommandCommit(s,a);assert.equal(tx.history.past.length,1);assert.deepEqual(tx.history.past[0].nodes,s.nodes);assert.deepEqual(tx.history.past[0].segments,s.segments);assert.equal(tx.history.future.length,0);});
+test('P0-06 ambiguity rejected including protected near ends',()=>{const s=gap();s.nodes.E=n(100.6);s.nodes.F=n(500);s.segments.push(p('R','E','F'));assert.equal(autoConnectPipes(s).ok,false);});
+test('P0-07 perpendicular, section mismatch and internal port refused',()=>{for(const variant of ['perp','section','port']){const s=gap();if(variant==='perp')s.nodes.D=n(100.5,100);if(variant==='section')s.segments[1]=p('Q','C','D',{wall_mm:8});if(variant==='port')s.nodes.C={...s.nodes.C,meta:{internalPort:true}};assert.equal(autoConnectPipes(s).ok,false);}});
+test('P0-08 source records protected even before metadata projection',()=>{const s={...gap(),sourceModel:{records:[{id:'R1',entityIds:['C']}]}};assert.equal(autoConnectPipes(s).ok,false);});
+test('P0-09 stale revision, graph or selection refuses',()=>{const s=gap(),plan=autoConnectPipes(s).plan,ids=[plan.pairs[0].id];for(const candidate of [{...s,modelRevision:5},{...s,nodes:{...s.nodes}},{...s,segments:s.segments.slice()}]){const r=commitAutoConnect(candidate,plan,ids);assert.equal(r.ok,false);unchanged(candidate,r);}assert.equal(commitAutoConnect(s,plan,[]).ok,false);});
+test('P0-10 explicit invalid tolerance refused and exact zero accepted only for exact compatible ends',()=>{const s=gap();for(const t of [null,'',-1,Infinity,NaN,8])assert.equal(autoConnectPipes({...s,toleranceMm:t}).ok,false);assert.equal(autoConnectPipes({...s,toleranceMm:0}).ok,false);s.nodes.C=n(100);assert.equal(autoConnectPipes({...s,toleranceMm:0}).ok,true);});
+test('reviewed source bend carries actual 250 mm tangent radius and refused failed conversion cannot mutate graph',()=>{
+ const raw=fs.readFileSync(new URL('./fixtures/uxml/glb-pcf-route-z.uxml',import.meta.url),'utf8'),p=prepareSourceImport('uxml',raw,{verticalAxis:'Z'});
+ const r=convertSelectedNodeToBend({...p,selectedNodeId:'U3'});assert.equal(r.ok,true);assert.equal(r.meta.componentDataStatus,'SOURCE_ANNOTATION');assert.equal(r.diagnostics.find(d=>d.code==='SOURCE_CORNER_ANNOTATION').data.radius_mm,250);
+ const out=exportEditedUxml({...p,nodes:r.nodes,segments:r.segments});assert.equal(out.componentChanges[0].fields.find(f=>f.field==='bend').after.radius_mm,250);
+ const invalid={...p,nodes:{...p.nodes,INVALID:n(9999)},segments:[...p.segments,{id:'Bad',startNode:'INVALID',endNode:'INVALID'}]};const refusal=convertSelectedNodeToBend({...invalid,selectedNodeId:'U3'});assert.equal(refusal.ok,false);unchanged(invalid,refusal);
+});

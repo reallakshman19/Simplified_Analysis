@@ -18,6 +18,18 @@ export function swapNodePatch(nodes, entry) {
 }
 export function validNodeUpdate(node, updates) {
   if(!node||!updates||typeof updates!=='object')return false;
+  // A reviewed support is replaced only by the explicit atomic review command.
+  // Coordinate edits remain possible and invalidate the live station witness.
+  if(node.meta?.authoredSupport&&Object.keys(updates).some(key=>!['pos','label'].includes(key)))return false;
+  // Spring inputs use upward-positive installed load. Permit clearing; never store
+  // an explicit non-finite or out-of-domain value as though it was a valid preset.
+  for(const key of ['spring_N_per_mm','spring_preload_N']){
+    for(const [patch,prior] of [[updates,node],[updates.properties,node.properties]]){
+      if(!patch||!Object.hasOwn(patch,key)||Object.is(patch[key],prior?.[key]))continue;
+      const value=patch[key];
+      if(value!=null&&(!Number.isFinite(value)||(key==='spring_N_per_mm'?value<=0:value<0)))return false;
+    }
+  }
   if(Object.hasOwn(updates,'pos')&&(!Array.isArray(updates.pos)||updates.pos.length!==3||!updates.pos.every(Number.isFinite)))return false;
   return Object.entries(updates).some(([key,value])=>key==='pos'? !Array.isArray(node.pos)||value.some((v,i)=>v!==node.pos[i]):value!==node[key]);
 }

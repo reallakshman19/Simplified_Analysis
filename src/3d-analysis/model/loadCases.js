@@ -69,7 +69,7 @@ export function normalizeLoadCases(raw, notes = []) {
   const frictionMultipliers=normalizeCaseFriction(raw.frictionMultipliers,notes);
   const tangentialStiffness=normalizeTangentialStiffness(raw.tangentialStiffnessNPerMm,notes);
   return { ...(tangentialStiffness==null?{}:{tangentialStiffnessNPerMm:tangentialStiffness}), ...(Object.keys(frictionMultipliers).length?{frictionMultipliers}:{}), install: install && operating ? install : null, operating: install && operating ? operating : null, pressure, occasional, elbows,
-    ...(raw.useMemberProcess===true?{useMemberProcess:true}:{}),
+    ...(raw.useMemberProcess===true?{useMemberProcess:true,...(raw.usePtsSourceGradeCurves===true?{usePtsSourceGradeCurves:true}:{})}:{}),
     ...(raw.includeFriction === false ? { includeFriction: false } : {}),
     ...(poisson !== null && poisson > -1 && poisson < 0.5 ? { poisson } : {}),
     ...(raw.componentStiffnessChoices?{componentStiffnessChoices:normalizeStiffnessChoices(raw.componentStiffnessChoices,notes)}:{}),
@@ -115,9 +115,9 @@ export function caseList(params = {}, loadCases = DEFAULT_LOAD_CASES) {
  * loadCases and, when a temperature changed, the params the methods read (else null).
  */
 export function applyLoadCaseEdit(params, loadCases, patch = {}, preferUnit = 'F') {
-  const {sourceMechanics, componentStiffnessChoices, useMemberProcess, frictionMultipliers, tangentialStiffnessNPerMm, ...previous} = loadCases??{};
+  const {sourceMechanics, componentStiffnessChoices, useMemberProcess, usePtsSourceGradeCurves, frictionMultipliers, tangentialStiffnessNPerMm, ...previous} = loadCases??{};
   const next = { ...DEFAULT_LOAD_CASES, ...previous };
-  if((patch.useMemberProcess??useMemberProcess)===true)next.useMemberProcess=true;
+  if((patch.useMemberProcess??useMemberProcess)===true){next.useMemberProcess=true;if((patch.usePtsSourceGradeCurves??usePtsSourceGradeCurves)===true)next.usePtsSourceGradeCurves=true;}
   if(patch.componentStiffnessChoices||componentStiffnessChoices)
     next.componentStiffnessChoices=patch.componentStiffnessChoices?normalizeStiffnessChoices(patch.componentStiffnessChoices):componentStiffnessChoices;
   if (patch.sourceMechanics||sourceMechanics) next.sourceMechanics=normalizeSourceMechanics(patch.sourceMechanics??sourceMechanics);

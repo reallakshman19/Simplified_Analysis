@@ -16,7 +16,7 @@ function matches(parts, query) {
   return parts.some(part => String(part ?? '').toLowerCase().includes(query));
 }
 
-function FindingGroup({ group, findings, query, onLocate }) {
+function FindingGroup({ group, findings, query, onLocate, onParams }) {
   const [open, setOpen] = useState(false);
   const [page, setPage] = useState({ query: null, index: 0 });
   const field = useId();
@@ -52,18 +52,21 @@ function FindingGroup({ group, findings, query, onLocate }) {
             <button type="button" className="ws-btn ws-btn-sm" disabled={current >= pages - 1} onClick={() => goTo(current + 1)}>Next findings</button>
           </div>}
           <ul className="m-0 divide-y divide-slate-800 p-0">
-            {findings.slice(beginning, beginning + PAGE_SIZE).map(({ message, location, evidence }, index) => (
+            {findings.slice(beginning, beginning + PAGE_SIZE).map(({ message, location, evidence,issue }, index) => (
               <li key={beginning + index} className="flex flex-wrap items-start gap-x-3 gap-y-1 py-2 text-xs">
                 <div className="min-w-0 flex-1 basis-56 break-words leading-relaxed text-slate-200">
-                  <p>{message}</p>
+                  <p>{message}</p>{issue&&<p data-testid="typed-issue-evidence" className="text-slate-400" data-severity={issue.severity} data-currency={issue.currency}>{issue.severity} · {issue.currency} · {issue.scope} · revision {issue.revision??'unbound'} · method {issue.method??'unbound'} · case {issue.caseId??'unbound'} · {issue.owner}</p>}
+                  {issue?.repair&&<p className="text-slate-400" data-testid="issue-repair-guidance">{issue.repair.mode.replaceAll('_',' ')} · {issue.repair.instruction}</p>}
                   {evidence && Object.keys(evidence).length > 0 && <details className="mt-1.5 text-slate-400">
                     <summary className="w-fit cursor-pointer hover:text-slate-100">Evidence</summary>
                     <pre className="mt-1 max-h-44 overflow-auto rounded bg-slate-950 p-2 text-[11px] text-slate-300">{JSON.stringify(evidence, null, 2)}</pre>
                   </details>}
                 </div>
-                {location && onLocate && <button type="button" className="ws-btn ws-btn-sm shrink-0 text-sky-200"
+                {location && onLocate && (!issue||issue.currency==="CURRENT") && <button type="button" className="ws-btn ws-btn-sm shrink-0 text-sky-200"
                   title={`Select and zoom to ${location.kind === 'node' ? 'node' : 'piece'} ${location.id}`}
                   onClick={() => onLocate(location)}><LocateFixed size={12} aria-hidden="true" /> Locate {location.id}</button>}
+                {issue?.currency==="CURRENT"&&location&&onLocate&&issue.owner.startsWith('Calc ')&&issue.fields.filter(f=>f!=='loadCases.pressure').map(field=><button key={field} className="ws-btn ws-btn-sm" onClick={()=>onLocate({...location,field})}>Focus {field}</button>)}
+                {issue?.currency==="CURRENT"&&issue.owner==="Calc Params"&&onParams&&<button className="ws-btn ws-btn-sm" onClick={()=>onParams(issue)}>Open Params {issue.field??''}</button>}
               </li>
             ))}
           </ul>
@@ -91,8 +94,9 @@ function CheckBasis({ model, runStatus }) {
   );
 }
 
-export default function ErrorCheckPanel({ report, onLocate, onReturnToSketcher }) {
+export default function ErrorCheckPanel({ report, onLocate, onReturnToSketcher,onParams }) {
   const [severity, setSeverity] = useState('all');
+  const [authority,setAuthority]=useState('all');
   const [category, setCategory] = useState('');
   const [search, setSearch] = useState('');
   const query = useDeferredValue(search.trim().toLowerCase());
@@ -104,10 +108,11 @@ export default function ErrorCheckPanel({ report, onLocate, onReturnToSketcher }
   const visible = useMemo(() => groups.flatMap(group => {
     if (severity !== 'all' && group.level !== severity) return [];
     if (activeCategory && group.category !== activeCategory) return [];
-    if (!query || matches([group.code, group.title, group.category, group.stage, group.action], query)) return [{ group, findings: group.findings }];
-    const findings = group.findings.filter(finding => matches([finding.message, finding.location?.id], query));
+    const eligible=group.findings.filter(f=>authority==='all'||(authority==='HISTORICAL'||authority==='UNBOUND'?f.issue?.currency===authority:f.issue?.currency==='CURRENT'&&f.issue.severity===authority));
+    if (!query || matches([group.code, group.title, group.category, group.stage, group.action], query)) return eligible.length?[{group,findings:eligible}]:[];
+    const findings = eligible.filter(finding => matches([finding.message, finding.location?.id,finding.issue?.owner,...(finding.issue?.fields??[])], query));
     return findings.length ? [{ group, findings }] : [];
-  }), [groups, severity, activeCategory, query]);
+  }), [groups, severity, activeCategory, query,authority]);
   const shownFindings = visible.reduce((total, item) => total + item.findings.length, 0);
   const allFindings = (totals.error ?? 0) + (totals.warning ?? 0) + (totals.info ?? 0);
 
@@ -146,7 +151,9 @@ export default function ErrorCheckPanel({ report, onLocate, onReturnToSketcher }
             </button>
           ))}
         </div>
+        <div className="text-xs text-slate-300" data-testid="calc-typed-issue-totals">Current authority: {report?.issueCounts?.BLOCK??0} BLOCK · {report?.issueCounts?.WARNING??0} WARNING · {report?.issueCounts?.INFO??0} INFO · {report?.issueCounts?.HISTORICAL??0} historical · {report?.issueCounts?.UNBOUND??0} unbound. Native counts above are retained; no finding implies engineering approval.</div>
         <div className="flex flex-wrap items-center gap-2">
+          <select className="ws-select" aria-label="Issue authority severity" value={authority} onChange={e=>setAuthority(e.target.value)}>{['all','BLOCK','WARNING','INFO','HISTORICAL','UNBOUND'].map(x=><option key={x}>{x}</option>)}</select>
           <label className="flex min-w-40 flex-1 items-center gap-2 text-slate-400">
             <Search size={15} aria-hidden="true" />
             <input type="search" aria-label="Search findings" className="ws-input w-full"
@@ -165,7 +172,7 @@ export default function ErrorCheckPanel({ report, onLocate, onReturnToSketcher }
           {shownFindings < allFindings && ` shown of ${number(allFindings)}`}
         </p>
         {visible.length ? <div className="space-y-2">
-          {visible.map(({ group, findings }) => <FindingGroup key={group.key} group={group} findings={findings} query={query} onLocate={onLocate} />)}
+          {visible.map(({ group, findings }) => <FindingGroup key={group.key} group={group} findings={findings} query={query} onLocate={onLocate} onParams={onParams} />)}
         </div> : <p className="rounded border border-slate-700 px-3 py-4 text-sm text-slate-300">
           {!report ? 'Load a model to check it.' : allFindings ? 'No findings match the current filters.' : 'The current model check found no issues.'}
         </p>}

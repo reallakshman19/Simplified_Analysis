@@ -1,0 +1,23 @@
+# ISO10 general reviewed flexible source route
+**Bounded opt-in native source project compiler, no engineering/release authority.** WT02/Benchmark1 still requires the exact requested model identity. The ordinary 3D Calc source HOLD is unchanged, both solver/vendor pins unchanged.
+
+## Material workflow change
+The previous comparison required the fixed Sample Loop's 6 nodes, 5 members, two arcs, one anchor/guide, 350/70°F, 1.5 MPa and 42.55 kg/m. New separate "Review original explicitly specified flexible source route" no longer requires those values, a particular member count, coordinates or fixture hash.
+
+It accepts an exact retained source native archive with a current full Z-up Sketcher→Calc handoff, up to 100 members/101 nodes, simple connected open route, explicit anchor(s), source cardinal guide/stop and exact native 90° elbow geometry/tangents. Every source node/member/port/physical property remains linked to the current source ID. Unrepresented sharp pipe corner, disconnected/cyclic/branch graph, added/current modified support/load/source, unknown node/member fields, unsupported code/rigid/contact inputs, stale raw archive/revision/binding, or unreviewed local mechanics fail closed.
+
+Each member has actual OD and annulus wall, explicit source Carbon Steel or A106-B grade screening curves (the latter uses the identical source repository alias, not a certified code edition), explicit nonnegative dry mass rate or positive metal density with no unresolved catalogue row, fluid density, insulation thickness/density when positive, installation and operating temperature, nonnegative internal/external pressure and closed-end extension. Nonzero wall adjustment and unreviewed pressure/arc/source inputs refuse. Exact straight length or developed arc length, independent dry/insulation/fluid calculation per case compared with all applied mass ledger rows. No source material or catalogue weights imputed. Source support law and named case profile are validated separately. Named OPE2/SUS2/HYD/EXP/EXP2/EXP12 or default SUS/OPE1/HYD/EXP retain their explicit source meaning. Worker/source revision/hash and native physical residual/wrench or mass closure required. Any unfinished case returns no current result. Normal source Calc is not released.
+
+## Actual independent original-source authoring and calculation
+A separate explicit source test model was built from scratch by the original pinned ISO Draw route, true physical elbow, support and case-profile commands and saved/reopened. Source SHA-256 `85b98476e933fd654d499510fb2cb53482ebd2981c6dd3e8e1f2b32393b9a8d6`. 11 nodes / 10 members, four exact radii 225/250/275/300 mm, six straight pipes of different geometry and three original nodal supports (anchor, STOP_Z, GUIDE_Z). Each member explicitly declares different temperature, pressure, density, insulation and either dry rate or geometric metal density; Carbon Steel and A106-B both present. Case profiles are deliberate numerical reference inputs, not user plant data. Source actual AUTO and target actual independent native PCD worker in the live imported Calc state:
+| Case | Known physical mass kg | terminal Z mm |
+|---|---:|---:|
+| SUS | 401.82334164344473 | -6.389767453823681 |
+| OPE1 | 401.82334164344473 | -3.050977629840049 |
+| OPE2 | 424.46216580319566 | -0.8189763520890075 |
+| SUS2 | 424.46216580319566 | -4.137164607907465 |
+| HYD | 445.9009785247157 | -6.917615032601539 |
+
+Source and native all five mechanical frames CALCULATED; native code case/range acceptance remains PARTIAL. **6,900** signed original-node and flexible recovered member quantities + **3,042** mechanical range quantities (234 scalar screens and 2,808 signed endpoint forces) = **9,942** comparisons; 50 case-owner rows, four physical mass fields each, complete. Original source default Sample Loop also works through new general compiler without OPE2. 8 mutated fully consecutive source member inputs, conflicting opt-ins, three live/authority mutations, stale/corrupt Worker receipt refuse; original ordinary Calc remains HOLD. Actual browser import, review and current native result added. No solver or source repository modified.
+
+Reproduce source: `node scripts/replay-pts-reviewed-flexible-route.mjs /path/PipingTools_Analysis`; native: `node --test tests/sketcher-pts-native-project-cases.test.js`. Independent source test is not actual plant qualification and is not the missing WT02 benchmark. Arbitrary branched paths, relative/compound contact supports, rigid and local fitting/pressure mechanics, source code assessment, yield/allowables, full source Auto and external engineering validation remain separate.

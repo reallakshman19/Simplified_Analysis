@@ -39,8 +39,10 @@ export function applySupportEdit(node, patch = {}) {
   }
   for (const key of ['spring_N_per_mm', 'spring_preload_N', 'gap_mm', 'frictionFactor']) {
     if (!(key in patch)) continue;
-    const value = number(patch[key]);
-    if (value === undefined || (value !== null && value < 0)) continue;
+    const raw = patch[key];
+    if (key.startsWith('spring_') && raw != null && typeof raw !== 'number' && typeof raw !== 'string') continue;
+    const value = number(raw);
+    if (value === undefined || (value !== null && (value < 0 || (key === 'spring_N_per_mm' && value === 0)))) continue;
     next[key] = value;
   }
   return next;

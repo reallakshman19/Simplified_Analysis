@@ -1,3 +1,7 @@
+import {isPtsNativeProject,readPtsNativeProject} from './uxmlPtsNativeProject.js';
+import {readCii14GeometryReview} from './cii14GeometryReview.js';
+import {legacyCiiGeometry,isLegacyMarker} from './legacyCiiGeometry.js';
+import {parseAuthoredUxml} from '../../../sketcher/adapters/exportAuthoredUxml.js';
 import { reconciliationNote } from './accdbNodeCoordinates.js';
 import {sourceOrientation,rotateSourceProjection} from '../projectFrame.js';
 import {fromUxmlXml} from '../../pcd/pcdApi.js';
@@ -37,6 +41,13 @@ function idsByOwner(list,key,id){
  * The raw input uses its format's coordinate basis; only the editable projection is in mm.
  */
 export function prepareSourceImport(format,payload,{verticalAxis='Z',orientation:requested=null}={}){
+  if(format==='uxml'&&typeof payload==='string'&&/^\s*(?:<\?xml[^>]*\?>\s*)?<UXML\b[^>]*\bschemaVersion=["']uxml-topology-v1-cii14-review["']/.test(payload))throw Error('Open the versioned CII14 reviewed exchange through the verified source-import path.');
+  // Authored contract restores its explicit native frame and reconstructs
+  // graph from independently checked neutral anchor/port/segment witnesses.
+  if(format==='uxml'&&typeof payload==='string'&&payload.includes('sketcher-authored-uxml/')){
+    const {native,loss}=parseAuthoredUxml(payload);
+    return {...native,authoredDocument:native,sourceModel:null,summary:{sourceFormat:'authored-uxml'},diagnostics:loss.map(x=>({severity:'warn',code:'AUTHORED_UXML_REVIEW',message:x.entity+': '+x.message}))};
+  }
   // A UXML states its own axes (always Z up); the other formats do not, so the user declares them.
   const uxml=format==='uxml',orientation=uxml?uxmlOrientation(verticalAxis,requested):requested;
   const mapping=orientation?sourceOrientation(orientation.sourceUpAxis,verticalAxis):null;
@@ -66,22 +77,24 @@ function prepareNativeSource(format,payload,verticalAxis){
   if(format==='uxml'){
     const clean=payload.replace(/^\uFEFF/,'').replace(/^\s*<\?xml[^>]*\?>\s*/i,'').trim();
     const graph=fromUxmlXml(clean);
-    const result=uxmlToCanonical(payload,{verticalAxis,graph});
+    if(isPtsNativeProject(graph))return finish(format,readPtsNativeProject(graph,payload));
+    const cii14=readCii14GeometryReview(graph),legacy=cii14?null:legacyCiiGeometry(graph),result=cii14??legacy??uxmlToCanonical(payload,{verticalAxis,graph});
+    const legacyCiiUnrepresented=legacy||cii14?[]:graph.components.filter(isLegacyMarker).map(c=>c.id);
     const sketch=canonicalGeometryToSketcher(result.geometry);
     const anchors=idsByOwner(graph.anchors,a=>a.componentId,a=>a);
     const ports=idsByOwner(graph.ports,p=>p.componentId,p=>p);
     const supportEvidence=new Map(result.sourceRestraints.map(r=>[r.componentId,r]));
     const pieces=idsByOwner(result.geometry.segments,s=>s.sourceComponentId,s=>s.id);
     return finish(format,{...sketch,summary:result.geometry.summary,
-      diagnostics:result.notes.map(message=>({severity:'warn',code:'UXML_SOURCE_NOTE',message})),
-      sourceModel:{schema:'uxml-source/v1',rawText:payload,notes:result.notes,
+      diagnostics:[...result.notes.map(message=>({severity:'warn',code:'UXML_SOURCE_NOTE',message})),...(cii14?(graph.diagnostics??[]).map(d=>({severity:'warn',code:String(d.code??'CII14_SOURCE_REVIEW'),message:String(d.message??d.code??'Original source diagnostic'),sourceSeverity:d.severity??null})):[]),...legacyCiiUnrepresented.map(id=>({severity:'warn',code:'ANALYSIS_SOURCE_CRITICAL_HOLD',message:id+': legacy CII direct body requires specific source topology review.'}))],
+      sourceModel:{schema:'uxml-source/v1',rawText:payload,notes:result.notes,...(cii14?{cii14GeometryReview:cii14.cii14GeometryReview}:{}),...(legacy?{legacyCiiProjection:legacy.legacyCiiProjection}:{}),...(legacyCiiUnrepresented.length?{legacyCiiUnrepresented}:{}),
         ...(reconciliationNote(graph.header?.accdbCoordinateReconciliation)?{coordinateReconciliation:graph.header.accdbCoordinateReconciliation}:{}),
         ...(graph.components.some(c=>c.rawAttributes?.['ACCDB-BEND-RADIUS-BASIS']==='BOUNDED_SOURCE_TAKEOUT_ROUNDING')?{bendRoundings:true}:{}),
         sourceFrame:{coordinates:graph.units?.coordinates??null,verticalAxis:'Z',orientationBasis:'UXML_CONTRACT'},axes:result.axes,legacyRestraintAxis:verticalAxis,
         links:[],topologyHints:graph.topologyHints,sourceSegments:graph.segments,sourceSupports:graph.supports,
         records:graph.components.map(c=>({
           id:c.id,type:c.type,name:c.name,raw:c,
-          entityIds:[...(pieces.get(c.id)??[]),...(supportEvidence.get(c.id)?.nodeId?[supportEvidence.get(c.id).nodeId]:[])],
+          entityIds:[...(pieces.get(c.id)??[]),...(result.pointRecordNodes?.has(c.id)?[result.pointRecordNodes.get(c.id)]:[]),...(supportEvidence.get(c.id)?.nodeId?[supportEvidence.get(c.id).nodeId]:[])],
           ports:anchors.get(c.id)??[],portReferences:ports.get(c.id)??[],
           ...(supportEvidence.has(c.id)?{restraintEvidence:supportEvidence.get(c.id)}:{}),
         })),

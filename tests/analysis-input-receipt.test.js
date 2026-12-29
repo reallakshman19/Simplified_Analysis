@@ -25,7 +25,7 @@ test('receipt binds exact input bytes; its short code is not the freshness check
   assert.notEqual(captureAnalysisInput(input,{shortDropLimit_ft:3},8).receipt.fingerprint,captured.receipt.fingerprint);
 });
 
-test('reviewed BM1 analysis report binds S90 receipts; editing one row invalidates every old result surface',()=>{
+test('reviewed BM1 S90 does not authorize a report while the other source supports remain unresolved',()=>{
   const source=prepareSourceImport('uxml',readFileSync(new URL('./fixtures/uxml/lfea-bm1-drawing.uxml',import.meta.url),'utf8'));
   const accepted=buildSupportReview(source).filter(r=>r.recordId==='S90');
   source.sourceModel.supportMapping={profile:'test',rules:[],decisions:Object.fromEntries(accepted.map(r=>[r.key,createSupportDecision(r,'accept')]))};
@@ -33,31 +33,27 @@ test('reviewed BM1 analysis report binds S90 receipts; editing one row invalidat
   const transfer=buildSketchAnalysisInput(sketch());
   calc().importFromSketcher(transfer.nodes,transfer.segments,transfer.settings);
   calc().runAnalysis({manual:true});
-  const r=calc().inputReceipt;
-  assert.equal(r.status,'current');
-  assert.equal(r.reviewedSupports,1);
-  const report=app().activeReportContext;
-  assert.equal(report.input.inputReceipt.fingerprint,r.fingerprint);
-  assert.equal(report.result.report.inputReceipt.fingerprint,r.fingerprint);
-  assert.equal(report.input.model.nodes.U7.raw.rawProperties.sketcherSourceMeta.supportMappingReceipts.length,2);
-  assert.match(create3DSimplifiedReportMarkdown(report.result.report),new RegExp(r.fingerprint));
+  assert.equal(calc().inputReceipt,null);
+  assert.equal(calc().overallResult,null);
+  assert.equal(calc().importPreview,true);
+  assert.equal(calc().supportReviewReceipt.mappedStations,1);
+  assert.equal(calc().nodes.U7.rawProperties.sketcherSourceMeta.supportMappingReceipts.length,2);
   assert.equal(parseCalc3DProject(buildCalc3DProject(calc())).supportReviewReceipt.mappedStations,1);
   const live=sketch(),m=live.sourceModel.supportMapping;
   useSketchStore.setState({sourceModel:{...live.sourceModel,supportMapping:{...m,
     decisions:{...m.decisions,[accepted[1].key]:createSupportDecision(accepted[1],'leave')},
   }}});
   assert.equal(calc().sketcherOutOfDate,true);
-  assert.equal(calc().inputReceipt.status,'stale');
+  assert.equal(calc().inputReceipt,null);
   for(const key of ['supportLoads','nozzleChecks','flangeChecks','codeStress','modesResult','overallResult'])assert.equal(calc()[key],null,key);
   assert.deepEqual(calc().legResults,[]);assert.deepEqual(calc().nodeResults,[]);
   assert.equal(app().resultsStale,true);
   calc().runAnalysis({manual:true});
-  assert.equal(calc().inputReceipt.status,'stale');
+  assert.equal(calc().inputReceipt,null);
   const revised=buildSketchAnalysisInput(sketch());
   calc().importFromSketcher(revised.nodes,revised.segments,revised.settings);
   calc().runAnalysis({manual:true});
-  assert.equal(calc().inputReceipt.status,'current');
-  assert.notEqual(calc().inputReceipt.fingerprint,r.fingerprint);
+  assert.equal(calc().inputReceipt,null);
   assert.equal(calc().nodes.U7.restraint.x,false);
 });
 
