@@ -1,5 +1,5 @@
 // Generated locally from frozen CFDEI TypeScript; do not edit.
-                                
+
 const row=(v        )    =>v!==null&&typeof v==="object"&&!Array.isArray(v)?v       :{};
 const rows=(v        )      =>Array.isArray(v)?v.map(row):[];
 const str=(v        )=>typeof v==="string"?v:"";
@@ -10,9 +10,9 @@ export function canonicalPriorEvidenceJson(v        )       {
  function sorted(x        )        {if(Array.isArray(x))return x.map(sorted);if(x&&typeof x==="object"){const o=row(x);return Object.fromEntries(Object.keys(o).sort().map(k=>[k,sorted(o[k])]));}return x;}
  return JSON.stringify(sorted(v));
 }
-                                        
-                                                                                                                                                                                                                                                                                                                                                                                     
- 
+
+
+
 /** Read-only authority and capability check. This is NOT a source-to-solver converter. */
 export function auditPriorColdEvidence(evidence        ,sourceHash       ,inputHash       )                       {
  const e=row(evidence),input=row(e.input),g=row(input.geometry),s=row(input.baseSettings??input.settings),nodes=rows(g.nodes),members=rows(g.segments),contacts=rows(s.contacts),laws=rows(input.laws),links=rows(s.rigidLinks),constraints=rows(s.constraints),steps=rows(input.steps);

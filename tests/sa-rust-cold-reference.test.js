@@ -49,6 +49,8 @@ test('missing and mixed physical authority, invalid topology and unsupported law
   ['finite normal law',s=>{Object.assign(s.nodes.B,{type:'rest',gap_mm:0,frictionFactor:.3,normalStiffnessNPerMm:100});},'node'],
   ['bad coordinate',s=>{s.nodes.A.pos[0]=null;},'node'],
   ['stale source',s=>{s.sketcherOutOfDate=true;},'case'],
+  ['source review preview',s=>{s.importPreview=true;},'case'],
+  ['imported source law custody',s=>{s.sourceOrientationReceipt={sourceFrame:{verticalAxis:'Z'}};},'case'],
  ];
  for(const [name,f,kind] of cases){const s=liveCantilever();f(s);const p=compileLiveColdReference(s,review,'test');assert.equal(p.status,'HOLD',name);assert.ok(p.issues.some(x=>x.kind===kind),JSON.stringify(p.issues));}
 });

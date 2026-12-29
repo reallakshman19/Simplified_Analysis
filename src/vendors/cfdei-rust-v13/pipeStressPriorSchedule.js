@@ -1,10 +1,10 @@
 // Generated locally from frozen CFDEI TypeScript; do not edit.
 import {canonicalPriorEvidenceJson,                           } from "./pipeStressPriorEvidence.js";
-                                
+
 const row=(v        )    =>v&&typeof v==="object"&&!Array.isArray(v)?v       :{};
 const list=(v        )      =>Array.isArray(v)?v.map(row):[];
 const hex=(x        )=>typeof x==="string"&&/^[a-f0-9]{64}$/.test(x);
-                                                                                                                                                                                                                                                                            
+
 /** Exact matching paired accepted source references; never relax or infer a prior Auto schedule. */
 export async function verifyPriorColdSchedule(evidence        ,scheduleEvidence        ,pairedEvidence        ,inventory                       ,digestText                            )                                  {
  const fail=(m       )      =>{throw Error("Prior schedule HOLD: "+m);};

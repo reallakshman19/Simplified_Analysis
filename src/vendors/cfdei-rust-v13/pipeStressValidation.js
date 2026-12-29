@@ -2,7 +2,7 @@
 import { validPipeStressReferenceCase } from "./pipeStressReferenceCase.js";
 import { preparePipeJunction } from "./pipeStressJunction.js";
 import { createRigidProjection } from "./pipeStressRigidProjection.js";
-                                                                   
+
 const n = (v         )              => typeof v === "number" && Number.isFinite(v);
 const pos = (v         )              => n(v) && v > 0;
 const nonneg = (v         )              => n(v) && v >= 0;

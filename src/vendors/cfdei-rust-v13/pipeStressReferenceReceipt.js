@@ -1,5 +1,5 @@
 // Generated locally from frozen CFDEI TypeScript; do not edit.
-                                                                                             
+
 import {canonicalPriorEvidenceJson} from "./pipeStressPriorEvidence.js";
 import {validPipeStressReferenceCase} from "./pipeStressReferenceCase.js";
 export async function createAcceptedPipeReferenceReceipt(spec                        ,result                          ,digest                            ){

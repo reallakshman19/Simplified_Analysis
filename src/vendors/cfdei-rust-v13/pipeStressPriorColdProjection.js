@@ -1,9 +1,9 @@
 // Generated locally from frozen CFDEI TypeScript; do not edit.
-                                                                                                                                                                      
-                                   
-                                                                      
+
+
+
 import {buildPriorChordReference} from "./pipeStressChordReference.js";
-                                
+
 const row=(v        )    =>v&&typeof v==="object"&&!Array.isArray(v)?v       :{};
 const rows=(v        )      =>Array.isArray(v)?v.map(row):[];
 const need=(ok        ,why       )=>{if(!ok)throw Error("Prior source projection HOLD: "+why);},num=(x        ,label       )       =>{need(typeof x==="number"&&Number.isFinite(x),label);return x          ;};
@@ -16,10 +16,10 @@ const lerp=(a     ,b     ,t       )     =>a.map((x,i)=>x+(b[i]-x)*t)        ;
 const dist=(a     ,b     )=>Math.hypot(...a.map((x,i)=>x-b[i]));
 const annulus=(od       ,thick       )=>Math.PI/4*(od*od-(od-2*thick)**2);
 const insulation=(od       ,t       ,rho       )=>Math.PI/4*((od+2*t)**2-od**2)*rho;
-                                               
-                                                                                                                                                                                                                                                                         
-                                                                                                                                                                                                                                                                   
- 
+
+
+
+
 /** Pure preview: source-authored reviewed canonical model only, no UXML mutation, no numerical solve. */
 export function preparePriorColdProjection(evidence        ,inventory                       )                              {
  need(inventory.verifiedCustody&&inventory.caseFormula,"source byte and canonical digests must match");

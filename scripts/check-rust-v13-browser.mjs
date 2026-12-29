@@ -4,7 +4,7 @@ import {spawn} from 'node:child_process';
 import {readFileSync} from 'node:fs';
 import {chromium} from 'playwright';
 const port=Number(process.env.SA_RUST_PREVIEW_PORT??8211),url='http://127.0.0.1:'+port+'/Simplified_Analysis/';
-const server=spawn(process.execPath,['node_modules/vite/bin/vite.js','preview','--host','127.0.0.1','--port',String(port),'--strictPort'],{stdio:'inherit'});
+const server=spawn(process.execPath,['node_modules/vite/bin/vite.js','preview','--host','127.0.0.1','--port',String(port),'--strictPort',...(process.env.SA_RUST_DIST_DIR?['--outDir',process.env.SA_RUST_DIST_DIR]:[])],{stdio:'inherit'});
 let browser;
 const until=async fn=>{for(let i=0;i<180;i++){if(await fn())return;await new Promise(r=>setTimeout(r,500));}throw Error('preview server unavailable');};
 try{
@@ -12,6 +12,7 @@ try{
  browser=await chromium.launch({...(process.env.SA_CHROMIUM_EXECUTABLE?{executablePath:process.env.SA_CHROMIUM_EXECUTABLE}:{}),headless:true,args:['--no-sandbox','--disable-dev-shm-usage','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
  const page=await browser.newPage({viewport:{width:1440,height:900},acceptDownloads:true});
  const errors=[];page.on('pageerror',e=>errors.push(e.message));
+ await page.route('**/*',route=>{const requestUrl=new URL(route.request().url());return /^https?:$/.test(requestUrl.protocol)&&requestUrl.origin!==new URL(url).origin?route.abort():route.continue();});
  await page.goto(url,{waitUntil:'domcontentloaded',timeout:120000});
  await page.getByTestId('nav-tab-3d-analysis').click({timeout:120000});
  const engine=page.getByTestId('sa-rust-engine');
@@ -63,5 +64,5 @@ try{
  assert.equal(await engine.inputValue(),'EXISTING');
  assert.equal(await page.getByTestId('sa-rust-cold-panel').count(),0);
  assert.equal(errors.length,0,errors.join('\n'));
- console.log('PASS packaged UI: existing default, live authored model, explicit review, asset failure HOLD, cancel/restart, Compare Both, independent deflection, signed receipt, ID selection, unchanged saved model.');
+ console.log('PASS network-isolated packaged UI: existing default, live authored model, explicit review, asset failure HOLD, cancel/restart, Compare Both, independent deflection, signed receipt, ID selection, unchanged saved model.');
 }finally{await browser?.close();server.kill();}

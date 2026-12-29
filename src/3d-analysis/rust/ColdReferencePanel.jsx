@@ -70,6 +70,13 @@ export default function ColdReferencePanel({engine,onLocate,onOpenErrorCheck}){
      setResult(r);setStatus('REFERENCE_CALCULATED');
    }catch(e){if(seq===ticket.current){setError(isCancelled(e)?'Calculation cancelled. No result published.':e.message);setStatus(isCancelled(e)?'READY':'HOLD');}}finally{if(seq===ticket.current)abort.current=null;}
  };
+ const downloadCurrent=(kind)=>{
+   const r=reviewed.current;
+   if(r?.origin==='LIVE_MODEL'&&coldInputText(useAnalysisStore.getState())!==r.liveText){invalidate('Input changed after the accepted run; stale reference download withheld.');return;}
+   if(!result)return;
+   if(kind==='receipt')downloadTextFile('sa-rust-cold-reference.json',JSON.stringify(result.receipt,null,2)+'\n','application/json');
+   else downloadTextFile('sa-rust-signed-results.json',JSON.stringify({inputSha256:result.inputSha256,wasmSha256:result.wasmSha256,projected:result.projected,comparison:result.comparison},null,2)+'\n','application/json');
+ };
  const p=result?.projected;
  const live=origin==='LIVE_MODEL';
  return <div className="space-y-3 text-xs" data-testid="sa-rust-cold-panel">
@@ -97,6 +104,12 @@ export default function ColdReferencePanel({engine,onLocate,onOpenErrorCheck}){
   {preview?.status==='READY'&&<div className="border border-slate-600 rounded p-2 space-y-2" data-testid="sa-rust-review-summary">
     <p>{preview.spec.referenceCase.formula} · {preview.mapping.origin} · {preview.spec.nodesM.length} solver nodes, {preview.spec.elements.length} elastic members, {preview.spec.rigidBodies?.length??0} rigid bodies, {preview.spec.supports.length} restraints · mass {num(preview.massKg)} kg.</p>
     <p>Canonical input SHA-256: <code className="break-all">{preview.specSha256}</code></p>
+    <details className="border border-slate-600 rounded p-2"><summary className="cursor-pointer">Inspect exact reviewed engineering input</summary>
+      <button className="ws-btn ws-btn-sm my-1" onClick={()=>downloadTextFile('sa-rust-reviewed-input.json',JSON.stringify({canonicalInputSha256:preview.specSha256,spec:preview.spec},null,2)+'\n','application/json')}>Export exact input for independent review</button>
+      <RowsTable title="Reviewed elastic members" headers={['Member/child','Physical OD / wall mm','E MPa / nu','Metal / fluid kg/m³','Insulation kg/m']} rows={preview.spec.elements} cells={e=>[e.id,num(e.outerDiameterMm)+' / '+num(e.wallThicknessMm),num(preview.spec.mechanicalReferenceMaterialByElement[e.id].youngsModulusPa/1e6)+' / '+num(preview.spec.mechanicalReferenceMaterialByElement[e.id].poissonsRatio),num(preview.spec.mechanicalReferenceMaterialByElement[e.id].metalDensityKgM3)+' / '+num(e.fluidDensityKgM3),num(e.insulationMassKgM??0)]}/>
+      <RowsTable title="Reviewed restraint laws" headers={['Support','Node','Law','Exact settings (SI)']} rows={preview.spec.supports.map((s,i)=>({...s,id:preview.mapping.supportIds[i]}))} cells={s=>[s.id,preview.mapping.nodeIds[s.nodeIndex],s.kind,JSON.stringify(Object.fromEntries(Object.entries(s).filter(([k])=>!['id','kind','nodeIndex'].includes(k))))]}/>
+      {!!preview.spec.rigidBodies?.length&&<RowsTable title="Reviewed rigid bodies" headers={['Rigid member','Mass kg','COG solver XYZ m']} rows={preview.spec.rigidBodies} cells={r=>[r.id,num(r.massKg),vector(r.cogM)]}/>}
+    </details>
     {preview.schedule&&<p>Verified paired prior schedule: {preview.schedule.fractions.length} accepted increments; {independentAuto?'independent Auto selected':'replay exact fractions'}.</p>}
     <ul className="list-disc pl-5">{preview.warnings.map((w,i)=><li key={i}>{w}</li>)}</ul>
     <label className="flex gap-2"><input type="checkbox" data-testid="sa-rust-accept" checked={confirmed} disabled={status==='RUNNING'} onChange={e=>setConfirmed(e.target.checked)}/>I reviewed the exact input and accept this mechanical-only reference. No engineering qualification is implied.</label>
@@ -106,8 +119,8 @@ export default function ColdReferencePanel({engine,onLocate,onOpenErrorCheck}){
     <div className="flex items-center gap-2 flex-wrap"><h3 className="font-semibold">Accepted signed cold reference: {p.caseFormula}</h3><span className="text-amber-300">Code assessment NOT EVALUATED</span></div>
     <p>{p.accepted} accepted increments · {p.rejected} rejected · relative force {num(p.equilibrium.forceRelative)} · relative moment {num(p.equilibrium.momentRelative)} · {num(p.massKg)} kg</p>
     <p>Signed reactions are loads on the pipe; moments in N·m. Nominal stress is diagnostic only.</p>
-    <button data-testid="sa-rust-receipt-download" className="ws-btn ws-btn-sm" onClick={()=>downloadTextFile('sa-rust-cold-reference.json',JSON.stringify(result.receipt,null,2)+'\n','application/json')}>Export authenticated reference receipt</button>
-    <button className="ws-btn ws-btn-sm ml-2" onClick={()=>downloadTextFile('sa-rust-signed-results.json',JSON.stringify({inputSha256:result.inputSha256,wasmSha256:result.wasmSha256,projected:p,comparison:result.comparison},null,2)+'\n','application/json')}>Export signed results</button>
+    <button data-testid="sa-rust-receipt-download" className="ws-btn ws-btn-sm" onClick={()=>downloadCurrent('receipt')}>Export authenticated reference receipt</button>
+    <button className="ws-btn ws-btn-sm ml-2" onClick={()=>downloadCurrent('signed')}>Export signed results</button>
     {result.comparison&&<div className="border border-slate-600 rounded p-2"><h4>Existing solver comparison · {result.comparison.status}</h4><p>{result.comparison.message||'Diagnostic only, not proof of equivalent formulation or an engineering pass.'}</p>{result.comparison.matchedNodes!=null&&<p>Matched {result.comparison.matchedNodes}/{result.comparison.expectedNodes} nodes; displacement {num(result.comparison.displacement.peakNormalizedPercent)}%, force {num(result.comparison.force.peakNormalizedPercent)}%, moment {num(result.comparison.moment.peakNormalizedPercent)}%, matched nominal stress {num(result.comparison.nominalStress?.peakNormalizedPercent)}%.</p>}</div>}
     <RowsTable key={'nodes-'+result.inputSha256} title="Signed node displacements and reactions" headers={['Node','Displacement XYZ mm','Rotation XYZ rad','Reaction XYZ N','Moment XYZ Nm']} rows={p.nodeRows} cells={r=>[r.id,vector(r.displacement_mm),vector(r.rotation_rad),vector(r.reaction_N),vector(r.moment_Nm)]} canLocate={r=>Boolean(useAnalysisStore.getState().nodes[r.id])} onLocate={live?r=>onLocate({kind:'node',id:r.id}):null}/>
     <RowsTable key={'restraints-'+result.inputSha256} title="Signed support loads" headers={['Support','Node','State','Force XYZ N','Moment XYZ Nm','Ownership']} rows={p.supportRows} cells={r=>[r.id,r.nodeId,r.status,vector(r.force_N),vector(r.moment_Nm),r.classification]} canLocate={r=>Boolean(useAnalysisStore.getState().nodes[r.nodeId])} onLocate={live?r=>onLocate({kind:'node',id:r.nodeId}):null}/>

@@ -7,6 +7,6 @@ const files=['pipeStressWasmCandidate','pipeStressValidation','pipeStressJunctio
 for (const name of files) {
   const raw=readFileSync(new URL('./source/'+name+'.ts',import.meta.url),'utf8');
   const js=stripTypeScriptTypes(raw,{mode:'strip'}).replace(/from "@g3d\/core-contracts"/g,'from "./pipeStressReferenceCase.js"')
-    .replace(/(from\s*["']\.\/)([\w-]+)(["'])/g,'$1$2.js$3');
+    .replace(/(from\s*["']\.\/)([\w-]+)(["'])/g,'$1$2.js$3').replace(/[ \t]+$/gm,'');
   writeFileSync(new URL('./'+name+'.js',import.meta.url), '// Generated locally from frozen CFDEI TypeScript; do not edit.\n'+js);
 }

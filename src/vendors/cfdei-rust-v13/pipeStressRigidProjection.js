@@ -1,15 +1,15 @@
 // Generated locally from frozen CFDEI TypeScript; do not edit.
-                                                
+
 
 /** Exact small-displacement rigid-body kinematics; no artificial elastic stiffness. */
-                                                                                                         
-                                    
-                                  
-                 
-                        
-                      
-                  
- 
+
+
+
+
+
+
+
+
 const cross=(a     ,b     )     =>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
 export function createRigidProjection(nodes       ,links                      ,anchors         )                {
   const n=nodes.length,dof=n*6,fail=(s       )      =>{throw new Error("Rigid projection HOLD: "+s);};
@@ -61,11 +61,11 @@ export function rigidBodyLoad(link                    ,nodes       ,acceleration
 }
 
 /** A signed force/moment exerted ON the rigid body by the adjoining structure. */
-                                                             
-                                         
-                                                                        
-                                                                                                               
- 
+
+
+
+
+
 /**
  * Recover unique edge wrenches of a rigid forest from the full unprojected
  * nodal balance after subtracting all applied loads/support reactions.

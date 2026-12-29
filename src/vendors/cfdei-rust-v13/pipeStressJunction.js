@@ -2,7 +2,7 @@
 // Planned junction implementation: explicit coincident-port six-DOF stiffness,
 // based on the frozen PipingTools source junctionMechanics contract.
 // Source geometry, pressure and code assessment must remain separately gated.
-                                                                        
+
 const cross=(a     ,b     )     =>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
 const dot=(a         ,b         )=>a.reduce((s,x,i)=>s+x*b[i],0);
 const unit=(v     )     =>{const n=Math.hypot(...v);if(!Number.isFinite(n)||n<1e-12)throw Error("Junction HOLD: invalid explicit local frame");return v.map(x=>x/n)        ;};

@@ -1,7 +1,7 @@
 // Generated locally from frozen CFDEI TypeScript; do not edit.
-                                   
-                                                                                                                                                                      
-                                                                                                                                                                                                                                   
+
+
+
 const sub=(a     ,b     )=>a.map((x,i)=>x-b[i])        , dot=(a     ,b     )=>a.reduce((s,x,i)=>s+x*b[i],0);
 const cross=(a     ,b     )     =>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
 /** Recreate earlier user-reviewed source CHORD_MESH without overwriting physical source geometry. */

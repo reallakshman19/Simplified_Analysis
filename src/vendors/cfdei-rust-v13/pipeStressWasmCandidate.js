@@ -1,5 +1,5 @@
 // Generated locally from frozen CFDEI TypeScript; do not edit.
-                                                                                                                     
+
 import { validatePipeStressSpec } from "./pipeStressValidation.js";
 
 /** Separate candidate single-thread Rust artifact. Other FEA entry points retain the existing threaded binary. */

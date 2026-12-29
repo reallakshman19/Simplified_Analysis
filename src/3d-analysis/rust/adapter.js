@@ -26,8 +26,8 @@ const dofIndex=(k,axis)=>axis==='Y'?DOF_KEYS.indexOf(k):({x:0,y:2,z:1,rx:3,ry:5,
 const direction=(axis,vertical)=>rotate(xyz.map(k=>k===axis.toLowerCase()?1:0),vertical);
 const insMass=(d,t,rho)=>Math.PI/4*((d+2*t)**2-d**2)*rho/1e6;
 const blocked=(issues)=>({status:'HOLD',issues,spec:null});
-const fingerprintFields=['nodes','segments','fittingData','params','verticalAxis','loadCases','weightDefaults','supportReviewReceipt','sketcherInput','savedSketcherInput','sourceOrientationReceipt','sourceImportSnapshot','sourceDiagnostics','archivedSourceSketch','importDiagnostics','inputInvalidation','sketcherOutOfDate','compatibility'];
-export const changedColdInput=(a,b)=>fingerprintFields.some(k=>a[k]!==b[k]);
+const fingerprintFields=['nodes','segments','fittingData','params','verticalAxis','loadCases','weightDefaults','supportReviewReceipt','sketcherInput','savedSketcherInput','sourceOrientationReceipt','sourceImportSnapshot','sourceDiagnostics','archivedSourceSketch','importDiagnostics','inputInvalidation','sketcherOutOfDate','compatibility','importPreview'];
+export const changedColdInput=(a,b)=>a.analysisRevision!==b.analysisRevision||fingerprintFields.some(k=>a[k]!==b[k]);
 export function selectColdInput(s){
   // Exact engineering bytes; omit view/UI state and legacy results.
   return JSON.parse(JSON.stringify(Object.fromEntries(fingerprintFields.filter(k=>s[k]!==undefined).map(k=>[k,s[k]]))));
@@ -42,7 +42,11 @@ export function compileLiveColdReference(snapshot,{formula,poisson,evidenceRef},
   if(!evidenceRef?.trim())issue('case',null,'evidence','Enter a review reference for the cold material and support basis.');
   const axis=upper(snapshot.verticalAxis);
   if(!['Y','Z'].includes(axis))issue('case',null,'axis','Only explicit Y-up or Z-up geometry is supported.');
-  if(snapshot.sketcherOutOfDate||snapshot.inputInvalidation||snapshot.compatibility?.mode==='preview')issue('case',null,'review','Source or review is stale/preview-only. Resolve with the existing Error Check and send the current Sketcher model to Calc.');
+  if(snapshot.sketcherOutOfDate||snapshot.inputInvalidation||snapshot.importPreview||snapshot.compatibility?.mode==='preview')issue('case',null,'review','Source or review is stale/preview-only. Resolve with the existing Error Check and send the current Sketcher model to Calc.');
+  // Imported engineering files retain source-owned mechanics. This first live adapter is deliberately
+  // not the reviewed source-law translator; an archived prior receipt cannot clear this live HOLD.
+  if(snapshot.sourceImportSnapshot||snapshot.archivedSourceSketch?.document?.sourceModel?.format||snapshot.sourceOrientationReceipt)
+    issue('case',null,'importedSource','Active imported source mechanics are not fully projected by this bounded live adapter. Review source ownership in Engineering Error Check; full live-source projection remains unqualified. Exact prior benchmark replay is separate and does not clear this HOLD.');
   if(snapshot.supportReviewReceipt?.mappedStations>0&&snapshot.supportReviewReceipt.verticalAxis!==axis)issue('case',null,'review','Reviewed support up-axis differs from the current model.');
   if(snapshot.weightDefaults?.enabled)issue('case',null,'weightDefaults','Weight placeholders are enabled. Use the actual segment density, fluid and insulation fields before this reference run.');
   const diagnostics=snapshot.importDiagnostics??[];

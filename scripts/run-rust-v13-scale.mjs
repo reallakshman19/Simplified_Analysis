@@ -1,0 +1,20 @@
+/** Optional standalone performance controls; original source fixtures are never needed. */
+import {readFileSync} from 'node:fs';
+import {performance} from 'node:perf_hooks';
+import {prepareReference,runColdReference} from '../src/3d-analysis/rust/runColdReference.js';
+import {digestText} from '../src/3d-analysis/rust/adapter.js';
+import {canonicalPriorEvidenceJson} from '../src/vendors/cfdei-rust-v13/pipeStressPriorEvidence.js';
+const n=Number(process.argv[2]??1000);
+if(!Number.isInteger(n)||n<1||n>10000)throw Error('Use 1–10000 straight reference elements.');
+const L=10,E=200e9,d=.1143,t=.006,rho=7850,area=Math.PI/4*(d*d-(d-2*t)**2),I=Math.PI/64*(d**4-(d-2*t)**4);
+const nodes=Object.fromEntries(Array.from({length:n+1},(_,i)=>['N'+i,{pos:[1000*L*i/n,0,0],type:i===0?'anchor':'free'}]));
+const segments=Array.from({length:n},(_,i)=>({id:'P'+i,startNode:'N'+i,endNode:'N'+(i+1),type:'PIPE',length_mm:1000*L/n,pipe:{material:'A106-B',od_mm:d*1000,wall_mm:t*1000,materialDensity_kg_m3:rho},contents:{fluidDensity_kg_m3:0},insulation:{thickness_mm:0},component:{componentWeight_kg:0}}));
+const snapshot={nodes,segments,verticalAxis:'Z',params:{E_psi:E/6894.757293168},weightDefaults:{enabled:false},loadCases:{includeFriction:true}};
+const input={origin:'LIVE_MODEL',snapshot,review:{poisson:.3,formula:'W',evidenceRef:'Independent analytical dry cantilever scale control'},engine:'RUST'};
+const start=performance.now(),p=await prepareReference(input);
+if(p.status!=='READY')throw Error(JSON.stringify(p.issues));
+input.acceptedSpecSha256=await digestText(canonicalPriorEvidenceJson(p.spec));const reviewed=performance.now();
+const r=await runColdReference(input,{wasmBytes:readFileSync(new URL('../src/vendors/cfdei-rust-v13/wasm-pkg-seq/fea_kernel_rs_bg.wasm',import.meta.url))});
+const expected=-area*rho*9.80665*L**4/(8*E*I)*1000,actual=r.projected.nodeRows.at(-1).displacement_mm[2],error=Math.abs((actual-expected)/expected);
+console.log(JSON.stringify({elements:n,solverDof:r.receipt.result.dofCount,reviewMs:reviewed-start,workerMs:performance.now()-reviewed,peakRssMiB:process.resourceUsage().maxRSS/1024,actualMm:actual,expectedMm:expected,relativeError:error,forceRelative:r.projected.equilibrium.forceRelative,momentRelative:r.projected.equilibrium.momentRelative,accepted:r.projected.accepted,rejected:r.projected.rejected,engineeringQualified:false}));
+if(error>1e-6||r.projected.equilibrium.forceRelative>1e-6||r.projected.equilibrium.momentRelative>1e-6)process.exitCode=1;
