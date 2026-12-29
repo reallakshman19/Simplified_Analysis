@@ -17,8 +17,18 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      # Run candidate review scripts against the immutable historical solver closure.
+      - name: Checkout historical solver baseline
+        uses: actions/checkout@v4
+        with:
+          ref: 2a6bf86740d4f0ba9dd025a645b6be937cbcdd22
+          path: .sealed-lfea-baseline
+          sparse-checkout: src/vendors/pts-iso3d
+          persist-credentials: false
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
       - run: node --test review/lfea-source-mechanics/review.test.mjs
+        env:
+          LFEA_PINNED_BASE_ROOT: ${{ github.workspace }}/.sealed-lfea-baseline/src/vendors/pts-iso3d
       - run: python -m py_compile review/lfea-source-mechanics/stations/map-source-stations.py

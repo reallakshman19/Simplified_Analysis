@@ -24,6 +24,15 @@ async function treeFiles(folder,prefix=''){
  return result.sort();
 }
 async function resolveBase(){
+ // A historical checkout may be supplied explicitly once production evolves.
+ // Never fall back when that path is supplied: every sealed digest still applies.
+ const pinned=process.env.LFEA_PINNED_BASE_ROOT;
+ if(pinned!==undefined){
+  assert(pinned.trim(),'LFEA_PINNED_BASE_ROOT must name the historical baseline checkout.');
+  const source=path.resolve(pinned);
+  await fs.access(path.join(source,'src/iso3d/solvers/isoSolverRegistry.js'));
+  return source;
+ }
  // Both repositories carry the same 137 verified solver files. Never choose
  // a changed production file or silently fall back to a different closure.
  const options=[path.join(root,'src/vendors/pts-iso3d'),root];
