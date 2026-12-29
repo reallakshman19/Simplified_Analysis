@@ -1,7 +1,7 @@
 {
   "upstreamRepo": "reallakshman19/PipingTools_Analysis",
   "upstreamCommit": "622edddc88d560f0228f4f19c3757c55ec352f67",
-  "fileCount": 137,
+  "fileCount": 138,
   "fileHashes": {
     "src/iso3d/solvers/engine/adapters/boundaryOwnership.js": "15d1b55d6a88943410b300587a9e1d29ea7a447414fc5b37997012ceae6eeb84",
     "src/iso3d/solvers/engine/adapters/graphToCanonical.js": "074d3652e72dd87e26ef10abd7f1a502e08778586e43fe22aff7d426b94fdf37",
@@ -46,8 +46,9 @@
     "src/iso3d/solvers/engine/frame/componentRecovery.js": "00d78c875b22356d791820b911be7d0c500647eb1993923ab7a73b073993d92b",
     "src/iso3d/solvers/engine/frame/constraintElimination.js": "7ceb80299bbe7207ab02f0f9a91484c938f356f135fe092e6eddbf075232f160",
     "src/iso3d/solvers/engine/frame/contactConvergence.js": "93ed40a80953ae72bbdc41ca20f1243e50acba2b3daf5c404c7d298c58612542",
+    "src/iso3d/solvers/engine/frame/contactEventHistory.js": "65d2ec13b8bd4074fceb95ffccbd1b50cc8d778d3f5cc0c427c5ae3279b5ec62",
     "src/iso3d/solvers/engine/frame/contactFailure.js": "0f39cfab67dc34772cd17885c1133112df89c69e95b7efdac0d7dcbcd50ad279",
-    "src/iso3d/solvers/engine/frame/contactHistory.js": "f9eb607a340f90b6110572f8725c276a1547c4788ff4c7a6eb1a8e63ceae06ee",
+    "src/iso3d/solvers/engine/frame/contactHistory.js": "f9f8aecee336b298ac65d5bf4078880737d516945892037225d4b6a85714f825",
     "src/iso3d/solvers/engine/frame/contactLoadPath.js": "de6ffdeda2c4382e98cf92b6f9ce4b7f112f640fe02ce5411cd7f4acffc120b2",
     "src/iso3d/solvers/engine/frame/contactNormals.js": "965382844c53315e29bce133f70bee1ebe67ccc0586b24de5af29f869b361b2d",
     "src/iso3d/solvers/engine/frame/contactSpecs.js": "2bcd12061353ff5a94fda5bd69bbd59eb021c8c0fab6bf6fdef6cf2131cbff08",
@@ -141,5 +142,32 @@
     "src/iso3d/solvers/validation/qualificationRouter.js": "24ed804695f64a1b2786b53d495faaad6354da66946743355f0b8b9b1007122f",
     "src/iso3d/solvers/validation/ruleEngine.js": "309d57274fc06884219aed4bbdda0ee58f5b957596cb6f3f178fb871b4af1f76"
   },
-  "treeSha256": "37c7f7ef00546f8d0939dec6ebabee9925fa12c2784a03d1c889b2cf95cb71ee"
+  "treeSha256": "151c8415f20cbf7a710931a86c7eedfa7865fa63300344edbcb5c0403b6c0822",
+  "localSynchronizedPatches": [
+    {
+      "scope": "C26–C27 shared JavaScript contact-history correction only; no complete re-vendor and no Rust/WASM bytes changed",
+      "sourceCommit": "a24af379e415719dea41f9b8076f1548537af478",
+      "sourceTree": "8d21e10c9d3b0e967b049f87f7d8be2f4228e622",
+      "synchronizedFiles": {
+        "src/iso3d/solvers/engine/frame/contactHistory.js": "31ead5d9a6a3b563a2ca5379290ff1afe2a561999c4363ec83486888c47218ed",
+        "src/iso3d/solvers/engine/frame/contactEventHistory.js": "45e93a9115f841a1f17104722e32500ede0294619f883e591b635600293bcc46"
+      }
+    },
+    {
+      "scope": "Machine precision zero-force boundary correction to C26–C27 helper; no tuned contact tolerance or solver change",
+      "sourceCommit": "4ec91eff2c5772b866d009894c97e83ca0d67c7b",
+      "sourceTree": "16ab1f206c7f8ee13b07df4f49b02fac865a26fa",
+      "synchronizedFiles": {
+        "src/iso3d/solvers/engine/frame/contactEventHistory.js": "65d2ec13b8bd4074fceb95ffccbd1b50cc8d778d3f5cc0c427c5ae3279b5ec62"
+      }
+    },
+    {
+      "scope": "Unresolved event probe fallback safely retains converged requested equilibrium, no attempted physical event committed",
+      "sourceCommit": "1ff70fd53e6f47593c6c8bc74acc158ba7e14176",
+      "sourceTree": "3ba27291ce2654f8a9720919cc4cca331ff73549",
+      "synchronizedFiles": {
+        "src/iso3d/solvers/engine/frame/contactHistory.js": "f9f8aecee336b298ac65d5bf4078880737d516945892037225d4b6a85714f825"
+      }
+    }
+  ]
 }

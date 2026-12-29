@@ -43,5 +43,13 @@
     "engine/frame/sparseLdl.js",
     "engine/frame/spatialContact.js"
   ],
-  "canonicalSha256": "4412269e10726ec55df94f0494ea290953073ba273f09cb8c5628841411144f1"
+  "canonicalSha256": "4412269e10726ec55df94f0494ea290953073ba273f09cb8c5628841411144f1",
+  "sharedContactHistoryPatch": {
+    "sourceCommit": "1ff70fd53e6f47593c6c8bc74acc158ba7e14176",
+    "sourceTree": "3ba27291ce2654f8a9720919cc4cca331ff73549",
+    "solver": "engine/frame/contactHistory.js",
+    "helper": "src/vendors/pts-iso3d/src/iso3d/solvers/engine/frame/contactEventHistory.js",
+    "helperSha256": "65d2ec13b8bd4074fceb95ffccbd1b50cc8d778d3f5cc0c427c5ae3279b5ec62",
+    "scope": "same event algorithm as synchronized vendor while retaining precision overlay structural solve"
+  }
 }

@@ -75,3 +75,6 @@ test('general gravity projection: member pressure/wind and node terms cannot sil
 });
 
 import './sa-cyclic-c22-parity.test.js';
+
+import './sa-contact-event-c26.test.js';
+import './sa-contact-event-c27.test.js';
