@@ -18,16 +18,23 @@ export function nativeRigidWitness(native,source,nodes,segments,row){
  if(Math.abs(length-raw.lengthMm)>.02)return refuse('Rigid span exceeds source display length tolerance.');
  return {ok:true,element:raw.element,record:raw.record,sourceLine:raw.sourceLine,recordId:r.id,memberId:s.id,typeCode:raw.typeCode,converterTypeName:a['CII-RIGID-TYPE-NAME']??null,workingType:s.properties.type,weightN:raw.weightN,dryBodyMassKg:raw.dryBodyMassKg,converterWeightN:w,from:raw.from,to:raw.to,workingLengthMm:length,sourceLengthMm:raw.lengthMm,zeroWeight:raw.zeroWeight};
 }
-export async function previewCii14RigidWeights(s,confirmed){
+export async function previewCii14RigidWeights(s,confirmed,selection=null){
  if(!confirmed||s.interactionMode!=='edit')return refuse('Confirm the dry body weight basis in Edit mode.');
  const src=s.sourceModel;if(!src?.cii14GeometryReview||!src.rawText)return refuse('Original CII14 envelope required.');
  const native=await verifyCii14NativeReview(src.rawText);
  if(native.status!=='VERIFIED_ORIGINAL_BYTES'||native.rigids.status!=='NATIVE_FIELDS_REVIEWED')return refuse('Original rigid weights not verified.');
  if(!native.rigids.rows.length)return refuse('No native rigid records declared.');
  if(src.cii14GeometryReview.rigidWeightReview)return refuse('Existing review must be undone before replacement.');
- const rows=native.rigids.rows.map(r=>nativeRigidWitness(native,src,s.nodes,s.segments,r));
- const bad=rows.find(x=>!x.ok);if(bad)return refuse('Group review blocked: '+bad.reason);
- const receipt={schema:'cii14-dry-rigid-weight-review/v1',sourceSha256:native.sourceSha256,rows,totalWeightN:rows.reduce((a,r)=>a+r.weightN,0),totalDryBodyMassKg:rows.reduce((a,r)=>a+r.dryBodyMassKg,0),authority:'OWNER_REVIEWED_NATIVE_DRY_BODY_WEIGHT_ONLY',analysisRelease:'BLOCKED'};
+ const witnesses=native.rigids.rows.map(r=>{const w=nativeRigidWitness(native,src,s.nodes,s.segments,r);return w.ok?w:{element:r.element,...w};});
+ // Full-group review remains the default. Explicit subset preview does not
+ // discard or accept mismatched owners, and cannot qualify all-body reference.
+ const chosen=selection==='corroborated'?witnesses.filter(r=>r.ok):Array.isArray(selection)?witnesses.filter(r=>selection.includes(r.element)):witnesses;
+ if(Array.isArray(selection)&&(new Set(selection).size!==selection.length||chosen.length!==selection.length))return refuse('Selected native rigid owners are not unique and known.');
+ if(selection!==null&&selection!=='corroborated'&&!Array.isArray(selection))return refuse('Unknown native rigid review selection.');
+ if(!chosen.length)return refuse('No selected corroborated native rigid owners.');
+ const bad=chosen.find(x=>!x.ok);if(bad)return refuse('Group review blocked: '+bad.reason);
+ const rows=chosen,unreviewed=witnesses.filter(r=>!rows.some(q=>q.element===r.element));
+ const receipt={schema:'cii14-dry-rigid-weight-review/v1',sourceSha256:native.sourceSha256,rows,totalWeightN:rows.reduce((a,r)=>a+r.weightN,0),totalDryBodyMassKg:rows.reduce((a,r)=>a+r.dryBodyMassKg,0),authority:'OWNER_REVIEWED_NATIVE_DRY_BODY_WEIGHT_ONLY',analysisRelease:'BLOCKED',...(unreviewed.length?{scope:'SELECTED_NATIVE_RIGID_WEIGHT_ONLY',sourceElements:witnesses.length,unreviewed:unreviewed.map(r=>({element:r.element,reason:r.ok?'NOT_SELECTED':r.reason}))}:{})};
  return {ok:true,receipt,baseSource:src,baseNodes:s.nodes,baseSegments:s.segments,revision:s.modelRevision,epoch:s.interactionEpoch};
 }
 export function commitCii14RigidWeights(s,p){

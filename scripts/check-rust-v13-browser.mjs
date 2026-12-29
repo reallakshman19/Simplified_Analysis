@@ -32,6 +32,26 @@ try{
  assert.equal(await status.innerText(),'READY',await page.getByTestId('sa-rust-cold-panel').innerText());
  assert.equal(await page.getByTestId('sa-rust-solve').isDisabled(),true);
  await page.getByTestId('sa-rust-accept').check();
+ // Separate authored cyclic path runs the actual existing precision frame in a worker.
+ await page.getByTestId('sa-cyclic-panel').locator('summary').click();
+ await page.getByTestId('sa-cyclic-node-0').selectOption('B');
+ await page.getByTestId('sa-cyclic-axis-0').selectOption('Z');
+ await page.getByTestId('sa-cyclic-direction-0').selectOption('DOUBLE_ACTING');
+ await page.getByTestId('sa-cyclic-k1-0').fill('1000');
+ await page.getByTestId('sa-cyclic-k2-0').fill('100');
+ await page.getByTestId('sa-cyclic-fy-0').fill('30');
+ await page.getByTestId('sa-cyclic-factors').fill('0,0.1,1,2,1.95,1,0,-1,-2,-1.95,0,1');
+ await page.getByTestId('sa-cyclic-accept').check();
+ await page.getByTestId('sa-cyclic-run').click();
+ await page.waitForFunction(()=>['REFERENCE_CALCULATED','REFERENCE_REJECTED'].includes(document.querySelector('[data-testid="sa-cyclic-status"]')?.textContent),undefined,{timeout:120000});
+ assert.equal(await page.getByTestId('sa-cyclic-status').innerText(),'REFERENCE_CALCULATED',await page.getByTestId('sa-cyclic-panel').innerText());
+ const cyclicText=await page.getByTestId('sa-cyclic-result').innerText();
+ for(const branch of ['YIELD_NEGATIVE','ELASTIC','YIELD_POSITIVE'])assert.match(cyclicText,new RegExp(branch));
+ const [cyclicDl]=await Promise.all([page.waitForEvent('download'),page.getByTestId('sa-cyclic-export').click()]);
+ const cyclicReceipt=JSON.parse(readFileSync(await cyclicDl.path(),'utf8'));
+ assert.equal(cyclicReceipt.solverRoute,'EXPLICIT_AUTHORED_EXISTING_PRECISION_FRAME');
+ assert.equal(cyclicReceipt.result.acceptedSteps,12);
+ assert.equal(await status.innerText(),'READY');
  // Abort the local artifact request; verify HOLD rather than inline/legacy fallback.
  await page.route('**/*.wasm',r=>r.abort());
  await page.getByTestId('sa-rust-solve').click();
@@ -56,6 +76,19 @@ try{
  assert.equal(receipt.result.passesB313,null);assert.equal(receipt.engineeringQualified,false);
  const q=Math.PI/4*((d/1000)**2-((d-2*t)/1000)**2)*7850*9.80665,I=Math.PI/64*((d/1000)**4-((d-2*t)/1000)**4),expected=-q*(L/1000)**4/(8*E*I);
  assert.ok(Math.abs(receipt.result.caseResults[0].nodeDofs[1][1]-expected)<1e-10);
+ // Actual signed comparator: independent analytic original, filled exported template.
+ await page.getByTestId('sa-signed-benchmark').locator('summary').click();
+ const [templateDl]=await Promise.all([page.waitForEvent('download'),page.getByTestId('sa-signed-template').click()]);
+ const template=JSON.parse(readFileSync(await templateDl.path(),'utf8'));
+ assert.ok(template.rows.every(r=>r.values.every(v=>v===null)));
+ const target=template.rows.find(r=>r.targetKey===JSON.stringify(['node','A',null,'reactionForce']));
+ Object.assign(target,{sourceRecord:'hand gravity reaction at A',values:[0,q*L/1000,0],sense:1});
+ Object.assign(template,{sourceRef:'Authored independent hand reference',referenceFrame:'Y-up right handed',frameReviewed:true,rows:[target]});
+ await page.getByTestId('sa-signed-reference-file').setInputFiles({name:'authored-original.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(template))});
+ await page.getByTestId('sa-signed-report').waitFor();
+ assert.match(await page.getByTestId('sa-signed-report').innerText(),/1\/\d+ rows compared.*0 sign reversals/);
+ const [signedCompareDl]=await Promise.all([page.waitForEvent('download'),page.getByTestId('sa-signed-report').getByRole('button',{name:'Export full signed comparison'}).click()]);
+ const signedComparison=JSON.parse(readFileSync(await signedCompareDl.path(),'utf8'));assert.ok(Math.abs(signedComparison.rows[0].delta[1])<1e-7);
  // Visible signed rows link back to the live node/member by ID.
  await out.getByRole('button',{name:'P',exact:true}).click();
  await page.getByRole('button',{name:'Close cold reference solver'}).click();
@@ -158,6 +191,11 @@ try{
   await engine.selectOption('RUST');
   await page.getByTestId('sa-rust-poisson').fill('.3');
   await page.getByTestId('sa-rust-evidence-ref').fill('Independent inclined cantilever friction schedule control '+label);
+  if(warn){
+   await page.getByTestId('sa-rust-schedule-mode').selectOption('EVENT_ALIGNED');
+   await page.getByTestId('sa-rust-fraction-tolerance').fill('0.0000001');
+   await page.getByTestId('sa-rust-max-probes').fill('128');
+  }
   await page.getByTestId('sa-rust-preview').click();
   await page.waitForFunction(()=>['READY','HOLD'].includes(document.querySelector('[data-testid="sa-rust-status"]')?.textContent),undefined,{timeout:40000});
   assert.equal(await status.innerText(),'READY',await page.getByTestId('sa-rust-cold-panel').innerText());
@@ -182,6 +220,10 @@ try{
    const exported=JSON.parse(readFileSync(await projectedDl.path(),'utf8'));
    assert.ok(exported.warnings.some(w=>displayWarning.test(w)));
    assert.deepEqual(exported.projected.contactHistory,raw.result.caseHistory);
+   assert.match(await page.getByTestId('sa-rust-event-schedule-result').innerText(),/APPLIED/);
+   assert.ok(exported.scheduleReceipt.events.length>0);
+   assert.deepEqual(exported.scheduleReceipt.acceptedFractions,steps.map(h=>h.fraction));
+   assert.deepEqual(raw.spec.referenceCase.loadFractions,steps.map(h=>h.fraction));
   }
   await page.getByRole('button',{name:'Close cold reference solver'}).click();
   assert.deepEqual((await save()).model,before.model);

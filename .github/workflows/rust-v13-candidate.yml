@@ -7,7 +7,10 @@ on:
       - 'src/vendors/cfdei-rust-v13/**'
       - 'scripts/check-rust-v13-browser.mjs'
       - 'scripts/vendor-*.mjs'
-      - 'tests/sa-rust-cold-reference.test.js'
+      - 'tests/sa-rust-*.test.js'
+      - 'tests/sa-cyclic-bilinear-frame.test.js'
+      - 'tests/sa-signed-benchmark.test.js'
+      - 'tests/signedBenchmarkFalsifiers.js'
       - '.github/workflows/rust-v13-candidate.yml'
   workflow_dispatch:
 jobs:
@@ -20,7 +23,7 @@ jobs:
           node-version: '22'
           cache: npm
       - run: npm ci
-      - run: node --test tests/sa-rust-cold-reference.test.js scripts/vendor-check.mjs
+      - run: node --test tests/sa-rust-cold-reference.test.js tests/sa-rust-event-schedule.test.js tests/sa-cyclic-bilinear-frame.test.js tests/sa-signed-benchmark.test.js scripts/vendor-check.mjs
       - run: npm run check:workflows
       - run: npm exec vite build
       - run: npx playwright install --with-deps chromium

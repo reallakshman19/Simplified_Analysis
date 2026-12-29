@@ -1,6 +1,7 @@
 import {runPcdSolver} from '../../core/pcd/pcdApi.js';
 import {compareSignedRows} from './projectResults.js';
 import {unrotate} from './adapter.js';
+import {liveLegacyColdFrame} from './liveLegacyColdFrame.js';
 
 /** Execute the existing repository's kernel on the exact same supported cold physical input.
  * This is a differential, not an equivalence guarantee; no automatic fallback.
@@ -11,27 +12,7 @@ export function compareLegacyCold(prepared,projected){
  let geometry,baseSettings,outputAxis;
  if(priorInput){geometry=priorInput.geometry;baseSettings=priorInput.baseSettings??priorInput.settings;outputAxis='ORIGINAL';}
  else {
-  if(spec.rigidBodies.length||spec.elements.some(e=>e.sourceChord||e.physicalTaper))return {status:'HOLD',message:'Legacy differential for rigid/chord/taper mapping not yet qualified. No substitute comparison.'};
-  const restraints=spec.nodesM.map(()=>({})),contacts=[],nodeOverrides={};
-  for(const [i,s] of spec.supports.entries()){
-   const id=mapping.nodeIds[s.nodeIndex];
-   if(s.kind==='anchor')for(const k of ['x','y','z','rx','ry','rz'])restraints[s.nodeIndex][k]=true;
-   else if(s.kind==='fixed_dof')restraints[s.nodeIndex][['x','y','z','rx','ry','rz'][s.dof]]=true;
-   else if(s.kind==='normal_constraint')contacts.push({id:mapping.supportIds[i],nodeId:id,normal:s.direction,gapMm:s.gapM*1000,frictionCoefficient:s.frictionMu,bilateral:s.bilateral});
-   else if(s.kind==='spring_hanger'){
-    if(s.coldLoadN!==0)return {status:'HOLD',message:'Legacy external H versus spring reaction ownership needs an explicit comparison receipt.'};
-    nodeOverrides[id]={springs:{y:s.springRateNm/1000}};
-   }else return {status:'HOLD',message:'Unsupported differential support law.'};
-  }
-  geometry={unit:'mm',nodes:spec.nodesM.map((p,i)=>({id:mapping.nodeIds[i],x:p[0]*1000,y:p[1]*1000,z:p[2]*1000,restraint:Object.keys(restraints[i]).length===6?'ANCHOR':'FREE',meta:{sketcherSupport:{restraint:restraints[i]}}})),segments:spec.elements.map(e=>{
-    const m=spec.mechanicalReferenceMaterialByElement[e.id],d=e.outerDiameterMm;
-    // Compare the exact candidate's mass by using metal/fluid and explicit distributed total mass.
-    const area=Math.PI/4*(d*d-(d-2*e.wallThicknessMm)**2)/1e6,fluidArea=Math.PI/4*(d-2*e.wallThicknessMm)**2/1e6,L=Math.hypot(...spec.nodesM[e.startNode].map((x,i)=>x-spec.nodesM[e.endNode][i]));
-    const mass=L*(m.metalDensityKgM3*area+e.fluidDensityKgM3*fluidArea+(e.insulationMassKgM??0));
-    return {id:e.id,startNodeId:mapping.nodeIds[e.startNode],endNodeId:mapping.nodeIds[e.endNode],type:'PIPE',diameter:d,thickness:e.wallThicknessMm,material:'Carbon Steel',meta:{pipe:{od_mm:d,wall_mm:e.wallThicknessMm},massKg:mass,fluidDensityKgM3:0,insulationMm:0,explicitModulusOverride:true,modulusMPa:m.youngsModulusPa/1e6,poisson:m.poissonsRatio,densityKgM3:m.metalDensityKgM3}};
-  })};
-  baseSettings={linearSolver:'sparse',thermalEnabled:false,pressureMPa:0,accelerationMmS2:[0,-9806.65,0],contacts,nodeOverrides,arcFormulation:'chord'};
-  outputAxis='Y';
+  try{({geometry,baseSettings,outputAxis}=liveLegacyColdFrame(prepared));}catch(e){return {status:'HOLD',message:e.message};}
  }
  const wrenchOk=w=>[['forceResidualN','forceScaleN',1e-4],['momentResidualNmm','momentScaleNmm',1e-2]].every(([risk,scale,abs])=>w?.[risk]?.length===3&&w?.[scale]?.length===3&&w[risk].every((x,i)=>Number.isFinite(x)&&Number.isFinite(w[scale][i])&&w[scale][i]>=0&&Math.abs(x)<=Math.max(abs,1e-6*w[scale][i])));
  const fractions=spec.referenceCase.loadFractions??projected.contactHistory.filter(h=>h.accepted).map(h=>h.fraction);

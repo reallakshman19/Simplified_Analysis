@@ -1,3 +1,4 @@
+import Cii14RestraintOwnerWitness from './Cii14RestraintOwnerWitness.jsx';
 import Cii14OperatingVectorPanel from './Cii14OperatingVectorPanel.jsx';
 import Cii14BilinearWReferencePanel from './Cii14BilinearWReferencePanel.jsx';
 import Cii14ConsumedCarrierReviewPanel from './Cii14ConsumedCarrierReviewPanel.jsx';
@@ -130,7 +131,7 @@ function NativeRigidWeightEvidence({native}){
  if(!data.rows.length)return null;
  const rows=data.rows.map(r=>({...r,witness:nativeRigidWitness(native,source,nodes,segments,r)})),r=rows.find(x=>String(x.element)===element),matched=rows.filter(x=>x.witness.ok).length,receipt=source?.cii14GeometryReview?.rigidWeightReview,current=preview?.baseSource===source&&preview?.revision===revision&&preview?.baseNodes===nodes&&preview?.baseSegments===segments;
  const total=rows.reduce((a,x)=>a+x.weightN,0);
- async function prepare(){setBusy(true);setPreview(null);const p=await previewCii14RigidWeights(useSketchStore.getState(),confirmed);setBusy(false);if(p.ok){setPreview(p);setStatus('Preview only; no solver transfer.');}else setStatus(p.reason);}
+ async function prepare(selection=null){setBusy(true);setPreview(null);const p=await previewCii14RigidWeights(useSketchStore.getState(),confirmed,selection);setBusy(false);if(p.ok){setPreview(p);setStatus('Preview only; no solver transfer.');}else setStatus(p.reason);}
  function apply(){const s=useSketchStore.getState(),tx=commitCii14RigidWeights(s,preview);if(tx){useSketchStore.setState(tx);setStatus('Dry body weight review recorded.');}else setStatus('Stale review: no change.');setPreview(null);}
  function focus(){if(!r?.witness.ok)return;const s=useSketchStore.getState();s.setSelectedItems({nodes:[],segments:[r.witness.memberId]});}
  return <details data-testid="cii14-native-rigid-weights" className="border border-slate-700 p-1"><summary>Native rigid body weights</summary>
@@ -139,9 +140,11 @@ function NativeRigidWeightEvidence({native}){
  <select aria-label="Native rigid owner" className="ws-input w-full" value={element} onChange={e=>setElement(e.target.value)}><option value="">Select rigid owner</option>{rows.map(x=><option key={x.element} value={String(x.element)}>E{x.element}: {x.from} → {x.to} · {x.weightN} N {x.witness.ok?'':'· HOLD'}</option>)}</select>
  {r&&<div data-testid="cii14-native-rigid-detail"><p>E{r.element} · native rigid record {r.record} · line {r.sourceLine} · raw type {r.typeCode} · native dry body weight {r.weightN} N · mass {eng(r.dryBodyMassKg)} kg.</p>{r.witness.ok?<><p>Converter label {r.witness.converterTypeName??'not declared'} · rounded weight {r.witness.converterWeightN} N · working {r.witness.workingType}.</p><button className="ws-btn ws-btn-sm" onClick={focus}>Focus original rigid owner</button></>:<p>HOLD: {r.witness.reason}</p>}</div>}
  <label><input type="checkbox" checked={confirmed} onChange={e=>{setConfirmed(e.target.checked);setPreview(null);}}/> Confirm native dry body weight basis only</label>
- <button className="ws-btn ws-btn-sm" disabled={busy||!confirmed||!!receipt||mode!=='edit'} onClick={prepare}>Preview native rigid weight group</button>
- {current&&<div data-testid="cii14-native-rigid-preview"><p>{preview.receipt.rows.length} matched owners · exact dry body weight {eng(preview.receipt.totalWeightN)} N · no model or solver change.</p><button className="ws-btn ws-btn-primary" onClick={apply}>Accept native rigid weight evidence</button><button className="ws-btn" onClick={()=>setPreview(null)}>Cancel rigid weight preview</button></div>}
- {receipt&&<p data-testid="cii14-native-rigid-receipt">{receipt.rows.length} reviewed rigid weights · {eng(receipt.totalWeightN)} N dry body weight only; mechanical solve remains HOLD.</p>}{status&&<p role="status">{status}</p>}
+ <button className="ws-btn ws-btn-sm" disabled={busy||!confirmed||!!receipt||mode!=='edit'} onClick={()=>prepare()}>Preview native rigid weight group</button>
+ {matched<rows.length&&matched>0&&<button className="ws-btn ws-btn-sm" disabled={busy||!confirmed||!!receipt||mode!=='edit'} onClick={()=>prepare('corroborated')}>Preview {matched} corroborated owners only</button>}
+ {r?.witness.ok&&<button className="ws-btn ws-btn-sm" disabled={busy||!confirmed||!!receipt||mode!=='edit'} onClick={()=>prepare([r.element])}>Preview selected rigid owner</button>}
+ {current&&<div data-testid="cii14-native-rigid-preview"><p>{preview.receipt.rows.length} matched owners · exact dry body weight {eng(preview.receipt.totalWeightN)} N · no model or solver change.</p>{preview.receipt.unreviewed?.length>0&&<p>{preview.receipt.unreviewed.length} original rigid owners remain unreviewed. Full-body reference remains HOLD.</p>}<button className="ws-btn ws-btn-primary" onClick={apply}>Accept native rigid weight evidence</button><button className="ws-btn" onClick={()=>setPreview(null)}>Cancel rigid weight preview</button></div>}
+ {receipt&&<p data-testid="cii14-native-rigid-receipt">{receipt.rows.length} reviewed rigid weights · {eng(receipt.totalWeightN)} N dry body weight only; {receipt.unreviewed?.length?`${receipt.unreviewed.length} original owners unreviewed; `:''}mechanical solve remains HOLD.</p>}{status&&<p role="status">{status}</p>}
  </details>;
 }
 function NativeWeightHangerCaseEvidence({native}){
@@ -207,7 +210,7 @@ function NativeAuxEvidence({native}){
   <Cii14ConsumedCarrierReviewPanel/>
   <Cii14RigidSpanRepairPanel native={native}/>
   <Cii14MicroSpanReviewPanel/>
-  <NativeRigidWeightEvidence native={native}/>
+  <NativeRigidWeightEvidence native={native}/><Cii14RestraintOwnerWitness native={native}/>
   <Cii14ReducerReviewPanel native={native}/>
   <Cii14ContactLawReviewPanel/>
   <Cii14AnchorGroupReviewPanel/>

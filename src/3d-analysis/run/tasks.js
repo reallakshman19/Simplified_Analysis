@@ -36,6 +36,7 @@ export const TASKS = Object.freeze({
     const {runPtsIsoDiagnostic}=await import('../../core/ptsIso3d/ptsIso3dApi.js');
     return runPtsIsoDiagnostic;
   },
+  'sa-authored-cyclic-reference':async()=>{const {runAuthoredCyclicReference}=await import('../rust/cyclicReference.js');return runAuthoredCyclicReference;},
   'rust-v13-cold-reference': async () => {
     const {runColdReference}=await import('../rust/runColdReference.js');
     return runColdReference;
