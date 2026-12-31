@@ -112,8 +112,8 @@
     {
       "path": "pipetools/js/iso3d/isoCanvasRenderer.js",
       "donorSha256": "4f35a3e2f28b27e15735b5349dcebf03be862cd766cc169295de791a0336ad2f",
-      "overrideSha256": "f39496dabcc4c83d82f58915e26e2faae1e91a99284adbb3778d3b8194b0d044",
-      "purpose": "Bounded read-only straight-pipe selection updates only previous/new segment groups and labels when all scene inputs match; no result, edit, preview, geometry or camera shortcut."
+      "overrideSha256": "952e7adf535bd74169f73cb1490c57aef23a25f9c2d78c28642e0c6579b4bb02",
+      "purpose": "Bounded read-only straight-pipe selection updates only previous/new segment groups and labels when all scene inputs match; no result, edit, preview, geometry or camera shortcut. Conservative read-only viewport culling; full geometry and projection preserved."
     },
     {
       "path": "pipetools/js/iso3d/isoCanvasLabels.js",
@@ -138,6 +138,12 @@
       "donorSha256": "8033e54d1224001c621cbdc956956730895936bfc4a8c793dc49dc61caddcd51",
       "overrideSha256": "6190028c389b0979a256b97b0885cc956ebda6753876d97010747ebaf60ecc7c",
       "purpose": "On read-only pipe selection resolve exact already-cached family data before rendering; no change to row sources, default filter logic or pending request handling."
+    },
+    {
+      "path": "pipetools/js/iso3d/isoSvgDownload.js",
+      "donorSha256": "8f235079a364ab53b92afd3bfdf9d0fa2f571ca06a6768de7e6430337965b80a",
+      "overrideSha256": "7da32ef699fde87b36df05a67f111f8dc0f5cac3c625b185c144a83111a787b4",
+      "purpose": "Reconstruct complete same-camera SVG export when offscreen primitives are omitted from live scene; preserve label identity."
     }
   ]
 }

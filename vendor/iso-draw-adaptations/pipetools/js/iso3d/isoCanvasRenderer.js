@@ -85,7 +85,7 @@ function fastViewPipeSelection(host,iso,view){
   if(!next||next!==token.hit.seg.id)return null;
   // A synchronous catalogue-context refresh can call the same renderer twice
   // during one pointer action. Nothing visual changes in this second pass.
-  if(prev===next){cache.iso=iso;host._isoLastFastSelection=true;return cache.projection;}
+  if(prev===next){cache.iso=iso;if(cache.fullSceneForExport)cache.svg._isoFullSceneForExport=()=>cache.fullSceneForExport(iso);host._isoLastFastSelection=true;return cache.projection;}
   if(!prev)return null;
   const a=cache.paint.get(prev), b=cache.paint.get(next);
   if(!plainPipe(a?.seg)||!plainPipe(b?.seg)||!a.el?.isConnected||!b.el?.isConnected)return null;
@@ -103,16 +103,17 @@ function fastViewPipeSelection(host,iso,view){
   }
   el.innerHTML=scene.svg;
   cache.iso=iso;cache.labels=labels;
+  if(cache.fullSceneForExport)cache.svg._isoFullSceneForExport=()=>cache.fullSceneForExport(iso);
   host._isoLastFastSelection=true;
   return cache.projection;
 }
 
 /** Render interactive 3D Isometric SVG canvas and return projected screen geometry for hit testing. */
-export function renderIsoCanvasSvg(svgHost, isoState) {
+export function renderIsoCanvasSvg(svgHost, isoState, options={}) {
   if (!svgHost || !isoState?.doc) return { nodeProj: new Map(), segProj: [], view: DEFAULT_VIEW };
-  const view = getIsoCanvasViewport(svgHost);
+  const view = options.view ?? getIsoCanvasViewport(svgHost);
   svgHost._isoLastFastSelection=false;
-  const fast=fastViewPipeSelection(svgHost,isoState,view);
+  const fast=!options.exportAll&&fastViewPipeSelection(svgHost,isoState,view);
   if(fast)return fast;
   svgHost._isoSelectionCache=null;
   const { doc, camera, overlay, job, livePreview, dragPreview } = isoState;
@@ -122,6 +123,20 @@ export function renderIsoCanvasSvg(svgHost, isoState) {
   const cam = { ...camera, basis };
   const projectPt = (pt) => projectIsoPoint(pt, cam, view);
   const trueReview = isoReviewTrueScale(isoState);
+  // Viewport culling is geometric presentation only. Keep complete model and
+  // full projected hit arrays. Restrict to ordinary read-only background pipes
+  // and unsupported ordinary nodes; complex CAD fittings/marks always render.
+  const cull=!options.exportAll&&!isoState.editMode&&!isoState.job?.result&&
+    isoState.job?.status!=='RUNNING'&&isoState.activeDrawer!=='results'&&!isoState.review?.active&&
+    !isoState.gestureDraft&&!isoState.gestureReadout&&!isoState.placementDraft&&!livePreview&&
+    !isoState.dragPreview&&!isoState.reroutePreview&&!trueReview&&!overlay.nts&&doc.segments.length>=2000;
+  const outside=points=>{
+    if(!points.length||points.some(p=>!p||!Number.isFinite(p.x)||!Number.isFinite(p.y)))return false;
+    const margin=128;
+    return points.every(p=>p.x< -margin)||points.every(p=>p.x>view.width+margin)||
+      points.every(p=>p.y< -margin)||points.every(p=>p.y>view.height+margin);
+  };
+  let culledPipes=0,culledNodes=0;
   const nts = overlay.nts && !trueReview;
   const renderNodes = nts ? computeNtsNodePositions(doc) : doc.nodes;
   svgHost._isoRenderNodes = renderNodes;
@@ -144,7 +159,7 @@ export function renderIsoCanvasSvg(svgHost, isoState) {
   const categories = isoOverlayCategories(doc,colorMode,isoState.solverConfig);
   const labelFields = new Set(isoLabelFields(overlay));
   const segDrawables = [], segProj = [], labels = [];
-  const paint = !isoState.editMode && doc.segments.length>=128 ? new Map() : null;
+  const paint = !options.exportAll&&!isoState.editMode && doc.segments.length>=128 ? new Map() : null;
   for (const seg of doc.segments) {
     const a = nodeProj.get(seg.startNodeId), b = nodeProj.get(seg.endNodeId);
     if (!a || !b) continue;
@@ -168,7 +183,9 @@ export function renderIsoCanvasSvg(svgHost, isoState) {
     segProj.push({ id: seg.id, a, b, seg, ...(line?{line}: {}) });
     if(paint&&plainPipe(seg))paint.set(seg.id,{seg,a,b,widthPx,color,
       options:{selectionColor:selCol,hasSpecs,isNts:nts,rn1,rn2,projectPt}});
-    segDrawables.push({
+    const skipPipe=cull&&plainPipe(seg)&&!seg.meta?.terminalKind&&!isSel&&outside([a,b]);
+    if(skipPipe)culledPipes++;
+    else segDrawables.push({
       depth: (a.depth + b.depth) / 2,
       svg: `<g class="iso-seg ${isSel ? 'is-selected' : ''}" data-seg-id="${esc(seg.id)}" data-iso-hit="segment" data-iso-hit-id="${esc(seg.id)}">${segmentBodyAndGlyphSvg(seg, a, b, widthPx, color, { isSelected: isSel, selectionColor: selCol, hasSpecs, isNts: nts, rn1, rn2, projectPt })}</g>`,
     });
@@ -207,6 +224,9 @@ export function renderIsoCanvasSvg(svgHost, isoState) {
       if (label) labels.push({ id:n.id,x:p.x+16,anchorY:p.y,y:p.y-(supported ? 25 : 9),
         text:bend===null || !selected || !labelFields.has('node') ? label : `${label} · ${kept?'Kept as drawn':'Missing elbow'}`,
         hit:supported ? 'support' : 'nodeLabel',priority:selected?6:active?4:bend!==null||supported?3:0 });
+      if(cull&&!active&&!selected&&!supported&&!n.meta?.fittingKind&&!n.meta?.branchFitting&&inc.length<=2&&bend===null&&outside([p])){
+        culledNodes++;return '';
+      }
       return `<g class="iso-node" data-node-id="${esc(n.id)}">
         ${jSvg}
         ${bend===null||kept?'':`<circle data-iso-missing-elbow="${esc(n.id)}" cx="${p.x}" cy="${p.y}" r="${rPt+4}" fill="none" stroke="var(--iso-warn)" stroke-width="2" stroke-dasharray="3 2"><title>Missing elbow at ${esc(n.id)} · ${bend}° pipe turn</title></circle>`}
@@ -246,11 +266,20 @@ export function renderIsoCanvasSvg(svgHost, isoState) {
   projection.reviewLayout=review.layout;
   showIsoReviewLayout(svgHost.closest('[data-iso3d-workbench]'),review.layout);
   svg.innerHTML = `${renderIsoOverlayDefs()}${renderGrid(cam, basis, view, renderNodes)}<g class="iso-base-pipes" opacity="${trueReview?'1':baseOpacity}">${segDrawables.map((d) => d.svg).join('')}</g>${worldOverlaySvg}${nodesSvg}${placementSvg}${trueReview?'':renderIsoPeakMarker(isoState,projection)}<g class="iso-scene-labels" pointer-events="none">${scene.svg}</g>${review.svg}${rubberSvg}${renderTriad(basis, view, up)}`;
+  const fullSceneForExport=latest=>{
+    const detached=svgHost.ownerDocument.createElement('div');
+    renderIsoCanvasSvg(detached,latest,{view,exportAll:true});
+    const rendered=detached.querySelector('#iso3d-svg');
+    if(!rendered)throw Error('Complete Iso Draw SVG export could not be generated');
+    return rendered;
+  };
+  svg._isoFullSceneForExport=cull&&(culledPipes||culledNodes)?()=>fullSceneForExport(isoState):null;
+  svgHost._isoCullingReceipt={culledPipes,culledNodes,modelSegments:doc.segments.length,modelNodes:doc.nodes.length};
   if(paint){
     for(const el of svg.querySelectorAll('.iso-base-pipes > [data-seg-id]')){
       const entry=paint.get(el.dataset.segId);if(entry)entry.el=el;
     }
-    svgHost._isoSelectionCache={iso:isoState,projection,svg,paint,labels,points:[...nodeProj.values()]};
+    svgHost._isoSelectionCache={iso:isoState,projection,svg,paint,labels,points:[...nodeProj.values()],fullSceneForExport:cull&&(culledPipes||culledNodes)?fullSceneForExport:null};
   }
   return projection;
 }
