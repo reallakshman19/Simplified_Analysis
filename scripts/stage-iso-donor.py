@@ -72,7 +72,7 @@ def main():
     manifest = {"donor": DONOR, "files": sorted(records, key=lambda r: r["path"])}
     (args.output / "source-manifest.json").write_text(json.dumps(manifest, indent=2)+"\n")
     host = pathlib.Path(__file__).resolve().parents[1] / "vendor/iso-draw/pipetools"
-    for name in ("index.html", "iso-host.js"):
+    for name in ("index.html", "iso-host.js", "sa-iso-measure.js"):
         entry = host / name
         dest = args.output / "pipetools" / entry.name
         if dest.exists():

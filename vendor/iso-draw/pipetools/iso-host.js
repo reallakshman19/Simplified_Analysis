@@ -5,6 +5,7 @@ import {readIsoProject} from './js/iso3d/isoProjectState.js';
 import {allowIsoReplacement} from './js/iso3d/isoWorkProtection.js';
 import {fitCameraToPoints} from '../src/iso3d/isoCamera.js';
 import {getIsoCanvasViewport} from './js/iso3d/isoCanvasRenderer.js';
+import {setupIsoMeasure} from './sa-iso-measure.js';
 
 const key = 'simplified-analysis:iso-draw:session:v1';
 const status = document.getElementById('iso-host-status');
@@ -24,11 +25,13 @@ try {
 }
 const state = {activeModule:'3D Iso Draw',iso3d:iso,dbIndex:null,sectionDesigner:null};
 let disposed = false;
+let measure = null;
 const actions = {
   rerender() {
     if (disposed) return;
     renderIso3dStrip(document.getElementById('dashboard-zone'), state, actions);
     renderIso3dMain(state, actions);
+    measure?.sync();
   },
   updateIso3dSession() {
     if (preserveUnreadableSession) return;
@@ -37,6 +40,7 @@ const actions = {
   },
 };
 actions.rerender();
+measure=setupIsoMeasure({getIso:()=>state.iso3d,button:document.getElementById("iso-measure"),output:document.getElementById("iso-measure-output"),fields:document.getElementById("iso-measure-fields"),idInput:document.getElementById("iso-measure-id"),pickButton:document.getElementById("iso-measure-pick")});
 const focusButton=document.getElementById('iso-focus-canvas');
 const setCanvasFocus=focus=>{
   document.body.dataset.isoCanvasFocus=String(focus);
@@ -60,6 +64,7 @@ fetch('./data/db-index.json').then(response => {
 window.addEventListener('pagehide', () => {
   actions.updateIso3dSession();
   disposed = true;
+  measure?.dispose();
   state.activeModule = null;
   disposeIso3d(state);
 }, {once:true});

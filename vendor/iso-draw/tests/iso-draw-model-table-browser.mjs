@@ -1,0 +1,181 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs/promises';
+import path from 'node:path';
+import { chromium } from 'playwright';
+import { parseIsoUxmlGraph } from '../src/iso3d/isoUxmlCodec.js';
+import { pressIsoControl, revealIsoControl } from './iso-hud-browser-controls.mjs';
+
+const [origin,output] = process.argv.slice(2);
+const browser=await chromium.launch({ headless:true, executablePath:process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE, args:['--no-sandbox'] });
+const table='[data-iso-model-table]';
+const edit='[data-iso-strip] [data-iso-toggle-edit-mode]';
+const row=id=>'[data-iso-table-row="'+id+'"]';
+const group=key=>'[data-iso-table-group="'+key+'"]';
+const cell=(id,key)=>row(id)+' [data-field="'+key+'"]';
+const fill=(id,key)=>cell(id,key)+' [data-iso-table-fill]';
+const canvas='#iso3d-svg';
+const isSelected=(id)=>canvas+' [data-seg-id="'+id+'"].is-selected';
+const reports=[];
+const wt=await fs.readFile(new URL('../pipetools/data/samples/WT01_C2.uxml',import.meta.url),'utf8');
+const source=parseIsoUxmlGraph(wt);
+if (output) await fs.mkdir(output,{recursive:true});
+
+try {
+  for (const touch of [false,true]) {
+    const context=await browser.newContext({ viewport:touch?{width:390,height:844}:{width:1440,height:900},
+      isMobile:touch,hasTouch:touch,acceptDownloads:true });
+    const page=await context.newPage(), errors=[];
+    page.setDefaultTimeout(12000);
+    page.on('pageerror',e=>errors.push(e.message));
+    page.on('dialog',d=>/will replace your 3D Iso Draw sketch/.test(d.message())?d.accept():d.dismiss());
+    const press=selector=>pressIsoControl(page,selector,touch);
+    const loc=selector=>page.locator(selector).first();
+    // The current donor adds a Saved tick in editable cells. Read the actual
+    // direct numeric text node, not the status glyph or fill-down control.
+    const value=(id,key)=>loc(cell(id,key)).evaluate(td=>{const el=td.querySelector('[data-iso-table-cell]')??td;return [...el.childNodes].filter(n=>n.nodeType===3).map(n=>n.textContent).join('').trim();});
+    await page.goto(origin,{waitUntil:'domcontentloaded'});
+    await loc('#iso3d-svg').waitFor();
+    await press(edit);
+    await press('[data-iso-action="wt01"]');
+    await page.waitForFunction(()=>document.querySelectorAll('#iso3d-svg [data-seg-id]').length===39);
+    await press('[data-iso-table-toggle]');
+    await loc(table).waitFor({state:'visible'});
+    assert.equal(await page.locator(table+' tbody tr').count(),39);
+    if (!touch) {
+      await press('[data-iso-table-select="S1"]');
+      await loc(isSelected('S1')).waitFor({state:'attached'});
+      await press('[data-iso-table-action="show"]');
+      await press('[data-iso-action="fit"]');
+      await loc(canvas).waitFor({state:'visible'});
+      await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
+      const p=await loc(canvas+' [data-seg-id="S2"] line:visible').evaluate(el=>{
+        const x=el.x1.baseVal.value + (el.x2.baseVal.value-el.x1.baseVal.value)*.56;
+        const y=el.y1.baseVal.value + (el.y2.baseVal.value-el.y1.baseVal.value)*.56;
+        const point=new DOMPoint(x,y).matrixTransform(el.getScreenCTM());
+        return {x:point.x,y:point.y};
+      });
+      await page.mouse.click(p.x,p.y);
+      await loc(row('S2')+'[aria-current="true"]').waitFor({state:'visible'});
+      await press('[data-iso-table-expand]');
+      assert.equal(await loc(canvas).isVisible(),false);
+      await press('[data-iso-table-expand]');
+      assert.equal(await loc(canvas).isVisible(),true);
+      await loc('[data-iso-table-query]').fill('S2');
+      assert.equal(await loc(row('S1')).count(),0);
+      assert.ok(await loc(row('S2')).count());
+      await loc('[data-iso-table-query]').fill('');
+    }
+    await press(group('process'));
+    const temp=()=>value('S1','tOperate');
+    assert.equal((await temp()).trim(),'482');
+    await press(cell('S1','tOperate')+' button');
+    await loc('[data-iso-table-input]').fill('392');
+    if (touch) {
+      await page.evaluate(()=>{
+        Object.defineProperty(window.visualViewport,'height',{configurable:true,value:505});
+        window.visualViewport.dispatchEvent(new Event('resize'));
+      });
+      await loc('.app-shell[data-iso-keyboard="table"]').waitFor({state:'attached'});
+      const rect=await loc('[data-iso-table-apply]').boundingBox();
+      assert.ok(rect && rect.y+rect.height<=506);
+      if (output) await page.screenshot({path:path.join(output,'table-keyboard-390.png')});
+      await page.evaluate(()=>{
+        delete window.visualViewport.height;
+        window.visualViewport.dispatchEvent(new Event('resize'));
+      });
+    }
+    await loc('[data-iso-table-field]').selectOption('internalMPa');
+    await loc('[data-iso-table-input]').fill('0');
+    await loc('[data-iso-table-field]').selectOption('corrosionMm');
+    await loc('[data-iso-table-input]').fill('-1');
+    assert.equal(await loc('[data-iso-table-apply]').isDisabled(),true);
+    await loc('[data-iso-table-input]').fill('1.4');
+    await press('[data-iso-table-apply]');
+    assert.equal((await temp()).trim(),'392');
+    if (touch) await press('[data-iso-table-close]');
+    await press('[data-iso-action="undo"]');
+    if (touch) await press('[data-iso-table-toggle]');
+    assert.equal((await temp()).trim(),'482');
+    if (touch) await press('[data-iso-table-close]');
+    await press('[data-iso-action="redo"]');
+    if (touch) await press('[data-iso-table-toggle]');
+    assert.equal((await temp()).trim(),'392');
+    await press(group('wall'));
+    assert.equal(await value('S1','corrosionMm'),'1.4');
+    if (output) await page.screenshot({path:path.join(output,touch?'table-390.png':'table-1440.png')});
+    await press('[data-iso-table-close]');
+    const [download]=await Promise.all([page.waitForEvent('download'),press('[data-iso-action="export-uxml"]')]);
+    const filename=await download.path();
+    const graph=parseIsoUxmlGraph(await fs.readFile(filename,'utf8'));
+    assert.equal(graph.header.axes.version,'uxml-axes/1');
+    const edited=graph.components.find(c=>c.rawAttributes?.['TEMPERATURE-1']===200 && c.rawAttributes?.['CORROSION-ALLOWANCE']===1.4);
+    assert.ok(edited);
+    assert.equal(edited.rawAttributes['PRESSURE-1'],0);
+    assert.deepEqual(graph.components.filter(c=>c.id!==edited.id),source.components.filter(c=>c.id!==edited.id));
+    assert.deepEqual(graph.supports,source.supports);
+    await press('[data-iso-action="clear"]');
+    await page.setInputFiles('[data-iso-uxml-file]',filename);
+    await page.waitForFunction(()=>document.querySelectorAll('#iso3d-svg [data-seg-id]').length===39);
+    await press('[data-iso-table-toggle]');
+    await press(group('process'));
+    assert.equal((await temp()).trim(),'392');
+    assert.equal(await value('S1','internalMPa'),'0');
+    await press(fill('S1','internalMPa'));
+    await loc('.iso-table-fill-review').waitFor();
+    assert.equal(await value('S2','internalMPa'),'1.5');
+    assert.ok(await loc(cell('S2','internalMPa')+'.iso-table-fill-target').count());
+    const box=await loc(cell('S1','internalMPa')).boundingBox(), sticky=await loc(row('S1')+' th').boundingBox();
+    assert.ok(box.x>=sticky.x+sticky.width-1,'The source value stays clear of the sticky piece column');
+    await press('[data-iso-table-cancel]');
+    assert.equal(await loc('.iso-table-fill-review').count(),0);
+    await press(fill('S1','internalMPa'));
+    if (output) await page.screenshot({path:path.join(output,touch?'fill-preview-390.png':'fill-preview-1440.png')});
+    await press('[data-iso-table-apply]');
+    assert.equal(await value('S2','internalMPa'),'0');
+    if (touch) await press('[data-iso-table-close]');
+    await press('[data-iso-action="undo"]');
+    if (touch) await press('[data-iso-table-toggle]');
+    assert.equal(await value('S2','internalMPa'),'1.5');
+    await press(group('section'));
+    await press(fill('S1','odMm'));
+    await press('[data-iso-table-apply]');
+    assert.equal(await value('S6','odMm'),'219.1');
+    assert.equal(await value('S6','wallMm'),'7.11');
+    await press(group('wall'));
+    await press(fill('S1','corrosionMm'));
+    await press('[data-iso-table-apply]');
+    assert.equal(await value('S2','corrosionMm'),'1.4');
+    await press('[data-iso-table-close]');
+    const [fillExport]=await Promise.all([page.waitForEvent('download'),press('[data-iso-action="export-uxml"]')]);
+    const filledFile=await fillExport.path();
+    await press('[data-iso-action="clear"]');
+    await page.setInputFiles('[data-iso-uxml-file]',filledFile);
+    await page.waitForFunction(()=>document.querySelectorAll('#iso3d-svg [data-seg-id]').length===39);
+    await press('[data-iso-table-toggle]');
+    await press(group('wall'));
+    assert.equal(await value('S2','corrosionMm'),'1.4');
+    await press(group('section'));
+    assert.equal(await value('S6','odMm'),'219.1');
+    // Original PTS in-page rack dropdown is replaced by separately qualified SA handoff.
+    await press('[data-iso-table-close]');
+    await press('[data-iso-action="clear"]');
+    await press('[data-iso-mode="DRAW"]');
+    const direction=loc('[data-iso-route-direction]');
+    await direction.selectOption('-Y');
+    await loc('[data-iso-range-len]').fill('1000');
+    await press('[data-iso-add-leg]');
+    await direction.selectOption('AUTO');
+    assert.equal(await direction.locator('option:checked').textContent(),'Auto (-Y)');
+    await loc('[data-iso-range-len]').fill('1500');
+    await press('[data-iso-add-leg]');
+    await press('[data-iso-table-toggle]');
+    await press('[data-iso-table-view="nodes"]');
+    assert.equal(await value('N3','y'),'-2500');
+    assert.equal(await value('N3','x'),'0');
+    await press('[data-iso-table-close]');
+    assert.deepEqual(errors,[]);
+    reports.push({ viewport:touch?'390×844':'1440×900',touch,status:'PASS' });
+    await context.close();
+  }
+  console.log(JSON.stringify(reports));
+} finally { await browser.close(); }

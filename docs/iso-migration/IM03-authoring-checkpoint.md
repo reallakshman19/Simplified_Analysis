@@ -18,3 +18,10 @@ Independent native execution of the exact embedded Python extractor on the brows
 - The generic import gate initially rejected duplicated host-only scripts under src because their relative dependencies exist in vendor. The redundant host template was removed, not whitelisted. Canonical host lives alongside exact donor API paths in vendor; import check and actual browser test validate the boundary.
 
 No default or numerical solver change. Browser PDF remains NOT_VERIFIED. Full authoring and 13 engineering routes remain to qualify.
+
+### IM03 follow-on replay and read-only measure
+
+Hosted opt-in workflow 52956242546 on 6427ea7 passed the full packaged browser sequence, including native PDF download with hosted Pyodide. This does not qualify offline PDF.
+The actual WT01 source edit/undo/export/reopen retained all 36 components, 69 anchors, 55 ports, 32 source segments and 11 supports at both roundtrips. The donor valve-placement suite passed desktop and mobile, including physical face-to-face placement, rejection and support glyphs. Model-table suite passed desktop and mobile, including temperature, pressure zero, corrosion validation, fill-down/undo and source-preserving UXML.
+The added host-only Measure tool reports exact 3D node chord and signed XYZ deltas without modifying geometry or running a solver. Actual blank 3000 mm X + 4000 mm Y route yielded 5000 mm chord with unchanged serialized document. Tests adapt only retired selector/label assumptions and PTS-specific rack selection; exact donor hashes are recorded in vendor/iso-draw/tests/provenance.json. The parent rack separately has real 90-node/84-member source replay.
+None of these authoring checks qualifies the numerical solver routes. Full original donor source is retained; no solver default changes.

@@ -50,6 +50,9 @@ jobs:
           ISO_STAGE_URL=http://127.0.0.1:5190/Simplified_Analysis/iso-draw-runtime/pipetools/index.html ISO_STAGE_EVIDENCE=iso-evidence node scripts/iso-draw-authoring-browser.mjs
           ISO_PREVIEW_URL=http://127.0.0.1:5190/Simplified_Analysis/ ISO_STAGE_EVIDENCE=iso-evidence node scripts/iso-draw-rack-browser.mjs
           ISO_STAGE_URL=http://127.0.0.1:5190/Simplified_Analysis/iso-draw-runtime/pipetools/index.html ISO_STAGE_EVIDENCE=iso-evidence node scripts/iso-draw-envelope-browser.mjs
+          ISO_STAGE_URL=http://127.0.0.1:5190/Simplified_Analysis/iso-draw-runtime/pipetools/index.html ISO_STAGE_EVIDENCE=iso-evidence node scripts/iso-draw-measure-browser.mjs
+          ISO_STAGE_URL=http://127.0.0.1:5190/Simplified_Analysis/iso-draw-runtime/pipetools/index.html ISO_STAGE_EVIDENCE=iso-evidence node scripts/iso-draw-donor-parity-browser.mjs
+          node vendor/iso-draw/tests/iso-draw-model-table-browser.mjs http://127.0.0.1:5190/Simplified_Analysis/iso-draw-runtime/pipetools/index.html iso-evidence/model-table
           node --input-type=module -e "import {verifyIsoDrawPackagedRuntime} from './scripts/iso-draw-runtime.mjs'; console.log('Verified runtime files',verifyIsoDrawPackagedRuntime('dist/iso-draw-runtime'))"
       - uses: actions/upload-artifact@v4
         if: always()

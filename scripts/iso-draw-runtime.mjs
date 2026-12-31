@@ -25,7 +25,7 @@ export function verifyIsoDrawSnapshot(directory = root) {
     if (data.length!==bytes || digest(data)!==sha256) throw Error('Iso Draw source changed: '+path);
     paths.add(path);
   }
-  for (const path of ['pipetools/index.html','pipetools/iso-host.js','source-manifest.json']) paths.add(path);
+  for (const path of ['pipetools/index.html','pipetools/iso-host.js','pipetools/sa-iso-measure.js','source-manifest.json']) paths.add(path);
   return paths;
 }
 

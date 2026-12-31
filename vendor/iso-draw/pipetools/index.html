@@ -12,7 +12,12 @@
 <link rel="stylesheet" href="./iso3dModelTable.css">
 <style>
 .app-shell[data-active-module="3D Iso Draw"]{grid-template-rows:auto 0 minmax(0,1fr)}
-.iso-host-toolbar{display:flex;justify-content:flex-end;align-items:center;padding:3px 7px;border-bottom:1px solid #334155;background:#101c2e}
+.iso-host-toolbar{display:flex;justify-content:flex-end;align-items:center;gap:6px;flex-wrap:wrap;padding:3px 7px;border-bottom:1px solid #334155;background:#101c2e}
+.sa-iso-measure-overlay{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:4}
+#iso-measure-output{color:#fde047;flex:1 1 100%;font-size:12px;background:#172033;padding:3px 5px}
+#iso-measure-fields{display:flex;align-items:center;gap:4px}
+#iso-measure-fields[hidden],#iso-measure-output[hidden]{display:none!important}
+#iso-measure-id{width:8ch;min-height:28px;background:#101c2e;color:#fff;border:1px solid #557092;border-radius:4px}
 .iso-host-toolbar button{min-height:28px;padding:3px 10px;border:1px solid #557092;border-radius:5px;color:#e2e8f0;background:#172943;font:inherit;cursor:pointer}
 body[data-iso-canvas-focus="true"] #dashboard-zone,body[data-iso-canvas-focus="true"] [data-iso-hud-slot],body[data-iso-canvas-focus="true"] [data-iso-readouts]{display:none!important}
 body[data-iso-canvas-focus="true"] .app-shell .workspace{grid-template-rows:0 minmax(0,1fr)}
@@ -26,7 +31,7 @@ body[data-iso-canvas-focus="true"] .app-shell .workspace{grid-template-rows:0 mi
 </head>
 <body>
 <div class="app-shell" data-active-module="3D Iso Draw">
-  <div class="iso-host-toolbar"><button type="button" id="iso-focus-canvas" aria-pressed="false" aria-controls="dashboard-zone module-stage">Focus canvas</button></div>
+  <div class="iso-host-toolbar"><button type="button" id="iso-measure" aria-pressed="false">Measure</button><span id="iso-measure-fields" hidden><input id="iso-measure-id" aria-label="Exact node ID" placeholder="Node ID"><button type="button" id="iso-measure-pick">Pick node</button></span><button type="button" id="iso-focus-canvas" aria-pressed="false" aria-controls="dashboard-zone module-stage">Focus canvas</button><output id="iso-measure-output" aria-live="polite" hidden></output></div>
   <main class="workspace">
     <section class="dashboard-zone" id="dashboard-zone"></section>
     <section class="module-stage" id="module-stage"></section>
