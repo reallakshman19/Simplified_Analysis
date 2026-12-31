@@ -1,0 +1,49 @@
+name: Large-scale Iso Draw actual browser benchmark (no deploy)
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/iso-large-scale-validation.yml'
+      - 'scripts/iso-draw-large-scale-benchmark.mjs'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  viewport-50k:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Recover exact immutable source packages (no solver or app build changes)
+        run: |
+          BASE=90ec94cdfd0d70be4ed1680e74298df2872e072f
+          CANDIDATE=0332e67c6dbe75f54de109c1de58c9404e71064b
+          git fetch --depth=1 origin "$BASE" "$CANDIDATE"
+          git worktree add --detach /tmp/sa-50k-baseline "$BASE"
+          git worktree add --detach /tmp/sa-50k-candidate "$CANDIDATE"
+          mkdir -p /tmp/sa-50k-host
+          for side in baseline candidate; do
+            (cd /tmp/sa-50k-$side && SIDE=$side node --input-type=module -e "import {isoDrawRuntimeFiles,verifyIsoDrawPackagedRuntime} from './scripts/iso-draw-runtime.mjs'; import {mkdirSync,copyFileSync} from 'node:fs';import {dirname,join} from 'node:path'; const target='/tmp/sa-50k-host/'+process.env.SIDE; for(const [p,f] of isoDrawRuntimeFiles()){const path=join(target,p);mkdirSync(dirname(path),{recursive:true});copyFileSync(f,path)}; if(verifyIsoDrawPackagedRuntime(target)!==663)throw Error('asset count mismatch'); console.log('verified',target,663)")
+          done
+      - name: Install Chromium tooling
+        run: |
+          npm install --no-save --package-lock=false playwright@1.51.1
+          node node_modules/playwright/cli.js install chromium
+          node --input-type=module -e "import {chromium} from 'playwright'; import {existsSync} from 'node:fs'; if(!existsSync(chromium.executablePath()))throw Error('Imported Playwright executable missing'); const b=await chromium.launch({args:['--no-sandbox']}); await b.close(); console.log('Imported Playwright browser launch verified')"
+      - name: Full 50k paired benchmark with same 100 physical picks, exact full-export and save checks
+        run: |
+          python -m http.server 5237 --bind 127.0.0.1 --directory /tmp/sa-50k-host > sa-large-scale-http.log 2>&1 &
+          pid=$!
+          trap 'kill "$pid" 2>/dev/null || true' EXIT
+          for i in $(seq 1 30); do curl -fsS http://127.0.0.1:5237/candidate/pipetools/ >/dev/null && break; sleep 1; done
+          ISO_FAST_URL=http://127.0.0.1:5237 ISO_FAST_MEMBERS=50000 ISO_FAST_PICKS=100 ISO_STAGE_EVIDENCE=sa-50k-full timeout 1200s node scripts/iso-draw-large-scale-benchmark.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: sa-50k-full-receipts
+          path: |
+            sa-50k-full/
+            sa-large-scale-http.log
+          if-no-files-found: warn
