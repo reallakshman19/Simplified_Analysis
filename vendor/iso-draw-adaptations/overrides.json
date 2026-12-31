@@ -78,6 +78,24 @@
       "donorSha256": "141e14e7dcbd781ebf9e1b3ea28fee212f15315b2ab6b7cd409c0f9834399fcf",
       "overrideSha256": "128073778b0f30ed6f033235e14350c52b938245857d838cbaf2e056507d18be",
       "purpose": "Direct edit on imported source material removes historical marker from source-preserving export."
+    },
+    {
+      "path": "src/iso3d/isoSupportModel.js",
+      "donorSha256": "dad3414cc7ac0f402f3bf7fde52fae5168f21acc98b8811d9c0804ac39970314",
+      "overrideSha256": "f42c0af124f8cfb60ffeaf36cdb37d4475ad3cc3946146982799189e1ff8b750",
+      "purpose": "Correct explicit authored below-pipe friction shoe normal; no kernel or solver-default change."
+    },
+    {
+      "path": "src/iso3d/isoSupportIssues.js",
+      "donorSha256": "7d7640021821b92b70240782ded6aa3f3347f5b6be8b0e9d12a2b29393a3a73c",
+      "overrideSha256": "f90a32931ba73ed0464eba97af6d715a6a58f8c051f4bcfac67bcf1a36103308",
+      "purpose": "Hold only persisted contradictory named friction shoe sign; no silent data mutation or fabricated correction."
+    },
+    {
+      "path": "src/iso3d/isoSourceSupportHost.js",
+      "donorSha256": "d7d5d053ba57719fb7da378601c66e21386daa5644633381f3ec912bdc3fd20a",
+      "overrideSha256": "c7f0aff22c06b13d031644f95cd789c05cd5918690d0bd91fda987b3a908c27d",
+      "purpose": "Do not remap explicitly nonstandard source friction shoe directions into corrected below-pipe bearing."
     }
   ]
 }

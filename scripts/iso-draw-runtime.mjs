@@ -37,7 +37,7 @@ export function isoDrawRuntimeFiles() {
   const manifestPath=join(adaptations,'overrides.json');
   const manifest=JSON.parse(readFileSync(manifestPath,'utf8'));
   if(manifest.schema!=='sa-iso-runtime-overrides/v1'||!Array.isArray(manifest.files))throw Error('Invalid Iso Draw override receipt.');
-  const allowed=new Set(['pipetools/js/iso3d/isoMockLoader.js','pipetools/js/iso3d/isoProjectActions.js','pipetools/js/iso3d/isoProjectState.js','pipetools/js/iso3d/state.js','pipetools/js/iso3d/isoSolveJob.js','src/iso3d/isoRouteModel.js','src/iso3d/isoDraftingCoords.js','src/iso3d/isoMaterialLibrary.js','src/iso3d/isoPropertyPropagation.js','src/iso3d/isoInputBasis.js','src/iso3d/isoUxmlWriteAttributes.js','src/iso3d/isoUxmlAttrHelper.js','src/iso3d/isoSourceSectionProperties.js']);
+  const allowed=new Set(['pipetools/js/iso3d/isoMockLoader.js','pipetools/js/iso3d/isoProjectActions.js','pipetools/js/iso3d/isoProjectState.js','pipetools/js/iso3d/state.js','pipetools/js/iso3d/isoSolveJob.js','src/iso3d/isoRouteModel.js','src/iso3d/isoDraftingCoords.js','src/iso3d/isoMaterialLibrary.js','src/iso3d/isoPropertyPropagation.js','src/iso3d/isoInputBasis.js','src/iso3d/isoUxmlWriteAttributes.js','src/iso3d/isoUxmlAttrHelper.js','src/iso3d/isoSourceSectionProperties.js','src/iso3d/isoSupportModel.js','src/iso3d/isoSupportIssues.js','src/iso3d/isoSourceSupportHost.js']);
   const seen=new Set();
   for(const item of manifest.files){
     if(!allowed.has(item.path)||seen.has(item.path)||!files.has(item.path))throw Error('Unapproved Iso Draw adaptation: '+item.path);
