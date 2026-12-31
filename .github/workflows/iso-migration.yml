@@ -7,6 +7,8 @@ on:
       - 'vendor/iso-draw-adaptations/**'
       - 'src/piperack/components/RackProjectPanel.jsx'
       - 'scripts/iso-draw-*.mjs'
+      - 'scripts/iso-draw-release-browser.sh'
+      - '.github/workflows/deploy.yml'
       - 'src/App.jsx'
       - 'src/components/TopNav.jsx'
       - 'vite.config.js'
@@ -37,6 +39,10 @@ jobs:
       - run: npm ci
       - run: npx playwright install --with-deps chromium
       - run: VITE_ISO_DRAW_PREVIEW=1 npm run build
+      - name: Require the actual production artifact
+        run: node scripts/iso-draw-release-verify.mjs dist
+      - name: Rehearse the production publishing gate
+        run: bash scripts/iso-draw-release-browser.sh
       - name: Six registered API-only routes — donor versus packaged recipient
         run: ISO_STAGE_EVIDENCE=iso-evidence/api-parity node scripts/iso-draw-api-parity.mjs
       - name: Replay packaged preview through actual parent UI

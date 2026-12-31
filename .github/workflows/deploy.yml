@@ -28,8 +28,16 @@ jobs:
           cache: 'npm'
       - name: Install dependencies
         run: npm ci
-      - name: Build
+      - name: Build full production edition
+        env:
+          VITE_ISO_DRAW_PREVIEW: '1'
         run: npm run build
+      - name: Require full Iso Draw artifact and source receipt
+        run: node scripts/iso-draw-release-verify.mjs dist
+      - name: Install release browser
+        run: node node_modules/playwright/cli.js install --with-deps chromium
+      - name: Verify actual parent entry and solver before publishing
+        run: bash scripts/iso-draw-release-browser.sh
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v3
         with:
