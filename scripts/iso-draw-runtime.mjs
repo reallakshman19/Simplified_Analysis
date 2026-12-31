@@ -37,7 +37,7 @@ export function isoDrawRuntimeFiles() {
   const manifestPath=join(adaptations,'overrides.json');
   const manifest=JSON.parse(readFileSync(manifestPath,'utf8'));
   if(manifest.schema!=='sa-iso-runtime-overrides/v1'||!Array.isArray(manifest.files))throw Error('Invalid Iso Draw override receipt.');
-  const allowed=new Set(['pipetools/js/iso3d/isoMockLoader.js','pipetools/js/iso3d/isoProjectActions.js','pipetools/js/iso3d/isoProjectState.js','pipetools/js/iso3d/state.js']);
+  const allowed=new Set(['pipetools/js/iso3d/isoMockLoader.js','pipetools/js/iso3d/isoProjectActions.js','pipetools/js/iso3d/isoProjectState.js','pipetools/js/iso3d/state.js','pipetools/js/iso3d/isoSolveJob.js']);
   const seen=new Set();
   for(const item of manifest.files){
     if(!allowed.has(item.path)||seen.has(item.path)||!files.has(item.path))throw Error('Unapproved Iso Draw adaptation: '+item.path);

@@ -24,6 +24,12 @@
       "donorSha256": "30ca53038be6b6001e405cbaf77f2a1f35a6e4259089bef5e55c17937e2d5124",
       "overrideSha256": "55fbbc2959c0251593d15d87da9c1239a05cd1966c190bfd71f50ab3b74d4d50",
       "purpose": "Preserve inert project-envelope fields through actual JSON open/edit/save/session; no solver change."
+    },
+    {
+      "path": "pipetools/js/iso3d/isoSolveJob.js",
+      "donorSha256": "6bf53e81b57d04cabd8d8b77af171de0e516ebb99142c028fe0cfbc0b4ab58b4",
+      "overrideSha256": "593792c5bcdd8a006e8b74ad5572fd87095e8845997e2eb50a73923f7b148ba4",
+      "purpose": "Prevent export of prior accepted solver result under a new RUNNING request fingerprint; preserve stale historical result with original identity before new solve. No engineering kernel or default change."
     }
   ]
 }

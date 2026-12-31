@@ -21,12 +21,13 @@ test('canonical compatibility host imports resolve against pinned runtime paths'
   assert.match(readFileSync(new URL('./index.html',url),'utf8'),/src="\.\/iso-host\.js"/);
 });
 
-test('four receipt-bound adaptations do not modify pinned donor source or expand solver authority',async()=>{
+test('receipt-bound adaptations do not modify pinned donor source or expand solver authority',async()=>{
   const {isoDrawRuntimeFiles}=await import('../scripts/iso-draw-runtime.mjs');
   const map=isoDrawRuntimeFiles();
   assert.equal(map.size,663);
   assert.ok(map.get('pipetools/js/iso3d/isoProjectState.js').includes('iso-draw-adaptations'));
   assert.ok(map.get('pipetools/js/iso3d/isoSolveWorker.js').includes('vendor/iso-draw/'));
+  assert.ok(map.get('pipetools/js/iso3d/isoSolveJob.js').includes('iso-draw-adaptations'));
   assert.ok(map.get('pipetools/vendor/rust-pipe-stress/wasm-pkg-seq/fea_kernel_rs_bg.wasm').includes('vendor/iso-draw/'));
 });
 

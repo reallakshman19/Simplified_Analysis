@@ -1,0 +1,35 @@
+# IM04 — solver qualification register (working)
+Baseline: migration candidate 56d5d210, exact donor registry and solver compiler retained. A registered method is not the same as an exposed user workflow. The actual Check allowlist has four choices. This register separates UI route, dispatch and numerical qualification; APIs are not counted as UI witnesses.
+
+| Registered method | Actual user route | Independent numerical evidence / qualification |
+|---|---|---|
+| spatial-frame-3d | Advanced Spatial → Direct static equilibrium | PASS bounded straight-annulus Euler–Bernoulli: 36 independent closed-form runs, 106 comparisons from the donor analytical harness; actual blank UI 2m gravity cantilever 6/6 signed mass/force/moment/tip displacement/rotation/stress, worst 5.263e-12% conditional on stated Carbon Steel family properties. Missing dry/fluid/insulation mass returns PARTIAL, not a qualified zero-load result. |
+| piping-load-cases | Auto with stable supports; ISO Cases; Advanced Spatial REPLAY | Actual Auto sample ran, OPE1 PARTIAL due missing hot allowable and wall basis. Separate case qualification pending. |
+| gc3d-cantilever | GC3D / Branch Screen on compatible unbranched layout; Auto fallback for unrestrained topology | Screening scope; independent UI witness pending. |
+| branch-screening | GC3D / Branch Screen or Auto on branched layout | Topology dispatch; independent UI witness pending. |
+| physical-flexibility-cases | Registered API / compiler; not independently selectable in Check | NOT VERIFIED from UI. |
+| physical-flexibility-3d | Registered API; not independently selectable in Check | NOT VERIFIED from UI. |
+| piping-stress-project | Registered API / compiler; not independently selectable in Check | NOT VERIFIED from UI. |
+| contact-history | Advanced Spatial CYCLE; history internal to Auto cases | Direct cycle and held/nonconverged contact witnesses pending. |
+| modal-frame-3d | Auto / replay companion when converged operating case and mass basis permit | Actual Auto sample produced modal companion with partial basis. Independent modal numerical qualification pending. |
+| response-spectrum-3d | Registered API / compiler; not independently selectable in Check; requires spectrum points | NOT VERIFIED from UI. |
+| straight-pipe-pressure-design | Auto / replay companion, requires complete equivalent pressure basis | Actual Auto sample 0/3 passed, 3 unassessed and displayed as such; positive independently checked wall case pending. |
+| equipment-loads | Registered API; not independently selectable in Check; requires nozzle load data | NOT VERIFIED from UI. |
+| simplified-2d | Registered API; not independently selectable in Check; planar nonbranch conditions | NOT VERIFIED from UI. |
+
+Native reviewed Rust is a distinct reviewed reference path, not an additional one of the 13 JS registry IDs. Its solve/review receipt must be qualified separately.
+
+The source contract normalizes unknown saved modes to Auto; no arbitrary registry-id injection establishes UI availability. Transport success or job DONE is not engineering qualification: verify actual projected status, signed outputs, assumptions and cause of held/unavailable results. Retain warnings; never replace missing engineering source data with fabricated values. No default change or release is authorized by these checks.
+
+The reproducible browser test authored both cantilever controls with ordinary controls in a blank UI, then exported the actual project and actual solver receipt, checked signed quantities against independent closed forms and screenshots. Source screening convention 29.5e6 psi at 70F / 7,850 kg/m³ is documented in donor material properties, not claimed to qualify a particular grade or code.
+
+### Result custody correction found by browser replay
+A browser export clicked during Advanced Spatial REPLAY returned a RUNNING receipt with the new REPLAY input fingerprint but the previous static result, and no raw result. Its prior numerical status was CALCULATED. The UI called it stale, yet the exported identity and result did not belong together. This is not a solver equation defect. The recipient-only adaptation clears the current result when a new request begins, leaving the existing prior receipt available while STALE before a new check. During the gated worker load the actual Results JSON action is disabled and no old summary is shown. The donor's worker, kernels, engineering mode selection and defaults otherwise remain unchanged. The override manifest binds both exact source and replacement SHA.
+
+### 31 December 16:34 evidence (actual source-runtime UI)
+- Blank direct Spatial: 6/6 signed comparisons, worst 5.263e-12%; missing-mass negative displays PARTIAL, including the 0 result, not an engineering pass.
+- Auto, ISO Cases, Spatial REPLAY, and straight GC3D each recovered root Fz +314.304 N, root My −314.304 N·m, tip Uz −0.5147323 mm, and root nominal bending 5.983271 MPa against the independent cantilever equations (16/16 quantities at roundoff). GC3D's PASSED is bounded screening only.
+- Auto and REPLAY independently exposed the first bending pair, 27.4381856 Hz versus analytical 27.30835285 Hz (0.47543%, 4/4 modal checks). Same underlying kernel, not four independent solver implementations.
+- Spatial CYCLE correctly held with specific reason “A contact cycle needs at least one enabled contact.” This is a readiness falsifier, not convergence qualification of a real friction/contact case.
+- Total actual authored positive control: 26/26 quantities within 1%; 4 completed alternate dispatches and one held contact route. Two negative checks: missing mass and missing contact. Receipt race corrected and actual held worker screenshot confirms no export for the unaccepted request. No page errors.
+- Still pending: branch selection, actual contact cycle/nonconvergence, positive pressure coverage, material-specific references, native reviewed path and all API-only entries. Do not call IM04 complete.
