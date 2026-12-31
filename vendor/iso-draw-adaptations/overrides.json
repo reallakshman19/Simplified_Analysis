@@ -30,6 +30,54 @@
       "donorSha256": "6bf53e81b57d04cabd8d8b77af171de0e516ebb99142c028fe0cfbc0b4ab58b4",
       "overrideSha256": "593792c5bcdd8a006e8b74ad5572fd87095e8845997e2eb50a73923f7b148ba4",
       "purpose": "Prevent export of prior accepted solver result under a new RUNNING request fingerprint; preserve stale historical result with original identity before new solve. No engineering kernel or default change."
+    },
+    {
+      "path": "src/iso3d/isoRouteModel.js",
+      "donorSha256": "786950e5ef81b2e03779808c17de28dbdde1b69ca33810cf319b8064d50c07fa",
+      "overrideSha256": "ddef2a71887f749e74ac0badf962e422cbf8c486d6c009b06834f8aab3c3e696",
+      "purpose": "Copy only explicit unambiguous adjacent user PIPE material identity on axis route creation, with historical source ID."
+    },
+    {
+      "path": "src/iso3d/isoDraftingCoords.js",
+      "donorSha256": "c2db2b1a50e95b1bb8e0a4840b8447d8d35b40bccf8306b2652b70231fd00e55",
+      "overrideSha256": "e5f26ec1fc1a2caffbb6a867393daa6019da3af46e1c74e6894c696ab33a9188",
+      "purpose": "The same bounded user material inheritance for explicit XYZ authoring; no extra fixed mass or grade invention."
+    },
+    {
+      "path": "src/iso3d/isoMaterialLibrary.js",
+      "donorSha256": "3f13ecefa9393225f1aac108df912f28c2d35d53e28caecffb22f2eacd1af525",
+      "overrideSha256": "8f1a19282092f83bac98fe4cd80ba88719842d42bcf0bcb86b3bffb3fec29705",
+      "purpose": "Explicit material choice supersedes historical inherited authority."
+    },
+    {
+      "path": "src/iso3d/isoPropertyPropagation.js",
+      "donorSha256": "13d573d70d934e43eb5c9121b49f6547cbd9f524861e9e9db5d6e0ff859507fd",
+      "overrideSha256": "95bf5c8a57cc779ff4154d9230aa61c56edba3a0d63c06ccd432376844bc7008",
+      "purpose": "Explicit section material choice supersedes inherited provenance including same-name edit."
+    },
+    {
+      "path": "src/iso3d/isoInputBasis.js",
+      "donorSha256": "2de028aec70e6fd8da091a9bb2f3790617f85fade5257fc56724630798d41f16",
+      "overrideSha256": "07af412a74dacecfcda59d3ecd003fd12879b585082629c6c978d1b62b1d6282",
+      "purpose": "Inspect and result receipt distinguish inherited user material from direct entry."
+    },
+    {
+      "path": "src/iso3d/isoUxmlWriteAttributes.js",
+      "donorSha256": "b8ce2301335f6a404f7107f4ba128b05a587e038730c9bd3ab0b510d8a1ed04d",
+      "overrideSha256": "ba844f6bd83acb303a710437dc95559f894a2412caf0afa90f17b6340505e8cc",
+      "purpose": "Preserve historical inherited material reference in authored UXML without redefining material."
+    },
+    {
+      "path": "src/iso3d/isoUxmlAttrHelper.js",
+      "donorSha256": "7a818924a0e583f58ec9aea50d5fd3434c3ae8ac9b73c08c8b1d1704fa28ac42",
+      "overrideSha256": "4fae3374c568d8f9410df7b3daf938fc340ad9233a008d6df4999cc0e6729f98",
+      "purpose": "Recover inherited material reference from authored UXML; marker alone is not authority."
+    },
+    {
+      "path": "src/iso3d/isoSourceSectionProperties.js",
+      "donorSha256": "141e14e7dcbd781ebf9e1b3ea28fee212f15315b2ab6b7cd409c0f9834399fcf",
+      "overrideSha256": "128073778b0f30ed6f033235e14350c52b938245857d838cbaf2e056507d18be",
+      "purpose": "Direct edit on imported source material removes historical marker from source-preserving export."
     }
   ]
 }
