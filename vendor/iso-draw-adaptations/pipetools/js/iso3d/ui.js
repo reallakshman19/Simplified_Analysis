@@ -114,7 +114,12 @@ export function renderIso3dMain(state, actions) {
   syncIsoHudDetails(host);
   const notice=hud.querySelector('[data-iso-hud-notices]'), noticeMarkup=renderIsoHudNotice(iso);
   if (notice._isoMarkup!==noticeMarkup) { notice._isoMarkup=noticeMarkup; notice.innerHTML=noticeMarkup; }
-  const topo = validateIsoTopology(iso.doc);
+  // Same verified geometry arrays during a successful selection-only paint
+  // cannot change topology. All other render paths refresh the audit.
+  const priorTopo=canvasHost._isoTopologyReceipt;
+  const topo=canvasHost._isoLastFastSelection&&priorTopo?.nodes===iso.doc.nodes&&priorTopo.segments===iso.doc.segments
+    ? priorTopo.topo : validateIsoTopology(iso.doc);
+  canvasHost._isoTopologyReceipt={nodes:iso.doc.nodes,segments:iso.doc.segments,topo};
   const panelShown=!iso.sidePanelHidden || workbench.dataset.isoDetails==='true';
   const panelLabel=panelShown?'Hide right panel':'Show right panel';
   host.querySelector('[data-iso-panel-controls]').innerHTML = `<button type="button" class="iso-mini-btn" data-iso-side-toggle aria-label="${panelLabel}" aria-controls="iso-inspector-panel" aria-expanded="${panelShown}" title="${panelLabel}"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M15 5v14${iso.sidePanelHidden?'M8 9l3 3-3 3':'M11 9l-3 3 3 3'}"/></svg></button>`;

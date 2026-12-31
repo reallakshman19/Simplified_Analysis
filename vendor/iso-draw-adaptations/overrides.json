@@ -100,8 +100,44 @@
     {
       "path": "pipetools/js/iso3d/ui.js",
       "donorSha256": "8de72f75bb5df1739386b52863e732e1a09b2b0404df3cfbbdbc0174dc89b658",
-      "overrideSha256": "21553a7763e8f44c5df5616f28f4214501c30ae4afb1924bcc619a70f5127203",
-      "purpose": "Retain same-node support specialty and split disclosure through actual asynchronous drawer rebuild; no source model or solver change."
+      "overrideSha256": "b45675bafcf73e193bd2becd65e9f6175ed0335a2fe3b4c6b630d1cd8bf90135",
+      "purpose": "Retain same-node support disclosures across async redraw and reuse topology receipt only when bounded selection-only paint verifies unchanged geometry."
+    },
+    {
+      "path": "pipetools/js/iso3d/isoCanvasHandlers.js",
+      "donorSha256": "c62ea5bd9f07fba5a31207f3caa09436691db303d98aa91f4abfdd4a57da169e",
+      "overrideSha256": "fe913acb5b00720a92194b2eabd4c26ef9bc18547dee9c2ffee1f6b6666bdad8",
+      "purpose": "One-shot pointer selection receipt; prime exact cached view-mode catalogue and suppress only duplicate identical read-only pipe inspect."
+    },
+    {
+      "path": "pipetools/js/iso3d/isoCanvasRenderer.js",
+      "donorSha256": "4f35a3e2f28b27e15735b5349dcebf03be862cd766cc169295de791a0336ad2f",
+      "overrideSha256": "f39496dabcc4c83d82f58915e26e2faae1e91a99284adbb3778d3b8194b0d044",
+      "purpose": "Bounded read-only straight-pipe selection updates only previous/new segment groups and labels when all scene inputs match; no result, edit, preview, geometry or camera shortcut."
+    },
+    {
+      "path": "pipetools/js/iso3d/isoCanvasLabels.js",
+      "donorSha256": "88cb19d46875d2a6fdafecbfcce33abcc5f274b7cc6528036029bb9df668ed14",
+      "overrideSha256": "6f846db6a43b91deba051cee51ed66a21130bbb07818ae1c93eff65ed4ff4b34",
+      "purpose": "Exact collision bucket candidate filter in large finite views; preserve original overlap, priority and all returned boxes."
+    },
+    {
+      "path": "pipetools/js/iso3d/isoCatalogFilters.js",
+      "donorSha256": "0297644e3ab41af52e25a3434fac1ea52600142d3afcecd458ef1554b19a1f8c",
+      "overrideSha256": "e5bc8a5cd7d2d8ef02dded40410f1f503ab08f1eee895c4a256f7fefc3034501",
+      "purpose": "Memoize immutable read-only catalogue filter markup by exact returned rows and literal filters; editing follows donor computation."
+    },
+    {
+      "path": "pipetools/js/iso3d/isoSpecPickerDrawer.js",
+      "donorSha256": "cb23cdad99c5986702aa9ed72ec85c6d0c619706e9ad1893d0fc0d6cc0643f68",
+      "overrideSha256": "4fedcf2df38ec80309e3f9fdd460a72de72862170b865f00e26cc940b51402ec",
+      "purpose": "Memoize read-only filtered view rows by exact immutable catalogue array and primitive filters, preserving selected property and all edit controls."
+    },
+    {
+      "path": "pipetools/js/iso3d/isoCatalogLoader.js",
+      "donorSha256": "8033e54d1224001c621cbdc956956730895936bfc4a8c793dc49dc61caddcd51",
+      "overrideSha256": "6190028c389b0979a256b97b0885cc956ebda6753876d97010747ebaf60ecc7c",
+      "purpose": "On read-only pipe selection resolve exact already-cached family data before rendering; no change to row sources, default filter logic or pending request handling."
     }
   ]
 }
