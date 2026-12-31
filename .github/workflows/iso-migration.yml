@@ -1,0 +1,21 @@
+name: Iso Draw migration contract (no deploy)
+on:
+  pull_request:
+    paths:
+      - 'src/iso-migration/**'
+      - 'tests/iso-migration-*.test.js'
+      - 'docs/iso-migration/**'
+      - '.github/workflows/iso-migration.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  portable-contract:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: git rev-parse HEAD HEAD^{tree}
+      - run: node --test tests/iso-migration-*.test.js
