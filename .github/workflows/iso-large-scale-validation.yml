@@ -10,7 +10,7 @@ permissions:
 jobs:
   viewport-50k:
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -32,18 +32,18 @@ jobs:
           npm install --no-save --package-lock=false playwright@1.51.1
           node node_modules/playwright/cli.js install chromium
           node --input-type=module -e "import {chromium} from 'playwright'; import {existsSync} from 'node:fs'; if(!existsSync(chromium.executablePath()))throw Error('Imported Playwright executable missing'); const b=await chromium.launch({args:['--no-sandbox']}); await b.close(); console.log('Imported Playwright browser launch verified')"
-      - name: Bounded 50k pilot with same 8 physical picks, exact full-export and save checks
+      - name: Full 50k paired benchmark with same 100 physical picks, exact full-export and save checks
         run: |
           python -m http.server 5237 --bind 127.0.0.1 --directory /tmp/sa-50k-host > sa-large-scale-http.log 2>&1 &
           pid=$!
           trap 'kill "$pid" 2>/dev/null || true' EXIT
           for i in $(seq 1 30); do curl -fsS http://127.0.0.1:5237/candidate/pipetools/ >/dev/null && break; sleep 1; done
-          ISO_FAST_URL=http://127.0.0.1:5237 ISO_FAST_MEMBERS=50000 ISO_FAST_PICKS=8 ISO_STAGE_EVIDENCE=sa-50k-pilot timeout 600s node scripts/iso-draw-large-scale-benchmark.mjs
+          ISO_FAST_URL=http://127.0.0.1:5237 ISO_FAST_MEMBERS=50000 ISO_FAST_PICKS=100 ISO_STAGE_EVIDENCE=sa-50k-full timeout 1200s node scripts/iso-draw-large-scale-benchmark.mjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: sa-50k-pilot-receipts
+          name: sa-50k-full-receipts
           path: |
-            sa-50k-pilot/
+            sa-50k-full/
             sa-large-scale-http.log
           if-no-files-found: warn
