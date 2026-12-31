@@ -90,16 +90,28 @@ export const useSketchStore = create(withSketchEditGuard((set, get) => ({
   routeElbowChoice:null,
   setRouteElbowChoice:choice=>{if(!requireSketchEdit(get()))return false;return set({routeElbowChoice:choice??null});},
   routeBore: 100, // existing drafting bore, now exposed as a setting
-  setRouteBore: value => set({routeBore:value}),
+  setRouteBore: value => set(s=>({routeBore:value,...(s.draftingSpec && s.draftingSpec.dn!==value?{draftingSpec:null,routeElbowChoice:null}:{})})),
   workingPlane: 'XY', // 'XY', 'XZ', 'YZ'
   workingElevation: 0,
   activeTool: 'select', // 'select', 'draw_pipe', 'add_node'
   snapToGrid: true,
+  orthoMode: false,
+  draftingSpec: null,
 
   draftingState: { isDrawing: false, startNodeId: null, currentPos: null },
   snapNodeId: null, // OSnap feature: ID of the node currently hovered for snapping
   setSnapNodeId: (id) => set({ snapNodeId: id }),
   gridSize: 100,
+  setSnapToGrid: (snapToGrid) => set({ snapToGrid: Boolean(snapToGrid) }),
+  toggleSnapToGrid: () => set((s) => ({ snapToGrid: !s.snapToGrid })),
+  setGridSize: (gridSize) => set({ gridSize: Math.max(1, Number(gridSize) || 100) }),
+  toggleOrthoMode: () => set((s) => ({ orthoMode: !s.orthoMode })),
+  setDraftingSpec: (draftingSpec) => set({
+    draftingSpec: draftingSpec ?? null,
+    ...(Number.isFinite(draftingSpec?.dn) && draftingSpec.dn > 0 ? { routeBore: draftingSpec.dn } : {}),
+    ...(draftingSpec?.material ? { defaultMaterial: draftingSpec.material } : {}),
+  }),
+  clearSelection: () => set({ selectedNodeId: null, selectedSegmentId: null, selectedStation: null, selectedItems: { nodes: [], segments: [] } }),
 
   ...buildInitialSketchDefaults(),
   setDesignTemperature: (temp) => set({ designTemperature: temp }),
@@ -440,26 +452,33 @@ export const useSketchStore = create(withSketchEditGuard((set, get) => ({
       const s=get(), node=s.nodes[targetNodeId];
       return resolveDraftTarget({point,plane:s.workingPlane,elevation:s.workingElevation,
           start:s.nodes[s.draftingState.startNodeId]?.pos,
-          snapNode:node?{id:targetNodeId,pos:node.pos}:null,shift,alt,snap:s.snapCoordinate});
+          snapNode:node?{id:targetNodeId,pos:node.pos}:null,shift:Boolean(shift||s.orthoMode),alt,snap:s.snapCoordinate});
   },
   // Centralized interaction handler for the canvas
   handleInteractionClick: (ePoint, targetNodeId, shiftKey, isAltHeld) => {
       const state = get();
-      const { activeTool, createNode, setSelectedNodeId, updateNode } = state;
+      const { activeTool, createNode, setSelectedNodeId, updateNode, clearSelection, setSelectedItems } = state;
 
       const target=state.resolveDraftingTarget(ePoint,targetNodeId,shiftKey,isAltHeld);
       if(!target)return;
       const {targetId,pos:pt3D}=target;
 
       if (activeTool === 'select') {
-           if (targetId) setSelectedNodeId(targetId);
-           else setSelectedNodeId(null);
+           if (targetId) {
+               setSelectedNodeId(targetId);
+               setSelectedItems({ nodes: [], segments: [] });
+           } else {
+               clearSelection();
+           }
       } else if (activeTool === 'add_node') {
-          if (!targetId) {
+          const matchedId = targetId || Object.entries(state.nodes).find(([, n]) =>
+              Math.hypot(n.pos[0] - pt3D[0], n.pos[1] - pt3D[1], n.pos[2] - pt3D[2]) < 0.5
+          )?.[0] || null;
+          if (!matchedId) {
               createNode(pt3D, 'anchor');
           } else {
-              // Convert existing node to anchor
-              updateNode(targetId, { type: 'anchor' });
+              // Convert existing node at this location to anchor instead of creating duplicate node
+              updateNode(matchedId, { type: 'anchor' });
           }
       }
       else if (activeTool === 'draw_pipe') state.commitRoutePoint(pt3D,targetId);

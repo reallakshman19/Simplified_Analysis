@@ -20,9 +20,10 @@ export function SketchCamera({view, request,branchId}) {
     const visible=scopedGraph(current.nodes,current.segments,current.sourceModel,branchId);
     const explicit=previous.current?.request!==request;
     const viewChanged=previous.current?.view!==view;
+    if(!explicit&&!viewChanged&&(current.activeTool!=='select'||current.draftingState?.isDrawing))return;
     let points;
     if(explicit&&request?.kind==='nativePeak'&&Array.isArray(request.point)&&request.point.length===3&&request.point.every(Number.isFinite)){const margin=Math.max(150,current.gridSize*2);points=[-1,1].flatMap(x=>[-1,1].flatMap(y=>[-1,1].map(z=>request.point.map((v,i)=>v+[x,y,z][i]*margin))));}
-    if(request?.kind==='support'&&current.selectedNodeId===request.nodeId){
+    if(explicit&&request?.kind==='support'&&current.selectedNodeId===request.nodeId){
       const position=visible.nodes[request.nodeId]?.pos;
       const diameters=(connectionIndex(current.segments).byNode.get(request.nodeId)??[])
         .map(s=>s.properties?.pipe?.od_mm??s.properties?.od_mm??0).filter(Number.isFinite);
@@ -41,7 +42,8 @@ export function SketchCamera({view, request,branchId}) {
     const [baseDir,baseUp]=directions[view];
     const currentDirection=camera.position.clone().sub(controls.target);
     const direction=!viewChanged&&view==='Perspective'&&currentDirection.lengthSq()>0&&Math.abs(currentDirection.clone().normalize().dot(new THREE.Vector3(...baseUp)))<0.9999?currentDirection.toArray():baseDir;
-    const fit=fitSketchBounds(points,size.width,size.height,direction,baseUp,Math.max(1,current.gridSize),1.2,camera.fov||50);
+    const minSpan=points.length>=2?Math.max(1,current.gridSize):Math.max(6000,current.gridSize*60);
+    const fit=fitSketchBounds(points,size.width,size.height,direction,baseUp,minSpan,1.2,camera.fov||50);
     camera.up.set(...baseUp);
     controls.target.set(...fit.center);
     camera.position.copy(controls.target).addScaledVector(new THREE.Vector3(...fit.direction),fit.distance);
@@ -58,7 +60,7 @@ export function SketchViewportCamera({view,request,selectionMode,orbitMode=false
   const orbit=perspective||view==='ISO';
   return <>
     {perspective?<PerspectiveCamera makeDefault fov={50} position={[5000,-5000,5000]}/>:<OrthographicCamera makeDefault position={[0,0,10000]} near={0.01} far={10000000}/>}
-    <OrbitControls makeDefault enabled={!selectionMode} enableRotate={orbit} mouseButtons={{LEFT:preview||orbitMode?THREE.MOUSE.ROTATE:null,MIDDLE:THREE.MOUSE.PAN,RIGHT:null}} enableDamping={false}/>
+    <OrbitControls makeDefault enabled={!selectionMode} enableRotate={orbit} zoomToCursor mouseButtons={{LEFT:preview||orbitMode?THREE.MOUSE.ROTATE:null,MIDDLE:THREE.MOUSE.PAN,RIGHT:orbit?THREE.MOUSE.ROTATE:THREE.MOUSE.PAN}} enableDamping={false}/>
     <SketchCamera view={view} request={request} branchId={branchId}/>
     {!preview&&<GizmoHelper alignment="bottom-right" margin={[65,65]}><GizmoViewport axisColors={['#ef4444','#22c55e','#60a5fa']} labelColor="white"/></GizmoHelper>}
   </>;

@@ -4,7 +4,7 @@ import {exactRouteTarget,routeDirection} from './commands/routeStation.js';
 export function DraftingHUD(){
   const draft=useSketchStore(s=>s.draftingState),tool=useSketchStore(s=>s.activeTool);
   const start=useSketchStore(s=>s.nodes[draft.startNodeId]?.pos);
-  const bore=useSketchStore(s=>s.routeBore),autoElbow=useSketchStore(s=>s.routeElbowChoice);
+  const bore=useSketchStore(s=>s.routeBore),draftingSpec=useSketchStore(s=>s.draftingSpec),autoElbow=useSketchStore(s=>s.routeElbowChoice);
   const [mode,setMode]=useState('xyz'),[axis,setAxis]=useState('X'),[units,setUnits]=useState('mm'),[text,setText]=useState(''),[message,setMessage]=useState('');
   const coordinate=useRef(null),focusedRoute=useRef(false);
   useLayoutEffect(()=>{
@@ -24,6 +24,7 @@ export function DraftingHUD(){
     {p&&<div>XYZ: {p.map(v=>v.toFixed(2)).join(' / ')} mm</div>}
     {d&&<div>ΔXYZ: {d.map(v=>v.toFixed(2)).join(' / ')} mm · Length {Math.hypot(...d).toFixed(2)} mm</div>}
     {autoElbow?<div className="text-amber-200">Exact auto elbow: {autoElbow.query.componentType} · {autoElbow.row.id}<button className="ws-btn ws-btn-sm ml-1" onClick={()=>useSketchStore.getState().setRouteElbowChoice(null)}>Turn auto elbow off</button></div>:<div className="text-slate-400">Auto elbow off · use an exact catalogue row to opt in</div>}
+    {draftingSpec&&<div className="text-sky-200">Catalogue NPS {draftingSpec.nps} Sch {draftingSpec.schedule}. Editing DN switches to Manual bore.</div>}
     <form className="flex flex-wrap gap-1 items-center" onSubmit={submit}>
       <select aria-label="Drafting input mode" value={mode} onChange={e=>setMode(e.target.value)} className="ws-input"><option value="xyz">Absolute XYZ</option><option value="axis">Signed axis length</option></select>
       {mode==='axis'&&<select aria-label="Drafting axis" value={axis} onChange={e=>setAxis(e.target.value)} className="ws-input">{['X','Y','Z','-X','-Y','-Z','AUTO','AUTO_CARDINAL'].map(a=><option key={a} value={a}>{a==='AUTO'?'Auto tangent':a==='AUTO_CARDINAL'?'Auto signed cardinal':a}</option>)}</select>}
