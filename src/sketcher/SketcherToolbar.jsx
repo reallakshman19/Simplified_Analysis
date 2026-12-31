@@ -8,33 +8,28 @@ import { SourceImport } from './SourceImport';
 import {useShallow} from 'zustand/react/shallow';
 import { useAppStore } from '../store/appStore';
 import { useSketchStore } from './SketcherStore';
-import { Activity, ArrowRight, DownloadCloud, Eye, EyeOff, FileJson, Focus, FolderOpen, MousePointer2, PenTool, Repeat, Save, Trash2, Triangle, Type, UploadCloud, ZoomIn, ZoomOut } from 'lucide-react';
+import { Activity, ArrowRight, DownloadCloud, Eye, EyeOff, FileJson, Focus, Repeat, Save, Trash2, Type, UploadCloud, ZoomIn, ZoomOut } from 'lucide-react';
 import { canonicalToSimplified2D } from '../core/geometry/adapters/canonicalToSimplified2D';
-import { useAnalysisStore } from '../3d-analysis';
-import {makeNativeSketch} from './adapters/nativeSketchFile.js';
-import {buildSketchAnalysisInput} from './adapters/sketchAnalysisInput.js';
 import { useExtendedStore } from '../calc-extended/store/useExtendedStore';
+import { fitPhysicalElbowAtNode } from './commands/quickElbowFit.js';
 export const SketcherToolbar = () => {
     const [pcfxMessage,setPcfxMessage]=React.useState('');
+    const [elbowStatus,setElbowStatus]=React.useState('');
     const showSupportSymbols = useSketchStore(s => s.showSupportSymbols);
     const {
-    activeTool,
-    setActiveTool,
     workingPlane,
-    setWorkingPlane,
     importFromComponents,
     importFromCanonicalGeometry,
     exportToComponents,
     exportToCanonicalGeometry,
     clearSketch,
     exportSketch,
-    importSketch,
     selectedSegmentId,
     applyMasterDbComponentToSegment,
     splitInsertMasterDbComponentIntoSegment,
     componentPlacementRatio,
     setComponentPlacementRatio,
-} = useSketchStore(useShallow(s=>({activeTool:s.activeTool,setActiveTool:s.setActiveTool,workingPlane:s.workingPlane,setWorkingPlane:s.setWorkingPlane,importFromComponents:s.importFromComponents,importFromCanonicalGeometry:s.importFromCanonicalGeometry,exportToComponents:s.exportToComponents,exportToCanonicalGeometry:s.exportToCanonicalGeometry,clearSketch:s.clearSketch,exportSketch:s.exportSketch,importSketch:s.importSketch,selectedSegmentId:s.selectedSegmentId,applyMasterDbComponentToSegment:s.applyMasterDbComponentToSegment,splitInsertMasterDbComponentIntoSegment:s.splitInsertMasterDbComponentIntoSegment,componentPlacementRatio:s.componentPlacementRatio,setComponentPlacementRatio:s.setComponentPlacementRatio})));
+} = useSketchStore(useShallow(s=>({workingPlane:s.workingPlane,importFromComponents:s.importFromComponents,importFromCanonicalGeometry:s.importFromCanonicalGeometry,exportToComponents:s.exportToComponents,exportToCanonicalGeometry:s.exportToCanonicalGeometry,clearSketch:s.clearSketch,exportSketch:s.exportSketch,selectedSegmentId:s.selectedSegmentId,applyMasterDbComponentToSegment:s.applyMasterDbComponentToSegment,splitInsertMasterDbComponentIntoSegment:s.splitInsertMasterDbComponentIntoSegment,componentPlacementRatio:s.componentPlacementRatio,setComponentPlacementRatio:s.setComponentPlacementRatio})));
     const appComponents = useAppStore(s => s.components);
     const canonicalGeometry = useAppStore(s => s.canonicalGeometry);
     const setViewerSketchGeometry = useAppStore(s => s.setViewerSketchGeometry);
@@ -317,6 +312,23 @@ export const SketcherToolbar = () => {
 
             <div className="flex flex-col gap-1 w-full">
                 <span className="text-[10px] font-bold tracking-wider uppercase text-slate-400">Drafting Commands</span>
+                <button
+                    type="button"
+                    data-testid="sketcher-fit-physical-elbow"
+                    title="Fit verified physical LR elbow at selected 2-pipe corner node"
+                    className="ws-btn ws-btn-sm ws-btn-primary w-full justify-center"
+                    onClick={async () => {
+                        const s = useSketchStore.getState();
+                        const res = await fitPhysicalElbowAtNode(s, s.selectedNodeId);
+                        if (res.ok) {
+                            useSketchStore.setState(res.patch);
+                        }
+                        setElbowStatus(res.message);
+                    }}
+                >
+                    Fit Physical Elbow
+                </button>
+                {elbowStatus && <p role="status" className="text-[10px] text-sky-200 leading-snug">{elbowStatus}</p>}
                 <div className="grid grid-cols-2 gap-1">
                     <button type="button" data-testid="sketcher-convert-bend" title="Convert to Bend" className={compactBtn} onClick={() => useSketchStore.getState().convertSelectedToBend()}>
                         Convert Bend

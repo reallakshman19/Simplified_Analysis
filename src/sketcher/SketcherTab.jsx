@@ -41,6 +41,11 @@ import { ModelExplorer } from './ModelExplorer';
 import { branchIndex,branchSelection,scopeAfterTool } from './modelBranchIndex.js';
 import {TopoFixOverlay} from './viewport/TopoFixOverlay.jsx';
 import {TransformGhost} from './viewport/TransformGhost.jsx';
+import SketcherDisplaySettingsPanel from './SketcherDisplaySettingsPanel.jsx';
+import ElementListingPanel from './ElementListingPanel.jsx';
+import {useSketchViewportStore} from './viewport/viewportUiStore.js';
+import {fitPhysicalElbowAtNode} from './commands/quickElbowFit.js';
+import {ViewportPickBridge} from './viewport/ViewportPickBridge.jsx';
 export const SketcherTab = () => {
     // The E2E witness belongs to the persistent workspace, not one mode's toolbar.
     useEffect(()=>{if(!window.__SIMPLIFIED_ANALYSIS_E2E__)return;window.__SIMPLIFIED_ANALYSIS_SKETCHER_STORE__=useSketchStore;return()=>{if(window.__SIMPLIFIED_ANALYSIS_SKETCHER_STORE__===useSketchStore)delete window.__SIMPLIFIED_ANALYSIS_SKETCHER_STORE__;};},[]);
@@ -122,7 +127,19 @@ export const SketcherTab = () => {
     const [nodeOrder,setNodeOrder]=useState('NATURAL'),[compactContext,setCompactContext]=useState(false);
     const [centreline,setCentreline]=useState(false);
     const [menu, setMenu] = useState(null);
-    const host = useRef(null),contextOverlay=useRef(null);
+    const host = useRef(null),contextOverlay=useRef(null),rightDownRef=useRef(null);
+    const hoveredEntity=useSketchViewportStore(s=>s.hoveredEntity);
+    const hoverPointer=useSketchViewportStore(s=>s.hoverPointer);
+    const cursorWorld=useSketchViewportStore(s=>s.cursorWorld);
+    const gizmoReadout=useSketchViewportStore(s=>s.gizmoReadout);
+    const measureStart=useSketchViewportStore(s=>s.measureStart);
+    const measureEnd=useSketchViewportStore(s=>s.measureEnd);
+    const lastToolMessage=useSketchViewportStore(s=>s.lastToolMessage);
+    const displaySettingsOpen=useSketchViewportStore(s=>s.displaySettingsOpen);
+    const setDisplaySettingsOpen=useSketchViewportStore(s=>s.setDisplaySettingsOpen);
+    const rightDockTab=useSketchViewportStore(s=>s.rightDockTab);
+    const setRightDockTab=useSketchViewportStore(s=>s.setRightDockTab);
+    useEffect(()=>{useSketchViewportStore.getState().setOrbitMode(orbitActive);},[orbitActive]);
     const inspectRequest=useRef(0);
     const inspectContext=kind=>{
       const ticket=++inspectRequest.current,origin=document.activeElement,base=useSketchStore.getState();
@@ -152,11 +169,11 @@ export const SketcherTab = () => {
     const finishBox = useCallback(()=>setBoxSelect(false),[]);
     const chooseView = next => { setOrbitMode(false);setView(next); if(['XY','XZ','YZ'].includes(next))useSketchStore.getState().setWorkingPlane(next); };
     useEffect(()=>{setView(old=>['XY','XZ','YZ'].includes(old)?workingPlane:old);},[workingPlane]);
-    const openMenu = useCallback((e,kind='background') => { const r=host.current?.getBoundingClientRect();if(!r)return; const native=e.nativeEvent??e;const state=useSketchStore.getState();const point=e.point?.toArray?.();setMenu({kind,point,segmentId:kind==='segment'?state.selectedSegmentId:null,baseNodes:state.nodes,baseSegments:state.segments,x:Math.max(0,Math.min(native.clientX-r.left,r.width-180)),y:Math.max(0,Math.min(native.clientY-r.top,r.height-180))}); },[]);
+    const openMenu = useCallback((e,kind='background') => { const native=e.nativeEvent??e; if(rightDownRef.current&&Math.hypot(native.clientX-rightDownRef.current.x,native.clientY-rightDownRef.current.y)>4)return; const r=host.current?.getBoundingClientRect();if(!r)return; const state=useSketchStore.getState();const point=e.point?.toArray?.();setMenu({kind,point,segmentId:kind==='segment'?state.selectedSegmentId:null,baseNodes:state.nodes,baseSegments:state.segments,x:Math.max(0,Math.min(native.clientX-r.left,r.width-180)),y:Math.max(0,Math.min(native.clientY-r.top,r.height-180))}); },[]);
     const invoke = fn => {fn();setMenu(null);};
     const insertAtContext=()=>{const state=useSketchStore.getState();if(state.nodes!==menu.baseNodes||state.segments!==menu.baseSegments)return;const distance=splitDistanceAtPoint(state,menu.segmentId,menu.point),next=distance!==null?splitStraightPipe(state,menu.segmentId,distance):null;if(next){useSketchStore.setState(next);setInspector(true);}};
     const canSplitContext=menu?.kind==='segment'&&splitDistanceAtPoint(useSketchStore.getState(),menu.segmentId,menu.point)!==null;
-    const cancelOperation=()=>{setNativePeakFocus(null);setMenu(null);setBoxSelect(false);setGizmoMode(false);setMapperOpen(false);setIsAltHeld(false);setSpaceOrbit(false);useSketchStore.getState().cancelActiveOperation();};
+    const cancelOperation=()=>{setNativePeakFocus(null);setMenu(null);setBoxSelect(false);setGizmoMode(false);setMapperOpen(false);setIsAltHeld(false);setSpaceOrbit(false);setDisplaySettingsOpen(false);useSketchStore.getState().setMeasureMode(false);useSketchViewportStore.getState().clearMeasure();useSketchStore.getState().cancelActiveOperation();};
     useEffect(()=>{if(readOnly){setMenu(null);setGizmoMode(false);setMapperOpen(false);}},[readOnly]);
 
 
@@ -164,6 +181,8 @@ export const SketcherTab = () => {
         const handleKeyDown = (e) => {
             if(e.key==='Escape'){e.preventDefault();cancelOperation();return;}
             if (isTextEditing(e)||e.isComposing) return;
+            if(e.key==='F8'){e.preventDefault();useSketchStore.getState().toggleOrthoMode();return;}
+            if(e.key==='F9'){e.preventDefault();useSketchStore.getState().toggleSnapToGrid();return;}
             if(nativePeakFocus&&(e.key==='Delete'||e.key==='Backspace')){e.preventDefault();return;}
             if(nativePeakFocus&&isSketcherNodeKey(e.key))setNativePeakFocus(null);
             if((e.key==='ContextMenu'||e.shiftKey&&e.key==='F10')&&!readOnly&&useSketchStore.getState().activeTool==='select'&&contextOverlay.current){
@@ -246,22 +265,38 @@ export const SketcherTab = () => {
             <div className={commandsOpen?'flex min-h-0 shrink-0':'hidden'}>{readOnly?<ReadOnlySketcherToolbar/>:<SketcherToolbar />}</div>
             {modelOpen&&<aside className="w-[224px] max-[1100px]:w-[168px] resize-x min-w-[148px] max-w-[40%] shrink-0 overflow-hidden bg-[#0f172a] border-r border-slate-700"><ModelExplorer topologyOverlay={topoOverlay} onTopologyOverlay={v=>{setTopoOverlay(v);if(v)setScope(null);else{setTopoPair(null);setTopoGhost(null);}}} onTopologyGhost={setTopoGhost} onFocusTopology={ids=>{setScope(null);setInspector(true);setTopoOverlay(true);setTopoPair(ids?.length===2?ids:null);setRequest({kind:"selection"});}} issueTarget={issueModelTarget} scope={scope} onSelect={selectBranch} onIsolate={changeScope} onShowAll={()=>changeScope(null)}/></aside>}
 
-            {/* Main 2D Canvas */}
-            <div ref={host} className="flex-1 min-w-0 min-h-0 relative overflow-hidden" onContextMenu={e=>{e.preventDefault();if(e.target.tagName==="CANVAS")setMenu(old=>old??{kind:"background",x:Math.max(0,Math.min(e.clientX-host.current.getBoundingClientRect().left,host.current.clientWidth-180)),y:Math.max(0,Math.min(e.clientY-host.current.getBoundingClientRect().top,host.current.clientHeight-180))});}} onPointerDown={()=>setMenu(null)}>
-                {/* Mode Indicator */}
-                <div
-                    className={(boxSelect?"hidden ":"")+"absolute top-3 left-3 max-w-[calc(100%-24px)] z-30 rounded-md bg-slate-900/90 backdrop-blur-md px-3 py-1.5 border border-slate-700/90 text-slate-100 text-xs font-semibold"}
-                    style={{ boxShadow: 'var(--ws-shadow-hud)' }}
-                >
-                    <div className="flex gap-1 flex-wrap items-center" aria-label="Sketcher viewport controls">{readOnly?<span className="ws-btn ws-btn-sm">Project · {projectUp} up</span>:<ProjectFramePanel left sourceFrame={sourceFrame} appliedOrientation={appliedOrientation} onOpenSupportMapper={canMap?()=>setMapperOpen(true):null}/>}{['XY','XZ','YZ','ISO','Perspective'].map(v=><button key={v} data-testid={'sketcher-view-'+v} className={'ws-btn ws-btn-sm '+(v===view?'ws-btn-primary':'')} onClick={()=>chooseView(v)}>{v}</button>)}<label>Node keys <select aria-label="Node keyboard order" className="ws-input" value={nodeOrder} onChange={e=>setNodeOrder(e.target.value)}><option value="NATURAL">Natural ID</option><option value="MODEL">Model order</option></select></label>{!readOnly&&<button className="ws-btn ws-btn-sm" aria-pressed={compactContext} onClick={()=>setCompactContext(v=>!v)}>Compact context</button>}<button className="ws-btn ws-btn-sm" aria-pressed={topoOverlay} onClick={()=>{setTopoOverlay(v=>!v);setScope(null);setTopoPair(null);setTopoGhost(null);}}>Topology overlay</button><button className="ws-btn ws-btn-sm" data-testid="sketcher-fit-all" onClick={()=>fit('all')}>Fit all</button><button className="ws-btn ws-btn-sm" data-testid="sketcher-fit-selection" onClick={()=>fit('selection')}>Fit selection</button><button className={'ws-btn ws-btn-sm '+(boxSelect?'ws-btn-primary':'')} onClick={()=>{useSketchStore.getState().setActiveTool("select");setOrbitMode(false);setBoxSelect(v=>!v);}} data-testid="sketcher-box-select">Box select</button>{(view==='ISO'||view==='Perspective')&&<button data-testid="sketcher-orbit-mode" className={'ws-btn ws-btn-sm '+(orbitMode?'ws-btn-primary':'')} onClick={()=>{setBoxSelect(false);setOrbitMode(v=>!v);}}>Orbit</button>}<button className="ws-btn ws-btn-sm" aria-pressed={selectedOnlyLabels} onClick={()=>setSelectedOnlyLabels(v=>!v)}>{selectedOnlyLabels?'Labels: selected':'Labels: all'}</button><button className="ws-btn ws-btn-sm" aria-pressed={centreline} title="Schematic display only; engineering geometry unchanged" onClick={()=>setCentreline(v=>!v)}>{centreline?'Display: schematic':'Display: physical'}</button><label title="Viewport label budget; zero means unlimited" className="flex items-center gap-1">Label limit <input aria-label="Viewport label limit" type="number" min="0" className="ws-input w-16" value={labelBudget} onChange={e=>setLabelBudget(e.target.value)} /></label><label title="Maximum instances per spatial batch; zero uses a single batch" className="flex items-center gap-1">Batch size <input aria-label="Viewport spatial batch size" type="number" min="0" step="1" className="ws-input w-20" value={chunkSize} onChange={e=>setChunkSize(e.target.value)}/></label></div>
-                    <div className="flex items-center gap-2 mt-1"><label className="flex items-center gap-1">Plane offset (mm) <input disabled={readOnly} data-testid="sketcher-plane-offset" className="ws-input w-24" value={elevationText} onChange={e=>setElevationText(e.target.value)} onBlur={setElevation} onKeyDown={e=>{if(e.key==='Enter')setElevation();}}/></label><button className="ws-btn ws-btn-sm" onClick={planeAtSelection} disabled={!selectedNodeId&&!selectedSegmentId}>Plane at selection</button></div>
+            {/* Center CAD Viewport Column: Docked Viewport Bar + Unobstructed Canvas */}
+            <div className="flex-1 min-w-0 min-h-0 flex flex-col relative overflow-hidden">
+                <div className="shrink-0 relative z-30 border-b border-slate-700/80 bg-[#0b1322] px-2 py-1 text-xs text-slate-100">
+                    <div className="flex gap-1 flex-wrap items-center" aria-label="Sketcher viewport controls">
+                        {readOnly?<span className="ws-btn ws-btn-sm">Project · {projectUp} up</span>:<ProjectFramePanel left sourceFrame={sourceFrame} appliedOrientation={appliedOrientation} onOpenSupportMapper={canMap?()=>setMapperOpen(true):null}/>}
+                        {['XY','XZ','YZ','ISO','Perspective'].map(v=><button key={v} data-testid={'sketcher-view-'+v} className={'ws-btn ws-btn-sm '+(v===view?'ws-btn-primary':'')} onClick={()=>chooseView(v)}>{v}</button>)}
+                        <label>Node keys <select aria-label="Node keyboard order" className="ws-input py-0.5 px-1" value={nodeOrder} onChange={e=>setNodeOrder(e.target.value)}><option value="NATURAL">Natural ID</option><option value="MODEL">Model order</option></select></label>
+                        {!readOnly&&<button className="ws-btn ws-btn-sm" aria-pressed={compactContext} onClick={()=>setCompactContext(v=>!v)}>Compact context</button>}
+                        <button className="ws-btn ws-btn-sm" aria-pressed={topoOverlay} onClick={()=>{setTopoOverlay(v=>!v);setScope(null);setTopoPair(null);setTopoGhost(null);}}>Topology overlay</button>
+                        <button className="ws-btn ws-btn-sm" data-testid="sketcher-fit-all" onClick={()=>fit('all')}>Fit all</button>
+                        <button className="ws-btn ws-btn-sm" data-testid="sketcher-fit-selection" onClick={()=>fit('selection')}>Fit selection</button>
+                        <button className={'ws-btn ws-btn-sm '+(boxSelect?'ws-btn-primary':'')} onClick={()=>{useSketchStore.getState().setActiveTool("select");setOrbitMode(false);setBoxSelect(v=>!v);}} data-testid="sketcher-box-select">Box select</button>
+                        {(view==='ISO'||view==='Perspective')&&<button data-testid="sketcher-orbit-mode" className={'ws-btn ws-btn-sm '+(orbitMode?'ws-btn-primary':'')} onClick={()=>{setBoxSelect(false);setOrbitMode(v=>!v);}}>Orbit</button>}
+                        <button className="ws-btn ws-btn-sm" aria-pressed={selectedOnlyLabels} onClick={()=>setSelectedOnlyLabels(v=>!v)}>{selectedOnlyLabels?'Labels: selected':'Labels: all'}</button>
+                        <button className="ws-btn ws-btn-sm" aria-pressed={centreline} title="Schematic display only; engineering geometry unchanged" onClick={()=>setCentreline(v=>!v)}>{centreline?'Display: schematic':'Display: physical'}</button>
+                        <label title="Viewport label budget; zero means unlimited" className="flex items-center gap-1">Label limit <input aria-label="Viewport label limit" type="number" min="0" className="ws-input ws-no-spin w-14 py-0.5 px-1" value={labelBudget} onChange={e=>setLabelBudget(e.target.value)} /></label>
+                        <label title="Maximum instances per spatial batch; zero uses a single batch" className="flex items-center gap-1">Batch size <input aria-label="Viewport spatial batch size" type="number" min="0" step="1" className="ws-input ws-no-spin w-16 py-0.5 px-1" value={chunkSize} onChange={e=>setChunkSize(e.target.value)}/></label>
+                        <label className="flex items-center gap-1">Plane offset (mm) <input disabled={readOnly} data-testid="sketcher-plane-offset" className="ws-input ws-no-spin w-20 py-0.5 px-1" value={elevationText} onChange={e=>setElevationText(e.target.value)} onBlur={setElevation} onKeyDown={e=>{if(e.key==='Enter')setElevation();}}/></label>
+                        <button className="ws-btn ws-btn-sm" onClick={planeAtSelection} disabled={!selectedNodeId&&!selectedSegmentId}>Plane at selection</button>
+                        <button type="button" data-testid="sketcher-display-settings-toggle" className={'ws-btn ws-btn-sm '+(displaySettingsOpen?'ws-btn-primary':'')} aria-expanded={displaySettingsOpen} onClick={()=>setDisplaySettingsOpen(!displaySettingsOpen)}>Display options</button>
+                    </div>
+                    {displaySettingsOpen&&<div className="absolute right-2 top-full mt-1 z-40 shadow-2xl"><SketcherDisplaySettingsPanel/></div>}
                 </div>
+
+            {/* Main 3D Canvas */}
+            <div ref={host} className="flex-1 min-w-0 min-h-0 relative overflow-hidden" onContextMenu={e=>{e.preventDefault();const moved=rightDownRef.current&&Math.hypot(e.clientX-rightDownRef.current.x,e.clientY-rightDownRef.current.y)>4;rightDownRef.current=null;if(moved)return;if(e.target.tagName==="CANVAS")setMenu(old=>old??{kind:"background",x:Math.max(0,Math.min(e.clientX-host.current.getBoundingClientRect().left,host.current.clientWidth-180)),y:Math.max(0,Math.min(e.clientY-host.current.getBoundingClientRect().top,host.current.clientHeight-180))});}} onPointerDown={e=>{if(e.button===2)rightDownRef.current={x:e.clientX,y:e.clientY};else rightDownRef.current=null;setMenu(null);}}>
 
                 {boxSelect&&<button className="absolute right-3 top-3 z-20 ws-btn ws-btn-sm ws-btn-primary" onClick={()=>setBoxSelect(false)}>Cancel box selection (Esc)</button>}
                 {/* Import Warnings UI Toast */}
                 {!boxSelect && importWarnings.length > 0 && (
                     <div
-                        className="absolute top-24 left-3 z-20 rounded-md bg-red-950/90 border border-red-500/70 px-3 py-1.5 text-red-100 text-xs font-semibold cursor-pointer"
+                        className="absolute top-3 right-3 z-20 rounded-md bg-red-950/90 border border-red-500/70 px-3 py-1.5 text-red-100 text-xs font-semibold cursor-pointer"
                         onClick={() => clearWarnings()}
                     >
                         Import Warnings: {importWarnings.length} (Click to clear)
@@ -269,7 +304,7 @@ export const SketcherTab = () => {
                 )}
 
                 {!boxSelect && showTopologyDiagnostics && (
-                    <div className="absolute bottom-3 left-3 z-20 max-w-[calc(100%-24px)]">
+                    <div className="absolute bottom-10 left-3 z-20 max-w-[calc(100%-24px)]">
                         <TopologyDiagnosticsPanel
                             diagnostics={topologyDiagnostics}
                             lastCommand={lastDraftingCommand}
@@ -280,25 +315,52 @@ export const SketcherTab = () => {
                 )}
 
                 <ErrorBoundary>
-                    <Canvas events={safeCanvasEvents} frameloop="demand" tabIndex={0} data-testid="sketcher-main-canvas" style={{ cursor: activeTool !== 'select' || boxSelect ? 'crosshair' : 'default' }}>
-                        <SketchViewportCamera view={view} request={request} selectionMode={boxSelect} orbitMode={orbitActive} branchId={scope}/><ViewportWitness/><VectorViewportBridge view={view} branchId={scope} resultOverlay={resultOverlay} resultView={resultView}/><ContextProjection overlayRef={contextOverlay} compact={compactContext} ghost={catalogueGhost}/>
+                    <Canvas events={safeCanvasEvents} frameloop="demand" tabIndex={0} data-testid="sketcher-main-canvas" style={{ cursor: activeTool !== 'select' || boxSelect ? 'crosshair' : orbitActive ? 'grab' : 'default' }}>
+                        <SketchViewportCamera view={view} request={request} selectionMode={boxSelect} orbitMode={orbitActive} branchId={scope}/><ViewportWitness/><ViewportPickBridge branchId={scope} isAltHeld={isAltHeld} disabled={nativePeakFocus||boxSelect}/><VectorViewportBridge view={view} branchId={scope} resultOverlay={resultOverlay} resultView={resultView}/><ContextProjection overlayRef={contextOverlay} compact={compactContext} ghost={catalogueGhost}/>
                         <MarqueeSelection enabled={!nativePeakFocus&&boxSelect} onComplete={finishBox} branchId={scope}/>
                         <DynamicGrid workingPlane={workingPlane} />
-                        {!nativePeakFocus&&!orbitActive&&!boxSelect&&!gizmoActive&&<InteractivePlane isAltHeld={isAltHeld} />}
-                        <GraphRenderer is3D={!centreline&&(view==='ISO'||view==='Perspective')} editable={!nativePeakFocus&&!orbitActive&&!boxSelect&&!gizmoActive} onContext={openMenu} selectedOnlyLabels={selectedOnlyLabels} resultOverlay={resultOverlay} resultView={resultView} labelBudget={labelBudget===''?0:Number(labelBudget)} branchId={scope} chunkSize={Number(chunkSize)}/>
+                        {!nativePeakFocus&&!boxSelect&&<InteractivePlane isAltHeld={isAltHeld} branchId={scope} />}
+                        <GraphRenderer is3D={!centreline&&(view==='ISO'||view==='Perspective')} editable={!nativePeakFocus&&!boxSelect} onContext={openMenu} selectedOnlyLabels={selectedOnlyLabels} resultOverlay={resultOverlay} resultView={resultView} labelBudget={labelBudget===''?0:Number(labelBudget)} branchId={scope} chunkSize={Number(chunkSize)}/>
                         <SketchSourceRestraintOverlay/><NativePeakReviewMarker focus={nativePeakFocus}/>
                         <TransformGhost/><TopoFixOverlay enabled={topoOverlay&&!scope&&!nativePeakFocus} pairIds={topoPair} repairWitness={topoGhost}/>
-                        {!nativePeakFocus&&!orbitActive&&!boxSelect&&!gizmoActive&&<FittingPlacementGhost preview={branchGhost??catalogueGhost}/>}
+                        {!nativePeakFocus&&!boxSelect&&<FittingPlacementGhost preview={branchGhost??catalogueGhost}/>}
                         {!nativePeakFocus&&gizmoActive&&<SelectionMoveGizmo preserveRigid={gizmoRigid}/>}
                     </Canvas>
                 </ErrorBoundary>
+                {hoveredEntity&&hoverPointer&&!boxSelect&&!gizmoReadout&&(
+                    <div
+                        data-testid="sketcher-hover-tooltip"
+                        className="absolute z-30 rounded bg-slate-950/95 border border-sky-500/70 px-2 py-1 text-[11px] font-mono text-sky-100 shadow-lg whitespace-nowrap"
+                        style={{
+                            pointerEvents: 'none',
+                            left: Math.min(Math.max(8, (hoverPointer.x ?? 0) + 14), Math.max(8, (host.current?.clientWidth || 600) - 260)),
+                            top: Math.max(8, (hoverPointer.y ?? 0) - 34),
+                        }}
+                    >
+                        <div className="font-semibold">{hoveredEntity.label}</div>
+                        {hoveredEntity.detail&&<div className="text-[10px] text-slate-300">{hoveredEntity.detail}</div>}
+                    </div>
+                )}
+                {gizmoReadout&&(
+                    <div
+                        data-testid="sketcher-gizmo-readout"
+                        className="absolute top-3 left-1/2 -translate-x-1/2 z-30 rounded bg-slate-950/95 border border-amber-400/80 px-3 py-1 text-xs font-mono text-amber-100 shadow-lg whitespace-nowrap"
+                        style={{ pointerEvents: 'none' }}
+                    >
+                        Move Delta: dX {gizmoReadout.delta[0].toFixed(1)} · dY {gizmoReadout.delta[1].toFixed(1)} · dZ {gizmoReadout.delta[2].toFixed(1)} mm · {gizmoReadout.moved} node(s){gizmoReadout.supportCount?` · ${gizmoReadout.supportCount} support(s)`:''}
+                    </div>
+                )}
                 {!nativePeakFocus&&!readOnly&&!boxSelect&&<DraftingHUD/>}
-                {!nativePeakFocus&&!readOnly&&!boxSelect&&!orbitActive&&!gizmoActive&&<ContextActions key={String(compactContext)} overlayRef={contextOverlay} inspect={inspectContext} compact={compactContext} onGhost={setCatalogueGhost}/>}
+                {!nativePeakFocus&&!readOnly&&!boxSelect&&!gizmoReadout&&<ContextActions key={String(compactContext)} overlayRef={contextOverlay} inspect={inspectContext} compact={compactContext} onGhost={setCatalogueGhost}/>}
                 {menu&&<div role="menu" data-testid="sketcher-context-menu" className="absolute z-40 rounded border border-slate-600 bg-slate-900 p-1 shadow-xl text-xs w-44" style={{left:menu.x,top:menu.y}} onPointerDown={e=>e.stopPropagation()}>
                     <div className="text-slate-400 px-2 py-1">{menu.kind==='node'?'Node':menu.kind==='segment'?'Pipe / component':'Workspace'}</div>
-                    {(menu.kind==='node'?[['Show properties',()=>{setInspector(true);useSketchStore.getState().setActiveTool('select');}],['Convert to bend',()=>useSketchStore.getState().convertSelectedToBend()],['Convert to tee',()=>useSketchStore.getState().convertSelectedToTee()],['Delete node',()=>useSketchStore.getState().deleteNode(useSketchStore.getState().selectedNodeId)]]:menu.kind==='segment'?[['Show properties',()=>{setInspector(true);useSketchStore.getState().setActiveTool('select');}],['Fit selection',()=>fit('selection')],...(canSplitContext?[['Insert connection point here',insertAtContext]]:[]),['Draw pipe',()=>useSketchStore.getState().setActiveTool('draw_pipe')]]:[['Draw pipe',()=>useSketchStore.getState().setActiveTool('draw_pipe')],['Fit all',()=>fit('all')],['Box select',()=>{setOrbitMode(false);setBoxSelect(true)}],['Undo',undo],['Redo',redo]]).filter(([label])=>!readOnly||['Show properties','Fit selection','Fit all','Box select'].includes(label)).map(([label,fn])=><button key={label} role="menuitem" className="block text-left text-slate-100 w-full rounded px-2 py-1.5 hover:bg-slate-700" onClick={()=>invoke(fn)}>{label}</button>)}
+                    {(menu.kind==='node'?[['Show properties',()=>{setInspector(true);useSketchStore.getState().setActiveTool('select');}],['Fit physical elbow',async()=>{const s=useSketchStore.getState();const res=await fitPhysicalElbowAtNode(s,s.selectedNodeId);if(res.ok)useSketchStore.setState(res.patch);useSketchViewportStore.getState().setToolMessage(res.message);}],['Convert to bend',()=>useSketchStore.getState().convertSelectedToBend()],['Convert to tee',()=>useSketchStore.getState().convertSelectedToTee()],['Delete node',()=>useSketchStore.getState().deleteNode(useSketchStore.getState().selectedNodeId)]]:menu.kind==='segment'?[['Show properties',()=>{setInspector(true);useSketchStore.getState().setActiveTool('select');}],['Fit selection',()=>fit('selection')],...(canSplitContext?[['Insert connection point here',insertAtContext]]:[]),['Draw pipe',()=>useSketchStore.getState().setActiveTool('draw_pipe')]]:[['Draw pipe',()=>useSketchStore.getState().setActiveTool('draw_pipe')],['Fit all',()=>fit('all')],['Box select',()=>{setOrbitMode(false);setBoxSelect(true)}],['Undo',undo],['Redo',redo]]).filter(([label])=>!readOnly||['Show properties','Fit selection','Fit all','Box select'].includes(label)).map(([label,fn])=><button key={label} role="menuitem" className="block text-left text-slate-100 w-full rounded px-2 py-1.5 hover:bg-slate-700" onClick={()=>invoke(fn)}>{label}</button>)}
                 </div>}
-                <div className="absolute bottom-2 left-2 z-20 text-xs rounded bg-slate-900/90 border border-slate-700 px-2 py-1 text-slate-200" data-testid="sketcher-view-hud" style={{pointerEvents:"none"}}>{view} · Plane {workingPlane} · Gravity −{projectUp} · {activeTool.replaceAll('_',' ')} · {nodeCount} nodes / {segmentCount} segments · {selectedItems.nodes.length+selectedItems.segments.length+(selectedNodeId||selectedSegmentId?1:0)} selected{boxSelect?' · Drag right for window, left for crossing':orbitActive?' · Drag to orbit':' · Hold Space to orbit in 3D · Middle drag to pan · Wheel to zoom'}</div>
+                <div className="absolute bottom-2 left-2 right-2 z-20 flex flex-wrap items-center justify-between gap-2 text-xs rounded bg-slate-900/90 border border-slate-700 px-2 py-1 text-slate-200" data-testid="sketcher-view-hud" style={{pointerEvents:"none"}}>
+                    <span>{view} · Plane {workingPlane} · Gravity −{projectUp} · {activeTool.replaceAll('_',' ')} · {nodeCount} nodes / {segmentCount} segments · {selectedItems.nodes.length+selectedItems.segments.length+(selectedNodeId||selectedSegmentId?1:0)} selected{boxSelect?' · Drag right for window, left for crossing':orbitActive?' · Drag to orbit':' · Right-drag or Space to orbit · Middle drag to pan · Wheel to zoom'}</span>
+                    <span className="font-mono text-[11px] text-sky-300">{measureStart&&measureEnd?`Measure: ${Math.hypot(measureEnd[0]-measureStart[0],measureEnd[1]-measureStart[1],measureEnd[2]-measureStart[2]).toFixed(1)} mm`:lastToolMessage?lastToolMessage:cursorWorld?`Cursor (${Math.round(cursorWorld[0])}, ${Math.round(cursorWorld[1])}, ${Math.round(cursorWorld[2])}) mm`:''}</span>
+                </div>
+            </div>
             </div>
 
             {/* Right Dock: 3D Verification Preview + Node/Segment Properties (Zero PiP Overlap) */}
@@ -307,7 +369,17 @@ export const SketcherTab = () => {
               useSketchStore.setState({activeTool:'select',selectedNodeId:id,selectedSegmentId:null,selectedItems:{nodes:[],segments:[]},snapNodeId:null});
               setRequest({kind:'support',nodeId:id});
             }}/>}
-            <aside className={(inspector&&!mapperOpen?'flex':'hidden')+" w-[296px] xl:w-[316px] max-[1100px]:w-[220px] min-w-[180px] max-w-[42%] resize-x shrink-0 flex-col min-h-0 bg-[#0f172a] border-l border-slate-700/90 overflow-hidden"}>
+            <aside className={(inspector&&!mapperOpen?'flex':'hidden')+" w-[332px] xl:w-[356px] max-[1100px]:w-[248px] min-w-[200px] max-w-[42%] resize-x shrink-0 flex-col min-h-0 bg-[#0f172a] border-l border-slate-700/90 overflow-hidden"}>
+                <div className="flex items-center gap-1 border-b border-slate-700/90 bg-[#091020] px-2 py-1.5 shrink-0">
+                    <button type="button" data-testid="sketcher-dock-tab-inspector" className={'ws-btn ws-btn-sm flex-1 '+(rightDockTab==='inspector'?'ws-btn-primary':'')} onClick={()=>setRightDockTab('inspector')}>Properties</button>
+                    <button type="button" data-testid="sketcher-dock-tab-elements" className={'ws-btn ws-btn-sm flex-1 '+(rightDockTab==='elements'?'ws-btn-primary':'')} onClick={()=>setRightDockTab('elements')}>Elements</button>
+                </div>
+                {rightDockTab==='elements'?(
+                    <div className="flex-1 min-h-0 overflow-y-auto p-2 custom-scrollbar">
+                        <ElementListingPanel/>
+                    </div>
+                ):(
+                <>
                 {/* Collapsible 3D Verification View */}
                 <div className="border-b border-slate-700/90 shrink-0 bg-[#091020]">
                     <div
@@ -365,6 +437,8 @@ export const SketcherTab = () => {
                     )}
                     </fieldset>
                 </div>
+                </>
+                )}
             </aside>
             </div>
             {readinessOpen&&<ReadinessTray peakFocused={!!nativePeakFocus} onPeakFocus={focusNativePeak} overlay={resultOverlay} setOverlay={setResultOverlay} resultView={resultView} setResultView={setResultView} onIssueOwner={openIssueOwner} onFocus={kind=>{if(scope)setScope(null);setInspector(true);fit(kind);}}/>}

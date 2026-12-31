@@ -11,7 +11,10 @@ import {AuthoredProfileBodies} from './AuthoredProfileBodies.jsx';
 import {hasAuthoredProfile} from '../commands/authoredRevolvedProfile.js';
 import {changedColorSlots} from './colorSlots.js';
 import {localRenderPoint,renderOrigin} from './localRenderOrigin.js';
-import {SourceElbowBodies,sourceElbowRenderGroups} from './SourceElbowBodies.jsx';
+import {SourceElbowBodies} from './SourceElbowBodies.jsx';
+import {sourceElbowRenderGroups} from './sourceElbowGrouping.js';
+import {segmentVisualRadius} from './segmentVisualRadius.js';
+import {useSketchViewportStore} from './viewportUiStore.js';
 import React, { useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import { useThree } from '@react-three/fiber';
 import * as THREE from 'three';
@@ -70,11 +73,14 @@ const SUPPORTS=new Set(['anchor','support','rest','guide','spring','supportHold'
 const NodeBatch=React.memo(function NodeBatch({ entries, type, is3D, editable, onContext,scope,diameters }) {
   const mesh = useRef(null);
   const drag = useRef(null);
+  const nonSelectDown = useRef(false);
   const invalidate = useThree(s=>s.invalidate);
   const localIndex=indexFor(entries,nodeIdFor);
   const selectLocal=useMemo(()=>createLocalSelection(localIndex,'nodes'),[localIndex]);
   const selectedSet=useSketchStore(selectLocal);
   const snapped=useSketchStore(s=>localIndex.has(s.snapNodeId)?s.snapNodeId:null);
+  const hovered=useSketchViewportStore(s=>localIndex.has(s.hoveredEntity?.kind==='node'?s.hoveredEntity.id:null)?s.hoveredEntity.id:null);
+  const highlighted=snapped||hovered;
   const size = is3D ? 100 : 50;
   const pickIdentity=useMemo(()=>({sketchNodeIds:entries.map(e=>e[0]),sketchNodePickRadius:size}),[entries,size]);
   const ball=useMemo(()=>SUPPORTS.has(type)?supportBall(size*.75):null,[type,size]);useEffect(()=>()=>ball?.dispose(),[ball]);
@@ -93,17 +99,21 @@ const NodeBatch=React.memo(function NodeBatch({ entries, type, is3D, editable, o
     });
     previous.current={mesh:m,entries,size,origin,scope,diameters};if(slots.length)invalidate();
   },[entries,size,invalidate,scope,diameters,type]);
-  useInstanceColors(mesh,entries,([id])=>selectedSet.has(id)?'#38bdf8':id===snapped?'#facc15':nodeColor[type]||nodeColor.free,invalidate,selectedSet,snapped,nodeIdFor,type);
+  useInstanceColors(mesh,entries,([id])=>selectedSet.has(id)?'#38bdf8':id===highlighted?'#fde047':nodeColor[type]||nodeColor.free,invalidate,selectedSet,highlighted,nodeIdFor,type);
   const idAt=e=>entries[e.instanceId]?.[0];
   const down=e=>{
+    nonSelectDown.current=false;
     if(e.button!==0)return;
-    const id=idAt(e);if(!id)return;e.stopPropagation();
-    const s=useSketchStore.getState();traceCanvasPick('node-down',e,s);
+    const id=idAt(e);if(!id)return;
+    const s=useSketchStore.getState();
+    if(s.measureMode)return;
+    e.stopPropagation();
+    traceCanvasPick('node-down',e,s);
     nodePressOwner.clear();
-    if(s.activeTool!=='select'){s.handleInteractionClick(e.point,id,e.shiftKey,e.altKey);return;}
+    if(s.activeTool!=='select'){nonSelectDown.current=true;s.handleInteractionClick(e.point,id,e.shiftKey,e.altKey);return;}
     s.setSelectedItems({nodes:[],segments:[]});s.setSelectedNodeId(id);
     nodePressOwner.begin(e,useSketchStore.getState(),id);
-    if(s.interactionMode==='view')return;
+    if(s.interactionMode==='view'||useSketchViewportStore.getState().orbitMode)return;
     const start=[...s.nodes[id].pos];
     const normal=s.workingPlane==='XY'?[0,0,1]:s.workingPlane==='XZ'?[0,1,0]:[1,0,0];
     const plane=new THREE.Plane().setFromNormalAndCoplanarPoint(new THREE.Vector3(...normal),new THREE.Vector3(...start));
@@ -135,19 +145,13 @@ const NodeBatch=React.memo(function NodeBatch({ entries, type, is3D, editable, o
     else useSketchStore.setState({transformPreview:null});
   };
   // The press selects the node; without onClick the release would hand the selection to the pipe behind it.
-  const handlers=editable?{raycast:indexedInstanceRaycast,onClick:e=>{const s=useSketchStore.getState(),id=idAt(e);traceCanvasPick('node-click',e,s);if(s.activeTool==='select'&&id){e.stopPropagation();const owned=nodePressOwner.consume(e,s);if(owned)return;if(s.selectedNodeId!==id){s.setSelectedItems({nodes:[],segments:[]});s.setSelectedNodeId(id);}}},onPointerDown:down,onPointerMove:move,onPointerUp:up,onPointerCancel:cancel,onPointerOver:e=>{const id=idAt(e);if(id){e.stopPropagation();useSketchStore.getState().setSnapNodeId(id);}},onPointerOut:e=>{const s=useSketchStore.getState();if(s.snapNodeId===idAt(e))s.setSnapNodeId(null);},onContextMenu:e=>{const id=idAt(e);if(id){e.stopPropagation();const s=useSketchStore.getState();s.setSelectedItems({nodes:[],segments:[]});s.setSelectedNodeId(id);onContext?.(e,'node');}}}:{raycast:silentRaycast};
+  const handlers=editable?{raycast:indexedInstanceRaycast,onClick:e=>{const s=useSketchStore.getState(),id=idAt(e);if(s.measureMode)return;if(nonSelectDown.current){nonSelectDown.current=false;e.stopPropagation();return;}traceCanvasPick('node-click',e,s);if(s.activeTool==='select'&&id){e.stopPropagation();const owned=nodePressOwner.consume(e,s);if(owned)return;if(s.selectedNodeId!==id){s.setSelectedItems({nodes:[],segments:[]});s.setSelectedNodeId(id);}}},onPointerDown:down,onPointerMove:move,onPointerUp:up,onPointerCancel:cancel,onContextMenu:e=>{const id=idAt(e);if(id){e.stopPropagation();const s=useSketchStore.getState();s.setSelectedItems({nodes:[],segments:[]});s.setSelectedNodeId(id);onContext?.(e,'node');}}}:{raycast:silentRaycast};
   return <instancedMesh key={entries.length} ref={mesh} args={[undefined,undefined,entries.length]} userData={pickIdentity} {...handlers}>
     {SUPPORTS.has(type)?<primitive object={ball} attach="geometry"/>:<octahedronGeometry args={[size,0]}/>}
     <meshBasicMaterial/>
   </instancedMesh>;
 });
 
-export function segmentVisualRadius(seg,is3D,schematicRadius){
-  const od=Number(seg.properties?.pipe?.od_mm ?? seg.properties?.od_mm ?? seg.od_mm ?? seg.properties?.pipeOdMm ?? seg.pipeOdMm);
-  const flangeOD=Number(seg.properties?.catalogueRecord?.rawCatalogueRow?.flangeOdMm);
-  if(is3D&&(seg.properties?.type??seg.type)==='FLANGE'&&Number.isFinite(flangeOD)&&flangeOD>0)return flangeOD/2;
-  return is3D&&Number.isFinite(od)&&od>0?od/2:schematicRadius;
-}
 const PipeBatch=React.memo(function PipeBatch({ entries, nodes, editable, onContext,scope,stressColors }) {
   const layout=entryLayout(entries);
   const adjacency=useMemo(()=>buildSegmentAdjacency(entries),[layout]);
@@ -156,6 +160,7 @@ const PipeBatch=React.memo(function PipeBatch({ entries, nodes, editable, onCont
   const localIndex=indexFor(entries,pipeIdFor);
   const selectLocal=useMemo(()=>createLocalSelection(localIndex,'segments'),[localIndex]);
   const selectedSet=useSketchStore(selectLocal);
+  const hoveredSegId=useSketchViewportStore(s=>localIndex.has(s.hoveredEntity?.kind==='segment'?s.hoveredEntity.id:null)?s.hoveredEntity.id:null);
   const previous=useRef(null);
   useLayoutEffect(()=>{
     const m=mesh.current,old=previous.current,dirty=old?entryDirtySlots(old.entries,entries):null,full=!old||old.mesh!==m||dirty===null;
@@ -174,8 +179,8 @@ const PipeBatch=React.memo(function PipeBatch({ entries, nodes, editable, onCont
     });
     previous.current={mesh:m,entries,nodes,origin,scope};if(slots.length)invalidate();
   },[entries,nodes,adjacency,invalidate,scope]);
-  useInstanceColors(mesh,entries,item=>stressColors?(stressColors.get(item.id)??'#64748b'):selectedSet.has(item.id)?'#f59e0b':item.fitting?'#32cd32':item.unknownOD?'#b4a284':'#94a3b8',invalidate,selectedSet,null,pipeIdFor,stressColors??'pipe');
-  const pick=(e,context)=>{const item=entries[e.instanceId],id=item?.id,s=useSketchStore.getState();if(!id||(!context&&s.activeTool!=='select'))return;traceCanvasPick('pipe-click',e,s);if(!context&&nodePressOwner.consume(e,s)){e.stopPropagation();return;}const a=s.nodes[item.startNode]?.pos,b=s.nodes[item.endNode]?.pos;if(!a||!b||a.every((v,i)=>v===b[i]))return;e.stopPropagation();s.setSelectedItems({nodes:[],segments:[]});const endpoint=incidentEndpointHit({endpoints:[item.startNode,item.endNode],pipeDistance:e.distance,pipeRadius:item.radius,hits:e.intersections});
+  useInstanceColors(mesh,entries,item=>stressColors?(stressColors.get(item.id)??'#64748b'):selectedSet.has(item.id)?'#f59e0b':item.id===hoveredSegId?'#7dd3fc':item.fitting?'#32cd32':item.unknownOD?'#b4a284':'#94a3b8',invalidate,selectedSet,hoveredSegId,pipeIdFor,stressColors??'pipe');
+  const pick=(e,context)=>{const item=entries[e.instanceId],id=item?.id,s=useSketchStore.getState();if(s.measureMode||!id||(!context&&s.activeTool!=='select'))return;traceCanvasPick('pipe-click',e,s);if(!context&&nodePressOwner.consume(e,s)){e.stopPropagation();return;}const a=s.nodes[item.startNode]?.pos,b=s.nodes[item.endNode]?.pos;if(!a||!b||a.every((v,i)=>v===b[i]))return;e.stopPropagation();s.setSelectedItems({nodes:[],segments:[]});const endpoint=incidentEndpointHit({endpoints:[item.startNode,item.endNode],pipeDistance:e.distance,pipeRadius:item.radius,hits:e.intersections});
     if(endpoint&&s.nodes[endpoint]){s.setSelectedNodeId(endpoint);if(context)onContext?.(e,'node');return;}
     s.setSelectedSegmentId(id,e.point?.toArray?.());if(context)onContext?.(e,'segment');};
   return <instancedMesh key={entries.length} ref={mesh} args={[undefined,undefined,entries.length]} userData={pickIdentity} {...(editable?{raycast:indexedPipeInstanceRaycast,onClick:e=>pick(e,false),onContextMenu:e=>pick(e,true)}:{raycast:silentRaycast})}>

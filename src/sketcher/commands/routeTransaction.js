@@ -13,8 +13,12 @@ export function routePipe(state,pos,targetId){
     const start=nodes[d.startNodeId];if(!start||start.pos.every((v,i)=>v===pos[i]))return null;
     if(existing&&(nodes[id].meta?.internalPort||nodes[id].meta?.catalogueTeeGroup||segments.some(s=>s.startNode===d.startNodeId&&s.endNode===id||s.endNode===d.startNodeId&&s.startNode===id)))return null;
     const sid=nextId(segments.map(s=>s.id),'S');
-    const props={type:'PIPE',material:state.defaultMaterial,...(Number.isFinite(state.routeBore)&&state.routeBore>0?{bore:state.routeBore}:{})};
-    return {nodes:nextNodes,segments:[...segments,{id:sid,startNode:d.startNodeId,endNode:id,...props}],draftingState:{...d,lastSegmentId:sid,startNodeId:id,currentPos:{x:pos[0],y:pos[1],z:pos[2]}}};
+    const spec=state.draftingSpec&&typeof state.draftingSpec==='object'?state.draftingSpec:null;
+    const mat=spec?.material||state.defaultMaterial;
+    const dn=Number.isFinite(spec?.dn)&&spec.dn>0?spec.dn:(Number.isFinite(state.routeBore)&&state.routeBore>0?state.routeBore:null);
+    const props={type:'PIPE',material:mat,...(dn!=null?{bore:dn}:{})};
+    const specProps=spec?{properties:{...props,nps:spec.nps,dn_mm:spec.dn,schedule:spec.schedule,od_mm:spec.od_mm,wall_mm:spec.wall_mm,material:mat,pipe:{dn_mm:spec.dn,nps:spec.nps,schedule:spec.schedule,od_mm:spec.od_mm,wall_mm:spec.wall_mm,material:mat},sectionSource:'DRAFTING_SPEC'}}:{};
+    return {nodes:nextNodes,segments:[...segments,{id:sid,startNode:d.startNodeId,endNode:id,...props,...specProps}],draftingState:{...d,lastSegmentId:sid,startNodeId:id,currentPos:{x:pos[0],y:pos[1],z:pos[2]}}};
   }
   return {nodes:nextNodes,segments,draftingState:{...d,isDrawing:true,startNodeId:id,currentPos:{x:pos[0],y:pos[1],z:pos[2]}}};
 }
