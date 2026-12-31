@@ -144,6 +144,12 @@
       "donorSha256": "8f235079a364ab53b92afd3bfdf9d0fa2f571ca06a6768de7e6430337965b80a",
       "overrideSha256": "7da32ef699fde87b36df05a67f111f8dc0f5cac3c625b185c144a83111a787b4",
       "purpose": "Reconstruct complete same-camera SVG export when offscreen primitives are omitted from live scene; preserve label identity."
+    },
+    {
+      "path": "pipetools/js/iso3d/isoCatalogContext.js",
+      "donorSha256": "7473e27ee975c871c83ca8308ccd98f67317e09f4ea878194a2a111d875517b1",
+      "overrideSha256": "d6abbefa0fcb28734b9940cf54c05564931b3275f9b55a506324fb3aec322c2f",
+      "purpose": "Index directed downstream catalogue traversal per call; preserve source-order breadth-first semantics, locked edge traversal and all original target IDs. No solver/default changes."
     }
   ]
 }
