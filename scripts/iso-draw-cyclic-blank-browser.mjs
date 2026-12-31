@@ -1,0 +1,37 @@
+import assert from 'node:assert/strict';import {chromium} from 'playwright';import {mkdir,readFile,writeFile} from 'node:fs/promises';
+const url=process.env.ISO_STAGE_URL,out=process.env.ISO_STAGE_EVIDENCE||'/tmp/iso-cyclic-blank';if(!url)throw Error('Set ISO_STAGE_URL');await mkdir(out,{recursive:true});
+const b=await chromium.launch(process.env.CHROMIUM_PATH?{executablePath:process.env.CHROMIUM_PATH,args:['--no-sandbox']}:{});
+const p=await b.newPage({viewport:{width:1440,height:900},acceptDownloads:true}),errors=[],wasm=[],failed=[];p.on('pageerror',e=>errors.push(e.message));p.on('request',r=>{if(r.url().endsWith('authored_cyclic_condensed.wasm'))wasm.push(r.url());});p.on('response',r=>{if(r.status()>=400&&r.url().includes('/iso-draw-runtime/'))failed.push(r.url());});
+const l=s=>p.locator(s).first(),fill=(k,v)=>l('[data-proc="'+k+'"]').fill(String(v));
+async function save(selector,name){const pending=p.waitForEvent('download');await l(selector).click();await (await pending).saveAs(out+'/'+name);return JSON.parse(await readFile(out+'/'+name,'utf8'));}
+try{
+ await p.goto(url);await l('#iso3d-svg').waitFor();await l('[data-iso-strip] [data-iso-toggle-edit-mode]').click();await l('[data-iso-mode="DRAW"]').click();
+ await l('[data-iso-route-direction]').selectOption('+X');await l('[data-iso-range-len]').fill('2000');await l('[data-iso-add-leg]').click();
+ await l('[data-iso-open="spec"]').click();await l('[data-iso-spec-od]').fill('114.3');await l('[data-iso-spec-wt]').fill('6');await l('[data-iso-apply-manual-spec]').click();
+ await l('[data-iso-open="process"]').click();await l('[data-iso-proc-sec="pt"]').click();for(const [k,v] of Object.entries({tOperate:70,tInstall:70,internalMPa:0}))await fill(k,v);
+ await l('[data-iso-proc-sec="fluid"]').click();for(const k of ['fluidDensityKgM3','insulationMm','insulationDensityKgM3','externalMPa'])await fill(k,0);
+ await l('[data-iso-proc-sec="wall"]').click();await l('[data-proc="material"]').selectOption({label:'Carbon Steel'});await l('[data-iso-apply-process]').click();
+ await l('[data-iso-open="support"]').click();await l('[data-iso-sup-node]').selectOption('N1');await l('[data-iso-support-preset="ANCHOR"]').click();
+ await l('[data-engineering-table]').click();const e=p.getByRole('dialog',{name:'Engineering Table'});await e.waitFor();if(await e.getByRole('button',{name:'Enter Edit',exact:true}).isVisible())await e.getByRole('button',{name:'Enter Edit',exact:true}).click();
+ await e.getByRole('button',{name:/^Members · /}).click();await e.getByRole('cell',{name:'S1',exact:true}).first().click();
+ for(const [k,v] of [['meta.modulusMPa','200000'],['meta.poisson','0.3'],['meta.densityKgM3','7850'],['meta.explicitModulusOverride',true]]){
+  const found=e.locator('[aria-label="'+k+'"]');if(await found.count()){if(typeof v==='boolean')await found.selectOption(String(v));else await found.fill(v);continue;}
+  await e.getByRole('combobox',{name:'Field to add'}).selectOption(k);if(typeof v==='boolean')await e.getByRole('combobox',{name:'New switch value'}).selectOption(String(v));else await e.locator('[aria-label="New field value"]').fill(v);await e.getByRole('button',{name:'Set field',exact:true}).click();
+ }
+ await e.getByRole('button',{name:'Stage row',exact:true}).click();await e.getByRole('button',{name:'Apply changes',exact:true}).click();await p.locator('.iso-banner').filter({hasText:'Engineering inputs updated.'}).first().waitFor();
+ const doc=await save('[data-iso-action="save-project"]','cyclic-authored.json');assert.deepEqual(doc.doc.nodes.map(n=>[n.x,n.y,n.z]),[[0,0,0],[2000,0,0]]);assert.equal(doc.doc.nodes[0].restraint,'ANCHOR');assert.equal(doc.doc.segments[0].meta.modulusMPa,200000);
+ await l('[data-iso-open="solver"]').click();await p.getByText('Loading material library for this model…',{exact:true}).waitFor({state:'hidden'});
+ const panel=l('[data-iso-cyclic-panel]');await panel.locator('summary').click();const law=panel.locator('[data-iso-cyclic-law-row="0"]');await law.locator('[data-iso-cyclic-law-field="id"]').fill('AUTHORED-Z');await law.locator('[data-iso-cyclic-law-field="nodeId"]').selectOption('N2');await law.locator('[data-iso-cyclic-law-field="axis"]').selectOption('Z');await law.locator('[data-iso-cyclic-law-field="direction"]').selectOption('DOUBLE_ACTING');
+ for(const [field,value] of [['k1','1000'],['k2','100'],['fy','30']])await law.locator('[data-iso-cyclic-law-field="'+field+'"]').fill(value);
+ const factors=[0,.1,1,2,1.95,1,0,-1,-2,-1.95,0,1];await panel.locator('[data-iso-cyclic-factors]').fill(factors.join(','));await panel.locator('[data-iso-cyclic-acceleration]').fill('0,0,-9806.65');await panel.locator('[data-iso-cyclic-iterations]').fill('32');
+ const D=114.3,t=6,L=2000,E=200000,A=Math.PI*(D**2-(D-2*t)**2)/4,I=Math.PI*(D**4-(D-2*t)**4)/64,W=A*L*1e-9*7850*9.80665,C=L**3/(3*E*I),U0=-W*L**3/(8*E*I),k1=1000,k2=100,Fy=30,H=k1*k2/(k1-k2),all=[];
+ let plastic=0,energy=0;const expected=factors.map(f=>{const q0=U0*f,trial=k1*(q0-plastic)/(1+C*k1),shift=trial-H*plastic;const s=Math.abs(shift)<=Fy+1e-10?trial:(H*q0+Math.sign(shift)*Fy)/(1+H*(C+1/k1));const q=q0-C*s,next=q-s/k1;energy+=Fy*Math.abs(next-plastic);plastic=next;return {q,R:-s,p:plastic,energy};});
+ for(const method of ['EXISTING_PRECISION_FRAME','NATIVE_RUST_CONDENSED']){
+  await panel.locator('[data-iso-cyclic-method]').selectOption(method);await panel.locator('[data-iso-cyclic-run]').click();
+  await panel.locator('[data-iso-cyclic-result],[data-iso-cyclic-error]').first().waitFor({timeout:120000});assert.equal(await panel.locator('[data-iso-cyclic-error]').count(),0,await panel.innerText());
+  const result=await save('[data-iso-cyclic-download]',method+'.json'),r=result.receipt;assert.equal(r.status,'REFERENCE_CALCULATED');assert.equal(r.engineeringQualified,false);assert.equal(r.acceptedSteps,factors.length);assert.equal(r.method,method);if(method==='NATIVE_RUST_CONDENSED')assert.equal(r.nativeKernelSha256,'8d062e5a789e880577e63f58144010c6821cf9e21d0f6a999e01ba15f1696394');
+  const branches=new Set(),checks=[];for(const [i,h] of r.history.entries()){const x=h.lawChecks[0],v=expected[i];branches.add(x.branch);assert.equal(h.loadFactor,factors[i]);for(const [quantity,actual,exp] of [['signed displacement mm',x.qMm,v.q],['signed reaction N',x.actualReactionN,v.R],['plastic displacement mm',x.plasticDisplacementMm,v.p],['cumulative dissipation Nmm',x.dissipationNmm,v.energy]]){const absError=Math.abs(actual-exp);assert.ok(Number.isFinite(actual)&&absError<=Math.max(1e-6,Math.abs(exp)*.001),method+' step '+i+' '+quantity+' '+actual+' != '+exp);checks.push({step:i+1,quantity,actual,expected:exp,absError,errorPct:Math.abs(exp)>1e-9?100*absError/Math.abs(exp):null});}}
+  for(const x of ['ELASTIC','YIELD_POSITIVE','YIELD_NEGATIVE'])assert.ok(branches.has(x));all.push({method,checks,branches:[...branches],engineQualified:r.engineeringQualified});await p.screenshot({path:out+'/'+method+'.png'});
+ }
+ assert.ok(wasm.length>0&&wasm.every(x=>x.startsWith(new URL(url).origin+'/')));assert.deepEqual(errors,[]);assert.deepEqual(failed,[]);await writeFile(out+'/cyclic-witness.json',JSON.stringify({all,expected,wasm,errors,failed},null,2));console.log(JSON.stringify(all.map(x=>({method:x.method,checks:x.checks.length,branches:x.branches,maxErrorPct:Math.max(...x.checks.map(c=>c.errorPct??0))}))));
+}catch(err){await p.screenshot({path:out+'/cyclic-fail.png'});await writeFile(out+'/cyclic-fail.txt',await p.locator('body').innerText());throw err;}finally{await b.close();}
