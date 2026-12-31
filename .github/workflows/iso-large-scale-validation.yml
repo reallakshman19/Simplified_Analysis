@@ -30,7 +30,8 @@ jobs:
       - name: Install Chromium tooling
         run: |
           npm install --no-save --package-lock=false playwright@1.51.1
-          npx playwright install chromium
+          node node_modules/playwright/cli.js install chromium
+          node --input-type=module -e "import {chromium} from 'playwright'; import {existsSync} from 'node:fs'; if(!existsSync(chromium.executablePath()))throw Error('Imported Playwright executable missing'); const b=await chromium.launch({args:['--no-sandbox']}); await b.close(); console.log('Imported Playwright browser launch verified')"
       - name: Bounded 50k pilot with same 8 physical picks, exact full-export and save checks
         run: |
           python -m http.server 5237 --bind 127.0.0.1 --directory /tmp/sa-50k-host > sa-large-scale-http.log 2>&1 &
