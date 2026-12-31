@@ -111,7 +111,14 @@ export function importIsoSourceSupports(doc, g, { anchorById, compById, explicit
     const guideStop = editorPreset === 'GUIDE_STOP' && mapped === 'GUIDE' && r.frame === 'PIPE' && r.direction === 'LATERAL'
       && additional.length === 1 && additional[0].kind === 'LINESTOP' && additional[0].frame === 'PIPE' && additional[0].direction === 'AXIAL';
     const validMark = guideStop || mapped === 'VERTICAL' && matchingCombo && r.unilateral === marked.liftOff;
-    if (editorPreset && !validMark && !axesStated) { warn('Conflicting editor support marker and UXML restraint. No restraint was applied.'); continue; }
+    if (editorPreset && !validMark && !axesStated) {
+      const message='Conflicting editor support marker and UXML restraint. No restraint was applied.';
+      warn(message);
+      // A withheld named shoe is a missing engineering restraint, not merely
+      // a display notice, even when an older source omitted the axes header.
+      if(editorPreset==='FRICTION_SHOE')(doc.exchangeRestraintIssues??=[]).push(id+': '+message);
+      continue;
+    }
     const gapData = readSupportGapAttributes(source?.rawAttributes);
     if (gapData?.invalid) { skip('Invalid PipeTools clearance data. Source retained without an inferred restraint.'); continue; }
     const unconfirmedGaps = gapData?.unconfirmedGaps ?? (gapData?.clearances ? [] : unconfirmedDirectionalGaps([r, ...additional]));
@@ -145,6 +152,10 @@ export function importIsoSourceSupports(doc, g, { anchorById, compById, explicit
     if((preset==='GUIDE'||preset==='STOP'||guideStop||vertical?.guide||vertical?.stop)&&!tangent){skip('Non-Cartesian host axis; directional restraint not applied.');continue;}
     if(preset==='SPRING'&&r.direction&&r.direction!=='Z'){warn('Unsupported spring direction; not applied.');continue;}
     if(preset==='FRICTION_SHOE'&&![r.gap,r.frictionCoefficient,r.normalStiffness].every(Number.isFinite)){skip('Missing friction contact inputs; not applied.');continue;}
+    if(preset==='FRICTION_SHOE'&&r.tangentialStiffnessNPerMm!=null&&(!Number.isFinite(r.tangentialStiffnessNPerMm)||r.tangentialStiffnessNPerMm<=0)){
+      const message='Invalid friction shoe tangential stiffness; source retained, not applied.';
+      skip(message);if(!axesStated)(doc.exchangeRestraintIssues??=[]).push(id+': '+message);continue;
+    }
     if(preset==='FRICTION_SHOE'&&(r.direction&&!['Z','VERTICAL'].includes(String(r.direction).toUpperCase())||r.vector!=null||r.reference!=null||r.frame&&r.frame!=='GLOBAL')){
       const message='Friction shoe source bearing direction is not an explicit global Z shoe; review source direction. Not applied.';
       skip(message);
@@ -173,6 +184,7 @@ export function importIsoSourceSupports(doc, g, { anchorById, compById, explicit
       preset, tangentAxis:tangent, stiffnessNPerMm: stiffness, sideFriction, sourceVectors:vectors,
       gapMm: input?.gapMm ?? r.gap, frictionCoefficient: bearing?.frictionCoefficient ?? r.frictionCoefficient,
       normalStiffnessNPerMm: input?.normalStiffnessNPerMm ?? r.normalStiffness, supportLabel,
+      ...(preset==='FRICTION_SHOE'&&r.tangentialStiffnessNPerMm!=null?{tangentialStiffnessNPerMm:r.tangentialStiffnessNPerMm}:{}),
       ...(input?.mappedRest ? { sourceSupportId:sup.id } : {}),
       clearances:clearances?.length ? clearances : undefined, unconfirmedGaps,
     });

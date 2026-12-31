@@ -94,8 +94,8 @@
     {
       "path": "src/iso3d/isoSourceSupportHost.js",
       "donorSha256": "d7d5d053ba57719fb7da378601c66e21386daa5644633381f3ec912bdc3fd20a",
-      "overrideSha256": "6e80cde36a96489f8be68cea10198c89e4ce7bf88592a73977709c3176ada70b",
-      "purpose": "Do not remap explicitly nonstandard source friction shoe directions into corrected below-pipe bearing; retain and hold it even in legacy files without stated axes."
+      "overrideSha256": "e08fc1904434e25a4c93cb2d268a2faf3f019174bd6e445d2469f7772aee5716",
+      "purpose": "Do not remap explicitly nonstandard source friction shoe directions into corrected below-pipe bearing; retain and hold it even in legacy files without stated axes. Reconcile #100 exact source: preserve explicit tangential stiffness, invalid stiffness and conflicting legacy marker HOLD."
     },
     {
       "path": "pipetools/js/iso3d/ui.js",
@@ -150,6 +150,24 @@
       "donorSha256": "7473e27ee975c871c83ca8308ccd98f67317e09f4ea878194a2a111d875517b1",
       "overrideSha256": "d6abbefa0fcb28734b9940cf54c05564931b3275f9b55a506324fb3aec322c2f",
       "purpose": "Index directed downstream catalogue traversal per call; preserve source-order breadth-first semantics, locked edge traversal and all original target IDs. No solver/default changes."
+    },
+    {
+      "path": "src/iso3d/isoSupportExchange.js",
+      "donorSha256": "188917b13022c2778d1b303961f9f75c8104100836049f8b03760a622408ba3b",
+      "purpose": "Adopt PipingTools #100 signed-contact exchange guard / explicit stiffness / labelled native review fallback (exact 6bc5413).",
+      "overrideSha256": "8c927505f8f2fce106cb61e0a36f991ac9d24255a8d638d7594d607c05c6d3c0"
+    },
+    {
+      "path": "src/iso3d/isoUxmlAdapterWriter.js",
+      "donorSha256": "9bb3531d81988eb5fd1ddcd77ec8fa76991d7817f48afa7ac5a5049764385acd",
+      "purpose": "Adopt PipingTools #100 signed-contact exchange guard / explicit stiffness / labelled native review fallback (exact 6bc5413).",
+      "overrideSha256": "975d30ffd9ba5dcaea6009cba8d0fc2cb5c004ece98837fdc30c81816d344995"
+    },
+    {
+      "path": "pipetools/js/iso3d/isoExchangeDownload.js",
+      "donorSha256": "8183ea1c2bd6f1c742151284651b0ecc4bef69115e2472bcab9db742c54bf94f",
+      "purpose": "Adopt PipingTools #100 signed-contact exchange guard / explicit stiffness / labelled native review fallback (exact 6bc5413).",
+      "overrideSha256": "d14f5d8469160f60e78cf4cc3ea14e578280e3a17b1a6d2655352318f2503983"
     }
   ]
 }

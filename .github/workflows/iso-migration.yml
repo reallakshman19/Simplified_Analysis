@@ -71,6 +71,24 @@ jobs:
           ISO_STAGE_URL=http://127.0.0.1:5190/Simplified_Analysis/iso-draw-runtime/pipetools/index.html ISO_STAGE_EVIDENCE=iso-evidence/viewport node scripts/iso-draw-viewport-browser.mjs
           ISO_STAGE_URL=http://127.0.0.1:5190/Simplified_Analysis/iso-draw-runtime/pipetools/index.html ISO_STAGE_EVIDENCE=iso-evidence/catalog-graph node scripts/iso-draw-catalog-graph-browser.mjs
           node --input-type=module -e "import {verifyIsoDrawPackagedRuntime} from './scripts/iso-draw-runtime.mjs'; console.log('Verified runtime files',verifyIsoDrawPackagedRuntime('dist/iso-draw-runtime'))"
+      - name: Bidirectional signed support exchange — exact corrected PipingTools and packaged recipient
+        run: |
+          mkdir -p /tmp/iso-corrected-pts
+          git -C /tmp/iso-corrected-pts init -q
+          git -C /tmp/iso-corrected-pts remote add origin https://github.com/reallakshman19/PipingTools_Analysis.git
+          git -C /tmp/iso-corrected-pts fetch --depth=1 origin 6bc5413e40d1eebef4effcf8c6f8684acd4e7e77
+          git -C /tmp/iso-corrected-pts checkout -q --detach FETCH_HEAD
+          (cd /tmp/iso-corrected-pts && npm run pages:build)
+          npx vite preview --host 127.0.0.1 --port 5190 --strictPort > iso-preview-exchange.log 2>&1 &
+          sa=$!
+          python -m http.server 5191 --bind 127.0.0.1 --directory /tmp/iso-corrected-pts/_site > iso-pts-exchange.log 2>&1 &
+          pts=$!
+          trap 'kill "$sa" "$pts" 2>/dev/null || true' EXIT
+          for i in $(seq 1 90); do
+            if curl -fsS http://127.0.0.1:5190/Simplified_Analysis/iso-draw-runtime/pipetools/index.html >/dev/null && curl -fsS http://127.0.0.1:5191/pipetools/index.html >/dev/null; then break; fi
+            sleep 1
+          done
+          ISO_STAGE_URL=http://127.0.0.1:5190/Simplified_Analysis/iso-draw-runtime/pipetools/index.html PTS_STAGE_URL=http://127.0.0.1:5191/pipetools/index.html ISO_STAGE_EVIDENCE=iso-evidence/signed-exchange node scripts/iso-draw-signed-exchange-browser.mjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -78,3 +96,5 @@ jobs:
           path: |
             iso-evidence/
             iso-preview.log
+            iso-preview-exchange.log
+            iso-pts-exchange.log
