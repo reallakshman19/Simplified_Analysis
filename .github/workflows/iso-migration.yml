@@ -58,6 +58,7 @@ jobs:
           ISO_PRESSURE_FAIL=1 ISO_STAGE_URL=http://127.0.0.1:5190/Simplified_Analysis/iso-draw-runtime/pipetools/index.html ISO_STAGE_EVIDENCE=iso-evidence/pressure-fail node scripts/iso-draw-pressure-browser.mjs
           ISO_STAGE_URL=http://127.0.0.1:5190/Simplified_Analysis/iso-draw-runtime/pipetools/index.html ISO_STAGE_EVIDENCE=iso-evidence/branch node scripts/iso-draw-branch-browser.mjs
           ISO_STAGE_URL=http://127.0.0.1:5190/Simplified_Analysis/iso-draw-runtime/pipetools/index.html ISO_STAGE_EVIDENCE=iso-evidence/contact node scripts/iso-draw-contact-browser.mjs
+          ISO_STAGE_URL=http://127.0.0.1:5190/Simplified_Analysis/iso-draw-runtime/pipetools/index.html ISO_STAGE_EVIDENCE=iso-evidence/native node scripts/iso-draw-native-blank-browser.mjs
           node --input-type=module -e "import {verifyIsoDrawPackagedRuntime} from './scripts/iso-draw-runtime.mjs'; console.log('Verified runtime files',verifyIsoDrawPackagedRuntime('dist/iso-draw-runtime'))"
       - uses: actions/upload-artifact@v4
         if: always()
