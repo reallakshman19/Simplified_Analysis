@@ -1,0 +1,611 @@
+{
+  "schema": "pipetools-db-index/v3",
+  "generatedBy": "pipetools/data/sync-db-index.mjs",
+  "policy": {
+    "loadOrder": "Load this index first, then lazy-load every runtimeUrls pack for the selected family and de-duplicate by stable row id.",
+    "rawSourcePolicy": "Do not publish docs/Pipedata/Database raw DB tree to Pages; publish normalized DB packs only.",
+    "coveragePolicy": "sourceRowCount is the committed normalized runtime row count; raw source coverage is audited separately under data/audit.",
+    "syncPolicy": "Run node pipetools/data/sync-db-index.mjs --write whenever data/normalized changes; CI runs --check to block stale indexes.",
+    "svgPolicy": "svgSupported is an advertised legacy/native routing flag only; DXF-manifest symbols may still resolve even when this flag is false. Unsupported rows must show explicit SVG-not-available, not a wrong fallback."
+  },
+  "families": [
+    {
+      "family": "PIPE",
+      "label": "Pipe",
+      "componentType": "PIPE",
+      "subtypes": [
+        "PIPE"
+      ],
+      "standard": "PROJECT_PIPE_TABLE",
+      "repositoryPaths": [
+        "data/normalized/pipes-expanded.json",
+        "data/normalized/pipes-sch80-wave2.json",
+        "data/normalized/pipes-sch80-wave3.json",
+        "data/normalized/pipes-sch80-wave4.json",
+        "data/normalized/pipes-stainless.json",
+        "data/normalized/pipes.json"
+      ],
+      "runtimeUrls": [
+        "../data/normalized/pipes-expanded.json",
+        "../data/normalized/pipes-sch80-wave2.json",
+        "../data/normalized/pipes-sch80-wave3.json",
+        "../data/normalized/pipes-sch80-wave4.json",
+        "../data/normalized/pipes-stainless.json",
+        "../data/normalized/pipes.json"
+      ],
+      "repositoryPath": "data/normalized/pipes-expanded.json",
+      "runtimeUrl": "../data/normalized/pipes-expanded.json",
+      "rowCount": 1129,
+      "sourceRowCount": 1129,
+      "sourceFileCount": 18,
+      "sourcePackCount": 6,
+      "keyFields": [
+        "componentType",
+        "nps",
+        "dn",
+        "schedule"
+      ],
+      "searchFields": [
+        "id",
+        "nps",
+        "dn",
+        "schedule",
+        "standard",
+        "source",
+        "dataStatus"
+      ],
+      "availableFilters": [
+        "componentType",
+        "nps",
+        "dn",
+        "schedule",
+        "dataStatus",
+        "materialFamily"
+      ],
+      "svgSupported": true,
+      "nativeDrawingRows": 1129,
+      "referenceDrawingRows": 0,
+      "notes": [
+        "Generated from 6 committed normalized pack(s); rowCount/sourceRowCount count normalized runtime rows only."
+      ]
+    },
+    {
+      "family": "VALVE",
+      "label": "Valve",
+      "componentType": "VALVE",
+      "subtypes": [
+        "GATE",
+        "GLOBE",
+        "BALL",
+        "BALL_FULL_BORE",
+        "BALL_REDUCED_BORE",
+        "BALL_SHORT_PATTERN",
+        "CONTROL",
+        "SWING_CHECK",
+        "WAFER_CHECK",
+        "BUTTERFLY_WAFER",
+        "BUTTERFLY_LUG",
+        "BUTTERFLY_TRIPLE_OFFSET",
+        "ESDV",
+        "XCV",
+        "PRESSURE_SAFETY"
+      ],
+      "standard": "ASME B16.10",
+      "repositoryPaths": [
+        "data/normalized/valves-ball-expanded.json",
+        "data/normalized/valves-control-expanded.json",
+        "data/normalized/valves-expanded.json",
+        "data/normalized/valves-globe-expanded.json",
+        "data/normalized/valves-loadcalc-expanded.json",
+        "data/normalized/valves-psv-expanded.json",
+        "data/normalized/valves-specialty-expanded.json",
+        "data/normalized/valves-swingcheck-expanded.json",
+        "data/normalized/valves-wafer-expanded.json",
+        "data/normalized/valves.json"
+      ],
+      "runtimeUrls": [
+        "../data/normalized/valves-ball-expanded.json",
+        "../data/normalized/valves-control-expanded.json",
+        "../data/normalized/valves-expanded.json",
+        "../data/normalized/valves-globe-expanded.json",
+        "../data/normalized/valves-loadcalc-expanded.json",
+        "../data/normalized/valves-psv-expanded.json",
+        "../data/normalized/valves-specialty-expanded.json",
+        "../data/normalized/valves-swingcheck-expanded.json",
+        "../data/normalized/valves-wafer-expanded.json",
+        "../data/normalized/valves.json"
+      ],
+      "repositoryPath": "data/normalized/valves-ball-expanded.json",
+      "runtimeUrl": "../data/normalized/valves-ball-expanded.json",
+      "rowCount": 1789,
+      "sourceRowCount": 1789,
+      "sourceFileCount": 44,
+      "sourcePackCount": 10,
+      "keyFields": [
+        "componentType",
+        "valveType",
+        "endType",
+        "nps",
+        "classRating",
+        "facing"
+      ],
+      "searchFields": [
+        "id",
+        "valveType",
+        "nps",
+        "dn",
+        "classRating",
+        "facing",
+        "standard",
+        "source",
+        "dataStatus"
+      ],
+      "availableFilters": [
+        "componentType",
+        "valveType",
+        "subtype",
+        "endType",
+        "facing",
+        "classRating",
+        "nps",
+        "dn",
+        "dataStatus"
+      ],
+      "svgSupported": true,
+      "nativeDrawingRows": 1457,
+      "referenceDrawingRows": 106,
+      "notes": [
+        "Generated from 10 committed normalized pack(s); rowCount/sourceRowCount count normalized runtime rows only."
+      ]
+    },
+    {
+      "family": "FLANGE",
+      "label": "Flange",
+      "componentType": "FLANGE",
+      "subtypes": [
+        "WN",
+        "SO",
+        "BLIND",
+        "BS10_TABLE",
+        "API6B_WN",
+        "API6B_THREADED",
+        "API6B_BLIND",
+        "COMPACT_SOURCE"
+      ],
+      "standard": "ASME B16.5 / B16.47 / BS 10 / API 6B / compact source",
+      "repositoryPaths": [
+        "data/normalized/flanges-cl1500-expanded.json",
+        "data/normalized/flanges-cl2500-expanded.json",
+        "data/normalized/flanges-cl400-expanded.json",
+        "data/normalized/flanges-cl600-wave2.json",
+        "data/normalized/flanges-cl600-wave3.json",
+        "data/normalized/flanges-cl900-expanded.json",
+        "data/normalized/flanges-expanded.json",
+        "data/normalized/flanges-large-expanded.json",
+        "data/normalized/flanges-rtj-expanded.json",
+        "data/normalized/flanges-specialty-source-expanded.json",
+        "data/normalized/flanges.json"
+      ],
+      "runtimeUrls": [
+        "../data/normalized/flanges-cl1500-expanded.json",
+        "../data/normalized/flanges-cl2500-expanded.json",
+        "../data/normalized/flanges-cl400-expanded.json",
+        "../data/normalized/flanges-cl600-wave2.json",
+        "../data/normalized/flanges-cl600-wave3.json",
+        "../data/normalized/flanges-cl900-expanded.json",
+        "../data/normalized/flanges-expanded.json",
+        "../data/normalized/flanges-large-expanded.json",
+        "../data/normalized/flanges-rtj-expanded.json",
+        "../data/normalized/flanges-specialty-source-expanded.json",
+        "../data/normalized/flanges.json"
+      ],
+      "repositoryPath": "data/normalized/flanges-cl1500-expanded.json",
+      "runtimeUrl": "../data/normalized/flanges-cl1500-expanded.json",
+      "rowCount": 1388,
+      "sourceRowCount": 1388,
+      "sourceFileCount": 35,
+      "sourcePackCount": 11,
+      "keyFields": [
+        "componentType",
+        "subtype",
+        "facing",
+        "nps",
+        "classRating"
+      ],
+      "searchFields": [
+        "id",
+        "subtype",
+        "nps",
+        "dn",
+        "classRating",
+        "facing",
+        "standard",
+        "source",
+        "dataStatus"
+      ],
+      "availableFilters": [
+        "componentType",
+        "subtype",
+        "facing",
+        "classRating",
+        "pressureRating",
+        "standard",
+        "nps",
+        "dataStatus"
+      ],
+      "svgSupported": true,
+      "nativeDrawingRows": 1388,
+      "referenceDrawingRows": 490,
+      "notes": [
+        "Generated from 11 committed normalized pack(s); rowCount/sourceRowCount count normalized runtime rows only."
+      ]
+    },
+    {
+      "family": "FITTING",
+      "label": "Fitting",
+      "componentType": "FITTING",
+      "subtypes": [
+        "ELBOW_90",
+        "ELBOW_45",
+        "TEE_STRAIGHT",
+        "TEE_REDUCING",
+        "CROSS",
+        "CAP",
+        "COUPLING",
+        "HALF_COUPLING",
+        "STREET_ELBOW_90",
+        "SWAGE_NIPPLE",
+        "NIPPLE",
+        "STUB_END_SHORT",
+        "STUB_END_LONG",
+        "ELBOW_90_SR",
+        "RETURN_180_LR",
+        "RETURN_180_SR",
+        "SQUARE_HEAD_PLUG",
+        "HEX_HEAD_PLUG",
+        "ROUND_HEAD_PLUG",
+        "HEX_HEAD_BUSHING",
+        "FLUSH_BUSHING"
+      ],
+      "standard": "ASME B16.9 / B16.11",
+      "repositoryPaths": [
+        "data/normalized/fittings-bw-elbow-sr-expanded.json",
+        "data/normalized/fittings-bw-return-lr-expanded.json",
+        "data/normalized/fittings-bw-return-sr-expanded.json",
+        "data/normalized/fittings-forged-expanded.json",
+        "data/normalized/fittings-forged-named-expanded.json",
+        "data/normalized/fittings-stub-end-expanded.json",
+        "data/normalized/fittings-swage-nipple-expanded.json",
+        "data/normalized/fittings.json"
+      ],
+      "runtimeUrls": [
+        "../data/normalized/fittings-bw-elbow-sr-expanded.json",
+        "../data/normalized/fittings-bw-return-lr-expanded.json",
+        "../data/normalized/fittings-bw-return-sr-expanded.json",
+        "../data/normalized/fittings-forged-expanded.json",
+        "../data/normalized/fittings-forged-named-expanded.json",
+        "../data/normalized/fittings-stub-end-expanded.json",
+        "../data/normalized/fittings-swage-nipple-expanded.json",
+        "../data/normalized/fittings.json"
+      ],
+      "repositoryPath": "data/normalized/fittings-bw-elbow-sr-expanded.json",
+      "runtimeUrl": "../data/normalized/fittings-bw-elbow-sr-expanded.json",
+      "rowCount": 6165,
+      "sourceRowCount": 6165,
+      "sourceFileCount": 196,
+      "sourcePackCount": 8,
+      "keyFields": [
+        "componentType",
+        "subtype",
+        "endType",
+        "nps",
+        "schedule"
+      ],
+      "searchFields": [
+        "id",
+        "subtype",
+        "endType",
+        "nps",
+        "dn",
+        "schedule",
+        "standard",
+        "source",
+        "dataStatus"
+      ],
+      "availableFilters": [
+        "componentType",
+        "subtype",
+        "endType",
+        "schedule",
+        "nps",
+        "dn",
+        "dataStatus"
+      ],
+      "svgSupported": true,
+      "nativeDrawingRows": 6165,
+      "referenceDrawingRows": 592,
+      "notes": [
+        "Generated from 8 committed normalized pack(s); rowCount/sourceRowCount count normalized runtime rows only."
+      ]
+    },
+    {
+      "family": "GASKET",
+      "label": "Gasket",
+      "componentType": "GASKET",
+      "subtypes": [
+        "FLAT_RING",
+        "RTJ",
+        "SPIRAL_WOUND"
+      ],
+      "standard": "ASME B16.20 / B16.21",
+      "repositoryPaths": [
+        "data/normalized/gaskets-expanded.json"
+      ],
+      "runtimeUrls": [
+        "../data/normalized/gaskets-expanded.json"
+      ],
+      "repositoryPath": "data/normalized/gaskets-expanded.json",
+      "runtimeUrl": "../data/normalized/gaskets-expanded.json",
+      "rowCount": 675,
+      "sourceRowCount": 675,
+      "sourceFileCount": 9,
+      "sourcePackCount": 1,
+      "keyFields": [
+        "componentType",
+        "subtype",
+        "facing",
+        "nps",
+        "classRating"
+      ],
+      "searchFields": [
+        "id",
+        "subtype",
+        "nps",
+        "classRating",
+        "facing",
+        "standard",
+        "source",
+        "dataStatus"
+      ],
+      "availableFilters": [
+        "componentType",
+        "subtype",
+        "facing",
+        "classRating",
+        "nps",
+        "dataStatus"
+      ],
+      "svgSupported": true,
+      "nativeDrawingRows": 675,
+      "referenceDrawingRows": 0,
+      "notes": [
+        "Generated from 1 committed normalized pack(s); rowCount/sourceRowCount count normalized runtime rows only."
+      ]
+    },
+    {
+      "family": "LINE_BLANK",
+      "label": "Line Blank",
+      "componentType": "LINE_BLANK",
+      "subtypes": [
+        "FIGURE_8_BLANK",
+        "PADDLE_BLANK",
+        "PADDLE_SPACER"
+      ],
+      "standard": "ASME B16.48",
+      "repositoryPaths": [
+        "data/normalized/lineblanks-expanded.json",
+        "data/normalized/lineblanks-paddle-expanded.json"
+      ],
+      "runtimeUrls": [
+        "../data/normalized/lineblanks-expanded.json",
+        "../data/normalized/lineblanks-paddle-expanded.json"
+      ],
+      "repositoryPath": "data/normalized/lineblanks-expanded.json",
+      "runtimeUrl": "../data/normalized/lineblanks-expanded.json",
+      "rowCount": 442,
+      "sourceRowCount": 442,
+      "sourceFileCount": 18,
+      "sourcePackCount": 2,
+      "keyFields": [
+        "componentType",
+        "subtype",
+        "facing",
+        "nps",
+        "classRating"
+      ],
+      "searchFields": [
+        "id",
+        "subtype",
+        "nps",
+        "dn",
+        "classRating",
+        "facing",
+        "standard",
+        "source",
+        "dataStatus"
+      ],
+      "availableFilters": [
+        "componentType",
+        "subtype",
+        "facing",
+        "classRating",
+        "nps",
+        "dataStatus"
+      ],
+      "svgSupported": true,
+      "nativeDrawingRows": 442,
+      "referenceDrawingRows": 220,
+      "notes": [
+        "Generated from 2 committed normalized pack(s); rowCount/sourceRowCount count normalized runtime rows only."
+      ]
+    },
+    {
+      "family": "SUPPORT",
+      "label": "Support",
+      "componentType": "SUPPORT",
+      "subtypes": [
+        "SHOE",
+        "GUIDE"
+      ],
+      "standard": "PROJECT_SUPPORT_DEFAULTS",
+      "repositoryPaths": [
+        "data/normalized/supports.json"
+      ],
+      "runtimeUrls": [
+        "../data/normalized/supports.json"
+      ],
+      "repositoryPath": "data/normalized/supports.json",
+      "runtimeUrl": "../data/normalized/supports.json",
+      "rowCount": 2,
+      "sourceRowCount": 2,
+      "sourceFileCount": 2,
+      "sourcePackCount": 1,
+      "keyFields": [
+        "componentFamily",
+        "supportKind"
+      ],
+      "searchFields": [
+        "id",
+        "supportKind",
+        "attachmentRule",
+        "standard",
+        "source",
+        "dataStatus"
+      ],
+      "availableFilters": [
+        "componentFamily",
+        "supportKind",
+        "attachmentRule",
+        "dataStatus"
+      ],
+      "svgSupported": false,
+      "nativeDrawingRows": 0,
+      "referenceDrawingRows": 0,
+      "notes": [
+        "Generated from 1 committed normalized pack(s); rowCount/sourceRowCount count normalized runtime rows only."
+      ]
+    },
+    {
+      "family": "REDUCER",
+      "label": "Reducer",
+      "componentType": "REDUCER",
+      "subtypes": [
+        "CONCENTRIC",
+        "ECCENTRIC"
+      ],
+      "standard": "ASME B16.9",
+      "repositoryPaths": [
+        "data/normalized/reducers-expanded.json",
+        "data/normalized/reducers-sch80-wave1.json",
+        "data/normalized/reducers-sch80-wave2.json",
+        "data/normalized/reducers.json"
+      ],
+      "runtimeUrls": [
+        "../data/normalized/reducers-expanded.json",
+        "../data/normalized/reducers-sch80-wave1.json",
+        "../data/normalized/reducers-sch80-wave2.json",
+        "../data/normalized/reducers.json"
+      ],
+      "repositoryPath": "data/normalized/reducers-expanded.json",
+      "runtimeUrl": "../data/normalized/reducers-expanded.json",
+      "rowCount": 3208,
+      "sourceRowCount": 3208,
+      "sourceFileCount": 17,
+      "sourcePackCount": 4,
+      "keyFields": [
+        "componentType",
+        "reducerType",
+        "largeNps",
+        "smallNps",
+        "largeSchedule"
+      ],
+      "searchFields": [
+        "id",
+        "reducerType",
+        "largeNps",
+        "smallNps",
+        "largeSchedule",
+        "standard",
+        "source",
+        "dataStatus"
+      ],
+      "availableFilters": [
+        "componentType",
+        "subtype",
+        "schedule",
+        "nps",
+        "dataStatus"
+      ],
+      "svgSupported": true,
+      "nativeDrawingRows": 3208,
+      "referenceDrawingRows": 6,
+      "notes": [
+        "Generated from 4 committed normalized pack(s); rowCount/sourceRowCount count normalized runtime rows only."
+      ]
+    },
+    {
+      "family": "OLET",
+      "label": "Olet",
+      "componentType": "OLET",
+      "subtypes": [
+        "WELDOLET",
+        "SOCKOLET",
+        "THREDOLET",
+        "ELBOLET",
+        "LATROLET"
+      ],
+      "standard": "ASME B16.11 / MSS SP-97",
+      "repositoryPaths": [
+        "data/normalized/olets-branch-expanded.json",
+        "data/normalized/olets-elbolet.json",
+        "data/normalized/olets-sockolet.json",
+        "data/normalized/olets-thredolet.json",
+        "data/normalized/olets-weldolet.json"
+      ],
+      "runtimeUrls": [
+        "../data/normalized/olets-branch-expanded.json",
+        "../data/normalized/olets-elbolet.json",
+        "../data/normalized/olets-sockolet.json",
+        "../data/normalized/olets-thredolet.json",
+        "../data/normalized/olets-weldolet.json"
+      ],
+      "repositoryPath": "data/normalized/olets-branch-expanded.json",
+      "runtimeUrl": "../data/normalized/olets-branch-expanded.json",
+      "rowCount": 169,
+      "sourceRowCount": 169,
+      "sourceFileCount": 12,
+      "sourcePackCount": 5,
+      "keyFields": [
+        "componentType",
+        "oletType",
+        "nps",
+        "scheduleOrRating",
+        "dataStatus"
+      ],
+      "searchFields": [
+        "id",
+        "oletType",
+        "nps",
+        "dn",
+        "scheduleOrRating",
+        "standard",
+        "source",
+        "dataStatus"
+      ],
+      "availableFilters": [
+        "componentType",
+        "subtype",
+        "schedule",
+        "nps",
+        "dn",
+        "dataStatus"
+      ],
+      "svgSupported": true,
+      "nativeDrawingRows": 169,
+      "referenceDrawingRows": 22,
+      "notes": [
+        "Generated from 5 committed normalized pack(s); rowCount/sourceRowCount count normalized runtime rows only."
+      ]
+    }
+  ]
+}

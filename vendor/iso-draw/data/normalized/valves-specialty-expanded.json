@@ -1,0 +1,3126 @@
+{
+  "schema": "pipedata-normalized-valves/v1",
+  "summary": {
+    "family": "VALVE",
+    "valveType": "BUTTERFLY_LUG",
+    "expansionPack": "DB_PHASE_89_VALVE_SPECIALTY",
+    "datasetVersion": "pipedata-db/2026.06.dbphase89",
+    "rowCount": 35
+  },
+  "rows": [
+    {
+      "id": "VALVE|BUTTERFLY_LUG|LUG|NPS2|CL150|RF",
+      "componentType": "VALVE",
+      "valveType": "BUTTERFLY_LUG",
+      "endType": "LUG",
+      "classRating": "150",
+      "facing": "RF",
+      "standard": "ASME B16.10",
+      "source": "docs/Pipedata/Database/Vlfl/Vlv8150.csv",
+      "datasetVersion": "pipedata-db/2026.06.dbphase89",
+      "nps": "2",
+      "dn": 50,
+      "sourceRowNumber": 4,
+      "dataStatus": "READY",
+      "dimensions": {
+        "faceToFaceMm": {
+          "value": 44,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "f to f",
+          "unit": "mm"
+        },
+        "overallHeightMm": {
+          "value": 223,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "oa ht",
+          "unit": "mm"
+        },
+        "handleLugMm": {
+          "value": 83,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "handl lug",
+          "unit": "mm"
+        },
+        "lugSquareMm": {
+          "value": 13,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "lud sq",
+          "unit": "mm"
+        },
+        "bodyWidthMm": {
+          "value": 117,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "width",
+          "unit": "mm"
+        },
+        "innerDiaMm": {
+          "value": 56,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "int dia",
+          "unit": "mm"
+        },
+        "centreToEndMm": {
+          "value": 86,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "ctr to end",
+          "unit": "mm"
+        },
+        "boltPcdMm": {
+          "value": 121,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "pcd",
+          "unit": "mm"
+        },
+        "boltCount": 4,
+        "boltDiaUnc": "0+5/8",
+        "boltSizeMetric": "M16",
+        "boltLengthMm": {
+          "value": 35,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "blt len",
+          "unit": "mm"
+        }
+      },
+      "weights": {
+        "waferKg": {
+          "value": 4.54,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "Weight KG",
+          "unit": "kg"
+        }
+      },
+      "provenance": {
+        "standard": "ASME B16.10",
+        "source": "docs/Pipedata/Database/Vlfl/Vlv8150.csv",
+        "datasetVersion": "pipedata-db/2026.06.dbphase89",
+        "dataStatus": "READY",
+        "sourceRowNumber": 4
+      }
+    },
+    {
+      "id": "VALVE|BUTTERFLY_LUG|LUG|NPS3|CL150|RF",
+      "componentType": "VALVE",
+      "valveType": "BUTTERFLY_LUG",
+      "endType": "LUG",
+      "classRating": "150",
+      "facing": "RF",
+      "standard": "ASME B16.10",
+      "source": "docs/Pipedata/Database/Vlfl/Vlv8150.csv",
+      "datasetVersion": "pipedata-db/2026.06.dbphase89",
+      "nps": "3",
+      "dn": 80,
+      "sourceRowNumber": 5,
+      "dataStatus": "READY",
+      "dimensions": {
+        "faceToFaceMm": {
+          "value": 48,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "f to f",
+          "unit": "mm"
+        },
+        "overallHeightMm": {
+          "value": 262,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "oa ht",
+          "unit": "mm"
+        },
+        "handleLugMm": {
+          "value": 83,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "handl lug",
+          "unit": "mm"
+        },
+        "lugSquareMm": {
+          "value": 13,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "lud sq",
+          "unit": "mm"
+        },
+        "bodyWidthMm": {
+          "value": 152,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "width",
+          "unit": "mm"
+        },
+        "innerDiaMm": {
+          "value": 80,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "int dia",
+          "unit": "mm"
+        },
+        "centreToEndMm": {
+          "value": 102,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "ctr to end",
+          "unit": "mm"
+        },
+        "boltPcdMm": {
+          "value": 152,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "pcd",
+          "unit": "mm"
+        },
+        "boltCount": 4,
+        "boltDiaUnc": "0+5/8",
+        "boltSizeMetric": "M16",
+        "boltLengthMm": {
+          "value": 35,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "blt len",
+          "unit": "mm"
+        }
+      },
+      "weights": {
+        "waferKg": {
+          "value": 6.36,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "Weight KG",
+          "unit": "kg"
+        }
+      },
+      "provenance": {
+        "standard": "ASME B16.10",
+        "source": "docs/Pipedata/Database/Vlfl/Vlv8150.csv",
+        "datasetVersion": "pipedata-db/2026.06.dbphase89",
+        "dataStatus": "READY",
+        "sourceRowNumber": 5
+      }
+    },
+    {
+      "id": "VALVE|BUTTERFLY_LUG|LUG|NPS4|CL150|RF",
+      "componentType": "VALVE",
+      "valveType": "BUTTERFLY_LUG",
+      "endType": "LUG",
+      "classRating": "150",
+      "facing": "RF",
+      "standard": "ASME B16.10",
+      "source": "docs/Pipedata/Database/Vlfl/Vlv8150.csv",
+      "datasetVersion": "pipedata-db/2026.06.dbphase89",
+      "nps": "4",
+      "dn": 100,
+      "sourceRowNumber": 6,
+      "dataStatus": "READY",
+      "dimensions": {
+        "faceToFaceMm": {
+          "value": 54,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "f to f",
+          "unit": "mm"
+        },
+        "overallHeightMm": {
+          "value": 307,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "oa ht",
+          "unit": "mm"
+        },
+        "handleLugMm": {
+          "value": 83,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "handl lug",
+          "unit": "mm"
+        },
+        "lugSquareMm": {
+          "value": 16,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "lud sq",
+          "unit": "mm"
+        },
+        "bodyWidthMm": {
+          "value": 219,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "width",
+          "unit": "mm"
+        },
+        "innerDiaMm": {
+          "value": 102,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "int dia",
+          "unit": "mm"
+        },
+        "centreToEndMm": {
+          "value": 124,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "ctr to end",
+          "unit": "mm"
+        },
+        "boltPcdMm": {
+          "value": 191,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "pcd",
+          "unit": "mm"
+        },
+        "boltCount": 8,
+        "boltDiaUnc": "0+5/8",
+        "boltSizeMetric": "M16",
+        "boltLengthMm": {
+          "value": 35,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "blt len",
+          "unit": "mm"
+        }
+      },
+      "weights": {
+        "waferKg": {
+          "value": 10.9,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "Weight KG",
+          "unit": "kg"
+        }
+      },
+      "provenance": {
+        "standard": "ASME B16.10",
+        "source": "docs/Pipedata/Database/Vlfl/Vlv8150.csv",
+        "datasetVersion": "pipedata-db/2026.06.dbphase89",
+        "dataStatus": "READY",
+        "sourceRowNumber": 6
+      }
+    },
+    {
+      "id": "VALVE|BUTTERFLY_LUG|LUG|NPS5|CL150|RF",
+      "componentType": "VALVE",
+      "valveType": "BUTTERFLY_LUG",
+      "endType": "LUG",
+      "classRating": "150",
+      "facing": "RF",
+      "standard": "ASME B16.10",
+      "source": "docs/Pipedata/Database/Vlfl/Vlv8150.csv",
+      "datasetVersion": "pipedata-db/2026.06.dbphase89",
+      "nps": "5",
+      "dn": 125,
+      "sourceRowNumber": 7,
+      "dataStatus": "PARTIAL",
+      "dimensions": {
+        "faceToFaceMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "f to f"
+        },
+        "overallHeightMm": {
+          "value": 334,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "oa ht",
+          "unit": "mm"
+        },
+        "handleLugMm": {
+          "value": 83,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "handl lug",
+          "unit": "mm"
+        },
+        "lugSquareMm": {
+          "value": 19,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "lud sq",
+          "unit": "mm"
+        },
+        "bodyWidthMm": {
+          "value": 248,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "width",
+          "unit": "mm"
+        },
+        "innerDiaMm": {
+          "value": 122,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "int dia",
+          "unit": "mm"
+        },
+        "centreToEndMm": {
+          "value": 137,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "ctr to end",
+          "unit": "mm"
+        },
+        "boltPcdMm": {
+          "value": 216,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "pcd",
+          "unit": "mm"
+        },
+        "boltCount": 8,
+        "boltDiaUnc": "0+3/4",
+        "boltSizeMetric": "M20",
+        "boltLengthMm": {
+          "value": 45,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "blt len",
+          "unit": "mm"
+        }
+      },
+      "weights": {
+        "waferKg": {
+          "value": 15.9,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "Weight KG",
+          "unit": "kg"
+        }
+      },
+      "provenance": {
+        "standard": "ASME B16.10",
+        "source": "docs/Pipedata/Database/Vlfl/Vlv8150.csv",
+        "datasetVersion": "pipedata-db/2026.06.dbphase89",
+        "dataStatus": "PARTIAL",
+        "sourceRowNumber": 7
+      }
+    },
+    {
+      "id": "VALVE|BUTTERFLY_LUG|LUG|NPS6|CL150|RF",
+      "componentType": "VALVE",
+      "valveType": "BUTTERFLY_LUG",
+      "endType": "LUG",
+      "classRating": "150",
+      "facing": "RF",
+      "standard": "ASME B16.10",
+      "source": "docs/Pipedata/Database/Vlfl/Vlv8150.csv",
+      "datasetVersion": "pipedata-db/2026.06.dbphase89",
+      "nps": "6",
+      "dn": 150,
+      "sourceRowNumber": 8,
+      "dataStatus": "READY",
+      "dimensions": {
+        "faceToFaceMm": {
+          "value": 57,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "f to f",
+          "unit": "mm"
+        },
+        "overallHeightMm": {
+          "value": 363,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "oa ht",
+          "unit": "mm"
+        },
+        "handleLugMm": {
+          "value": 83,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "handl lug",
+          "unit": "mm"
+        },
+        "lugSquareMm": {
+          "value": 19,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "lud sq",
+          "unit": "mm"
+        },
+        "bodyWidthMm": {
+          "value": 273,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "width",
+          "unit": "mm"
+        },
+        "innerDiaMm": {
+          "value": 147,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "int dia",
+          "unit": "mm"
+        },
+        "centreToEndMm": {
+          "value": 152,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "ctr to end",
+          "unit": "mm"
+        },
+        "boltPcdMm": {
+          "value": 241,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "pcd",
+          "unit": "mm"
+        },
+        "boltCount": 8,
+        "boltDiaUnc": "0+3/4",
+        "boltSizeMetric": "M20",
+        "boltLengthMm": {
+          "value": 45,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "blt len",
+          "unit": "mm"
+        }
+      },
+      "weights": {
+        "waferKg": {
+          "value": 15.9,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "Weight KG",
+          "unit": "kg"
+        }
+      },
+      "provenance": {
+        "standard": "ASME B16.10",
+        "source": "docs/Pipedata/Database/Vlfl/Vlv8150.csv",
+        "datasetVersion": "pipedata-db/2026.06.dbphase89",
+        "dataStatus": "READY",
+        "sourceRowNumber": 8
+      }
+    },
+    {
+      "id": "VALVE|BUTTERFLY_LUG|LUG|NPS8|CL150|RF",
+      "componentType": "VALVE",
+      "valveType": "BUTTERFLY_LUG",
+      "endType": "LUG",
+      "classRating": "150",
+      "facing": "RF",
+      "standard": "ASME B16.10",
+      "source": "docs/Pipedata/Database/Vlfl/Vlv8150.csv",
+      "datasetVersion": "pipedata-db/2026.06.dbphase89",
+      "nps": "8",
+      "dn": 200,
+      "sourceRowNumber": 9,
+      "dataStatus": "READY",
+      "dimensions": {
+        "faceToFaceMm": {
+          "value": 64,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "f to f",
+          "unit": "mm"
+        },
+        "overallHeightMm": {
+          "value": 421,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "oa ht",
+          "unit": "mm"
+        },
+        "handleLugMm": {
+          "value": 83,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "handl lug",
+          "unit": "mm"
+        },
+        "lugSquareMm": {
+          "value": 25,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "lud sq",
+          "unit": "mm"
+        },
+        "bodyWidthMm": {
+          "value": 334,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "width",
+          "unit": "mm"
+        },
+        "innerDiaMm": {
+          "value": 189,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "int dia",
+          "unit": "mm"
+        },
+        "centreToEndMm": {
+          "value": 181,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "ctr to end",
+          "unit": "mm"
+        },
+        "boltPcdMm": {
+          "value": 298,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "pcd",
+          "unit": "mm"
+        },
+        "boltCount": 8,
+        "boltDiaUnc": "0+3/4",
+        "boltSizeMetric": "M20",
+        "boltLengthMm": {
+          "value": 45,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "blt len",
+          "unit": "mm"
+        }
+      },
+      "weights": {
+        "waferKg": {
+          "value": 26.81,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "Weight KG",
+          "unit": "kg"
+        }
+      },
+      "provenance": {
+        "standard": "ASME B16.10",
+        "source": "docs/Pipedata/Database/Vlfl/Vlv8150.csv",
+        "datasetVersion": "pipedata-db/2026.06.dbphase89",
+        "dataStatus": "READY",
+        "sourceRowNumber": 9
+      }
+    },
+    {
+      "id": "VALVE|BUTTERFLY_LUG|LUG|NPS10|CL150|RF",
+      "componentType": "VALVE",
+      "valveType": "BUTTERFLY_LUG",
+      "endType": "LUG",
+      "classRating": "150",
+      "facing": "RF",
+      "standard": "ASME B16.10",
+      "source": "docs/Pipedata/Database/Vlfl/Vlv8150.csv",
+      "datasetVersion": "pipedata-db/2026.06.dbphase89",
+      "nps": "10",
+      "dn": 250,
+      "sourceRowNumber": 10,
+      "dataStatus": "READY",
+      "dimensions": {
+        "faceToFaceMm": {
+          "value": 71,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "f to f",
+          "unit": "mm"
+        },
+        "overallHeightMm": {
+          "value": 515,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "oa ht",
+          "unit": "mm"
+        },
+        "handleLugMm": {
+          "value": 89,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "handl lug",
+          "unit": "mm"
+        },
+        "lugSquareMm": {
+          "value": 32,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "lud sq",
+          "unit": "mm"
+        },
+        "bodyWidthMm": {
+          "value": 406,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "width",
+          "unit": "mm"
+        },
+        "innerDiaMm": {
+          "value": 235,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "int dia",
+          "unit": "mm"
+        },
+        "centreToEndMm": {
+          "value": 229,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "ctr to end",
+          "unit": "mm"
+        },
+        "boltPcdMm": {
+          "value": 362,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "pcd",
+          "unit": "mm"
+        },
+        "boltCount": 12,
+        "boltDiaUnc": "0+7/8",
+        "boltSizeMetric": "M24",
+        "boltLengthMm": {
+          "value": 50,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "blt len",
+          "unit": "mm"
+        }
+      },
+      "weights": {
+        "waferKg": {
+          "value": 40,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "Weight KG",
+          "unit": "kg"
+        }
+      },
+      "provenance": {
+        "standard": "ASME B16.10",
+        "source": "docs/Pipedata/Database/Vlfl/Vlv8150.csv",
+        "datasetVersion": "pipedata-db/2026.06.dbphase89",
+        "dataStatus": "READY",
+        "sourceRowNumber": 10
+      }
+    },
+    {
+      "id": "VALVE|BUTTERFLY_LUG|LUG|NPS12|CL150|RF",
+      "componentType": "VALVE",
+      "valveType": "BUTTERFLY_LUG",
+      "endType": "LUG",
+      "classRating": "150",
+      "facing": "RF",
+      "standard": "ASME B16.10",
+      "source": "docs/Pipedata/Database/Vlfl/Vlv8150.csv",
+      "datasetVersion": "pipedata-db/2026.06.dbphase89",
+      "nps": "12",
+      "dn": 300,
+      "sourceRowNumber": 11,
+      "dataStatus": "READY",
+      "dimensions": {
+        "faceToFaceMm": {
+          "value": 81,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "f to f",
+          "unit": "mm"
+        },
+        "overallHeightMm": {
+          "value": 572,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "oa ht",
+          "unit": "mm"
+        },
+        "handleLugMm": {
+          "value": 89,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "handl lug",
+          "unit": "mm"
+        },
+        "lugSquareMm": {
+          "value": 38,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "lud sq",
+          "unit": "mm"
+        },
+        "bodyWidthMm": {
+          "value": 477,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "width",
+          "unit": "mm"
+        },
+        "innerDiaMm": {
+          "value": 281,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "int dia",
+          "unit": "mm"
+        },
+        "centreToEndMm": {
+          "value": 254,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "ctr to end",
+          "unit": "mm"
+        },
+        "boltPcdMm": {
+          "value": 432,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "pcd",
+          "unit": "mm"
+        },
+        "boltCount": 12,
+        "boltDiaUnc": "0+7/8",
+        "boltSizeMetric": "M24",
+        "boltLengthMm": {
+          "value": 50,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "blt len",
+          "unit": "mm"
+        }
+      },
+      "weights": {
+        "waferKg": {
+          "value": 62.27,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "Weight KG",
+          "unit": "kg"
+        }
+      },
+      "provenance": {
+        "standard": "ASME B16.10",
+        "source": "docs/Pipedata/Database/Vlfl/Vlv8150.csv",
+        "datasetVersion": "pipedata-db/2026.06.dbphase89",
+        "dataStatus": "READY",
+        "sourceRowNumber": 11
+      }
+    },
+    {
+      "id": "VALVE|BUTTERFLY_LUG|LUG|NPS14|CL150|RF",
+      "componentType": "VALVE",
+      "valveType": "BUTTERFLY_LUG",
+      "endType": "LUG",
+      "classRating": "150",
+      "facing": "RF",
+      "standard": "ASME B16.10",
+      "source": "docs/Pipedata/Database/Vlfl/Vlv8150.csv",
+      "datasetVersion": "pipedata-db/2026.06.dbphase89",
+      "nps": "14",
+      "dn": 350,
+      "sourceRowNumber": 12,
+      "dataStatus": "READY",
+      "dimensions": {
+        "faceToFaceMm": {
+          "value": 92,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "f to f",
+          "unit": "mm"
+        },
+        "overallHeightMm": {
+          "value": 663,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "oa ht",
+          "unit": "mm"
+        },
+        "handleLugMm": {
+          "value": 89,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "handl lug",
+          "unit": "mm"
+        },
+        "lugSquareMm": {
+          "value": 38,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "lud sq",
+          "unit": "mm"
+        },
+        "bodyWidthMm": {
+          "value": 533,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "width",
+          "unit": "mm"
+        },
+        "innerDiaMm": {
+          "value": 320,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "int dia",
+          "unit": "mm"
+        },
+        "centreToEndMm": {
+          "value": 295,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "ctr to end",
+          "unit": "mm"
+        },
+        "boltPcdMm": {
+          "value": 476,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "pcd",
+          "unit": "mm"
+        },
+        "boltCount": 12,
+        "boltDiaUnc": "1",
+        "boltSizeMetric": "M27",
+        "boltLengthMm": {
+          "value": 60,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "blt len",
+          "unit": "mm"
+        }
+      },
+      "weights": {
+        "waferKg": {
+          "value": 97.72,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "Weight KG",
+          "unit": "kg"
+        }
+      },
+      "provenance": {
+        "standard": "ASME B16.10",
+        "source": "docs/Pipedata/Database/Vlfl/Vlv8150.csv",
+        "datasetVersion": "pipedata-db/2026.06.dbphase89",
+        "dataStatus": "READY",
+        "sourceRowNumber": 12
+      }
+    },
+    {
+      "id": "VALVE|BUTTERFLY_LUG|LUG|NPS16|CL150|RF",
+      "componentType": "VALVE",
+      "valveType": "BUTTERFLY_LUG",
+      "endType": "LUG",
+      "classRating": "150",
+      "facing": "RF",
+      "standard": "ASME B16.10",
+      "source": "docs/Pipedata/Database/Vlfl/Vlv8150.csv",
+      "datasetVersion": "pipedata-db/2026.06.dbphase89",
+      "nps": "16",
+      "dn": 400,
+      "sourceRowNumber": 13,
+      "dataStatus": "READY",
+      "dimensions": {
+        "faceToFaceMm": {
+          "value": 102,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "f to f",
+          "unit": "mm"
+        },
+        "overallHeightMm": {
+          "value": 741,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "oa ht",
+          "unit": "mm"
+        },
+        "handleLugMm": {
+          "value": 89,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "handl lug",
+          "unit": "mm"
+        },
+        "lugSquareMm": {
+          "value": 44,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "lud sq",
+          "unit": "mm"
+        },
+        "bodyWidthMm": {
+          "value": 597,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "width",
+          "unit": "mm"
+        },
+        "innerDiaMm": {
+          "value": 367,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "int dia",
+          "unit": "mm"
+        },
+        "centreToEndMm": {
+          "value": 333,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "ctr to end",
+          "unit": "mm"
+        },
+        "boltPcdMm": {
+          "value": 540,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "pcd",
+          "unit": "mm"
+        },
+        "boltCount": 16,
+        "boltDiaUnc": "1",
+        "boltSizeMetric": "M27",
+        "boltLengthMm": {
+          "value": 60,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "blt len",
+          "unit": "mm"
+        }
+      },
+      "weights": {
+        "waferKg": {
+          "value": 141.81,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "Weight KG",
+          "unit": "kg"
+        }
+      },
+      "provenance": {
+        "standard": "ASME B16.10",
+        "source": "docs/Pipedata/Database/Vlfl/Vlv8150.csv",
+        "datasetVersion": "pipedata-db/2026.06.dbphase89",
+        "dataStatus": "READY",
+        "sourceRowNumber": 13
+      }
+    },
+    {
+      "id": "VALVE|BUTTERFLY_LUG|LUG|NPS18|CL150|RF",
+      "componentType": "VALVE",
+      "valveType": "BUTTERFLY_LUG",
+      "endType": "LUG",
+      "classRating": "150",
+      "facing": "RF",
+      "standard": "ASME B16.10",
+      "source": "docs/Pipedata/Database/Vlfl/Vlv8150.csv",
+      "datasetVersion": "pipedata-db/2026.06.dbphase89",
+      "nps": "18",
+      "dn": 450,
+      "sourceRowNumber": 14,
+      "dataStatus": "READY",
+      "dimensions": {
+        "faceToFaceMm": {
+          "value": 114,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "f to f",
+          "unit": "mm"
+        },
+        "overallHeightMm": {
+          "value": 790,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "oa ht",
+          "unit": "mm"
+        },
+        "handleLugMm": {
+          "value": 89,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "handl lug",
+          "unit": "mm"
+        },
+        "lugSquareMm": {
+          "value": 44,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "lud sq",
+          "unit": "mm"
+        },
+        "bodyWidthMm": {
+          "value": 641,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "width",
+          "unit": "mm"
+        },
+        "innerDiaMm": {
+          "value": 414,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "int dia",
+          "unit": "mm"
+        },
+        "centreToEndMm": {
+          "value": 359,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "ctr to end",
+          "unit": "mm"
+        },
+        "boltPcdMm": {
+          "value": 578,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "pcd",
+          "unit": "mm"
+        },
+        "boltCount": 16,
+        "boltDiaUnc": "1+1/8",
+        "boltSizeMetric": "M30",
+        "boltLengthMm": {
+          "value": 65,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "blt len",
+          "unit": "mm"
+        }
+      },
+      "weights": {
+        "waferKg": {
+          "value": 184.09,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "Weight KG",
+          "unit": "kg"
+        }
+      },
+      "provenance": {
+        "standard": "ASME B16.10",
+        "source": "docs/Pipedata/Database/Vlfl/Vlv8150.csv",
+        "datasetVersion": "pipedata-db/2026.06.dbphase89",
+        "dataStatus": "READY",
+        "sourceRowNumber": 14
+      }
+    },
+    {
+      "id": "VALVE|BUTTERFLY_LUG|LUG|NPS20|CL150|RF",
+      "componentType": "VALVE",
+      "valveType": "BUTTERFLY_LUG",
+      "endType": "LUG",
+      "classRating": "150",
+      "facing": "RF",
+      "standard": "ASME B16.10",
+      "source": "docs/Pipedata/Database/Vlfl/Vlv8150.csv",
+      "datasetVersion": "pipedata-db/2026.06.dbphase89",
+      "nps": "20",
+      "dn": 500,
+      "sourceRowNumber": 15,
+      "dataStatus": "READY",
+      "dimensions": {
+        "faceToFaceMm": {
+          "value": 127,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "f to f",
+          "unit": "mm"
+        },
+        "overallHeightMm": {
+          "value": 929,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "oa ht",
+          "unit": "mm"
+        },
+        "handleLugMm": {
+          "value": 146,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "handl lug",
+          "unit": "mm"
+        },
+        "lugSquareMm": {
+          "value": 51,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "lud sq",
+          "unit": "mm"
+        },
+        "bodyWidthMm": {
+          "value": 699,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "width",
+          "unit": "mm"
+        },
+        "innerDiaMm": {
+          "value": 461,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "int dia",
+          "unit": "mm"
+        },
+        "centreToEndMm": {
+          "value": 394,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "ctr to end",
+          "unit": "mm"
+        },
+        "boltPcdMm": {
+          "value": 635,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "pcd",
+          "unit": "mm"
+        },
+        "boltCount": 20,
+        "boltDiaUnc": "1+1/8",
+        "boltSizeMetric": "M30",
+        "boltLengthMm": {
+          "value": 65,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "blt len",
+          "unit": "mm"
+        }
+      },
+      "weights": {
+        "waferKg": {
+          "value": 237.27,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "Weight KG",
+          "unit": "kg"
+        }
+      },
+      "provenance": {
+        "standard": "ASME B16.10",
+        "source": "docs/Pipedata/Database/Vlfl/Vlv8150.csv",
+        "datasetVersion": "pipedata-db/2026.06.dbphase89",
+        "dataStatus": "READY",
+        "sourceRowNumber": 15
+      }
+    },
+    {
+      "id": "VALVE|BUTTERFLY_LUG|LUG|NPS24|CL150|RF",
+      "componentType": "VALVE",
+      "valveType": "BUTTERFLY_LUG",
+      "endType": "LUG",
+      "classRating": "150",
+      "facing": "RF",
+      "standard": "ASME B16.10",
+      "source": "docs/Pipedata/Database/Vlfl/Vlv8150.csv",
+      "datasetVersion": "pipedata-db/2026.06.dbphase89",
+      "nps": "24",
+      "dn": 600,
+      "sourceRowNumber": 16,
+      "dataStatus": "READY",
+      "dimensions": {
+        "faceToFaceMm": {
+          "value": 154,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "f to f",
+          "unit": "mm"
+        },
+        "overallHeightMm": {
+          "value": 1043,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "oa ht",
+          "unit": "mm"
+        },
+        "handleLugMm": {
+          "value": 146,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "handl lug",
+          "unit": "mm"
+        },
+        "lugSquareMm": {
+          "value": 64,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "lud sq",
+          "unit": "mm"
+        },
+        "bodyWidthMm": {
+          "value": 819,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "width",
+          "unit": "mm"
+        },
+        "innerDiaMm": {
+          "value": 548,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "int dia",
+          "unit": "mm"
+        },
+        "centreToEndMm": {
+          "value": 451,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "ctr to end",
+          "unit": "mm"
+        },
+        "boltPcdMm": {
+          "value": 749,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "pcd",
+          "unit": "mm"
+        },
+        "boltCount": 20,
+        "boltDiaUnc": "1+1/4",
+        "boltSizeMetric": "M33",
+        "boltLengthMm": {
+          "value": 75,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "blt len",
+          "unit": "mm"
+        }
+      },
+      "weights": {
+        "waferKg": {
+          "value": 365.9,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "Weight KG",
+          "unit": "kg"
+        }
+      },
+      "provenance": {
+        "standard": "ASME B16.10",
+        "source": "docs/Pipedata/Database/Vlfl/Vlv8150.csv",
+        "datasetVersion": "pipedata-db/2026.06.dbphase89",
+        "dataStatus": "READY",
+        "sourceRowNumber": 16
+      }
+    },
+    {
+      "id": "VALVE|BUTTERFLY_LUG|LUG|NPS3|CL300|RF",
+      "componentType": "VALVE",
+      "valveType": "BUTTERFLY_LUG",
+      "endType": "LUG",
+      "classRating": "300",
+      "facing": "RF",
+      "standard": "ASME B16.10",
+      "source": "docs/Pipedata/Database/Vlfl/Vlv8300.csv",
+      "datasetVersion": "pipedata-db/2026.06.dbphase89",
+      "nps": "3",
+      "dn": 80,
+      "sourceRowNumber": 4,
+      "dataStatus": "READY",
+      "dimensions": {
+        "faceToFaceMm": {
+          "value": 48,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "f to f",
+          "unit": "mm"
+        },
+        "overallHeightMm": {
+          "value": 295,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "oa ht",
+          "unit": "mm"
+        },
+        "handleLugMm": {
+          "value": 83,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "handl lug",
+          "unit": "mm"
+        },
+        "lugSquareMm": {
+          "value": 16,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "lud sq",
+          "unit": "mm"
+        },
+        "bodyWidthMm": {
+          "value": 207,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "width",
+          "unit": "mm"
+        },
+        "innerDiaMm": {
+          "value": 80,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "int dia",
+          "unit": "mm"
+        },
+        "centreToEndMm": {
+          "value": 118,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "ctr to end",
+          "unit": "mm"
+        },
+        "boltPcdMm": {
+          "value": 168,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "pcd",
+          "unit": "mm"
+        },
+        "boltCount": 8,
+        "boltDiaUnc": "0+3/4",
+        "boltSizeMetric": "M20",
+        "boltLengthMm": {
+          "value": 35,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "blt len",
+          "unit": "mm"
+        }
+      },
+      "weights": {
+        "waferKg": {
+          "value": 11.36,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "Weight KG",
+          "unit": "kg"
+        }
+      },
+      "provenance": {
+        "standard": "ASME B16.10",
+        "source": "docs/Pipedata/Database/Vlfl/Vlv8300.csv",
+        "datasetVersion": "pipedata-db/2026.06.dbphase89",
+        "dataStatus": "READY",
+        "sourceRowNumber": 4
+      }
+    },
+    {
+      "id": "VALVE|BUTTERFLY_LUG|LUG|NPS4|CL300|RF",
+      "componentType": "VALVE",
+      "valveType": "BUTTERFLY_LUG",
+      "endType": "LUG",
+      "classRating": "300",
+      "facing": "RF",
+      "standard": "ASME B16.10",
+      "source": "docs/Pipedata/Database/Vlfl/Vlv8300.csv",
+      "datasetVersion": "pipedata-db/2026.06.dbphase89",
+      "nps": "4",
+      "dn": 100,
+      "sourceRowNumber": 5,
+      "dataStatus": "READY",
+      "dimensions": {
+        "faceToFaceMm": {
+          "value": 54,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "f to f",
+          "unit": "mm"
+        },
+        "overallHeightMm": {
+          "value": 348,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "oa ht",
+          "unit": "mm"
+        },
+        "handleLugMm": {
+          "value": 83,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "handl lug",
+          "unit": "mm"
+        },
+        "lugSquareMm": {
+          "value": 19,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "lud sq",
+          "unit": "mm"
+        },
+        "bodyWidthMm": {
+          "value": 238,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "width",
+          "unit": "mm"
+        },
+        "innerDiaMm": {
+          "value": 102,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "int dia",
+          "unit": "mm"
+        },
+        "centreToEndMm": {
+          "value": 146,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "ctr to end",
+          "unit": "mm"
+        },
+        "boltPcdMm": {
+          "value": 200,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "pcd",
+          "unit": "mm"
+        },
+        "boltCount": 8,
+        "boltDiaUnc": "0+3/4",
+        "boltSizeMetric": "M20",
+        "boltLengthMm": {
+          "value": 35,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "blt len",
+          "unit": "mm"
+        }
+      },
+      "weights": {
+        "waferKg": {
+          "value": 17.72,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "Weight KG",
+          "unit": "kg"
+        }
+      },
+      "provenance": {
+        "standard": "ASME B16.10",
+        "source": "docs/Pipedata/Database/Vlfl/Vlv8300.csv",
+        "datasetVersion": "pipedata-db/2026.06.dbphase89",
+        "dataStatus": "READY",
+        "sourceRowNumber": 5
+      }
+    },
+    {
+      "id": "VALVE|BUTTERFLY_LUG|LUG|NPS6|CL300|RF",
+      "componentType": "VALVE",
+      "valveType": "BUTTERFLY_LUG",
+      "endType": "LUG",
+      "classRating": "300",
+      "facing": "RF",
+      "standard": "ASME B16.10",
+      "source": "docs/Pipedata/Database/Vlfl/Vlv8300.csv",
+      "datasetVersion": "pipedata-db/2026.06.dbphase89",
+      "nps": "6",
+      "dn": 150,
+      "sourceRowNumber": 6,
+      "dataStatus": "READY",
+      "dimensions": {
+        "faceToFaceMm": {
+          "value": 59,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "f to f",
+          "unit": "mm"
+        },
+        "overallHeightMm": {
+          "value": 412,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "oa ht",
+          "unit": "mm"
+        },
+        "handleLugMm": {
+          "value": 83,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "handl lug",
+          "unit": "mm"
+        },
+        "lugSquareMm": {
+          "value": 25,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "lud sq",
+          "unit": "mm"
+        },
+        "bodyWidthMm": {
+          "value": 308,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "width",
+          "unit": "mm"
+        },
+        "innerDiaMm": {
+          "value": 147,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "int dia",
+          "unit": "mm"
+        },
+        "centreToEndMm": {
+          "value": 178,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "ctr to end",
+          "unit": "mm"
+        },
+        "boltPcdMm": {
+          "value": 270,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "pcd",
+          "unit": "mm"
+        },
+        "boltCount": 12,
+        "boltDiaUnc": "0+3/4",
+        "boltSizeMetric": "M20",
+        "boltLengthMm": {
+          "value": 45,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "blt len",
+          "unit": "mm"
+        }
+      },
+      "weights": {
+        "waferKg": {
+          "value": 28.18,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "Weight KG",
+          "unit": "kg"
+        }
+      },
+      "provenance": {
+        "standard": "ASME B16.10",
+        "source": "docs/Pipedata/Database/Vlfl/Vlv8300.csv",
+        "datasetVersion": "pipedata-db/2026.06.dbphase89",
+        "dataStatus": "READY",
+        "sourceRowNumber": 6
+      }
+    },
+    {
+      "id": "VALVE|BUTTERFLY_LUG|LUG|NPS8|CL300|RF",
+      "componentType": "VALVE",
+      "valveType": "BUTTERFLY_LUG",
+      "endType": "LUG",
+      "classRating": "300",
+      "facing": "RF",
+      "standard": "ASME B16.10",
+      "source": "docs/Pipedata/Database/Vlfl/Vlv8300.csv",
+      "datasetVersion": "pipedata-db/2026.06.dbphase89",
+      "nps": "8",
+      "dn": 200,
+      "sourceRowNumber": 7,
+      "dataStatus": "READY",
+      "dimensions": {
+        "faceToFaceMm": {
+          "value": 73,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "f to f",
+          "unit": "mm"
+        },
+        "overallHeightMm": {
+          "value": 480,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "oa ht",
+          "unit": "mm"
+        },
+        "handleLugMm": {
+          "value": 89,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "handl lug",
+          "unit": "mm"
+        },
+        "lugSquareMm": {
+          "value": 32,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "lud sq",
+          "unit": "mm"
+        },
+        "bodyWidthMm": {
+          "value": 375,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "width",
+          "unit": "mm"
+        },
+        "innerDiaMm": {
+          "value": 189,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "int dia",
+          "unit": "mm"
+        },
+        "centreToEndMm": {
+          "value": 210,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "ctr to end",
+          "unit": "mm"
+        },
+        "boltPcdMm": {
+          "value": 330,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "pcd",
+          "unit": "mm"
+        },
+        "boltCount": 12,
+        "boltDiaUnc": "0+7/8",
+        "boltSizeMetric": "M24",
+        "boltLengthMm": {
+          "value": 45,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "blt len",
+          "unit": "mm"
+        }
+      },
+      "weights": {
+        "waferKg": {
+          "value": 42.27,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "Weight KG",
+          "unit": "kg"
+        }
+      },
+      "provenance": {
+        "standard": "ASME B16.10",
+        "source": "docs/Pipedata/Database/Vlfl/Vlv8300.csv",
+        "datasetVersion": "pipedata-db/2026.06.dbphase89",
+        "dataStatus": "READY",
+        "sourceRowNumber": 7
+      }
+    },
+    {
+      "id": "VALVE|BUTTERFLY_LUG|LUG|NPS10|CL300|RF",
+      "componentType": "VALVE",
+      "valveType": "BUTTERFLY_LUG",
+      "endType": "LUG",
+      "classRating": "300",
+      "facing": "RF",
+      "standard": "ASME B16.10",
+      "source": "docs/Pipedata/Database/Vlfl/Vlv8300.csv",
+      "datasetVersion": "pipedata-db/2026.06.dbphase89",
+      "nps": "10",
+      "dn": 250,
+      "sourceRowNumber": 8,
+      "dataStatus": "READY",
+      "dimensions": {
+        "faceToFaceMm": {
+          "value": 83,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "f to f",
+          "unit": "mm"
+        },
+        "overallHeightMm": {
+          "value": 560,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "oa ht",
+          "unit": "mm"
+        },
+        "handleLugMm": {
+          "value": 89,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "handl lug",
+          "unit": "mm"
+        },
+        "lugSquareMm": {
+          "value": 38,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "lud sq",
+          "unit": "mm"
+        },
+        "bodyWidthMm": {
+          "value": 438,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "width",
+          "unit": "mm"
+        },
+        "innerDiaMm": {
+          "value": 235,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "int dia",
+          "unit": "mm"
+        },
+        "centreToEndMm": {
+          "value": 243,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "ctr to end",
+          "unit": "mm"
+        },
+        "boltPcdMm": {
+          "value": 387,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "pcd",
+          "unit": "mm"
+        },
+        "boltCount": 16,
+        "boltDiaUnc": "1",
+        "boltSizeMetric": "M27",
+        "boltLengthMm": {
+          "value": 50,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "blt len",
+          "unit": "mm"
+        }
+      },
+      "weights": {
+        "waferKg": {
+          "value": 78.18,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "Weight KG",
+          "unit": "kg"
+        }
+      },
+      "provenance": {
+        "standard": "ASME B16.10",
+        "source": "docs/Pipedata/Database/Vlfl/Vlv8300.csv",
+        "datasetVersion": "pipedata-db/2026.06.dbphase89",
+        "dataStatus": "READY",
+        "sourceRowNumber": 8
+      }
+    },
+    {
+      "id": "VALVE|BUTTERFLY_LUG|LUG|NPS12|CL300|RF",
+      "componentType": "VALVE",
+      "valveType": "BUTTERFLY_LUG",
+      "endType": "LUG",
+      "classRating": "300",
+      "facing": "RF",
+      "standard": "ASME B16.10",
+      "source": "docs/Pipedata/Database/Vlfl/Vlv8300.csv",
+      "datasetVersion": "pipedata-db/2026.06.dbphase89",
+      "nps": "12",
+      "dn": 300,
+      "sourceRowNumber": 9,
+      "dataStatus": "READY",
+      "dimensions": {
+        "faceToFaceMm": {
+          "value": 92,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "f to f",
+          "unit": "mm"
+        },
+        "overallHeightMm": {
+          "value": 652,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "oa ht",
+          "unit": "mm"
+        },
+        "handleLugMm": {
+          "value": 89,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "handl lug",
+          "unit": "mm"
+        },
+        "lugSquareMm": {
+          "value": 44,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "lud sq",
+          "unit": "mm"
+        },
+        "bodyWidthMm": {
+          "value": 507,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "width",
+          "unit": "mm"
+        },
+        "innerDiaMm": {
+          "value": 281,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "int dia",
+          "unit": "mm"
+        },
+        "centreToEndMm": {
+          "value": 279,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "ctr to end",
+          "unit": "mm"
+        },
+        "boltPcdMm": {
+          "value": 451,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "pcd",
+          "unit": "mm"
+        },
+        "boltCount": 16,
+        "boltDiaUnc": "1+1/8",
+        "boltSizeMetric": "M30",
+        "boltLengthMm": {
+          "value": 65,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "blt len",
+          "unit": "mm"
+        }
+      },
+      "weights": {
+        "waferKg": {
+          "value": 130.9,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "Weight KG",
+          "unit": "kg"
+        }
+      },
+      "provenance": {
+        "standard": "ASME B16.10",
+        "source": "docs/Pipedata/Database/Vlfl/Vlv8300.csv",
+        "datasetVersion": "pipedata-db/2026.06.dbphase89",
+        "dataStatus": "READY",
+        "sourceRowNumber": 9
+      }
+    },
+    {
+      "id": "VALVE|BUTTERFLY_LUG|LUG|NPS14|CL300|RF",
+      "componentType": "VALVE",
+      "valveType": "BUTTERFLY_LUG",
+      "endType": "LUG",
+      "classRating": "300",
+      "facing": "RF",
+      "standard": "ASME B16.10",
+      "source": "docs/Pipedata/Database/Vlfl/Vlv8300.csv",
+      "datasetVersion": "pipedata-db/2026.06.dbphase89",
+      "nps": "14",
+      "dn": 350,
+      "sourceRowNumber": 10,
+      "dataStatus": "READY",
+      "dimensions": {
+        "faceToFaceMm": {
+          "value": 117,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "f to f",
+          "unit": "mm"
+        },
+        "overallHeightMm": {
+          "value": 809,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "oa ht",
+          "unit": "mm"
+        },
+        "handleLugMm": {
+          "value": 146,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "handl lug",
+          "unit": "mm"
+        },
+        "lugSquareMm": {
+          "value": 51,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "lud sq",
+          "unit": "mm"
+        },
+        "bodyWidthMm": {
+          "value": 571,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "width",
+          "unit": "mm"
+        },
+        "innerDiaMm": {
+          "value": 320,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "int dia",
+          "unit": "mm"
+        },
+        "centreToEndMm": {
+          "value": 346,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "ctr to end",
+          "unit": "mm"
+        },
+        "boltPcdMm": {
+          "value": 514,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "pcd",
+          "unit": "mm"
+        },
+        "boltCount": 20,
+        "boltDiaUnc": "1+1/8",
+        "boltSizeMetric": "M30",
+        "boltLengthMm": {
+          "value": 65,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "blt len",
+          "unit": "mm"
+        }
+      },
+      "weights": {
+        "waferKg": {
+          "value": 201.36,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "Weight KG",
+          "unit": "kg"
+        }
+      },
+      "provenance": {
+        "standard": "ASME B16.10",
+        "source": "docs/Pipedata/Database/Vlfl/Vlv8300.csv",
+        "datasetVersion": "pipedata-db/2026.06.dbphase89",
+        "dataStatus": "READY",
+        "sourceRowNumber": 10
+      }
+    },
+    {
+      "id": "VALVE|BUTTERFLY_LUG|LUG|NPS16|CL300|RF",
+      "componentType": "VALVE",
+      "valveType": "BUTTERFLY_LUG",
+      "endType": "LUG",
+      "classRating": "300",
+      "facing": "RF",
+      "standard": "ASME B16.10",
+      "source": "docs/Pipedata/Database/Vlfl/Vlv8300.csv",
+      "datasetVersion": "pipedata-db/2026.06.dbphase89",
+      "nps": "16",
+      "dn": 400,
+      "sourceRowNumber": 11,
+      "dataStatus": "READY",
+      "dimensions": {
+        "faceToFaceMm": {
+          "value": 133,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "f to f",
+          "unit": "mm"
+        },
+        "overallHeightMm": {
+          "value": 856,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "oa ht",
+          "unit": "mm"
+        },
+        "handleLugMm": {
+          "value": 146,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "handl lug",
+          "unit": "mm"
+        },
+        "lugSquareMm": {
+          "value": 64,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "lud sq",
+          "unit": "mm"
+        },
+        "bodyWidthMm": {
+          "value": 635,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "width",
+          "unit": "mm"
+        },
+        "innerDiaMm": {
+          "value": 367,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "int dia",
+          "unit": "mm"
+        },
+        "centreToEndMm": {
+          "value": 375,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "ctr to end",
+          "unit": "mm"
+        },
+        "boltPcdMm": {
+          "value": 572,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "pcd",
+          "unit": "mm"
+        },
+        "boltCount": 20,
+        "boltDiaUnc": "1+1/4",
+        "boltSizeMetric": "M33",
+        "boltLengthMm": {
+          "value": 70,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "blt len",
+          "unit": "mm"
+        }
+      },
+      "weights": {
+        "waferKg": {
+          "value": 282.72,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "Weight KG",
+          "unit": "kg"
+        }
+      },
+      "provenance": {
+        "standard": "ASME B16.10",
+        "source": "docs/Pipedata/Database/Vlfl/Vlv8300.csv",
+        "datasetVersion": "pipedata-db/2026.06.dbphase89",
+        "dataStatus": "READY",
+        "sourceRowNumber": 11
+      }
+    },
+    {
+      "id": "VALVE|BUTTERFLY_LUG|LUG|NPS18|CL300|RF",
+      "componentType": "VALVE",
+      "valveType": "BUTTERFLY_LUG",
+      "endType": "LUG",
+      "classRating": "300",
+      "facing": "RF",
+      "standard": "ASME B16.10",
+      "source": "docs/Pipedata/Database/Vlfl/Vlv8300.csv",
+      "datasetVersion": "pipedata-db/2026.06.dbphase89",
+      "nps": "18",
+      "dn": 450,
+      "sourceRowNumber": 12,
+      "dataStatus": "READY",
+      "dimensions": {
+        "faceToFaceMm": {
+          "value": 149,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "f to f",
+          "unit": "mm"
+        },
+        "overallHeightMm": {
+          "value": 925,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "oa ht",
+          "unit": "mm"
+        },
+        "handleLugMm": {
+          "value": 146,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "handl lug",
+          "unit": "mm"
+        },
+        "lugSquareMm": {
+          "value": 64,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "lud sq",
+          "unit": "mm"
+        },
+        "bodyWidthMm": {
+          "value": 692,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "width",
+          "unit": "mm"
+        },
+        "innerDiaMm": {
+          "value": 414,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "int dia",
+          "unit": "mm"
+        },
+        "centreToEndMm": {
+          "value": 400,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "ctr to end",
+          "unit": "mm"
+        },
+        "boltPcdMm": {
+          "value": 629,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "pcd",
+          "unit": "mm"
+        },
+        "boltCount": 24,
+        "boltDiaUnc": "1+1/4",
+        "boltSizeMetric": "M33",
+        "boltLengthMm": {
+          "value": 70,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "blt len",
+          "unit": "mm"
+        }
+      },
+      "weights": {
+        "waferKg": {
+          "value": 351.36,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "Weight KG",
+          "unit": "kg"
+        }
+      },
+      "provenance": {
+        "standard": "ASME B16.10",
+        "source": "docs/Pipedata/Database/Vlfl/Vlv8300.csv",
+        "datasetVersion": "pipedata-db/2026.06.dbphase89",
+        "dataStatus": "READY",
+        "sourceRowNumber": 12
+      }
+    },
+    {
+      "id": "VALVE|BUTTERFLY_LUG|LUG|NPS20|CL300|RF",
+      "componentType": "VALVE",
+      "valveType": "BUTTERFLY_LUG",
+      "endType": "LUG",
+      "classRating": "300",
+      "facing": "RF",
+      "standard": "ASME B16.10",
+      "source": "docs/Pipedata/Database/Vlfl/Vlv8300.csv",
+      "datasetVersion": "pipedata-db/2026.06.dbphase89",
+      "nps": "20",
+      "dn": 500,
+      "sourceRowNumber": 13,
+      "dataStatus": "READY",
+      "dimensions": {
+        "faceToFaceMm": {
+          "value": 159,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "f to f",
+          "unit": "mm"
+        },
+        "overallHeightMm": {
+          "value": 975,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "oa ht",
+          "unit": "mm"
+        },
+        "handleLugMm": {
+          "value": 146,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "handl lug",
+          "unit": "mm"
+        },
+        "lugSquareMm": {
+          "value": 76,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "lud sq",
+          "unit": "mm"
+        },
+        "bodyWidthMm": {
+          "value": 749,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "width",
+          "unit": "mm"
+        },
+        "innerDiaMm": {
+          "value": 461,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "int dia",
+          "unit": "mm"
+        },
+        "centreToEndMm": {
+          "value": 432,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "ctr to end",
+          "unit": "mm"
+        },
+        "boltPcdMm": {
+          "value": 686,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "pcd",
+          "unit": "mm"
+        },
+        "boltCount": 24,
+        "boltDiaUnc": "1+1/4",
+        "boltSizeMetric": "M33",
+        "boltLengthMm": {
+          "value": 70,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "blt len",
+          "unit": "mm"
+        }
+      },
+      "weights": {
+        "waferKg": {
+          "value": 368.18,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "Weight KG",
+          "unit": "kg"
+        }
+      },
+      "provenance": {
+        "standard": "ASME B16.10",
+        "source": "docs/Pipedata/Database/Vlfl/Vlv8300.csv",
+        "datasetVersion": "pipedata-db/2026.06.dbphase89",
+        "dataStatus": "READY",
+        "sourceRowNumber": 13
+      }
+    },
+    {
+      "id": "VALVE|BUTTERFLY_LUG|LUG|NPS24|CL300|RF",
+      "componentType": "VALVE",
+      "valveType": "BUTTERFLY_LUG",
+      "endType": "LUG",
+      "classRating": "300",
+      "facing": "RF",
+      "standard": "ASME B16.10",
+      "source": "docs/Pipedata/Database/Vlfl/Vlv8300.csv",
+      "datasetVersion": "pipedata-db/2026.06.dbphase89",
+      "nps": "24",
+      "dn": 600,
+      "sourceRowNumber": 14,
+      "dataStatus": "READY",
+      "dimensions": {
+        "faceToFaceMm": {
+          "value": 181,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "f to f",
+          "unit": "mm"
+        },
+        "overallHeightMm": {
+          "value": 1106,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "oa ht",
+          "unit": "mm"
+        },
+        "handleLugMm": {
+          "value": 146,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "handl lug",
+          "unit": "mm"
+        },
+        "lugSquareMm": {
+          "value": 89,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "lud sq",
+          "unit": "mm"
+        },
+        "bodyWidthMm": {
+          "value": 889,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "width",
+          "unit": "mm"
+        },
+        "innerDiaMm": {
+          "value": 548,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "int dia",
+          "unit": "mm"
+        },
+        "centreToEndMm": {
+          "value": 495,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "ctr to end",
+          "unit": "mm"
+        },
+        "boltPcdMm": {
+          "value": 813,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "pcd",
+          "unit": "mm"
+        },
+        "boltCount": 24,
+        "boltDiaUnc": "1+1/2",
+        "boltSizeMetric": "M39",
+        "boltLengthMm": {
+          "value": 85,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "blt len",
+          "unit": "mm"
+        }
+      },
+      "weights": {
+        "waferKg": {
+          "value": 715.45,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "Weight KG",
+          "unit": "kg"
+        }
+      },
+      "provenance": {
+        "standard": "ASME B16.10",
+        "source": "docs/Pipedata/Database/Vlfl/Vlv8300.csv",
+        "datasetVersion": "pipedata-db/2026.06.dbphase89",
+        "dataStatus": "READY",
+        "sourceRowNumber": 14
+      }
+    },
+    {
+      "id": "VALVE|BUTTERFLY_LUG|LUG|NPS3|CL600|RF",
+      "componentType": "VALVE",
+      "valveType": "BUTTERFLY_LUG",
+      "endType": "LUG",
+      "classRating": "600",
+      "facing": "RF",
+      "standard": "ASME B16.10",
+      "source": "docs/Pipedata/Database/Vlfl/Vlv8600.csv",
+      "datasetVersion": "pipedata-db/2026.06.dbphase89",
+      "nps": "3",
+      "dn": 80,
+      "sourceRowNumber": 4,
+      "dataStatus": "READY",
+      "dimensions": {
+        "faceToFaceMm": {
+          "value": 54,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "f to f",
+          "unit": "mm"
+        },
+        "overallHeightMm": {
+          "value": 338,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "oa ht",
+          "unit": "mm"
+        },
+        "handleLugMm": {
+          "value": 83,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "handl lug",
+          "unit": "mm"
+        },
+        "lugSquareMm": {
+          "value": 19,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "lud sq",
+          "unit": "mm"
+        },
+        "bodyWidthMm": {
+          "value": 206,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "width",
+          "unit": "mm"
+        },
+        "innerDiaMm": {
+          "value": 80,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "int dia",
+          "unit": "mm"
+        },
+        "centreToEndMm": {
+          "value": 133,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "ctr to end",
+          "unit": "mm"
+        },
+        "boltPcdMm": {
+          "value": 168,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "pcd",
+          "unit": "mm"
+        },
+        "boltCount": 8,
+        "boltDiaUnc": "0+3/4",
+        "boltSizeMetric": "M20",
+        "boltLengthMm": {
+          "value": 45,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "blt len",
+          "unit": "mm"
+        }
+      },
+      "weights": {
+        "waferKg": {
+          "value": 18,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "Weight KG",
+          "unit": "kg"
+        }
+      },
+      "provenance": {
+        "standard": "ASME B16.10",
+        "source": "docs/Pipedata/Database/Vlfl/Vlv8600.csv",
+        "datasetVersion": "pipedata-db/2026.06.dbphase89",
+        "dataStatus": "READY",
+        "sourceRowNumber": 4
+      }
+    },
+    {
+      "id": "VALVE|BUTTERFLY_LUG|LUG|NPS4|CL600|RF",
+      "componentType": "VALVE",
+      "valveType": "BUTTERFLY_LUG",
+      "endType": "LUG",
+      "classRating": "600",
+      "facing": "RF",
+      "standard": "ASME B16.10",
+      "source": "docs/Pipedata/Database/Vlfl/Vlv8600.csv",
+      "datasetVersion": "pipedata-db/2026.06.dbphase89",
+      "nps": "4",
+      "dn": 100,
+      "sourceRowNumber": 5,
+      "dataStatus": "READY",
+      "dimensions": {
+        "faceToFaceMm": {
+          "value": 64,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "f to f",
+          "unit": "mm"
+        },
+        "overallHeightMm": {
+          "value": 376,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "oa ht",
+          "unit": "mm"
+        },
+        "handleLugMm": {
+          "value": 83,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "handl lug",
+          "unit": "mm"
+        },
+        "lugSquareMm": {
+          "value": 25,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "lud sq",
+          "unit": "mm"
+        },
+        "bodyWidthMm": {
+          "value": 260,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "width",
+          "unit": "mm"
+        },
+        "innerDiaMm": {
+          "value": 102,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "int dia",
+          "unit": "mm"
+        },
+        "centreToEndMm": {
+          "value": 155,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "ctr to end",
+          "unit": "mm"
+        },
+        "boltPcdMm": {
+          "value": 216,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "pcd",
+          "unit": "mm"
+        },
+        "boltCount": 8,
+        "boltDiaUnc": "0+7/8",
+        "boltSizeMetric": "M24",
+        "boltLengthMm": {
+          "value": 55,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "blt len",
+          "unit": "mm"
+        }
+      },
+      "weights": {
+        "waferKg": {
+          "value": 26,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "Weight KG",
+          "unit": "kg"
+        }
+      },
+      "provenance": {
+        "standard": "ASME B16.10",
+        "source": "docs/Pipedata/Database/Vlfl/Vlv8600.csv",
+        "datasetVersion": "pipedata-db/2026.06.dbphase89",
+        "dataStatus": "READY",
+        "sourceRowNumber": 5
+      }
+    },
+    {
+      "id": "VALVE|BUTTERFLY_LUG|LUG|NPS6|CL600|RF",
+      "componentType": "VALVE",
+      "valveType": "BUTTERFLY_LUG",
+      "endType": "LUG",
+      "classRating": "600",
+      "facing": "RF",
+      "standard": "ASME B16.10",
+      "source": "docs/Pipedata/Database/Vlfl/Vlv8600.csv",
+      "datasetVersion": "pipedata-db/2026.06.dbphase89",
+      "nps": "6",
+      "dn": 150,
+      "sourceRowNumber": 6,
+      "dataStatus": "READY",
+      "dimensions": {
+        "faceToFaceMm": {
+          "value": 78,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "f to f",
+          "unit": "mm"
+        },
+        "overallHeightMm": {
+          "value": 484,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "oa ht",
+          "unit": "mm"
+        },
+        "handleLugMm": {
+          "value": 83,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "handl lug",
+          "unit": "mm"
+        },
+        "lugSquareMm": {
+          "value": 32,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "lud sq",
+          "unit": "mm"
+        },
+        "bodyWidthMm": {
+          "value": 343,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "width",
+          "unit": "mm"
+        },
+        "innerDiaMm": {
+          "value": 147,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "int dia",
+          "unit": "mm"
+        },
+        "centreToEndMm": {
+          "value": 206,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "ctr to end",
+          "unit": "mm"
+        },
+        "boltPcdMm": {
+          "value": 292,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "pcd",
+          "unit": "mm"
+        },
+        "boltCount": 12,
+        "boltDiaUnc": "1",
+        "boltSizeMetric": "M27",
+        "boltLengthMm": {
+          "value": 60,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "blt len",
+          "unit": "mm"
+        }
+      },
+      "weights": {
+        "waferKg": {
+          "value": 55,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "Weight KG",
+          "unit": "kg"
+        }
+      },
+      "provenance": {
+        "standard": "ASME B16.10",
+        "source": "docs/Pipedata/Database/Vlfl/Vlv8600.csv",
+        "datasetVersion": "pipedata-db/2026.06.dbphase89",
+        "dataStatus": "READY",
+        "sourceRowNumber": 6
+      }
+    },
+    {
+      "id": "VALVE|BUTTERFLY_LUG|LUG|NPS8|CL600|RF",
+      "componentType": "VALVE",
+      "valveType": "BUTTERFLY_LUG",
+      "endType": "LUG",
+      "classRating": "600",
+      "facing": "RF",
+      "standard": "ASME B16.10",
+      "source": "docs/Pipedata/Database/Vlfl/Vlv8600.csv",
+      "datasetVersion": "pipedata-db/2026.06.dbphase89",
+      "nps": "8",
+      "dn": 200,
+      "sourceRowNumber": 7,
+      "dataStatus": "READY",
+      "dimensions": {
+        "faceToFaceMm": {
+          "value": 102,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "f to f",
+          "unit": "mm"
+        },
+        "overallHeightMm": {
+          "value": 551,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "oa ht",
+          "unit": "mm"
+        },
+        "handleLugMm": {
+          "value": 89,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "handl lug",
+          "unit": "mm"
+        },
+        "lugSquareMm": {
+          "value": 38,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "lud sq",
+          "unit": "mm"
+        },
+        "bodyWidthMm": {
+          "value": 406,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "width",
+          "unit": "mm"
+        },
+        "innerDiaMm": {
+          "value": 189,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "int dia",
+          "unit": "mm"
+        },
+        "centreToEndMm": {
+          "value": 241,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "ctr to end",
+          "unit": "mm"
+        },
+        "boltPcdMm": {
+          "value": 349,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "pcd",
+          "unit": "mm"
+        },
+        "boltCount": 12,
+        "boltDiaUnc": "1+1/8",
+        "boltSizeMetric": "M30",
+        "boltLengthMm": {
+          "value": 65,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "blt len",
+          "unit": "mm"
+        }
+      },
+      "weights": {
+        "waferKg": {
+          "value": 100,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "Weight KG",
+          "unit": "kg"
+        }
+      },
+      "provenance": {
+        "standard": "ASME B16.10",
+        "source": "docs/Pipedata/Database/Vlfl/Vlv8600.csv",
+        "datasetVersion": "pipedata-db/2026.06.dbphase89",
+        "dataStatus": "READY",
+        "sourceRowNumber": 7
+      }
+    },
+    {
+      "id": "VALVE|BUTTERFLY_LUG|LUG|NPS10|CL600|RF",
+      "componentType": "VALVE",
+      "valveType": "BUTTERFLY_LUG",
+      "endType": "LUG",
+      "classRating": "600",
+      "facing": "RF",
+      "standard": "ASME B16.10",
+      "source": "docs/Pipedata/Database/Vlfl/Vlv8600.csv",
+      "datasetVersion": "pipedata-db/2026.06.dbphase89",
+      "nps": "10",
+      "dn": 250,
+      "sourceRowNumber": 8,
+      "dataStatus": "READY",
+      "dimensions": {
+        "faceToFaceMm": {
+          "value": 117,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "f to f",
+          "unit": "mm"
+        },
+        "overallHeightMm": {
+          "value": 716,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "oa ht",
+          "unit": "mm"
+        },
+        "handleLugMm": {
+          "value": 146,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "handl lug",
+          "unit": "mm"
+        },
+        "lugSquareMm": {
+          "value": 51,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "lud sq",
+          "unit": "mm"
+        },
+        "bodyWidthMm": {
+          "value": 495,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "width",
+          "unit": "mm"
+        },
+        "innerDiaMm": {
+          "value": 235,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "int dia",
+          "unit": "mm"
+        },
+        "centreToEndMm": {
+          "value": 302,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "ctr to end",
+          "unit": "mm"
+        },
+        "boltPcdMm": {
+          "value": 432,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "pcd",
+          "unit": "mm"
+        },
+        "boltCount": 16,
+        "boltDiaUnc": "1+1/4",
+        "boltSizeMetric": "M33",
+        "boltLengthMm": {
+          "value": 75,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "blt len",
+          "unit": "mm"
+        }
+      },
+      "weights": {
+        "waferKg": {
+          "value": 181,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "Weight KG",
+          "unit": "kg"
+        }
+      },
+      "provenance": {
+        "standard": "ASME B16.10",
+        "source": "docs/Pipedata/Database/Vlfl/Vlv8600.csv",
+        "datasetVersion": "pipedata-db/2026.06.dbphase89",
+        "dataStatus": "READY",
+        "sourceRowNumber": 8
+      }
+    },
+    {
+      "id": "VALVE|BUTTERFLY_LUG|LUG|NPS12|CL600|RF",
+      "componentType": "VALVE",
+      "valveType": "BUTTERFLY_LUG",
+      "endType": "LUG",
+      "classRating": "600",
+      "facing": "RF",
+      "standard": "ASME B16.10",
+      "source": "docs/Pipedata/Database/Vlfl/Vlv8600.csv",
+      "datasetVersion": "pipedata-db/2026.06.dbphase89",
+      "nps": "12",
+      "dn": 300,
+      "sourceRowNumber": 9,
+      "dataStatus": "READY",
+      "dimensions": {
+        "faceToFaceMm": {
+          "value": 140,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "f to f",
+          "unit": "mm"
+        },
+        "overallHeightMm": {
+          "value": 786,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "oa ht",
+          "unit": "mm"
+        },
+        "handleLugMm": {
+          "value": 146,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "handl lug",
+          "unit": "mm"
+        },
+        "lugSquareMm": {
+          "value": 64,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "lud sq",
+          "unit": "mm"
+        },
+        "bodyWidthMm": {
+          "value": 552,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "width",
+          "unit": "mm"
+        },
+        "innerDiaMm": {
+          "value": 281,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "int dia",
+          "unit": "mm"
+        },
+        "centreToEndMm": {
+          "value": 333,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "ctr to end",
+          "unit": "mm"
+        },
+        "boltPcdMm": {
+          "value": 489,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "pcd",
+          "unit": "mm"
+        },
+        "boltCount": 20,
+        "boltDiaUnc": "1+1/4",
+        "boltSizeMetric": "M33",
+        "boltLengthMm": {
+          "value": 75,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "blt len",
+          "unit": "mm"
+        }
+      },
+      "weights": {
+        "waferKg": {
+          "value": 264,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "Weight KG",
+          "unit": "kg"
+        }
+      },
+      "provenance": {
+        "standard": "ASME B16.10",
+        "source": "docs/Pipedata/Database/Vlfl/Vlv8600.csv",
+        "datasetVersion": "pipedata-db/2026.06.dbphase89",
+        "dataStatus": "READY",
+        "sourceRowNumber": 9
+      }
+    },
+    {
+      "id": "VALVE|BUTTERFLY_LUG|LUG|NPS14|CL600|RF",
+      "componentType": "VALVE",
+      "valveType": "BUTTERFLY_LUG",
+      "endType": "LUG",
+      "classRating": "600",
+      "facing": "RF",
+      "standard": "ASME B16.10",
+      "source": "docs/Pipedata/Database/Vlfl/Vlv8600.csv",
+      "datasetVersion": "pipedata-db/2026.06.dbphase89",
+      "nps": "14",
+      "dn": 350,
+      "sourceRowNumber": 10,
+      "dataStatus": "READY",
+      "dimensions": {
+        "faceToFaceMm": {
+          "value": 155,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "f to f",
+          "unit": "mm"
+        },
+        "overallHeightMm": {
+          "value": 864,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "oa ht",
+          "unit": "mm"
+        },
+        "handleLugMm": {
+          "value": 146,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "handl lug",
+          "unit": "mm"
+        },
+        "lugSquareMm": {
+          "value": 76,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "lud sq",
+          "unit": "mm"
+        },
+        "bodyWidthMm": {
+          "value": 603,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "width",
+          "unit": "mm"
+        },
+        "innerDiaMm": {
+          "value": 320,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "int dia",
+          "unit": "mm"
+        },
+        "centreToEndMm": {
+          "value": 362,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "ctr to end",
+          "unit": "mm"
+        },
+        "boltPcdMm": {
+          "value": 527,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "pcd",
+          "unit": "mm"
+        },
+        "boltCount": 20,
+        "boltDiaUnc": "1+3/8",
+        "boltSizeMetric": "M36",
+        "boltLengthMm": {
+          "value": 75,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "blt len",
+          "unit": "mm"
+        }
+      },
+      "weights": {
+        "waferKg": {
+          "value": 391,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "Weight KG",
+          "unit": "kg"
+        }
+      },
+      "provenance": {
+        "standard": "ASME B16.10",
+        "source": "docs/Pipedata/Database/Vlfl/Vlv8600.csv",
+        "datasetVersion": "pipedata-db/2026.06.dbphase89",
+        "dataStatus": "READY",
+        "sourceRowNumber": 10
+      }
+    },
+    {
+      "id": "VALVE|BUTTERFLY_LUG|LUG|NPS16|CL600|RF",
+      "componentType": "VALVE",
+      "valveType": "BUTTERFLY_LUG",
+      "endType": "LUG",
+      "classRating": "600",
+      "facing": "RF",
+      "standard": "ASME B16.10",
+      "source": "docs/Pipedata/Database/Vlfl/Vlv8600.csv",
+      "datasetVersion": "pipedata-db/2026.06.dbphase89",
+      "nps": "16",
+      "dn": 400,
+      "sourceRowNumber": 11,
+      "dataStatus": "READY",
+      "dimensions": {
+        "faceToFaceMm": {
+          "value": 178,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "f to f",
+          "unit": "mm"
+        },
+        "overallHeightMm": {
+          "value": 946,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "oa ht",
+          "unit": "mm"
+        },
+        "handleLugMm": {
+          "value": 146,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "handl lug",
+          "unit": "mm"
+        },
+        "lugSquareMm": {
+          "value": 89,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "lud sq",
+          "unit": "mm"
+        },
+        "bodyWidthMm": {
+          "value": 678,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "width",
+          "unit": "mm"
+        },
+        "innerDiaMm": {
+          "value": 348,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "int dia",
+          "unit": "mm"
+        },
+        "centreToEndMm": {
+          "value": 400,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "ctr to end",
+          "unit": "mm"
+        },
+        "boltPcdMm": {
+          "value": 603,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "pcd",
+          "unit": "mm"
+        },
+        "boltCount": 20,
+        "boltDiaUnc": "1+1/2",
+        "boltSizeMetric": "M39",
+        "boltLengthMm": {
+          "value": 85,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "blt len",
+          "unit": "mm"
+        }
+      },
+      "weights": {
+        "waferKg": {
+          "value": 488,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "Weight KG",
+          "unit": "kg"
+        }
+      },
+      "provenance": {
+        "standard": "ASME B16.10",
+        "source": "docs/Pipedata/Database/Vlfl/Vlv8600.csv",
+        "datasetVersion": "pipedata-db/2026.06.dbphase89",
+        "dataStatus": "READY",
+        "sourceRowNumber": 11
+      }
+    },
+    {
+      "id": "VALVE|BUTTERFLY_LUG|LUG|NPS18|CL600|RF",
+      "componentType": "VALVE",
+      "valveType": "BUTTERFLY_LUG",
+      "endType": "LUG",
+      "classRating": "600",
+      "facing": "RF",
+      "standard": "ASME B16.10",
+      "source": "docs/Pipedata/Database/Vlfl/Vlv8600.csv",
+      "datasetVersion": "pipedata-db/2026.06.dbphase89",
+      "nps": "18",
+      "dn": 450,
+      "sourceRowNumber": 12,
+      "dataStatus": "READY",
+      "dimensions": {
+        "faceToFaceMm": {
+          "value": 200,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "f to f",
+          "unit": "mm"
+        },
+        "overallHeightMm": {
+          "value": 984,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "oa ht",
+          "unit": "mm"
+        },
+        "handleLugMm": {
+          "value": 146,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "handl lug",
+          "unit": "mm"
+        },
+        "lugSquareMm": {
+          "value": 89,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "lud sq",
+          "unit": "mm"
+        },
+        "bodyWidthMm": {
+          "value": 730,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "width",
+          "unit": "mm"
+        },
+        "innerDiaMm": {
+          "value": 398,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "int dia",
+          "unit": "mm"
+        },
+        "centreToEndMm": {
+          "value": 425,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "ctr to end",
+          "unit": "mm"
+        },
+        "boltPcdMm": {
+          "value": 654,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "pcd",
+          "unit": "mm"
+        },
+        "boltCount": 20,
+        "boltDiaUnc": "1+5/8",
+        "boltSizeMetric": "M42",
+        "boltLengthMm": {
+          "value": 90,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "blt len",
+          "unit": "mm"
+        }
+      },
+      "weights": {
+        "waferKg": {
+          "value": 593,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "Weight KG",
+          "unit": "kg"
+        }
+      },
+      "provenance": {
+        "standard": "ASME B16.10",
+        "source": "docs/Pipedata/Database/Vlfl/Vlv8600.csv",
+        "datasetVersion": "pipedata-db/2026.06.dbphase89",
+        "dataStatus": "READY",
+        "sourceRowNumber": 12
+      }
+    },
+    {
+      "id": "VALVE|BUTTERFLY_LUG|LUG|NPS20|CL600|RF",
+      "componentType": "VALVE",
+      "valveType": "BUTTERFLY_LUG",
+      "endType": "LUG",
+      "classRating": "600",
+      "facing": "RF",
+      "standard": "ASME B16.10",
+      "source": "docs/Pipedata/Database/Vlfl/Vlv8600.csv",
+      "datasetVersion": "pipedata-db/2026.06.dbphase89",
+      "nps": "20",
+      "dn": 500,
+      "sourceRowNumber": 13,
+      "dataStatus": "READY",
+      "dimensions": {
+        "faceToFaceMm": {
+          "value": 216,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "f to f",
+          "unit": "mm"
+        },
+        "overallHeightMm": {
+          "value": 1178,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "oa ht",
+          "unit": "mm"
+        },
+        "handleLugMm": {
+          "value": 191,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "handl lug",
+          "unit": "mm"
+        },
+        "lugSquareMm": {
+          "value": 102,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "lud sq",
+          "unit": "mm"
+        },
+        "bodyWidthMm": {
+          "value": 806,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "width",
+          "unit": "mm"
+        },
+        "innerDiaMm": {
+          "value": 451,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "int dia",
+          "unit": "mm"
+        },
+        "centreToEndMm": {
+          "value": 460,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "ctr to end",
+          "unit": "mm"
+        },
+        "boltPcdMm": {
+          "value": 724,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "pcd",
+          "unit": "mm"
+        },
+        "boltCount": 24,
+        "boltDiaUnc": "1+5/8",
+        "boltSizeMetric": "M42",
+        "boltLengthMm": {
+          "value": 90,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "blt len",
+          "unit": "mm"
+        }
+      },
+      "weights": {
+        "waferKg": {
+          "value": 698,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "Weight KG",
+          "unit": "kg"
+        }
+      },
+      "provenance": {
+        "standard": "ASME B16.10",
+        "source": "docs/Pipedata/Database/Vlfl/Vlv8600.csv",
+        "datasetVersion": "pipedata-db/2026.06.dbphase89",
+        "dataStatus": "READY",
+        "sourceRowNumber": 13
+      }
+    },
+    {
+      "id": "VALVE|BUTTERFLY_LUG|LUG|NPS24|CL600|RF",
+      "componentType": "VALVE",
+      "valveType": "BUTTERFLY_LUG",
+      "endType": "LUG",
+      "classRating": "600",
+      "facing": "RF",
+      "standard": "ASME B16.10",
+      "source": "docs/Pipedata/Database/Vlfl/Vlv8600.csv",
+      "datasetVersion": "pipedata-db/2026.06.dbphase89",
+      "nps": "24",
+      "dn": 600,
+      "sourceRowNumber": 14,
+      "dataStatus": "READY",
+      "dimensions": {
+        "faceToFaceMm": {
+          "value": 232,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "f to f",
+          "unit": "mm"
+        },
+        "overallHeightMm": {
+          "value": 1283,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "oa ht",
+          "unit": "mm"
+        },
+        "handleLugMm": {
+          "value": 191,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "handl lug",
+          "unit": "mm"
+        },
+        "lugSquareMm": {
+          "value": 114,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "lud sq",
+          "unit": "mm"
+        },
+        "bodyWidthMm": {
+          "value": 1003,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "width",
+          "unit": "mm"
+        },
+        "innerDiaMm": {
+          "value": 482,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "int dia",
+          "unit": "mm"
+        },
+        "centreToEndMm": {
+          "value": 533,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "ctr to end",
+          "unit": "mm"
+        },
+        "boltPcdMm": {
+          "value": 838,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "pcd",
+          "unit": "mm"
+        },
+        "boltCount": 24,
+        "boltDiaUnc": "1+7/8",
+        "boltSizeMetric": "M48",
+        "boltLengthMm": {
+          "value": 105,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "blt len",
+          "unit": "mm"
+        }
+      },
+      "weights": {
+        "waferKg": {
+          "value": 803,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "Weight KG",
+          "unit": "kg"
+        }
+      },
+      "provenance": {
+        "standard": "ASME B16.10",
+        "source": "docs/Pipedata/Database/Vlfl/Vlv8600.csv",
+        "datasetVersion": "pipedata-db/2026.06.dbphase89",
+        "dataStatus": "READY",
+        "sourceRowNumber": 14
+      }
+    }
+  ]
+}

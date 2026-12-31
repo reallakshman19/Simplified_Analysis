@@ -1,0 +1,2864 @@
+{
+  "schema": "pipedata-normalized-valves/v1",
+  "metadata": {
+    "family": "VALVE",
+    "datasetVersion": "pipedata-db/2026.12.db-b2b-psv",
+    "generationMode": "SOURCE_BACKED_DB_B2B_PSV",
+    "sourceFiles": [
+      "docs/Pipedata/Database/Vlfl/PSV.csv"
+    ],
+    "rowCount": 38
+  },
+  "rows": [
+    {
+      "id": "VALVE|PRESSURE_SAFETY|INLET1|CL150|OUTLET2|CL150",
+      "componentType": "VALVE",
+      "valveType": "PRESSURE_SAFETY",
+      "nps": "1x2",
+      "inletNps": "1",
+      "outletNps": "2",
+      "inletClassRating": "150",
+      "outletClassRating": "150",
+      "classRating": "150",
+      "source": "docs/Pipedata/Database/Vlfl/PSV.csv",
+      "sourceRowNumber": 3,
+      "datasetVersion": "pipedata-db/2026.12.db-b2b-psv",
+      "dataStatus": "PARTIAL",
+      "dimensions": {
+        "outletDimensionAMm": {
+          "value": 115,
+          "unit": "mm",
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "A outlet",
+          "sourceColumnNumber": 5,
+          "sourceCell": "115"
+        },
+        "inletDimensionBMm": {
+          "value": 105,
+          "unit": "mm",
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "B inlet",
+          "sourceColumnNumber": 6,
+          "sourceCell": "105"
+        },
+        "sourceDimensionCMm": {
+          "value": 300,
+          "unit": "mm",
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "C",
+          "sourceColumnNumber": 7,
+          "sourceCell": "300"
+        },
+        "sourceClearanceMm": {
+          "value": 300,
+          "unit": "mm",
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "clear",
+          "sourceColumnNumber": 9,
+          "sourceCell": "300"
+        }
+      },
+      "weights": {
+        "weightKg": {
+          "value": 10,
+          "unit": "kg",
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "Wt",
+          "sourceColumnNumber": 8,
+          "sourceCell": "10"
+        }
+      },
+      "provenance": {
+        "source": "docs/Pipedata/Database/Vlfl/PSV.csv",
+        "sourceRowNumber": 3,
+        "datasetVersion": "pipedata-db/2026.12.db-b2b-psv",
+        "dataStatus": "PARTIAL",
+        "notes": [
+          "NPS pair is inlet x outlet, not large x small. Class facet is inlet class; outlet class is separately retained. A outlet, B inlet, C and clear retain source labels. Connection, facing, bore and standard are not inferred."
+        ]
+      },
+      "diagnostics": [
+        {
+          "code": "SOURCE_RECONCILIATION",
+          "severity": "WARNING",
+          "message": "NPS pair is inlet x outlet, not large x small. Class facet is inlet class; outlet class is separately retained. A outlet, B inlet, C and clear retain source labels. Connection, facing, bore and standard are not inferred."
+        }
+      ]
+    },
+    {
+      "id": "VALVE|PRESSURE_SAFETY|INLET1|CL300|OUTLET2|CL150",
+      "componentType": "VALVE",
+      "valveType": "PRESSURE_SAFETY",
+      "nps": "1x2",
+      "inletNps": "1",
+      "outletNps": "2",
+      "inletClassRating": "300",
+      "outletClassRating": "150",
+      "classRating": "300",
+      "source": "docs/Pipedata/Database/Vlfl/PSV.csv",
+      "sourceRowNumber": 4,
+      "datasetVersion": "pipedata-db/2026.12.db-b2b-psv",
+      "dataStatus": "PARTIAL",
+      "dimensions": {
+        "outletDimensionAMm": {
+          "value": 115,
+          "unit": "mm",
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "A outlet",
+          "sourceColumnNumber": 5,
+          "sourceCell": "115"
+        },
+        "inletDimensionBMm": {
+          "value": 105,
+          "unit": "mm",
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "B inlet",
+          "sourceColumnNumber": 6,
+          "sourceCell": "105"
+        },
+        "sourceDimensionCMm": {
+          "value": 300,
+          "unit": "mm",
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "C",
+          "sourceColumnNumber": 7,
+          "sourceCell": "300"
+        },
+        "sourceClearanceMm": {
+          "value": 300,
+          "unit": "mm",
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "clear",
+          "sourceColumnNumber": 9,
+          "sourceCell": "300"
+        }
+      },
+      "weights": {
+        "weightKg": {
+          "value": 10,
+          "unit": "kg",
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "Wt",
+          "sourceColumnNumber": 8,
+          "sourceCell": "10"
+        }
+      },
+      "provenance": {
+        "source": "docs/Pipedata/Database/Vlfl/PSV.csv",
+        "sourceRowNumber": 4,
+        "datasetVersion": "pipedata-db/2026.12.db-b2b-psv",
+        "dataStatus": "PARTIAL",
+        "notes": [
+          "NPS pair is inlet x outlet, not large x small. Class facet is inlet class; outlet class is separately retained. A outlet, B inlet, C and clear retain source labels. Connection, facing, bore and standard are not inferred."
+        ]
+      },
+      "diagnostics": [
+        {
+          "code": "SOURCE_RECONCILIATION",
+          "severity": "WARNING",
+          "message": "NPS pair is inlet x outlet, not large x small. Class facet is inlet class; outlet class is separately retained. A outlet, B inlet, C and clear retain source labels. Connection, facing, bore and standard are not inferred."
+        }
+      ]
+    },
+    {
+      "id": "VALVE|PRESSURE_SAFETY|INLET1|CL600|OUTLET2|CL150",
+      "componentType": "VALVE",
+      "valveType": "PRESSURE_SAFETY",
+      "nps": "1x2",
+      "inletNps": "1",
+      "outletNps": "2",
+      "inletClassRating": "600",
+      "outletClassRating": "150",
+      "classRating": "600",
+      "source": "docs/Pipedata/Database/Vlfl/PSV.csv",
+      "sourceRowNumber": 5,
+      "datasetVersion": "pipedata-db/2026.12.db-b2b-psv",
+      "dataStatus": "PARTIAL",
+      "dimensions": {
+        "outletDimensionAMm": {
+          "value": 115,
+          "unit": "mm",
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "A outlet",
+          "sourceColumnNumber": 5,
+          "sourceCell": "115"
+        },
+        "inletDimensionBMm": {
+          "value": 105,
+          "unit": "mm",
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "B inlet",
+          "sourceColumnNumber": 6,
+          "sourceCell": "105"
+        },
+        "sourceDimensionCMm": {
+          "value": 300,
+          "unit": "mm",
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "C",
+          "sourceColumnNumber": 7,
+          "sourceCell": "300"
+        },
+        "sourceClearanceMm": {
+          "value": 300,
+          "unit": "mm",
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "clear",
+          "sourceColumnNumber": 9,
+          "sourceCell": "300"
+        }
+      },
+      "weights": {
+        "weightKg": {
+          "value": 10,
+          "unit": "kg",
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "Wt",
+          "sourceColumnNumber": 8,
+          "sourceCell": "10"
+        }
+      },
+      "provenance": {
+        "source": "docs/Pipedata/Database/Vlfl/PSV.csv",
+        "sourceRowNumber": 5,
+        "datasetVersion": "pipedata-db/2026.12.db-b2b-psv",
+        "dataStatus": "PARTIAL",
+        "notes": [
+          "NPS pair is inlet x outlet, not large x small. Class facet is inlet class; outlet class is separately retained. A outlet, B inlet, C and clear retain source labels. Connection, facing, bore and standard are not inferred."
+        ]
+      },
+      "diagnostics": [
+        {
+          "code": "SOURCE_RECONCILIATION",
+          "severity": "WARNING",
+          "message": "NPS pair is inlet x outlet, not large x small. Class facet is inlet class; outlet class is separately retained. A outlet, B inlet, C and clear retain source labels. Connection, facing, bore and standard are not inferred."
+        }
+      ]
+    },
+    {
+      "id": "VALVE|PRESSURE_SAFETY|INLET1|CL900|OUTLET2|CL300",
+      "componentType": "VALVE",
+      "valveType": "PRESSURE_SAFETY",
+      "nps": "1x2",
+      "inletNps": "1",
+      "outletNps": "2",
+      "inletClassRating": "900",
+      "outletClassRating": "300",
+      "classRating": "900",
+      "source": "docs/Pipedata/Database/Vlfl/PSV.csv",
+      "sourceRowNumber": 6,
+      "datasetVersion": "pipedata-db/2026.12.db-b2b-psv",
+      "dataStatus": "PARTIAL",
+      "dimensions": {
+        "outletDimensionAMm": {
+          "value": 140,
+          "unit": "mm",
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "A outlet",
+          "sourceColumnNumber": 5,
+          "sourceCell": "140"
+        },
+        "inletDimensionBMm": {
+          "value": 105,
+          "unit": "mm",
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "B inlet",
+          "sourceColumnNumber": 6,
+          "sourceCell": "105"
+        },
+        "sourceDimensionCMm": {
+          "value": 300,
+          "unit": "mm",
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "C",
+          "sourceColumnNumber": 7,
+          "sourceCell": "300"
+        },
+        "sourceClearanceMm": {
+          "value": 300,
+          "unit": "mm",
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "clear",
+          "sourceColumnNumber": 9,
+          "sourceCell": "300"
+        }
+      },
+      "weights": {
+        "weightKg": {
+          "value": 10,
+          "unit": "kg",
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "Wt",
+          "sourceColumnNumber": 8,
+          "sourceCell": "10"
+        }
+      },
+      "provenance": {
+        "source": "docs/Pipedata/Database/Vlfl/PSV.csv",
+        "sourceRowNumber": 6,
+        "datasetVersion": "pipedata-db/2026.12.db-b2b-psv",
+        "dataStatus": "PARTIAL",
+        "notes": [
+          "NPS pair is inlet x outlet, not large x small. Class facet is inlet class; outlet class is separately retained. A outlet, B inlet, C and clear retain source labels. Connection, facing, bore and standard are not inferred."
+        ]
+      },
+      "diagnostics": [
+        {
+          "code": "SOURCE_RECONCILIATION",
+          "severity": "WARNING",
+          "message": "NPS pair is inlet x outlet, not large x small. Class facet is inlet class; outlet class is separately retained. A outlet, B inlet, C and clear retain source labels. Connection, facing, bore and standard are not inferred."
+        }
+      ]
+    },
+    {
+      "id": "VALVE|PRESSURE_SAFETY|INLET1+1/2|CL150|OUTLET2|CL150",
+      "componentType": "VALVE",
+      "valveType": "PRESSURE_SAFETY",
+      "nps": "1+1/2x2",
+      "inletNps": "1+1/2",
+      "outletNps": "2",
+      "inletClassRating": "150",
+      "outletClassRating": "150",
+      "classRating": "150",
+      "source": "docs/Pipedata/Database/Vlfl/PSV.csv",
+      "sourceRowNumber": 9,
+      "datasetVersion": "pipedata-db/2026.12.db-b2b-psv",
+      "dataStatus": "PARTIAL",
+      "dimensions": {
+        "outletDimensionAMm": {
+          "value": 120,
+          "unit": "mm",
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "A outlet",
+          "sourceColumnNumber": 5,
+          "sourceCell": "120"
+        },
+        "inletDimensionBMm": {
+          "value": 125,
+          "unit": "mm",
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "B inlet",
+          "sourceColumnNumber": 6,
+          "sourceCell": "125"
+        },
+        "sourceDimensionCMm": {
+          "value": 300,
+          "unit": "mm",
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "C",
+          "sourceColumnNumber": 7,
+          "sourceCell": "300"
+        },
+        "sourceClearanceMm": {
+          "value": 300,
+          "unit": "mm",
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "clear",
+          "sourceColumnNumber": 9,
+          "sourceCell": "300"
+        }
+      },
+      "weights": {
+        "weightKg": {
+          "value": 10,
+          "unit": "kg",
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "Wt",
+          "sourceColumnNumber": 8,
+          "sourceCell": "10"
+        }
+      },
+      "provenance": {
+        "source": "docs/Pipedata/Database/Vlfl/PSV.csv",
+        "sourceRowNumber": 9,
+        "datasetVersion": "pipedata-db/2026.12.db-b2b-psv",
+        "dataStatus": "PARTIAL",
+        "notes": [
+          "NPS pair is inlet x outlet, not large x small. Class facet is inlet class; outlet class is separately retained. A outlet, B inlet, C and clear retain source labels. Connection, facing, bore and standard are not inferred."
+        ]
+      },
+      "diagnostics": [
+        {
+          "code": "SOURCE_RECONCILIATION",
+          "severity": "WARNING",
+          "message": "NPS pair is inlet x outlet, not large x small. Class facet is inlet class; outlet class is separately retained. A outlet, B inlet, C and clear retain source labels. Connection, facing, bore and standard are not inferred."
+        }
+      ]
+    },
+    {
+      "id": "VALVE|PRESSURE_SAFETY|INLET1+1/2|CL300|OUTLET2|CL150",
+      "componentType": "VALVE",
+      "valveType": "PRESSURE_SAFETY",
+      "nps": "1+1/2x2",
+      "inletNps": "1+1/2",
+      "outletNps": "2",
+      "inletClassRating": "300",
+      "outletClassRating": "150",
+      "classRating": "300",
+      "source": "docs/Pipedata/Database/Vlfl/PSV.csv",
+      "sourceRowNumber": 10,
+      "datasetVersion": "pipedata-db/2026.12.db-b2b-psv",
+      "dataStatus": "PARTIAL",
+      "dimensions": {
+        "outletDimensionAMm": {
+          "value": 150,
+          "unit": "mm",
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "A outlet",
+          "sourceColumnNumber": 5,
+          "sourceCell": "150"
+        },
+        "inletDimensionBMm": {
+          "value": 125,
+          "unit": "mm",
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "B inlet",
+          "sourceColumnNumber": 6,
+          "sourceCell": "125"
+        },
+        "sourceDimensionCMm": {
+          "value": 300,
+          "unit": "mm",
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "C",
+          "sourceColumnNumber": 7,
+          "sourceCell": "300"
+        },
+        "sourceClearanceMm": {
+          "value": 300,
+          "unit": "mm",
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "clear",
+          "sourceColumnNumber": 9,
+          "sourceCell": "300"
+        }
+      },
+      "weights": {
+        "weightKg": {
+          "value": 10,
+          "unit": "kg",
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "Wt",
+          "sourceColumnNumber": 8,
+          "sourceCell": "10"
+        }
+      },
+      "provenance": {
+        "source": "docs/Pipedata/Database/Vlfl/PSV.csv",
+        "sourceRowNumber": 10,
+        "datasetVersion": "pipedata-db/2026.12.db-b2b-psv",
+        "dataStatus": "PARTIAL",
+        "notes": [
+          "NPS pair is inlet x outlet, not large x small. Class facet is inlet class; outlet class is separately retained. A outlet, B inlet, C and clear retain source labels. Connection, facing, bore and standard are not inferred."
+        ]
+      },
+      "diagnostics": [
+        {
+          "code": "SOURCE_RECONCILIATION",
+          "severity": "WARNING",
+          "message": "NPS pair is inlet x outlet, not large x small. Class facet is inlet class; outlet class is separately retained. A outlet, B inlet, C and clear retain source labels. Connection, facing, bore and standard are not inferred."
+        }
+      ]
+    },
+    {
+      "id": "VALVE|PRESSURE_SAFETY|INLET1+1/2|CL600|OUTLET2|CL150",
+      "componentType": "VALVE",
+      "valveType": "PRESSURE_SAFETY",
+      "nps": "1+1/2x2",
+      "inletNps": "1+1/2",
+      "outletNps": "2",
+      "inletClassRating": "600",
+      "outletClassRating": "150",
+      "classRating": "600",
+      "source": "docs/Pipedata/Database/Vlfl/PSV.csv",
+      "sourceRowNumber": 11,
+      "datasetVersion": "pipedata-db/2026.12.db-b2b-psv",
+      "dataStatus": "PARTIAL",
+      "dimensions": {
+        "outletDimensionAMm": {
+          "value": 150,
+          "unit": "mm",
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "A outlet",
+          "sourceColumnNumber": 5,
+          "sourceCell": "150"
+        },
+        "inletDimensionBMm": {
+          "value": 125,
+          "unit": "mm",
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "B inlet",
+          "sourceColumnNumber": 6,
+          "sourceCell": "125"
+        },
+        "sourceDimensionCMm": {
+          "value": 300,
+          "unit": "mm",
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "C",
+          "sourceColumnNumber": 7,
+          "sourceCell": "300"
+        },
+        "sourceClearanceMm": {
+          "value": 300,
+          "unit": "mm",
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "clear",
+          "sourceColumnNumber": 9,
+          "sourceCell": "300"
+        }
+      },
+      "weights": {
+        "weightKg": {
+          "value": 10,
+          "unit": "kg",
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "Wt",
+          "sourceColumnNumber": 8,
+          "sourceCell": "10"
+        }
+      },
+      "provenance": {
+        "source": "docs/Pipedata/Database/Vlfl/PSV.csv",
+        "sourceRowNumber": 11,
+        "datasetVersion": "pipedata-db/2026.12.db-b2b-psv",
+        "dataStatus": "PARTIAL",
+        "notes": [
+          "NPS pair is inlet x outlet, not large x small. Class facet is inlet class; outlet class is separately retained. A outlet, B inlet, C and clear retain source labels. Connection, facing, bore and standard are not inferred."
+        ]
+      },
+      "diagnostics": [
+        {
+          "code": "SOURCE_RECONCILIATION",
+          "severity": "WARNING",
+          "message": "NPS pair is inlet x outlet, not large x small. Class facet is inlet class; outlet class is separately retained. A outlet, B inlet, C and clear retain source labels. Connection, facing, bore and standard are not inferred."
+        }
+      ]
+    },
+    {
+      "id": "VALVE|PRESSURE_SAFETY|INLET1+1/2|CL900|OUTLET2|CL300",
+      "componentType": "VALVE",
+      "valveType": "PRESSURE_SAFETY",
+      "nps": "1+1/2x2",
+      "inletNps": "1+1/2",
+      "outletNps": "2",
+      "inletClassRating": "900",
+      "outletClassRating": "300",
+      "classRating": "900",
+      "source": "docs/Pipedata/Database/Vlfl/PSV.csv",
+      "sourceRowNumber": 12,
+      "datasetVersion": "pipedata-db/2026.12.db-b2b-psv",
+      "dataStatus": "PARTIAL",
+      "dimensions": {
+        "outletDimensionAMm": {
+          "value": 140,
+          "unit": "mm",
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "A outlet",
+          "sourceColumnNumber": 5,
+          "sourceCell": "140"
+        },
+        "inletDimensionBMm": {
+          "value": 105,
+          "unit": "mm",
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "B inlet",
+          "sourceColumnNumber": 6,
+          "sourceCell": "105"
+        },
+        "sourceDimensionCMm": {
+          "value": 300,
+          "unit": "mm",
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "C",
+          "sourceColumnNumber": 7,
+          "sourceCell": "300"
+        },
+        "sourceClearanceMm": {
+          "value": 300,
+          "unit": "mm",
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "clear",
+          "sourceColumnNumber": 9,
+          "sourceCell": "300"
+        }
+      },
+      "weights": {
+        "weightKg": {
+          "value": 10,
+          "unit": "kg",
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "Wt",
+          "sourceColumnNumber": 8,
+          "sourceCell": "10"
+        }
+      },
+      "provenance": {
+        "source": "docs/Pipedata/Database/Vlfl/PSV.csv",
+        "sourceRowNumber": 12,
+        "datasetVersion": "pipedata-db/2026.12.db-b2b-psv",
+        "dataStatus": "PARTIAL",
+        "notes": [
+          "NPS pair is inlet x outlet, not large x small. Class facet is inlet class; outlet class is separately retained. A outlet, B inlet, C and clear retain source labels. Connection, facing, bore and standard are not inferred."
+        ]
+      },
+      "diagnostics": [
+        {
+          "code": "SOURCE_RECONCILIATION",
+          "severity": "WARNING",
+          "message": "NPS pair is inlet x outlet, not large x small. Class facet is inlet class; outlet class is separately retained. A outlet, B inlet, C and clear retain source labels. Connection, facing, bore and standard are not inferred."
+        }
+      ]
+    },
+    {
+      "id": "VALVE|PRESSURE_SAFETY|INLET1+1/2|CL1500|OUTLET2|CL300",
+      "componentType": "VALVE",
+      "valveType": "PRESSURE_SAFETY",
+      "nps": "1+1/2x2",
+      "inletNps": "1+1/2",
+      "outletNps": "2",
+      "inletClassRating": "1500",
+      "outletClassRating": "300",
+      "classRating": "1500",
+      "source": "docs/Pipedata/Database/Vlfl/PSV.csv",
+      "sourceRowNumber": 13,
+      "datasetVersion": "pipedata-db/2026.12.db-b2b-psv",
+      "dataStatus": "PARTIAL",
+      "dimensions": {
+        "outletDimensionAMm": {
+          "value": 140,
+          "unit": "mm",
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "A outlet",
+          "sourceColumnNumber": 5,
+          "sourceCell": "140"
+        },
+        "inletDimensionBMm": {
+          "value": 105,
+          "unit": "mm",
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "B inlet",
+          "sourceColumnNumber": 6,
+          "sourceCell": "105"
+        },
+        "sourceDimensionCMm": {
+          "value": 325,
+          "unit": "mm",
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "C",
+          "sourceColumnNumber": 7,
+          "sourceCell": "325"
+        },
+        "sourceClearanceMm": {
+          "value": 300,
+          "unit": "mm",
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "clear",
+          "sourceColumnNumber": 9,
+          "sourceCell": "300"
+        }
+      },
+      "weights": {
+        "weightKg": {
+          "value": 17,
+          "unit": "kg",
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "Wt",
+          "sourceColumnNumber": 8,
+          "sourceCell": "17"
+        }
+      },
+      "provenance": {
+        "source": "docs/Pipedata/Database/Vlfl/PSV.csv",
+        "sourceRowNumber": 13,
+        "datasetVersion": "pipedata-db/2026.12.db-b2b-psv",
+        "dataStatus": "PARTIAL",
+        "notes": [
+          "NPS pair is inlet x outlet, not large x small. Class facet is inlet class; outlet class is separately retained. A outlet, B inlet, C and clear retain source labels. Connection, facing, bore and standard are not inferred."
+        ]
+      },
+      "diagnostics": [
+        {
+          "code": "SOURCE_RECONCILIATION",
+          "severity": "WARNING",
+          "message": "NPS pair is inlet x outlet, not large x small. Class facet is inlet class; outlet class is separately retained. A outlet, B inlet, C and clear retain source labels. Connection, facing, bore and standard are not inferred."
+        }
+      ]
+    },
+    {
+      "id": "VALVE|PRESSURE_SAFETY|INLET1+1/2|CL150|OUTLET2+1/2|CL150",
+      "componentType": "VALVE",
+      "valveType": "PRESSURE_SAFETY",
+      "nps": "1+1/2x2+1/2",
+      "inletNps": "1+1/2",
+      "outletNps": "2+1/2",
+      "inletClassRating": "150",
+      "outletClassRating": "150",
+      "classRating": "150",
+      "source": "docs/Pipedata/Database/Vlfl/PSV.csv",
+      "sourceRowNumber": 15,
+      "datasetVersion": "pipedata-db/2026.12.db-b2b-psv",
+      "dataStatus": "PARTIAL",
+      "dimensions": {
+        "outletDimensionAMm": {
+          "value": 120,
+          "unit": "mm",
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "A outlet",
+          "sourceColumnNumber": 5,
+          "sourceCell": "120"
+        },
+        "inletDimensionBMm": {
+          "value": 125,
+          "unit": "mm",
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "B inlet",
+          "sourceColumnNumber": 6,
+          "sourceCell": "125"
+        },
+        "sourceDimensionCMm": {
+          "value": 325,
+          "unit": "mm",
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "C",
+          "sourceColumnNumber": 7,
+          "sourceCell": "325"
+        },
+        "sourceClearanceMm": {
+          "value": 300,
+          "unit": "mm",
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "clear",
+          "sourceColumnNumber": 9,
+          "sourceCell": "300"
+        }
+      },
+      "weights": {
+        "weightKg": {
+          "value": 14,
+          "unit": "kg",
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "Wt",
+          "sourceColumnNumber": 8,
+          "sourceCell": "14"
+        }
+      },
+      "provenance": {
+        "source": "docs/Pipedata/Database/Vlfl/PSV.csv",
+        "sourceRowNumber": 15,
+        "datasetVersion": "pipedata-db/2026.12.db-b2b-psv",
+        "dataStatus": "PARTIAL",
+        "notes": [
+          "NPS pair is inlet x outlet, not large x small. Class facet is inlet class; outlet class is separately retained. A outlet, B inlet, C and clear retain source labels. Connection, facing, bore and standard are not inferred."
+        ]
+      },
+      "diagnostics": [
+        {
+          "code": "SOURCE_RECONCILIATION",
+          "severity": "WARNING",
+          "message": "NPS pair is inlet x outlet, not large x small. Class facet is inlet class; outlet class is separately retained. A outlet, B inlet, C and clear retain source labels. Connection, facing, bore and standard are not inferred."
+        }
+      ]
+    },
+    {
+      "id": "VALVE|PRESSURE_SAFETY|INLET1+1/2|CL300|OUTLET2+1/2|CL150",
+      "componentType": "VALVE",
+      "valveType": "PRESSURE_SAFETY",
+      "nps": "1+1/2x2+1/2",
+      "inletNps": "1+1/2",
+      "outletNps": "2+1/2",
+      "inletClassRating": "300",
+      "outletClassRating": "150",
+      "classRating": "300",
+      "source": "docs/Pipedata/Database/Vlfl/PSV.csv",
+      "sourceRowNumber": 16,
+      "datasetVersion": "pipedata-db/2026.12.db-b2b-psv",
+      "dataStatus": "PARTIAL",
+      "dimensions": {
+        "outletDimensionAMm": {
+          "value": 150,
+          "unit": "mm",
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "A outlet",
+          "sourceColumnNumber": 5,
+          "sourceCell": "150"
+        },
+        "inletDimensionBMm": {
+          "value": 125,
+          "unit": "mm",
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "B inlet",
+          "sourceColumnNumber": 6,
+          "sourceCell": "125"
+        },
+        "sourceDimensionCMm": {
+          "value": 325,
+          "unit": "mm",
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "C",
+          "sourceColumnNumber": 7,
+          "sourceCell": "325"
+        },
+        "sourceClearanceMm": {
+          "value": 300,
+          "unit": "mm",
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "clear",
+          "sourceColumnNumber": 9,
+          "sourceCell": "300"
+        }
+      },
+      "weights": {
+        "weightKg": {
+          "value": 14,
+          "unit": "kg",
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "Wt",
+          "sourceColumnNumber": 8,
+          "sourceCell": "14"
+        }
+      },
+      "provenance": {
+        "source": "docs/Pipedata/Database/Vlfl/PSV.csv",
+        "sourceRowNumber": 16,
+        "datasetVersion": "pipedata-db/2026.12.db-b2b-psv",
+        "dataStatus": "PARTIAL",
+        "notes": [
+          "NPS pair is inlet x outlet, not large x small. Class facet is inlet class; outlet class is separately retained. A outlet, B inlet, C and clear retain source labels. Connection, facing, bore and standard are not inferred."
+        ]
+      },
+      "diagnostics": [
+        {
+          "code": "SOURCE_RECONCILIATION",
+          "severity": "WARNING",
+          "message": "NPS pair is inlet x outlet, not large x small. Class facet is inlet class; outlet class is separately retained. A outlet, B inlet, C and clear retain source labels. Connection, facing, bore and standard are not inferred."
+        }
+      ]
+    },
+    {
+      "id": "VALVE|PRESSURE_SAFETY|INLET1+1/2|CL600|OUTLET2+1/2|CL150",
+      "componentType": "VALVE",
+      "valveType": "PRESSURE_SAFETY",
+      "nps": "1+1/2x2+1/2",
+      "inletNps": "1+1/2",
+      "outletNps": "2+1/2",
+      "inletClassRating": "600",
+      "outletClassRating": "150",
+      "classRating": "600",
+      "source": "docs/Pipedata/Database/Vlfl/PSV.csv",
+      "sourceRowNumber": 17,
+      "datasetVersion": "pipedata-db/2026.12.db-b2b-psv",
+      "dataStatus": "PARTIAL",
+      "dimensions": {
+        "outletDimensionAMm": {
+          "value": 150,
+          "unit": "mm",
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "A outlet",
+          "sourceColumnNumber": 5,
+          "sourceCell": "150"
+        },
+        "inletDimensionBMm": {
+          "value": 125,
+          "unit": "mm",
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "B inlet",
+          "sourceColumnNumber": 6,
+          "sourceCell": "125"
+        },
+        "sourceDimensionCMm": {
+          "value": 326,
+          "unit": "mm",
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "C",
+          "sourceColumnNumber": 7,
+          "sourceCell": "326"
+        },
+        "sourceClearanceMm": {
+          "value": 300,
+          "unit": "mm",
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "clear",
+          "sourceColumnNumber": 9,
+          "sourceCell": "300"
+        }
+      },
+      "weights": {
+        "weightKg": {
+          "value": 14,
+          "unit": "kg",
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "Wt",
+          "sourceColumnNumber": 8,
+          "sourceCell": "14"
+        }
+      },
+      "provenance": {
+        "source": "docs/Pipedata/Database/Vlfl/PSV.csv",
+        "sourceRowNumber": 17,
+        "datasetVersion": "pipedata-db/2026.12.db-b2b-psv",
+        "dataStatus": "PARTIAL",
+        "notes": [
+          "NPS pair is inlet x outlet, not large x small. Class facet is inlet class; outlet class is separately retained. A outlet, B inlet, C and clear retain source labels. Connection, facing, bore and standard are not inferred."
+        ]
+      },
+      "diagnostics": [
+        {
+          "code": "SOURCE_RECONCILIATION",
+          "severity": "WARNING",
+          "message": "NPS pair is inlet x outlet, not large x small. Class facet is inlet class; outlet class is separately retained. A outlet, B inlet, C and clear retain source labels. Connection, facing, bore and standard are not inferred."
+        }
+      ]
+    },
+    {
+      "id": "VALVE|PRESSURE_SAFETY|INLET1+1/2|CL900|OUTLET2+1/2|CL300",
+      "componentType": "VALVE",
+      "valveType": "PRESSURE_SAFETY",
+      "nps": "1+1/2x2+1/2",
+      "inletNps": "1+1/2",
+      "outletNps": "2+1/2",
+      "inletClassRating": "900",
+      "outletClassRating": "300",
+      "classRating": "900",
+      "source": "docs/Pipedata/Database/Vlfl/PSV.csv",
+      "sourceRowNumber": 18,
+      "datasetVersion": "pipedata-db/2026.12.db-b2b-psv",
+      "dataStatus": "PARTIAL",
+      "dimensions": {
+        "outletDimensionAMm": {
+          "value": 150,
+          "unit": "mm",
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "A outlet",
+          "sourceColumnNumber": 5,
+          "sourceCell": "150"
+        },
+        "inletDimensionBMm": {
+          "value": 125,
+          "unit": "mm",
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "B inlet",
+          "sourceColumnNumber": 6,
+          "sourceCell": "125"
+        },
+        "sourceDimensionCMm": {
+          "value": 300,
+          "unit": "mm",
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "C",
+          "sourceColumnNumber": 7,
+          "sourceCell": "300"
+        },
+        "sourceClearanceMm": {
+          "value": 300,
+          "unit": "mm",
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "clear",
+          "sourceColumnNumber": 9,
+          "sourceCell": "300"
+        }
+      },
+      "weights": {
+        "weightKg": {
+          "value": 10,
+          "unit": "kg",
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "Wt",
+          "sourceColumnNumber": 8,
+          "sourceCell": "10"
+        }
+      },
+      "provenance": {
+        "source": "docs/Pipedata/Database/Vlfl/PSV.csv",
+        "sourceRowNumber": 18,
+        "datasetVersion": "pipedata-db/2026.12.db-b2b-psv",
+        "dataStatus": "PARTIAL",
+        "notes": [
+          "NPS pair is inlet x outlet, not large x small. Class facet is inlet class; outlet class is separately retained. A outlet, B inlet, C and clear retain source labels. Connection, facing, bore and standard are not inferred."
+        ]
+      },
+      "diagnostics": [
+        {
+          "code": "SOURCE_RECONCILIATION",
+          "severity": "WARNING",
+          "message": "NPS pair is inlet x outlet, not large x small. Class facet is inlet class; outlet class is separately retained. A outlet, B inlet, C and clear retain source labels. Connection, facing, bore and standard are not inferred."
+        }
+      ]
+    },
+    {
+      "id": "VALVE|PRESSURE_SAFETY|INLET1+1/2|CL1500|OUTLET2+1/2|CL300",
+      "componentType": "VALVE",
+      "valveType": "PRESSURE_SAFETY",
+      "nps": "1+1/2x2+1/2",
+      "inletNps": "1+1/2",
+      "outletNps": "2+1/2",
+      "inletClassRating": "1500",
+      "outletClassRating": "300",
+      "classRating": "1500",
+      "source": "docs/Pipedata/Database/Vlfl/PSV.csv",
+      "sourceRowNumber": 19,
+      "datasetVersion": "pipedata-db/2026.12.db-b2b-psv",
+      "dataStatus": "PARTIAL",
+      "dimensions": {
+        "outletDimensionAMm": {
+          "value": 150,
+          "unit": "mm",
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "A outlet",
+          "sourceColumnNumber": 5,
+          "sourceCell": "150"
+        },
+        "inletDimensionBMm": {
+          "value": 125,
+          "unit": "mm",
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "B inlet",
+          "sourceColumnNumber": 6,
+          "sourceCell": "125"
+        },
+        "sourceDimensionCMm": {
+          "value": 350,
+          "unit": "mm",
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "C",
+          "sourceColumnNumber": 7,
+          "sourceCell": "350"
+        },
+        "sourceClearanceMm": {
+          "value": 300,
+          "unit": "mm",
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "clear",
+          "sourceColumnNumber": 9,
+          "sourceCell": "300"
+        }
+      },
+      "weights": {
+        "weightKg": {
+          "value": 17,
+          "unit": "kg",
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "Wt",
+          "sourceColumnNumber": 8,
+          "sourceCell": "17"
+        }
+      },
+      "provenance": {
+        "source": "docs/Pipedata/Database/Vlfl/PSV.csv",
+        "sourceRowNumber": 19,
+        "datasetVersion": "pipedata-db/2026.12.db-b2b-psv",
+        "dataStatus": "PARTIAL",
+        "notes": [
+          "NPS pair is inlet x outlet, not large x small. Class facet is inlet class; outlet class is separately retained. A outlet, B inlet, C and clear retain source labels. Connection, facing, bore and standard are not inferred."
+        ]
+      },
+      "diagnostics": [
+        {
+          "code": "SOURCE_RECONCILIATION",
+          "severity": "WARNING",
+          "message": "NPS pair is inlet x outlet, not large x small. Class facet is inlet class; outlet class is separately retained. A outlet, B inlet, C and clear retain source labels. Connection, facing, bore and standard are not inferred."
+        }
+      ]
+    },
+    {
+      "id": "VALVE|PRESSURE_SAFETY|INLET1+1/2|CL2500|OUTLET2+1/2|CL300",
+      "componentType": "VALVE",
+      "valveType": "PRESSURE_SAFETY",
+      "nps": "1+1/2x2+1/2",
+      "inletNps": "1+1/2",
+      "outletNps": "2+1/2",
+      "inletClassRating": "2500",
+      "outletClassRating": "300",
+      "classRating": "2500",
+      "source": "docs/Pipedata/Database/Vlfl/PSV.csv",
+      "sourceRowNumber": 20,
+      "datasetVersion": "pipedata-db/2026.12.db-b2b-psv",
+      "dataStatus": "PARTIAL",
+      "dimensions": {
+        "outletDimensionAMm": {
+          "value": 165,
+          "unit": "mm",
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "A outlet",
+          "sourceColumnNumber": 5,
+          "sourceCell": "165"
+        },
+        "inletDimensionBMm": {
+          "value": 140,
+          "unit": "mm",
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "B inlet",
+          "sourceColumnNumber": 6,
+          "sourceCell": "140"
+        },
+        "sourceDimensionCMm": {
+          "value": 350,
+          "unit": "mm",
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "C",
+          "sourceColumnNumber": 7,
+          "sourceCell": "350"
+        },
+        "sourceClearanceMm": {
+          "value": 300,
+          "unit": "mm",
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "clear",
+          "sourceColumnNumber": 9,
+          "sourceCell": "300"
+        }
+      },
+      "weights": {
+        "weightKg": {
+          "value": 17,
+          "unit": "kg",
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "Wt",
+          "sourceColumnNumber": 8,
+          "sourceCell": "17"
+        }
+      },
+      "provenance": {
+        "source": "docs/Pipedata/Database/Vlfl/PSV.csv",
+        "sourceRowNumber": 20,
+        "datasetVersion": "pipedata-db/2026.12.db-b2b-psv",
+        "dataStatus": "PARTIAL",
+        "notes": [
+          "NPS pair is inlet x outlet, not large x small. Class facet is inlet class; outlet class is separately retained. A outlet, B inlet, C and clear retain source labels. Connection, facing, bore and standard are not inferred."
+        ]
+      },
+      "diagnostics": [
+        {
+          "code": "SOURCE_RECONCILIATION",
+          "severity": "WARNING",
+          "message": "NPS pair is inlet x outlet, not large x small. Class facet is inlet class; outlet class is separately retained. A outlet, B inlet, C and clear retain source labels. Connection, facing, bore and standard are not inferred."
+        }
+      ]
+    },
+    {
+      "id": "VALVE|PRESSURE_SAFETY|INLET2|CL150|OUTLET3|CL150",
+      "componentType": "VALVE",
+      "valveType": "PRESSURE_SAFETY",
+      "nps": "2x3",
+      "inletNps": "2",
+      "outletNps": "3",
+      "inletClassRating": "150",
+      "outletClassRating": "150",
+      "classRating": "150",
+      "source": "docs/Pipedata/Database/Vlfl/PSV.csv",
+      "sourceRowNumber": 27,
+      "datasetVersion": "pipedata-db/2026.12.db-b2b-psv",
+      "dataStatus": "PARTIAL",
+      "dimensions": {
+        "outletDimensionAMm": {
+          "value": 124,
+          "unit": "mm",
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "A outlet",
+          "sourceColumnNumber": 5,
+          "sourceCell": "124"
+        },
+        "inletDimensionBMm": {
+          "value": 130,
+          "unit": "mm",
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "B inlet",
+          "sourceColumnNumber": 6,
+          "sourceCell": "130"
+        },
+        "sourceDimensionCMm": {
+          "value": 350,
+          "unit": "mm",
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "C",
+          "sourceColumnNumber": 7,
+          "sourceCell": "350"
+        },
+        "sourceClearanceMm": {
+          "value": 300,
+          "unit": "mm",
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "clear",
+          "sourceColumnNumber": 9,
+          "sourceCell": "300"
+        }
+      },
+      "weights": {
+        "weightKg": {
+          "value": 31,
+          "unit": "kg",
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "Wt",
+          "sourceColumnNumber": 8,
+          "sourceCell": "31"
+        }
+      },
+      "provenance": {
+        "source": "docs/Pipedata/Database/Vlfl/PSV.csv",
+        "sourceRowNumber": 27,
+        "datasetVersion": "pipedata-db/2026.12.db-b2b-psv",
+        "dataStatus": "PARTIAL",
+        "notes": [
+          "NPS pair is inlet x outlet, not large x small. Class facet is inlet class; outlet class is separately retained. A outlet, B inlet, C and clear retain source labels. Connection, facing, bore and standard are not inferred."
+        ]
+      },
+      "diagnostics": [
+        {
+          "code": "SOURCE_RECONCILIATION",
+          "severity": "WARNING",
+          "message": "NPS pair is inlet x outlet, not large x small. Class facet is inlet class; outlet class is separately retained. A outlet, B inlet, C and clear retain source labels. Connection, facing, bore and standard are not inferred."
+        }
+      ]
+    },
+    {
+      "id": "VALVE|PRESSURE_SAFETY|INLET2|CL300|OUTLET3|CL150",
+      "componentType": "VALVE",
+      "valveType": "PRESSURE_SAFETY",
+      "nps": "2x3",
+      "inletNps": "2",
+      "outletNps": "3",
+      "inletClassRating": "300",
+      "outletClassRating": "150",
+      "classRating": "300",
+      "source": "docs/Pipedata/Database/Vlfl/PSV.csv",
+      "sourceRowNumber": 28,
+      "datasetVersion": "pipedata-db/2026.12.db-b2b-psv",
+      "dataStatus": "PARTIAL",
+      "dimensions": {
+        "outletDimensionAMm": {
+          "value": 124,
+          "unit": "mm",
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "A outlet",
+          "sourceColumnNumber": 5,
+          "sourceCell": "124"
+        },
+        "inletDimensionBMm": {
+          "value": 130,
+          "unit": "mm",
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "B inlet",
+          "sourceColumnNumber": 6,
+          "sourceCell": "130"
+        },
+        "sourceDimensionCMm": {
+          "value": 350,
+          "unit": "mm",
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "C",
+          "sourceColumnNumber": 7,
+          "sourceCell": "350"
+        },
+        "sourceClearanceMm": {
+          "value": 300,
+          "unit": "mm",
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "clear",
+          "sourceColumnNumber": 9,
+          "sourceCell": "300"
+        }
+      },
+      "weights": {
+        "weightKg": {
+          "value": 31,
+          "unit": "kg",
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "Wt",
+          "sourceColumnNumber": 8,
+          "sourceCell": "31"
+        }
+      },
+      "provenance": {
+        "source": "docs/Pipedata/Database/Vlfl/PSV.csv",
+        "sourceRowNumber": 28,
+        "datasetVersion": "pipedata-db/2026.12.db-b2b-psv",
+        "dataStatus": "PARTIAL",
+        "notes": [
+          "NPS pair is inlet x outlet, not large x small. Class facet is inlet class; outlet class is separately retained. A outlet, B inlet, C and clear retain source labels. Connection, facing, bore and standard are not inferred."
+        ]
+      },
+      "diagnostics": [
+        {
+          "code": "SOURCE_RECONCILIATION",
+          "severity": "WARNING",
+          "message": "NPS pair is inlet x outlet, not large x small. Class facet is inlet class; outlet class is separately retained. A outlet, B inlet, C and clear retain source labels. Connection, facing, bore and standard are not inferred."
+        }
+      ]
+    },
+    {
+      "id": "VALVE|PRESSURE_SAFETY|INLET2|CL600|OUTLET3|CL150",
+      "componentType": "VALVE",
+      "valveType": "PRESSURE_SAFETY",
+      "nps": "2x3",
+      "inletNps": "2",
+      "outletNps": "3",
+      "inletClassRating": "600",
+      "outletClassRating": "150",
+      "classRating": "600",
+      "source": "docs/Pipedata/Database/Vlfl/PSV.csv",
+      "sourceRowNumber": 29,
+      "datasetVersion": "pipedata-db/2026.12.db-b2b-psv",
+      "dataStatus": "PARTIAL",
+      "dimensions": {
+        "outletDimensionAMm": {
+          "value": 162,
+          "unit": "mm",
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "A outlet",
+          "sourceColumnNumber": 5,
+          "sourceCell": "162"
+        },
+        "inletDimensionBMm": {
+          "value": 154,
+          "unit": "mm",
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "B inlet",
+          "sourceColumnNumber": 6,
+          "sourceCell": "154"
+        },
+        "sourceDimensionCMm": {
+          "value": 350,
+          "unit": "mm",
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "C",
+          "sourceColumnNumber": 7,
+          "sourceCell": "350"
+        },
+        "sourceClearanceMm": {
+          "value": 300,
+          "unit": "mm",
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "clear",
+          "sourceColumnNumber": 9,
+          "sourceCell": "300"
+        }
+      },
+      "weights": {
+        "weightKg": {
+          "value": 56,
+          "unit": "kg",
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "Wt",
+          "sourceColumnNumber": 8,
+          "sourceCell": "56"
+        }
+      },
+      "provenance": {
+        "source": "docs/Pipedata/Database/Vlfl/PSV.csv",
+        "sourceRowNumber": 29,
+        "datasetVersion": "pipedata-db/2026.12.db-b2b-psv",
+        "dataStatus": "PARTIAL",
+        "notes": [
+          "NPS pair is inlet x outlet, not large x small. Class facet is inlet class; outlet class is separately retained. A outlet, B inlet, C and clear retain source labels. Connection, facing, bore and standard are not inferred."
+        ]
+      },
+      "diagnostics": [
+        {
+          "code": "SOURCE_RECONCILIATION",
+          "severity": "WARNING",
+          "message": "NPS pair is inlet x outlet, not large x small. Class facet is inlet class; outlet class is separately retained. A outlet, B inlet, C and clear retain source labels. Connection, facing, bore and standard are not inferred."
+        }
+      ]
+    },
+    {
+      "id": "VALVE|PRESSURE_SAFETY|INLET2|CL900|OUTLET3|CL150",
+      "componentType": "VALVE",
+      "valveType": "PRESSURE_SAFETY",
+      "nps": "2x3",
+      "inletNps": "2",
+      "outletNps": "3",
+      "inletClassRating": "900",
+      "outletClassRating": "150",
+      "classRating": "900",
+      "source": "docs/Pipedata/Database/Vlfl/PSV.csv",
+      "sourceRowNumber": 30,
+      "datasetVersion": "pipedata-db/2026.12.db-b2b-psv",
+      "dataStatus": "PARTIAL",
+      "dimensions": {
+        "outletDimensionAMm": {
+          "value": 162,
+          "unit": "mm",
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "A outlet",
+          "sourceColumnNumber": 5,
+          "sourceCell": "162"
+        },
+        "inletDimensionBMm": {
+          "value": 154,
+          "unit": "mm",
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "B inlet",
+          "sourceColumnNumber": 6,
+          "sourceCell": "154"
+        },
+        "sourceDimensionCMm": {
+          "value": 350,
+          "unit": "mm",
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "C",
+          "sourceColumnNumber": 7,
+          "sourceCell": "350"
+        },
+        "sourceClearanceMm": {
+          "value": 300,
+          "unit": "mm",
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "clear",
+          "sourceColumnNumber": 9,
+          "sourceCell": "300"
+        }
+      },
+      "weights": {
+        "weightKg": {
+          "value": 56,
+          "unit": "kg",
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "Wt",
+          "sourceColumnNumber": 8,
+          "sourceCell": "56"
+        }
+      },
+      "provenance": {
+        "source": "docs/Pipedata/Database/Vlfl/PSV.csv",
+        "sourceRowNumber": 30,
+        "datasetVersion": "pipedata-db/2026.12.db-b2b-psv",
+        "dataStatus": "PARTIAL",
+        "notes": [
+          "NPS pair is inlet x outlet, not large x small. Class facet is inlet class; outlet class is separately retained. A outlet, B inlet, C and clear retain source labels. Connection, facing, bore and standard are not inferred."
+        ]
+      },
+      "diagnostics": [
+        {
+          "code": "SOURCE_RECONCILIATION",
+          "severity": "WARNING",
+          "message": "NPS pair is inlet x outlet, not large x small. Class facet is inlet class; outlet class is separately retained. A outlet, B inlet, C and clear retain source labels. Connection, facing, bore and standard are not inferred."
+        }
+      ]
+    },
+    {
+      "id": "VALVE|PRESSURE_SAFETY|INLET2|CL1500|OUTLET3|CL300",
+      "componentType": "VALVE",
+      "valveType": "PRESSURE_SAFETY",
+      "nps": "2x3",
+      "inletNps": "2",
+      "outletNps": "3",
+      "inletClassRating": "1500",
+      "outletClassRating": "300",
+      "classRating": "1500",
+      "source": "docs/Pipedata/Database/Vlfl/PSV.csv",
+      "sourceRowNumber": 31,
+      "datasetVersion": "pipedata-db/2026.12.db-b2b-psv",
+      "dataStatus": "PARTIAL",
+      "dimensions": {
+        "outletDimensionAMm": {
+          "value": 162,
+          "unit": "mm",
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "A outlet",
+          "sourceColumnNumber": 5,
+          "sourceCell": "162"
+        },
+        "inletDimensionBMm": {
+          "value": 154,
+          "unit": "mm",
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "B inlet",
+          "sourceColumnNumber": 6,
+          "sourceCell": "154"
+        },
+        "sourceDimensionCMm": {
+          "value": 350,
+          "unit": "mm",
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "C",
+          "sourceColumnNumber": 7,
+          "sourceCell": "350"
+        },
+        "sourceClearanceMm": {
+          "value": 300,
+          "unit": "mm",
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "clear",
+          "sourceColumnNumber": 9,
+          "sourceCell": "300"
+        }
+      },
+      "weights": {
+        "weightKg": {
+          "value": 56,
+          "unit": "kg",
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "Wt",
+          "sourceColumnNumber": 8,
+          "sourceCell": "56"
+        }
+      },
+      "provenance": {
+        "source": "docs/Pipedata/Database/Vlfl/PSV.csv",
+        "sourceRowNumber": 31,
+        "datasetVersion": "pipedata-db/2026.12.db-b2b-psv",
+        "dataStatus": "PARTIAL",
+        "notes": [
+          "NPS pair is inlet x outlet, not large x small. Class facet is inlet class; outlet class is separately retained. A outlet, B inlet, C and clear retain source labels. Connection, facing, bore and standard are not inferred."
+        ]
+      },
+      "diagnostics": [
+        {
+          "code": "SOURCE_RECONCILIATION",
+          "severity": "WARNING",
+          "message": "NPS pair is inlet x outlet, not large x small. Class facet is inlet class; outlet class is separately retained. A outlet, B inlet, C and clear retain source labels. Connection, facing, bore and standard are not inferred."
+        }
+      ]
+    },
+    {
+      "id": "VALVE|PRESSURE_SAFETY|INLET3|CL150|OUTLET4|CL150",
+      "componentType": "VALVE",
+      "valveType": "PRESSURE_SAFETY",
+      "nps": "3x4",
+      "inletNps": "3",
+      "outletNps": "4",
+      "inletClassRating": "150",
+      "outletClassRating": "150",
+      "classRating": "150",
+      "source": "docs/Pipedata/Database/Vlfl/PSV.csv",
+      "sourceRowNumber": 33,
+      "datasetVersion": "pipedata-db/2026.12.db-b2b-psv",
+      "dataStatus": "PARTIAL",
+      "dimensions": {
+        "outletDimensionAMm": {
+          "value": 162,
+          "unit": "mm",
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "A outlet",
+          "sourceColumnNumber": 5,
+          "sourceCell": "162"
+        },
+        "inletDimensionBMm": {
+          "value": 156,
+          "unit": "mm",
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "B inlet",
+          "sourceColumnNumber": 6,
+          "sourceCell": "156"
+        },
+        "sourceDimensionCMm": {
+          "value": 540,
+          "unit": "mm",
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "C",
+          "sourceColumnNumber": 7,
+          "sourceCell": "540"
+        },
+        "sourceClearanceMm": {
+          "value": 300,
+          "unit": "mm",
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "clear",
+          "sourceColumnNumber": 9,
+          "sourceCell": "300"
+        }
+      },
+      "weights": {
+        "weightKg": {
+          "value": 72,
+          "unit": "kg",
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "Wt",
+          "sourceColumnNumber": 8,
+          "sourceCell": "72"
+        }
+      },
+      "provenance": {
+        "source": "docs/Pipedata/Database/Vlfl/PSV.csv",
+        "sourceRowNumber": 33,
+        "datasetVersion": "pipedata-db/2026.12.db-b2b-psv",
+        "dataStatus": "PARTIAL",
+        "notes": [
+          "NPS pair is inlet x outlet, not large x small. Class facet is inlet class; outlet class is separately retained. A outlet, B inlet, C and clear retain source labels. Connection, facing, bore and standard are not inferred."
+        ]
+      },
+      "diagnostics": [
+        {
+          "code": "SOURCE_RECONCILIATION",
+          "severity": "WARNING",
+          "message": "NPS pair is inlet x outlet, not large x small. Class facet is inlet class; outlet class is separately retained. A outlet, B inlet, C and clear retain source labels. Connection, facing, bore and standard are not inferred."
+        }
+      ]
+    },
+    {
+      "id": "VALVE|PRESSURE_SAFETY|INLET3|CL300|OUTLET4|CL150",
+      "componentType": "VALVE",
+      "valveType": "PRESSURE_SAFETY",
+      "nps": "3x4",
+      "inletNps": "3",
+      "outletNps": "4",
+      "inletClassRating": "300",
+      "outletClassRating": "150",
+      "classRating": "300",
+      "source": "docs/Pipedata/Database/Vlfl/PSV.csv",
+      "sourceRowNumber": 34,
+      "datasetVersion": "pipedata-db/2026.12.db-b2b-psv",
+      "dataStatus": "PARTIAL",
+      "dimensions": {
+        "outletDimensionAMm": {
+          "value": 162,
+          "unit": "mm",
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "A outlet",
+          "sourceColumnNumber": 5,
+          "sourceCell": "162"
+        },
+        "inletDimensionBMm": {
+          "value": 156,
+          "unit": "mm",
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "B inlet",
+          "sourceColumnNumber": 6,
+          "sourceCell": "156"
+        },
+        "sourceDimensionCMm": {
+          "value": 540,
+          "unit": "mm",
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "C",
+          "sourceColumnNumber": 7,
+          "sourceCell": "540"
+        },
+        "sourceClearanceMm": {
+          "value": 300,
+          "unit": "mm",
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "clear",
+          "sourceColumnNumber": 9,
+          "sourceCell": "300"
+        }
+      },
+      "weights": {
+        "weightKg": {
+          "value": 72,
+          "unit": "kg",
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "Wt",
+          "sourceColumnNumber": 8,
+          "sourceCell": "72"
+        }
+      },
+      "provenance": {
+        "source": "docs/Pipedata/Database/Vlfl/PSV.csv",
+        "sourceRowNumber": 34,
+        "datasetVersion": "pipedata-db/2026.12.db-b2b-psv",
+        "dataStatus": "PARTIAL",
+        "notes": [
+          "NPS pair is inlet x outlet, not large x small. Class facet is inlet class; outlet class is separately retained. A outlet, B inlet, C and clear retain source labels. Connection, facing, bore and standard are not inferred."
+        ]
+      },
+      "diagnostics": [
+        {
+          "code": "SOURCE_RECONCILIATION",
+          "severity": "WARNING",
+          "message": "NPS pair is inlet x outlet, not large x small. Class facet is inlet class; outlet class is separately retained. A outlet, B inlet, C and clear retain source labels. Connection, facing, bore and standard are not inferred."
+        }
+      ]
+    },
+    {
+      "id": "VALVE|PRESSURE_SAFETY|INLET3|CL600|OUTLET4|CL150",
+      "componentType": "VALVE",
+      "valveType": "PRESSURE_SAFETY",
+      "nps": "3x4",
+      "inletNps": "3",
+      "outletNps": "4",
+      "inletClassRating": "600",
+      "outletClassRating": "150",
+      "classRating": "600",
+      "source": "docs/Pipedata/Database/Vlfl/PSV.csv",
+      "sourceRowNumber": 35,
+      "datasetVersion": "pipedata-db/2026.12.db-b2b-psv",
+      "dataStatus": "PARTIAL",
+      "dimensions": {
+        "outletDimensionAMm": {
+          "value": 181,
+          "unit": "mm",
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "A outlet",
+          "sourceColumnNumber": 5,
+          "sourceCell": "181"
+        },
+        "inletDimensionBMm": {
+          "value": 184,
+          "unit": "mm",
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "B inlet",
+          "sourceColumnNumber": 6,
+          "sourceCell": "184"
+        },
+        "sourceDimensionCMm": {
+          "value": 540,
+          "unit": "mm",
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "C",
+          "sourceColumnNumber": 7,
+          "sourceCell": "540"
+        },
+        "sourceClearanceMm": {
+          "value": 300,
+          "unit": "mm",
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "clear",
+          "sourceColumnNumber": 9,
+          "sourceCell": "300"
+        }
+      },
+      "weights": {
+        "weightKg": {
+          "value": 72,
+          "unit": "kg",
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "Wt",
+          "sourceColumnNumber": 8,
+          "sourceCell": "72"
+        }
+      },
+      "provenance": {
+        "source": "docs/Pipedata/Database/Vlfl/PSV.csv",
+        "sourceRowNumber": 35,
+        "datasetVersion": "pipedata-db/2026.12.db-b2b-psv",
+        "dataStatus": "PARTIAL",
+        "notes": [
+          "NPS pair is inlet x outlet, not large x small. Class facet is inlet class; outlet class is separately retained. A outlet, B inlet, C and clear retain source labels. Connection, facing, bore and standard are not inferred."
+        ]
+      },
+      "diagnostics": [
+        {
+          "code": "SOURCE_RECONCILIATION",
+          "severity": "WARNING",
+          "message": "NPS pair is inlet x outlet, not large x small. Class facet is inlet class; outlet class is separately retained. A outlet, B inlet, C and clear retain source labels. Connection, facing, bore and standard are not inferred."
+        }
+      ]
+    },
+    {
+      "id": "VALVE|PRESSURE_SAFETY|INLET3|CL900|OUTLET4|CL150",
+      "componentType": "VALVE",
+      "valveType": "PRESSURE_SAFETY",
+      "nps": "3x4",
+      "inletNps": "3",
+      "outletNps": "4",
+      "inletClassRating": "900",
+      "outletClassRating": "150",
+      "classRating": "900",
+      "source": "docs/Pipedata/Database/Vlfl/PSV.csv",
+      "sourceRowNumber": 36,
+      "datasetVersion": "pipedata-db/2026.12.db-b2b-psv",
+      "dataStatus": "PARTIAL",
+      "dimensions": {
+        "outletDimensionAMm": {
+          "value": 216,
+          "unit": "mm",
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "A outlet",
+          "sourceColumnNumber": 5,
+          "sourceCell": "216"
+        },
+        "inletDimensionBMm": {
+          "value": 197,
+          "unit": "mm",
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "B inlet",
+          "sourceColumnNumber": 6,
+          "sourceCell": "197"
+        },
+        "sourceDimensionCMm": {
+          "value": 540,
+          "unit": "mm",
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "C",
+          "sourceColumnNumber": 7,
+          "sourceCell": "540"
+        },
+        "sourceClearanceMm": {
+          "value": 300,
+          "unit": "mm",
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "clear",
+          "sourceColumnNumber": 9,
+          "sourceCell": "300"
+        }
+      },
+      "weights": {
+        "weightKg": {
+          "value": 72,
+          "unit": "kg",
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "Wt",
+          "sourceColumnNumber": 8,
+          "sourceCell": "72"
+        }
+      },
+      "provenance": {
+        "source": "docs/Pipedata/Database/Vlfl/PSV.csv",
+        "sourceRowNumber": 36,
+        "datasetVersion": "pipedata-db/2026.12.db-b2b-psv",
+        "dataStatus": "PARTIAL",
+        "notes": [
+          "NPS pair is inlet x outlet, not large x small. Class facet is inlet class; outlet class is separately retained. A outlet, B inlet, C and clear retain source labels. Connection, facing, bore and standard are not inferred."
+        ]
+      },
+      "diagnostics": [
+        {
+          "code": "SOURCE_RECONCILIATION",
+          "severity": "WARNING",
+          "message": "NPS pair is inlet x outlet, not large x small. Class facet is inlet class; outlet class is separately retained. A outlet, B inlet, C and clear retain source labels. Connection, facing, bore and standard are not inferred."
+        }
+      ]
+    },
+    {
+      "id": "VALVE|PRESSURE_SAFETY|INLET3|CL1500|OUTLET4|CL300",
+      "componentType": "VALVE",
+      "valveType": "PRESSURE_SAFETY",
+      "nps": "3x4",
+      "inletNps": "3",
+      "outletNps": "4",
+      "inletClassRating": "1500",
+      "outletClassRating": "300",
+      "classRating": "1500",
+      "source": "docs/Pipedata/Database/Vlfl/PSV.csv",
+      "sourceRowNumber": 37,
+      "datasetVersion": "pipedata-db/2026.12.db-b2b-psv",
+      "dataStatus": "PARTIAL",
+      "dimensions": {
+        "outletDimensionAMm": {
+          "value": 216,
+          "unit": "mm",
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "A outlet",
+          "sourceColumnNumber": 5,
+          "sourceCell": "216"
+        },
+        "inletDimensionBMm": {
+          "value": 197,
+          "unit": "mm",
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "B inlet",
+          "sourceColumnNumber": 6,
+          "sourceCell": "197"
+        },
+        "sourceDimensionCMm": {
+          "value": 540,
+          "unit": "mm",
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "C",
+          "sourceColumnNumber": 7,
+          "sourceCell": "540"
+        },
+        "sourceClearanceMm": {
+          "value": 300,
+          "unit": "mm",
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "clear",
+          "sourceColumnNumber": 9,
+          "sourceCell": "300"
+        }
+      },
+      "weights": {
+        "weightKg": {
+          "value": 72,
+          "unit": "kg",
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "Wt",
+          "sourceColumnNumber": 8,
+          "sourceCell": "72"
+        }
+      },
+      "provenance": {
+        "source": "docs/Pipedata/Database/Vlfl/PSV.csv",
+        "sourceRowNumber": 37,
+        "datasetVersion": "pipedata-db/2026.12.db-b2b-psv",
+        "dataStatus": "PARTIAL",
+        "notes": [
+          "NPS pair is inlet x outlet, not large x small. Class facet is inlet class; outlet class is separately retained. A outlet, B inlet, C and clear retain source labels. Connection, facing, bore and standard are not inferred."
+        ]
+      },
+      "diagnostics": [
+        {
+          "code": "SOURCE_RECONCILIATION",
+          "severity": "WARNING",
+          "message": "NPS pair is inlet x outlet, not large x small. Class facet is inlet class; outlet class is separately retained. A outlet, B inlet, C and clear retain source labels. Connection, facing, bore and standard are not inferred."
+        }
+      ]
+    },
+    {
+      "id": "VALVE|PRESSURE_SAFETY|INLET3|CL900|OUTLET6|CL150",
+      "componentType": "VALVE",
+      "valveType": "PRESSURE_SAFETY",
+      "nps": "3x6",
+      "inletNps": "3",
+      "outletNps": "6",
+      "inletClassRating": "900",
+      "outletClassRating": "150",
+      "classRating": "900",
+      "source": "docs/Pipedata/Database/Vlfl/PSV.csv",
+      "sourceRowNumber": 42,
+      "datasetVersion": "pipedata-db/2026.12.db-b2b-psv",
+      "dataStatus": "PARTIAL",
+      "dimensions": {
+        "outletDimensionAMm": {
+          "value": 216,
+          "unit": "mm",
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "A outlet",
+          "sourceColumnNumber": 5,
+          "sourceCell": "216"
+        },
+        "inletDimensionBMm": {
+          "value": 197,
+          "unit": "mm",
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "B inlet",
+          "sourceColumnNumber": 6,
+          "sourceCell": "197"
+        },
+        "sourceDimensionCMm": {
+          "value": 540,
+          "unit": "mm",
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "C",
+          "sourceColumnNumber": 7,
+          "sourceCell": "540"
+        },
+        "sourceClearanceMm": {
+          "value": 300,
+          "unit": "mm",
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "clear",
+          "sourceColumnNumber": 9,
+          "sourceCell": "300"
+        }
+      },
+      "weights": {
+        "weightKg": {
+          "value": 80,
+          "unit": "kg",
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "Wt",
+          "sourceColumnNumber": 8,
+          "sourceCell": "80"
+        }
+      },
+      "provenance": {
+        "source": "docs/Pipedata/Database/Vlfl/PSV.csv",
+        "sourceRowNumber": 42,
+        "datasetVersion": "pipedata-db/2026.12.db-b2b-psv",
+        "dataStatus": "PARTIAL",
+        "notes": [
+          "NPS pair is inlet x outlet, not large x small. Class facet is inlet class; outlet class is separately retained. A outlet, B inlet, C and clear retain source labels. Connection, facing, bore and standard are not inferred."
+        ]
+      },
+      "diagnostics": [
+        {
+          "code": "SOURCE_RECONCILIATION",
+          "severity": "WARNING",
+          "message": "NPS pair is inlet x outlet, not large x small. Class facet is inlet class; outlet class is separately retained. A outlet, B inlet, C and clear retain source labels. Connection, facing, bore and standard are not inferred."
+        }
+      ]
+    },
+    {
+      "id": "VALVE|PRESSURE_SAFETY|INLET3|CL1500|OUTLET6|CL300",
+      "componentType": "VALVE",
+      "valveType": "PRESSURE_SAFETY",
+      "nps": "3x6",
+      "inletNps": "3",
+      "outletNps": "6",
+      "inletClassRating": "1500",
+      "outletClassRating": "300",
+      "classRating": "1500",
+      "source": "docs/Pipedata/Database/Vlfl/PSV.csv",
+      "sourceRowNumber": 43,
+      "datasetVersion": "pipedata-db/2026.12.db-b2b-psv",
+      "dataStatus": "PARTIAL",
+      "dimensions": {
+        "outletDimensionAMm": {
+          "value": 216,
+          "unit": "mm",
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "A outlet",
+          "sourceColumnNumber": 5,
+          "sourceCell": "216"
+        },
+        "inletDimensionBMm": {
+          "value": 197,
+          "unit": "mm",
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "B inlet",
+          "sourceColumnNumber": 6,
+          "sourceCell": "197"
+        },
+        "sourceDimensionCMm": {
+          "value": 540,
+          "unit": "mm",
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "C",
+          "sourceColumnNumber": 7,
+          "sourceCell": "540"
+        },
+        "sourceClearanceMm": {
+          "value": 300,
+          "unit": "mm",
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "clear",
+          "sourceColumnNumber": 9,
+          "sourceCell": "300"
+        }
+      },
+      "weights": {
+        "weightKg": {
+          "value": 80,
+          "unit": "kg",
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "Wt",
+          "sourceColumnNumber": 8,
+          "sourceCell": "80"
+        }
+      },
+      "provenance": {
+        "source": "docs/Pipedata/Database/Vlfl/PSV.csv",
+        "sourceRowNumber": 43,
+        "datasetVersion": "pipedata-db/2026.12.db-b2b-psv",
+        "dataStatus": "PARTIAL",
+        "notes": [
+          "NPS pair is inlet x outlet, not large x small. Class facet is inlet class; outlet class is separately retained. A outlet, B inlet, C and clear retain source labels. Connection, facing, bore and standard are not inferred."
+        ]
+      },
+      "diagnostics": [
+        {
+          "code": "SOURCE_RECONCILIATION",
+          "severity": "WARNING",
+          "message": "NPS pair is inlet x outlet, not large x small. Class facet is inlet class; outlet class is separately retained. A outlet, B inlet, C and clear retain source labels. Connection, facing, bore and standard are not inferred."
+        }
+      ]
+    },
+    {
+      "id": "VALVE|PRESSURE_SAFETY|INLET4|CL150|OUTLET6|CL150",
+      "componentType": "VALVE",
+      "valveType": "PRESSURE_SAFETY",
+      "nps": "4x6",
+      "inletNps": "4",
+      "outletNps": "6",
+      "inletClassRating": "150",
+      "outletClassRating": "150",
+      "classRating": "150",
+      "source": "docs/Pipedata/Database/Vlfl/PSV.csv",
+      "sourceRowNumber": 45,
+      "datasetVersion": "pipedata-db/2026.12.db-b2b-psv",
+      "dataStatus": "PARTIAL",
+      "dimensions": {
+        "outletDimensionAMm": {
+          "value": 229,
+          "unit": "mm",
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "A outlet",
+          "sourceColumnNumber": 5,
+          "sourceCell": "229"
+        },
+        "inletDimensionBMm": {
+          "value": 181,
+          "unit": "mm",
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "B inlet",
+          "sourceColumnNumber": 6,
+          "sourceCell": "181"
+        },
+        "sourceDimensionCMm": {
+          "value": 510,
+          "unit": "mm",
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "C",
+          "sourceColumnNumber": 7,
+          "sourceCell": "510"
+        },
+        "sourceClearanceMm": {
+          "value": 650,
+          "unit": "mm",
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "clear",
+          "sourceColumnNumber": 9,
+          "sourceCell": "650"
+        }
+      },
+      "weights": {
+        "weightKg": {
+          "value": 140,
+          "unit": "kg",
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "Wt",
+          "sourceColumnNumber": 8,
+          "sourceCell": "140"
+        }
+      },
+      "provenance": {
+        "source": "docs/Pipedata/Database/Vlfl/PSV.csv",
+        "sourceRowNumber": 45,
+        "datasetVersion": "pipedata-db/2026.12.db-b2b-psv",
+        "dataStatus": "PARTIAL",
+        "notes": [
+          "NPS pair is inlet x outlet, not large x small. Class facet is inlet class; outlet class is separately retained. A outlet, B inlet, C and clear retain source labels. Connection, facing, bore and standard are not inferred."
+        ]
+      },
+      "diagnostics": [
+        {
+          "code": "SOURCE_RECONCILIATION",
+          "severity": "WARNING",
+          "message": "NPS pair is inlet x outlet, not large x small. Class facet is inlet class; outlet class is separately retained. A outlet, B inlet, C and clear retain source labels. Connection, facing, bore and standard are not inferred."
+        }
+      ]
+    },
+    {
+      "id": "VALVE|PRESSURE_SAFETY|INLET4|CL300|OUTLET6|CL150",
+      "componentType": "VALVE",
+      "valveType": "PRESSURE_SAFETY",
+      "nps": "4x6",
+      "inletNps": "4",
+      "outletNps": "6",
+      "inletClassRating": "300",
+      "outletClassRating": "150",
+      "classRating": "300",
+      "source": "docs/Pipedata/Database/Vlfl/PSV.csv",
+      "sourceRowNumber": 46,
+      "datasetVersion": "pipedata-db/2026.12.db-b2b-psv",
+      "dataStatus": "PARTIAL",
+      "dimensions": {
+        "outletDimensionAMm": {
+          "value": 229,
+          "unit": "mm",
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "A outlet",
+          "sourceColumnNumber": 5,
+          "sourceCell": "229"
+        },
+        "inletDimensionBMm": {
+          "value": 181,
+          "unit": "mm",
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "B inlet",
+          "sourceColumnNumber": 6,
+          "sourceCell": "181"
+        },
+        "sourceDimensionCMm": {
+          "value": 510,
+          "unit": "mm",
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "C",
+          "sourceColumnNumber": 7,
+          "sourceCell": "510"
+        },
+        "sourceClearanceMm": {
+          "value": 650,
+          "unit": "mm",
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "clear",
+          "sourceColumnNumber": 9,
+          "sourceCell": "650"
+        }
+      },
+      "weights": {
+        "weightKg": {
+          "value": 140,
+          "unit": "kg",
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "Wt",
+          "sourceColumnNumber": 8,
+          "sourceCell": "140"
+        }
+      },
+      "provenance": {
+        "source": "docs/Pipedata/Database/Vlfl/PSV.csv",
+        "sourceRowNumber": 46,
+        "datasetVersion": "pipedata-db/2026.12.db-b2b-psv",
+        "dataStatus": "PARTIAL",
+        "notes": [
+          "NPS pair is inlet x outlet, not large x small. Class facet is inlet class; outlet class is separately retained. A outlet, B inlet, C and clear retain source labels. Connection, facing, bore and standard are not inferred."
+        ]
+      },
+      "diagnostics": [
+        {
+          "code": "SOURCE_RECONCILIATION",
+          "severity": "WARNING",
+          "message": "NPS pair is inlet x outlet, not large x small. Class facet is inlet class; outlet class is separately retained. A outlet, B inlet, C and clear retain source labels. Connection, facing, bore and standard are not inferred."
+        }
+      ]
+    },
+    {
+      "id": "VALVE|PRESSURE_SAFETY|INLET4|CL600|OUTLET6|CL150",
+      "componentType": "VALVE",
+      "valveType": "PRESSURE_SAFETY",
+      "nps": "4x6",
+      "inletNps": "4",
+      "outletNps": "6",
+      "inletClassRating": "600",
+      "outletClassRating": "150",
+      "classRating": "600",
+      "source": "docs/Pipedata/Database/Vlfl/PSV.csv",
+      "sourceRowNumber": 47,
+      "datasetVersion": "pipedata-db/2026.12.db-b2b-psv",
+      "dataStatus": "PARTIAL",
+      "dimensions": {
+        "outletDimensionAMm": {
+          "value": 254,
+          "unit": "mm",
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "A outlet",
+          "sourceColumnNumber": 5,
+          "sourceCell": "254"
+        },
+        "inletDimensionBMm": {
+          "value": 225,
+          "unit": "mm",
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "B inlet",
+          "sourceColumnNumber": 6,
+          "sourceCell": "225"
+        },
+        "sourceDimensionCMm": {
+          "value": 510,
+          "unit": "mm",
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "C",
+          "sourceColumnNumber": 7,
+          "sourceCell": "510"
+        },
+        "sourceClearanceMm": {
+          "value": 650,
+          "unit": "mm",
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "clear",
+          "sourceColumnNumber": 9,
+          "sourceCell": "650"
+        }
+      },
+      "weights": {
+        "weightKg": {
+          "value": 140,
+          "unit": "kg",
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "Wt",
+          "sourceColumnNumber": 8,
+          "sourceCell": "140"
+        }
+      },
+      "provenance": {
+        "source": "docs/Pipedata/Database/Vlfl/PSV.csv",
+        "sourceRowNumber": 47,
+        "datasetVersion": "pipedata-db/2026.12.db-b2b-psv",
+        "dataStatus": "PARTIAL",
+        "notes": [
+          "NPS pair is inlet x outlet, not large x small. Class facet is inlet class; outlet class is separately retained. A outlet, B inlet, C and clear retain source labels. Connection, facing, bore and standard are not inferred."
+        ]
+      },
+      "diagnostics": [
+        {
+          "code": "SOURCE_RECONCILIATION",
+          "severity": "WARNING",
+          "message": "NPS pair is inlet x outlet, not large x small. Class facet is inlet class; outlet class is separately retained. A outlet, B inlet, C and clear retain source labels. Connection, facing, bore and standard are not inferred."
+        }
+      ]
+    },
+    {
+      "id": "VALVE|PRESSURE_SAFETY|INLET4|CL900|OUTLET6|CL150",
+      "componentType": "VALVE",
+      "valveType": "PRESSURE_SAFETY",
+      "nps": "4x6",
+      "inletNps": "4",
+      "outletNps": "6",
+      "inletClassRating": "900",
+      "outletClassRating": "150",
+      "classRating": "900",
+      "source": "docs/Pipedata/Database/Vlfl/PSV.csv",
+      "sourceRowNumber": 48,
+      "datasetVersion": "pipedata-db/2026.12.db-b2b-psv",
+      "dataStatus": "PARTIAL",
+      "dimensions": {
+        "outletDimensionAMm": {
+          "value": 254,
+          "unit": "mm",
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "A outlet",
+          "sourceColumnNumber": 5,
+          "sourceCell": "254"
+        },
+        "inletDimensionBMm": {
+          "value": 225,
+          "unit": "mm",
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "B inlet",
+          "sourceColumnNumber": 6,
+          "sourceCell": "225"
+        },
+        "sourceDimensionCMm": {
+          "value": 510,
+          "unit": "mm",
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "C",
+          "sourceColumnNumber": 7,
+          "sourceCell": "510"
+        },
+        "sourceClearanceMm": {
+          "value": 650,
+          "unit": "mm",
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "clear",
+          "sourceColumnNumber": 9,
+          "sourceCell": "650"
+        }
+      },
+      "weights": {
+        "weightKg": {
+          "value": 140,
+          "unit": "kg",
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "Wt",
+          "sourceColumnNumber": 8,
+          "sourceCell": "140"
+        }
+      },
+      "provenance": {
+        "source": "docs/Pipedata/Database/Vlfl/PSV.csv",
+        "sourceRowNumber": 48,
+        "datasetVersion": "pipedata-db/2026.12.db-b2b-psv",
+        "dataStatus": "PARTIAL",
+        "notes": [
+          "NPS pair is inlet x outlet, not large x small. Class facet is inlet class; outlet class is separately retained. A outlet, B inlet, C and clear retain source labels. Connection, facing, bore and standard are not inferred."
+        ]
+      },
+      "diagnostics": [
+        {
+          "code": "SOURCE_RECONCILIATION",
+          "severity": "WARNING",
+          "message": "NPS pair is inlet x outlet, not large x small. Class facet is inlet class; outlet class is separately retained. A outlet, B inlet, C and clear retain source labels. Connection, facing, bore and standard are not inferred."
+        }
+      ]
+    },
+    {
+      "id": "VALVE|PRESSURE_SAFETY|INLET6|CL150|OUTLET8|CL150",
+      "componentType": "VALVE",
+      "valveType": "PRESSURE_SAFETY",
+      "nps": "6x8",
+      "inletNps": "6",
+      "outletNps": "8",
+      "inletClassRating": "150",
+      "outletClassRating": "150",
+      "classRating": "150",
+      "source": "docs/Pipedata/Database/Vlfl/PSV.csv",
+      "sourceRowNumber": 57,
+      "datasetVersion": "pipedata-db/2026.12.db-b2b-psv",
+      "dataStatus": "PARTIAL",
+      "dimensions": {
+        "outletDimensionAMm": {
+          "value": 241,
+          "unit": "mm",
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "A outlet",
+          "sourceColumnNumber": 5,
+          "sourceCell": "241"
+        },
+        "inletDimensionBMm": {
+          "value": 240,
+          "unit": "mm",
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "B inlet",
+          "sourceColumnNumber": 6,
+          "sourceCell": "240"
+        },
+        "sourceDimensionCMm": {
+          "value": 510,
+          "unit": "mm",
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "C",
+          "sourceColumnNumber": 7,
+          "sourceCell": "510"
+        },
+        "sourceClearanceMm": {
+          "value": 650,
+          "unit": "mm",
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "clear",
+          "sourceColumnNumber": 9,
+          "sourceCell": "650"
+        }
+      },
+      "weights": {
+        "weightKg": {
+          "value": 230,
+          "unit": "kg",
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "Wt",
+          "sourceColumnNumber": 8,
+          "sourceCell": "230"
+        }
+      },
+      "provenance": {
+        "source": "docs/Pipedata/Database/Vlfl/PSV.csv",
+        "sourceRowNumber": 57,
+        "datasetVersion": "pipedata-db/2026.12.db-b2b-psv",
+        "dataStatus": "PARTIAL",
+        "notes": [
+          "NPS pair is inlet x outlet, not large x small. Class facet is inlet class; outlet class is separately retained. A outlet, B inlet, C and clear retain source labels. Connection, facing, bore and standard are not inferred."
+        ]
+      },
+      "diagnostics": [
+        {
+          "code": "SOURCE_RECONCILIATION",
+          "severity": "WARNING",
+          "message": "NPS pair is inlet x outlet, not large x small. Class facet is inlet class; outlet class is separately retained. A outlet, B inlet, C and clear retain source labels. Connection, facing, bore and standard are not inferred."
+        }
+      ]
+    },
+    {
+      "id": "VALVE|PRESSURE_SAFETY|INLET6|CL300|OUTLET8|CL150",
+      "componentType": "VALVE",
+      "valveType": "PRESSURE_SAFETY",
+      "nps": "6x8",
+      "inletNps": "6",
+      "outletNps": "8",
+      "inletClassRating": "300",
+      "outletClassRating": "150",
+      "classRating": "300",
+      "source": "docs/Pipedata/Database/Vlfl/PSV.csv",
+      "sourceRowNumber": 58,
+      "datasetVersion": "pipedata-db/2026.12.db-b2b-psv",
+      "dataStatus": "PARTIAL",
+      "dimensions": {
+        "outletDimensionAMm": {
+          "value": 241,
+          "unit": "mm",
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "A outlet",
+          "sourceColumnNumber": 5,
+          "sourceCell": "241"
+        },
+        "inletDimensionBMm": {
+          "value": 240,
+          "unit": "mm",
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "B inlet",
+          "sourceColumnNumber": 6,
+          "sourceCell": "240"
+        },
+        "sourceDimensionCMm": {
+          "value": 510,
+          "unit": "mm",
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "C",
+          "sourceColumnNumber": 7,
+          "sourceCell": "510"
+        },
+        "sourceClearanceMm": {
+          "value": 650,
+          "unit": "mm",
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "clear",
+          "sourceColumnNumber": 9,
+          "sourceCell": "650"
+        }
+      },
+      "weights": {
+        "weightKg": {
+          "value": 230,
+          "unit": "kg",
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "Wt",
+          "sourceColumnNumber": 8,
+          "sourceCell": "230"
+        }
+      },
+      "provenance": {
+        "source": "docs/Pipedata/Database/Vlfl/PSV.csv",
+        "sourceRowNumber": 58,
+        "datasetVersion": "pipedata-db/2026.12.db-b2b-psv",
+        "dataStatus": "PARTIAL",
+        "notes": [
+          "NPS pair is inlet x outlet, not large x small. Class facet is inlet class; outlet class is separately retained. A outlet, B inlet, C and clear retain source labels. Connection, facing, bore and standard are not inferred."
+        ]
+      },
+      "diagnostics": [
+        {
+          "code": "SOURCE_RECONCILIATION",
+          "severity": "WARNING",
+          "message": "NPS pair is inlet x outlet, not large x small. Class facet is inlet class; outlet class is separately retained. A outlet, B inlet, C and clear retain source labels. Connection, facing, bore and standard are not inferred."
+        }
+      ]
+    },
+    {
+      "id": "VALVE|PRESSURE_SAFETY|INLET6|CL600|OUTLET8|CL150",
+      "componentType": "VALVE",
+      "valveType": "PRESSURE_SAFETY",
+      "nps": "6x8",
+      "inletNps": "6",
+      "outletNps": "8",
+      "inletClassRating": "600",
+      "outletClassRating": "150",
+      "classRating": "600",
+      "source": "docs/Pipedata/Database/Vlfl/PSV.csv",
+      "sourceRowNumber": 59,
+      "datasetVersion": "pipedata-db/2026.12.db-b2b-psv",
+      "dataStatus": "PARTIAL",
+      "dimensions": {
+        "outletDimensionAMm": {
+          "value": 241,
+          "unit": "mm",
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "A outlet",
+          "sourceColumnNumber": 5,
+          "sourceCell": "241"
+        },
+        "inletDimensionBMm": {
+          "value": 240,
+          "unit": "mm",
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "B inlet",
+          "sourceColumnNumber": 6,
+          "sourceCell": "240"
+        },
+        "sourceDimensionCMm": {
+          "value": 510,
+          "unit": "mm",
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "C",
+          "sourceColumnNumber": 7,
+          "sourceCell": "510"
+        },
+        "sourceClearanceMm": {
+          "value": 650,
+          "unit": "mm",
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "clear",
+          "sourceColumnNumber": 9,
+          "sourceCell": "650"
+        }
+      },
+      "weights": {
+        "weightKg": {
+          "value": 230,
+          "unit": "kg",
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "Wt",
+          "sourceColumnNumber": 8,
+          "sourceCell": "230"
+        }
+      },
+      "provenance": {
+        "source": "docs/Pipedata/Database/Vlfl/PSV.csv",
+        "sourceRowNumber": 59,
+        "datasetVersion": "pipedata-db/2026.12.db-b2b-psv",
+        "dataStatus": "PARTIAL",
+        "notes": [
+          "NPS pair is inlet x outlet, not large x small. Class facet is inlet class; outlet class is separately retained. A outlet, B inlet, C and clear retain source labels. Connection, facing, bore and standard are not inferred."
+        ]
+      },
+      "diagnostics": [
+        {
+          "code": "SOURCE_RECONCILIATION",
+          "severity": "WARNING",
+          "message": "NPS pair is inlet x outlet, not large x small. Class facet is inlet class; outlet class is separately retained. A outlet, B inlet, C and clear retain source labels. Connection, facing, bore and standard are not inferred."
+        }
+      ]
+    },
+    {
+      "id": "VALVE|PRESSURE_SAFETY|INLET6|CL300|OUTLET10|CL150",
+      "componentType": "VALVE",
+      "valveType": "PRESSURE_SAFETY",
+      "nps": "6x10",
+      "inletNps": "6",
+      "outletNps": "10",
+      "inletClassRating": "300",
+      "outletClassRating": "150",
+      "classRating": "300",
+      "source": "docs/Pipedata/Database/Vlfl/PSV.csv",
+      "sourceRowNumber": 64,
+      "datasetVersion": "pipedata-db/2026.12.db-b2b-psv",
+      "dataStatus": "PARTIAL",
+      "dimensions": {
+        "outletDimensionAMm": {
+          "value": 267,
+          "unit": "mm",
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "A outlet",
+          "sourceColumnNumber": 5,
+          "sourceCell": "267"
+        },
+        "inletDimensionBMm": {
+          "value": 240,
+          "unit": "mm",
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "B inlet",
+          "sourceColumnNumber": 6,
+          "sourceCell": "240"
+        },
+        "sourceDimensionCMm": {
+          "value": 520,
+          "unit": "mm",
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "C",
+          "sourceColumnNumber": 7,
+          "sourceCell": "520"
+        },
+        "sourceClearanceMm": {
+          "value": 650,
+          "unit": "mm",
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "clear",
+          "sourceColumnNumber": 9,
+          "sourceCell": "650"
+        }
+      },
+      "weights": {
+        "weightKg": {
+          "value": 277,
+          "unit": "kg",
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "Wt",
+          "sourceColumnNumber": 8,
+          "sourceCell": "277"
+        }
+      },
+      "provenance": {
+        "source": "docs/Pipedata/Database/Vlfl/PSV.csv",
+        "sourceRowNumber": 64,
+        "datasetVersion": "pipedata-db/2026.12.db-b2b-psv",
+        "dataStatus": "PARTIAL",
+        "notes": [
+          "NPS pair is inlet x outlet, not large x small. Class facet is inlet class; outlet class is separately retained. A outlet, B inlet, C and clear retain source labels. Connection, facing, bore and standard are not inferred."
+        ]
+      },
+      "diagnostics": [
+        {
+          "code": "SOURCE_RECONCILIATION",
+          "severity": "WARNING",
+          "message": "NPS pair is inlet x outlet, not large x small. Class facet is inlet class; outlet class is separately retained. A outlet, B inlet, C and clear retain source labels. Connection, facing, bore and standard are not inferred."
+        }
+      ]
+    },
+    {
+      "id": "VALVE|PRESSURE_SAFETY|INLET6|CL600|OUTLET10|CL150",
+      "componentType": "VALVE",
+      "valveType": "PRESSURE_SAFETY",
+      "nps": "6x10",
+      "inletNps": "6",
+      "outletNps": "10",
+      "inletClassRating": "600",
+      "outletClassRating": "150",
+      "classRating": "600",
+      "source": "docs/Pipedata/Database/Vlfl/PSV.csv",
+      "sourceRowNumber": 65,
+      "datasetVersion": "pipedata-db/2026.12.db-b2b-psv",
+      "dataStatus": "PARTIAL",
+      "dimensions": {
+        "outletDimensionAMm": {
+          "value": 267,
+          "unit": "mm",
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "A outlet",
+          "sourceColumnNumber": 5,
+          "sourceCell": "267"
+        },
+        "inletDimensionBMm": {
+          "value": 240,
+          "unit": "mm",
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "B inlet",
+          "sourceColumnNumber": 6,
+          "sourceCell": "240"
+        },
+        "sourceDimensionCMm": {
+          "value": 520,
+          "unit": "mm",
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "C",
+          "sourceColumnNumber": 7,
+          "sourceCell": "520"
+        },
+        "sourceClearanceMm": {
+          "value": 650,
+          "unit": "mm",
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "clear",
+          "sourceColumnNumber": 9,
+          "sourceCell": "650"
+        }
+      },
+      "weights": {
+        "weightKg": {
+          "value": 277,
+          "unit": "kg",
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "Wt",
+          "sourceColumnNumber": 8,
+          "sourceCell": "277"
+        }
+      },
+      "provenance": {
+        "source": "docs/Pipedata/Database/Vlfl/PSV.csv",
+        "sourceRowNumber": 65,
+        "datasetVersion": "pipedata-db/2026.12.db-b2b-psv",
+        "dataStatus": "PARTIAL",
+        "notes": [
+          "NPS pair is inlet x outlet, not large x small. Class facet is inlet class; outlet class is separately retained. A outlet, B inlet, C and clear retain source labels. Connection, facing, bore and standard are not inferred."
+        ]
+      },
+      "diagnostics": [
+        {
+          "code": "SOURCE_RECONCILIATION",
+          "severity": "WARNING",
+          "message": "NPS pair is inlet x outlet, not large x small. Class facet is inlet class; outlet class is separately retained. A outlet, B inlet, C and clear retain source labels. Connection, facing, bore and standard are not inferred."
+        }
+      ]
+    },
+    {
+      "id": "VALVE|PRESSURE_SAFETY|INLET8|CL150|OUTLET10|CL150",
+      "componentType": "VALVE",
+      "valveType": "PRESSURE_SAFETY",
+      "nps": "8x10",
+      "inletNps": "8",
+      "outletNps": "10",
+      "inletClassRating": "150",
+      "outletClassRating": "150",
+      "classRating": "150",
+      "source": "docs/Pipedata/Database/Vlfl/PSV.csv",
+      "sourceRowNumber": 69,
+      "datasetVersion": "pipedata-db/2026.12.db-b2b-psv",
+      "dataStatus": "PARTIAL",
+      "dimensions": {
+        "outletDimensionAMm": {
+          "value": 279,
+          "unit": "mm",
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "A outlet",
+          "sourceColumnNumber": 5,
+          "sourceCell": "279"
+        },
+        "inletDimensionBMm": {
+          "value": 276,
+          "unit": "mm",
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "B inlet",
+          "sourceColumnNumber": 6,
+          "sourceCell": "276"
+        },
+        "sourceDimensionCMm": {
+          "value": 530,
+          "unit": "mm",
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "C",
+          "sourceColumnNumber": 7,
+          "sourceCell": "530"
+        },
+        "sourceClearanceMm": {
+          "value": 650,
+          "unit": "mm",
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "clear",
+          "sourceColumnNumber": 9,
+          "sourceCell": "650"
+        }
+      },
+      "weights": {
+        "weightKg": {
+          "value": 277,
+          "unit": "kg",
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "Wt",
+          "sourceColumnNumber": 8,
+          "sourceCell": "277"
+        }
+      },
+      "provenance": {
+        "source": "docs/Pipedata/Database/Vlfl/PSV.csv",
+        "sourceRowNumber": 69,
+        "datasetVersion": "pipedata-db/2026.12.db-b2b-psv",
+        "dataStatus": "PARTIAL",
+        "notes": [
+          "NPS pair is inlet x outlet, not large x small. Class facet is inlet class; outlet class is separately retained. A outlet, B inlet, C and clear retain source labels. Connection, facing, bore and standard are not inferred."
+        ]
+      },
+      "diagnostics": [
+        {
+          "code": "SOURCE_RECONCILIATION",
+          "severity": "WARNING",
+          "message": "NPS pair is inlet x outlet, not large x small. Class facet is inlet class; outlet class is separately retained. A outlet, B inlet, C and clear retain source labels. Connection, facing, bore and standard are not inferred."
+        }
+      ]
+    },
+    {
+      "id": "VALVE|PRESSURE_SAFETY|INLET8|CL300|OUTLET10|CL150",
+      "componentType": "VALVE",
+      "valveType": "PRESSURE_SAFETY",
+      "nps": "8x10",
+      "inletNps": "8",
+      "outletNps": "10",
+      "inletClassRating": "300",
+      "outletClassRating": "150",
+      "classRating": "300",
+      "source": "docs/Pipedata/Database/Vlfl/PSV.csv",
+      "sourceRowNumber": 70,
+      "datasetVersion": "pipedata-db/2026.12.db-b2b-psv",
+      "dataStatus": "PARTIAL",
+      "dimensions": {
+        "outletDimensionAMm": {
+          "value": 279,
+          "unit": "mm",
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "A outlet",
+          "sourceColumnNumber": 5,
+          "sourceCell": "279"
+        },
+        "inletDimensionBMm": {
+          "value": 276,
+          "unit": "mm",
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "B inlet",
+          "sourceColumnNumber": 6,
+          "sourceCell": "276"
+        },
+        "sourceDimensionCMm": {
+          "value": 530,
+          "unit": "mm",
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "C",
+          "sourceColumnNumber": 7,
+          "sourceCell": "530"
+        },
+        "sourceClearanceMm": {
+          "value": 650,
+          "unit": "mm",
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "clear",
+          "sourceColumnNumber": 9,
+          "sourceCell": "650"
+        }
+      },
+      "weights": {
+        "weightKg": {
+          "value": 277,
+          "unit": "kg",
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "Wt",
+          "sourceColumnNumber": 8,
+          "sourceCell": "277"
+        }
+      },
+      "provenance": {
+        "source": "docs/Pipedata/Database/Vlfl/PSV.csv",
+        "sourceRowNumber": 70,
+        "datasetVersion": "pipedata-db/2026.12.db-b2b-psv",
+        "dataStatus": "PARTIAL",
+        "notes": [
+          "NPS pair is inlet x outlet, not large x small. Class facet is inlet class; outlet class is separately retained. A outlet, B inlet, C and clear retain source labels. Connection, facing, bore and standard are not inferred."
+        ]
+      },
+      "diagnostics": [
+        {
+          "code": "SOURCE_RECONCILIATION",
+          "severity": "WARNING",
+          "message": "NPS pair is inlet x outlet, not large x small. Class facet is inlet class; outlet class is separately retained. A outlet, B inlet, C and clear retain source labels. Connection, facing, bore and standard are not inferred."
+        }
+      ]
+    }
+  ]
+}

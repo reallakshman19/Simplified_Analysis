@@ -1,0 +1,2 @@
+import {createPrecisionReferenceEngine} from '../../../src/iso3d/precision-solvers/precisionReferenceEngine.js';import {runWhAutoReference} from '../../../src/iso3d/cii14/ciiWhAutoReference.js';
+self.onmessage=async e=>{try{self.postMessage({ok:true,receipt:await runWhAutoReference(e.data,createPrecisionReferenceEngine())});}catch(error){self.postMessage({ok:false,message:String(error.message??error)});}};

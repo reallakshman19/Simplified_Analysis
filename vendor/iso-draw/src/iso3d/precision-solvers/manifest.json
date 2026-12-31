@@ -1,0 +1,47 @@
+{
+  "schema": "precision-overlay/v1",
+  "version": "precision-cold-reference-v2",
+  "scope": [
+    "spatial-frame-3d",
+    "contact-history"
+  ],
+  "defaultSolverChanged": false,
+  "upstreamCommit": "622edddc88d560f0228f4f19c3757c55ec352f67",
+  "modifiedModules": [
+    "engine/frame/caseFactorSession.js",
+    "engine/frame/constraintElimination.js",
+    "engine/frame/contactNormals.js",
+    "engine/frame/ddFactor.js",
+    "engine/frame/generalContact.js",
+    "engine/frame/linearRefinement.js",
+    "engine/frame/loadCases.js",
+    "engine/frame/memberCaseReuse.js",
+    "engine/frame/multiContactFriction.js",
+    "engine/frame/rigidLinks.js",
+    "engine/frame/solveSpatialFrame.js",
+    "engine/frame/sparseLdl.js"
+  ],
+  "transitiveClosure": [
+    "engine/frame/caseExecution.js",
+    "engine/frame/caseFactorSession.js",
+    "engine/frame/constraintElimination.js",
+    "engine/frame/contactHistory.js",
+    "engine/frame/contactNormals.js",
+    "engine/frame/contactSubsteps.js",
+    "engine/frame/ddFactor.js",
+    "engine/frame/frameMemberResults.js",
+    "engine/frame/generalContact.js",
+    "engine/frame/linearRefinement.js",
+    "engine/frame/loadCases.js",
+    "engine/frame/memberCaseReuse.js",
+    "engine/frame/modalAnalysis.js",
+    "engine/frame/modalSparse.js",
+    "engine/frame/multiContactFriction.js",
+    "engine/frame/reusableFactor.js",
+    "engine/frame/rigidLinks.js",
+    "engine/frame/solveSpatialFrame.js",
+    "engine/frame/sparseLdl.js",
+    "engine/frame/spatialContact.js"
+  ],
+  "canonicalSha256": "4412269e10726ec55df94f0494ea290953073ba273f09cb8c5628841411144f1"
+}

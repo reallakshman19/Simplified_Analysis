@@ -1,0 +1,805 @@
+/* Dedicated Mobile Dial Workbench (<=768px, PipeSpec DB only). */
+.mobile-module-trigger,
+#mobile-component-ribbon,
+#mobile-stage-bar,
+#mobile-readout-bar,
+#mobile-dial-console {
+  display: none;
+}
+
+@media (max-width: 768px) {
+  .app-shell[data-active-module="PipeSpec DB"] .mobile-workbench-bar,
+  .app-shell[data-active-module="PipeSpec DB"] .component-type-strip,
+  .app-shell[data-active-module="PipeSpec DB"] .strip.filter-strip,
+  .app-shell[data-active-module="PipeSpec DB"] .mobile-filter-backdrop {
+    display: none !important;
+  }
+
+  /* Row 1: Unified 44px Topbar (Brand + Module Popover + Inline Search + Theme/Health) */
+  .app-shell[data-active-module="PipeSpec DB"] {
+    grid-template-rows: auto minmax(0, 1fr);
+    height: 100dvh;
+    min-height: 100dvh;
+    overflow: hidden;
+  }
+  .app-shell[data-active-module="PipeSpec DB"]:not([data-mobile-stage="drawing"]) {
+    height: auto;
+    overflow: visible;
+  }
+  .app-shell[data-active-module="PipeSpec DB"] .topbar {
+    display: flex;
+    flex-wrap: nowrap;
+    align-items: center;
+    gap: 5px;
+    min-height: 44px;
+    padding: 4px 8px;
+    z-index: 40;
+  }
+  .app-shell[data-active-module="PipeSpec DB"] .brand-lockup {
+    flex: 0 0 auto;
+    gap: 4px;
+  }
+  .app-shell[data-active-module="PipeSpec DB"] .pipe-brand-mark {
+    width: 26px;
+    height: 26px;
+  }
+  .app-shell[data-active-module="PipeSpec DB"] .pipe-brand-text {
+    display: none;
+  }
+  .app-shell[data-active-module="PipeSpec DB"] .mobile-module-trigger {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    flex: 0 0 auto;
+    min-height: 36px;
+    max-width: 90px;
+    padding: 4px 7px;
+    border: 1px solid var(--line);
+    border-radius: 9px;
+    background: var(--chip-bg);
+    color: var(--text);
+    font-size: 12px;
+    font-weight: 700;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .app-shell[data-active-module="PipeSpec DB"] .search-box {
+    flex: 1 1 0;
+    min-width: 0;
+    min-height: 36px;
+    padding: 2px 6px;
+    gap: 4px;
+  }
+  .app-shell[data-active-module="PipeSpec DB"] .search-go-btn {
+    display: none;
+    min-height: 30px;
+    min-width: 36px;
+    padding: 2px 7px;
+  }
+  .app-shell[data-active-module="PipeSpec DB"] .search-box:focus-within .search-go-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .app-shell[data-active-module="PipeSpec DB"] .topbar:has(.search-box:focus-within) .mobile-module-trigger,
+  .app-shell[data-active-module="PipeSpec DB"] .topbar:has(.search-box:focus-within) .status-chips {
+    display: none;
+  }
+  .app-shell[data-active-module="PipeSpec DB"] .status-chips {
+    flex: 0 0 auto;
+    gap: 4px;
+  }
+  .app-shell[data-active-module="PipeSpec DB"] .theme-toggle-btn {
+    min-height: 36px;
+    padding: 3px 8px;
+    font-size: 12px;
+  }
+  .app-shell[data-active-module="PipeSpec DB"] .db-health-chip {
+    max-width: 56px;
+  }
+  .app-shell[data-active-module="PipeSpec DB"] .db-health-details summary {
+    min-height: 34px;
+    display: inline-flex;
+    align-items: center;
+    font-size: 0;
+  }
+  .app-shell[data-active-module="PipeSpec DB"] .db-health-details summary::after {
+    content: "DB ✓";
+    font-size: 12px;
+    font-weight: 700;
+  }
+  .app-shell[data-active-module="PipeSpec DB"] .db-health-chip .db-coverage-panel {
+    position: fixed;
+    top: 48px;
+    left: 8px;
+    right: 8px;
+    min-width: 0;
+    max-width: none;
+    max-height: 70dvh;
+    overflow: auto;
+    z-index: 95;
+  }
+
+  /* Module Popover Drawer */
+  .app-shell[data-active-module="PipeSpec DB"] .module-nav-row {
+    display: none;
+  }
+  .app-shell[data-active-module="PipeSpec DB"][data-mobile-modules-open="true"] .module-nav-row {
+    display: flex;
+    position: fixed;
+    top: 46px;
+    left: 8px;
+    right: 8px;
+    z-index: 92;
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    box-shadow: var(--shadow-panel);
+    padding: 6px;
+  }
+  .app-shell[data-active-module="PipeSpec DB"][data-mobile-modules-open="true"] .module-tabs {
+    flex-wrap: wrap;
+    border-bottom: 0;
+    padding: 0;
+    background: transparent;
+  }
+
+  /* Workspace & Row 2: Top Component Ribbon */
+  .app-shell[data-active-module="PipeSpec DB"] .dashboard-zone:not(:has(.search-strip, .sd-alert-banner, .warn, p[role="status"])) {
+    display: none;
+  }
+  .app-shell[data-active-module="PipeSpec DB"] .workspace {
+    display: flex;
+    flex-direction: column;
+    padding: 4px 6px 0;
+    gap: 4px;
+    min-height: 0;
+    flex: 1 1 auto;
+  }
+  .app-shell[data-active-module="PipeSpec DB"] #mobile-component-ribbon {
+    display: flex;
+    flex-wrap: nowrap;
+    gap: 5px;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none;
+    padding: 2px 24px 4px 2px;
+    -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 26px), transparent 100%);
+    mask-image: linear-gradient(90deg, #000 calc(100% - 26px), transparent 100%);
+  }
+  .app-shell[data-active-module="PipeSpec DB"] #mobile-component-ribbon::-webkit-scrollbar {
+    display: none;
+  }
+  .mobile-ribbon-btn {
+    flex: 0 0 auto;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    min-height: 36px;
+    padding: 4px 9px;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    background: var(--panel);
+    color: var(--text);
+    font-size: 12px;
+    font-weight: 700;
+    scroll-snap-align: start;
+    white-space: nowrap;
+  }
+  .mobile-ribbon-btn svg {
+    width: 14px;
+    height: 14px;
+    color: var(--blue);
+  }
+  .mobile-ribbon-btn small {
+    color: var(--muted);
+    font-size: 11px;
+    font-weight: 600;
+  }
+  .mobile-ribbon-btn.active {
+    border-color: var(--blue);
+    background: var(--active-surface);
+    box-shadow: 0 0 0 1px var(--active-ring) inset;
+  }
+  .mobile-ribbon-btn:disabled {
+    opacity: 0.42;
+    cursor: not-allowed;
+  }
+
+  /* Floating Bottom-Center Stage Swipe Pill (Zero Top Vertical Space) */
+  .app-shell[data-active-module="PipeSpec DB"] #mobile-stage-bar {
+    order: 2;
+    position: relative;
+    height: 0;
+    min-height: 0;
+    margin: -4px 0 0;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    display: flex;
+    justify-content: center;
+    align-items: flex-end;
+    overflow: visible;
+    z-index: 25;
+    pointer-events: none;
+  }
+  .mobile-stage-tabs {
+    pointer-events: auto;
+    position: relative;
+    bottom: 8px;
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    flex: 0 0 auto;
+    padding: 3px 6px;
+    border-radius: 999px;
+    background: rgba(15, 23, 42, 0.72);
+    -webkit-backdrop-filter: blur(8px);
+    backdrop-filter: blur(8px);
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    box-shadow: 0 4px 12px rgba(2, 6, 23, 0.25);
+  }
+  .mobile-stage-btn {
+    flex: 0 0 auto;
+    min-height: 24px;
+    padding: 2px 8px;
+    border: 0;
+    border-radius: 999px;
+    background: transparent;
+    color: rgba(226, 232, 240, 0.8);
+    font-size: 11px;
+    font-weight: 700;
+    white-space: nowrap;
+    cursor: pointer;
+  }
+  .mobile-stage-btn.active {
+    background: rgba(56, 189, 248, 0.92);
+    color: #082f49;
+    box-shadow: none;
+  }
+  .mobile-stage-summary {
+    display: none !important;
+  }
+
+  /* Stage Body: Full-Height Swipeable CAD Canvas & Translucent Left/Right Tool Overlays */
+  .app-shell[data-active-module="PipeSpec DB"] #mobile-component-ribbon {
+    order: 0;
+  }
+  .app-shell[data-active-module="PipeSpec DB"] #pipespec-workspace:not([hidden]) {
+    order: 1;
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 0;
+    min-height: 0;
+    gap: 4px;
+    position: relative;
+  }
+  .app-shell[data-active-module="PipeSpec DB"] #mobile-readout-bar {
+    order: 3;
+  }
+  .app-shell[data-active-module="PipeSpec DB"] #mobile-dial-console {
+    order: 4;
+  }
+  .app-shell[data-active-module="PipeSpec DB"][data-mobile-stage="drawing"] #pipespec-workspace:not([hidden]) {
+    overflow: hidden;
+  }
+  .app-shell[data-active-module="PipeSpec DB"] #pipespec-workspace > .table-panel,
+  .app-shell[data-active-module="PipeSpec DB"] #pipespec-workspace > #source-svg-panel,
+  .app-shell[data-active-module="PipeSpec DB"] #pipespec-workspace > #callout-panel,
+  .app-shell[data-active-module="PipeSpec DB"] #pipespec-workspace > #inspector-panel,
+  .app-shell[data-active-module="PipeSpec DB"] #catalog-source-reference-bottom {
+    display: none !important;
+  }
+  .app-shell[data-active-module="PipeSpec DB"][data-mobile-stage="drawing"] #pipespec-workspace > #source-svg-panel {
+    display: flex !important;
+    flex-direction: column;
+    flex: 1 1 0;
+    min-height: 0;
+    position: relative;
+    padding: 0;
+    overflow: hidden;
+  }
+  .app-shell[data-active-module="PipeSpec DB"][data-mobile-stage="drawing"] #source-svg-panel .source-svg-body,
+  .app-shell[data-active-module="PipeSpec DB"][data-mobile-stage="drawing"] #source-svg-panel .source-svg-stage,
+  .app-shell[data-active-module="PipeSpec DB"][data-mobile-stage="drawing"] #source-svg-panel .source-svg-canvas,
+  .app-shell[data-active-module="PipeSpec DB"][data-mobile-stage="drawing"] #source-svg-panel .source-svg-canvas:has(>.source-data-overlay[open]) {
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 0;
+    min-height: 0;
+    height: 100%;
+    max-height: 100%;
+    overflow: hidden;
+    padding: 0;
+  }
+  .app-shell[data-active-module="PipeSpec DB"][data-mobile-stage="drawing"] #source-svg-panel .source-svg-canvas > [data-pipespec-source-svg-host],
+  .app-shell[data-active-module="PipeSpec DB"][data-mobile-stage="drawing"] #source-svg-panel .source-svg-canvas:has(>.source-data-overlay[open]) > [data-pipespec-source-svg-host] {
+    grid-area: auto;
+    flex: 1 1 0;
+    min-height: 0;
+    height: 100%;
+    max-height: 100%;
+    aspect-ratio: auto;
+    overflow: hidden;
+  }
+  html[data-theme="dark"] .app-shell[data-active-module="PipeSpec DB"] #source-svg-panel .source-svg-canvas > [data-pipespec-source-svg-host] {
+    background-color: #e9eff6;
+  }
+  .app-shell[data-active-module="PipeSpec DB"][data-mobile-stage="drawing"] .source-svg-viewport {
+    padding: 40px 4px 36px;
+    transition: none;
+  }
+  .app-shell[data-active-module="PipeSpec DB"] #source-svg-panel .drawing-heading,
+  .app-shell[data-active-module="PipeSpec DB"] #source-svg-panel .compact-db-summary,
+  .app-shell[data-active-module="PipeSpec DB"] #source-svg-panel .source-svg-footer,
+  .app-shell[data-active-module="PipeSpec DB"] #source-svg-panel [data-detail-action="open-drawing-specs"] {
+    display: none;
+  }
+  .app-shell[data-active-module="PipeSpec DB"] #source-svg-panel .source-svg-head {
+    position: absolute;
+    top: 6px;
+    left: 6px;
+    right: 6px;
+    padding: 0;
+    margin: 0;
+    border: 0;
+    background: transparent;
+    pointer-events: none;
+    z-index: 20;
+    display: flex;
+  }
+  .app-shell[data-active-module="PipeSpec DB"] #source-svg-panel .source-svg-tools {
+    display: flex;
+    flex-wrap: nowrap;
+    align-items: center;
+    justify-content: flex-start;
+    width: 100%;
+    gap: 0;
+    pointer-events: none;
+  }
+  .app-shell[data-active-module="PipeSpec DB"] #source-svg-panel .source-svg-tools > .detail-icon-btn,
+  .app-shell[data-active-module="PipeSpec DB"] #source-svg-panel .drawing-more > summary {
+    pointer-events: auto;
+    min-height: 36px;
+    height: 36px;
+    min-width: 34px;
+    width: auto;
+    padding: 0 9px;
+    font-size: 12px;
+    font-weight: 700;
+    background: rgba(15, 23, 42, 0.72);
+    -webkit-backdrop-filter: blur(8px);
+    backdrop-filter: blur(8px);
+    color: #f8fafc;
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    border-radius: 0;
+    box-shadow: 0 2px 8px rgba(2, 6, 23, 0.22);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .app-shell[data-active-module="PipeSpec DB"] #source-svg-panel .source-svg-tools > [data-detail-action="open-drawing-specs"],
+  .app-shell[data-active-module="PipeSpec DB"] #source-svg-panel .source-svg-tools > .desktop-inspector-toggle {
+    display: none;
+  }
+  .app-shell[data-active-module="PipeSpec DB"] #source-svg-panel [data-mobile-expand-drawing] {
+    order: 1;
+    border-radius: 10px 0 0 10px;
+    font-size: 17px;
+    padding: 0 8px;
+  }
+  .app-shell[data-active-module="PipeSpec DB"] #source-svg-panel [data-detail-action="svg-fit"] {
+    order: 2;
+    border-left: 0;
+  }
+  .app-shell[data-active-module="PipeSpec DB"] #source-svg-panel [data-detail-action="svg-focus-dimension"] {
+    order: 3;
+    border-left: 0;
+    border-radius: 0 10px 10px 0;
+    margin-inline-end: auto;
+  }
+  .app-shell[data-active-module="PipeSpec DB"] #source-svg-panel [data-detail-action="svg-zoom-out"] {
+    order: 4;
+    border-radius: 10px 0 0 10px;
+  }
+  .app-shell[data-active-module="PipeSpec DB"] #source-svg-panel [data-detail-action="svg-zoom-in"] {
+    order: 5;
+    border-left: 0;
+  }
+  .app-shell[data-active-module="PipeSpec DB"] #source-svg-panel .drawing-more {
+    order: 6;
+    flex: 0 0 auto;
+    width: auto;
+    grid-column: auto;
+    position: relative;
+    pointer-events: auto;
+  }
+  .app-shell[data-active-module="PipeSpec DB"] #source-svg-panel .drawing-more > summary {
+    border-left: 0;
+    border-radius: 0 10px 10px 0;
+    margin-inline-start: 0;
+  }
+  .app-shell[data-active-module="PipeSpec DB"] #source-svg-panel .drawing-more[open] > .drawing-more-content {
+    position: absolute;
+    top: 40px;
+    left: auto;
+    right: 0;
+    width: min(300px, calc(100vw - 24px));
+    max-width: none;
+    max-height: 54dvh;
+    overflow-y: auto;
+    border-radius: 12px;
+    padding: 8px;
+    box-shadow: 0 14px 32px rgba(2, 6, 23, 0.45);
+    pointer-events: auto;
+    z-index: 30;
+  }
+  .app-shell[data-active-module="PipeSpec DB"]:not([data-mobile-drawing-expanded="true"]) #source-svg-panel .drawing-action-status[data-action-feedback="true"] {
+    position: absolute;
+    inset: auto 8px 46px 8px;
+    margin: 0;
+    padding: 5px 10px;
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    border-radius: 10px;
+    background: rgba(15, 23, 42, 0.82);
+    -webkit-backdrop-filter: blur(8px);
+    backdrop-filter: blur(8px);
+    color: #f8fafc;
+    font-size: 11px;
+    line-height: 1.3;
+    z-index: 21;
+    pointer-events: none;
+  }
+  .app-shell[data-active-module="PipeSpec DB"]:not([data-mobile-drawing-expanded="true"]) #source-svg-panel [data-drawing-feedback] {
+    bottom: 46px;
+    z-index: 21;
+  }
+  .app-shell[data-active-module="PipeSpec DB"][data-mobile-stage="drawing"] #mobile-readout-bar:not([hidden]) {
+    display: flex;
+    flex: 0 0 auto;
+  }
+  .app-shell[data-active-module="PipeSpec DB"][data-mobile-stage="rows"] #pipespec-workspace > .table-panel {
+    display: grid !important;
+    max-height: 56dvh;
+    padding-bottom: 36px;
+  }
+  .app-shell[data-active-module="PipeSpec DB"][data-mobile-stage="rows"] #pipespec-workspace .table-frame {
+    max-height: 48dvh;
+  }
+  .app-shell[data-active-module="PipeSpec DB"][data-mobile-stage="specs"] #pipespec-workspace > #callout-panel {
+    display: grid !important;
+    padding-bottom: 36px;
+  }
+  .app-shell[data-active-module="PipeSpec DB"][data-mobile-stage="specs"] #catalog-source-reference-bottom:not([hidden]) {
+    display: block !important;
+  }
+  .app-shell[data-active-module="PipeSpec DB"][data-mobile-stage="inspector"] #pipespec-workspace > #inspector-panel {
+    display: grid !important;
+    padding-bottom: 36px;
+  }
+  .app-shell[data-active-module="PipeSpec DB"][data-mobile-drawing-expanded="true"] #pipespec-workspace > #source-svg-panel {
+    display: flex !important;
+    position: fixed;
+    inset: 0;
+    z-index: 100;
+  }
+
+  /* Enlarged Full-Width SVG Canvas */
+  .app-shell[data-active-module="PipeSpec DB"] #mobile-readout-bar {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+    justify-content: space-between;
+    gap: 4px 10px;
+    padding: 4px 8px;
+    border: 1px solid var(--line);
+    border-radius: 9px;
+    background: var(--panel-2);
+    font-size: 12px;
+    white-space: nowrap;
+    -webkit-user-select: none;
+    user-select: none;
+  }
+  .app-shell[data-active-module="PipeSpec DB"] #pipespec-workspace > #source-svg-panel {
+    -webkit-user-select: none;
+    user-select: none;
+  }
+  .app-shell[data-active-module="PipeSpec DB"] #mobile-readout-bar::-webkit-scrollbar {
+    display: none;
+  }
+  .mobile-readout-item b {
+    color: var(--muted);
+    font-weight: 600;
+  }
+  .mobile-readout-item strong {
+    color: var(--text);
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* Bottom Dial Console: Horizontal Dial + Halved 102px Edge-Arc Deck */
+  .app-shell[data-active-module="PipeSpec DB"] #mobile-dial-console {
+    display: flex;
+    flex-direction: column;
+    position: sticky;
+    bottom: 0;
+    z-index: 30;
+    margin: auto -6px 0;
+    background: var(--bg-elevated);
+    border-top: 1px solid var(--line);
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+  .mobile-horiz-chips {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    overflow-x: auto;
+    scrollbar-width: none;
+    padding: 3px 26px 3px 8px;
+    border-bottom: 1px solid var(--line-soft);
+    -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 26px), transparent 100%);
+    mask-image: linear-gradient(90deg, #000 calc(100% - 26px), transparent 100%);
+  }
+  .mobile-horiz-chips::-webkit-scrollbar {
+    display: none;
+  }
+  .mobile-qchip-group {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    flex: 0 0 auto;
+    font-size: 12px;
+  }
+  .mobile-qchip-group b {
+    color: var(--muted);
+    font-size: 12px;
+  }
+  .mobile-qchip {
+    min-height: 26px;
+    padding: 2px 7px;
+    border: 1px solid var(--line);
+    border-radius: 7px;
+    background: var(--panel);
+    color: var(--text);
+    font-size: 12px;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+  .mobile-qchip.active {
+    border-color: var(--blue);
+    background: var(--active-surface);
+  }
+  .mobile-horiz-dial {
+    position: relative;
+    flex: 1 1 0;
+    min-height: 62px;
+    overflow: hidden;
+    touch-action: none;
+    user-select: none;
+    background: transparent;
+  }
+  .dial-horiz-label {
+    position: absolute;
+    top: 1px;
+    left: 6px;
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--blue);
+    pointer-events: none;
+    z-index: 2;
+  }
+  .dial-horiz-track {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 12%, #000 88%, transparent 100%);
+    mask-image: linear-gradient(90deg, transparent 0%, #000 12%, #000 88%, transparent 100%);
+  }
+  .dial-horiz-tick {
+    position: absolute;
+    left: 50%;
+    transform: translateX(calc(-50% + var(--dial-hx, 0px)));
+    padding: 3px 6px;
+    border: 1px solid transparent;
+    border-radius: 999px;
+    background: transparent;
+    color: var(--muted);
+    font-size: 11px;
+    font-weight: 700;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: transform 0.14s ease, opacity 0.14s ease;
+  }
+  .dial-horiz-tick.active {
+    border-color: var(--blue);
+    background: var(--active-surface);
+    color: var(--text);
+    box-shadow: 0 0 0 1px var(--active-ring) inset;
+  }
+  .dial-horiz-tick[data-available="false"] {
+    opacity: 0.42;
+  }
+  .dial-horiz-pointer {
+    position: absolute;
+    bottom: 2px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 14px;
+    height: 3px;
+    border-radius: 99px;
+    background: var(--blue);
+    pointer-events: none;
+  }
+
+  /* Unified 3-Dial Deck (Left Dial | Down-Center Class Dial | Right Dial) */
+  .mobile-dial-deck {
+    display: grid;
+    grid-template-columns: minmax(90px, 28%) minmax(0, 1fr) minmax(90px, 28%);
+    align-items: stretch;
+    height: 116px;
+    background: var(--panel);
+  }
+  .mobile-dial-center {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    align-items: stretch;
+    height: 116px;
+    min-width: 0;
+    padding: 3px 2px 2px;
+    border-inline: 1px solid var(--line-soft);
+    background: var(--bg);
+  }
+  .mobile-edge-dial {
+    position: relative;
+    height: 116px;
+    overflow: hidden;
+    touch-action: none;
+    user-select: none;
+  }
+  .dial-arc-label {
+    position: absolute;
+    top: 3px;
+    padding: 1px 6px;
+    border-radius: 5px;
+    background: var(--bg);
+    font-size: 11px;
+    font-weight: 800;
+    color: var(--blue);
+    pointer-events: none;
+    z-index: 3;
+  }
+  .mobile-edge-dial[data-dial-side="left"] .dial-arc-label {
+    left: 6px;
+  }
+  .mobile-edge-dial[data-dial-side="right"] .dial-arc-label {
+    right: 6px;
+  }
+  .dial-arc-svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    opacity: 0.5;
+  }
+  .dial-arc-track {
+    fill: none;
+    stroke: var(--line);
+    stroke-width: 2;
+    stroke-dasharray: 3 4;
+  }
+  .dial-arc-dot {
+    fill: var(--blue);
+  }
+  .dial-arc-items {
+    position: relative;
+    width: 100%;
+    height: 100%;
+  }
+  .dial-arc-tick {
+    position: absolute;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    width: calc(100% - 4px);
+    padding: 3px 6px;
+    border: 1px solid transparent;
+    border-radius: 8px;
+    background: transparent;
+    color: var(--muted);
+    font-size: 12px;
+    font-weight: 700;
+    transform: translate(var(--dial-x, 0px), -50%);
+    transition: transform 0.14s ease, opacity 0.14s ease;
+    cursor: pointer;
+  }
+  .dial-arc-tick span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .dial-arc-tick small {
+    font-size: 12px;
+    opacity: 0.78;
+    flex: 0 0 auto;
+  }
+  .mobile-edge-dial[data-dial-side="left"] .dial-arc-tick {
+    left: 2px;
+    justify-content: flex-start;
+  }
+  .mobile-edge-dial[data-dial-side="right"] .dial-arc-tick {
+    right: 2px;
+    justify-content: flex-end;
+  }
+  .dial-arc-tick.active {
+    border-color: var(--blue);
+    background: var(--active-surface);
+    color: var(--text);
+    box-shadow: 0 0 0 1px var(--active-ring) inset;
+  }
+  .dial-arc-tick[data-available="false"] {
+    opacity: 0.4;
+  }
+
+  /* Compact Center Hub (Count + Reset only; Horizontal Dial nested below) */
+  .mobile-dial-hub {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 2px 4px 4px;
+    border-bottom: 1px solid var(--line-soft);
+    text-align: center;
+    min-width: 0;
+  }
+  .mobile-hub-meta {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    font-size: 12px;
+    color: var(--green);
+    font-weight: 700;
+    white-space: nowrap;
+  }
+  .mobile-hub-reset {
+    padding: 2px 7px;
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    background: var(--chip-bg);
+    color: var(--text);
+    font-size: 12px;
+    font-weight: 700;
+  }
+  .mobile-hub-jumps {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 2px;
+  }
+  .mobile-jump-btn {
+    padding: 1px 5px;
+    border: 1px solid var(--line);
+    border-radius: 5px;
+    background: var(--chip-bg);
+    color: var(--text);
+    font-size: 12px;
+    font-weight: 600;
+  }
+  .mobile-hub-morph {
+    font-size: 12px;
+    color: var(--amber);
+    font-weight: 700;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .dial-arc-tick,
+    .dial-horiz-tick {
+      transition: none;
+    }
+  }
+}

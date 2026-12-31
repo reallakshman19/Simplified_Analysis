@@ -1,0 +1,30 @@
+[package]
+name = "fea-kernel-rs"
+version = "0.2.0"
+edition = "2021"
+license = "GPL-3.0-or-later"
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[features]
+default = []
+wasm = ["dep:wasm-bindgen", "dep:js-sys", "dep:serde-wasm-bindgen"]
+wasm-threads = ["wasm", "dep:wasm-bindgen-rayon"]
+
+[dependencies]
+faer = { version = "0.22", default-features = false, features = ["std", "rayon", "sparse"] }
+rayon = "1.10"
+serde = { version = "1.0", features = ["derive"] }
+
+# WASM-only glue (kept out of native `cargo test --release`)
+wasm-bindgen = { version = "0.2", optional = true }
+js-sys = { version = "0.3", optional = true }
+serde-wasm-bindgen = { version = "0.6", optional = true }
+wasm-bindgen-rayon = { version = "1.2", optional = true }
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 1
+panic = "abort"

@@ -1,0 +1,2221 @@
+{
+  "schema": "pipedata-normalized-olet/v1",
+  "metadata": {
+    "family": "OLET",
+    "datasetVersion": "pipedata-db/2026.12.db-b1",
+    "generationMode": "SOURCE_BACKED_DB_B1",
+    "sourceFiles": [
+      "docs/Pipedata/Database/Wbol/EOL6000.csv",
+      "docs/Pipedata/Database/Wbol/LOL3000.csv",
+      "docs/Pipedata/Database/Wbol/LOL6000.csv"
+    ],
+    "rowCount": 29
+  },
+  "rows": [
+    {
+      "id": "OLET|ELBOLET|NPS0+1/4|6000",
+      "oletType": "ELBOLET",
+      "nps": "0+1/4",
+      "dn": 8,
+      "scheduleOrRating": "6000",
+      "unitSystem": "METRIC",
+      "componentType": "OLET",
+      "subtype": "ELBOLET",
+      "source": "docs/Pipedata/Database/Wbol/EOL6000.csv",
+      "sourceRowNumber": 3,
+      "datasetVersion": "pipedata-db/2026.12.db-b1",
+      "dataStatus": "PARTIAL",
+      "dimensions": {
+        "heightAMm": {
+          "value": 38.1,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "Height A",
+          "sourceCell": "38.1",
+          "unit": "mm"
+        },
+        "odMm": {
+          "value": 57.15,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "OD",
+          "sourceCell": "57.15",
+          "unit": "mm"
+        },
+        "holeMm": {
+          "value": 34.93,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "Hole",
+          "sourceCell": "34.93",
+          "unit": "mm"
+        },
+        "socketBoreMm": {
+          "value": 28.58,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "D",
+          "sourceCell": "28.58",
+          "unit": "mm"
+        },
+        "socketDepthMm": {
+          "value": 40.48,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "E",
+          "sourceCell": "40.48",
+          "unit": "mm"
+        }
+      },
+      "weights": {
+        "weightKg": {
+          "value": 0.34,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "Kg",
+          "sourceCell": "0.34",
+          "unit": "kg"
+        }
+      },
+      "provenance": {
+        "source": "docs/Pipedata/Database/Wbol/EOL6000.csv",
+        "sourceRowNumber": 3,
+        "datasetVersion": "pipedata-db/2026.12.db-b1",
+        "dataStatus": "PARTIAL",
+        "notes": [
+          "Source branch table does not explicitly establish governing dimensional standard or connection."
+        ]
+      },
+      "diagnostics": [
+        {
+          "code": "SOURCE_RECONCILIATION",
+          "severity": "WARNING",
+          "message": "Source branch table does not explicitly establish governing dimensional standard or connection."
+        }
+      ]
+    },
+    {
+      "id": "OLET|ELBOLET|NPS0+3/8|6000",
+      "oletType": "ELBOLET",
+      "nps": "0+3/8",
+      "dn": 10,
+      "scheduleOrRating": "6000",
+      "unitSystem": "METRIC",
+      "componentType": "OLET",
+      "subtype": "ELBOLET",
+      "source": "docs/Pipedata/Database/Wbol/EOL6000.csv",
+      "sourceRowNumber": 4,
+      "datasetVersion": "pipedata-db/2026.12.db-b1",
+      "dataStatus": "PARTIAL",
+      "dimensions": {
+        "heightAMm": {
+          "value": 38.1,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "Height A",
+          "sourceCell": "38.1",
+          "unit": "mm"
+        },
+        "odMm": {
+          "value": 57.15,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "OD",
+          "sourceCell": "57.15",
+          "unit": "mm"
+        },
+        "holeMm": {
+          "value": 34.93,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "Hole",
+          "sourceCell": "34.93",
+          "unit": "mm"
+        },
+        "socketBoreMm": {
+          "value": 28.58,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "D",
+          "sourceCell": "28.58",
+          "unit": "mm"
+        },
+        "socketDepthMm": {
+          "value": 40.48,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "E",
+          "sourceCell": "40.48",
+          "unit": "mm"
+        }
+      },
+      "weights": {
+        "weightKg": {
+          "value": 0.34,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "Kg",
+          "sourceCell": "0.34",
+          "unit": "kg"
+        }
+      },
+      "provenance": {
+        "source": "docs/Pipedata/Database/Wbol/EOL6000.csv",
+        "sourceRowNumber": 4,
+        "datasetVersion": "pipedata-db/2026.12.db-b1",
+        "dataStatus": "PARTIAL",
+        "notes": [
+          "Source branch table does not explicitly establish governing dimensional standard or connection."
+        ]
+      },
+      "diagnostics": [
+        {
+          "code": "SOURCE_RECONCILIATION",
+          "severity": "WARNING",
+          "message": "Source branch table does not explicitly establish governing dimensional standard or connection."
+        }
+      ]
+    },
+    {
+      "id": "OLET|ELBOLET|NPS0+1/2|6000",
+      "oletType": "ELBOLET",
+      "nps": "0+1/2",
+      "dn": 15,
+      "scheduleOrRating": "6000",
+      "unitSystem": "METRIC",
+      "componentType": "OLET",
+      "subtype": "ELBOLET",
+      "source": "docs/Pipedata/Database/Wbol/EOL6000.csv",
+      "sourceRowNumber": 5,
+      "datasetVersion": "pipedata-db/2026.12.db-b1",
+      "dataStatus": "PARTIAL",
+      "dimensions": {
+        "heightAMm": {
+          "value": 46.04,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "Height A",
+          "sourceCell": "46.04",
+          "unit": "mm"
+        },
+        "odMm": {
+          "value": 69.85,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "OD",
+          "sourceCell": "69.85",
+          "unit": "mm"
+        },
+        "holeMm": {
+          "value": 43.66,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "Hole",
+          "sourceCell": "43.66",
+          "unit": "mm"
+        },
+        "socketBoreMm": {
+          "value": 35.72,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "D",
+          "sourceCell": "35.72",
+          "unit": "mm"
+        },
+        "socketDepthMm": {
+          "value": 47.63,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "E",
+          "sourceCell": "47.63",
+          "unit": "mm"
+        }
+      },
+      "weights": {
+        "weightKg": {
+          "value": 0.39,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "Kg",
+          "sourceCell": "0.39",
+          "unit": "kg"
+        }
+      },
+      "provenance": {
+        "source": "docs/Pipedata/Database/Wbol/EOL6000.csv",
+        "sourceRowNumber": 5,
+        "datasetVersion": "pipedata-db/2026.12.db-b1",
+        "dataStatus": "PARTIAL",
+        "notes": [
+          "Source branch table does not explicitly establish governing dimensional standard or connection."
+        ]
+      },
+      "diagnostics": [
+        {
+          "code": "SOURCE_RECONCILIATION",
+          "severity": "WARNING",
+          "message": "Source branch table does not explicitly establish governing dimensional standard or connection."
+        }
+      ]
+    },
+    {
+      "id": "OLET|ELBOLET|NPS0+3/4|6000",
+      "oletType": "ELBOLET",
+      "nps": "0+3/4",
+      "dn": 20,
+      "scheduleOrRating": "6000",
+      "unitSystem": "METRIC",
+      "componentType": "OLET",
+      "subtype": "ELBOLET",
+      "source": "docs/Pipedata/Database/Wbol/EOL6000.csv",
+      "sourceRowNumber": 6,
+      "datasetVersion": "pipedata-db/2026.12.db-b1",
+      "dataStatus": "PARTIAL",
+      "dimensions": {
+        "heightAMm": {
+          "value": 53.98,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "Height A",
+          "sourceCell": "53.98",
+          "unit": "mm"
+        },
+        "odMm": {
+          "value": 82.55,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "OD",
+          "sourceCell": "82.55",
+          "unit": "mm"
+        },
+        "holeMm": {
+          "value": 53.98,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "Hole",
+          "sourceCell": "53.98",
+          "unit": "mm"
+        },
+        "socketBoreMm": {
+          "value": 44.45,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "D",
+          "sourceCell": "44.45",
+          "unit": "mm"
+        },
+        "socketDepthMm": {
+          "value": 55.56,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "E",
+          "sourceCell": "55.56",
+          "unit": "mm"
+        }
+      },
+      "weights": {
+        "weightKg": {
+          "value": 0.57,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "Kg",
+          "sourceCell": "0.57",
+          "unit": "kg"
+        }
+      },
+      "provenance": {
+        "source": "docs/Pipedata/Database/Wbol/EOL6000.csv",
+        "sourceRowNumber": 6,
+        "datasetVersion": "pipedata-db/2026.12.db-b1",
+        "dataStatus": "PARTIAL",
+        "notes": [
+          "Source branch table does not explicitly establish governing dimensional standard or connection."
+        ]
+      },
+      "diagnostics": [
+        {
+          "code": "SOURCE_RECONCILIATION",
+          "severity": "WARNING",
+          "message": "Source branch table does not explicitly establish governing dimensional standard or connection."
+        }
+      ]
+    },
+    {
+      "id": "OLET|ELBOLET|NPS1|6000",
+      "oletType": "ELBOLET",
+      "nps": "1",
+      "dn": 25,
+      "scheduleOrRating": "6000",
+      "unitSystem": "METRIC",
+      "componentType": "OLET",
+      "subtype": "ELBOLET",
+      "source": "docs/Pipedata/Database/Wbol/EOL6000.csv",
+      "sourceRowNumber": 7,
+      "datasetVersion": "pipedata-db/2026.12.db-b1",
+      "dataStatus": "PARTIAL",
+      "dimensions": {
+        "heightAMm": {
+          "value": 65.09,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "Height A",
+          "sourceCell": "65.09",
+          "unit": "mm"
+        },
+        "odMm": {
+          "value": 96.84,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "OD",
+          "sourceCell": "96.84",
+          "unit": "mm"
+        },
+        "holeMm": {
+          "value": 67.47,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "Hole",
+          "sourceCell": "67.47",
+          "unit": "mm"
+        },
+        "socketBoreMm": {
+          "value": 54.77,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "D",
+          "sourceCell": "54.77",
+          "unit": "mm"
+        },
+        "socketDepthMm": {
+          "value": 60.33,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "E",
+          "sourceCell": "60.33",
+          "unit": "mm"
+        }
+      },
+      "weights": {
+        "weightKg": {
+          "value": 1,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "Kg",
+          "sourceCell": "1",
+          "unit": "kg"
+        }
+      },
+      "provenance": {
+        "source": "docs/Pipedata/Database/Wbol/EOL6000.csv",
+        "sourceRowNumber": 7,
+        "datasetVersion": "pipedata-db/2026.12.db-b1",
+        "dataStatus": "PARTIAL",
+        "notes": [
+          "Source branch table does not explicitly establish governing dimensional standard or connection."
+        ]
+      },
+      "diagnostics": [
+        {
+          "code": "SOURCE_RECONCILIATION",
+          "severity": "WARNING",
+          "message": "Source branch table does not explicitly establish governing dimensional standard or connection."
+        }
+      ]
+    },
+    {
+      "id": "OLET|ELBOLET|NPS1+1/4|6000",
+      "oletType": "ELBOLET",
+      "nps": "1+1/4",
+      "dn": 32,
+      "scheduleOrRating": "6000",
+      "unitSystem": "METRIC",
+      "componentType": "OLET",
+      "subtype": "ELBOLET",
+      "source": "docs/Pipedata/Database/Wbol/EOL6000.csv",
+      "sourceRowNumber": 8,
+      "datasetVersion": "pipedata-db/2026.12.db-b1",
+      "dataStatus": "PARTIAL",
+      "dimensions": {
+        "heightAMm": {
+          "value": 69.85,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "Height A",
+          "sourceCell": "69.85",
+          "unit": "mm"
+        },
+        "odMm": {
+          "value": 107.95,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "OD",
+          "sourceCell": "107.95",
+          "unit": "mm"
+        },
+        "holeMm": {
+          "value": 76.2,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "Hole",
+          "sourceCell": "76.2",
+          "unit": "mm"
+        },
+        "socketBoreMm": {
+          "value": 63.5,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "D",
+          "sourceCell": "63.5",
+          "unit": "mm"
+        },
+        "socketDepthMm": {
+          "value": 66.68,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "E",
+          "sourceCell": "66.68",
+          "unit": "mm"
+        }
+      },
+      "weights": {
+        "weightKg": {
+          "value": 1.32,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "Kg",
+          "sourceCell": "1.32",
+          "unit": "kg"
+        }
+      },
+      "provenance": {
+        "source": "docs/Pipedata/Database/Wbol/EOL6000.csv",
+        "sourceRowNumber": 8,
+        "datasetVersion": "pipedata-db/2026.12.db-b1",
+        "dataStatus": "PARTIAL",
+        "notes": [
+          "Source branch table does not explicitly establish governing dimensional standard or connection."
+        ]
+      },
+      "diagnostics": [
+        {
+          "code": "SOURCE_RECONCILIATION",
+          "severity": "WARNING",
+          "message": "Source branch table does not explicitly establish governing dimensional standard or connection."
+        }
+      ]
+    },
+    {
+      "id": "OLET|ELBOLET|NPS1+1/2|6000",
+      "oletType": "ELBOLET",
+      "nps": "1+1/2",
+      "dn": 40,
+      "scheduleOrRating": "6000",
+      "unitSystem": "METRIC",
+      "componentType": "OLET",
+      "subtype": "ELBOLET",
+      "source": "docs/Pipedata/Database/Wbol/EOL6000.csv",
+      "sourceRowNumber": 9,
+      "datasetVersion": "pipedata-db/2026.12.db-b1",
+      "dataStatus": "PARTIAL",
+      "dimensions": {
+        "heightAMm": {
+          "value": 85.73,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "Height A",
+          "sourceCell": "85.73",
+          "unit": "mm"
+        },
+        "odMm": {
+          "value": 136.53,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "OD",
+          "sourceCell": "136.53",
+          "unit": "mm"
+        },
+        "holeMm": {
+          "value": 104.78,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "Hole",
+          "sourceCell": "104.78",
+          "unit": "mm"
+        },
+        "socketBoreMm": {
+          "value": 82.55,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "D",
+          "sourceCell": "82.55",
+          "unit": "mm"
+        },
+        "socketDepthMm": {
+          "value": 80.96,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "E",
+          "sourceCell": "80.96",
+          "unit": "mm"
+        }
+      },
+      "weights": {
+        "weightKg": {
+          "value": 2.79,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "Kg",
+          "sourceCell": "2.79",
+          "unit": "kg"
+        }
+      },
+      "provenance": {
+        "source": "docs/Pipedata/Database/Wbol/EOL6000.csv",
+        "sourceRowNumber": 9,
+        "datasetVersion": "pipedata-db/2026.12.db-b1",
+        "dataStatus": "PARTIAL",
+        "notes": [
+          "Source branch table does not explicitly establish governing dimensional standard or connection."
+        ]
+      },
+      "diagnostics": [
+        {
+          "code": "SOURCE_RECONCILIATION",
+          "severity": "WARNING",
+          "message": "Source branch table does not explicitly establish governing dimensional standard or connection."
+        }
+      ]
+    },
+    {
+      "id": "OLET|LATROLET|NPS0+1/4|3000",
+      "oletType": "LATROLET",
+      "nps": "0+1/4",
+      "dn": 8,
+      "scheduleOrRating": "3000",
+      "unitSystem": "METRIC",
+      "componentType": "OLET",
+      "subtype": "LATROLET",
+      "source": "docs/Pipedata/Database/Wbol/LOL3000.csv",
+      "sourceRowNumber": 3,
+      "datasetVersion": "pipedata-db/2026.12.db-b1",
+      "dataStatus": "PARTIAL",
+      "dimensions": {
+        "heightAMm": {
+          "value": 38.1,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "Height A",
+          "sourceCell": "38.1",
+          "unit": "mm"
+        },
+        "odMm": {
+          "value": 57.15,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "OD",
+          "sourceCell": "57.15",
+          "unit": "mm"
+        },
+        "holeMm": {
+          "value": 34.93,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "Hole",
+          "sourceCell": "34.93",
+          "unit": "mm"
+        },
+        "socketBoreMm": {
+          "value": 28.58,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "D",
+          "sourceCell": "28.58",
+          "unit": "mm"
+        },
+        "socketDepthMm": {
+          "value": 40.48,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "E",
+          "sourceCell": "40.48",
+          "unit": "mm"
+        }
+      },
+      "weights": {
+        "weightKg": {
+          "value": 0.23,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "Kg",
+          "sourceCell": "0.23",
+          "unit": "kg"
+        }
+      },
+      "provenance": {
+        "source": "docs/Pipedata/Database/Wbol/LOL3000.csv",
+        "sourceRowNumber": 3,
+        "datasetVersion": "pipedata-db/2026.12.db-b1",
+        "dataStatus": "PARTIAL",
+        "notes": [
+          "Source branch table does not explicitly establish governing dimensional standard or connection."
+        ]
+      },
+      "diagnostics": [
+        {
+          "code": "SOURCE_RECONCILIATION",
+          "severity": "WARNING",
+          "message": "Source branch table does not explicitly establish governing dimensional standard or connection."
+        }
+      ]
+    },
+    {
+      "id": "OLET|LATROLET|NPS0+3/8|3000",
+      "oletType": "LATROLET",
+      "nps": "0+3/8",
+      "dn": 10,
+      "scheduleOrRating": "3000",
+      "unitSystem": "METRIC",
+      "componentType": "OLET",
+      "subtype": "LATROLET",
+      "source": "docs/Pipedata/Database/Wbol/LOL3000.csv",
+      "sourceRowNumber": 4,
+      "datasetVersion": "pipedata-db/2026.12.db-b1",
+      "dataStatus": "PARTIAL",
+      "dimensions": {
+        "heightAMm": {
+          "value": 38.1,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "Height A",
+          "sourceCell": "38.1",
+          "unit": "mm"
+        },
+        "odMm": {
+          "value": 57.15,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "OD",
+          "sourceCell": "57.15",
+          "unit": "mm"
+        },
+        "holeMm": {
+          "value": 34.93,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "Hole",
+          "sourceCell": "34.93",
+          "unit": "mm"
+        },
+        "socketBoreMm": {
+          "value": 28.58,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "D",
+          "sourceCell": "28.58",
+          "unit": "mm"
+        },
+        "socketDepthMm": {
+          "value": 40.48,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "E",
+          "sourceCell": "40.48",
+          "unit": "mm"
+        }
+      },
+      "weights": {
+        "weightKg": {
+          "value": 0.23,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "Kg",
+          "sourceCell": "0.23",
+          "unit": "kg"
+        }
+      },
+      "provenance": {
+        "source": "docs/Pipedata/Database/Wbol/LOL3000.csv",
+        "sourceRowNumber": 4,
+        "datasetVersion": "pipedata-db/2026.12.db-b1",
+        "dataStatus": "PARTIAL",
+        "notes": [
+          "Source branch table does not explicitly establish governing dimensional standard or connection."
+        ]
+      },
+      "diagnostics": [
+        {
+          "code": "SOURCE_RECONCILIATION",
+          "severity": "WARNING",
+          "message": "Source branch table does not explicitly establish governing dimensional standard or connection."
+        }
+      ]
+    },
+    {
+      "id": "OLET|LATROLET|NPS0+1/2|3000",
+      "oletType": "LATROLET",
+      "nps": "0+1/2",
+      "dn": 15,
+      "scheduleOrRating": "3000",
+      "unitSystem": "METRIC",
+      "componentType": "OLET",
+      "subtype": "LATROLET",
+      "source": "docs/Pipedata/Database/Wbol/LOL3000.csv",
+      "sourceRowNumber": 5,
+      "datasetVersion": "pipedata-db/2026.12.db-b1",
+      "dataStatus": "PARTIAL",
+      "dimensions": {
+        "heightAMm": {
+          "value": 38.1,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "Height A",
+          "sourceCell": "38.1",
+          "unit": "mm"
+        },
+        "odMm": {
+          "value": 57.15,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "OD",
+          "sourceCell": "57.15",
+          "unit": "mm"
+        },
+        "holeMm": {
+          "value": 34.93,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "Hole",
+          "sourceCell": "34.93",
+          "unit": "mm"
+        },
+        "socketBoreMm": {
+          "value": 28.58,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "D",
+          "sourceCell": "28.58",
+          "unit": "mm"
+        },
+        "socketDepthMm": {
+          "value": 40.48,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "E",
+          "sourceCell": "40.48",
+          "unit": "mm"
+        }
+      },
+      "weights": {
+        "weightKg": {
+          "value": 0.3,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "Kg",
+          "sourceCell": "0.3",
+          "unit": "kg"
+        }
+      },
+      "provenance": {
+        "source": "docs/Pipedata/Database/Wbol/LOL3000.csv",
+        "sourceRowNumber": 5,
+        "datasetVersion": "pipedata-db/2026.12.db-b1",
+        "dataStatus": "PARTIAL",
+        "notes": [
+          "Source branch table does not explicitly establish governing dimensional standard or connection."
+        ]
+      },
+      "diagnostics": [
+        {
+          "code": "SOURCE_RECONCILIATION",
+          "severity": "WARNING",
+          "message": "Source branch table does not explicitly establish governing dimensional standard or connection."
+        }
+      ]
+    },
+    {
+      "id": "OLET|LATROLET|NPS0+3/4|3000",
+      "oletType": "LATROLET",
+      "nps": "0+3/4",
+      "dn": 20,
+      "scheduleOrRating": "3000",
+      "unitSystem": "METRIC",
+      "componentType": "OLET",
+      "subtype": "LATROLET",
+      "source": "docs/Pipedata/Database/Wbol/LOL3000.csv",
+      "sourceRowNumber": 6,
+      "datasetVersion": "pipedata-db/2026.12.db-b1",
+      "dataStatus": "PARTIAL",
+      "dimensions": {
+        "heightAMm": {
+          "value": 46.04,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "Height A",
+          "sourceCell": "46.04",
+          "unit": "mm"
+        },
+        "odMm": {
+          "value": 69.85,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "OD",
+          "sourceCell": "69.85",
+          "unit": "mm"
+        },
+        "holeMm": {
+          "value": 43.66,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "Hole",
+          "sourceCell": "43.66",
+          "unit": "mm"
+        },
+        "socketBoreMm": {
+          "value": 35.72,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "D",
+          "sourceCell": "35.72",
+          "unit": "mm"
+        },
+        "socketDepthMm": {
+          "value": 47.625,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "E",
+          "sourceCell": "47.625",
+          "unit": "mm"
+        }
+      },
+      "weights": {
+        "weightKg": {
+          "value": 0.34,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "Kg",
+          "sourceCell": "0.34",
+          "unit": "kg"
+        }
+      },
+      "provenance": {
+        "source": "docs/Pipedata/Database/Wbol/LOL3000.csv",
+        "sourceRowNumber": 6,
+        "datasetVersion": "pipedata-db/2026.12.db-b1",
+        "dataStatus": "PARTIAL",
+        "notes": [
+          "Source branch table does not explicitly establish governing dimensional standard or connection."
+        ]
+      },
+      "diagnostics": [
+        {
+          "code": "SOURCE_RECONCILIATION",
+          "severity": "WARNING",
+          "message": "Source branch table does not explicitly establish governing dimensional standard or connection."
+        }
+      ]
+    },
+    {
+      "id": "OLET|LATROLET|NPS1|3000",
+      "oletType": "LATROLET",
+      "nps": "1",
+      "dn": 25,
+      "scheduleOrRating": "3000",
+      "unitSystem": "METRIC",
+      "componentType": "OLET",
+      "subtype": "LATROLET",
+      "source": "docs/Pipedata/Database/Wbol/LOL3000.csv",
+      "sourceRowNumber": 7,
+      "datasetVersion": "pipedata-db/2026.12.db-b1",
+      "dataStatus": "PARTIAL",
+      "dimensions": {
+        "heightAMm": {
+          "value": 53.98,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "Height A",
+          "sourceCell": "53.98",
+          "unit": "mm"
+        },
+        "odMm": {
+          "value": 82.55,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "OD",
+          "sourceCell": "82.55",
+          "unit": "mm"
+        },
+        "holeMm": {
+          "value": 53.98,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "Hole",
+          "sourceCell": "53.98",
+          "unit": "mm"
+        },
+        "socketBoreMm": {
+          "value": 44.45,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "D",
+          "sourceCell": "44.45",
+          "unit": "mm"
+        },
+        "socketDepthMm": {
+          "value": 55.56,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "E",
+          "sourceCell": "55.56",
+          "unit": "mm"
+        }
+      },
+      "weights": {
+        "weightKg": {
+          "value": 0.52,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "Kg",
+          "sourceCell": "0.52",
+          "unit": "kg"
+        }
+      },
+      "provenance": {
+        "source": "docs/Pipedata/Database/Wbol/LOL3000.csv",
+        "sourceRowNumber": 7,
+        "datasetVersion": "pipedata-db/2026.12.db-b1",
+        "dataStatus": "PARTIAL",
+        "notes": [
+          "Source branch table does not explicitly establish governing dimensional standard or connection."
+        ]
+      },
+      "diagnostics": [
+        {
+          "code": "SOURCE_RECONCILIATION",
+          "severity": "WARNING",
+          "message": "Source branch table does not explicitly establish governing dimensional standard or connection."
+        }
+      ]
+    },
+    {
+      "id": "OLET|LATROLET|NPS1+1/4|3000",
+      "oletType": "LATROLET",
+      "nps": "1+1/4",
+      "dn": 32,
+      "scheduleOrRating": "3000",
+      "unitSystem": "METRIC",
+      "componentType": "OLET",
+      "subtype": "LATROLET",
+      "source": "docs/Pipedata/Database/Wbol/LOL3000.csv",
+      "sourceRowNumber": 8,
+      "datasetVersion": "pipedata-db/2026.12.db-b1",
+      "dataStatus": "PARTIAL",
+      "dimensions": {
+        "heightAMm": {
+          "value": 65.09,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "Height A",
+          "sourceCell": "65.09",
+          "unit": "mm"
+        },
+        "odMm": {
+          "value": 96.84,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "OD",
+          "sourceCell": "96.84",
+          "unit": "mm"
+        },
+        "holeMm": {
+          "value": 67.47,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "Hole",
+          "sourceCell": "67.47",
+          "unit": "mm"
+        },
+        "socketBoreMm": {
+          "value": 54.77,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "D",
+          "sourceCell": "54.77",
+          "unit": "mm"
+        },
+        "socketDepthMm": {
+          "value": 60.33,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "E",
+          "sourceCell": "60.33",
+          "unit": "mm"
+        }
+      },
+      "weights": {
+        "weightKg": {
+          "value": 0.86,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "Kg",
+          "sourceCell": "0.86",
+          "unit": "kg"
+        }
+      },
+      "provenance": {
+        "source": "docs/Pipedata/Database/Wbol/LOL3000.csv",
+        "sourceRowNumber": 8,
+        "datasetVersion": "pipedata-db/2026.12.db-b1",
+        "dataStatus": "PARTIAL",
+        "notes": [
+          "Source branch table does not explicitly establish governing dimensional standard or connection."
+        ]
+      },
+      "diagnostics": [
+        {
+          "code": "SOURCE_RECONCILIATION",
+          "severity": "WARNING",
+          "message": "Source branch table does not explicitly establish governing dimensional standard or connection."
+        }
+      ]
+    },
+    {
+      "id": "OLET|LATROLET|NPS1+1/2|3000",
+      "oletType": "LATROLET",
+      "nps": "1+1/2",
+      "dn": 40,
+      "scheduleOrRating": "3000",
+      "unitSystem": "METRIC",
+      "componentType": "OLET",
+      "subtype": "LATROLET",
+      "source": "docs/Pipedata/Database/Wbol/LOL3000.csv",
+      "sourceRowNumber": 9,
+      "datasetVersion": "pipedata-db/2026.12.db-b1",
+      "dataStatus": "PARTIAL",
+      "dimensions": {
+        "heightAMm": {
+          "value": 69.85,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "Height A",
+          "sourceCell": "69.85",
+          "unit": "mm"
+        },
+        "odMm": {
+          "value": 107.95,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "OD",
+          "sourceCell": "107.95",
+          "unit": "mm"
+        },
+        "holeMm": {
+          "value": 76.2,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "Hole",
+          "sourceCell": "76.2",
+          "unit": "mm"
+        },
+        "socketBoreMm": {
+          "value": 63.5,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "D",
+          "sourceCell": "63.5",
+          "unit": "mm"
+        },
+        "socketDepthMm": {
+          "value": 66.68,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "E",
+          "sourceCell": "66.68",
+          "unit": "mm"
+        }
+      },
+      "weights": {
+        "weightKg": {
+          "value": 1.2,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "Kg",
+          "sourceCell": "1.2",
+          "unit": "kg"
+        }
+      },
+      "provenance": {
+        "source": "docs/Pipedata/Database/Wbol/LOL3000.csv",
+        "sourceRowNumber": 9,
+        "datasetVersion": "pipedata-db/2026.12.db-b1",
+        "dataStatus": "PARTIAL",
+        "notes": [
+          "Source branch table does not explicitly establish governing dimensional standard or connection."
+        ]
+      },
+      "diagnostics": [
+        {
+          "code": "SOURCE_RECONCILIATION",
+          "severity": "WARNING",
+          "message": "Source branch table does not explicitly establish governing dimensional standard or connection."
+        }
+      ]
+    },
+    {
+      "id": "OLET|LATROLET|NPS2|3000",
+      "oletType": "LATROLET",
+      "nps": "2",
+      "dn": 50,
+      "scheduleOrRating": "3000",
+      "unitSystem": "METRIC",
+      "componentType": "OLET",
+      "subtype": "LATROLET",
+      "source": "docs/Pipedata/Database/Wbol/LOL3000.csv",
+      "sourceRowNumber": 10,
+      "datasetVersion": "pipedata-db/2026.12.db-b1",
+      "dataStatus": "PARTIAL",
+      "dimensions": {
+        "heightAMm": {
+          "value": 85.73,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "Height A",
+          "sourceCell": "85.73",
+          "unit": "mm"
+        },
+        "odMm": {
+          "value": 136.53,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "OD",
+          "sourceCell": "136.53",
+          "unit": "mm"
+        },
+        "holeMm": {
+          "value": 104.78,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "Hole",
+          "sourceCell": "104.78",
+          "unit": "mm"
+        },
+        "socketBoreMm": {
+          "value": 82.55,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "D",
+          "sourceCell": "82.55",
+          "unit": "mm"
+        },
+        "socketDepthMm": {
+          "value": 80.96,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "E",
+          "sourceCell": "80.96",
+          "unit": "mm"
+        }
+      },
+      "weights": {
+        "weightKg": {
+          "value": 2.38,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "Kg",
+          "sourceCell": "2.38",
+          "unit": "kg"
+        }
+      },
+      "provenance": {
+        "source": "docs/Pipedata/Database/Wbol/LOL3000.csv",
+        "sourceRowNumber": 10,
+        "datasetVersion": "pipedata-db/2026.12.db-b1",
+        "dataStatus": "PARTIAL",
+        "notes": [
+          "Source branch table does not explicitly establish governing dimensional standard or connection."
+        ]
+      },
+      "diagnostics": [
+        {
+          "code": "SOURCE_RECONCILIATION",
+          "severity": "WARNING",
+          "message": "Source branch table does not explicitly establish governing dimensional standard or connection."
+        }
+      ]
+    },
+    {
+      "id": "OLET|LATROLET|NPS2+1/2|3000",
+      "oletType": "LATROLET",
+      "nps": "2+1/2",
+      "dn": 65,
+      "scheduleOrRating": "3000",
+      "unitSystem": "METRIC",
+      "componentType": "OLET",
+      "subtype": "LATROLET",
+      "source": "docs/Pipedata/Database/Wbol/LOL3000.csv",
+      "sourceRowNumber": 11,
+      "datasetVersion": "pipedata-db/2026.12.db-b1",
+      "dataStatus": "PARTIAL",
+      "dimensions": {
+        "heightAMm": {
+          "value": 79.8,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "Height A",
+          "sourceCell": "79.8",
+          "unit": "mm"
+        },
+        "odMm": {
+          "value": 133.35,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "OD",
+          "sourceCell": "133.35",
+          "unit": "mm"
+        },
+        "holeMm": {
+          "value": 106.36,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "Hole",
+          "sourceCell": "106.36",
+          "unit": "mm"
+        },
+        "socketBoreMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "D",
+          "sourceCell": "",
+          "unit": "mm"
+        },
+        "socketDepthMm": {
+          "value": 82.55,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "E",
+          "sourceCell": "82.55",
+          "unit": "mm"
+        }
+      },
+      "weights": {
+        "weightKg": {
+          "value": 2.5,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "Kg",
+          "sourceCell": "2.5",
+          "unit": "kg"
+        }
+      },
+      "provenance": {
+        "source": "docs/Pipedata/Database/Wbol/LOL3000.csv",
+        "sourceRowNumber": 11,
+        "datasetVersion": "pipedata-db/2026.12.db-b1",
+        "dataStatus": "PARTIAL",
+        "notes": [
+          "Source branch table does not explicitly establish governing dimensional standard or connection."
+        ]
+      },
+      "diagnostics": [
+        {
+          "code": "SOURCE_RECONCILIATION",
+          "severity": "WARNING",
+          "message": "Source branch table does not explicitly establish governing dimensional standard or connection."
+        }
+      ]
+    },
+    {
+      "id": "OLET|LATROLET|NPS3|3000",
+      "oletType": "LATROLET",
+      "nps": "3",
+      "dn": 80,
+      "scheduleOrRating": "3000",
+      "unitSystem": "METRIC",
+      "componentType": "OLET",
+      "subtype": "LATROLET",
+      "source": "docs/Pipedata/Database/Wbol/LOL3000.csv",
+      "sourceRowNumber": 12,
+      "datasetVersion": "pipedata-db/2026.12.db-b1",
+      "dataStatus": "PARTIAL",
+      "dimensions": {
+        "heightAMm": {
+          "value": 96.84,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "Height A",
+          "sourceCell": "96.84",
+          "unit": "mm"
+        },
+        "odMm": {
+          "value": 158.75,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "OD",
+          "sourceCell": "158.75",
+          "unit": "mm"
+        },
+        "holeMm": {
+          "value": 125.41,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "Hole",
+          "sourceCell": "125.41",
+          "unit": "mm"
+        },
+        "socketBoreMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "D",
+          "sourceCell": "",
+          "unit": "mm"
+        },
+        "socketDepthMm": {
+          "value": 96.84,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "E",
+          "sourceCell": "96.84",
+          "unit": "mm"
+        }
+      },
+      "weights": {
+        "weightKg": {
+          "value": 2.84,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "Kg",
+          "sourceCell": "2.84",
+          "unit": "kg"
+        }
+      },
+      "provenance": {
+        "source": "docs/Pipedata/Database/Wbol/LOL3000.csv",
+        "sourceRowNumber": 12,
+        "datasetVersion": "pipedata-db/2026.12.db-b1",
+        "dataStatus": "PARTIAL",
+        "notes": [
+          "Source branch table does not explicitly establish governing dimensional standard or connection."
+        ]
+      },
+      "diagnostics": [
+        {
+          "code": "SOURCE_RECONCILIATION",
+          "severity": "WARNING",
+          "message": "Source branch table does not explicitly establish governing dimensional standard or connection."
+        }
+      ]
+    },
+    {
+      "id": "OLET|LATROLET|NPS4|3000",
+      "oletType": "LATROLET",
+      "nps": "4",
+      "dn": 100,
+      "scheduleOrRating": "3000",
+      "unitSystem": "METRIC",
+      "componentType": "OLET",
+      "subtype": "LATROLET",
+      "source": "docs/Pipedata/Database/Wbol/LOL3000.csv",
+      "sourceRowNumber": 14,
+      "datasetVersion": "pipedata-db/2026.12.db-b1",
+      "dataStatus": "PARTIAL",
+      "dimensions": {
+        "heightAMm": {
+          "value": 120.65,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "Height A",
+          "sourceCell": "120.65",
+          "unit": "mm"
+        },
+        "odMm": {
+          "value": 200.03,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "OD",
+          "sourceCell": "200.03",
+          "unit": "mm"
+        },
+        "holeMm": {
+          "value": 163.51,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "Hole",
+          "sourceCell": "163.51",
+          "unit": "mm"
+        },
+        "socketBoreMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "D",
+          "sourceCell": "",
+          "unit": "mm"
+        },
+        "socketDepthMm": {
+          "value": 114.3,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "E",
+          "sourceCell": "114.3",
+          "unit": "mm"
+        }
+      },
+      "weights": {
+        "weightKg": {
+          "value": 5.33,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "Kg",
+          "sourceCell": "5.33",
+          "unit": "kg"
+        }
+      },
+      "provenance": {
+        "source": "docs/Pipedata/Database/Wbol/LOL3000.csv",
+        "sourceRowNumber": 14,
+        "datasetVersion": "pipedata-db/2026.12.db-b1",
+        "dataStatus": "PARTIAL",
+        "notes": [
+          "Source branch table does not explicitly establish governing dimensional standard or connection."
+        ]
+      },
+      "diagnostics": [
+        {
+          "code": "SOURCE_RECONCILIATION",
+          "severity": "WARNING",
+          "message": "Source branch table does not explicitly establish governing dimensional standard or connection."
+        }
+      ]
+    },
+    {
+      "id": "OLET|LATROLET|NPS6|3000",
+      "oletType": "LATROLET",
+      "nps": "6",
+      "dn": 150,
+      "scheduleOrRating": "3000",
+      "unitSystem": "METRIC",
+      "componentType": "OLET",
+      "subtype": "LATROLET",
+      "source": "docs/Pipedata/Database/Wbol/LOL3000.csv",
+      "sourceRowNumber": 16,
+      "datasetVersion": "pipedata-db/2026.12.db-b1",
+      "dataStatus": "PARTIAL",
+      "dimensions": {
+        "heightAMm": {
+          "value": 165.1,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "Height A",
+          "sourceCell": "165.1",
+          "unit": "mm"
+        },
+        "odMm": {
+          "value": 271.46,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "OD",
+          "sourceCell": "271.46",
+          "unit": "mm"
+        },
+        "holeMm": {
+          "value": 228.6,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "Hole",
+          "sourceCell": "228.6",
+          "unit": "mm"
+        },
+        "socketBoreMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "D",
+          "sourceCell": "",
+          "unit": "mm"
+        },
+        "socketDepthMm": {
+          "value": 157.16,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "E",
+          "sourceCell": "157.16",
+          "unit": "mm"
+        }
+      },
+      "weights": {
+        "weightKg": {
+          "value": 12.7,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "Kg",
+          "sourceCell": "12.7",
+          "unit": "kg"
+        }
+      },
+      "provenance": {
+        "source": "docs/Pipedata/Database/Wbol/LOL3000.csv",
+        "sourceRowNumber": 16,
+        "datasetVersion": "pipedata-db/2026.12.db-b1",
+        "dataStatus": "PARTIAL",
+        "notes": [
+          "Source branch table does not explicitly establish governing dimensional standard or connection."
+        ]
+      },
+      "diagnostics": [
+        {
+          "code": "SOURCE_RECONCILIATION",
+          "severity": "WARNING",
+          "message": "Source branch table does not explicitly establish governing dimensional standard or connection."
+        }
+      ]
+    },
+    {
+      "id": "OLET|LATROLET|NPS8|3000",
+      "oletType": "LATROLET",
+      "nps": "8",
+      "dn": 200,
+      "scheduleOrRating": "3000",
+      "unitSystem": "METRIC",
+      "componentType": "OLET",
+      "subtype": "LATROLET",
+      "source": "docs/Pipedata/Database/Wbol/LOL3000.csv",
+      "sourceRowNumber": 17,
+      "datasetVersion": "pipedata-db/2026.12.db-b1",
+      "dataStatus": "PARTIAL",
+      "dimensions": {
+        "heightAMm": {
+          "value": 203.2,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "Height A",
+          "sourceCell": "203.2",
+          "unit": "mm"
+        },
+        "odMm": {
+          "value": 352.43,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "OD",
+          "sourceCell": "352.43",
+          "unit": "mm"
+        },
+        "holeMm": {
+          "value": 309.56,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "Hole",
+          "sourceCell": "309.56",
+          "unit": "mm"
+        },
+        "socketBoreMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "D",
+          "sourceCell": "",
+          "unit": "mm"
+        },
+        "socketDepthMm": {
+          "value": 182.56,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "E",
+          "sourceCell": "182.56",
+          "unit": "mm"
+        }
+      },
+      "weights": {
+        "weightKg": {
+          "value": 24.95,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "Kg",
+          "sourceCell": "24.95",
+          "unit": "kg"
+        }
+      },
+      "provenance": {
+        "source": "docs/Pipedata/Database/Wbol/LOL3000.csv",
+        "sourceRowNumber": 17,
+        "datasetVersion": "pipedata-db/2026.12.db-b1",
+        "dataStatus": "PARTIAL",
+        "notes": [
+          "Source branch table does not explicitly establish governing dimensional standard or connection."
+        ]
+      },
+      "diagnostics": [
+        {
+          "code": "SOURCE_RECONCILIATION",
+          "severity": "WARNING",
+          "message": "Source branch table does not explicitly establish governing dimensional standard or connection."
+        }
+      ]
+    },
+    {
+      "id": "OLET|LATROLET|NPS10|3000",
+      "oletType": "LATROLET",
+      "nps": "10",
+      "dn": 250,
+      "scheduleOrRating": "3000",
+      "unitSystem": "METRIC",
+      "componentType": "OLET",
+      "subtype": "LATROLET",
+      "source": "docs/Pipedata/Database/Wbol/LOL3000.csv",
+      "sourceRowNumber": 18,
+      "datasetVersion": "pipedata-db/2026.12.db-b1",
+      "dataStatus": "PARTIAL",
+      "dimensions": {
+        "heightAMm": {
+          "value": 254,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "Height A",
+          "sourceCell": "254",
+          "unit": "mm"
+        },
+        "odMm": {
+          "value": 449.26,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "OD",
+          "sourceCell": "449.26",
+          "unit": "mm"
+        },
+        "holeMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "Hole",
+          "sourceCell": "39370",
+          "unit": "mm",
+          "sourceIssue": "HOLE_EXCEEDS_OD"
+        },
+        "socketBoreMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "D",
+          "sourceCell": "",
+          "unit": "mm"
+        },
+        "socketDepthMm": {
+          "value": 228.6,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "E",
+          "sourceCell": "228.6",
+          "unit": "mm"
+        }
+      },
+      "weights": {
+        "weightKg": {
+          "value": 42.64,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "Kg",
+          "sourceCell": "42.64",
+          "unit": "kg"
+        }
+      },
+      "provenance": {
+        "source": "docs/Pipedata/Database/Wbol/LOL3000.csv",
+        "sourceRowNumber": 18,
+        "datasetVersion": "pipedata-db/2026.12.db-b1",
+        "dataStatus": "PARTIAL",
+        "notes": [
+          "Raw hole cell exceeds OD; retained in sourceCell, engineering value unavailable pending reconciliation."
+        ]
+      },
+      "diagnostics": [
+        {
+          "code": "SOURCE_RECONCILIATION",
+          "severity": "WARNING",
+          "message": "Raw hole cell exceeds OD; retained in sourceCell, engineering value unavailable pending reconciliation."
+        }
+      ]
+    },
+    {
+      "id": "OLET|LATROLET|NPS12|3000",
+      "oletType": "LATROLET",
+      "nps": "12",
+      "dn": 300,
+      "scheduleOrRating": "3000",
+      "unitSystem": "METRIC",
+      "componentType": "OLET",
+      "subtype": "LATROLET",
+      "source": "docs/Pipedata/Database/Wbol/LOL3000.csv",
+      "sourceRowNumber": 19,
+      "datasetVersion": "pipedata-db/2026.12.db-b1",
+      "dataStatus": "PARTIAL",
+      "dimensions": {
+        "heightAMm": {
+          "value": 288.93,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "Height A",
+          "sourceCell": "288.93",
+          "unit": "mm"
+        },
+        "odMm": {
+          "value": 522.29,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "OD",
+          "sourceCell": "522.29",
+          "unit": "mm"
+        },
+        "holeMm": {
+          "value": 463.55,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "Hole",
+          "sourceCell": "463.55",
+          "unit": "mm"
+        },
+        "socketBoreMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "D",
+          "sourceCell": "",
+          "unit": "mm"
+        },
+        "socketDepthMm": {
+          "value": 254,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "E",
+          "sourceCell": "254",
+          "unit": "mm"
+        }
+      },
+      "weights": {
+        "weightKg": {
+          "value": 68.04,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "Kg",
+          "sourceCell": "68.04",
+          "unit": "kg"
+        }
+      },
+      "provenance": {
+        "source": "docs/Pipedata/Database/Wbol/LOL3000.csv",
+        "sourceRowNumber": 19,
+        "datasetVersion": "pipedata-db/2026.12.db-b1",
+        "dataStatus": "PARTIAL",
+        "notes": [
+          "Source branch table does not explicitly establish governing dimensional standard or connection."
+        ]
+      },
+      "diagnostics": [
+        {
+          "code": "SOURCE_RECONCILIATION",
+          "severity": "WARNING",
+          "message": "Source branch table does not explicitly establish governing dimensional standard or connection."
+        }
+      ]
+    },
+    {
+      "id": "OLET|LATROLET|NPS0+1/4|6000",
+      "oletType": "LATROLET",
+      "nps": "0+1/4",
+      "dn": 8,
+      "scheduleOrRating": "6000",
+      "unitSystem": "METRIC",
+      "componentType": "OLET",
+      "subtype": "LATROLET",
+      "source": "docs/Pipedata/Database/Wbol/LOL6000.csv",
+      "sourceRowNumber": 3,
+      "datasetVersion": "pipedata-db/2026.12.db-b1",
+      "dataStatus": "PARTIAL",
+      "dimensions": {
+        "heightAMm": {
+          "value": 38.1,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "Height A",
+          "sourceCell": "38.1",
+          "unit": "mm"
+        },
+        "odMm": {
+          "value": 57.15,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "OD",
+          "sourceCell": "57.15",
+          "unit": "mm"
+        },
+        "holeMm": {
+          "value": 34.93,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "Hole",
+          "sourceCell": "34.93",
+          "unit": "mm"
+        },
+        "socketBoreMm": {
+          "value": 28.58,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "D",
+          "sourceCell": "28.58",
+          "unit": "mm"
+        },
+        "socketDepthMm": {
+          "value": 40.48,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "E",
+          "sourceCell": "40.48",
+          "unit": "mm"
+        }
+      },
+      "weights": {
+        "weightKg": {
+          "value": 0.34,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "Kg",
+          "sourceCell": "0.34",
+          "unit": "kg"
+        }
+      },
+      "provenance": {
+        "source": "docs/Pipedata/Database/Wbol/LOL6000.csv",
+        "sourceRowNumber": 3,
+        "datasetVersion": "pipedata-db/2026.12.db-b1",
+        "dataStatus": "PARTIAL",
+        "notes": [
+          "Source branch table does not explicitly establish governing dimensional standard or connection."
+        ]
+      },
+      "diagnostics": [
+        {
+          "code": "SOURCE_RECONCILIATION",
+          "severity": "WARNING",
+          "message": "Source branch table does not explicitly establish governing dimensional standard or connection."
+        }
+      ]
+    },
+    {
+      "id": "OLET|LATROLET|NPS0+3/8|6000",
+      "oletType": "LATROLET",
+      "nps": "0+3/8",
+      "dn": 10,
+      "scheduleOrRating": "6000",
+      "unitSystem": "METRIC",
+      "componentType": "OLET",
+      "subtype": "LATROLET",
+      "source": "docs/Pipedata/Database/Wbol/LOL6000.csv",
+      "sourceRowNumber": 4,
+      "datasetVersion": "pipedata-db/2026.12.db-b1",
+      "dataStatus": "PARTIAL",
+      "dimensions": {
+        "heightAMm": {
+          "value": 38.1,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "Height A",
+          "sourceCell": "38.1",
+          "unit": "mm"
+        },
+        "odMm": {
+          "value": 57.15,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "OD",
+          "sourceCell": "57.15",
+          "unit": "mm"
+        },
+        "holeMm": {
+          "value": 34.93,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "Hole",
+          "sourceCell": "34.93",
+          "unit": "mm"
+        },
+        "socketBoreMm": {
+          "value": 28.58,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "D",
+          "sourceCell": "28.58",
+          "unit": "mm"
+        },
+        "socketDepthMm": {
+          "value": 40.48,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "E",
+          "sourceCell": "40.48",
+          "unit": "mm"
+        }
+      },
+      "weights": {
+        "weightKg": {
+          "value": 0.34,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "Kg",
+          "sourceCell": "0.34",
+          "unit": "kg"
+        }
+      },
+      "provenance": {
+        "source": "docs/Pipedata/Database/Wbol/LOL6000.csv",
+        "sourceRowNumber": 4,
+        "datasetVersion": "pipedata-db/2026.12.db-b1",
+        "dataStatus": "PARTIAL",
+        "notes": [
+          "Source branch table does not explicitly establish governing dimensional standard or connection."
+        ]
+      },
+      "diagnostics": [
+        {
+          "code": "SOURCE_RECONCILIATION",
+          "severity": "WARNING",
+          "message": "Source branch table does not explicitly establish governing dimensional standard or connection."
+        }
+      ]
+    },
+    {
+      "id": "OLET|LATROLET|NPS0+1/2|6000",
+      "oletType": "LATROLET",
+      "nps": "0+1/2",
+      "dn": 15,
+      "scheduleOrRating": "6000",
+      "unitSystem": "METRIC",
+      "componentType": "OLET",
+      "subtype": "LATROLET",
+      "source": "docs/Pipedata/Database/Wbol/LOL6000.csv",
+      "sourceRowNumber": 5,
+      "datasetVersion": "pipedata-db/2026.12.db-b1",
+      "dataStatus": "PARTIAL",
+      "dimensions": {
+        "heightAMm": {
+          "value": 46.04,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "Height A",
+          "sourceCell": "46.04",
+          "unit": "mm"
+        },
+        "odMm": {
+          "value": 69.85,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "OD",
+          "sourceCell": "69.85",
+          "unit": "mm"
+        },
+        "holeMm": {
+          "value": 43.66,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "Hole",
+          "sourceCell": "43.66",
+          "unit": "mm"
+        },
+        "socketBoreMm": {
+          "value": 35.72,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "D",
+          "sourceCell": "35.72",
+          "unit": "mm"
+        },
+        "socketDepthMm": {
+          "value": 47.625,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "E",
+          "sourceCell": "47.625",
+          "unit": "mm"
+        }
+      },
+      "weights": {
+        "weightKg": {
+          "value": 0.39,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "Kg",
+          "sourceCell": "0.39",
+          "unit": "kg"
+        }
+      },
+      "provenance": {
+        "source": "docs/Pipedata/Database/Wbol/LOL6000.csv",
+        "sourceRowNumber": 5,
+        "datasetVersion": "pipedata-db/2026.12.db-b1",
+        "dataStatus": "PARTIAL",
+        "notes": [
+          "Source branch table does not explicitly establish governing dimensional standard or connection."
+        ]
+      },
+      "diagnostics": [
+        {
+          "code": "SOURCE_RECONCILIATION",
+          "severity": "WARNING",
+          "message": "Source branch table does not explicitly establish governing dimensional standard or connection."
+        }
+      ]
+    },
+    {
+      "id": "OLET|LATROLET|NPS0+3/4|6000",
+      "oletType": "LATROLET",
+      "nps": "0+3/4",
+      "dn": 20,
+      "scheduleOrRating": "6000",
+      "unitSystem": "METRIC",
+      "componentType": "OLET",
+      "subtype": "LATROLET",
+      "source": "docs/Pipedata/Database/Wbol/LOL6000.csv",
+      "sourceRowNumber": 6,
+      "datasetVersion": "pipedata-db/2026.12.db-b1",
+      "dataStatus": "PARTIAL",
+      "dimensions": {
+        "heightAMm": {
+          "value": 53.98,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "Height A",
+          "sourceCell": "53.98",
+          "unit": "mm"
+        },
+        "odMm": {
+          "value": 82.55,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "OD",
+          "sourceCell": "82.55",
+          "unit": "mm"
+        },
+        "holeMm": {
+          "value": 53.98,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "Hole",
+          "sourceCell": "53.98",
+          "unit": "mm"
+        },
+        "socketBoreMm": {
+          "value": 44.45,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "D",
+          "sourceCell": "44.45",
+          "unit": "mm"
+        },
+        "socketDepthMm": {
+          "value": 55.56,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "E",
+          "sourceCell": "55.56",
+          "unit": "mm"
+        }
+      },
+      "weights": {
+        "weightKg": {
+          "value": 0.51,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "Kg",
+          "sourceCell": "0.51",
+          "unit": "kg"
+        }
+      },
+      "provenance": {
+        "source": "docs/Pipedata/Database/Wbol/LOL6000.csv",
+        "sourceRowNumber": 6,
+        "datasetVersion": "pipedata-db/2026.12.db-b1",
+        "dataStatus": "PARTIAL",
+        "notes": [
+          "Source branch table does not explicitly establish governing dimensional standard or connection."
+        ]
+      },
+      "diagnostics": [
+        {
+          "code": "SOURCE_RECONCILIATION",
+          "severity": "WARNING",
+          "message": "Source branch table does not explicitly establish governing dimensional standard or connection."
+        }
+      ]
+    },
+    {
+      "id": "OLET|LATROLET|NPS1|6000",
+      "oletType": "LATROLET",
+      "nps": "1",
+      "dn": 25,
+      "scheduleOrRating": "6000",
+      "unitSystem": "METRIC",
+      "componentType": "OLET",
+      "subtype": "LATROLET",
+      "source": "docs/Pipedata/Database/Wbol/LOL6000.csv",
+      "sourceRowNumber": 7,
+      "datasetVersion": "pipedata-db/2026.12.db-b1",
+      "dataStatus": "PARTIAL",
+      "dimensions": {
+        "heightAMm": {
+          "value": 65.09,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "Height A",
+          "sourceCell": "65.09",
+          "unit": "mm"
+        },
+        "odMm": {
+          "value": 96.84,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "OD",
+          "sourceCell": "96.84",
+          "unit": "mm"
+        },
+        "holeMm": {
+          "value": 67.47,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "Hole",
+          "sourceCell": "67.47",
+          "unit": "mm"
+        },
+        "socketBoreMm": {
+          "value": 54.77,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "D",
+          "sourceCell": "54.77",
+          "unit": "mm"
+        },
+        "socketDepthMm": {
+          "value": 60.33,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "E",
+          "sourceCell": "60.33",
+          "unit": "mm"
+        }
+      },
+      "weights": {
+        "weightKg": {
+          "value": 1,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "Kg",
+          "sourceCell": "1",
+          "unit": "kg"
+        }
+      },
+      "provenance": {
+        "source": "docs/Pipedata/Database/Wbol/LOL6000.csv",
+        "sourceRowNumber": 7,
+        "datasetVersion": "pipedata-db/2026.12.db-b1",
+        "dataStatus": "PARTIAL",
+        "notes": [
+          "Source branch table does not explicitly establish governing dimensional standard or connection."
+        ]
+      },
+      "diagnostics": [
+        {
+          "code": "SOURCE_RECONCILIATION",
+          "severity": "WARNING",
+          "message": "Source branch table does not explicitly establish governing dimensional standard or connection."
+        }
+      ]
+    },
+    {
+      "id": "OLET|LATROLET|NPS1+1/4|6000",
+      "oletType": "LATROLET",
+      "nps": "1+1/4",
+      "dn": 32,
+      "scheduleOrRating": "6000",
+      "unitSystem": "METRIC",
+      "componentType": "OLET",
+      "subtype": "LATROLET",
+      "source": "docs/Pipedata/Database/Wbol/LOL6000.csv",
+      "sourceRowNumber": 8,
+      "datasetVersion": "pipedata-db/2026.12.db-b1",
+      "dataStatus": "PARTIAL",
+      "dimensions": {
+        "heightAMm": {
+          "value": 69.85,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "Height A",
+          "sourceCell": "69.85",
+          "unit": "mm"
+        },
+        "odMm": {
+          "value": 107.95,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "OD",
+          "sourceCell": "107.95",
+          "unit": "mm"
+        },
+        "holeMm": {
+          "value": 76.2,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "Hole",
+          "sourceCell": "76.2",
+          "unit": "mm"
+        },
+        "socketBoreMm": {
+          "value": 63.5,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "D",
+          "sourceCell": "63.5",
+          "unit": "mm"
+        },
+        "socketDepthMm": {
+          "value": 66.68,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "E",
+          "sourceCell": "66.68",
+          "unit": "mm"
+        }
+      },
+      "weights": {
+        "weightKg": {
+          "value": 1.32,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "Kg",
+          "sourceCell": "1.32",
+          "unit": "kg"
+        }
+      },
+      "provenance": {
+        "source": "docs/Pipedata/Database/Wbol/LOL6000.csv",
+        "sourceRowNumber": 8,
+        "datasetVersion": "pipedata-db/2026.12.db-b1",
+        "dataStatus": "PARTIAL",
+        "notes": [
+          "Source branch table does not explicitly establish governing dimensional standard or connection."
+        ]
+      },
+      "diagnostics": [
+        {
+          "code": "SOURCE_RECONCILIATION",
+          "severity": "WARNING",
+          "message": "Source branch table does not explicitly establish governing dimensional standard or connection."
+        }
+      ]
+    },
+    {
+      "id": "OLET|LATROLET|NPS1+1/2|6000",
+      "oletType": "LATROLET",
+      "nps": "1+1/2",
+      "dn": 40,
+      "scheduleOrRating": "6000",
+      "unitSystem": "METRIC",
+      "componentType": "OLET",
+      "subtype": "LATROLET",
+      "source": "docs/Pipedata/Database/Wbol/LOL6000.csv",
+      "sourceRowNumber": 9,
+      "datasetVersion": "pipedata-db/2026.12.db-b1",
+      "dataStatus": "PARTIAL",
+      "dimensions": {
+        "heightAMm": {
+          "value": 85.73,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "Height A",
+          "sourceCell": "85.73",
+          "unit": "mm"
+        },
+        "odMm": {
+          "value": 135.53,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "OD",
+          "sourceCell": "135.53",
+          "unit": "mm"
+        },
+        "holeMm": {
+          "value": 104.78,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "Hole",
+          "sourceCell": "104.78",
+          "unit": "mm"
+        },
+        "socketBoreMm": {
+          "value": 82.55,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "D",
+          "sourceCell": "82.55",
+          "unit": "mm"
+        },
+        "socketDepthMm": {
+          "value": 80.96,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "E",
+          "sourceCell": "80.96",
+          "unit": "mm"
+        }
+      },
+      "weights": {
+        "weightKg": {
+          "value": 2.79,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "Kg",
+          "sourceCell": "2.79",
+          "unit": "kg"
+        }
+      },
+      "provenance": {
+        "source": "docs/Pipedata/Database/Wbol/LOL6000.csv",
+        "sourceRowNumber": 9,
+        "datasetVersion": "pipedata-db/2026.12.db-b1",
+        "dataStatus": "PARTIAL",
+        "notes": [
+          "Source branch table does not explicitly establish governing dimensional standard or connection."
+        ]
+      },
+      "diagnostics": [
+        {
+          "code": "SOURCE_RECONCILIATION",
+          "severity": "WARNING",
+          "message": "Source branch table does not explicitly establish governing dimensional standard or connection."
+        }
+      ]
+    }
+  ]
+}
