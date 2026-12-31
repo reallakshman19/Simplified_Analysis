@@ -10,6 +10,9 @@ test('authored shoe bears on the below-pipe side; conflicting saved legacy sign 
   const old=structuredClone(doc);old.nodes[1].meta.contacts[0].sign=-1;const copy=structuredClone(old);const h=isoSupportIssues(old.nodes,[],true);assert.match(h.blockers[0],/Friction shoe at N2 faces above the pipe/);assert.deepEqual(old,copy);
   const repair=applyNodeSupport(old,'N2',{preset:'FRICTION_SHOE',gapMm:0,frictionCoefficient:.2,normalStiffnessNPerMm:1000,tangentialStiffnessNPerMm:1000});assert.ok(repair.ok);assert.equal(repair.doc.nodes[1].meta.contacts[0].sign,1);
   const explicit=structuredClone(old);delete explicit.nodes[1].meta.isoSupport;assert.deepEqual(isoSupportIssues(explicit.nodes,[],true).blockers,[],'arbitrary explicit contact is not silently treated as preset shoe');
+  const {fromIsoUxmlXml,parseIsoUxmlGraph,serializeIsoUxmlGraph,toIsoPipingAdapterUxmlXml}=await get('isoUxmlCodec.js');
+  const graph=parseIsoUxmlGraph(toIsoPipingAdapterUxmlXml(doc));const oldSource=structuredClone(graph);delete oldSource.header.axes;oldSource.supports[0].restraint.direction='X';
+  const held=fromIsoUxmlXml(serializeIsoUxmlGraph(oldSource));assert.ok(!held.nodes.some(n=>n.meta?.contacts?.length));assert.match(held.exchangeRestraintIssues[0],/Friction shoe source bearing direction/);assert.equal(held.sourceMap.graph.supports[0].restraint.direction,'X');
   const rest=applyNodeSupport(doc,'N2',{preset:'REST',gapMm:0,normalStiffnessNPerMm:1000});assert.equal(rest.doc.nodes[1].meta.contacts[0].sign,1);
  }finally{await rm(temp,{recursive:true,force:true});}
 });

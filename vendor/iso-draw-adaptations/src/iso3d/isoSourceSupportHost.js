@@ -145,7 +145,12 @@ export function importIsoSourceSupports(doc, g, { anchorById, compById, explicit
     if((preset==='GUIDE'||preset==='STOP'||guideStop||vertical?.guide||vertical?.stop)&&!tangent){skip('Non-Cartesian host axis; directional restraint not applied.');continue;}
     if(preset==='SPRING'&&r.direction&&r.direction!=='Z'){warn('Unsupported spring direction; not applied.');continue;}
     if(preset==='FRICTION_SHOE'&&![r.gap,r.frictionCoefficient,r.normalStiffness].every(Number.isFinite)){skip('Missing friction contact inputs; not applied.');continue;}
-    if(preset==='FRICTION_SHOE'&&(r.direction&&!['Z','VERTICAL'].includes(String(r.direction).toUpperCase())||r.vector!=null||r.reference!=null||r.frame&&r.frame!=='GLOBAL')){skip('Friction shoe source bearing direction is not an explicit global Z shoe; review source direction. Not applied.');continue;}
+    if(preset==='FRICTION_SHOE'&&(r.direction&&!['Z','VERTICAL'].includes(String(r.direction).toUpperCase())||r.vector!=null||r.reference!=null||r.frame&&r.frame!=='GLOBAL')){
+      const message='Friction shoe source bearing direction is not an explicit global Z shoe; review source direction. Not applied.';
+      skip(message);
+      if(!axesStated)(doc.exchangeRestraintIssues??=[]).push(id+': '+message);
+      continue;
+    }
     if(legacy && r.unilateral && preset==='VERTICAL')warn('Legacy PipeTools vertical preset retained as a bilateral hold down.');
     if(additional.length && !canonical && !validMark)warn('Additional restraint/gap retained in source, not applied in screening model.');
     if(doc.nodes.find(n=>n.id===targetNodeId)?.meta?.isoSupport){skip('Multiple support records on same editor node; second restraint not applied.');continue;}

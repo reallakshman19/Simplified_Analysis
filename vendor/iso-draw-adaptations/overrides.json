@@ -94,8 +94,8 @@
     {
       "path": "src/iso3d/isoSourceSupportHost.js",
       "donorSha256": "d7d5d053ba57719fb7da378601c66e21386daa5644633381f3ec912bdc3fd20a",
-      "overrideSha256": "c7f0aff22c06b13d031644f95cd789c05cd5918690d0bd91fda987b3a908c27d",
-      "purpose": "Do not remap explicitly nonstandard source friction shoe directions into corrected below-pipe bearing."
+      "overrideSha256": "6e80cde36a96489f8be68cea10198c89e4ce7bf88592a73977709c3176ada70b",
+      "purpose": "Do not remap explicitly nonstandard source friction shoe directions into corrected below-pipe bearing; retain and hold it even in legacy files without stated axes."
     }
   ]
 }
