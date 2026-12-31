@@ -96,6 +96,12 @@
       "donorSha256": "d7d5d053ba57719fb7da378601c66e21386daa5644633381f3ec912bdc3fd20a",
       "overrideSha256": "6e80cde36a96489f8be68cea10198c89e4ce7bf88592a73977709c3176ada70b",
       "purpose": "Do not remap explicitly nonstandard source friction shoe directions into corrected below-pipe bearing; retain and hold it even in legacy files without stated axes."
+    },
+    {
+      "path": "pipetools/js/iso3d/ui.js",
+      "donorSha256": "8de72f75bb5df1739386b52863e732e1a09b2b0404df3cfbbdbc0174dc89b658",
+      "overrideSha256": "21553a7763e8f44c5df5616f28f4214501c30ae4afb1924bcc619a70f5127203",
+      "purpose": "Retain same-node support specialty and split disclosure through actual asynchronous drawer rebuild; no source model or solver change."
     }
   ]
 }
