@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import * as THREE from 'three';
-import { resolveScreenPick, screenDistanceToSegment } from '../src/sketcher/viewport/screenPick.js';
+import { resolveScreenPick, screenDistanceToSegment, projectedIncidentEndpoint } from '../src/sketcher/viewport/screenPick.js';
 import { routePipe } from '../src/sketcher/commands/routeTransaction.js';
 import { fitPhysicalElbowAtNode,applyPhysicalElbowAtNode } from '../src/sketcher/commands/quickElbowFit.js';
 import { resolveNormalizedComponent } from '../src/sketcher/masterDb/normalizedComponentLookup.js';
@@ -200,4 +200,17 @@ test('IM-03A: contradictory manual DN and catalogue spec cannot generate a silen
   const base={nodes:{N1:{pos:[0,0,0],type:'free'}},segments:[],draftingState:{isDrawing:true,startNodeId:'N1'},routeBore:150,draftingSpec:{nps:4,dn:100,schedule:'40',od_mm:114.3,wall_mm:6.02}};
   assert.equal(routePipe(base,[1000,0,0]),null);
   const manual=routePipe({...base,draftingSpec:null},[1000,0,0]);assert.equal(manual.segments[0].bore,150);assert.equal(manual.segments[0].properties,undefined);
+});
+
+
+test('projected pipe endpoint precedence uses current incident geometry only',()=>{
+ const camera=makeOrthoCamera(),size={width:1000,height:1000};
+ const nodes={A:{pos:[0,0,0]},B:{pos:[1000,0,0]},unrelated:{pos:[500,0,0]}};
+ const pick=(pointerPx,endpoints=['A','B'])=>projectedIncidentEndpoint({endpoints,nodes,camera,size,pointerPx});
+ assert.equal(pick({x:506,y:502}),'A');
+ assert.equal(pick({x:625,y:500}),null);
+ assert.equal(pick({x:750,y:500}),'B');
+ nodes.B={pos:[48,0,0]};
+ assert.equal(pick({x:506,y:500}),null,'Short fitting body remains selectable.');
+ assert.equal(pick({x:501,y:500}),'A');
 });

@@ -173,18 +173,19 @@ export const SketcherTab = () => {
     // Chromium can emit contextmenu on right-button down, before a drag is
     // distinguishable. Defer the actual entity hit/menu until a short release.
     const onViewportPointerDown=e=>{
-      if(e.button===2&&e.target.tagName==='CANVAS')rightDownRef.current={x:e.clientX,y:e.clientY,moved:false};
+      if(e.target.tagName!=='CANVAS')return;
+      if(e.button===2)rightDownRef.current={x:e.clientX,y:e.clientY,moved:false};
       else rightDownRef.current=null;
       setMenu(null);
     };
     const onViewportPointerMove=e=>{const g=rightDownRef.current;if(g&&Math.hypot(e.clientX-g.x,e.clientY-g.y)>4)g.moved=true;};
     const onViewportContextCapture=e=>{
       const native=e.nativeEvent??e,release=rightReleaseRef.current;
-      if(rightDownRef.current||native.isTrusted&&release&&performance.now()-release.time<350&&Math.hypot(native.clientX-release.x,native.clientY-release.y)<6){e.preventDefault();e.stopPropagation();}
+      if(rightDownRef.current||native.isTrusted&&release&&native.timeStamp>=release.time&&native.timeStamp-release.time<350&&Math.hypot(native.clientX-release.x,native.clientY-release.y)<6){e.preventDefault();e.stopPropagation();}
     };
     const onViewportPointerUp=e=>{
       const g=rightDownRef.current;if(e.button!==2||!g)return;
-      rightDownRef.current=null;rightReleaseRef.current={time:performance.now(),x:e.clientX,y:e.clientY};
+      rightDownRef.current=null;rightReleaseRef.current={time:e.nativeEvent.timeStamp,x:e.clientX,y:e.clientY};
       if(g.moved||Math.hypot(e.clientX-g.x,e.clientY-g.y)>4)return;
       const canvas=host.current?.querySelector('canvas');if(!canvas)return;
       const x=e.clientX,y=e.clientY,rect=canvas.getBoundingClientRect();if(x<rect.left||x>rect.right||y<rect.top||y>rect.bottom)return;
@@ -206,7 +207,7 @@ export const SketcherTab = () => {
             if(nativePeakFocus&&(e.key==='Delete'||e.key==='Backspace')){e.preventDefault();return;}
             if(nativePeakFocus&&isSketcherNodeKey(e.key))setNativePeakFocus(null);
             if((e.key==='ContextMenu'||e.shiftKey&&e.key==='F10')&&!readOnly&&useSketchStore.getState().activeTool==='select'&&contextOverlay.current){
-                e.preventDefault();contextOverlay.current.querySelector('button')?.focus({preventScroll:true});return;
+                e.preventDefault();contextOverlay.current.querySelector('[data-testid="sketcher-context-pipe"]')?.focus({preventScroll:true});return;
             }
             if(!e.ctrlKey&&!e.metaKey&&!e.altKey&&!e.shiftKey&&isSketcherNodeKey(e.key)){
                 e.preventDefault();const s=useSketchStore.getState();

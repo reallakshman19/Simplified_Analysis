@@ -45,6 +45,24 @@ export function screenDistanceToSegment(px, py, ax, ay, bx, by) {
   return { dist: Math.hypot(px - cx, py - cy), t, lengthPx: Math.sqrt(l2) };
 }
 
+/** Incidental pipe-ray hits must use the same projected node aperture.
+ * Only this member's endpoints can override a body hit; no stale hover or
+ * unrelated run can steal it. Preserve short-component body selection.
+ */
+export function projectedIncidentEndpoint({ endpoints, nodes, camera, size, pointerPx }) {
+  camera.updateMatrixWorld();
+  const points=endpoints.map(id=>({id,screen:projectWorldPoint(nodes[id]?.pos,camera,size)}));
+  if(points.some(p=>!p.screen))return null;
+  const [a,b]=points;
+  const body=screenDistanceToSegment(pointerPx.x,pointerPx.y,a.screen.x,a.screen.y,b.screen.x,b.screen.y);
+  const candidates=points.map(p=>({...p,dist:Math.hypot(p.screen.x-pointerPx.x,p.screen.y-pointerPx.y)}))
+    .filter(p=>p.dist<=NODE_PICK_PX).sort((p,q)=>p.dist-q.dist||p.screen.z-q.screen.z);
+  const best=candidates[0];
+  if(!best)return null;
+  if(body.lengthPx<18&&best.dist>SHORT_SEG_DIRECT_NODE_PX&&body.dist<best.dist)return null;
+  return best.id;
+}
+
 function visibleGraphData({ nodes, segments, sourceModel, branchId }) {
   if (!branchId) return { nodes: nodes || {}, segments: segments || [] };
   return scopedGraph(nodes || {}, segments || [], sourceModel, branchId);

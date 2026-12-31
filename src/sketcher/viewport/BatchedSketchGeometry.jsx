@@ -13,6 +13,7 @@ import {changedColorSlots} from './colorSlots.js';
 import {localRenderPoint,renderOrigin} from './localRenderOrigin.js';
 import {SourceElbowBodies} from './SourceElbowBodies.jsx';
 import {sourceElbowRenderGroups} from './sourceElbowGrouping.js';
+import {projectedIncidentEndpoint} from './screenPick.js';
 import {segmentVisualRadius} from './segmentVisualRadius.js';
 import {useSketchViewportStore} from './viewportUiStore.js';
 import React, { useEffect, useLayoutEffect, useMemo, useRef } from 'react';
@@ -153,6 +154,7 @@ const NodeBatch=React.memo(function NodeBatch({ entries, type, is3D, editable, o
 });
 
 const PipeBatch=React.memo(function PipeBatch({ entries, nodes, editable, onContext,scope,stressColors }) {
+  const {camera,gl}=useThree();
   const layout=entryLayout(entries);
   const adjacency=useMemo(()=>buildSegmentAdjacency(entries),[layout]);
   const mesh=useRef(null), invalidate=useThree(s=>s.invalidate);
@@ -180,7 +182,7 @@ const PipeBatch=React.memo(function PipeBatch({ entries, nodes, editable, onCont
     previous.current={mesh:m,entries,nodes,origin,scope};if(slots.length)invalidate();
   },[entries,nodes,adjacency,invalidate,scope]);
   useInstanceColors(mesh,entries,item=>stressColors?(stressColors.get(item.id)??'#64748b'):selectedSet.has(item.id)?'#f59e0b':item.id===hoveredSegId?'#7dd3fc':item.fitting?'#32cd32':item.unknownOD?'#b4a284':'#94a3b8',invalidate,selectedSet,hoveredSegId,pipeIdFor,stressColors??'pipe');
-  const pick=(e,context)=>{const item=entries[e.instanceId],id=item?.id,s=useSketchStore.getState();if(s.measureMode||!id||(!context&&s.activeTool!=='select'))return;traceCanvasPick('pipe-click',e,s);if(!context&&nodePressOwner.consume(e,s)){e.stopPropagation();return;}const a=s.nodes[item.startNode]?.pos,b=s.nodes[item.endNode]?.pos;if(!a||!b||a.every((v,i)=>v===b[i]))return;e.stopPropagation();s.setSelectedItems({nodes:[],segments:[]});const endpoint=incidentEndpointHit({endpoints:[item.startNode,item.endNode],pipeDistance:e.distance,pipeRadius:item.radius,hits:e.intersections});
+  const pick=(e,context)=>{const item=entries[e.instanceId],id=item?.id,s=useSketchStore.getState();if(s.measureMode||!id||(!context&&s.activeTool!=='select'))return;traceCanvasPick('pipe-click',e,s);if(!context&&nodePressOwner.consume(e,s)){e.stopPropagation();return;}const a=s.nodes[item.startNode]?.pos,b=s.nodes[item.endNode]?.pos;if(!a||!b||a.every((v,i)=>v===b[i]))return;e.stopPropagation();s.setSelectedItems({nodes:[],segments:[]});const endpoints=[item.startNode,item.endNode],rect=gl.domElement.getBoundingClientRect();const endpoint=projectedIncidentEndpoint({endpoints,nodes:s.nodes,camera,size:{width:rect.width,height:rect.height},pointerPx:{x:e.clientX-rect.left,y:e.clientY-rect.top}})??incidentEndpointHit({endpoints,pipeDistance:e.distance,pipeRadius:item.radius,hits:e.intersections});
     if(endpoint&&s.nodes[endpoint]){s.setSelectedNodeId(endpoint);if(context)onContext?.(e,'node');return;}
     s.setSelectedSegmentId(id,e.point?.toArray?.());if(context)onContext?.(e,'segment');};
   return <instancedMesh key={entries.length} ref={mesh} args={[undefined,undefined,entries.length]} userData={pickIdentity} {...(editable?{raycast:indexedPipeInstanceRaycast,onClick:e=>pick(e,false),onContextMenu:e=>pick(e,true)}:{raycast:silentRaycast})}>
