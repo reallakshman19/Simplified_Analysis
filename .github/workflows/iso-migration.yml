@@ -65,6 +65,7 @@ jobs:
           ISO_CONTACT_CASE=lift ISO_STAGE_URL=http://127.0.0.1:5190/Simplified_Analysis/iso-draw-runtime/pipetools/index.html ISO_STAGE_EVIDENCE=iso-evidence/lift-reversal node scripts/iso-draw-contact-reversal-browser.mjs
           ISO_CONTACT_CASE=budget ISO_STAGE_URL=http://127.0.0.1:5190/Simplified_Analysis/iso-draw-runtime/pipetools/index.html ISO_STAGE_EVIDENCE=iso-evidence/contact-budget node scripts/iso-draw-contact-reversal-browser.mjs
           ISO_STAGE_URL=http://127.0.0.1:5190/Simplified_Analysis/iso-draw-runtime/pipetools/index.html ISO_STAGE_EVIDENCE=iso-evidence/cyclic-bilinear node scripts/iso-draw-cyclic-blank-browser.mjs
+          ISO_PREVIEW_URL=http://127.0.0.1:5190/Simplified_Analysis/ ISO_STAGE_EVIDENCE=iso-evidence/landscape node scripts/iso-draw-landscape-browser.mjs
           node --input-type=module -e "import {verifyIsoDrawPackagedRuntime} from './scripts/iso-draw-runtime.mjs'; console.log('Verified runtime files',verifyIsoDrawPackagedRuntime('dist/iso-draw-runtime'))"
       - uses: actions/upload-artifact@v4
         if: always()

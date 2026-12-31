@@ -26,6 +26,14 @@ body[data-iso-canvas-focus="true"] .app-shell .workspace{grid-template-rows:0 mi
  body[data-iso-canvas-focus="true"] .iso-drawing-stage .iso-canvas-host{grid-row:1}
  body[data-iso-canvas-focus="true"] .iso-drawing-stage .iso-bottom-hud{grid-row:2}
 }
+/* A canvas-confined Split form cannot fit in a short landscape iframe.
+   Keep touch targets intact; float only this explicit editor above the viewport. */
+@media (min-width:640px) and (max-height:450px) and (orientation:landscape){
+ .iso-node-bubbles:has(.iso-split-hud){z-index:30}
+ .iso-split-hud{position:fixed!important;left:auto!important;right:12px;top:50%!important;
+   transform:translateY(-50%);width:min(316px,44vw)!important;
+   max-height:calc(100dvh - 20px)!important;z-index:100}
+}
 #iso-host-status:not(:empty){position:fixed;top:0;left:0;z-index:10000;background:var(--panel);padding:.5rem;color:var(--text);max-width:100%}
 </style>
 </head>
