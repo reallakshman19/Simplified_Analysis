@@ -1,0 +1,6249 @@
+{
+  "schema": "pipedata-normalized-olets/v1",
+  "summary": {
+    "family": "OLET",
+    "oletType": "WELDOLET",
+    "sourceRoot": "docs/Pipedata/Database/Wbol",
+    "sourceFileCount": 4,
+    "sampledRowCount": 81,
+    "datasetVersion": "pipedata-db/2026.06.dbphase78",
+    "generationMode": "SOURCE_BACKED_EXPANSION",
+    "expansionPack": "DB_PHASE_78_OLET_WELDOLET_EXPANSION",
+    "addedRows": 81
+  },
+  "sourceFiles": {
+    "docs/Pipedata/Database/Wbol/WOLSTD.csv": 35,
+    "docs/Pipedata/Database/Wbol/WOLXS.csv": 35,
+    "docs/Pipedata/Database/Wbol/WOL160.csv": 16,
+    "docs/Pipedata/Database/Wbol/WOLXXS.csv": 16
+  },
+  "rows": [
+    {
+      "componentType": "OLET",
+      "oletType": "WELDOLET",
+      "nps": "0+1/4",
+      "dn": 8,
+      "scheduleOrRating": "SCHSTD",
+      "source": "docs/Pipedata/Database/Wbol/WOLSTD.csv",
+      "sourceRowNumber": 3,
+      "datasetVersion": "pipedata-db/2026.06.dbphase78",
+      "dimensions": {
+        "heightAMm": {
+          "value": 14.3,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "Height A",
+          "unit": "mm"
+        },
+        "odMm": {
+          "value": 25.4,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "OD",
+          "unit": "mm"
+        },
+        "holeMm": {
+          "value": 15.9,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "Hole",
+          "unit": "mm"
+        },
+        "socketBoreMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "D"
+        },
+        "socketDepthMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "E"
+        },
+        "socketOdMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "F"
+        },
+        "threadLengthMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "G"
+        },
+        "threadPitchMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "H"
+        },
+        "innerBoreMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "I"
+        }
+      },
+      "weights": {
+        "weightKg": {
+          "value": 0.04,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "KG",
+          "unit": "kg"
+        }
+      },
+      "id": "OLET|WELDOLET|NPS0+1/4|SCHSTD",
+      "dataStatus": "READY",
+      "provenance": {
+        "standard": "ASME B16.11 / MSS SP-97",
+        "source": "docs/Pipedata/Database/Wbol/WOLSTD.csv",
+        "datasetVersion": "pipedata-db/2026.06.dbphase78",
+        "dataStatus": "READY",
+        "sourceRowNumber": 3
+      }
+    },
+    {
+      "componentType": "OLET",
+      "oletType": "WELDOLET",
+      "nps": "0+3/8",
+      "dn": 10,
+      "scheduleOrRating": "SCHSTD",
+      "source": "docs/Pipedata/Database/Wbol/WOLSTD.csv",
+      "sourceRowNumber": 4,
+      "datasetVersion": "pipedata-db/2026.06.dbphase78",
+      "dimensions": {
+        "heightAMm": {
+          "value": 19.05,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "Height A",
+          "unit": "mm"
+        },
+        "odMm": {
+          "value": 31.75,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "OD",
+          "unit": "mm"
+        },
+        "holeMm": {
+          "value": 19.05,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "Hole",
+          "unit": "mm"
+        },
+        "socketBoreMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "D"
+        },
+        "socketDepthMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "E"
+        },
+        "socketOdMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "F"
+        },
+        "threadLengthMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "G"
+        },
+        "threadPitchMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "H"
+        },
+        "innerBoreMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "I"
+        }
+      },
+      "weights": {
+        "weightKg": {
+          "value": 0.07,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "KG",
+          "unit": "kg"
+        }
+      },
+      "id": "OLET|WELDOLET|NPS0+3/8|SCHSTD",
+      "dataStatus": "READY",
+      "provenance": {
+        "standard": "ASME B16.11 / MSS SP-97",
+        "source": "docs/Pipedata/Database/Wbol/WOLSTD.csv",
+        "datasetVersion": "pipedata-db/2026.06.dbphase78",
+        "dataStatus": "READY",
+        "sourceRowNumber": 4
+      }
+    },
+    {
+      "componentType": "OLET",
+      "oletType": "WELDOLET",
+      "nps": "0+1/2",
+      "dn": 15,
+      "scheduleOrRating": "SCHSTD",
+      "source": "docs/Pipedata/Database/Wbol/WOLSTD.csv",
+      "sourceRowNumber": 5,
+      "datasetVersion": "pipedata-db/2026.06.dbphase78",
+      "dimensions": {
+        "heightAMm": {
+          "value": 19.05,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "Height A",
+          "unit": "mm"
+        },
+        "odMm": {
+          "value": 34.93,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "OD",
+          "unit": "mm"
+        },
+        "holeMm": {
+          "value": 23.81,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "Hole",
+          "unit": "mm"
+        },
+        "socketBoreMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "D"
+        },
+        "socketDepthMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "E"
+        },
+        "socketOdMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "F"
+        },
+        "threadLengthMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "G"
+        },
+        "threadPitchMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "H"
+        },
+        "innerBoreMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "I"
+        }
+      },
+      "weights": {
+        "weightKg": {
+          "value": 0.08,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "KG",
+          "unit": "kg"
+        }
+      },
+      "id": "OLET|WELDOLET|NPS0+1/2|SCHSTD",
+      "dataStatus": "READY",
+      "provenance": {
+        "standard": "ASME B16.11 / MSS SP-97",
+        "source": "docs/Pipedata/Database/Wbol/WOLSTD.csv",
+        "datasetVersion": "pipedata-db/2026.06.dbphase78",
+        "dataStatus": "READY",
+        "sourceRowNumber": 5
+      }
+    },
+    {
+      "componentType": "OLET",
+      "oletType": "WELDOLET",
+      "nps": "0+3/4",
+      "dn": 20,
+      "scheduleOrRating": "SCHSTD",
+      "source": "docs/Pipedata/Database/Wbol/WOLSTD.csv",
+      "sourceRowNumber": 6,
+      "datasetVersion": "pipedata-db/2026.06.dbphase78",
+      "dimensions": {
+        "heightAMm": {
+          "value": 22.23,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "Height A",
+          "unit": "mm"
+        },
+        "odMm": {
+          "value": 44.45,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "OD",
+          "unit": "mm"
+        },
+        "holeMm": {
+          "value": 30.16,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "Hole",
+          "unit": "mm"
+        },
+        "socketBoreMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "D"
+        },
+        "socketDepthMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "E"
+        },
+        "socketOdMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "F"
+        },
+        "threadLengthMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "G"
+        },
+        "threadPitchMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "H"
+        },
+        "innerBoreMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "I"
+        }
+      },
+      "weights": {
+        "weightKg": {
+          "value": 0.11,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "KG",
+          "unit": "kg"
+        }
+      },
+      "id": "OLET|WELDOLET|NPS0+3/4|SCHSTD",
+      "dataStatus": "READY",
+      "provenance": {
+        "standard": "ASME B16.11 / MSS SP-97",
+        "source": "docs/Pipedata/Database/Wbol/WOLSTD.csv",
+        "datasetVersion": "pipedata-db/2026.06.dbphase78",
+        "dataStatus": "READY",
+        "sourceRowNumber": 6
+      }
+    },
+    {
+      "componentType": "OLET",
+      "oletType": "WELDOLET",
+      "nps": "1",
+      "dn": 25,
+      "scheduleOrRating": "SCHSTD",
+      "source": "docs/Pipedata/Database/Wbol/WOLSTD.csv",
+      "sourceRowNumber": 7,
+      "datasetVersion": "pipedata-db/2026.06.dbphase78",
+      "dimensions": {
+        "heightAMm": {
+          "value": 26.99,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "Height A",
+          "unit": "mm"
+        },
+        "odMm": {
+          "value": 53.98,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "OD",
+          "unit": "mm"
+        },
+        "holeMm": {
+          "value": 36.51,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "Hole",
+          "unit": "mm"
+        },
+        "socketBoreMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "D"
+        },
+        "socketDepthMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "E"
+        },
+        "socketOdMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "F"
+        },
+        "threadLengthMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "G"
+        },
+        "threadPitchMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "H"
+        },
+        "innerBoreMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "I"
+        }
+      },
+      "weights": {
+        "weightKg": {
+          "value": 0.23,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "KG",
+          "unit": "kg"
+        }
+      },
+      "id": "OLET|WELDOLET|NPS1|SCHSTD",
+      "dataStatus": "READY",
+      "provenance": {
+        "standard": "ASME B16.11 / MSS SP-97",
+        "source": "docs/Pipedata/Database/Wbol/WOLSTD.csv",
+        "datasetVersion": "pipedata-db/2026.06.dbphase78",
+        "dataStatus": "READY",
+        "sourceRowNumber": 7
+      }
+    },
+    {
+      "componentType": "OLET",
+      "oletType": "WELDOLET",
+      "nps": "1+1/4",
+      "dn": 32,
+      "scheduleOrRating": "SCHSTD",
+      "source": "docs/Pipedata/Database/Wbol/WOLSTD.csv",
+      "sourceRowNumber": 8,
+      "datasetVersion": "pipedata-db/2026.06.dbphase78",
+      "dimensions": {
+        "heightAMm": {
+          "value": 31.75,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "Height A",
+          "unit": "mm"
+        },
+        "odMm": {
+          "value": 65.09,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "OD",
+          "unit": "mm"
+        },
+        "holeMm": {
+          "value": 44.45,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "Hole",
+          "unit": "mm"
+        },
+        "socketBoreMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "D"
+        },
+        "socketDepthMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "E"
+        },
+        "socketOdMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "F"
+        },
+        "threadLengthMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "G"
+        },
+        "threadPitchMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "H"
+        },
+        "innerBoreMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "I"
+        }
+      },
+      "weights": {
+        "weightKg": {
+          "value": 0.36,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "KG",
+          "unit": "kg"
+        }
+      },
+      "id": "OLET|WELDOLET|NPS1+1/4|SCHSTD",
+      "dataStatus": "READY",
+      "provenance": {
+        "standard": "ASME B16.11 / MSS SP-97",
+        "source": "docs/Pipedata/Database/Wbol/WOLSTD.csv",
+        "datasetVersion": "pipedata-db/2026.06.dbphase78",
+        "dataStatus": "READY",
+        "sourceRowNumber": 8
+      }
+    },
+    {
+      "componentType": "OLET",
+      "oletType": "WELDOLET",
+      "nps": "1+1/2",
+      "dn": 40,
+      "scheduleOrRating": "SCHSTD",
+      "source": "docs/Pipedata/Database/Wbol/WOLSTD.csv",
+      "sourceRowNumber": 9,
+      "datasetVersion": "pipedata-db/2026.06.dbphase78",
+      "dimensions": {
+        "heightAMm": {
+          "value": 33.34,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "Height A",
+          "unit": "mm"
+        },
+        "odMm": {
+          "value": 73.03,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "OD",
+          "unit": "mm"
+        },
+        "holeMm": {
+          "value": 50.8,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "Hole",
+          "unit": "mm"
+        },
+        "socketBoreMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "D"
+        },
+        "socketDepthMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "E"
+        },
+        "socketOdMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "F"
+        },
+        "threadLengthMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "G"
+        },
+        "threadPitchMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "H"
+        },
+        "innerBoreMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "I"
+        }
+      },
+      "weights": {
+        "weightKg": {
+          "value": 0.45,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "KG",
+          "unit": "kg"
+        }
+      },
+      "id": "OLET|WELDOLET|NPS1+1/2|SCHSTD",
+      "dataStatus": "READY",
+      "provenance": {
+        "standard": "ASME B16.11 / MSS SP-97",
+        "source": "docs/Pipedata/Database/Wbol/WOLSTD.csv",
+        "datasetVersion": "pipedata-db/2026.06.dbphase78",
+        "dataStatus": "READY",
+        "sourceRowNumber": 9
+      }
+    },
+    {
+      "componentType": "OLET",
+      "oletType": "WELDOLET",
+      "nps": "2",
+      "dn": 50,
+      "scheduleOrRating": "SCHSTD",
+      "source": "docs/Pipedata/Database/Wbol/WOLSTD.csv",
+      "sourceRowNumber": 10,
+      "datasetVersion": "pipedata-db/2026.06.dbphase78",
+      "dimensions": {
+        "heightAMm": {
+          "value": 38.1,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "Height A",
+          "unit": "mm"
+        },
+        "odMm": {
+          "value": 88.9,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "OD",
+          "unit": "mm"
+        },
+        "holeMm": {
+          "value": 65.09,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "Hole",
+          "unit": "mm"
+        },
+        "socketBoreMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "D"
+        },
+        "socketDepthMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "E"
+        },
+        "socketOdMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "F"
+        },
+        "threadLengthMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "G"
+        },
+        "threadPitchMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "H"
+        },
+        "innerBoreMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "I"
+        }
+      },
+      "weights": {
+        "weightKg": {
+          "value": 0.79,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "KG",
+          "unit": "kg"
+        }
+      },
+      "id": "OLET|WELDOLET|NPS2|SCHSTD",
+      "dataStatus": "READY",
+      "provenance": {
+        "standard": "ASME B16.11 / MSS SP-97",
+        "source": "docs/Pipedata/Database/Wbol/WOLSTD.csv",
+        "datasetVersion": "pipedata-db/2026.06.dbphase78",
+        "dataStatus": "READY",
+        "sourceRowNumber": 10
+      }
+    },
+    {
+      "componentType": "OLET",
+      "oletType": "WELDOLET",
+      "nps": "2+1/2",
+      "dn": 65,
+      "scheduleOrRating": "SCHSTD",
+      "source": "docs/Pipedata/Database/Wbol/WOLSTD.csv",
+      "sourceRowNumber": 11,
+      "datasetVersion": "pipedata-db/2026.06.dbphase78",
+      "dimensions": {
+        "heightAMm": {
+          "value": 41.28,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "Height A",
+          "unit": "mm"
+        },
+        "odMm": {
+          "value": 103.19,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "OD",
+          "unit": "mm"
+        },
+        "holeMm": {
+          "value": 76.2,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "Hole",
+          "unit": "mm"
+        },
+        "socketBoreMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "D"
+        },
+        "socketDepthMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "E"
+        },
+        "socketOdMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "F"
+        },
+        "threadLengthMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "G"
+        },
+        "threadPitchMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "H"
+        },
+        "innerBoreMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "I"
+        }
+      },
+      "weights": {
+        "weightKg": {
+          "value": 1.13,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "KG",
+          "unit": "kg"
+        }
+      },
+      "id": "OLET|WELDOLET|NPS2+1/2|SCHSTD",
+      "dataStatus": "READY",
+      "provenance": {
+        "standard": "ASME B16.11 / MSS SP-97",
+        "source": "docs/Pipedata/Database/Wbol/WOLSTD.csv",
+        "datasetVersion": "pipedata-db/2026.06.dbphase78",
+        "dataStatus": "READY",
+        "sourceRowNumber": 11
+      }
+    },
+    {
+      "componentType": "OLET",
+      "oletType": "WELDOLET",
+      "nps": "3",
+      "dn": 80,
+      "scheduleOrRating": "SCHSTD",
+      "source": "docs/Pipedata/Database/Wbol/WOLSTD.csv",
+      "sourceRowNumber": 12,
+      "datasetVersion": "pipedata-db/2026.06.dbphase78",
+      "dimensions": {
+        "heightAMm": {
+          "value": 44.45,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "Height A",
+          "unit": "mm"
+        },
+        "odMm": {
+          "value": 122.24,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "OD",
+          "unit": "mm"
+        },
+        "holeMm": {
+          "value": 93.66,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "Hole",
+          "unit": "mm"
+        },
+        "socketBoreMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "D"
+        },
+        "socketDepthMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "E"
+        },
+        "socketOdMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "F"
+        },
+        "threadLengthMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "G"
+        },
+        "threadPitchMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "H"
+        },
+        "innerBoreMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "I"
+        }
+      },
+      "weights": {
+        "weightKg": {
+          "value": 1.81,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "KG",
+          "unit": "kg"
+        }
+      },
+      "id": "OLET|WELDOLET|NPS3|SCHSTD",
+      "dataStatus": "READY",
+      "provenance": {
+        "standard": "ASME B16.11 / MSS SP-97",
+        "source": "docs/Pipedata/Database/Wbol/WOLSTD.csv",
+        "datasetVersion": "pipedata-db/2026.06.dbphase78",
+        "dataStatus": "READY",
+        "sourceRowNumber": 12
+      }
+    },
+    {
+      "componentType": "OLET",
+      "oletType": "WELDOLET",
+      "nps": "3+1/2",
+      "dn": 90,
+      "scheduleOrRating": "SCHSTD",
+      "source": "docs/Pipedata/Database/Wbol/WOLSTD.csv",
+      "sourceRowNumber": 13,
+      "datasetVersion": "pipedata-db/2026.06.dbphase78",
+      "dimensions": {
+        "heightAMm": {
+          "value": 47.63,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "Height A",
+          "unit": "mm"
+        },
+        "odMm": {
+          "value": 142.88,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "OD",
+          "unit": "mm"
+        },
+        "holeMm": {
+          "value": 112.71,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "Hole",
+          "unit": "mm"
+        },
+        "socketBoreMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "D"
+        },
+        "socketDepthMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "E"
+        },
+        "socketOdMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "F"
+        },
+        "threadLengthMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "G"
+        },
+        "threadPitchMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "H"
+        },
+        "innerBoreMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "I"
+        }
+      },
+      "weights": {
+        "weightKg": {
+          "value": 2.5,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "KG",
+          "unit": "kg"
+        }
+      },
+      "id": "OLET|WELDOLET|NPS3+1/2|SCHSTD",
+      "dataStatus": "READY",
+      "provenance": {
+        "standard": "ASME B16.11 / MSS SP-97",
+        "source": "docs/Pipedata/Database/Wbol/WOLSTD.csv",
+        "datasetVersion": "pipedata-db/2026.06.dbphase78",
+        "dataStatus": "READY",
+        "sourceRowNumber": 13
+      }
+    },
+    {
+      "componentType": "OLET",
+      "oletType": "WELDOLET",
+      "nps": "4",
+      "dn": 100,
+      "scheduleOrRating": "SCHSTD",
+      "source": "docs/Pipedata/Database/Wbol/WOLSTD.csv",
+      "sourceRowNumber": 14,
+      "datasetVersion": "pipedata-db/2026.06.dbphase78",
+      "dimensions": {
+        "heightAMm": {
+          "value": 50.8,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "Height A",
+          "unit": "mm"
+        },
+        "odMm": {
+          "value": 152.4,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "OD",
+          "unit": "mm"
+        },
+        "holeMm": {
+          "value": 120.65,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "Hole",
+          "unit": "mm"
+        },
+        "socketBoreMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "D"
+        },
+        "socketDepthMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "E"
+        },
+        "socketOdMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "F"
+        },
+        "threadLengthMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "G"
+        },
+        "threadPitchMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "H"
+        },
+        "innerBoreMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "I"
+        }
+      },
+      "weights": {
+        "weightKg": {
+          "value": 2.86,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "KG",
+          "unit": "kg"
+        }
+      },
+      "id": "OLET|WELDOLET|NPS4|SCHSTD",
+      "dataStatus": "READY",
+      "provenance": {
+        "standard": "ASME B16.11 / MSS SP-97",
+        "source": "docs/Pipedata/Database/Wbol/WOLSTD.csv",
+        "datasetVersion": "pipedata-db/2026.06.dbphase78",
+        "dataStatus": "READY",
+        "sourceRowNumber": 14
+      }
+    },
+    {
+      "componentType": "OLET",
+      "oletType": "WELDOLET",
+      "nps": "5",
+      "dn": 130,
+      "scheduleOrRating": "SCHSTD",
+      "source": "docs/Pipedata/Database/Wbol/WOLSTD.csv",
+      "sourceRowNumber": 15,
+      "datasetVersion": "pipedata-db/2026.06.dbphase78",
+      "dimensions": {
+        "heightAMm": {
+          "value": 57.15,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "Height A",
+          "unit": "mm"
+        },
+        "odMm": {
+          "value": 179.3,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "OD",
+          "unit": "mm"
+        },
+        "holeMm": {
+          "value": 141.29,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "Hole",
+          "unit": "mm"
+        },
+        "socketBoreMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "D"
+        },
+        "socketDepthMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "E"
+        },
+        "socketOdMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "F"
+        },
+        "threadLengthMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "G"
+        },
+        "threadPitchMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "H"
+        },
+        "innerBoreMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "I"
+        }
+      },
+      "weights": {
+        "weightKg": {
+          "value": 4.65,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "KG",
+          "unit": "kg"
+        }
+      },
+      "id": "OLET|WELDOLET|NPS5|SCHSTD",
+      "dataStatus": "READY",
+      "provenance": {
+        "standard": "ASME B16.11 / MSS SP-97",
+        "source": "docs/Pipedata/Database/Wbol/WOLSTD.csv",
+        "datasetVersion": "pipedata-db/2026.06.dbphase78",
+        "dataStatus": "READY",
+        "sourceRowNumber": 15
+      }
+    },
+    {
+      "componentType": "OLET",
+      "oletType": "WELDOLET",
+      "nps": "6",
+      "dn": 150,
+      "scheduleOrRating": "SCHSTD",
+      "source": "docs/Pipedata/Database/Wbol/WOLSTD.csv",
+      "sourceRowNumber": 16,
+      "datasetVersion": "pipedata-db/2026.06.dbphase78",
+      "dimensions": {
+        "heightAMm": {
+          "value": 60.33,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "Height A",
+          "unit": "mm"
+        },
+        "odMm": {
+          "value": 215.9,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "OD",
+          "unit": "mm"
+        },
+        "holeMm": {
+          "value": 169.86,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "Hole",
+          "unit": "mm"
+        },
+        "socketBoreMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "D"
+        },
+        "socketDepthMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "E"
+        },
+        "socketOdMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "F"
+        },
+        "threadLengthMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "G"
+        },
+        "threadPitchMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "H"
+        },
+        "innerBoreMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "I"
+        }
+      },
+      "weights": {
+        "weightKg": {
+          "value": 6.44,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "KG",
+          "unit": "kg"
+        }
+      },
+      "id": "OLET|WELDOLET|NPS6|SCHSTD",
+      "dataStatus": "READY",
+      "provenance": {
+        "standard": "ASME B16.11 / MSS SP-97",
+        "source": "docs/Pipedata/Database/Wbol/WOLSTD.csv",
+        "datasetVersion": "pipedata-db/2026.06.dbphase78",
+        "dataStatus": "READY",
+        "sourceRowNumber": 16
+      }
+    },
+    {
+      "componentType": "OLET",
+      "oletType": "WELDOLET",
+      "nps": "8",
+      "dn": 200,
+      "scheduleOrRating": "SCHSTD",
+      "source": "docs/Pipedata/Database/Wbol/WOLSTD.csv",
+      "sourceRowNumber": 17,
+      "datasetVersion": "pipedata-db/2026.06.dbphase78",
+      "dimensions": {
+        "heightAMm": {
+          "value": 69.85,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "Height A",
+          "unit": "mm"
+        },
+        "odMm": {
+          "value": 263.53,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "OD",
+          "unit": "mm"
+        },
+        "holeMm": {
+          "value": 220.66,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "Hole",
+          "unit": "mm"
+        },
+        "socketBoreMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "D"
+        },
+        "socketDepthMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "E"
+        },
+        "socketOdMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "F"
+        },
+        "threadLengthMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "G"
+        },
+        "threadPitchMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "H"
+        },
+        "innerBoreMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "I"
+        }
+      },
+      "weights": {
+        "weightKg": {
+          "value": 10.66,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "KG",
+          "unit": "kg"
+        }
+      },
+      "id": "OLET|WELDOLET|NPS8|SCHSTD",
+      "dataStatus": "READY",
+      "provenance": {
+        "standard": "ASME B16.11 / MSS SP-97",
+        "source": "docs/Pipedata/Database/Wbol/WOLSTD.csv",
+        "datasetVersion": "pipedata-db/2026.06.dbphase78",
+        "dataStatus": "READY",
+        "sourceRowNumber": 17
+      }
+    },
+    {
+      "componentType": "OLET",
+      "oletType": "WELDOLET",
+      "nps": "10",
+      "dn": 250,
+      "scheduleOrRating": "SCHSTD",
+      "source": "docs/Pipedata/Database/Wbol/WOLSTD.csv",
+      "sourceRowNumber": 18,
+      "datasetVersion": "pipedata-db/2026.06.dbphase78",
+      "dimensions": {
+        "heightAMm": {
+          "value": 77.79,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "Height A",
+          "unit": "mm"
+        },
+        "odMm": {
+          "value": 322.26,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "OD",
+          "unit": "mm"
+        },
+        "holeMm": {
+          "value": 274.64,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "Hole",
+          "unit": "mm"
+        },
+        "socketBoreMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "D"
+        },
+        "socketDepthMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "E"
+        },
+        "socketOdMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "F"
+        },
+        "threadLengthMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "G"
+        },
+        "threadPitchMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "H"
+        },
+        "innerBoreMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "I"
+        }
+      },
+      "weights": {
+        "weightKg": {
+          "value": 17.69,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "KG",
+          "unit": "kg"
+        }
+      },
+      "id": "OLET|WELDOLET|NPS10|SCHSTD",
+      "dataStatus": "READY",
+      "provenance": {
+        "standard": "ASME B16.11 / MSS SP-97",
+        "source": "docs/Pipedata/Database/Wbol/WOLSTD.csv",
+        "datasetVersion": "pipedata-db/2026.06.dbphase78",
+        "dataStatus": "READY",
+        "sourceRowNumber": 18
+      }
+    },
+    {
+      "componentType": "OLET",
+      "oletType": "WELDOLET",
+      "nps": "12",
+      "dn": 300,
+      "scheduleOrRating": "SCHSTD",
+      "source": "docs/Pipedata/Database/Wbol/WOLSTD.csv",
+      "sourceRowNumber": 19,
+      "datasetVersion": "pipedata-db/2026.06.dbphase78",
+      "dimensions": {
+        "heightAMm": {
+          "value": 85.73,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "Height A",
+          "unit": "mm"
+        },
+        "odMm": {
+          "value": 377.83,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "OD",
+          "unit": "mm"
+        },
+        "holeMm": {
+          "value": 325.44,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "Hole",
+          "unit": "mm"
+        },
+        "socketBoreMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "D"
+        },
+        "socketDepthMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "E"
+        },
+        "socketOdMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "F"
+        },
+        "threadLengthMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "G"
+        },
+        "threadPitchMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "H"
+        },
+        "innerBoreMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "I"
+        }
+      },
+      "weights": {
+        "weightKg": {
+          "value": 26.76,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "KG",
+          "unit": "kg"
+        }
+      },
+      "id": "OLET|WELDOLET|NPS12|SCHSTD",
+      "dataStatus": "READY",
+      "provenance": {
+        "standard": "ASME B16.11 / MSS SP-97",
+        "source": "docs/Pipedata/Database/Wbol/WOLSTD.csv",
+        "datasetVersion": "pipedata-db/2026.06.dbphase78",
+        "dataStatus": "READY",
+        "sourceRowNumber": 19
+      }
+    },
+    {
+      "componentType": "OLET",
+      "oletType": "WELDOLET",
+      "nps": "14",
+      "dn": 350,
+      "scheduleOrRating": "SCHSTD",
+      "source": "docs/Pipedata/Database/Wbol/WOLSTD.csv",
+      "sourceRowNumber": 20,
+      "datasetVersion": "pipedata-db/2026.06.dbphase78",
+      "dimensions": {
+        "heightAMm": {
+          "value": 88.9,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "Height A",
+          "unit": "mm"
+        },
+        "odMm": {
+          "value": 409.58,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "OD",
+          "unit": "mm"
+        },
+        "holeMm": {
+          "value": 357.19,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "Hole",
+          "unit": "mm"
+        },
+        "socketBoreMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "D"
+        },
+        "socketDepthMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "E"
+        },
+        "socketOdMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "F"
+        },
+        "threadLengthMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "G"
+        },
+        "threadPitchMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "H"
+        },
+        "innerBoreMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "I"
+        }
+      },
+      "weights": {
+        "weightKg": {
+          "value": 29.94,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "KG",
+          "unit": "kg"
+        }
+      },
+      "id": "OLET|WELDOLET|NPS14|SCHSTD",
+      "dataStatus": "READY",
+      "provenance": {
+        "standard": "ASME B16.11 / MSS SP-97",
+        "source": "docs/Pipedata/Database/Wbol/WOLSTD.csv",
+        "datasetVersion": "pipedata-db/2026.06.dbphase78",
+        "dataStatus": "READY",
+        "sourceRowNumber": 20
+      }
+    },
+    {
+      "componentType": "OLET",
+      "oletType": "WELDOLET",
+      "nps": "16",
+      "dn": 400,
+      "scheduleOrRating": "SCHSTD",
+      "source": "docs/Pipedata/Database/Wbol/WOLSTD.csv",
+      "sourceRowNumber": 21,
+      "datasetVersion": "pipedata-db/2026.06.dbphase78",
+      "dimensions": {
+        "heightAMm": {
+          "value": 93.6,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "Height A",
+          "unit": "mm"
+        },
+        "odMm": {
+          "value": 463.55,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "OD",
+          "unit": "mm"
+        },
+        "holeMm": {
+          "value": 407.99,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "Hole",
+          "unit": "mm"
+        },
+        "socketBoreMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "D"
+        },
+        "socketDepthMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "E"
+        },
+        "socketOdMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "F"
+        },
+        "threadLengthMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "G"
+        },
+        "threadPitchMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "H"
+        },
+        "innerBoreMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "I"
+        }
+      },
+      "weights": {
+        "weightKg": {
+          "value": 34.02,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "KG",
+          "unit": "kg"
+        }
+      },
+      "id": "OLET|WELDOLET|NPS16|SCHSTD",
+      "dataStatus": "READY",
+      "provenance": {
+        "standard": "ASME B16.11 / MSS SP-97",
+        "source": "docs/Pipedata/Database/Wbol/WOLSTD.csv",
+        "datasetVersion": "pipedata-db/2026.06.dbphase78",
+        "dataStatus": "READY",
+        "sourceRowNumber": 21
+      }
+    },
+    {
+      "componentType": "OLET",
+      "oletType": "WELDOLET",
+      "nps": "18",
+      "dn": 450,
+      "scheduleOrRating": "SCHSTD",
+      "source": "docs/Pipedata/Database/Wbol/WOLSTD.csv",
+      "sourceRowNumber": 22,
+      "datasetVersion": "pipedata-db/2026.06.dbphase78",
+      "dimensions": {
+        "heightAMm": {
+          "value": 96.84,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "Height A",
+          "unit": "mm"
+        },
+        "odMm": {
+          "value": 520.7,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "OD",
+          "unit": "mm"
+        },
+        "holeMm": {
+          "value": 458.79,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "Hole",
+          "unit": "mm"
+        },
+        "socketBoreMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "D"
+        },
+        "socketDepthMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "E"
+        },
+        "socketOdMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "F"
+        },
+        "threadLengthMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "G"
+        },
+        "threadPitchMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "H"
+        },
+        "innerBoreMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "I"
+        }
+      },
+      "weights": {
+        "weightKg": {
+          "value": 44,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "KG",
+          "unit": "kg"
+        }
+      },
+      "id": "OLET|WELDOLET|NPS18|SCHSTD",
+      "dataStatus": "READY",
+      "provenance": {
+        "standard": "ASME B16.11 / MSS SP-97",
+        "source": "docs/Pipedata/Database/Wbol/WOLSTD.csv",
+        "datasetVersion": "pipedata-db/2026.06.dbphase78",
+        "dataStatus": "READY",
+        "sourceRowNumber": 22
+      }
+    },
+    {
+      "componentType": "OLET",
+      "oletType": "WELDOLET",
+      "nps": "20",
+      "dn": 500,
+      "scheduleOrRating": "SCHSTD",
+      "source": "docs/Pipedata/Database/Wbol/WOLSTD.csv",
+      "sourceRowNumber": 23,
+      "datasetVersion": "pipedata-db/2026.06.dbphase78",
+      "dimensions": {
+        "heightAMm": {
+          "value": 101.6,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "Height A",
+          "unit": "mm"
+        },
+        "odMm": {
+          "value": 571.5,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "OD",
+          "unit": "mm"
+        },
+        "holeMm": {
+          "value": 508,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "Hole",
+          "unit": "mm"
+        },
+        "socketBoreMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "D"
+        },
+        "socketDepthMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "E"
+        },
+        "socketOdMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "F"
+        },
+        "threadLengthMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "G"
+        },
+        "threadPitchMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "H"
+        },
+        "innerBoreMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "I"
+        }
+      },
+      "weights": {
+        "weightKg": {
+          "value": 53.52,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "KG",
+          "unit": "kg"
+        }
+      },
+      "id": "OLET|WELDOLET|NPS20|SCHSTD",
+      "dataStatus": "READY",
+      "provenance": {
+        "standard": "ASME B16.11 / MSS SP-97",
+        "source": "docs/Pipedata/Database/Wbol/WOLSTD.csv",
+        "datasetVersion": "pipedata-db/2026.06.dbphase78",
+        "dataStatus": "READY",
+        "sourceRowNumber": 23
+      }
+    },
+    {
+      "componentType": "OLET",
+      "oletType": "WELDOLET",
+      "nps": "24",
+      "dn": 600,
+      "scheduleOrRating": "SCHSTD",
+      "source": "docs/Pipedata/Database/Wbol/WOLSTD.csv",
+      "sourceRowNumber": 25,
+      "datasetVersion": "pipedata-db/2026.06.dbphase78",
+      "dimensions": {
+        "heightAMm": {
+          "value": 144.5,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "Height A",
+          "unit": "mm"
+        },
+        "odMm": {
+          "value": 717.5,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "OD",
+          "unit": "mm"
+        },
+        "holeMm": {
+          "value": 609.6,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "Hole",
+          "unit": "mm"
+        },
+        "socketBoreMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "D"
+        },
+        "socketDepthMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "E"
+        },
+        "socketOdMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "F"
+        },
+        "threadLengthMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "G"
+        },
+        "threadPitchMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "H"
+        },
+        "innerBoreMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "I"
+        }
+      },
+      "weights": {
+        "weightKg": {
+          "value": 101,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "KG",
+          "unit": "kg"
+        }
+      },
+      "id": "OLET|WELDOLET|NPS24|SCHSTD",
+      "dataStatus": "READY",
+      "provenance": {
+        "standard": "ASME B16.11 / MSS SP-97",
+        "source": "docs/Pipedata/Database/Wbol/WOLSTD.csv",
+        "datasetVersion": "pipedata-db/2026.06.dbphase78",
+        "dataStatus": "READY",
+        "sourceRowNumber": 25
+      }
+    },
+    {
+      "componentType": "OLET",
+      "oletType": "WELDOLET",
+      "nps": "26",
+      "dn": 650,
+      "scheduleOrRating": "SCHSTD",
+      "source": "docs/Pipedata/Database/Wbol/WOLSTD.csv",
+      "sourceRowNumber": 26,
+      "datasetVersion": "pipedata-db/2026.06.dbphase78",
+      "dimensions": {
+        "heightAMm": {
+          "value": 155.6,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "Height A",
+          "unit": "mm"
+        },
+        "odMm": {
+          "value": 778,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "OD",
+          "unit": "mm"
+        },
+        "holeMm": {
+          "value": 660.4,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "Hole",
+          "unit": "mm"
+        },
+        "socketBoreMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "D"
+        },
+        "socketDepthMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "E"
+        },
+        "socketOdMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "F"
+        },
+        "threadLengthMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "G"
+        },
+        "threadPitchMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "H"
+        },
+        "innerBoreMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "I"
+        }
+      },
+      "weights": {
+        "weightKg": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "KG"
+        }
+      },
+      "id": "OLET|WELDOLET|NPS26|SCHSTD",
+      "dataStatus": "PARTIAL",
+      "provenance": {
+        "standard": "ASME B16.11 / MSS SP-97",
+        "source": "docs/Pipedata/Database/Wbol/WOLSTD.csv",
+        "datasetVersion": "pipedata-db/2026.06.dbphase78",
+        "dataStatus": "PARTIAL",
+        "sourceRowNumber": 26
+      }
+    },
+    {
+      "componentType": "OLET",
+      "oletType": "WELDOLET",
+      "nps": "30",
+      "dn": 750,
+      "scheduleOrRating": "SCHSTD",
+      "source": "docs/Pipedata/Database/Wbol/WOLSTD.csv",
+      "sourceRowNumber": 28,
+      "datasetVersion": "pipedata-db/2026.06.dbphase78",
+      "dimensions": {
+        "heightAMm": {
+          "value": 174.6,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "Height A",
+          "unit": "mm"
+        },
+        "odMm": {
+          "value": 893.6,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "OD",
+          "unit": "mm"
+        },
+        "holeMm": {
+          "value": 762,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "Hole",
+          "unit": "mm"
+        },
+        "socketBoreMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "D"
+        },
+        "socketDepthMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "E"
+        },
+        "socketOdMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "F"
+        },
+        "threadLengthMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "G"
+        },
+        "threadPitchMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "H"
+        },
+        "innerBoreMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "I"
+        }
+      },
+      "weights": {
+        "weightKg": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "KG"
+        }
+      },
+      "id": "OLET|WELDOLET|NPS30|SCHSTD",
+      "dataStatus": "PARTIAL",
+      "provenance": {
+        "standard": "ASME B16.11 / MSS SP-97",
+        "source": "docs/Pipedata/Database/Wbol/WOLSTD.csv",
+        "datasetVersion": "pipedata-db/2026.06.dbphase78",
+        "dataStatus": "PARTIAL",
+        "sourceRowNumber": 28
+      }
+    },
+    {
+      "componentType": "OLET",
+      "oletType": "WELDOLET",
+      "nps": "36",
+      "dn": 900,
+      "scheduleOrRating": "SCHSTD",
+      "source": "docs/Pipedata/Database/Wbol/WOLSTD.csv",
+      "sourceRowNumber": 31,
+      "datasetVersion": "pipedata-db/2026.06.dbphase78",
+      "dimensions": {
+        "heightAMm": {
+          "value": 206.4,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "Height A",
+          "unit": "mm"
+        },
+        "odMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "OD"
+        },
+        "holeMm": {
+          "value": 914.4,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "Hole",
+          "unit": "mm"
+        },
+        "socketBoreMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "D"
+        },
+        "socketDepthMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "E"
+        },
+        "socketOdMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "F"
+        },
+        "threadLengthMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "G"
+        },
+        "threadPitchMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "H"
+        },
+        "innerBoreMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "I"
+        }
+      },
+      "weights": {
+        "weightKg": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "KG"
+        }
+      },
+      "id": "OLET|WELDOLET|NPS36|SCHSTD",
+      "dataStatus": "PARTIAL",
+      "provenance": {
+        "standard": "ASME B16.11 / MSS SP-97",
+        "source": "docs/Pipedata/Database/Wbol/WOLSTD.csv",
+        "datasetVersion": "pipedata-db/2026.06.dbphase78",
+        "dataStatus": "PARTIAL",
+        "sourceRowNumber": 31
+      }
+    },
+    {
+      "componentType": "OLET",
+      "oletType": "WELDOLET",
+      "nps": "40",
+      "dn": 1000,
+      "scheduleOrRating": "SCHSTD",
+      "source": "docs/Pipedata/Database/Wbol/WOLSTD.csv",
+      "sourceRowNumber": 33,
+      "datasetVersion": "pipedata-db/2026.06.dbphase78",
+      "dimensions": {
+        "heightAMm": {
+          "value": 225.4,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "Height A",
+          "unit": "mm"
+        },
+        "odMm": {
+          "value": 1187.6,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "OD",
+          "unit": "mm"
+        },
+        "holeMm": {
+          "value": 1016,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "Hole",
+          "unit": "mm"
+        },
+        "socketBoreMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "D"
+        },
+        "socketDepthMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "E"
+        },
+        "socketOdMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "F"
+        },
+        "threadLengthMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "G"
+        },
+        "threadPitchMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "H"
+        },
+        "innerBoreMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "I"
+        }
+      },
+      "weights": {
+        "weightKg": {
+          "value": 435,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "KG",
+          "unit": "kg"
+        }
+      },
+      "id": "OLET|WELDOLET|NPS40|SCHSTD",
+      "dataStatus": "READY",
+      "provenance": {
+        "standard": "ASME B16.11 / MSS SP-97",
+        "source": "docs/Pipedata/Database/Wbol/WOLSTD.csv",
+        "datasetVersion": "pipedata-db/2026.06.dbphase78",
+        "dataStatus": "READY",
+        "sourceRowNumber": 33
+      }
+    },
+    {
+      "componentType": "OLET",
+      "oletType": "WELDOLET",
+      "nps": "42",
+      "dn": 1050,
+      "scheduleOrRating": "SCHSTD",
+      "source": "docs/Pipedata/Database/Wbol/WOLSTD.csv",
+      "sourceRowNumber": 34,
+      "datasetVersion": "pipedata-db/2026.06.dbphase78",
+      "dimensions": {
+        "heightAMm": {
+          "value": 235,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "Height A",
+          "unit": "mm"
+        },
+        "odMm": {
+          "value": 1244.6,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "OD",
+          "unit": "mm"
+        },
+        "holeMm": {
+          "value": 1066.8,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "Hole",
+          "unit": "mm"
+        },
+        "socketBoreMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "D"
+        },
+        "socketDepthMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "E"
+        },
+        "socketOdMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "F"
+        },
+        "threadLengthMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "G"
+        },
+        "threadPitchMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "H"
+        },
+        "innerBoreMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "I"
+        }
+      },
+      "weights": {
+        "weightKg": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "KG"
+        }
+      },
+      "id": "OLET|WELDOLET|NPS42|SCHSTD",
+      "dataStatus": "PARTIAL",
+      "provenance": {
+        "standard": "ASME B16.11 / MSS SP-97",
+        "source": "docs/Pipedata/Database/Wbol/WOLSTD.csv",
+        "datasetVersion": "pipedata-db/2026.06.dbphase78",
+        "dataStatus": "PARTIAL",
+        "sourceRowNumber": 34
+      }
+    },
+    {
+      "componentType": "OLET",
+      "oletType": "WELDOLET",
+      "nps": "48",
+      "dn": 1200,
+      "scheduleOrRating": "SCHSTD",
+      "source": "docs/Pipedata/Database/Wbol/WOLSTD.csv",
+      "sourceRowNumber": 37,
+      "datasetVersion": "pipedata-db/2026.06.dbphase78",
+      "dimensions": {
+        "heightAMm": {
+          "value": 241.3,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "Height A",
+          "unit": "mm"
+        },
+        "odMm": {
+          "value": 1404,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "OD",
+          "unit": "mm"
+        },
+        "holeMm": {
+          "value": 1219.2,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "Hole",
+          "unit": "mm"
+        },
+        "socketBoreMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "D"
+        },
+        "socketDepthMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "E"
+        },
+        "socketOdMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "F"
+        },
+        "threadLengthMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "G"
+        },
+        "threadPitchMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "H"
+        },
+        "innerBoreMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "I"
+        }
+      },
+      "weights": {
+        "weightKg": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "KG"
+        }
+      },
+      "id": "OLET|WELDOLET|NPS48|SCHSTD",
+      "dataStatus": "PARTIAL",
+      "provenance": {
+        "standard": "ASME B16.11 / MSS SP-97",
+        "source": "docs/Pipedata/Database/Wbol/WOLSTD.csv",
+        "datasetVersion": "pipedata-db/2026.06.dbphase78",
+        "dataStatus": "PARTIAL",
+        "sourceRowNumber": 37
+      }
+    },
+    {
+      "componentType": "OLET",
+      "oletType": "WELDOLET",
+      "nps": "0+1/4",
+      "dn": 8,
+      "scheduleOrRating": "SCHXS",
+      "source": "docs/Pipedata/Database/Wbol/WOLXS.csv",
+      "sourceRowNumber": 3,
+      "datasetVersion": "pipedata-db/2026.06.dbphase78",
+      "dimensions": {
+        "heightAMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "Height A"
+        },
+        "odMm": {
+          "value": 25.4,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "OD",
+          "unit": "mm"
+        },
+        "holeMm": {
+          "value": 15.88,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "Hole",
+          "unit": "mm"
+        },
+        "socketBoreMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "D"
+        },
+        "socketDepthMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "E"
+        },
+        "socketOdMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "F"
+        },
+        "threadLengthMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "G"
+        },
+        "threadPitchMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "H"
+        },
+        "innerBoreMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "I"
+        }
+      },
+      "weights": {
+        "weightKg": {
+          "value": 0.05,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "KG",
+          "unit": "kg"
+        }
+      },
+      "id": "OLET|WELDOLET|NPS0+1/4|SCHXS",
+      "dataStatus": "PARTIAL",
+      "provenance": {
+        "standard": "ASME B16.11 / MSS SP-97",
+        "source": "docs/Pipedata/Database/Wbol/WOLXS.csv",
+        "datasetVersion": "pipedata-db/2026.06.dbphase78",
+        "dataStatus": "PARTIAL",
+        "sourceRowNumber": 3
+      }
+    },
+    {
+      "componentType": "OLET",
+      "oletType": "WELDOLET",
+      "nps": "0+3/8",
+      "dn": 10,
+      "scheduleOrRating": "SCHXS",
+      "source": "docs/Pipedata/Database/Wbol/WOLXS.csv",
+      "sourceRowNumber": 4,
+      "datasetVersion": "pipedata-db/2026.06.dbphase78",
+      "dimensions": {
+        "heightAMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "Height A"
+        },
+        "odMm": {
+          "value": 31.75,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "OD",
+          "unit": "mm"
+        },
+        "holeMm": {
+          "value": 19.05,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "Hole",
+          "unit": "mm"
+        },
+        "socketBoreMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "D"
+        },
+        "socketDepthMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "E"
+        },
+        "socketOdMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "F"
+        },
+        "threadLengthMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "G"
+        },
+        "threadPitchMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "H"
+        },
+        "innerBoreMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "I"
+        }
+      },
+      "weights": {
+        "weightKg": {
+          "value": 0.07,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "KG",
+          "unit": "kg"
+        }
+      },
+      "id": "OLET|WELDOLET|NPS0+3/8|SCHXS",
+      "dataStatus": "PARTIAL",
+      "provenance": {
+        "standard": "ASME B16.11 / MSS SP-97",
+        "source": "docs/Pipedata/Database/Wbol/WOLXS.csv",
+        "datasetVersion": "pipedata-db/2026.06.dbphase78",
+        "dataStatus": "PARTIAL",
+        "sourceRowNumber": 4
+      }
+    },
+    {
+      "componentType": "OLET",
+      "oletType": "WELDOLET",
+      "nps": "0+1/2",
+      "dn": 15,
+      "scheduleOrRating": "SCHXS",
+      "source": "docs/Pipedata/Database/Wbol/WOLXS.csv",
+      "sourceRowNumber": 5,
+      "datasetVersion": "pipedata-db/2026.06.dbphase78",
+      "dimensions": {
+        "heightAMm": {
+          "value": 19.05,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "Height A",
+          "unit": "mm"
+        },
+        "odMm": {
+          "value": 34.93,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "OD",
+          "unit": "mm"
+        },
+        "holeMm": {
+          "value": 23.81,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "Hole",
+          "unit": "mm"
+        },
+        "socketBoreMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "D"
+        },
+        "socketDepthMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "E"
+        },
+        "socketOdMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "F"
+        },
+        "threadLengthMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "G"
+        },
+        "threadPitchMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "H"
+        },
+        "innerBoreMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "I"
+        }
+      },
+      "weights": {
+        "weightKg": {
+          "value": 0.09,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "KG",
+          "unit": "kg"
+        }
+      },
+      "id": "OLET|WELDOLET|NPS0+1/2|SCHXS",
+      "dataStatus": "READY",
+      "provenance": {
+        "standard": "ASME B16.11 / MSS SP-97",
+        "source": "docs/Pipedata/Database/Wbol/WOLXS.csv",
+        "datasetVersion": "pipedata-db/2026.06.dbphase78",
+        "dataStatus": "READY",
+        "sourceRowNumber": 5
+      }
+    },
+    {
+      "componentType": "OLET",
+      "oletType": "WELDOLET",
+      "nps": "0+3/4",
+      "dn": 20,
+      "scheduleOrRating": "SCHXS",
+      "source": "docs/Pipedata/Database/Wbol/WOLXS.csv",
+      "sourceRowNumber": 6,
+      "datasetVersion": "pipedata-db/2026.06.dbphase78",
+      "dimensions": {
+        "heightAMm": {
+          "value": 22.23,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "Height A",
+          "unit": "mm"
+        },
+        "odMm": {
+          "value": 44.45,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "OD",
+          "unit": "mm"
+        },
+        "holeMm": {
+          "value": 30.16,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "Hole",
+          "unit": "mm"
+        },
+        "socketBoreMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "D"
+        },
+        "socketDepthMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "E"
+        },
+        "socketOdMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "F"
+        },
+        "threadLengthMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "G"
+        },
+        "threadPitchMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "H"
+        },
+        "innerBoreMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "I"
+        }
+      },
+      "weights": {
+        "weightKg": {
+          "value": 0.14,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "KG",
+          "unit": "kg"
+        }
+      },
+      "id": "OLET|WELDOLET|NPS0+3/4|SCHXS",
+      "dataStatus": "READY",
+      "provenance": {
+        "standard": "ASME B16.11 / MSS SP-97",
+        "source": "docs/Pipedata/Database/Wbol/WOLXS.csv",
+        "datasetVersion": "pipedata-db/2026.06.dbphase78",
+        "dataStatus": "READY",
+        "sourceRowNumber": 6
+      }
+    },
+    {
+      "componentType": "OLET",
+      "oletType": "WELDOLET",
+      "nps": "1",
+      "dn": 25,
+      "scheduleOrRating": "SCHXS",
+      "source": "docs/Pipedata/Database/Wbol/WOLXS.csv",
+      "sourceRowNumber": 7,
+      "datasetVersion": "pipedata-db/2026.06.dbphase78",
+      "dimensions": {
+        "heightAMm": {
+          "value": 26.99,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "Height A",
+          "unit": "mm"
+        },
+        "odMm": {
+          "value": 53.98,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "OD",
+          "unit": "mm"
+        },
+        "holeMm": {
+          "value": 36.51,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "Hole",
+          "unit": "mm"
+        },
+        "socketBoreMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "D"
+        },
+        "socketDepthMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "E"
+        },
+        "socketOdMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "F"
+        },
+        "threadLengthMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "G"
+        },
+        "threadPitchMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "H"
+        },
+        "innerBoreMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "I"
+        }
+      },
+      "weights": {
+        "weightKg": {
+          "value": 0.21,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "KG",
+          "unit": "kg"
+        }
+      },
+      "id": "OLET|WELDOLET|NPS1|SCHXS",
+      "dataStatus": "READY",
+      "provenance": {
+        "standard": "ASME B16.11 / MSS SP-97",
+        "source": "docs/Pipedata/Database/Wbol/WOLXS.csv",
+        "datasetVersion": "pipedata-db/2026.06.dbphase78",
+        "dataStatus": "READY",
+        "sourceRowNumber": 7
+      }
+    },
+    {
+      "componentType": "OLET",
+      "oletType": "WELDOLET",
+      "nps": "1+1/4",
+      "dn": 32,
+      "scheduleOrRating": "SCHXS",
+      "source": "docs/Pipedata/Database/Wbol/WOLXS.csv",
+      "sourceRowNumber": 8,
+      "datasetVersion": "pipedata-db/2026.06.dbphase78",
+      "dimensions": {
+        "heightAMm": {
+          "value": 31.75,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "Height A",
+          "unit": "mm"
+        },
+        "odMm": {
+          "value": 65.09,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "OD",
+          "unit": "mm"
+        },
+        "holeMm": {
+          "value": 44.45,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "Hole",
+          "unit": "mm"
+        },
+        "socketBoreMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "D"
+        },
+        "socketDepthMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "E"
+        },
+        "socketOdMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "F"
+        },
+        "threadLengthMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "G"
+        },
+        "threadPitchMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "H"
+        },
+        "innerBoreMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "I"
+        }
+      },
+      "weights": {
+        "weightKg": {
+          "value": 0.41,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "KG",
+          "unit": "kg"
+        }
+      },
+      "id": "OLET|WELDOLET|NPS1+1/4|SCHXS",
+      "dataStatus": "READY",
+      "provenance": {
+        "standard": "ASME B16.11 / MSS SP-97",
+        "source": "docs/Pipedata/Database/Wbol/WOLXS.csv",
+        "datasetVersion": "pipedata-db/2026.06.dbphase78",
+        "dataStatus": "READY",
+        "sourceRowNumber": 8
+      }
+    },
+    {
+      "componentType": "OLET",
+      "oletType": "WELDOLET",
+      "nps": "1+1/2",
+      "dn": 40,
+      "scheduleOrRating": "SCHXS",
+      "source": "docs/Pipedata/Database/Wbol/WOLXS.csv",
+      "sourceRowNumber": 9,
+      "datasetVersion": "pipedata-db/2026.06.dbphase78",
+      "dimensions": {
+        "heightAMm": {
+          "value": 33.34,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "Height A",
+          "unit": "mm"
+        },
+        "odMm": {
+          "value": 73.03,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "OD",
+          "unit": "mm"
+        },
+        "holeMm": {
+          "value": 50.8,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "Hole",
+          "unit": "mm"
+        },
+        "socketBoreMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "D"
+        },
+        "socketDepthMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "E"
+        },
+        "socketOdMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "F"
+        },
+        "threadLengthMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "G"
+        },
+        "threadPitchMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "H"
+        },
+        "innerBoreMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "I"
+        }
+      },
+      "weights": {
+        "weightKg": {
+          "value": 0.5,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "KG",
+          "unit": "kg"
+        }
+      },
+      "id": "OLET|WELDOLET|NPS1+1/2|SCHXS",
+      "dataStatus": "READY",
+      "provenance": {
+        "standard": "ASME B16.11 / MSS SP-97",
+        "source": "docs/Pipedata/Database/Wbol/WOLXS.csv",
+        "datasetVersion": "pipedata-db/2026.06.dbphase78",
+        "dataStatus": "READY",
+        "sourceRowNumber": 9
+      }
+    },
+    {
+      "componentType": "OLET",
+      "oletType": "WELDOLET",
+      "nps": "2",
+      "dn": 50,
+      "scheduleOrRating": "SCHXS",
+      "source": "docs/Pipedata/Database/Wbol/WOLXS.csv",
+      "sourceRowNumber": 10,
+      "datasetVersion": "pipedata-db/2026.06.dbphase78",
+      "dimensions": {
+        "heightAMm": {
+          "value": 38.1,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "Height A",
+          "unit": "mm"
+        },
+        "odMm": {
+          "value": 88.9,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "OD",
+          "unit": "mm"
+        },
+        "holeMm": {
+          "value": 65.09,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "Hole",
+          "unit": "mm"
+        },
+        "socketBoreMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "D"
+        },
+        "socketDepthMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "E"
+        },
+        "socketOdMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "F"
+        },
+        "threadLengthMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "G"
+        },
+        "threadPitchMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "H"
+        },
+        "innerBoreMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "I"
+        }
+      },
+      "weights": {
+        "weightKg": {
+          "value": 0.79,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "KG",
+          "unit": "kg"
+        }
+      },
+      "id": "OLET|WELDOLET|NPS2|SCHXS",
+      "dataStatus": "READY",
+      "provenance": {
+        "standard": "ASME B16.11 / MSS SP-97",
+        "source": "docs/Pipedata/Database/Wbol/WOLXS.csv",
+        "datasetVersion": "pipedata-db/2026.06.dbphase78",
+        "dataStatus": "READY",
+        "sourceRowNumber": 10
+      }
+    },
+    {
+      "componentType": "OLET",
+      "oletType": "WELDOLET",
+      "nps": "2+1/2",
+      "dn": 65,
+      "scheduleOrRating": "SCHXS",
+      "source": "docs/Pipedata/Database/Wbol/WOLXS.csv",
+      "sourceRowNumber": 11,
+      "datasetVersion": "pipedata-db/2026.06.dbphase78",
+      "dimensions": {
+        "heightAMm": {
+          "value": 41.28,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "Height A",
+          "unit": "mm"
+        },
+        "odMm": {
+          "value": 103.19,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "OD",
+          "unit": "mm"
+        },
+        "holeMm": {
+          "value": 76.2,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "Hole",
+          "unit": "mm"
+        },
+        "socketBoreMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "D"
+        },
+        "socketDepthMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "E"
+        },
+        "socketOdMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "F"
+        },
+        "threadLengthMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "G"
+        },
+        "threadPitchMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "H"
+        },
+        "innerBoreMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "I"
+        }
+      },
+      "weights": {
+        "weightKg": {
+          "value": 1.18,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "KG",
+          "unit": "kg"
+        }
+      },
+      "id": "OLET|WELDOLET|NPS2+1/2|SCHXS",
+      "dataStatus": "READY",
+      "provenance": {
+        "standard": "ASME B16.11 / MSS SP-97",
+        "source": "docs/Pipedata/Database/Wbol/WOLXS.csv",
+        "datasetVersion": "pipedata-db/2026.06.dbphase78",
+        "dataStatus": "READY",
+        "sourceRowNumber": 11
+      }
+    },
+    {
+      "componentType": "OLET",
+      "oletType": "WELDOLET",
+      "nps": "3",
+      "dn": 80,
+      "scheduleOrRating": "SCHXS",
+      "source": "docs/Pipedata/Database/Wbol/WOLXS.csv",
+      "sourceRowNumber": 12,
+      "datasetVersion": "pipedata-db/2026.06.dbphase78",
+      "dimensions": {
+        "heightAMm": {
+          "value": 44.45,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "Height A",
+          "unit": "mm"
+        },
+        "odMm": {
+          "value": 122.24,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "OD",
+          "unit": "mm"
+        },
+        "holeMm": {
+          "value": 93.66,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "Hole",
+          "unit": "mm"
+        },
+        "socketBoreMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "D"
+        },
+        "socketDepthMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "E"
+        },
+        "socketOdMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "F"
+        },
+        "threadLengthMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "G"
+        },
+        "threadPitchMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "H"
+        },
+        "innerBoreMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "I"
+        }
+      },
+      "weights": {
+        "weightKg": {
+          "value": 1.86,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "KG",
+          "unit": "kg"
+        }
+      },
+      "id": "OLET|WELDOLET|NPS3|SCHXS",
+      "dataStatus": "READY",
+      "provenance": {
+        "standard": "ASME B16.11 / MSS SP-97",
+        "source": "docs/Pipedata/Database/Wbol/WOLXS.csv",
+        "datasetVersion": "pipedata-db/2026.06.dbphase78",
+        "dataStatus": "READY",
+        "sourceRowNumber": 12
+      }
+    },
+    {
+      "componentType": "OLET",
+      "oletType": "WELDOLET",
+      "nps": "3+1/2",
+      "dn": 90,
+      "scheduleOrRating": "SCHXS",
+      "source": "docs/Pipedata/Database/Wbol/WOLXS.csv",
+      "sourceRowNumber": 13,
+      "datasetVersion": "pipedata-db/2026.06.dbphase78",
+      "dimensions": {
+        "heightAMm": {
+          "value": 47.63,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "Height A",
+          "unit": "mm"
+        },
+        "odMm": {
+          "value": 136.53,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "OD",
+          "unit": "mm"
+        },
+        "holeMm": {
+          "value": 112.71,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "Hole",
+          "unit": "mm"
+        },
+        "socketBoreMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "D"
+        },
+        "socketDepthMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "E"
+        },
+        "socketOdMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "F"
+        },
+        "threadLengthMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "G"
+        },
+        "threadPitchMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "H"
+        },
+        "innerBoreMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "I"
+        }
+      },
+      "weights": {
+        "weightKg": {
+          "value": 2.54,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "KG",
+          "unit": "kg"
+        }
+      },
+      "id": "OLET|WELDOLET|NPS3+1/2|SCHXS",
+      "dataStatus": "READY",
+      "provenance": {
+        "standard": "ASME B16.11 / MSS SP-97",
+        "source": "docs/Pipedata/Database/Wbol/WOLXS.csv",
+        "datasetVersion": "pipedata-db/2026.06.dbphase78",
+        "dataStatus": "READY",
+        "sourceRowNumber": 13
+      }
+    },
+    {
+      "componentType": "OLET",
+      "oletType": "WELDOLET",
+      "nps": "4",
+      "dn": 100,
+      "scheduleOrRating": "SCHXS",
+      "source": "docs/Pipedata/Database/Wbol/WOLXS.csv",
+      "sourceRowNumber": 14,
+      "datasetVersion": "pipedata-db/2026.06.dbphase78",
+      "dimensions": {
+        "heightAMm": {
+          "value": 50.8,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "Height A",
+          "unit": "mm"
+        },
+        "odMm": {
+          "value": 152.4,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "OD",
+          "unit": "mm"
+        },
+        "holeMm": {
+          "value": 120.65,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "Hole",
+          "unit": "mm"
+        },
+        "socketBoreMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "D"
+        },
+        "socketDepthMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "E"
+        },
+        "socketOdMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "F"
+        },
+        "threadLengthMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "G"
+        },
+        "threadPitchMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "H"
+        },
+        "innerBoreMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "I"
+        }
+      },
+      "weights": {
+        "weightKg": {
+          "value": 2.9,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "KG",
+          "unit": "kg"
+        }
+      },
+      "id": "OLET|WELDOLET|NPS4|SCHXS",
+      "dataStatus": "READY",
+      "provenance": {
+        "standard": "ASME B16.11 / MSS SP-97",
+        "source": "docs/Pipedata/Database/Wbol/WOLXS.csv",
+        "datasetVersion": "pipedata-db/2026.06.dbphase78",
+        "dataStatus": "READY",
+        "sourceRowNumber": 14
+      }
+    },
+    {
+      "componentType": "OLET",
+      "oletType": "WELDOLET",
+      "nps": "6",
+      "dn": 150,
+      "scheduleOrRating": "SCHXS",
+      "source": "docs/Pipedata/Database/Wbol/WOLXS.csv",
+      "sourceRowNumber": 16,
+      "datasetVersion": "pipedata-db/2026.06.dbphase78",
+      "dimensions": {
+        "heightAMm": {
+          "value": 77.79,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "Height A",
+          "unit": "mm"
+        },
+        "odMm": {
+          "value": 225.43,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "OD",
+          "unit": "mm"
+        },
+        "holeMm": {
+          "value": 169.86,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "Hole",
+          "unit": "mm"
+        },
+        "socketBoreMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "D"
+        },
+        "socketDepthMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "E"
+        },
+        "socketOdMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "F"
+        },
+        "threadLengthMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "G"
+        },
+        "threadPitchMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "H"
+        },
+        "innerBoreMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "I"
+        }
+      },
+      "weights": {
+        "weightKg": {
+          "value": 10.43,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "KG",
+          "unit": "kg"
+        }
+      },
+      "id": "OLET|WELDOLET|NPS6|SCHXS",
+      "dataStatus": "READY",
+      "provenance": {
+        "standard": "ASME B16.11 / MSS SP-97",
+        "source": "docs/Pipedata/Database/Wbol/WOLXS.csv",
+        "datasetVersion": "pipedata-db/2026.06.dbphase78",
+        "dataStatus": "READY",
+        "sourceRowNumber": 16
+      }
+    },
+    {
+      "componentType": "OLET",
+      "oletType": "WELDOLET",
+      "nps": "8",
+      "dn": 200,
+      "scheduleOrRating": "SCHXS",
+      "source": "docs/Pipedata/Database/Wbol/WOLXS.csv",
+      "sourceRowNumber": 17,
+      "datasetVersion": "pipedata-db/2026.06.dbphase78",
+      "dimensions": {
+        "heightAMm": {
+          "value": 98.43,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "Height A",
+          "unit": "mm"
+        },
+        "odMm": {
+          "value": 292.1,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "OD",
+          "unit": "mm"
+        },
+        "holeMm": {
+          "value": 220.66,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "Hole",
+          "unit": "mm"
+        },
+        "socketBoreMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "D"
+        },
+        "socketDepthMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "E"
+        },
+        "socketOdMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "F"
+        },
+        "threadLengthMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "G"
+        },
+        "threadPitchMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "H"
+        },
+        "innerBoreMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "I"
+        }
+      },
+      "weights": {
+        "weightKg": {
+          "value": 16.78,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "KG",
+          "unit": "kg"
+        }
+      },
+      "id": "OLET|WELDOLET|NPS8|SCHXS",
+      "dataStatus": "READY",
+      "provenance": {
+        "standard": "ASME B16.11 / MSS SP-97",
+        "source": "docs/Pipedata/Database/Wbol/WOLXS.csv",
+        "datasetVersion": "pipedata-db/2026.06.dbphase78",
+        "dataStatus": "READY",
+        "sourceRowNumber": 17
+      }
+    },
+    {
+      "componentType": "OLET",
+      "oletType": "WELDOLET",
+      "nps": "10",
+      "dn": 250,
+      "scheduleOrRating": "SCHXS",
+      "source": "docs/Pipedata/Database/Wbol/WOLXS.csv",
+      "sourceRowNumber": 18,
+      "datasetVersion": "pipedata-db/2026.06.dbphase78",
+      "dimensions": {
+        "heightAMm": {
+          "value": 93.66,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "Height A",
+          "unit": "mm"
+        },
+        "odMm": {
+          "value": 323.85,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "OD",
+          "unit": "mm"
+        },
+        "holeMm": {
+          "value": 265.11,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "Hole",
+          "unit": "mm"
+        },
+        "socketBoreMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "D"
+        },
+        "socketDepthMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "E"
+        },
+        "socketOdMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "F"
+        },
+        "threadLengthMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "G"
+        },
+        "threadPitchMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "H"
+        },
+        "innerBoreMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "I"
+        }
+      },
+      "weights": {
+        "weightKg": {
+          "value": 20.87,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "KG",
+          "unit": "kg"
+        }
+      },
+      "id": "OLET|WELDOLET|NPS10|SCHXS",
+      "dataStatus": "READY",
+      "provenance": {
+        "standard": "ASME B16.11 / MSS SP-97",
+        "source": "docs/Pipedata/Database/Wbol/WOLXS.csv",
+        "datasetVersion": "pipedata-db/2026.06.dbphase78",
+        "dataStatus": "READY",
+        "sourceRowNumber": 18
+      }
+    },
+    {
+      "componentType": "OLET",
+      "oletType": "WELDOLET",
+      "nps": "12",
+      "dn": 300,
+      "scheduleOrRating": "SCHXS",
+      "source": "docs/Pipedata/Database/Wbol/WOLXS.csv",
+      "sourceRowNumber": 19,
+      "datasetVersion": "pipedata-db/2026.06.dbphase78",
+      "dimensions": {
+        "heightAMm": {
+          "value": 103.1,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "Height A",
+          "unit": "mm"
+        },
+        "odMm": {
+          "value": 379.41,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "OD",
+          "unit": "mm"
+        },
+        "holeMm": {
+          "value": 317.5,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "Hole",
+          "unit": "mm"
+        },
+        "socketBoreMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "D"
+        },
+        "socketDepthMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "E"
+        },
+        "socketOdMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "F"
+        },
+        "threadLengthMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "G"
+        },
+        "threadPitchMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "H"
+        },
+        "innerBoreMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "I"
+        }
+      },
+      "weights": {
+        "weightKg": {
+          "value": 27.67,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "KG",
+          "unit": "kg"
+        }
+      },
+      "id": "OLET|WELDOLET|NPS12|SCHXS",
+      "dataStatus": "READY",
+      "provenance": {
+        "standard": "ASME B16.11 / MSS SP-97",
+        "source": "docs/Pipedata/Database/Wbol/WOLXS.csv",
+        "datasetVersion": "pipedata-db/2026.06.dbphase78",
+        "dataStatus": "READY",
+        "sourceRowNumber": 19
+      }
+    },
+    {
+      "componentType": "OLET",
+      "oletType": "WELDOLET",
+      "nps": "14",
+      "dn": 350,
+      "scheduleOrRating": "SCHXS",
+      "source": "docs/Pipedata/Database/Wbol/WOLXS.csv",
+      "sourceRowNumber": 20,
+      "datasetVersion": "pipedata-db/2026.06.dbphase78",
+      "dimensions": {
+        "heightAMm": {
+          "value": 100.01,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "Height A",
+          "unit": "mm"
+        },
+        "odMm": {
+          "value": 431.8,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "OD",
+          "unit": "mm"
+        },
+        "holeMm": {
+          "value": 350.84,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "Hole",
+          "unit": "mm"
+        },
+        "socketBoreMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "D"
+        },
+        "socketDepthMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "E"
+        },
+        "socketOdMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "F"
+        },
+        "threadLengthMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "G"
+        },
+        "threadPitchMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "H"
+        },
+        "innerBoreMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "I"
+        }
+      },
+      "weights": {
+        "weightKg": {
+          "value": 31.75,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "KG",
+          "unit": "kg"
+        }
+      },
+      "id": "OLET|WELDOLET|NPS14|SCHXS",
+      "dataStatus": "READY",
+      "provenance": {
+        "standard": "ASME B16.11 / MSS SP-97",
+        "source": "docs/Pipedata/Database/Wbol/WOLXS.csv",
+        "datasetVersion": "pipedata-db/2026.06.dbphase78",
+        "dataStatus": "READY",
+        "sourceRowNumber": 20
+      }
+    },
+    {
+      "componentType": "OLET",
+      "oletType": "WELDOLET",
+      "nps": "16",
+      "dn": 400,
+      "scheduleOrRating": "SCHXS",
+      "source": "docs/Pipedata/Database/Wbol/WOLXS.csv",
+      "sourceRowNumber": 21,
+      "datasetVersion": "pipedata-db/2026.06.dbphase78",
+      "dimensions": {
+        "heightAMm": {
+          "value": 106.36,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "Height A",
+          "unit": "mm"
+        },
+        "odMm": {
+          "value": 466.73,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "OD",
+          "unit": "mm"
+        },
+        "holeMm": {
+          "value": 403.23,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "Hole",
+          "unit": "mm"
+        },
+        "socketBoreMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "D"
+        },
+        "socketDepthMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "E"
+        },
+        "socketOdMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "F"
+        },
+        "threadLengthMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "G"
+        },
+        "threadPitchMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "H"
+        },
+        "innerBoreMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "I"
+        }
+      },
+      "weights": {
+        "weightKg": {
+          "value": 46.27,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "KG",
+          "unit": "kg"
+        }
+      },
+      "id": "OLET|WELDOLET|NPS16|SCHXS",
+      "dataStatus": "READY",
+      "provenance": {
+        "standard": "ASME B16.11 / MSS SP-97",
+        "source": "docs/Pipedata/Database/Wbol/WOLXS.csv",
+        "datasetVersion": "pipedata-db/2026.06.dbphase78",
+        "dataStatus": "READY",
+        "sourceRowNumber": 21
+      }
+    },
+    {
+      "componentType": "OLET",
+      "oletType": "WELDOLET",
+      "nps": "18",
+      "dn": 450,
+      "scheduleOrRating": "SCHXS",
+      "source": "docs/Pipedata/Database/Wbol/WOLXS.csv",
+      "sourceRowNumber": 22,
+      "datasetVersion": "pipedata-db/2026.06.dbphase78",
+      "dimensions": {
+        "heightAMm": {
+          "value": 111.13,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "Height A",
+          "unit": "mm"
+        },
+        "odMm": {
+          "value": 523.88,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "OD",
+          "unit": "mm"
+        },
+        "holeMm": {
+          "value": 455.61,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "Hole",
+          "unit": "mm"
+        },
+        "socketBoreMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "D"
+        },
+        "socketDepthMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "E"
+        },
+        "socketOdMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "F"
+        },
+        "threadLengthMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "G"
+        },
+        "threadPitchMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "H"
+        },
+        "innerBoreMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "I"
+        }
+      },
+      "weights": {
+        "weightKg": {
+          "value": 58.97,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "KG",
+          "unit": "kg"
+        }
+      },
+      "id": "OLET|WELDOLET|NPS18|SCHXS",
+      "dataStatus": "READY",
+      "provenance": {
+        "standard": "ASME B16.11 / MSS SP-97",
+        "source": "docs/Pipedata/Database/Wbol/WOLXS.csv",
+        "datasetVersion": "pipedata-db/2026.06.dbphase78",
+        "dataStatus": "READY",
+        "sourceRowNumber": 22
+      }
+    },
+    {
+      "componentType": "OLET",
+      "oletType": "WELDOLET",
+      "nps": "20",
+      "dn": 500,
+      "scheduleOrRating": "SCHXS",
+      "source": "docs/Pipedata/Database/Wbol/WOLXS.csv",
+      "sourceRowNumber": 23,
+      "datasetVersion": "pipedata-db/2026.06.dbphase78",
+      "dimensions": {
+        "heightAMm": {
+          "value": 119.06,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "Height A",
+          "unit": "mm"
+        },
+        "odMm": {
+          "value": 582.61,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "OD",
+          "unit": "mm"
+        },
+        "holeMm": {
+          "value": 509.59,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "Hole",
+          "unit": "mm"
+        },
+        "socketBoreMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "D"
+        },
+        "socketDepthMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "E"
+        },
+        "socketOdMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "F"
+        },
+        "threadLengthMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "G"
+        },
+        "threadPitchMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "H"
+        },
+        "innerBoreMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "I"
+        }
+      },
+      "weights": {
+        "weightKg": {
+          "value": 71.67,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "KG",
+          "unit": "kg"
+        }
+      },
+      "id": "OLET|WELDOLET|NPS20|SCHXS",
+      "dataStatus": "READY",
+      "provenance": {
+        "standard": "ASME B16.11 / MSS SP-97",
+        "source": "docs/Pipedata/Database/Wbol/WOLXS.csv",
+        "datasetVersion": "pipedata-db/2026.06.dbphase78",
+        "dataStatus": "READY",
+        "sourceRowNumber": 23
+      }
+    },
+    {
+      "componentType": "OLET",
+      "oletType": "WELDOLET",
+      "nps": "24",
+      "dn": 600,
+      "scheduleOrRating": "SCHXS",
+      "source": "docs/Pipedata/Database/Wbol/WOLXS.csv",
+      "sourceRowNumber": 25,
+      "datasetVersion": "pipedata-db/2026.06.dbphase78",
+      "dimensions": {
+        "heightAMm": {
+          "value": 152.4,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "Height A",
+          "unit": "mm"
+        },
+        "odMm": {
+          "value": 722.2,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "OD",
+          "unit": "mm"
+        },
+        "holeMm": {
+          "value": 609.6,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "Hole",
+          "unit": "mm"
+        },
+        "socketBoreMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "D"
+        },
+        "socketDepthMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "E"
+        },
+        "socketOdMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "F"
+        },
+        "threadLengthMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "G"
+        },
+        "threadPitchMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "H"
+        },
+        "innerBoreMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "I"
+        }
+      },
+      "weights": {
+        "weightKg": {
+          "value": 142,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "KG",
+          "unit": "kg"
+        }
+      },
+      "id": "OLET|WELDOLET|NPS24|SCHXS",
+      "dataStatus": "READY",
+      "provenance": {
+        "standard": "ASME B16.11 / MSS SP-97",
+        "source": "docs/Pipedata/Database/Wbol/WOLXS.csv",
+        "datasetVersion": "pipedata-db/2026.06.dbphase78",
+        "dataStatus": "READY",
+        "sourceRowNumber": 25
+      }
+    },
+    {
+      "componentType": "OLET",
+      "oletType": "WELDOLET",
+      "nps": "26",
+      "dn": 650,
+      "scheduleOrRating": "SCHXS",
+      "source": "docs/Pipedata/Database/Wbol/WOLXS.csv",
+      "sourceRowNumber": 26,
+      "datasetVersion": "pipedata-db/2026.06.dbphase78",
+      "dimensions": {
+        "heightAMm": {
+          "value": 165.1,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "Height A",
+          "unit": "mm"
+        },
+        "odMm": {
+          "value": 782.6,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "OD",
+          "unit": "mm"
+        },
+        "holeMm": {
+          "value": 660.4,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "Hole",
+          "unit": "mm"
+        },
+        "socketBoreMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "D"
+        },
+        "socketDepthMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "E"
+        },
+        "socketOdMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "F"
+        },
+        "threadLengthMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "G"
+        },
+        "threadPitchMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "H"
+        },
+        "innerBoreMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "I"
+        }
+      },
+      "weights": {
+        "weightKg": {
+          "value": 168,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "KG",
+          "unit": "kg"
+        }
+      },
+      "id": "OLET|WELDOLET|NPS26|SCHXS",
+      "dataStatus": "READY",
+      "provenance": {
+        "standard": "ASME B16.11 / MSS SP-97",
+        "source": "docs/Pipedata/Database/Wbol/WOLXS.csv",
+        "datasetVersion": "pipedata-db/2026.06.dbphase78",
+        "dataStatus": "READY",
+        "sourceRowNumber": 26
+      }
+    },
+    {
+      "componentType": "OLET",
+      "oletType": "WELDOLET",
+      "nps": "30",
+      "dn": 750,
+      "scheduleOrRating": "SCHXS",
+      "source": "docs/Pipedata/Database/Wbol/WOLXS.csv",
+      "sourceRowNumber": 28,
+      "datasetVersion": "pipedata-db/2026.06.dbphase78",
+      "dimensions": {
+        "heightAMm": {
+          "value": 181,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "Height A",
+          "unit": "mm"
+        },
+        "odMm": {
+          "value": 896.8,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "OD",
+          "unit": "mm"
+        },
+        "holeMm": {
+          "value": 762,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "Hole",
+          "unit": "mm"
+        },
+        "socketBoreMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "D"
+        },
+        "socketDepthMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "E"
+        },
+        "socketOdMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "F"
+        },
+        "threadLengthMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "G"
+        },
+        "threadPitchMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "H"
+        },
+        "innerBoreMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "I"
+        }
+      },
+      "weights": {
+        "weightKg": {
+          "value": 218,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "KG",
+          "unit": "kg"
+        }
+      },
+      "id": "OLET|WELDOLET|NPS30|SCHXS",
+      "dataStatus": "READY",
+      "provenance": {
+        "standard": "ASME B16.11 / MSS SP-97",
+        "source": "docs/Pipedata/Database/Wbol/WOLXS.csv",
+        "datasetVersion": "pipedata-db/2026.06.dbphase78",
+        "dataStatus": "READY",
+        "sourceRowNumber": 28
+      }
+    },
+    {
+      "componentType": "OLET",
+      "oletType": "WELDOLET",
+      "nps": "36",
+      "dn": 900,
+      "scheduleOrRating": "SCHXS",
+      "source": "docs/Pipedata/Database/Wbol/WOLXS.csv",
+      "sourceRowNumber": 31,
+      "datasetVersion": "pipedata-db/2026.06.dbphase78",
+      "dimensions": {
+        "heightAMm": {
+          "value": 212.7,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "Height A",
+          "unit": "mm"
+        },
+        "odMm": {
+          "value": 1074.4,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "OD",
+          "unit": "mm"
+        },
+        "holeMm": {
+          "value": 914.4,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "Hole",
+          "unit": "mm"
+        },
+        "socketBoreMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "D"
+        },
+        "socketDepthMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "E"
+        },
+        "socketOdMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "F"
+        },
+        "threadLengthMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "G"
+        },
+        "threadPitchMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "H"
+        },
+        "innerBoreMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "I"
+        }
+      },
+      "weights": {
+        "weightKg": {
+          "value": 404,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "KG",
+          "unit": "kg"
+        }
+      },
+      "id": "OLET|WELDOLET|NPS36|SCHXS",
+      "dataStatus": "READY",
+      "provenance": {
+        "standard": "ASME B16.11 / MSS SP-97",
+        "source": "docs/Pipedata/Database/Wbol/WOLXS.csv",
+        "datasetVersion": "pipedata-db/2026.06.dbphase78",
+        "dataStatus": "READY",
+        "sourceRowNumber": 31
+      }
+    },
+    {
+      "componentType": "OLET",
+      "oletType": "WELDOLET",
+      "nps": "40",
+      "dn": 1000,
+      "scheduleOrRating": "SCHXS",
+      "source": "docs/Pipedata/Database/Wbol/WOLXS.csv",
+      "sourceRowNumber": 33,
+      "datasetVersion": "pipedata-db/2026.06.dbphase78",
+      "dimensions": {
+        "heightAMm": {
+          "value": 235,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "Height A",
+          "unit": "mm"
+        },
+        "odMm": {
+          "value": 1194,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "OD",
+          "unit": "mm"
+        },
+        "holeMm": {
+          "value": 1016,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "Hole",
+          "unit": "mm"
+        },
+        "socketBoreMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "D"
+        },
+        "socketDepthMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "E"
+        },
+        "socketOdMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "F"
+        },
+        "threadLengthMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "G"
+        },
+        "threadPitchMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "H"
+        },
+        "innerBoreMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "I"
+        }
+      },
+      "weights": {
+        "weightKg": {
+          "value": 582,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "KG",
+          "unit": "kg"
+        }
+      },
+      "id": "OLET|WELDOLET|NPS40|SCHXS",
+      "dataStatus": "READY",
+      "provenance": {
+        "standard": "ASME B16.11 / MSS SP-97",
+        "source": "docs/Pipedata/Database/Wbol/WOLXS.csv",
+        "datasetVersion": "pipedata-db/2026.06.dbphase78",
+        "dataStatus": "READY",
+        "sourceRowNumber": 33
+      }
+    },
+    {
+      "componentType": "OLET",
+      "oletType": "WELDOLET",
+      "nps": "42",
+      "dn": 1050,
+      "scheduleOrRating": "SCHXS",
+      "source": "docs/Pipedata/Database/Wbol/WOLXS.csv",
+      "sourceRowNumber": 34,
+      "datasetVersion": "pipedata-db/2026.06.dbphase78",
+      "dimensions": {
+        "heightAMm": {
+          "value": 244.5,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "Height A",
+          "unit": "mm"
+        },
+        "odMm": {
+          "value": 1250.8,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "OD",
+          "unit": "mm"
+        },
+        "holeMm": {
+          "value": 1066.8,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "Hole",
+          "unit": "mm"
+        },
+        "socketBoreMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "D"
+        },
+        "socketDepthMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "E"
+        },
+        "socketOdMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "F"
+        },
+        "threadLengthMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "G"
+        },
+        "threadPitchMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "H"
+        },
+        "innerBoreMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "I"
+        }
+      },
+      "weights": {
+        "weightKg": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "KG"
+        }
+      },
+      "id": "OLET|WELDOLET|NPS42|SCHXS",
+      "dataStatus": "PARTIAL",
+      "provenance": {
+        "standard": "ASME B16.11 / MSS SP-97",
+        "source": "docs/Pipedata/Database/Wbol/WOLXS.csv",
+        "datasetVersion": "pipedata-db/2026.06.dbphase78",
+        "dataStatus": "PARTIAL",
+        "sourceRowNumber": 34
+      }
+    },
+    {
+      "componentType": "OLET",
+      "oletType": "WELDOLET",
+      "nps": "48",
+      "dn": 1200,
+      "scheduleOrRating": "SCHXS",
+      "source": "docs/Pipedata/Database/Wbol/WOLXS.csv",
+      "sourceRowNumber": 37,
+      "datasetVersion": "pipedata-db/2026.06.dbphase78",
+      "dimensions": {
+        "heightAMm": {
+          "value": 273,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "Height A",
+          "unit": "mm"
+        },
+        "odMm": {
+          "value": 1425.6,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "OD",
+          "unit": "mm"
+        },
+        "holeMm": {
+          "value": 1219.2,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "Hole",
+          "unit": "mm"
+        },
+        "socketBoreMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "D"
+        },
+        "socketDepthMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "E"
+        },
+        "socketOdMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "F"
+        },
+        "threadLengthMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "G"
+        },
+        "threadPitchMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "H"
+        },
+        "innerBoreMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "I"
+        }
+      },
+      "weights": {
+        "weightKg": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "KG"
+        }
+      },
+      "id": "OLET|WELDOLET|NPS48|SCHXS",
+      "dataStatus": "PARTIAL",
+      "provenance": {
+        "standard": "ASME B16.11 / MSS SP-97",
+        "source": "docs/Pipedata/Database/Wbol/WOLXS.csv",
+        "datasetVersion": "pipedata-db/2026.06.dbphase78",
+        "dataStatus": "PARTIAL",
+        "sourceRowNumber": 37
+      }
+    },
+    {
+      "componentType": "OLET",
+      "oletType": "WELDOLET",
+      "nps": "0+1/2",
+      "dn": 15,
+      "scheduleOrRating": "SCH160",
+      "source": "docs/Pipedata/Database/Wbol/WOL160.csv",
+      "sourceRowNumber": 5,
+      "datasetVersion": "pipedata-db/2026.06.dbphase78",
+      "dimensions": {
+        "heightAMm": {
+          "value": 28.58,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "Height A",
+          "unit": "mm"
+        },
+        "odMm": {
+          "value": 34.93,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "OD",
+          "unit": "mm"
+        },
+        "holeMm": {
+          "value": 14.29,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "Hole",
+          "unit": "mm"
+        },
+        "socketBoreMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "D"
+        },
+        "socketDepthMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "E"
+        },
+        "socketOdMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "F"
+        },
+        "threadLengthMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "G"
+        },
+        "threadPitchMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "H"
+        },
+        "innerBoreMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "I"
+        }
+      },
+      "weights": {
+        "weightKg": {
+          "value": 0.11,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "KG",
+          "unit": "kg"
+        }
+      },
+      "id": "OLET|WELDOLET|NPS0+1/2|SCH160",
+      "dataStatus": "READY",
+      "provenance": {
+        "standard": "ASME B16.11 / MSS SP-97",
+        "source": "docs/Pipedata/Database/Wbol/WOL160.csv",
+        "datasetVersion": "pipedata-db/2026.06.dbphase78",
+        "dataStatus": "READY",
+        "sourceRowNumber": 5
+      }
+    },
+    {
+      "componentType": "OLET",
+      "oletType": "WELDOLET",
+      "nps": "0+3/4",
+      "dn": 20,
+      "scheduleOrRating": "SCH160",
+      "source": "docs/Pipedata/Database/Wbol/WOL160.csv",
+      "sourceRowNumber": 6,
+      "datasetVersion": "pipedata-db/2026.06.dbphase78",
+      "dimensions": {
+        "heightAMm": {
+          "value": 31.75,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "Height A",
+          "unit": "mm"
+        },
+        "odMm": {
+          "value": 44.45,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "OD",
+          "unit": "mm"
+        },
+        "holeMm": {
+          "value": 19.05,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "Hole",
+          "unit": "mm"
+        },
+        "socketBoreMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "D"
+        },
+        "socketDepthMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "E"
+        },
+        "socketOdMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "F"
+        },
+        "threadLengthMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "G"
+        },
+        "threadPitchMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "H"
+        },
+        "innerBoreMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "I"
+        }
+      },
+      "weights": {
+        "weightKg": {
+          "value": 0.32,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "KG",
+          "unit": "kg"
+        }
+      },
+      "id": "OLET|WELDOLET|NPS0+3/4|SCH160",
+      "dataStatus": "READY",
+      "provenance": {
+        "standard": "ASME B16.11 / MSS SP-97",
+        "source": "docs/Pipedata/Database/Wbol/WOL160.csv",
+        "datasetVersion": "pipedata-db/2026.06.dbphase78",
+        "dataStatus": "READY",
+        "sourceRowNumber": 6
+      }
+    },
+    {
+      "componentType": "OLET",
+      "oletType": "WELDOLET",
+      "nps": "1",
+      "dn": 25,
+      "scheduleOrRating": "SCH160",
+      "source": "docs/Pipedata/Database/Wbol/WOL160.csv",
+      "sourceRowNumber": 7,
+      "datasetVersion": "pipedata-db/2026.06.dbphase78",
+      "dimensions": {
+        "heightAMm": {
+          "value": 38.1,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "Height A",
+          "unit": "mm"
+        },
+        "odMm": {
+          "value": 50.8,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "OD",
+          "unit": "mm"
+        },
+        "holeMm": {
+          "value": 25.4,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "Hole",
+          "unit": "mm"
+        },
+        "socketBoreMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "D"
+        },
+        "socketDepthMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "E"
+        },
+        "socketOdMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "F"
+        },
+        "threadLengthMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "G"
+        },
+        "threadPitchMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "H"
+        },
+        "innerBoreMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "I"
+        }
+      },
+      "weights": {
+        "weightKg": {
+          "value": 0.38,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "KG",
+          "unit": "kg"
+        }
+      },
+      "id": "OLET|WELDOLET|NPS1|SCH160",
+      "dataStatus": "READY",
+      "provenance": {
+        "standard": "ASME B16.11 / MSS SP-97",
+        "source": "docs/Pipedata/Database/Wbol/WOL160.csv",
+        "datasetVersion": "pipedata-db/2026.06.dbphase78",
+        "dataStatus": "READY",
+        "sourceRowNumber": 7
+      }
+    },
+    {
+      "componentType": "OLET",
+      "oletType": "WELDOLET",
+      "nps": "1+1/4",
+      "dn": 32,
+      "scheduleOrRating": "SCH160",
+      "source": "docs/Pipedata/Database/Wbol/WOL160.csv",
+      "sourceRowNumber": 8,
+      "datasetVersion": "pipedata-db/2026.06.dbphase78",
+      "dimensions": {
+        "heightAMm": {
+          "value": 44.45,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "Height A",
+          "unit": "mm"
+        },
+        "odMm": {
+          "value": 61.91,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "OD",
+          "unit": "mm"
+        },
+        "holeMm": {
+          "value": 33.34,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "Hole",
+          "unit": "mm"
+        },
+        "socketBoreMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "D"
+        },
+        "socketDepthMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "E"
+        },
+        "socketOdMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "F"
+        },
+        "threadLengthMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "G"
+        },
+        "threadPitchMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "H"
+        },
+        "innerBoreMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "I"
+        }
+      },
+      "weights": {
+        "weightKg": {
+          "value": 0.57,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "KG",
+          "unit": "kg"
+        }
+      },
+      "id": "OLET|WELDOLET|NPS1+1/4|SCH160",
+      "dataStatus": "READY",
+      "provenance": {
+        "standard": "ASME B16.11 / MSS SP-97",
+        "source": "docs/Pipedata/Database/Wbol/WOL160.csv",
+        "datasetVersion": "pipedata-db/2026.06.dbphase78",
+        "dataStatus": "READY",
+        "sourceRowNumber": 8
+      }
+    },
+    {
+      "componentType": "OLET",
+      "oletType": "WELDOLET",
+      "nps": "1+1/2",
+      "dn": 40,
+      "scheduleOrRating": "SCH160",
+      "source": "docs/Pipedata/Database/Wbol/WOL160.csv",
+      "sourceRowNumber": 9,
+      "datasetVersion": "pipedata-db/2026.06.dbphase78",
+      "dimensions": {
+        "heightAMm": {
+          "value": 50.8,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "Height A",
+          "unit": "mm"
+        },
+        "odMm": {
+          "value": 69.85,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "OD",
+          "unit": "mm"
+        },
+        "holeMm": {
+          "value": 38.1,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "Hole",
+          "unit": "mm"
+        },
+        "socketBoreMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "D"
+        },
+        "socketDepthMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "E"
+        },
+        "socketOdMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "F"
+        },
+        "threadLengthMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "G"
+        },
+        "threadPitchMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "H"
+        },
+        "innerBoreMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "I"
+        }
+      },
+      "weights": {
+        "weightKg": {
+          "value": 0.79,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "KG",
+          "unit": "kg"
+        }
+      },
+      "id": "OLET|WELDOLET|NPS1+1/2|SCH160",
+      "dataStatus": "READY",
+      "provenance": {
+        "standard": "ASME B16.11 / MSS SP-97",
+        "source": "docs/Pipedata/Database/Wbol/WOL160.csv",
+        "datasetVersion": "pipedata-db/2026.06.dbphase78",
+        "dataStatus": "READY",
+        "sourceRowNumber": 9
+      }
+    },
+    {
+      "componentType": "OLET",
+      "oletType": "WELDOLET",
+      "nps": "2",
+      "dn": 50,
+      "scheduleOrRating": "SCH160",
+      "source": "docs/Pipedata/Database/Wbol/WOL160.csv",
+      "sourceRowNumber": 10,
+      "datasetVersion": "pipedata-db/2026.06.dbphase78",
+      "dimensions": {
+        "heightAMm": {
+          "value": 55.56,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "Height A",
+          "unit": "mm"
+        },
+        "odMm": {
+          "value": 80.96,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "OD",
+          "unit": "mm"
+        },
+        "holeMm": {
+          "value": 42.86,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "Hole",
+          "unit": "mm"
+        },
+        "socketBoreMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "D"
+        },
+        "socketDepthMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "E"
+        },
+        "socketOdMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "F"
+        },
+        "threadLengthMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "G"
+        },
+        "threadPitchMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "H"
+        },
+        "innerBoreMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "I"
+        }
+      },
+      "weights": {
+        "weightKg": {
+          "value": 0.97,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "KG",
+          "unit": "kg"
+        }
+      },
+      "id": "OLET|WELDOLET|NPS2|SCH160",
+      "dataStatus": "READY",
+      "provenance": {
+        "standard": "ASME B16.11 / MSS SP-97",
+        "source": "docs/Pipedata/Database/Wbol/WOL160.csv",
+        "datasetVersion": "pipedata-db/2026.06.dbphase78",
+        "dataStatus": "READY",
+        "sourceRowNumber": 10
+      }
+    },
+    {
+      "componentType": "OLET",
+      "oletType": "WELDOLET",
+      "nps": "2+1/2",
+      "dn": 65,
+      "scheduleOrRating": "SCH160",
+      "source": "docs/Pipedata/Database/Wbol/WOL160.csv",
+      "sourceRowNumber": 11,
+      "datasetVersion": "pipedata-db/2026.06.dbphase78",
+      "dimensions": {
+        "heightAMm": {
+          "value": 61.91,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "Height A",
+          "unit": "mm"
+        },
+        "odMm": {
+          "value": 96.84,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "OD",
+          "unit": "mm"
+        },
+        "holeMm": {
+          "value": 53.98,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "Hole",
+          "unit": "mm"
+        },
+        "socketBoreMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "D"
+        },
+        "socketDepthMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "E"
+        },
+        "socketOdMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "F"
+        },
+        "threadLengthMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "G"
+        },
+        "threadPitchMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "H"
+        },
+        "innerBoreMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "I"
+        }
+      },
+      "weights": {
+        "weightKg": {
+          "value": 1.53,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "KG",
+          "unit": "kg"
+        }
+      },
+      "id": "OLET|WELDOLET|NPS2+1/2|SCH160",
+      "dataStatus": "READY",
+      "provenance": {
+        "standard": "ASME B16.11 / MSS SP-97",
+        "source": "docs/Pipedata/Database/Wbol/WOL160.csv",
+        "datasetVersion": "pipedata-db/2026.06.dbphase78",
+        "dataStatus": "READY",
+        "sourceRowNumber": 11
+      }
+    },
+    {
+      "componentType": "OLET",
+      "oletType": "WELDOLET",
+      "nps": "3",
+      "dn": 80,
+      "scheduleOrRating": "SCH160",
+      "source": "docs/Pipedata/Database/Wbol/WOL160.csv",
+      "sourceRowNumber": 12,
+      "datasetVersion": "pipedata-db/2026.06.dbphase78",
+      "dimensions": {
+        "heightAMm": {
+          "value": 73.03,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "Height A",
+          "unit": "mm"
+        },
+        "odMm": {
+          "value": 120.65,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "OD",
+          "unit": "mm"
+        },
+        "holeMm": {
+          "value": 73.03,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "Hole",
+          "unit": "mm"
+        },
+        "socketBoreMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "D"
+        },
+        "socketDepthMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "E"
+        },
+        "socketOdMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "F"
+        },
+        "threadLengthMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "G"
+        },
+        "threadPitchMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "H"
+        },
+        "innerBoreMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "I"
+        }
+      },
+      "weights": {
+        "weightKg": {
+          "value": 2.87,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "KG",
+          "unit": "kg"
+        }
+      },
+      "id": "OLET|WELDOLET|NPS3|SCH160",
+      "dataStatus": "READY",
+      "provenance": {
+        "standard": "ASME B16.11 / MSS SP-97",
+        "source": "docs/Pipedata/Database/Wbol/WOL160.csv",
+        "datasetVersion": "pipedata-db/2026.06.dbphase78",
+        "dataStatus": "READY",
+        "sourceRowNumber": 12
+      }
+    },
+    {
+      "componentType": "OLET",
+      "oletType": "WELDOLET",
+      "nps": "4",
+      "dn": 100,
+      "scheduleOrRating": "SCH160",
+      "source": "docs/Pipedata/Database/Wbol/WOL160.csv",
+      "sourceRowNumber": 14,
+      "datasetVersion": "pipedata-db/2026.06.dbphase78",
+      "dimensions": {
+        "heightAMm": {
+          "value": 84.14,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "Height A",
+          "unit": "mm"
+        },
+        "odMm": {
+          "value": 152.4,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "OD",
+          "unit": "mm"
+        },
+        "holeMm": {
+          "value": 98.43,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "Hole",
+          "unit": "mm"
+        },
+        "socketBoreMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "D"
+        },
+        "socketDepthMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "E"
+        },
+        "socketOdMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "F"
+        },
+        "threadLengthMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "G"
+        },
+        "threadPitchMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "H"
+        },
+        "innerBoreMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "I"
+        }
+      },
+      "weights": {
+        "weightKg": {
+          "value": 4.76,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "KG",
+          "unit": "kg"
+        }
+      },
+      "id": "OLET|WELDOLET|NPS4|SCH160",
+      "dataStatus": "READY",
+      "provenance": {
+        "standard": "ASME B16.11 / MSS SP-97",
+        "source": "docs/Pipedata/Database/Wbol/WOL160.csv",
+        "datasetVersion": "pipedata-db/2026.06.dbphase78",
+        "dataStatus": "READY",
+        "sourceRowNumber": 14
+      }
+    },
+    {
+      "componentType": "OLET",
+      "oletType": "WELDOLET",
+      "nps": "5",
+      "dn": 130,
+      "scheduleOrRating": "SCH160",
+      "source": "docs/Pipedata/Database/Wbol/WOL160.csv",
+      "sourceRowNumber": 15,
+      "datasetVersion": "pipedata-db/2026.06.dbphase78",
+      "dimensions": {
+        "heightAMm": {
+          "value": 93.66,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "Height A",
+          "unit": "mm"
+        },
+        "odMm": {
+          "value": 187.33,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "OD",
+          "unit": "mm"
+        },
+        "holeMm": {
+          "value": 122.24,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "Hole",
+          "unit": "mm"
+        },
+        "socketBoreMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "D"
+        },
+        "socketDepthMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "E"
+        },
+        "socketOdMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "F"
+        },
+        "threadLengthMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "G"
+        },
+        "threadPitchMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "H"
+        },
+        "innerBoreMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "I"
+        }
+      },
+      "weights": {
+        "weightKg": {
+          "value": 6.46,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "KG",
+          "unit": "kg"
+        }
+      },
+      "id": "OLET|WELDOLET|NPS5|SCH160",
+      "dataStatus": "READY",
+      "provenance": {
+        "standard": "ASME B16.11 / MSS SP-97",
+        "source": "docs/Pipedata/Database/Wbol/WOL160.csv",
+        "datasetVersion": "pipedata-db/2026.06.dbphase78",
+        "dataStatus": "READY",
+        "sourceRowNumber": 15
+      }
+    },
+    {
+      "componentType": "OLET",
+      "oletType": "WELDOLET",
+      "nps": "6",
+      "dn": 150,
+      "scheduleOrRating": "SCH160",
+      "source": "docs/Pipedata/Database/Wbol/WOL160.csv",
+      "sourceRowNumber": 16,
+      "datasetVersion": "pipedata-db/2026.06.dbphase78",
+      "dimensions": {
+        "heightAMm": {
+          "value": 104.78,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "Height A",
+          "unit": "mm"
+        },
+        "odMm": {
+          "value": 220.66,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "OD",
+          "unit": "mm"
+        },
+        "holeMm": {
+          "value": 146.05,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "Hole",
+          "unit": "mm"
+        },
+        "socketBoreMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "D"
+        },
+        "socketDepthMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "E"
+        },
+        "socketOdMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "F"
+        },
+        "threadLengthMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "G"
+        },
+        "threadPitchMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "H"
+        },
+        "innerBoreMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "I"
+        }
+      },
+      "weights": {
+        "weightKg": {
+          "value": 12.7,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "KG",
+          "unit": "kg"
+        }
+      },
+      "id": "OLET|WELDOLET|NPS6|SCH160",
+      "dataStatus": "READY",
+      "provenance": {
+        "standard": "ASME B16.11 / MSS SP-97",
+        "source": "docs/Pipedata/Database/Wbol/WOL160.csv",
+        "datasetVersion": "pipedata-db/2026.06.dbphase78",
+        "dataStatus": "READY",
+        "sourceRowNumber": 16
+      }
+    },
+    {
+      "componentType": "OLET",
+      "oletType": "WELDOLET",
+      "nps": "8",
+      "dn": 200,
+      "scheduleOrRating": "SCH160",
+      "source": "docs/Pipedata/Database/Wbol/WOL160.csv",
+      "sourceRowNumber": 17,
+      "datasetVersion": "pipedata-db/2026.06.dbphase78",
+      "dimensions": {
+        "heightAMm": {
+          "value": 111.12,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "Height A",
+          "unit": "mm"
+        },
+        "odMm": {
+          "value": 284.16,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "OD",
+          "unit": "mm"
+        },
+        "holeMm": {
+          "value": 173.04,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "Hole",
+          "unit": "mm"
+        },
+        "socketBoreMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "D"
+        },
+        "socketDepthMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "E"
+        },
+        "socketOdMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "F"
+        },
+        "threadLengthMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "G"
+        },
+        "threadPitchMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "H"
+        },
+        "innerBoreMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "I"
+        }
+      },
+      "weights": {
+        "weightKg": {
+          "value": 20.41,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "KG",
+          "unit": "kg"
+        }
+      },
+      "id": "OLET|WELDOLET|NPS8|SCH160",
+      "dataStatus": "READY",
+      "provenance": {
+        "standard": "ASME B16.11 / MSS SP-97",
+        "source": "docs/Pipedata/Database/Wbol/WOL160.csv",
+        "datasetVersion": "pipedata-db/2026.06.dbphase78",
+        "dataStatus": "READY",
+        "sourceRowNumber": 17
+      }
+    },
+    {
+      "componentType": "OLET",
+      "oletType": "WELDOLET",
+      "nps": "10",
+      "dn": 250,
+      "scheduleOrRating": "SCH160",
+      "source": "docs/Pipedata/Database/Wbol/WOL160.csv",
+      "sourceRowNumber": 18,
+      "datasetVersion": "pipedata-db/2026.06.dbphase78",
+      "dimensions": {
+        "heightAMm": {
+          "value": 125.41,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "Height A",
+          "unit": "mm"
+        },
+        "odMm": {
+          "value": 312.74,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "OD",
+          "unit": "mm"
+        },
+        "holeMm": {
+          "value": 215.9,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "Hole",
+          "unit": "mm"
+        },
+        "socketBoreMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "D"
+        },
+        "socketDepthMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "E"
+        },
+        "socketOdMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "F"
+        },
+        "threadLengthMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "G"
+        },
+        "threadPitchMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "H"
+        },
+        "innerBoreMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "I"
+        }
+      },
+      "weights": {
+        "weightKg": {
+          "value": 38.56,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "KG",
+          "unit": "kg"
+        }
+      },
+      "id": "OLET|WELDOLET|NPS10|SCH160",
+      "dataStatus": "READY",
+      "provenance": {
+        "standard": "ASME B16.11 / MSS SP-97",
+        "source": "docs/Pipedata/Database/Wbol/WOL160.csv",
+        "datasetVersion": "pipedata-db/2026.06.dbphase78",
+        "dataStatus": "READY",
+        "sourceRowNumber": 18
+      }
+    },
+    {
+      "componentType": "OLET",
+      "oletType": "WELDOLET",
+      "nps": "0+1/2",
+      "dn": 15,
+      "scheduleOrRating": "SCHXXS",
+      "source": "docs/Pipedata/Database/Wbol/WOLXXS.csv",
+      "sourceRowNumber": 5,
+      "datasetVersion": "pipedata-db/2026.06.dbphase78",
+      "dimensions": {
+        "heightAMm": {
+          "value": 28.58,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "Height A",
+          "unit": "mm"
+        },
+        "odMm": {
+          "value": 34.93,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "OD",
+          "unit": "mm"
+        },
+        "holeMm": {
+          "value": 14.29,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "Hole",
+          "unit": "mm"
+        },
+        "socketBoreMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "D"
+        },
+        "socketDepthMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "E"
+        },
+        "socketOdMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "F"
+        },
+        "threadLengthMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "G"
+        },
+        "threadPitchMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "H"
+        },
+        "innerBoreMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "I"
+        }
+      },
+      "weights": {
+        "weightKg": {
+          "value": 0.11,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "KG",
+          "unit": "kg"
+        }
+      },
+      "id": "OLET|WELDOLET|NPS0+1/2|SCHXXS",
+      "dataStatus": "READY",
+      "provenance": {
+        "standard": "ASME B16.11 / MSS SP-97",
+        "source": "docs/Pipedata/Database/Wbol/WOLXXS.csv",
+        "datasetVersion": "pipedata-db/2026.06.dbphase78",
+        "dataStatus": "READY",
+        "sourceRowNumber": 5
+      }
+    },
+    {
+      "componentType": "OLET",
+      "oletType": "WELDOLET",
+      "nps": "0+3/4",
+      "dn": 20,
+      "scheduleOrRating": "SCHXXS",
+      "source": "docs/Pipedata/Database/Wbol/WOLXXS.csv",
+      "sourceRowNumber": 6,
+      "datasetVersion": "pipedata-db/2026.06.dbphase78",
+      "dimensions": {
+        "heightAMm": {
+          "value": 31.75,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "Height A",
+          "unit": "mm"
+        },
+        "odMm": {
+          "value": 44.45,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "OD",
+          "unit": "mm"
+        },
+        "holeMm": {
+          "value": 19.05,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "Hole",
+          "unit": "mm"
+        },
+        "socketBoreMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "D"
+        },
+        "socketDepthMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "E"
+        },
+        "socketOdMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "F"
+        },
+        "threadLengthMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "G"
+        },
+        "threadPitchMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "H"
+        },
+        "innerBoreMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "I"
+        }
+      },
+      "weights": {
+        "weightKg": {
+          "value": 0.32,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "KG",
+          "unit": "kg"
+        }
+      },
+      "id": "OLET|WELDOLET|NPS0+3/4|SCHXXS",
+      "dataStatus": "READY",
+      "provenance": {
+        "standard": "ASME B16.11 / MSS SP-97",
+        "source": "docs/Pipedata/Database/Wbol/WOLXXS.csv",
+        "datasetVersion": "pipedata-db/2026.06.dbphase78",
+        "dataStatus": "READY",
+        "sourceRowNumber": 6
+      }
+    },
+    {
+      "componentType": "OLET",
+      "oletType": "WELDOLET",
+      "nps": "1",
+      "dn": 25,
+      "scheduleOrRating": "SCHXXS",
+      "source": "docs/Pipedata/Database/Wbol/WOLXXS.csv",
+      "sourceRowNumber": 7,
+      "datasetVersion": "pipedata-db/2026.06.dbphase78",
+      "dimensions": {
+        "heightAMm": {
+          "value": 38.1,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "Height A",
+          "unit": "mm"
+        },
+        "odMm": {
+          "value": 50.8,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "OD",
+          "unit": "mm"
+        },
+        "holeMm": {
+          "value": 25.4,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "Hole",
+          "unit": "mm"
+        },
+        "socketBoreMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "D"
+        },
+        "socketDepthMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "E"
+        },
+        "socketOdMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "F"
+        },
+        "threadLengthMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "G"
+        },
+        "threadPitchMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "H"
+        },
+        "innerBoreMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "I"
+        }
+      },
+      "weights": {
+        "weightKg": {
+          "value": 0.38,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "KG",
+          "unit": "kg"
+        }
+      },
+      "id": "OLET|WELDOLET|NPS1|SCHXXS",
+      "dataStatus": "READY",
+      "provenance": {
+        "standard": "ASME B16.11 / MSS SP-97",
+        "source": "docs/Pipedata/Database/Wbol/WOLXXS.csv",
+        "datasetVersion": "pipedata-db/2026.06.dbphase78",
+        "dataStatus": "READY",
+        "sourceRowNumber": 7
+      }
+    },
+    {
+      "componentType": "OLET",
+      "oletType": "WELDOLET",
+      "nps": "1+1/4",
+      "dn": 32,
+      "scheduleOrRating": "SCHXXS",
+      "source": "docs/Pipedata/Database/Wbol/WOLXXS.csv",
+      "sourceRowNumber": 8,
+      "datasetVersion": "pipedata-db/2026.06.dbphase78",
+      "dimensions": {
+        "heightAMm": {
+          "value": 44.45,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "Height A",
+          "unit": "mm"
+        },
+        "odMm": {
+          "value": 61.91,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "OD",
+          "unit": "mm"
+        },
+        "holeMm": {
+          "value": 33.34,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "Hole",
+          "unit": "mm"
+        },
+        "socketBoreMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "D"
+        },
+        "socketDepthMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "E"
+        },
+        "socketOdMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "F"
+        },
+        "threadLengthMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "G"
+        },
+        "threadPitchMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "H"
+        },
+        "innerBoreMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "I"
+        }
+      },
+      "weights": {
+        "weightKg": {
+          "value": 0.57,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "KG",
+          "unit": "kg"
+        }
+      },
+      "id": "OLET|WELDOLET|NPS1+1/4|SCHXXS",
+      "dataStatus": "READY",
+      "provenance": {
+        "standard": "ASME B16.11 / MSS SP-97",
+        "source": "docs/Pipedata/Database/Wbol/WOLXXS.csv",
+        "datasetVersion": "pipedata-db/2026.06.dbphase78",
+        "dataStatus": "READY",
+        "sourceRowNumber": 8
+      }
+    },
+    {
+      "componentType": "OLET",
+      "oletType": "WELDOLET",
+      "nps": "1+1/2",
+      "dn": 40,
+      "scheduleOrRating": "SCHXXS",
+      "source": "docs/Pipedata/Database/Wbol/WOLXXS.csv",
+      "sourceRowNumber": 9,
+      "datasetVersion": "pipedata-db/2026.06.dbphase78",
+      "dimensions": {
+        "heightAMm": {
+          "value": 50.8,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "Height A",
+          "unit": "mm"
+        },
+        "odMm": {
+          "value": 69.85,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "OD",
+          "unit": "mm"
+        },
+        "holeMm": {
+          "value": 38.1,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "Hole",
+          "unit": "mm"
+        },
+        "socketBoreMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "D"
+        },
+        "socketDepthMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "E"
+        },
+        "socketOdMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "F"
+        },
+        "threadLengthMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "G"
+        },
+        "threadPitchMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "H"
+        },
+        "innerBoreMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "I"
+        }
+      },
+      "weights": {
+        "weightKg": {
+          "value": 0.79,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "KG",
+          "unit": "kg"
+        }
+      },
+      "id": "OLET|WELDOLET|NPS1+1/2|SCHXXS",
+      "dataStatus": "READY",
+      "provenance": {
+        "standard": "ASME B16.11 / MSS SP-97",
+        "source": "docs/Pipedata/Database/Wbol/WOLXXS.csv",
+        "datasetVersion": "pipedata-db/2026.06.dbphase78",
+        "dataStatus": "READY",
+        "sourceRowNumber": 9
+      }
+    },
+    {
+      "componentType": "OLET",
+      "oletType": "WELDOLET",
+      "nps": "2",
+      "dn": 50,
+      "scheduleOrRating": "SCHXXS",
+      "source": "docs/Pipedata/Database/Wbol/WOLXXS.csv",
+      "sourceRowNumber": 10,
+      "datasetVersion": "pipedata-db/2026.06.dbphase78",
+      "dimensions": {
+        "heightAMm": {
+          "value": 55.56,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "Height A",
+          "unit": "mm"
+        },
+        "odMm": {
+          "value": 80.96,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "OD",
+          "unit": "mm"
+        },
+        "holeMm": {
+          "value": 42.86,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "Hole",
+          "unit": "mm"
+        },
+        "socketBoreMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "D"
+        },
+        "socketDepthMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "E"
+        },
+        "socketOdMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "F"
+        },
+        "threadLengthMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "G"
+        },
+        "threadPitchMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "H"
+        },
+        "innerBoreMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "I"
+        }
+      },
+      "weights": {
+        "weightKg": {
+          "value": 0.97,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "KG",
+          "unit": "kg"
+        }
+      },
+      "id": "OLET|WELDOLET|NPS2|SCHXXS",
+      "dataStatus": "READY",
+      "provenance": {
+        "standard": "ASME B16.11 / MSS SP-97",
+        "source": "docs/Pipedata/Database/Wbol/WOLXXS.csv",
+        "datasetVersion": "pipedata-db/2026.06.dbphase78",
+        "dataStatus": "READY",
+        "sourceRowNumber": 10
+      }
+    },
+    {
+      "componentType": "OLET",
+      "oletType": "WELDOLET",
+      "nps": "2+1/2",
+      "dn": 65,
+      "scheduleOrRating": "SCHXXS",
+      "source": "docs/Pipedata/Database/Wbol/WOLXXS.csv",
+      "sourceRowNumber": 11,
+      "datasetVersion": "pipedata-db/2026.06.dbphase78",
+      "dimensions": {
+        "heightAMm": {
+          "value": 61.91,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "Height A",
+          "unit": "mm"
+        },
+        "odMm": {
+          "value": 96.84,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "OD",
+          "unit": "mm"
+        },
+        "holeMm": {
+          "value": 53.98,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "Hole",
+          "unit": "mm"
+        },
+        "socketBoreMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "D"
+        },
+        "socketDepthMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "E"
+        },
+        "socketOdMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "F"
+        },
+        "threadLengthMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "G"
+        },
+        "threadPitchMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "H"
+        },
+        "innerBoreMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "I"
+        }
+      },
+      "weights": {
+        "weightKg": {
+          "value": 1.53,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "KG",
+          "unit": "kg"
+        }
+      },
+      "id": "OLET|WELDOLET|NPS2+1/2|SCHXXS",
+      "dataStatus": "READY",
+      "provenance": {
+        "standard": "ASME B16.11 / MSS SP-97",
+        "source": "docs/Pipedata/Database/Wbol/WOLXXS.csv",
+        "datasetVersion": "pipedata-db/2026.06.dbphase78",
+        "dataStatus": "READY",
+        "sourceRowNumber": 11
+      }
+    },
+    {
+      "componentType": "OLET",
+      "oletType": "WELDOLET",
+      "nps": "3",
+      "dn": 80,
+      "scheduleOrRating": "SCHXXS",
+      "source": "docs/Pipedata/Database/Wbol/WOLXXS.csv",
+      "sourceRowNumber": 12,
+      "datasetVersion": "pipedata-db/2026.06.dbphase78",
+      "dimensions": {
+        "heightAMm": {
+          "value": 73.03,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "Height A",
+          "unit": "mm"
+        },
+        "odMm": {
+          "value": 120.65,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "OD",
+          "unit": "mm"
+        },
+        "holeMm": {
+          "value": 73.03,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "Hole",
+          "unit": "mm"
+        },
+        "socketBoreMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "D"
+        },
+        "socketDepthMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "E"
+        },
+        "socketOdMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "F"
+        },
+        "threadLengthMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "G"
+        },
+        "threadPitchMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "H"
+        },
+        "innerBoreMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "I"
+        }
+      },
+      "weights": {
+        "weightKg": {
+          "value": 2.87,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "KG",
+          "unit": "kg"
+        }
+      },
+      "id": "OLET|WELDOLET|NPS3|SCHXXS",
+      "dataStatus": "READY",
+      "provenance": {
+        "standard": "ASME B16.11 / MSS SP-97",
+        "source": "docs/Pipedata/Database/Wbol/WOLXXS.csv",
+        "datasetVersion": "pipedata-db/2026.06.dbphase78",
+        "dataStatus": "READY",
+        "sourceRowNumber": 12
+      }
+    },
+    {
+      "componentType": "OLET",
+      "oletType": "WELDOLET",
+      "nps": "4",
+      "dn": 100,
+      "scheduleOrRating": "SCHXXS",
+      "source": "docs/Pipedata/Database/Wbol/WOLXXS.csv",
+      "sourceRowNumber": 14,
+      "datasetVersion": "pipedata-db/2026.06.dbphase78",
+      "dimensions": {
+        "heightAMm": {
+          "value": 84.14,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "Height A",
+          "unit": "mm"
+        },
+        "odMm": {
+          "value": 152.4,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "OD",
+          "unit": "mm"
+        },
+        "holeMm": {
+          "value": 98.43,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "Hole",
+          "unit": "mm"
+        },
+        "socketBoreMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "D"
+        },
+        "socketDepthMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "E"
+        },
+        "socketOdMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "F"
+        },
+        "threadLengthMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "G"
+        },
+        "threadPitchMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "H"
+        },
+        "innerBoreMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "I"
+        }
+      },
+      "weights": {
+        "weightKg": {
+          "value": 4.76,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "KG",
+          "unit": "kg"
+        }
+      },
+      "id": "OLET|WELDOLET|NPS4|SCHXXS",
+      "dataStatus": "READY",
+      "provenance": {
+        "standard": "ASME B16.11 / MSS SP-97",
+        "source": "docs/Pipedata/Database/Wbol/WOLXXS.csv",
+        "datasetVersion": "pipedata-db/2026.06.dbphase78",
+        "dataStatus": "READY",
+        "sourceRowNumber": 14
+      }
+    },
+    {
+      "componentType": "OLET",
+      "oletType": "WELDOLET",
+      "nps": "5",
+      "dn": 130,
+      "scheduleOrRating": "SCHXXS",
+      "source": "docs/Pipedata/Database/Wbol/WOLXXS.csv",
+      "sourceRowNumber": 15,
+      "datasetVersion": "pipedata-db/2026.06.dbphase78",
+      "dimensions": {
+        "heightAMm": {
+          "value": 93.66,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "Height A",
+          "unit": "mm"
+        },
+        "odMm": {
+          "value": 187.33,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "OD",
+          "unit": "mm"
+        },
+        "holeMm": {
+          "value": 122.24,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "Hole",
+          "unit": "mm"
+        },
+        "socketBoreMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "D"
+        },
+        "socketDepthMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "E"
+        },
+        "socketOdMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "F"
+        },
+        "threadLengthMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "G"
+        },
+        "threadPitchMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "H"
+        },
+        "innerBoreMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "I"
+        }
+      },
+      "weights": {
+        "weightKg": {
+          "value": 6.46,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "KG",
+          "unit": "kg"
+        }
+      },
+      "id": "OLET|WELDOLET|NPS5|SCHXXS",
+      "dataStatus": "READY",
+      "provenance": {
+        "standard": "ASME B16.11 / MSS SP-97",
+        "source": "docs/Pipedata/Database/Wbol/WOLXXS.csv",
+        "datasetVersion": "pipedata-db/2026.06.dbphase78",
+        "dataStatus": "READY",
+        "sourceRowNumber": 15
+      }
+    },
+    {
+      "componentType": "OLET",
+      "oletType": "WELDOLET",
+      "nps": "6",
+      "dn": 150,
+      "scheduleOrRating": "SCHXXS",
+      "source": "docs/Pipedata/Database/Wbol/WOLXXS.csv",
+      "sourceRowNumber": 16,
+      "datasetVersion": "pipedata-db/2026.06.dbphase78",
+      "dimensions": {
+        "heightAMm": {
+          "value": 104.78,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "Height A",
+          "unit": "mm"
+        },
+        "odMm": {
+          "value": 220.66,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "OD",
+          "unit": "mm"
+        },
+        "holeMm": {
+          "value": 146.05,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "Hole",
+          "unit": "mm"
+        },
+        "socketBoreMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "D"
+        },
+        "socketDepthMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "E"
+        },
+        "socketOdMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "F"
+        },
+        "threadLengthMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "G"
+        },
+        "threadPitchMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "H"
+        },
+        "innerBoreMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "I"
+        }
+      },
+      "weights": {
+        "weightKg": {
+          "value": 12.7,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "KG",
+          "unit": "kg"
+        }
+      },
+      "id": "OLET|WELDOLET|NPS6|SCHXXS",
+      "dataStatus": "READY",
+      "provenance": {
+        "standard": "ASME B16.11 / MSS SP-97",
+        "source": "docs/Pipedata/Database/Wbol/WOLXXS.csv",
+        "datasetVersion": "pipedata-db/2026.06.dbphase78",
+        "dataStatus": "READY",
+        "sourceRowNumber": 16
+      }
+    },
+    {
+      "componentType": "OLET",
+      "oletType": "WELDOLET",
+      "nps": "8",
+      "dn": 200,
+      "scheduleOrRating": "SCHXXS",
+      "source": "docs/Pipedata/Database/Wbol/WOLXXS.csv",
+      "sourceRowNumber": 17,
+      "datasetVersion": "pipedata-db/2026.06.dbphase78",
+      "dimensions": {
+        "heightAMm": {
+          "value": 111.12,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "Height A",
+          "unit": "mm"
+        },
+        "odMm": {
+          "value": 284.16,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "OD",
+          "unit": "mm"
+        },
+        "holeMm": {
+          "value": 173.04,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "Hole",
+          "unit": "mm"
+        },
+        "socketBoreMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "D"
+        },
+        "socketDepthMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "E"
+        },
+        "socketOdMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "F"
+        },
+        "threadLengthMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "G"
+        },
+        "threadPitchMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "H"
+        },
+        "innerBoreMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "I"
+        }
+      },
+      "weights": {
+        "weightKg": {
+          "value": 20.41,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "KG",
+          "unit": "kg"
+        }
+      },
+      "id": "OLET|WELDOLET|NPS8|SCHXXS",
+      "dataStatus": "READY",
+      "provenance": {
+        "standard": "ASME B16.11 / MSS SP-97",
+        "source": "docs/Pipedata/Database/Wbol/WOLXXS.csv",
+        "datasetVersion": "pipedata-db/2026.06.dbphase78",
+        "dataStatus": "READY",
+        "sourceRowNumber": 17
+      }
+    },
+    {
+      "componentType": "OLET",
+      "oletType": "WELDOLET",
+      "nps": "10",
+      "dn": 250,
+      "scheduleOrRating": "SCHXXS",
+      "source": "docs/Pipedata/Database/Wbol/WOLXXS.csv",
+      "sourceRowNumber": 18,
+      "datasetVersion": "pipedata-db/2026.06.dbphase78",
+      "dimensions": {
+        "heightAMm": {
+          "value": 125.41,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "Height A",
+          "unit": "mm"
+        },
+        "odMm": {
+          "value": 312.74,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "OD",
+          "unit": "mm"
+        },
+        "holeMm": {
+          "value": 215.9,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "Hole",
+          "unit": "mm"
+        },
+        "socketBoreMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "D"
+        },
+        "socketDepthMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "E"
+        },
+        "socketOdMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "F"
+        },
+        "threadLengthMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "G"
+        },
+        "threadPitchMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "H"
+        },
+        "innerBoreMm": {
+          "value": null,
+          "basis": "UNAVAILABLE",
+          "sourceColumn": "I"
+        }
+      },
+      "weights": {
+        "weightKg": {
+          "value": 38.56,
+          "basis": "SOURCE_VALUE",
+          "sourceColumn": "KG",
+          "unit": "kg"
+        }
+      },
+      "id": "OLET|WELDOLET|NPS10|SCHXXS",
+      "dataStatus": "READY",
+      "provenance": {
+        "standard": "ASME B16.11 / MSS SP-97",
+        "source": "docs/Pipedata/Database/Wbol/WOLXXS.csv",
+        "datasetVersion": "pipedata-db/2026.06.dbphase78",
+        "dataStatus": "READY",
+        "sourceRowNumber": 18
+      }
+    }
+  ]
+}

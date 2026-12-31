@@ -1,0 +1,29 @@
+{
+  "donor": "0c03432cad43412ec6c0c34e3d4da912c6d5754c",
+  "tests": [
+    {
+      "path": "iso-draw-browser-journeys.mjs",
+      "donorSha256": "1903cc670891650eaf2e5509b44bfe5f3460837ad4113747b0c235eb5630c3e8",
+      "candidateSha256": "1903cc670891650eaf2e5509b44bfe5f3460837ad4113747b0c235eb5630c3e8",
+      "adaptation": "Exact donor test bytes"
+    },
+    {
+      "path": "iso-draw-placement-browser.mjs",
+      "donorSha256": "7b79d12c3e106f12ba17c6a85ad7d9ab1eb2b2e559bde151cdbb5e8b0c988c55",
+      "candidateSha256": "359695b34543a57d42e1da10a2f47d01f4534648a54f4123c02e0001de728f25",
+      "adaptation": "Current source label exact text S1 \u00b7 500 mm and S2 \u00b7 <F2F> mm (no dimensional or topology tolerance change)."
+    },
+    {
+      "path": "iso-hud-browser-controls.mjs",
+      "donorSha256": "600657a1d5d445ea717cc21fb810ad272cf30e7ce8393ffbfc471d16c67f4554",
+      "candidateSha256": "600657a1d5d445ea717cc21fb810ad272cf30e7ce8393ffbfc471d16c67f4554",
+      "adaptation": "Exact donor test bytes"
+    },
+    {
+      "path": "iso-draw-model-table-browser.mjs",
+      "donorSha256": "f1f34328a9a1fa9d885f65d33df6355d3401ec4ed1ae87ef0986ce29e4605412",
+      "candidateSha256": "24c96b31e6b15021fad09e541615b79cbc99af9ef4dd5777140d3a4527d32ad9",
+      "adaptation": "Direct isolated host URL; SA separately verifies parent rack handoff instead of PTS rack dropdown; explicit replacement confirmation and numeric direct text excluding decorative Saved tick. Engineering data and numeric assertions retained."
+    }
+  ]
+}

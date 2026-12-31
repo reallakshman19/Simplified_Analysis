@@ -1,6 +1,7 @@
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
+import { isoDrawPreviewPlugin } from './scripts/iso-draw-runtime.mjs'
 import { localAccdbConverter } from './scripts/local-accdb-converter.mjs'
 
 // Inject build timestamp for VersionBadge component
@@ -9,7 +10,7 @@ const buildTime = new Date().toISOString();
 // https://vite.dev/config/
 export default defineConfig({
   base: '/Simplified_Analysis/',
-  plugins: [react(), tailwindcss(), localAccdbConverter(process.env.SA_LFEA_CHECKOUT, {
+  plugins: [react(), tailwindcss(), ...(process.env.VITE_ISO_DRAW_PREVIEW === '1' ? [isoDrawPreviewPlugin()] : []), localAccdbConverter(process.env.SA_LFEA_CHECKOUT, {
     checkout:process.env.SA_BM3_LFEA_CHECKOUT,profileDir:process.env.SA_BM3_PROFILE_DIR,
   })],
   define: {

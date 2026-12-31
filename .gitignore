@@ -30,3 +30,6 @@ test-results/
 slice-r-final.patch
 .backups/
 .agent-worklogs/
+
+# Local-only donor migration verification staging
+/public/iso-donor-stage/

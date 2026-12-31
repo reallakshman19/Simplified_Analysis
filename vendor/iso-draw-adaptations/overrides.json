@@ -1,0 +1,173 @@
+{
+  "schema": "sa-iso-runtime-overrides/v1",
+  "files": [
+    {
+      "path": "pipetools/js/iso3d/isoMockLoader.js",
+      "donorSha256": "8eb66c66eeb0b6fe76088dc553d6a46ac765661029a26b06ff2a0e489c7eadc0",
+      "overrideSha256": "4274b6775dfb0a5ace0415e42c69adbc14175e8d52dd7b350ef65b5b157ec75a",
+      "purpose": "Preserve inert project-envelope fields through actual JSON open/edit/save/session; no solver change."
+    },
+    {
+      "path": "pipetools/js/iso3d/isoProjectActions.js",
+      "donorSha256": "f136dc8d2ce3b656c7bff4b5fa5e765830bcb74622e6e2c9f72af848c1ff956d",
+      "overrideSha256": "2862a71d451515b15adcfb16c3152e77b28b48691041c5e6befee0aadaffdf45",
+      "purpose": "Preserve inert project-envelope fields through actual JSON open/edit/save/session; no solver change."
+    },
+    {
+      "path": "pipetools/js/iso3d/isoProjectState.js",
+      "donorSha256": "2738078c00852a26b2250ceaef51841b63da37bc84a170fbeadeed954d87bacc",
+      "overrideSha256": "e3b124cd12921260c86191b4966b0a2309e35cdfae184eb666a0915fba0ffa17",
+      "purpose": "Preserve inert project-envelope fields through actual JSON open/edit/save/session; no solver change."
+    },
+    {
+      "path": "pipetools/js/iso3d/state.js",
+      "donorSha256": "30ca53038be6b6001e405cbaf77f2a1f35a6e4259089bef5e55c17937e2d5124",
+      "overrideSha256": "55fbbc2959c0251593d15d87da9c1239a05cd1966c190bfd71f50ab3b74d4d50",
+      "purpose": "Preserve inert project-envelope fields through actual JSON open/edit/save/session; no solver change."
+    },
+    {
+      "path": "pipetools/js/iso3d/isoSolveJob.js",
+      "donorSha256": "6bf53e81b57d04cabd8d8b77af171de0e516ebb99142c028fe0cfbc0b4ab58b4",
+      "overrideSha256": "593792c5bcdd8a006e8b74ad5572fd87095e8845997e2eb50a73923f7b148ba4",
+      "purpose": "Prevent export of prior accepted solver result under a new RUNNING request fingerprint; preserve stale historical result with original identity before new solve. No engineering kernel or default change."
+    },
+    {
+      "path": "src/iso3d/isoRouteModel.js",
+      "donorSha256": "786950e5ef81b2e03779808c17de28dbdde1b69ca33810cf319b8064d50c07fa",
+      "overrideSha256": "ddef2a71887f749e74ac0badf962e422cbf8c486d6c009b06834f8aab3c3e696",
+      "purpose": "Copy only explicit unambiguous adjacent user PIPE material identity on axis route creation, with historical source ID."
+    },
+    {
+      "path": "src/iso3d/isoDraftingCoords.js",
+      "donorSha256": "c2db2b1a50e95b1bb8e0a4840b8447d8d35b40bccf8306b2652b70231fd00e55",
+      "overrideSha256": "e5f26ec1fc1a2caffbb6a867393daa6019da3af46e1c74e6894c696ab33a9188",
+      "purpose": "The same bounded user material inheritance for explicit XYZ authoring; no extra fixed mass or grade invention."
+    },
+    {
+      "path": "src/iso3d/isoMaterialLibrary.js",
+      "donorSha256": "3f13ecefa9393225f1aac108df912f28c2d35d53e28caecffb22f2eacd1af525",
+      "overrideSha256": "8f1a19282092f83bac98fe4cd80ba88719842d42bcf0bcb86b3bffb3fec29705",
+      "purpose": "Explicit material choice supersedes historical inherited authority."
+    },
+    {
+      "path": "src/iso3d/isoPropertyPropagation.js",
+      "donorSha256": "13d573d70d934e43eb5c9121b49f6547cbd9f524861e9e9db5d6e0ff859507fd",
+      "overrideSha256": "95bf5c8a57cc779ff4154d9230aa61c56edba3a0d63c06ccd432376844bc7008",
+      "purpose": "Explicit section material choice supersedes inherited provenance including same-name edit."
+    },
+    {
+      "path": "src/iso3d/isoInputBasis.js",
+      "donorSha256": "2de028aec70e6fd8da091a9bb2f3790617f85fade5257fc56724630798d41f16",
+      "overrideSha256": "07af412a74dacecfcda59d3ecd003fd12879b585082629c6c978d1b62b1d6282",
+      "purpose": "Inspect and result receipt distinguish inherited user material from direct entry."
+    },
+    {
+      "path": "src/iso3d/isoUxmlWriteAttributes.js",
+      "donorSha256": "b8ce2301335f6a404f7107f4ba128b05a587e038730c9bd3ab0b510d8a1ed04d",
+      "overrideSha256": "ba844f6bd83acb303a710437dc95559f894a2412caf0afa90f17b6340505e8cc",
+      "purpose": "Preserve historical inherited material reference in authored UXML without redefining material."
+    },
+    {
+      "path": "src/iso3d/isoUxmlAttrHelper.js",
+      "donorSha256": "7a818924a0e583f58ec9aea50d5fd3434c3ae8ac9b73c08c8b1d1704fa28ac42",
+      "overrideSha256": "4fae3374c568d8f9410df7b3daf938fc340ad9233a008d6df4999cc0e6729f98",
+      "purpose": "Recover inherited material reference from authored UXML; marker alone is not authority."
+    },
+    {
+      "path": "src/iso3d/isoSourceSectionProperties.js",
+      "donorSha256": "141e14e7dcbd781ebf9e1b3ea28fee212f15315b2ab6b7cd409c0f9834399fcf",
+      "overrideSha256": "128073778b0f30ed6f033235e14350c52b938245857d838cbaf2e056507d18be",
+      "purpose": "Direct edit on imported source material removes historical marker from source-preserving export."
+    },
+    {
+      "path": "src/iso3d/isoSupportModel.js",
+      "donorSha256": "dad3414cc7ac0f402f3bf7fde52fae5168f21acc98b8811d9c0804ac39970314",
+      "overrideSha256": "f42c0af124f8cfb60ffeaf36cdb37d4475ad3cc3946146982799189e1ff8b750",
+      "purpose": "Correct explicit authored below-pipe friction shoe normal; no kernel or solver-default change."
+    },
+    {
+      "path": "src/iso3d/isoSupportIssues.js",
+      "donorSha256": "7d7640021821b92b70240782ded6aa3f3347f5b6be8b0e9d12a2b29393a3a73c",
+      "overrideSha256": "f90a32931ba73ed0464eba97af6d715a6a58f8c051f4bcfac67bcf1a36103308",
+      "purpose": "Hold only persisted contradictory named friction shoe sign; no silent data mutation or fabricated correction."
+    },
+    {
+      "path": "src/iso3d/isoSourceSupportHost.js",
+      "donorSha256": "d7d5d053ba57719fb7da378601c66e21386daa5644633381f3ec912bdc3fd20a",
+      "overrideSha256": "e08fc1904434e25a4c93cb2d268a2faf3f019174bd6e445d2469f7772aee5716",
+      "purpose": "Do not remap explicitly nonstandard source friction shoe directions into corrected below-pipe bearing; retain and hold it even in legacy files without stated axes. Reconcile #100 exact source: preserve explicit tangential stiffness, invalid stiffness and conflicting legacy marker HOLD."
+    },
+    {
+      "path": "pipetools/js/iso3d/ui.js",
+      "donorSha256": "8de72f75bb5df1739386b52863e732e1a09b2b0404df3cfbbdbc0174dc89b658",
+      "overrideSha256": "b45675bafcf73e193bd2becd65e9f6175ed0335a2fe3b4c6b630d1cd8bf90135",
+      "purpose": "Retain same-node support disclosures across async redraw and reuse topology receipt only when bounded selection-only paint verifies unchanged geometry."
+    },
+    {
+      "path": "pipetools/js/iso3d/isoCanvasHandlers.js",
+      "donorSha256": "c62ea5bd9f07fba5a31207f3caa09436691db303d98aa91f4abfdd4a57da169e",
+      "overrideSha256": "fe913acb5b00720a92194b2eabd4c26ef9bc18547dee9c2ffee1f6b6666bdad8",
+      "purpose": "One-shot pointer selection receipt; prime exact cached view-mode catalogue and suppress only duplicate identical read-only pipe inspect."
+    },
+    {
+      "path": "pipetools/js/iso3d/isoCanvasRenderer.js",
+      "donorSha256": "4f35a3e2f28b27e15735b5349dcebf03be862cd766cc169295de791a0336ad2f",
+      "overrideSha256": "952e7adf535bd74169f73cb1490c57aef23a25f9c2d78c28642e0c6579b4bb02",
+      "purpose": "Bounded read-only straight-pipe selection updates only previous/new segment groups and labels when all scene inputs match; no result, edit, preview, geometry or camera shortcut. Conservative read-only viewport culling; full geometry and projection preserved."
+    },
+    {
+      "path": "pipetools/js/iso3d/isoCanvasLabels.js",
+      "donorSha256": "88cb19d46875d2a6fdafecbfcce33abcc5f274b7cc6528036029bb9df668ed14",
+      "overrideSha256": "6f846db6a43b91deba051cee51ed66a21130bbb07818ae1c93eff65ed4ff4b34",
+      "purpose": "Exact collision bucket candidate filter in large finite views; preserve original overlap, priority and all returned boxes."
+    },
+    {
+      "path": "pipetools/js/iso3d/isoCatalogFilters.js",
+      "donorSha256": "0297644e3ab41af52e25a3434fac1ea52600142d3afcecd458ef1554b19a1f8c",
+      "overrideSha256": "e5bc8a5cd7d2d8ef02dded40410f1f503ab08f1eee895c4a256f7fefc3034501",
+      "purpose": "Memoize immutable read-only catalogue filter markup by exact returned rows and literal filters; editing follows donor computation."
+    },
+    {
+      "path": "pipetools/js/iso3d/isoSpecPickerDrawer.js",
+      "donorSha256": "cb23cdad99c5986702aa9ed72ec85c6d0c619706e9ad1893d0fc0d6cc0643f68",
+      "overrideSha256": "4fedcf2df38ec80309e3f9fdd460a72de72862170b865f00e26cc940b51402ec",
+      "purpose": "Memoize read-only filtered view rows by exact immutable catalogue array and primitive filters, preserving selected property and all edit controls."
+    },
+    {
+      "path": "pipetools/js/iso3d/isoCatalogLoader.js",
+      "donorSha256": "8033e54d1224001c621cbdc956956730895936bfc4a8c793dc49dc61caddcd51",
+      "overrideSha256": "6190028c389b0979a256b97b0885cc956ebda6753876d97010747ebaf60ecc7c",
+      "purpose": "On read-only pipe selection resolve exact already-cached family data before rendering; no change to row sources, default filter logic or pending request handling."
+    },
+    {
+      "path": "pipetools/js/iso3d/isoSvgDownload.js",
+      "donorSha256": "8f235079a364ab53b92afd3bfdf9d0fa2f571ca06a6768de7e6430337965b80a",
+      "overrideSha256": "7da32ef699fde87b36df05a67f111f8dc0f5cac3c625b185c144a83111a787b4",
+      "purpose": "Reconstruct complete same-camera SVG export when offscreen primitives are omitted from live scene; preserve label identity."
+    },
+    {
+      "path": "pipetools/js/iso3d/isoCatalogContext.js",
+      "donorSha256": "7473e27ee975c871c83ca8308ccd98f67317e09f4ea878194a2a111d875517b1",
+      "overrideSha256": "d6abbefa0fcb28734b9940cf54c05564931b3275f9b55a506324fb3aec322c2f",
+      "purpose": "Index directed downstream catalogue traversal per call; preserve source-order breadth-first semantics, locked edge traversal and all original target IDs. No solver/default changes."
+    },
+    {
+      "path": "src/iso3d/isoSupportExchange.js",
+      "donorSha256": "188917b13022c2778d1b303961f9f75c8104100836049f8b03760a622408ba3b",
+      "purpose": "Adopt PipingTools #100 signed-contact exchange guard / explicit stiffness / labelled native review fallback (exact 6bc5413).",
+      "overrideSha256": "8c927505f8f2fce106cb61e0a36f991ac9d24255a8d638d7594d607c05c6d3c0"
+    },
+    {
+      "path": "src/iso3d/isoUxmlAdapterWriter.js",
+      "donorSha256": "9bb3531d81988eb5fd1ddcd77ec8fa76991d7817f48afa7ac5a5049764385acd",
+      "purpose": "Adopt PipingTools #100 signed-contact exchange guard / explicit stiffness / labelled native review fallback (exact 6bc5413).",
+      "overrideSha256": "975d30ffd9ba5dcaea6009cba8d0fc2cb5c004ece98837fdc30c81816d344995"
+    },
+    {
+      "path": "pipetools/js/iso3d/isoExchangeDownload.js",
+      "donorSha256": "8183ea1c2bd6f1c742151284651b0ecc4bef69115e2472bcab9db742c54bf94f",
+      "purpose": "Adopt PipingTools #100 signed-contact exchange guard / explicit stiffness / labelled native review fallback (exact 6bc5413).",
+      "overrideSha256": "d14f5d8469160f60e78cf4cc3ea14e578280e3a17b1a6d2655352318f2503983"
+    }
+  ]
+}

@@ -1,8 +1,9 @@
-import React, { Suspense, lazy } from 'react';
+import React, { Suspense, lazy, useState, useEffect } from 'react';
 import { useAppStore } from './store/appStore';
 import { TopNav } from './components/TopNav';
 import { Viewer3DTab } from './components/Viewer3DTab';
 import { ErrorBoundary } from './components/ErrorBoundary';
+import { RACK_HANDOFF_EVENT } from './iso-migration/rackHandoff.js';
 import { resolveSimplifiedTabId } from './config/uiTabs';
 import './App.css';
 
@@ -10,6 +11,8 @@ import './App.css';
 const named = (load, name) => lazy(() => load().then((module) => ({ default: module[name] })));
 const DataTableTab = named(() => import('./components/DataTableTab'), 'DataTableTab');
 const CalcExtendedTab = named(() => import('./calc-extended/components/CalcExtendedTab'), 'CalcExtendedTab');
+const IsoDrawPreviewTab = lazy(() => import('./iso-migration/IsoDrawPreviewTab.jsx'));
+const isoPreviewEnabled = import.meta.env.VITE_ISO_DRAW_PREVIEW === '1';
 const SketcherTab = lazy(() => import('./sketcher/SketcherTab'));
 const AnalysisTab = named(() => import('./3d-analysis'), 'AnalysisTab');
 const ReportsTab = named(() => import('./reporting/ReportsTab'), 'ReportsTab');
@@ -21,6 +24,14 @@ const tabLoading = <div className="p-4 text-sm text-slate-400" data-testid="tab-
 function App() {
   const storedActiveTab = useAppStore(state => state.activeTab);
   const activeTab = resolveSimplifiedTabId(storedActiveTab);
+  const [isoPreview, setIsoPreview] = useState(false);
+  const [rackProject, setRackProject] = useState(null);
+  useEffect(()=>{
+    if(!isoPreviewEnabled)return;
+    const transfer=e=>{setRackProject(e.detail);setIsoPreview(true);};
+    window.addEventListener(RACK_HANDOFF_EVENT,transfer);
+    return ()=>window.removeEventListener(RACK_HANDOFF_EVENT,transfer);
+  },[]);
 
   // Expose store for e2e testing
   if (typeof window !== 'undefined') {
@@ -41,12 +52,12 @@ function App() {
 
   return (
     <div className="ws-shell">
-      <TopNav activeTab={activeTab} />
+      <TopNav activeTab={activeTab} isoPreviewEnabled={isoPreviewEnabled} isoPreview={isoPreview} setIsoPreview={value=>{if(!value)setRackProject(null);setIsoPreview(value);}} />
       <main
-        data-testid={`tab-panel-${activeTab}`}
+        data-testid={`tab-panel-${isoPreview ? "iso-draw-preview" : activeTab}`}
         className="flex flex-1 min-h-0 flex-col overflow-hidden bg-[var(--ws-bg-canvas)]"
       >
-        <Suspense fallback={tabLoading}>{tabPanels[activeTab]}</Suspense>
+        <Suspense key={isoPreview ? "iso-preview" : "normal-tabs"} fallback={tabLoading}>{isoPreview && isoPreviewEnabled ? <IsoDrawPreviewTab rackProject={rackProject} clearRackProject={()=>setRackProject(null)} /> : tabPanels[activeTab]}</Suspense>
       </main>
     </div>
   );

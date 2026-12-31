@@ -1,0 +1,92 @@
+{
+  "schema": "pipingtools-contact-history-c26-c27-patch/v1",
+  "scope": [
+    "ISO authored contact history",
+    "optional precision-cold-reference-v2 contact history",
+    "3D Stress & Network shared engine contact history"
+  ],
+  "baseCommit": "1ff70fd53e6f47593c6c8bc74acc158ba7e14176",
+  "baseTree": "3ba27291ce2654f8a9720919cc4cca331ff73549",
+  "historicalPrecisionManifest": {
+    "path": "src/iso3d/precision-solvers/manifest.json",
+    "fileSha256": "19026ecdd9a2adc85d1515111674edab1a490c517da9018e9a8d8d9e56f72f60",
+    "canonicalSha256": "4412269e10726ec55df94f0494ea290953073ba273f09cb8c5628841411144f1",
+    "preserved": true
+  },
+  "sourceFiles": {
+    "src/iso3d/solvers/engine/frame/contactHistory.js": "cb1750d1f5d558bd2d16a4964752d0bc6fb1e828d29d299cefb3b49916493dbf",
+    "src/iso3d/solvers/engine/frame/contactEventHistory.js": "7f11d06d8944f68c8cb2fb7c058a781c3e254e61c52282f9ac91ca4f70daf4d2",
+    "src/iso3d/precision-solvers/engine/frame/contactHistory.js": "5bd746bd651d5049a9de79cf29c34cf5fd993f1a4e1b523a9016512ca4a12895",
+    "src/engine/frame/contactHistory.js": "47632caca1e7a947775f1904d66ae85e261e32ce922fb3fc91b57f13808883b2",
+    "src/iso3d/solvers/engine/frame/affineContactCompliance.js": "66d1db943c171bf8e8441d96d994e0ea75a6971df8ffd4be3964eddd148261fb",
+    "src/iso3d/solvers/engine/frame/affineContactPath.js": "71ba34a356a6714281ecb4688da533ed05cdee5464bd2dff33fcf31fce24d93a",
+    "src/iso3d/solvers/engine/frame/affineContactActiveSet.js": "967383ebef0fd95ead696a45acf18406f3dbfc6c18acb04050629ec10ed6b62f",
+    "src/iso3d/solvers/engine/frame/vectorContactPath.js": "774ee6f2185804dabb7c6be32287629c057e95cbcac26d7021e543093626ce50",
+    "src/iso3d/solvers/engine/frame/vectorContactCompliance.js": "992c9ac44e4fa0681a71420d70ddf3241fc948506c5e1778fa1638d40584dcfb",
+    "src/iso3d/solvers/engine/frame/vectorContactIntegration.js": "5cc1c177c5f7095c1c8283e810f24152733e42877b67e19b7c6ffaf5dc281324"
+  },
+  "mechanicalBasis": "Bounded directional active-set scalar continuation on proven finite affine collinear subspaces, explicit ideal/mixed scalar law where demonstrated, separate refinement-controlled single-bearing vector estimate; unsupported/failed continuations retain disclosed fallback. No default, tolerance or native binary changes.",
+  "defaultSolverChanged": false,
+  "continuations": [
+    {
+      "task": "C31",
+      "baseCommit": "594a8f664d8651b2c43f771e4b150966f5c0714e",
+      "baseTree": "9947b2232aefb798883fc2a72760ea5398491062",
+      "mechanicalBasis": "Prioritize actual disabled-face signed clearance SEAT roots; avoid finite-release cross-branch secants exhausting the existing normal-event probe budget. Accepted all-contact proof and failed-leg transactional fallback unchanged.",
+      "previousSourceFiles": {
+        "src/iso3d/solvers/engine/frame/contactEventHistory.js": "65d2ec13b8bd4074fceb95ffccbd1b50cc8d778d3f5cc0c427c5ae3279b5ec62"
+      },
+      "sourceFiles": {
+        "src/iso3d/solvers/engine/frame/contactEventHistory.js": "6c5ac954981906f736356c8fc8650be11a83bc8264a5c21340f6cc28025fec91"
+      }
+    },
+    {
+      "task": "C32",
+      "baseCommit": "6a4d4fb51ca2a332c587eaf06ddccc10837f6d01",
+      "baseTree": "a6afb931b47dbae018d96623469c276791a10ace",
+      "previousMechanicalBasis": "One shared event localizer; each route retains its own existing spatial-frame solve, case settings, existing increment policy and solver selection. Bracketed normal events only; original requested increment fallback on unresolved localization. Continuous slip work not qualified. No full precision re-vendor or native binary change.",
+      "mechanicalBasis": "Piecewise-affine normal and scalar Coulomb stick/slip continuation on proven finite unilateral collinear contact subspaces. Actual structural compliance and every accepted boundary equilibrium checked; continuous plastic work integrated only on certified intervals. Unsupported or failed proofs preserve normal-event/requested-increment fallback with separate bounded probe receipts.",
+      "previousSourceFiles": {
+        "src/iso3d/solvers/engine/frame/contactEventHistory.js": "6c5ac954981906f736356c8fc8650be11a83bc8264a5c21340f6cc28025fec91",
+        "src/iso3d/solvers/engine/frame/contactHistory.js": "f9f8aecee336b298ac65d5bf4078880737d516945892037225d4b6a85714f825",
+        "src/iso3d/precision-solvers/engine/frame/contactHistory.js": "9c5c04c96ca271b95c44a403c05726e31a12e4650db782b18d1dd774d70080e5",
+        "src/engine/frame/contactHistory.js": "4422af3e865ebf608791ab752b8153e898f9ef558fba8cfab5f25bee6708d311"
+      },
+      "sourceFiles": {
+        "src/iso3d/solvers/engine/frame/contactEventHistory.js": "269d046bcaed5f168824dede5dc43803e1e9d931f59c123fb79dc5fe3cd8faf2",
+        "src/iso3d/solvers/engine/frame/contactHistory.js": "883ec3615681941c25509d444e2228e8e44b6e1ff11c5a9ad88adc9e7507cabc",
+        "src/iso3d/solvers/engine/frame/affineContactCompliance.js": "66d1db943c171bf8e8441d96d994e0ea75a6971df8ffd4be3964eddd148261fb",
+        "src/iso3d/solvers/engine/frame/affineContactPath.js": "3f35a7f7871a4157f2f67544e126dba13cf4fa533a126b7da354da4a803249d8",
+        "src/iso3d/precision-solvers/engine/frame/contactHistory.js": "a55d95debec3eabb1c5b3bf31845b97b861c4ef6ce4f04bfb43b07f723efce12",
+        "src/engine/frame/contactHistory.js": "acac717f8196c6b3ba143596584c3942a098009bcad74689b0d6c0e6bd6b8e8f"
+      }
+    },
+    {
+      "task": "C36–C38",
+      "baseCommit": "14c49c52b30103117b8e0a7f78912ddf2c3bf8b4",
+      "baseTree": "b4461f74ba2ec1f86e5827df231c926645aa02bc",
+      "previousMechanicalBasis": "Shared event localizer and finite affine collinear contact-path helper across ISO, precision, and Network routes; each route retains its existing structural solver and settings. Exact plastic work only for the proven finite unilateral collinear subspace on supported affine legs. Other paths retain prior normal-event or requested-increment work estimate and explicit disclosure. No full precision re-vendor or native binary change.",
+      "mechanicalBasis": "Bounded directional active-set scalar continuation on proven finite affine collinear subspaces, explicit ideal/mixed scalar law where demonstrated, separate refinement-controlled single-bearing vector estimate; unsupported/failed continuations retain disclosed fallback. No default, tolerance or native binary changes.",
+      "previousSourceFiles": {
+        "src/iso3d/solvers/engine/frame/affineContactPath.js": "3f35a7f7871a4157f2f67544e126dba13cf4fa533a126b7da354da4a803249d8",
+        "src/iso3d/solvers/engine/frame/affineContactCompliance.js": "66d1db943c171bf8e8441d96d994e0ea75a6971df8ffd4be3964eddd148261fb",
+        "src/iso3d/solvers/engine/frame/contactEventHistory.js": "269d046bcaed5f168824dede5dc43803e1e9d931f59c123fb79dc5fe3cd8faf2",
+        "src/iso3d/solvers/engine/frame/contactHistory.js": "883ec3615681941c25509d444e2228e8e44b6e1ff11c5a9ad88adc9e7507cabc",
+        "src/iso3d/precision-solvers/engine/frame/contactHistory.js": "a55d95debec3eabb1c5b3bf31845b97b861c4ef6ce4f04bfb43b07f723efce12",
+        "src/engine/frame/contactHistory.js": "acac717f8196c6b3ba143596584c3942a098009bcad74689b0d6c0e6bd6b8e8f"
+      },
+      "sourceFiles": {
+        "src/iso3d/solvers/engine/frame/affineContactPath.js": "71ba34a356a6714281ecb4688da533ed05cdee5464bd2dff33fcf31fce24d93a",
+        "src/iso3d/solvers/engine/frame/affineContactActiveSet.js": "967383ebef0fd95ead696a45acf18406f3dbfc6c18acb04050629ec10ed6b62f",
+        "src/iso3d/solvers/engine/frame/affineContactCompliance.js": "66d1db943c171bf8e8441d96d994e0ea75a6971df8ffd4be3964eddd148261fb",
+        "src/iso3d/solvers/engine/frame/contactEventHistory.js": "7f11d06d8944f68c8cb2fb7c058a781c3e254e61c52282f9ac91ca4f70daf4d2",
+        "src/iso3d/solvers/engine/frame/contactHistory.js": "cb1750d1f5d558bd2d16a4964752d0bc6fb1e828d29d299cefb3b49916493dbf",
+        "src/iso3d/solvers/engine/frame/vectorContactPath.js": "774ee6f2185804dabb7c6be32287629c057e95cbcac26d7021e543093626ce50",
+        "src/iso3d/solvers/engine/frame/vectorContactCompliance.js": "992c9ac44e4fa0681a71420d70ddf3241fc948506c5e1778fa1638d40584dcfb",
+        "src/iso3d/solvers/engine/frame/vectorContactIntegration.js": "5cc1c177c5f7095c1c8283e810f24152733e42877b67e19b7c6ffaf5dc281324",
+        "src/iso3d/precision-solvers/engine/frame/contactHistory.js": "5bd746bd651d5049a9de79cf29c34cf5fd993f1a4e1b523a9016512ca4a12895",
+        "src/engine/frame/contactHistory.js": "47632caca1e7a947775f1904d66ae85e261e32ce922fb3fc91b57f13808883b2"
+      }
+    }
+  ]
+}

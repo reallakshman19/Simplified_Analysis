@@ -1,0 +1,58 @@
+import assert from 'node:assert/strict';
+import {chromium} from 'playwright';
+import {mkdir,readFile,writeFile} from 'node:fs/promises';
+const url=process.env.ISO_STAGE_URL,out=process.env.ISO_STAGE_EVIDENCE||'/tmp/iso-envelope';
+if(!url)throw Error('Set ISO_STAGE_URL to opt-in runtime.');
+await mkdir(out,{recursive:true});
+const browser=await chromium.launch(process.env.CHROMIUM_PATH?{executablePath:process.env.CHROMIUM_PATH,args:['--no-sandbox']}:{});
+try{
+ const p=await browser.newPage({viewport:{width:1366,height:768}});
+ const errors=[],failed=[];
+ p.on('pageerror',e=>errors.push(e.message));
+ p.on('response',r=>{if(r.status()>=400&&r.url().includes('/iso-draw-runtime/'))failed.push([r.status(),r.url()]);});
+ p.on('dialog',d=>/will replace your 3D Iso Draw sketch/.test(d.message())?d.accept():d.dismiss());
+ const loc=s=>p.locator(s);
+ await p.goto(url);
+ await loc('#iso3d-svg').waitFor();
+ await loc('[data-iso-strip] [data-iso-toggle-edit-mode]').click();
+ await loc('[data-iso-route-direction]').selectOption('+X');
+ await loc('[data-iso-range-len]').fill('3000');
+ await loc('[data-iso-add-leg]').click();
+ async function save(name){
+  const pending=p.waitForEvent('download');
+  await loc('[data-iso-action="save-project"]').click();
+  await (await pending).saveAs(out+'/'+name);
+  return JSON.parse(await readFile(out+'/'+name,'utf8'));
+ }
+ const clean=await save('authored-clean.json');
+ const opaque={ownerExtension:{zero:0,blank:'',unknown:null,nested:{id:'opaque/source/1',list:[0,null,'x']}},projectExtensions:{userField:'original value'},camera:{opaqueLegacy:'original camera metadata'}};
+ const canary={...clean,...opaque};
+ await writeFile(out+'/canary-input.json',JSON.stringify(canary,null,2));
+ await loc('[data-iso-uxml-file]').setInputFiles(out+'/canary-input.json');
+ await loc('.iso-banner').filter({hasText:'Opened canary-input.json'}).waitFor();
+ const opened=await save('opened.json');
+ for(const [key,value] of Object.entries(opaque))assert.deepEqual(opened[key],value);
+ assert.deepEqual(Object.keys(opened).sort(),Object.keys(canary).sort(),'Host transient fields must not leak into persisted project envelope.');
+ await loc('[data-iso-mode="DRAW"]').click();
+ await loc('[data-iso-route-direction]').selectOption('+Y');
+ await loc('[data-iso-range-len]').fill('2000');
+ await loc('[data-iso-add-leg]').click();
+ const edited=await save('edited.json');
+ assert.ok(edited.doc.segments.length>opened.doc.segments.length);
+ for(const [key,value] of Object.entries(opaque))assert.deepEqual(edited[key],value);
+ await p.reload();
+ await loc('#iso3d-svg [data-seg-id]').first().waitFor({state:'attached'});
+ const restored=await save('restored.json');
+ for(const [key,value] of Object.entries(opaque))assert.deepEqual(restored[key],value);
+ assert.deepEqual(restored.doc.nodes,edited.doc.nodes);
+ assert.deepEqual(restored.doc.segments,edited.doc.segments);
+ await loc('[data-iso-uxml-file]').setInputFiles(out+'/authored-clean.json');
+ await loc('.iso-banner').filter({hasText:'Opened authored-clean.json'}).waitFor();
+ const replacement=await save('replacement.json');
+ assert.equal(replacement.ownerExtension,undefined);
+ assert.equal(replacement.projectExtensions,undefined);
+ assert.equal(replacement.camera,undefined);
+ assert.deepEqual(errors,[]);assert.deepEqual(failed,[]);
+ await writeFile(out+'/envelope-receipt.json',JSON.stringify({status:'PASS',opaqueKeys:Object.keys(opaque),editedBefore:opened.doc.segments.length,editedAfter:edited.doc.segments.length,reopenExact:true,replacementCleared:true,errors,failed},null,2));
+ await p.screenshot({path:out+'/replacement.png'});
+}finally{await browser.close();}
