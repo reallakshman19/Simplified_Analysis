@@ -10,10 +10,23 @@
 <link rel="stylesheet" href="./mobileDialWorkbench.css">
 <link rel="stylesheet" href="./iso3dWorkbench.css">
 <link rel="stylesheet" href="./iso3dModelTable.css">
-<style>.app-shell[data-active-module="3D Iso Draw"]{grid-template-rows: 0 0 minmax(0,1fr)} #iso-host-status:not(:empty){position:fixed;top:0;left:0;z-index:10000;background:var(--panel);padding:.5rem;color:var(--text);max-width:100%}</style>
+<style>
+.app-shell[data-active-module="3D Iso Draw"]{grid-template-rows:auto 0 minmax(0,1fr)}
+.iso-host-toolbar{display:flex;justify-content:flex-end;align-items:center;padding:3px 7px;border-bottom:1px solid #334155;background:#101c2e}
+.iso-host-toolbar button{min-height:28px;padding:3px 10px;border:1px solid #557092;border-radius:5px;color:#e2e8f0;background:#172943;font:inherit;cursor:pointer}
+body[data-iso-canvas-focus="true"] #dashboard-zone,body[data-iso-canvas-focus="true"] [data-iso-hud-slot],body[data-iso-canvas-focus="true"] [data-iso-readouts]{display:none!important}
+body[data-iso-canvas-focus="true"] .app-shell .workspace{grid-template-rows:0 minmax(0,1fr)}
+@media (max-width:959px) and (orientation:portrait){
+ body[data-iso-canvas-focus="true"] .iso-drawing-stage{grid-template-rows:minmax(0,1fr) auto}
+ body[data-iso-canvas-focus="true"] .iso-drawing-stage .iso-canvas-host{grid-row:1}
+ body[data-iso-canvas-focus="true"] .iso-drawing-stage .iso-bottom-hud{grid-row:2}
+}
+#iso-host-status:not(:empty){position:fixed;top:0;left:0;z-index:10000;background:var(--panel);padding:.5rem;color:var(--text);max-width:100%}
+</style>
 </head>
 <body>
 <div class="app-shell" data-active-module="3D Iso Draw">
+  <div class="iso-host-toolbar"><button type="button" id="iso-focus-canvas" aria-pressed="false" aria-controls="dashboard-zone module-stage">Focus canvas</button></div>
   <main class="workspace">
     <section class="dashboard-zone" id="dashboard-zone"></section>
     <section class="module-stage" id="module-stage"></section>

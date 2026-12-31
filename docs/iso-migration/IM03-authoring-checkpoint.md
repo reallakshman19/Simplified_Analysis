@@ -1,0 +1,20 @@
+# IM-03 early authoring parity receipt
+
+Actual browser on the opt-in packaged SA candidate, commit cf7c76e. No programmatic model injection.
+
+- Blank authored 3m pipe, real PipeSpec row `PIPE|NPS0+1/8|SCHSTD` selected in the original UI; record identity exact in saved JSON. N1 anchor created in original support drawer. Actual downloaded UXML has two exchange segments and one support.
+- Fresh WT01 via the original explicit sample button, 40 rendered nodes, 39 pieces. Original and exported UXML retain ordered IDs across 36 components, 69 anchors, 55 ports, 32 source segments and 11 supports; actual Check drawer disables Run Solve (input support law not complete). Zero page errors and local asset HTTP failures. This is ID parity and hold behavior, not full semantic or numerical qualification.
+- Actual PDF export clicked and settings confirmed; Pyodide v0.29.3 loader failed in cloud on original external jsDelivr script. PDF = NOT_VERIFIED, not passed. An environment flag ISO_REQUIRE_PDF=1 fails the authoring replay unless PDF succeeds. A pinned self-hosted runtime or network-capable controlled replay remains needed.
+
+Host source unchanged. Continued work: model table, branch, fitting and support multi-edit, full source roundtrip including opaque project envelope, rack source bridge, all solver routes, performance and compact mobile controls.
+
+Independent native execution of the exact embedded Python extractor on the browser-authored UXML generated a valid one-page PDF with zero layout clashes and two preflight QA findings. This separates renderer operation from the cloud CDN/Pyodide loading failure. Browser PDF remains NOT_VERIFIED; no source or runtime substitutions.
+
+## Rack transfer, envelope and focus checkpoint
+
+- Direct explicit SA Pipe Rack Calc → Iso Draw preview handoff transfers the exact CURRENT calculated BM-03 centreline. Six source lines, 90 nodes/84 members. Existing node IDs, coordinates, actual OD (not nominal bore), wall, and restraint masks retained; source bilateral vertical supports become corresponding VERTICAL hold-down restraints, never unilateral rests. No elbows fabricated, no old forces or solver execution. Real browser stale input disabled transfer; recalculation then direct handoff, saved JSON compared to independent source results and verified zero IsoSolveWorker requests. All local assets and page errors zero. Incomplete/duplicate/non-finite/disconnected/altered support mask adverse inputs rejected.
+- Actual JSON authorship: blank one-leg route downloaded, project envelope canary with zero, null, nested unknown metadata including a key named projectExtensions and an opaque camera key loaded through file UI. Real orthogonal edit grew one to three members. Save, reload and save retained opaque data and exact geometry, with no transient host keys leaking. Replacing with original clean project cleared the canary. Four reviewed metadata-only adaptations sit outside pristine donor snapshot with source and replacement SHA receipt; runtime assembly verifies each, solver files remain exact.
+- Focus Canvas is explicit, reversible and preserves drawing/inspector state. Mobile actual 390×844 focus reclaimed over 480px height and restores controls, desktop over 550px. Ordinary toolbar compacting remains an opportunity; no hidden forced changes.
+- The generic import gate initially rejected duplicated host-only scripts under src because their relative dependencies exist in vendor. The redundant host template was removed, not whitelisted. Canonical host lives alongside exact donor API paths in vendor; import check and actual browser test validate the boundary.
+
+No default or numerical solver change. Browser PDF remains NOT_VERIFIED. Full authoring and 13 engineering routes remain to qualify.

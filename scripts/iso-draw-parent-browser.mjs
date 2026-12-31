@@ -34,6 +34,15 @@ try {
   assert.equal(await loc('#iso3d-svg [data-seg-id]').count(),5);
   const canvas=await loc('#iso3d-canvas-host').boundingBox();
   assert.ok(canvas.width>200 && canvas.height>100);
+  await loc('#iso-focus-canvas').click();
+  await p.waitForFunction(()=>{const f=document.querySelector('iframe[title="3D Iso Draw engineering migration preview"]');return f?.contentDocument?.body?.dataset.isoCanvasFocus==='true';});
+  const focused=await loc('#iso3d-canvas-host').boundingBox();
+  assert.ok(focused.height>canvas.height, 'Focus mode must reclaim real canvas height');
+  if(width<500)assert.ok(focused.height>=400,'Mobile focus canvas must provide at least 400px height');
+  await p.screenshot({path:out+'/'+width+'-focus-canvas.png'});
+  assert.equal(await loc('[data-iso-action="save-project"]').isVisible(),false);
+  await loc('#iso-focus-canvas').click();
+  await loc('[data-iso-action="save-project"]').waitFor();
   await p.getByTestId('nav-tab-pcf').click();
   await p.getByTestId('tab-panel-pcf').waitFor();
   await p.locator('iframe[title="3D Iso Draw engineering migration preview"]').waitFor({state:'detached'});
@@ -43,7 +52,7 @@ try {
   assert.equal(await loc('#iso3d-svg [data-seg-id]').count(),5);
   assert.deepEqual(errors,[]);assert.deepEqual(requestErrors,[]);
   await p.screenshot({path:out+'/'+width+'-sa-iso-tab.png'});
-  results.push({width,height,canvas,segments:5,switchedTabs:true,restored:true,isoRequests:isoRequests.length,errors,requestErrors});
+  results.push({width,height,canvas,focused,segments:5,switchedTabs:true,restored:true,isoRequests:isoRequests.length,errors,requestErrors});
   await p.close();
  }
 } finally {await browser.close();await writeFile(out+'/parent-results.json',JSON.stringify(results,null,2));}

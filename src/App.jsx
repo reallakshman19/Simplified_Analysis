@@ -1,8 +1,9 @@
-import React, { Suspense, lazy, useState } from 'react';
+import React, { Suspense, lazy, useState, useEffect } from 'react';
 import { useAppStore } from './store/appStore';
 import { TopNav } from './components/TopNav';
 import { Viewer3DTab } from './components/Viewer3DTab';
 import { ErrorBoundary } from './components/ErrorBoundary';
+import { RACK_HANDOFF_EVENT } from './iso-migration/rackHandoff.js';
 import { resolveSimplifiedTabId } from './config/uiTabs';
 import './App.css';
 
@@ -24,6 +25,13 @@ function App() {
   const storedActiveTab = useAppStore(state => state.activeTab);
   const activeTab = resolveSimplifiedTabId(storedActiveTab);
   const [isoPreview, setIsoPreview] = useState(false);
+  const [rackProject, setRackProject] = useState(null);
+  useEffect(()=>{
+    if(!isoPreviewEnabled)return;
+    const transfer=e=>{setRackProject(e.detail);setIsoPreview(true);};
+    window.addEventListener(RACK_HANDOFF_EVENT,transfer);
+    return ()=>window.removeEventListener(RACK_HANDOFF_EVENT,transfer);
+  },[]);
 
   // Expose store for e2e testing
   if (typeof window !== 'undefined') {
@@ -44,12 +52,12 @@ function App() {
 
   return (
     <div className="ws-shell">
-      <TopNav activeTab={activeTab} isoPreviewEnabled={isoPreviewEnabled} isoPreview={isoPreview} setIsoPreview={setIsoPreview} />
+      <TopNav activeTab={activeTab} isoPreviewEnabled={isoPreviewEnabled} isoPreview={isoPreview} setIsoPreview={value=>{if(!value)setRackProject(null);setIsoPreview(value);}} />
       <main
         data-testid={`tab-panel-${isoPreview ? "iso-draw-preview" : activeTab}`}
         className="flex flex-1 min-h-0 flex-col overflow-hidden bg-[var(--ws-bg-canvas)]"
       >
-        <Suspense key={isoPreview ? "iso-preview" : "normal-tabs"} fallback={tabLoading}>{isoPreview && isoPreviewEnabled ? <IsoDrawPreviewTab /> : tabPanels[activeTab]}</Suspense>
+        <Suspense key={isoPreview ? "iso-preview" : "normal-tabs"} fallback={tabLoading}>{isoPreview && isoPreviewEnabled ? <IsoDrawPreviewTab rackProject={rackProject} clearRackProject={()=>setRackProject(null)} /> : tabPanels[activeTab]}</Suspense>
       </main>
     </div>
   );

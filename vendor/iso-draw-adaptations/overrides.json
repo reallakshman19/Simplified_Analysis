@@ -1,0 +1,29 @@
+{
+  "schema": "sa-iso-runtime-overrides/v1",
+  "files": [
+    {
+      "path": "pipetools/js/iso3d/isoMockLoader.js",
+      "donorSha256": "8eb66c66eeb0b6fe76088dc553d6a46ac765661029a26b06ff2a0e489c7eadc0",
+      "overrideSha256": "4274b6775dfb0a5ace0415e42c69adbc14175e8d52dd7b350ef65b5b157ec75a",
+      "purpose": "Preserve inert project-envelope fields through actual JSON open/edit/save/session; no solver change."
+    },
+    {
+      "path": "pipetools/js/iso3d/isoProjectActions.js",
+      "donorSha256": "f136dc8d2ce3b656c7bff4b5fa5e765830bcb74622e6e2c9f72af848c1ff956d",
+      "overrideSha256": "2862a71d451515b15adcfb16c3152e77b28b48691041c5e6befee0aadaffdf45",
+      "purpose": "Preserve inert project-envelope fields through actual JSON open/edit/save/session; no solver change."
+    },
+    {
+      "path": "pipetools/js/iso3d/isoProjectState.js",
+      "donorSha256": "2738078c00852a26b2250ceaef51841b63da37bc84a170fbeadeed954d87bacc",
+      "overrideSha256": "e3b124cd12921260c86191b4966b0a2309e35cdfae184eb666a0915fba0ffa17",
+      "purpose": "Preserve inert project-envelope fields through actual JSON open/edit/save/session; no solver change."
+    },
+    {
+      "path": "pipetools/js/iso3d/state.js",
+      "donorSha256": "30ca53038be6b6001e405cbaf77f2a1f35a6e4259089bef5e55c17937e2d5124",
+      "overrideSha256": "55fbbc2959c0251593d15d87da9c1239a05cd1966c190bfd71f50ab3b74d4d50",
+      "purpose": "Preserve inert project-envelope fields through actual JSON open/edit/save/session; no solver change."
+    }
+  ]
+}

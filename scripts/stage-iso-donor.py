@@ -71,8 +71,9 @@ def main():
                         "sha256": hashlib.sha256(data).hexdigest()})
     manifest = {"donor": DONOR, "files": sorted(records, key=lambda r: r["path"])}
     (args.output / "source-manifest.json").write_text(json.dumps(manifest, indent=2)+"\n")
-    host = pathlib.Path(__file__).resolve().parents[1] / "src/iso-migration/host"
-    for entry in host.iterdir():
+    host = pathlib.Path(__file__).resolve().parents[1] / "vendor/iso-draw/pipetools"
+    for name in ("index.html", "iso-host.js"):
+        entry = host / name
         dest = args.output / "pipetools" / entry.name
         if dest.exists():
             raise ValueError(f"Host entry would overwrite donor source: {dest}")

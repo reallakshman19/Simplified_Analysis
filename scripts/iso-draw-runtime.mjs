@@ -4,6 +4,7 @@ import { extname, join, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = fileURLToPath(new URL('../vendor/iso-draw/', import.meta.url));
+const adaptations = fileURLToPath(new URL('../vendor/iso-draw-adaptations/', import.meta.url));
 const mime = {'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.mjs':'text/javascript; charset=utf-8',
   '.css':'text/css; charset=utf-8','.json':'application/json; charset=utf-8','.wasm':'application/wasm',
   '.uxml':'application/xml','.zip':'application/zip','.txt':'text/plain; charset=utf-8'};
@@ -28,10 +29,39 @@ export function verifyIsoDrawSnapshot(directory = root) {
   return paths;
 }
 
+// Explicit recipient-only adaptations; original donor files remain immutable.
+// Every override must bind the exact original SHA and its replacement SHA.
+export function isoDrawRuntimeFiles() {
+  const paths=verifyIsoDrawSnapshot();
+  const files=new Map([...paths].map(path=>[path,join(root,path)]));
+  const manifestPath=join(adaptations,'overrides.json');
+  const manifest=JSON.parse(readFileSync(manifestPath,'utf8'));
+  if(manifest.schema!=='sa-iso-runtime-overrides/v1'||!Array.isArray(manifest.files))throw Error('Invalid Iso Draw override receipt.');
+  const allowed=new Set(['pipetools/js/iso3d/isoMockLoader.js','pipetools/js/iso3d/isoProjectActions.js','pipetools/js/iso3d/isoProjectState.js','pipetools/js/iso3d/state.js']);
+  const seen=new Set();
+  for(const item of manifest.files){
+    if(!allowed.has(item.path)||seen.has(item.path)||!files.has(item.path))throw Error('Unapproved Iso Draw adaptation: '+item.path);
+    seen.add(item.path);
+    const replacement=join(adaptations,item.path);
+    if(digest(readFileSync(files.get(item.path)))!==item.donorSha256||
+      digest(readFileSync(replacement))!==item.overrideSha256)throw Error('Iso Draw adaptation hash drift: '+item.path);
+    files.set(item.path,replacement);
+  }
+  if(seen.size!==allowed.size)throw Error('Incomplete Iso Draw adaptation receipt.');
+  files.set('sa-runtime-overrides.json',manifestPath);
+  return files;
+}
+
+export function verifyIsoDrawPackagedRuntime(directory){
+  const files=isoDrawRuntimeFiles();
+  for(const [path,source] of files)if(digest(readFileSync(join(directory,path)))!==digest(readFileSync(source)))throw Error('Packaged Iso Draw runtime drift: '+path);
+  return files.size;
+}
+
 // Development and build share the same allowlisted static assets; no solver is
 // initiated by mounting the parent tab, and normal builds omit candidate assets.
 export function isoDrawPreviewPlugin() {
-  const paths = verifyIsoDrawSnapshot();
+  const files = isoDrawRuntimeFiles();
   let config;
   return {
     name:'iso-draw-pinned-preview',
@@ -43,8 +73,8 @@ export function isoDrawPreviewPlugin() {
         if(!raw?.startsWith(prefix)) return next();
         let path;
         try{path=decodeURIComponent(raw.slice(prefix.length));}catch{res.statusCode=400;return res.end();}
-        if(!paths.has(path)){res.statusCode=404;return res.end('Iso Draw asset unavailable');}
-        const file=join(root,path);
+        if(!files.has(path)){res.statusCode=404;return res.end('Iso Draw asset unavailable');}
+        const file=files.get(path);
         res.setHeader('Content-Type',mime[extname(file)]??'application/octet-stream');
         res.setHeader('Content-Length',statSync(file).size);
         res.setHeader('Cache-Control','no-store');
@@ -54,7 +84,7 @@ export function isoDrawPreviewPlugin() {
     },
     writeBundle(){
       const target=resolve(config.root,config.build.outDir,'iso-draw-runtime');
-      for(const path of paths) cpSync(join(root,path),join(target,path),{force:true});
+      for(const [path,source] of files) cpSync(source,join(target,path),{force:true});
     },
   };
 }
