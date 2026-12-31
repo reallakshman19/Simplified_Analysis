@@ -60,6 +60,14 @@ export function ViewportPickBridge({ branchId = null, isAltHeld = false, disable
       const px = e.clientX - rect.left;
       const py = e.clientY - rect.top;
       const s = useSketchStore.getState();
+      // Hover is not a camera-drag action. Do not rebuild a large projection
+      // index on every orbit/pan event; the next unpressed pointer move or
+      // direct click still performs the current exact pick.
+      if ((e.buttons & 6) || (vp.orbitMode && (e.buttons & 1))) {
+        if(s.snapNodeId)s.setSnapNodeId(null);
+        vp.clearHover();
+        return;
+      }
 
       const pick = resolveScreenPick({
         pointerPx: { x: px, y: py },

@@ -7,7 +7,7 @@ const clamp01 = (v) => (v < 0 ? 0 : v > 1 ? 1 : v);
  * Project a 3D world point [x, y, z] into canvas-relative CSS pixels { x, y, z, w }.
  * Uses column-major projectionMatrix * matrixWorldInverse to stay pure and DOM-free.
  */
-export function projectWorldPoint(point, camera, size) {
+export function projectWorldPoint(point, camera, size, out = {}) {
   if (!Array.isArray(point) || point.length !== 3 || !camera || !(size?.width > 0) || !(size?.height > 0)) return null;
   const p = camera.projectionMatrix.elements;
   const v = camera.matrixWorldInverse.elements;
@@ -26,12 +26,11 @@ export function projectWorldPoint(point, camera, size) {
   const ndcY = cy / cw;
   const ndcZ = cz / cw;
   if (ndcZ < -1.001 || ndcZ > 1.001) return null;
-  return {
-    x: (ndcX + 1) * 0.5 * size.width,
-    y: (1 - ndcY) * 0.5 * size.height,
-    z: ndcZ,
-    w: cw,
-  };
+  out.x = (ndcX + 1) * 0.5 * size.width;
+  out.y = (1 - ndcY) * 0.5 * size.height;
+  out.z = ndcZ;
+  out.w = cw;
+  return out;
 }
 
 export function screenDistanceToSegment(px, py, ax, ay, bx, by) {

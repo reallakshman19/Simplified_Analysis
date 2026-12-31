@@ -214,3 +214,40 @@ test('projected pipe endpoint precedence uses current incident geometry only',()
  assert.equal(pick({x:506,y:500}),null,'Short fitting body remains selectable.');
  assert.equal(pick({x:501,y:500}),'A');
 });
+
+test('cached candidate order is exhaustive-equivalent during camera moves, outside picks and crossing spans',()=>{
+ const camera=makeOrthoCamera(),size={width:1000,height:1000};
+ const nodes={A:{pos:[-10000,0,0]},B:{pos:[10000,0,0]},C:{pos:[0,40,10]},D:{pos:[50,40,10]},E:{pos:[0,40,20]},F:{pos:[50,40,20]}};
+ const segments=[{id:'long',startNode:'A',endNode:'B'},{id:'back',startNode:'C',endNode:'D'},{id:'front',startNode:'E',endNode:'F'}];
+ for(let i=0;i<30;i++){const a='V'+i,b='W'+i;nodes[a]={pos:[i*80-1200,500,0]};nodes[b]={pos:[i*80-1150,600,0]};segments.push({id:'S'+i,startNode:a,endNode:b});}
+ const expandedNodes={...nodes},expanded=[...segments];
+ for(let i=0;i<4001;i++){const a='X'+i,b='Y'+i;expandedNodes[a]={pos:[20000+i*20,20000,0]};expandedNodes[b]={pos:[20010+i*20,20000,0]};expanded.push({id:'FILL'+i,startNode:a,endNode:b});}
+ const points=[{x:500,y:500},{x:503,y:490},{x:506,y:490},{x:600,y:350},{x:-200,y:500},{x:1100,y:500},{x:999,y:499},{x:1,y:500}];
+ for(let i=0;i<4;i++){
+  camera.position.x=i*70;camera.lookAt(i*70,0,0);camera.updateMatrixWorld(true);
+  for(const pointerPx of points){
+    const args={camera,size,pointerPx,hoverPass:true};
+    assert.deepEqual(resolveScreenPick({...args,nodes:expandedNodes,segments:expanded}),resolveScreenPick({...args,nodes,segments}),JSON.stringify({i,pointerPx}));
+  }
+ }
+ // No frame-stale result after immutable geometry edit.
+ const changed={...expandedNodes,C:{pos:[5000,5000,0]},D:{pos:[5100,5000,0]}};
+ assert.deepEqual(resolveScreenPick({camera,size,pointerPx:{x:500,y:490},nodes:changed,segments:expanded,hoverPass:true}),
+  resolveScreenPick({camera,size,pointerPx:{x:500,y:490},nodes:{...nodes,C:changed.C,D:changed.D},segments,hoverPass:true}));
+});
+
+test('50k dense reconstructed camera tie matches exhaustive source order, not bucket order',()=>{
+ const nodes={},segments=[];
+ for(let i=0;i<50000;i++){
+  const x=((i%250)*1000-125000)*0.04,y=(Math.floor(i/250)*1000-100000)*0.04;
+  nodes['A'+i]={pos:[x,y,0]};nodes['B'+i]={pos:[x+36,y,0]};
+  segments.push({id:'S'+i,startNode:'A'+i,endNode:'B'+i});
+ }
+ const camera=new THREE.OrthographicCamera(-10000,10000,5600,-5600,.1,1000000);
+ camera.position.set(250,0,50000);camera.lookAt(250,0,0);camera.updateProjectionMatrix();camera.updateMatrixWorld(true);
+ const result=resolveScreenPick({camera,size:{width:1366,height:768},pointerPx:{x:1015,y:545},nodes,segments,hoverPass:true});
+ assert.equal(result?.kind,'node');
+ // Exact independent exhaustive oracle at unchanged source projection and loop order.
+ assert.equal(result.id,'B10499');
+ assert.ok(Math.abs(result.pxDist-7.891816891707727)<1e-9);
+});
