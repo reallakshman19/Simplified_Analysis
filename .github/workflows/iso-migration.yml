@@ -3,6 +3,11 @@ on:
   pull_request:
     paths:
       - 'src/iso-migration/**'
+      - 'vendor/iso-draw/**'
+      - 'scripts/iso-draw-*.mjs'
+      - 'src/App.jsx'
+      - 'src/components/TopNav.jsx'
+      - 'vite.config.js'
       - 'tests/iso-migration-*.test.js'
       - 'docs/iso-migration/**'
       - '.github/workflows/iso-migration.yml'
@@ -19,3 +24,31 @@ jobs:
           node-version: '22'
       - run: git rev-parse HEAD HEAD^{tree}
       - run: node --test tests/iso-migration-*.test.js
+  opt-in-preview:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: VITE_ISO_DRAW_PREVIEW=1 npm run build
+      - name: Replay packaged preview through actual parent UI
+        run: |
+          npx vite preview --host 127.0.0.1 --port 5190 --strictPort > iso-preview.log 2>&1 &
+          pid=$!
+          trap 'kill "$pid" 2>/dev/null || true' EXIT
+          for i in $(seq 1 90); do
+            if curl -fsS http://127.0.0.1:5190/Simplified_Analysis/ >/dev/null; then break; fi
+            sleep 1
+          done
+          ISO_PREVIEW_URL=http://127.0.0.1:5190/Simplified_Analysis/ ISO_STAGE_EVIDENCE=iso-evidence node scripts/iso-draw-parent-browser.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: iso-preview-browser-evidence
+          path: |
+            iso-evidence/
+            iso-preview.log

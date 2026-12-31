@@ -21,7 +21,7 @@ const TAB_ICONS = Object.freeze({
 
 const UTILITY_TAB_IDS = new Set(['benchmarks', 'settings', 'diagnostics']);
 
-export const TopNav = ({ activeTab: resolvedActiveTab }) => {
+export const TopNav = ({ activeTab: resolvedActiveTab, isoPreviewEnabled = false, isoPreview = false, setIsoPreview = () => {} }) => {
   const { activeTab: storedActiveTab, setActiveTab } = useAppStore();
   const activeTab = resolvedActiveTab || storedActiveTab;
 
@@ -48,7 +48,7 @@ export const TopNav = ({ activeTab: resolvedActiveTab }) => {
         className="flex items-center flex-1 min-w-0 h-full gap-0.5 overflow-x-auto overflow-y-hidden"
       >
         {uiTabs.map((item) => {
-          const isActive = activeTab === item.id;
+          const isActive = !isoPreview && activeTab === item.id;
           const isUtility = UTILITY_TAB_IDS.has(item.id);
           const Icon = TAB_ICONS[item.iconId];
 
@@ -62,7 +62,7 @@ export const TopNav = ({ activeTab: resolvedActiveTab }) => {
                 data-testid={`nav-tab-${item.id}`}
                 title={item.title}
                 aria-current={isActive ? 'page' : undefined}
-                onClick={() => setActiveTab(item.id)}
+                onClick={() => { setIsoPreview(false); setActiveTab(item.id); }}
                 className={[
                   'relative flex items-center gap-1 h-full shrink-0 whitespace-nowrap cursor-pointer border-0 border-b-2 transition-colors',
                   isUtility ? 'px-1.5 2xl:px-2.5 text-[12px]' : 'px-1.5 2xl:px-3 text-[12px] 2xl:text-[13px]',
@@ -80,12 +80,17 @@ export const TopNav = ({ activeTab: resolvedActiveTab }) => {
             </React.Fragment>
           );
         })}
+        {isoPreviewEnabled && <button type="button" data-testid="nav-tab-iso-draw-preview"
+          className="h-full shrink-0 whitespace-nowrap px-2 text-xs text-amber-200 border-b-2 border-amber-500/50"
+          aria-current={isoPreview ? 'page' : undefined} onClick={() => setIsoPreview(true)}>
+          3D Iso Draw · Preview
+        </button>}
       </nav>
 
       {/* Right Utility Cluster: Qualification Pill + Version on Wide Viewports */}
       <div className="relative flex items-center gap-1 shrink-0 min-w-0 max-w-[55%]">
-        <SampleTool />
-        <div className="hidden xl:block min-w-0"><TabQualificationBanner tabId={activeTab} /></div>
+        {!isoPreview && <SampleTool />}
+        {!isoPreview && <div className="hidden xl:block min-w-0"><TabQualificationBanner tabId={activeTab} /></div>}
         <span
           title={VERSION_STRING}
           className="hidden 2xl:inline-block font-mono text-[10.5px] text-slate-400 whitespace-nowrap"
