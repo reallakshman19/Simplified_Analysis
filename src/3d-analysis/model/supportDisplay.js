@@ -1,3 +1,4 @@
+import {nativePtsContactLaws,sourceReactionLabel} from '../../core/geometry/adapters/uxmlPtsNativeContactReview.js';
 import {segmentsAt} from '../advanced/modelIndex.js';
 import {DOF_KEYS,presetRestraint,supportKind,resolveRestraint,pipeAxesAt} from './supportPresets.js';
 import {supportSymbol,symbolTop,upOf} from '../../core/graphics/supportRecords.js';
@@ -24,6 +25,8 @@ export function supportDisplay({id,node,nodes,segments,verticalAxis,scale}){
     ? ` · ${DOF_KEYS.filter(key=>held[key]).join(', ').toUpperCase() || 'Free'}` : '';
   const tag=hanger?(node.supportTag||`SH-${id}`):`${node.label||id} ${short}`;
   const noRate=kind==='spring'&&!(springRate>0)?' · rate not set':'';
+  const laws=nativePtsContactLaws(node);
+  if(laws.length&&!Object.values(held).some(Boolean))return {items:[],families:[],s:od_mm*scale,od_mm,tagAt:od_mm>0?od_mm*(.5+.4*scale):0,kind,hanger:false,held,tag:`${node.label||id} · source contact ${laws.map(sourceReactionLabel).join(' / ')} · review`};
   return {items,families:records.map(r=>r.family),s:od_mm*scale,od_mm,tagAt:od_mm>0?symbolTop(items,upOf(verticalAxis))+od_mm*(.5+.4*scale):0,kind,hanger,held,
     tag:`${tag}${axial?'+LS':''}${directions}${noRate}${!hanger&&g?` gap ${g.toFixed(1)} mm`:''}${!hanger&&Number.isFinite(mu)&&mu>0?` μ ${mu}`:''}`};
 }
