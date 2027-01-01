@@ -1,3 +1,5 @@
+import {NativePtsContactReview} from './NativePtsContactReview.jsx';
+import {nativePtsContactLaws} from '../core/geometry/adapters/uxmlPtsNativeContactReview.js';
 import {NodeNameReview} from './DesignationPanel.jsx';
 import {multiSupportHold} from './commands/authoredSupport.js';
 import {SupportPlacementPanel} from './SupportPlacementPanel.jsx';
@@ -48,6 +50,7 @@ export const NodeEditorPanel = () => {
   };
 
   const supportType = node.supportType || node.type || 'free';
+  const nativeContact = nativePtsContactLaws(node).length>0;
   // Boxes not ticked by hand show the type's preset (3D Calc supportPresets.js, Z up); only
   // boxes changed here are stored, so 3D Calc applies the preset on its own vertical axis.
   const restraint = resolveRestraint(supportType, node.restraint, {
@@ -100,7 +103,7 @@ export const NodeEditorPanel = () => {
           >
             <option value="free">Free Node</option>
             <option value="anchor">Anchor Node</option>
-            <option value="support">Resting Support (+Z)</option>
+            <option value="support">{nativeContact?"Source contact / working support":"Resting Support (+Z)"}</option>
             <option value="guide">Directional Guide</option>
             {review&&node.type==='spring'&&<option value="spring">Spring (reviewed)</option>}
             <option value="fitting">Fitting (legacy)</option>
@@ -131,7 +134,8 @@ export const NodeEditorPanel = () => {
           </div>
         )}
 
-        {!!node.meta?.uxmlSupportRecords?.length&&<details className="border border-slate-700 rounded p-2"><summary>UXML source restraints: {uxmlSourceKinds(node.meta.uxmlSupportRecords).join(' / ')||'Unclassified'}</summary>{node.meta.uxmlSupportRecords.map(record=><div key={record.componentId}><div>{record.name}</div><pre className="whitespace-pre-wrap text-xs">{JSON.stringify(record.invalid?record.attributes['ENGINEERING-RESTRAINTS']:record.rows,null,2)}</pre></div>)}</details>}
+        <NativePtsContactReview node={node}/>
+        {!!node.meta?.uxmlSupportRecords?.length&&<details className="border border-slate-700 rounded p-2"><summary>UXML source restraints: {uxmlSourceKinds(node.meta.uxmlSupportRecords).join(' / ')||'Unclassified'}</summary>{node.meta.uxmlSupportRecords.map(record=><div key={record.componentId}><div>{record.name}</div><pre className="whitespace-pre-wrap text-xs">{JSON.stringify(record.invalid?record.attributes['ENGINEERING-RESTRAINTS']:record.nativePtsContactLaws??record.rows,null,2)}</pre></div>)}</details>}
         {!!node.meta?.sourceSupportEvidence?.length&&<details className="border border-slate-700 rounded p-2"><summary className="cursor-pointer font-semibold">Source support orientation ({node.meta.sourceSupportEvidence.length})</summary>{node.meta.sourceSupportAttachment&&<div className="text-sky-300">Attachment: {node.meta.sourceSupportAttachment.status}{node.meta.sourceSupportAttachment.sourceSegmentId?' · '+node.meta.sourceSupportAttachment.sourceSegmentId:''}</div>}{node.meta.sourceSupportAttachment?.nearestSameBranchPipe&&<div className="text-amber-200">Nearest same-branch pipe (diagnostic only): {node.meta.sourceSupportAttachment.nearestSameBranchPipe.segmentId} · {node.meta.sourceSupportAttachment.nearestSameBranchPipe.distanceMm.toFixed(3)} mm. Not connected.</div>}<p className="text-amber-200">Source axes are not assigned restraints. Review the actual support function before defining solver constraints.</p>{node.meta.sourceSupportEvidence.map(e=><div key={e.recordId} className="mt-1 border-t border-slate-700 pt-1"><div>{e.recordId} · {e.classification?stagedSupportName(e.classification.kind):e.kind??'Unclassified'}</div><div>{e.orientation??'No orientation'}</div>{e.classification&&<div>Recognition: {e.classification.basis==='CONFLICT'?'conflicting source evidence':e.classification.evidence.map(({field,value})=>field+': '+value).join(' · ')||'no supported source evidence'}</div>}{e.tag&&<div>Tag: {e.tag}</div>}{e.sourceType&&<div>Source type: {e.sourceType}</div>}{e.mapperKind&&<div>Mapper kind: {e.mapperKind}</div>}{e.sourceFunction&&<div>Source function: {e.sourceFunction}</div>}{e.sourceSpecification&&<div>Source specification: {e.sourceSpecification}</div>}{e.frame?['x','y','z'].map(k=><div key={k}>{k.toUpperCase()}: {e.frame[k].map(v=>v.toFixed(5)).join(', ')}</div>):<div>Orientation not resolved</div>}{e.nodeType!=null&&<div>Raw node type {e.nodeType}; gap {e.gap}; stiffness {e.stiffness}; friction {e.friction}</div>}</div>)}</details>}
         {!!node.meta?.sourceSupportRecords?.length&&!connCount&&<><SourceSupportAttachmentPanel key={selectedNodeId} nodeId={selectedNodeId} nodes={nodes} segments={segments}/><SupportPortAttachment key={'port-'+selectedNodeId} nodeId={selectedNodeId} nodes={nodes} segments={segments}/></>}
         {source&&<div data-testid="sk14-source-working-review" className="border border-amber-700 rounded p-2"><strong>Source / working support review</strong><div>Source record owner: {selectedNodeId} · {node.meta?.sourceSupportRecords?.join(', ')||node.meta?.sourceSupportEvidence?.map(x=>x.recordId).join(', ')||node.meta?.uxmlSupportRecords?.map(x=>x.componentId).join(', ')}</div><div>Live pipe members: {incident.map(s=>s.id).join(', ')||'Unattached'}</div><div>Working type: {supportType} · Explicit restraint: {JSON.stringify(node.restraint??{})}</div><p>Source evidence is read-only; review through source-support mapping. Authored rows do not overwrite source restraint records.</p></div>}
@@ -143,7 +147,7 @@ export const NodeEditorPanel = () => {
             className="pt-2.5 border-t border-slate-800 space-y-2"
           >
             <div className="text-[11px] font-bold uppercase tracking-wider text-sky-300">
-              3D Support Properties
+              {nativeContact?"Working ideal restraint properties (separate from source law)":"3D Support Properties"}
             </div>
 
             <div className="grid grid-cols-[64px_1fr] items-center gap-2">
@@ -182,7 +186,7 @@ export const NodeEditorPanel = () => {
               </select>
             </div>
 
-            {supportRows(node, projectUp) && (
+            {!nativeContact&&supportRows(node, projectUp) && (
               <div className="space-y-1" data-testid="sketcher-support-rows">
                 <div className="text-[11px] text-slate-300" data-testid="sketcher-support-rows-label">{supportRowsLabel(supportRows(node, projectUp))}</div>
                 <div className="flex gap-3">

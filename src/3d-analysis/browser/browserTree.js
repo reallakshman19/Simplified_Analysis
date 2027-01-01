@@ -1,3 +1,4 @@
+import {nativePtsContactLaws,sourceReactionLabel} from '../../core/geometry/adapters/uxmlPtsNativeContactReview.js';
 import {uxmlSourceKinds} from '../../core/geometry/adapters/uxmlSupportEvidence.js';
 import {stagedSupportName} from '../../sketcher/adapters/stagedSupportRecognition.js';
 import {componentShape} from '../view/modelAppearance.js';
@@ -16,12 +17,13 @@ export function browserTree({nodes,segments,elbowPlan,results={},query='',vertic
     // Retain explicitly recognized source classes without assigning a solver restraint.
     const staged=(n.rawProperties?.sketcherSourceMeta?.sourceSupportEvidence||[]).filter(e=>e.classification).map(e=>stagedSupportName(e.classification.kind));
     const source=[...new Set([...staged,...uxmlSourceKinds(n.meta?.uxmlSupportRecords||n.rawProperties?.sketcherSourceMeta?.uxmlSupportRecords)])];
+    const laws=nativePtsContactLaws(n);
     const name=n.label&&n.label!==id?`${id} · ${n.label}`:id;
-    const sourceLabel=source.length?` · ${source.join(' / ')} (source)${kind?` · ${kind} assigned`:''}`:` · ${kind||n.type||'Node'}`;
+    const sourceLabel=source.length?` · ${source.join(' / ')} (source)${kind?(laws.length?' · contact review':` · ${kind} assigned`):''}`:` · ${kind||n.type||'Node'}`;
     by.nodes.push(row('node',id,name+sourceLabel,{nodeId:id,searchText:source.map(v=>v+' (source)').join(' ')}));
     if(kind){const flags=resolveRestraint(kind,n.restraint,{verticalAxis,pipeAxes:pipeAxesAt(id,incident.get(id)??[],k=>nodes[k]?.pos)});const held=Object.keys(flags).filter(k=>flags[k]).map(k=>k.toUpperCase()).join(', ');
       const hanger=kind==='spring'&&n.springMount==='hanger';
-      by.supports.push(row('support',id,`${hanger?n.supportTag||`SH-${id}`:n.label||id} · ${hanger?'Spring hanger':kind} · ${held||'free'}`,{nodeId:id,icon:hanger?'hanger':null}));}
+      by.supports.push(row('support',id,`${hanger?n.supportTag||`SH-${id}`:n.label||id} · ${laws.length?'Source contact '+laws.map(sourceReactionLabel).join(' / '):hanger?'Spring hanger':kind} · ${laws.length?(held?'Working held: '+held:'No ideal DOF assigned'):(held||'free')}`,{nodeId:id,icon:hanger?'hanger':null}));}
   }
   for(const connection of connections){if(connection.kind!=='pump')continue;const nodeId=equipmentNodeId(connection,segments);if(nodes[nodeId])by.equipment.push(row('equipment',connection.id,`${connection.id} · ${nodes[nodeId].supportTag||nodeId}`,{nodeId,icon:'pump'}));}
   for(const s of segments){const a=nodes[s.startNode]?.pos,b=nodes[s.endNode]?.pos;const length=a&&b?norm(sub(b,a)):NaN,od=convertDisplay(odMm(s),'length',unitSystem),wall=convertDisplay(wallMm(s),'length',unitSystem),l=convertDisplay(length,'length',unitSystem);

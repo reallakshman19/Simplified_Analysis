@@ -1,8 +1,13 @@
 import React,{useEffect,useRef,useState} from 'react';
 import {useAnalysisStore} from './AnalysisStore.js';import {useAppStore} from '../store/appStore.js';
 import {prepareExactSourceWeight,runExactSourceWeight} from './run/ptsExactSourceWeightDiagnostic.js';
+import {PtsReviewedNativeWeightPanel} from './PtsReviewedNativeWeightPanel.jsx';
 const number=x=>x.trim()===''?NaN:Number(x),fmt=v=>Number.isFinite(v)?v.toPrecision(7):'—';
 export function PtsExactSourceWeightPanel(){
+ const isNative=useAnalysisStore(s=>s.archivedSourceSketch?.document?.sourceModel?.ptsNativeProject===true);
+ return isNative?<PtsReviewedNativeWeightPanel/>:<ExactSourceWeightPanel/>;
+}
+function ExactSourceWeightPanel(){
  const rev=useAnalysisStore(s=>s.analysisRevision),archive=useAnalysisStore(s=>s.archivedSourceSketch),eng=useAppStore(s=>s.engineeringDefaults);
  const [E,setE]=useState(''),[poisson,setPoisson]=useState(''),[confirm,setConfirm]=useState(false),[preview,setPreview]=useState(null),[result,setResult]=useState(null),[busy,setBusy]=useState(false),job=useRef(null);
  const clear=()=>{job.current?.abort();job.current=null;setPreview(null);setResult(null);setBusy(false);};

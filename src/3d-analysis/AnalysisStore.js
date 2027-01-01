@@ -110,7 +110,7 @@ function buildInitialAnalysisState() {
     nozzleChecks: null,
     verticalAxis: useAppStore.getState().projectFrame.upAxis,
     weightDefaults: { ...DEFAULT_WEIGHT_SETTINGS },
-    namedCaseInputProfile:null,
+    namedCaseInputProfile:null,reviewedPtsNativeWeightProfile:null,
     loadCases: { ...DEFAULT_LOAD_CASES }, // S4b: SUS, OPE, EXP, OCC (model/loadCases.js)
     codeBasis: { ...DEFAULT_CODE_BASIS }, // S6b: the source line for Sc, Sh, f (model/codeAllowables.js)
     flangeCheck: { ...DEFAULT_FLANGE_CHECK, perFlange: {} }, // S8a: basis, gasket, F_M, per flange (model/flangeCheck.js)
@@ -264,7 +264,7 @@ export const useAnalysisStore = create((set, get) => ({
     if (project?.kind === 'legacy-pipe-solver-preview') {
       const imported = withRunsPaused(() => get().importFromCanonicalGeometry(project.geometry));
       if (!imported) return false;
-      set({ compatibility: project.compatibility,namedCaseInputProfile:null, ...clearSelection });
+      set({ compatibility: project.compatibility,namedCaseInputProfile:null,reviewedPtsNativeWeightProfile:null, ...clearSelection });
       get().runAnalysis();
       return true;
     }
@@ -278,7 +278,7 @@ export const useAnalysisStore = create((set, get) => ({
         nodes, segments, fittingData, params: materialParamsFromFile(get().params, project.params, segments[0]?.material), ...project.settings,
         verticalAxis:useAppStore.getState().projectFrame.upAxis,
         ...(project.weightDefaults ? { weightDefaults: { ...DEFAULT_WEIGHT_SETTINGS, ...project.weightDefaults } } : {}),
-        namedCaseInputProfile:project.namedCaseInputProfile??null,
+        namedCaseInputProfile:project.namedCaseInputProfile??null,reviewedPtsNativeWeightProfile:project.reviewedPtsNativeWeightProfile??null,
         loadCases: project.loadCases || { ...DEFAULT_LOAD_CASES },
         codeBasis: project.codeBasis || { ...DEFAULT_CODE_BASIS },
         flangeCheck: project.flangeCheck || { ...DEFAULT_FLANGE_CHECK, perFlange: {} },
@@ -293,7 +293,7 @@ export const useAnalysisStore = create((set, get) => ({
       return true;
     }
     if (project?.kind !== 'legacy-3d') return false;
-    set({ ...project.settings,namedCaseInputProfile:null, loadCases: { ...DEFAULT_LOAD_CASES }, codeBasis: { ...DEFAULT_CODE_BASIS }, flangeCheck: { ...DEFAULT_FLANGE_CHECK, perFlange: {} }, equipmentConfig: { connections: [] }, compatibility: null, modes: { ...DEFAULT_MODES }, modesResult: null });
+    set({ ...project.settings,namedCaseInputProfile:null,reviewedPtsNativeWeightProfile:null, loadCases: { ...DEFAULT_LOAD_CASES }, codeBasis: { ...DEFAULT_CODE_BASIS }, flangeCheck: { ...DEFAULT_FLANGE_CHECK, perFlange: {} }, equipmentConfig: { connections: [] }, compatibility: null, modes: { ...DEFAULT_MODES }, modesResult: null });
     // One run at the end, not one inside importFromSketcher and another below (S1).
     withRunsPaused(() => get().importFromSketcher(project.sketch.nodes, project.sketch.segments));
     const { params, segments, nodes, fittingData } = get();
@@ -696,7 +696,7 @@ export const useAnalysisStore = create((set, get) => ({
       importDiagnostics: diagnostics,
       equipmentConfig: { connections: [] },
       compatibility: null,
-      namedCaseInputProfile:null,sketcherInput:null,savedSketcherInput:null,sketcherOutOfDate:false,upstreamScopeWitness:null,sourceImportSnapshot:null,archivedSourceSketch:null,sourceCustodyWitness:null,sourceCriticalHolds:[],sourceArchiveRequired:false,sourceOrientationReceipt:null,supportReviewReceipt:null,
+      namedCaseInputProfile:null,reviewedPtsNativeWeightProfile:null,sketcherInput:null,savedSketcherInput:null,sketcherOutOfDate:false,upstreamScopeWitness:null,sourceImportSnapshot:null,archivedSourceSketch:null,sourceCustodyWitness:null,sourceCriticalHolds:[],sourceArchiveRequired:false,sourceOrientationReceipt:null,supportReviewReceipt:null,
       params: nextParams,
       activeTool: 'select',
       selectedSegmentIds: new Set(),
@@ -1030,7 +1030,7 @@ export const useAnalysisStore = create((set, get) => ({
       }
       set({
           nodes, segments, fittingData:sketchSettings.sourceFormat==='uxml'||reviewedCase?recomputeFittingMap(segments,fittingData,currentParams):fittingData, params: currentParams, ...(reviewedCase?{loadCases:reviewedCase.loadCases}:{}), importDiagnostics,
-          namedCaseInputProfile:null,sourceImportSnapshot:null,archivedSourceSketch:sketchSettings.archivedSourceSketch??null,sourceCustodyWitness:sketchSettings.sourceCustodyWitness??null,sourceCriticalHolds:sketchSettings.sourceCriticalHolds??[],sourceArchiveRequired:Boolean(sketchSettings.archivedSourceSketch?.document?.sourceModel),savedSketcherInput:null,sketcherOutOfDate:false,upstreamScopeWitness:sketchSettings.scopeWitness??null,sourceOrientationReceipt:sketchSettings.sourceOrientationReceipt??null,supportReviewReceipt:sketchSettings.supportReviewReceipt??null,
+          namedCaseInputProfile:null,reviewedPtsNativeWeightProfile:null,sourceImportSnapshot:null,archivedSourceSketch:sketchSettings.archivedSourceSketch??null,sourceCustodyWitness:sketchSettings.sourceCustodyWitness??null,sourceCriticalHolds:sketchSettings.sourceCriticalHolds??[],sourceArchiveRequired:Boolean(sketchSettings.archivedSourceSketch?.document?.sourceModel),savedSketcherInput:null,sketcherOutOfDate:false,upstreamScopeWitness:sketchSettings.scopeWitness??null,sourceOrientationReceipt:sketchSettings.sourceOrientationReceipt??null,supportReviewReceipt:sketchSettings.supportReviewReceipt??null,
           sketcherInput: Number.isSafeInteger(sketchSettings.sourceModelRevision)
             ? { revision: sketchSettings.sourceModelRevision, scope: sketchSettings.analysisScope } : null,
           equipmentConfig: { connections: [] }, compatibility: null, activeTool: 'select', selectedNodeId: null, selectedSegmentIds: new Set(), snapNodeId: null, cameraViewMode: 'auto',

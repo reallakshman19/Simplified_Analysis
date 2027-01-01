@@ -2,22 +2,29 @@ import {legacyFittingEntries} from './viewport/renderIndex.js';
 import {canvasSelectionFromHits,traceCanvasPick,nodePressOwner} from './viewport/endpointPick.js';
 import React, { useEffect, useMemo, useRef } from 'react';
 import * as THREE from 'three';
+import { useThree } from '@react-three/fiber';
 import { useSketchStore } from './SketcherStore';
 import SketcherAnnotations from './SketcherAnnotations';
 import {useAnalysisStore} from '../3d-analysis/AnalysisStore.js';
 import {projectCaseResults} from './adapters/sketchCaseResults.js';
 import { BatchedSketchGeometry } from './viewport/BatchedSketchGeometry';
+import { DraftingGuide3D } from './viewport/DraftingGuide3D.jsx';
+import { MeasureOverlay3D } from './viewport/MeasureOverlay3D.jsx';
+import { useSketchViewportStore } from './viewport/viewportUiStore.js';
+import { resolveScreenPick } from './viewport/screenPick.js';
 import { useWorkingPlaneExtent } from './viewport/useWorkingPlaneExtent';
 import {scopedGraph} from './modelBranchIndex.js';
 import {connectionIndex} from './commands/connectionIndex.js';
 import {ProtocolSymbol} from '../components/ProtocolSymbol.jsx';
 import {teeSymbol} from '../core/graphics/componentSymbol.js';
 import {useAppStore} from '../store/appStore.js';
-export const InteractivePlane = ({ isAltHeld }) => {
+export const InteractivePlane = ({ isAltHeld, branchId = null }) => {
     const workingPlane = useSketchStore(s=>s.workingPlane);
     const setDraftingState = useSketchStore(s=>s.setDraftingState);
     const draftingState = useSketchStore(s=>s.draftingState);
     const snapNodeId = useSketchStore(s=>s.snapNodeId);
+    const { camera, gl } = useThree();
+    const pointerDownRef = useRef(null);
     
     
     // Adjust invisible plane rotation and position based on working plane and Alt state
@@ -33,17 +40,48 @@ export const InteractivePlane = ({ isAltHeld }) => {
     if (workingPlane === 'XZ') rotation = [-Math.PI/2, 0, 0];
     if (workingPlane === 'YZ') rotation = [0, Math.PI/2, 0];
 
-    const handlePointerMove = (e) => {
-        const s=useSketchStore.getState();
-        if (!s.draftingState.isDrawing) return;
-        const target=s.resolveDraftingTarget(e.point,s.snapNodeId,e.shiftKey,isAltHeld);
-        if(target) setDraftingState({currentPos:new THREE.Vector3(...target.pos)});
+    const resolveCursor3D = (rawPt, pick, state) => {
+        if (pick?.kind === 'node' && state.nodes[pick.id]) return [...state.nodes[pick.id].pos];
+        const target = state.resolveDraftingTarget(rawPt, null, false, isAltHeld);
+        return target ? target.pos : [rawPt.x, rawPt.y, rawPt.z];
     };
+
     const handleClick = (e) => {
+        const down = pointerDownRef.current;
+        pointerDownRef.current = null;
+        if (down && Math.hypot(e.clientX - down.x, e.clientY - down.y) > 4) return;
+        if (e.delta > 4) return;
         e.stopPropagation();
-        const s=useSketchStore.getState();traceCanvasPick('plane-click',e,s);
+        const s=useSketchStore.getState();
+        const vp=useSketchViewportStore.getState();
+        const rect = gl.domElement.getBoundingClientRect();
+        const px = e.clientX - rect.left;
+        const py = e.clientY - rect.top;
+        const pick = rect.width > 0 && rect.height > 0
+            ? resolveScreenPick({
+                pointerPx: { x: px, y: py },
+                camera,
+                size: { width: rect.width, height: rect.height },
+                nodes: s.nodes,
+                segments: s.segments,
+                sourceModel: s.sourceModel,
+                branchId,
+                exactIntersections: e.intersections,
+                planeObject: e.object,
+            })
+            : null;
+        if (s.measureMode) {
+            const pt = resolveCursor3D(e.point, pick, s);
+            if (!vp.measureStart || vp.measureEnd) vp.setMeasureStart(pt);
+            else vp.setMeasureEnd(pt);
+            return;
+        }
+        traceCanvasPick('plane-click',e,s);
         if(s.activeTool==='select'){
             if(nodePressOwner.consume(e,s))return;
+            if(pick?.kind==='node'&&s.nodes[pick.id]){
+                s.setSelectedItems({nodes:[],segments:[]});s.setSelectedNodeId(pick.id);return;
+            }
             const selection=canvasSelectionFromHits(e.intersections,e.object);
             if(selection?.kind==='node'&&s.nodes[selection.id]){
                 s.setSelectedItems({nodes:[],segments:[]});s.setSelectedNodeId(selection.id);return;
@@ -51,11 +89,14 @@ export const InteractivePlane = ({ isAltHeld }) => {
             if(selection?.kind==='segment'&&connectionIndex(s.segments).byId.has(selection.id)){
                 s.setSelectedItems({nodes:[],segments:[]});s.setSelectedSegmentId(selection.id,selection.point);return;
             }
+            if(pick?.kind==='segment'&&connectionIndex(s.segments).byId.has(pick.id)){
+                s.setSelectedItems({nodes:[],segments:[]});s.setSelectedSegmentId(pick.id,pick.point);return;
+            }
             // Let an actual click on the blank plane clear selection; never recover
             // using a stale hovered node from a different position.
-            s.setSelectedNodeId(null);return;
+            s.clearSelection();return;
         }
-        s.handleInteractionClick(e.point,snapNodeId,e.shiftKey,isAltHeld);
+        s.handleInteractionClick(e.point,pick?.kind==='node'?pick.id:snapNodeId,e.shiftKey,isAltHeld);
     };
 
     // Right click or Escape to cancel drawing
@@ -74,13 +115,12 @@ export const InteractivePlane = ({ isAltHeld }) => {
             position={position}
             rotation={rotation} 
             visible={false} 
-            onPointerDown={()=>nodePressOwner.clear()}
-            onPointerCancel={()=>nodePressOwner.clear()}
-            onPointerMove={handlePointerMove}
+            onPointerDown={(e)=>{nodePressOwner.clear();pointerDownRef.current={x:e.clientX,y:e.clientY,button:e.button};}}
+            onPointerCancel={()=>{nodePressOwner.clear();pointerDownRef.current=null;}}
             onClick={handleClick}
 
         >
-            <planeGeometry args={[span, span]} />
+            <planeGeometry args={[Math.max(span, 200000), Math.max(span, 200000)]} />
             <meshBasicMaterial side={THREE.DoubleSide} />
         </mesh>
     );
@@ -210,6 +250,8 @@ export const GraphRenderer = React.memo(function GraphRenderer({ is3D, editable 
                 <LegacyNodeFittings nodes={nodes} allNodes={allNodes} allSegments={allSegments} is3D={is3D}/>
             </group>}
             <SketcherAnnotations is3D={is3D} selectedOnly={selectedOnlyLabels} resultOverlay={resultOverlay} resultView={resultView} labelBudget={labelBudget} visibleGraph={{nodes,segments}} />
+            {editable&&<DraftingGuide3D />}
+            <MeasureOverlay3D />
             {editable&&<DraftingPhantom visibleNodes={nodes}/>}
         </group>
     );

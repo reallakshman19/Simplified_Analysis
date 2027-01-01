@@ -1,4 +1,5 @@
 import React from 'react';
+import {NativePtsContactReview} from '../sketcher/NativePtsContactReview.jsx';
 import { useAnalysisStore } from './AnalysisStore';
 import { DOF_KEYS, explicitFlags, extraHeld, pipeAxesAt, resolveRestraint, supportKind } from './model/supportPresets.js';
 import { HANGER_PRESET, supportOptionLabel } from './view/supportTool.js';
@@ -52,6 +53,7 @@ export default function SupportEditor({ nodeId, node, isSI }) {
 
   return (
     <div className="pt-2 border-t border-slate-800 space-y-1.5" data-testid="3d-simplified-support-editor">
+      <NativePtsContactReview node={node}/>
       <label className="grid gap-0.5">
         <span className="text-[11px] font-semibold text-slate-300">Support preset</span>
         <select data-testid="3d-simplified-support-type" className="ws-select w-full py-1 px-2" value={hanger ? HANGER_PRESET : kind || ''} onChange={(e) => edit({ type: e.target.value })}>

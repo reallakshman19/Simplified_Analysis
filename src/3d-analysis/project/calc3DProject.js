@@ -1,3 +1,4 @@
+import {readReviewedNativeWeightProfile} from '../run/ptsReviewedNativeWeightProfile.js';
 import {readNamedCaseInputProfile} from '../advanced/namedCaseInputProfile.js';
 import {validateArchivedSourceSketch} from '../../sketcher/adapters/nativeSketchFile.js';
 import {normalizeBm3ReviewProfile} from '../model/bm3ReviewSettings.js';
@@ -58,6 +59,7 @@ export function buildCalc3DProject(state) {
     ...(state.projectFrame?{projectFrame:normalizeProjectFrame(state.projectFrame)}:{}),
     savedFrom: '3d-calc',
     ...(state.namedCaseInputProfile?{namedCaseInputProfile:readNamedCaseInputProfile(state.namedCaseInputProfile)}:{}),
+    ...(state.reviewedPtsNativeWeightProfile?{reviewedPtsNativeWeightProfile:readReviewedNativeWeightProfile(state.reviewedPtsNativeWeightProfile)}:{}),
     ...(state.bm3ReviewProfile?{bm3ReviewProfile:normalizeBm3ReviewProfile(state.bm3ReviewProfile)}:{}),
     ...(state.importPreview===true||state.sketcherOutOfDate?{awaitingReview:true}:{}),
     ...(state.archivedSourceSketch?{editableSource:state.archivedSourceSketch}:{}),
@@ -171,6 +173,7 @@ export function parseCalc3DProject(rawInput) {
       sourceArchiveRequired:raw.sourceArchiveRequired===true,sourceCustodyWitness:clone(witness??null),sourceCriticalHolds:clone(raw.sourceCriticalHolds??[]),
       awaitingReview: raw.awaitingReview===true,
       namedCaseInputProfile:readNamedCaseInputProfile(raw.namedCaseInputProfile),
+      reviewedPtsNativeWeightProfile:readReviewedNativeWeightProfile(raw.reviewedPtsNativeWeightProfile),
       archivedSourceSketch,
       bm3ReviewProfile:normalizeBm3ReviewProfile(raw.bm3ReviewProfile,notes),
       sourceResendRequired:Boolean(archivedSourceSketch&&raw.sourceResendRequired===true),
