@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { useSketchStore } from './SketcherStore';
+import { collectSketchDiagnostics } from './commands/collectSketchDiagnostics.js';
 
 const containerStyle = {
   borderTop: '1px solid #334155',
@@ -57,17 +58,6 @@ function classifyNode(node) {
   return 'node';
 }
 
-function buildDiagnostics(state) {
-  const out = [];
-  for (const item of state.importWarnings || []) {
-    if (typeof item === 'string') out.push({ severity: 'warn', code: 'IMPORT_WARNING', message: item });
-    else out.push(item);
-  }
-  for (const item of state.lastImportDiagnostics || []) out.push(item);
-  for (const item of state.lastImportLossContract || []) out.push(item);
-  for (const item of state.topologyDiagnostics || []) out.push(item);
-  return out;
-}
 
 function EmptyRow({ colSpan = 6, text = 'No rows.' }) {
   return <tr><td style={{ ...tdStyle, color: '#64748b' }} colSpan={colSpan}>{text}</td></tr>;
@@ -86,7 +76,7 @@ export default function ElementListingPanel() {
   const fittings = nodeRows.filter((node) => classifyNode(node) === 'fitting');
   const components = nodeRows.filter((node) => classifyNode(node) === 'component');
   const supports = nodeRows.filter((node) => classifyNode(node) === 'support');
-  const diagnostics = buildDiagnostics(state);
+  const diagnostics = collectSketchDiagnostics(state);
 
   const tabs = [
     ['pipes', 'Pipes', 'element-panel-tab-pipes'],

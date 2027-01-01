@@ -75,7 +75,7 @@ export const SegmentEditorPanel = () => {
     n1 && n2 ? new THREE.Vector3(...n1.pos).distanceTo(new THREE.Vector3(...n2.pos)) : 0;
 
   const props = seg.properties || {};
-  const sourceBacked=!!props.sourceRecordId;
+  const sourceBacked=Boolean(seg.sourceComponentUid||props.sourceComponentUid||props.sourceRecordId||props.sourceBranchId||props.sourceProcess||props.ptsNativeMember);
   const typeValue=props.type??seg.type??'PIPE';
   const boreValue=props.pipe?.dn_mm??props.bore??seg.bore??(sourceBacked?'':100);
   const scheduleValue=props.pipe?.schedule??props.schedule??(sourceBacked?'':'STD');
@@ -290,18 +290,19 @@ export const SegmentEditorPanel = () => {
               className="ws-select w-full py-1 px-2"
               value={materialValue}
               onChange={(e) => {
-                const material = e.target.value;
+                const material = e.target.value || null;
                 setMany({
                   material,
                   pipe: {
                     ...(props.pipe || {}),
                     material,
-                    materialDensity_kg_m3: MATERIAL_DENSITY_BY_MATERIAL[material],
+                    ...(sourceBacked ? {} : {materialDensity_kg_m3: MATERIAL_DENSITY_BY_MATERIAL[material]}),
                   },
                 });
               }}
             >
-              {!MATERIALS.includes(materialValue)&&<option value={materialValue}>{materialValue||'Unassigned'}</option>}
+              {sourceBacked&&<option value="">Unassigned</option>}
+              {!MATERIALS.includes(materialValue)&&(!sourceBacked||materialValue)&&<option value={materialValue}>{materialValue||'Unassigned'}</option>}
               {MATERIALS.map((m) => (
                 <option key={m} value={m}>
                   {m}
@@ -319,9 +320,10 @@ export const SegmentEditorPanel = () => {
                 step="1"
                 className="ws-input w-full py-1 px-2 font-mono"
                 value={props.operating?.designTemperature_C ?? props.designTemperature_C ?? ''}
-                placeholder="232"
+                placeholder={sourceBacked?"Not supplied":"232"}
                 onChange={(e) =>
                   setMany({
+                    designTemperature_C: numberOrUndefined(e.target.value),
                     operating: { ...(props.operating || {}), designTemperature_C: numberOrUndefined(e.target.value) },
                   })
                 }
@@ -337,9 +339,10 @@ export const SegmentEditorPanel = () => {
                 step="0.1"
                 className="ws-input w-full py-1 px-2 font-mono"
                 value={props.operating?.designPressure_barg ?? props.designPressure_barg ?? ''}
-                placeholder="12.5"
+                placeholder={sourceBacked?"Not supplied":"12.5"}
                 onChange={(e) =>
                   setMany({
+                    designPressure_barg: numberOrUndefined(e.target.value),
                     operating: { ...(props.operating || {}), designPressure_barg: numberOrUndefined(e.target.value) },
                   })
                 }

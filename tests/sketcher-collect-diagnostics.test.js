@@ -1,0 +1,10 @@
+import test from 'node:test';import assert from 'node:assert/strict';
+import {collectSketchDiagnostics} from '../src/sketcher/commands/collectSketchDiagnostics.js';
+const a={severity:'warn',code:'SOURCE_UNASSIGNED',message:'S1: missing material',entity:'S1'},b={...a,entity:'S2'};
+test('duplicated same structured record, including property-order variants, displays once',()=>assert.deepEqual(collectSketchDiagnostics({lastImportDiagnostics:[a],topologyDiagnostics:[{message:a.message,entity:a.entity,code:a.code,severity:a.severity}]}),[a]));
+test('plain import message alias retains structured code, severity and entity',()=>assert.deepEqual(collectSketchDiagnostics({importWarnings:[a.message],lastImportDiagnostics:[a]}),[a]));
+test('identical message but distinct entity, severity or code remains distinct',()=>assert.equal(collectSketchDiagnostics({lastImportDiagnostics:[a,b,{...a,code:'OTHER'},{...a,severity:'error'}]}).length,4));
+test('standalone warning preserved and exact string duplicates removed',()=>assert.deepEqual(collectSketchDiagnostics({importWarnings:['different','different']}),[{severity:'warn',code:'IMPORT_WARNING',message:'different'}]));
+test('loss-contract vs topology details remain distinct',()=>assert.equal(collectSketchDiagnostics({lastImportLossContract:[{...a,field:'A'}],topologyDiagnostics:[{...a,field:'B'}]}).length,2));
+test('original arrays and objects untouched',()=>{const state={lastImportDiagnostics:[a],importWarnings:[a.message]};const before=structuredClone(state);collectSketchDiagnostics(state);assert.deepEqual(state,before)});
+test('empty diagnostic sources remain empty',()=>assert.deepEqual(collectSketchDiagnostics({}),[]));
